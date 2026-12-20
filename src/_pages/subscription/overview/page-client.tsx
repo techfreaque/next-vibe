@@ -225,7 +225,9 @@ export function OverviewPageClient({
 
   return (
     <Container className="max-w-6xl px-0 py-4 sm:px-2 sm:py-8 lg:px-2">
-      <H1 className="mx-4 mb-4 text-2xl font-semibold">{t("meta.category")}</H1>
+      <H1 className="mx-4 mb-4 text-2xl font-semibold">
+        {t("meta.overview.heading")}
+      </H1>
       <PaymentResultBanner
         locale={locale}
         user={user}

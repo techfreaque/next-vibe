@@ -468,6 +468,9 @@ export function TanstackPage({
               "unblocked-ai-chat",
               "my-uncensored-ai-alternatives",
               "openuncensored-alternatives",
+              "venice-uncensored-1-2-guide",
+              "venice-uncensored-roleplay",
+              "venice-vs-openrouter",
             ]}
           />
         </ArticleSection>

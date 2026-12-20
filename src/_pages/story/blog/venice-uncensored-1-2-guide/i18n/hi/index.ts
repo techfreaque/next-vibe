@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Venice Uncensored 1.2: ऑनलाइन चैट, API ID और कीमत",
+    title: "Venice Uncensored 1.2: फ्री ऑनलाइन चैट, API ID और कीमत",
     description:
       "बिना इनकार के Venice Uncensored 1.2 ऑनलाइन आज़माएँ: सटीक चैट और API मॉडल ID, प्रति संदेश लाइव कीमत, सीमाएँ और Role Play कब बेहतर रहता है।",
     category: "मॉडल गाइड",
@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस",
     category: "मॉडल गाइड",
     readTime: "6 मिनट में पढ़ें",
-    title: "Venice Uncensored 1.2: सही ID, सही काम",
+    title: "Venice Uncensored 1.2: ऑनलाइन चैट, API ID और कीमत",
     subtitle:
       "एक अनसेंसर्ड मॉडल, दो ID, एक Role Play वेरिएंट। किसे कॉल करें, कब बदलें, और एक टेस्ट जिसे आप दोहरा सकें। प्रति मैसेज {{generalPrice}} से।",
   },

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Venice Uncensored 1.2: Online-Chat, API-ID & Preis",
+    title: "Venice Uncensored 1.2: Gratis online testen, API-ID & Preis",
     description:
       "Teste Venice Uncensored 1.2 online ohne Ablehnungen: genaue Chat- und API-Modell-IDs, Live-Preis pro Nachricht, Grenzen und wann Role Play besser passt.",
     category: "Modell-Ratgeber",
@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modell-Ratgeber",
     readTime: "6 Min. Lesezeit",
-    title: "Venice Uncensored 1.2: richtige ID, richtiger Einsatz",
+    title: "Venice Uncensored 1.2: Online-Chat, API-ID und Preis",
     subtitle:
       "Ein unzensiertes Modell, zwei IDs, eine Role-Play-Variante. Was du aufrufst, wann du wechselst und ein Test zum Wiederholen. Ab {{generalPrice}} pro Nachricht.",
   },

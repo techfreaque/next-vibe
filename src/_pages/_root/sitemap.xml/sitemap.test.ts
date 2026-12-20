@@ -24,6 +24,7 @@ import {
   buildSitemapIndexXml,
   buildSitemapXml,
   collectSitemapEntries,
+  comparePairSitemapLocales,
   listSitemapUrls,
   modelPageSitemapLocales,
   parseSitemapPart,
@@ -32,6 +33,7 @@ import {
   SKILLS_UPDATED_DATE,
   sitemapType,
 } from "./build-sitemap";
+import { COMPARE_PAIR_DEMAND } from "./compare-demand";
 import { MODEL_PAGE_DEMAND } from "./model-demand";
 import * as rootRoute from "./root-route";
 
@@ -278,6 +280,26 @@ describe("sitemap.xml", () => {
     }
   });
 
+  test("lists a model comparison pair in x-default plus locales with search demand", () => {
+    expect(comparePairSitemapLocales("/models/compare/no-a/no-b")).toEqual([
+      "en-GLOBAL",
+    ]);
+    const [pair, demand] = Object.entries(COMPARE_PAIR_DEMAND).find(
+      ([, locales]) => locales.length > 1 && !locales.includes("en-GLOBAL"),
+    ) ?? ["", []];
+    expect(pair).not.toBe("");
+    expect(comparePairSitemapLocales(`/models/compare/${pair}`)).toEqual(
+      SEO_LOCALES.filter(
+        (locale) => locale === "en-GLOBAL" || demand.includes(locale),
+      ),
+    );
+    for (const locales of Object.values(COMPARE_PAIR_DEMAND)) {
+      for (const locale of locales) {
+        expect(SEO_LOCALES).toContain(locale);
+      }
+    }
+  });
+
   test("index splits every URL into exactly one type x locale child", () => {
     const skillPages = [{ id: "community-skill", updatedAt: null }];
     const full = locs(buildSitemapXml(ALL, skillPages, BASE));
@@ -396,7 +418,9 @@ describe("sitemap.xml", () => {
       expect(path).toBe(canonicalComparisonPath(right, left));
       expect(url).toBe(`${BASE}/${locale}${path}`);
     }
-    for (const locale of SEO_LOCALES) {
+    for (const locale of comparePairSitemapLocales(
+      "/models/compare/deepseek-r1/deepseek-v4-pro",
+    )) {
       expect(
         urls.has(
           `${BASE}/${locale}/models/compare/deepseek-r1/deepseek-v4-pro`,
@@ -414,7 +438,7 @@ describe("sitemap.xml", () => {
         continue;
       }
       const upgradePath = canonicalComparisonPath(legacy, legacy.successor);
-      for (const locale of SEO_LOCALES) {
+      for (const locale of comparePairSitemapLocales(upgradePath)) {
         expect(urls.has(`${BASE}/${locale}${upgradePath}`)).toBe(true);
       }
     }
@@ -445,11 +469,13 @@ describe("sitemap.xml", () => {
       );
       const editionLocales = modelPage
         ? modelPageSitemapLocales(modelPage.slug, modelPage.isLegacy)
-        : pendingTranslation
-        ? SEO_LOCALES.filter(
-            (locale) => locale !== "pt-BR" && locale !== "id-ID",
-          )
-        : SEO_LOCALES;
+        : localeFreePath.startsWith("/models/compare/")
+          ? comparePairSitemapLocales(localeFreePath)
+          : pendingTranslation
+            ? SEO_LOCALES.filter(
+                (locale) => locale !== "pt-BR" && locale !== "id-ID",
+              )
+            : SEO_LOCALES;
       expect(alternates).toEqual(
         seoLanguageAlternates(BASE, localeFreePath, editionLocales),
       );

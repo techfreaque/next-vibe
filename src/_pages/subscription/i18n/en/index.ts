@@ -280,7 +280,8 @@ export const translations = {
     keywords:
       "AI chat pricing, uncensored AI pricing, pay per message AI, AI credits, {{appName}}",
     overview: {
-      title: "Uncensored AI Pricing: Free Credits & Plans | {{appName}}",
+      title: "Uncensored AI Subscription & Pricing | {{appName}}",
+      heading: "Uncensored AI Subscription & Pricing",
       description:
         "Up to {{freeCredits}} free credits a month, no card needed. Plans from {{subPrice}} ({{subCredits}} to {{maxCredits}} credits) for {{modelCount}} uncensored and top AI models.",
     },

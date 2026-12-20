@@ -181,9 +181,9 @@ export const translations: typeof enTranslations = {
         "जीवंत किरदार और स्वाभाविक संवाद के लिए {{model}} और {{glmRoleplay}} बिना उपदेश दिए किरदार में बने रहते हैं। कई अध्यायों की लंबी कहानियों के लिए {{qwenRoleplay}}, {{glmRoleplay}} और {{deepseekUncensored}} {{roleplayMinContext}} से {{roleplayMaxContext}} टोकन तक का संदर्भ रखते हैं। सभी {{showcaseCount}} {{freeCreditsGuest}} मासिक फ्री क्रेडिट और {{subscriptionPrice}} से प्लान के साथ शुरू होते हैं।",
     },
     veniceVsOpenrouter: {
-      title: "Venice बनाम OpenRouter (2026): अनसेंसर्ड चैट व API",
+      title: "Venice बनाम OpenRouter (2026): कीमत, मॉडल और API",
       description:
-        "Venice बनाम OpenRouter की तुलना: Venice Pro ({{veniceProPrice}}/माह) और OpenRouter की {{openRouterCardFee}} फीस के सामने {{model}} जैसे एब्लिटरेटेड मॉडल, शुरुआत {{subscriptionPrice}} से।",
+        "Venice बनाम OpenRouter: Venice Pro ({{veniceProPrice}}/माह) और OpenRouter की {{openRouterCardFee}} फीस बनाम {{subscriptionPrice}} से शुरू एब्लिटरेटेड मॉडल।",
       lead: "Venice Pro ({{veniceProPrice}} प्रति माह) में प्राइवेट चैट, इमेज और अलग API बिलिंग मिलती है, जबकि OpenRouter {{openRouterCardFee}} कार्ड फीस और {{openRouterDailyFreeRequests}} रोज़ाना फ्री रिक्वेस्ट के साथ {{openRouterModelCount}} मॉडल रूट करता है पर उसमें एक भी एब्लिटरेटेड मॉडल ID नहीं है। एक ही क्रेडिट बैलेंस पर {{model}} जैसे एब्लिटरेटेड मॉडल और OpenAI/Anthropic SDK के लिए {{freeCreditsGuest}} फ्री मासिक क्रेडिट और {{subscriptionPrice}} से प्लान शुरू करें।",
       workflowTitle: "Venice, OpenRouter और सिंगल-बैलेंस एब्लिटरेटेड API की तुलना",
       prepare:
@@ -421,9 +421,9 @@ export const translations: typeof enTranslations = {
         "आप इन्हीं चैट मॉडल से नॉन-फ़िक्शन भी लिख सकते हैं, जैसे संपादकीय लेख, निबंध और पक्ष पत्र। मॉडल को शुरुआत में ही अपना पक्ष स्पष्ट बता दें, फिर ड्राफ़्ट में बिना आधार वाले दावों की जाँच करें और निष्कर्ष को तब तक सुधारें जब तक वह आपकी बात पूरी तरह न रखे।",
     },
     roleplay: {
-      title: "Venice पर बिना सेंसर के रोलप्ले",
+      title: "Venice Role Play Uncensored: ऑनलाइन चैट व किरदार सेटअप",
       description:
-        "{{model}} के साथ अपना किरदार बनाएँ और एक दृश्य शुरू करें। लंबी चैट में किरदार की बोली और कहानी के अहम मोड़ याद रखने का तरीका देखें।",
+        "{{freeCreditsGuest}} फ़्री मासिक क्रेडिट के साथ {{model}} आज़माएँ: किरदार कार्ड, सीन मेमोरी और ब्राउज़र में बिना इनकार रोलप्ले।",
       lead: "{{model}} को कैरेक्टर रोलप्ले के लिए तैयार किया गया है। चैट में इसे चुनें, एक कैरेक्टर कार्ड दें और किसी ठोस परिस्थिति से शुरुआत करें। पहले मैसेज में दिए कुछ पक्के तथ्य मॉडल को सहारा देते हैं, ताकि लंबी बातचीत में नाम, बोलने का तरीका या कहानी की बारीकियाँ भटकने लगें तो वह लौट सके।",
       workflowTitle: "किरदार की बोली और कहानी का सिलसिला बनाए रखें",
       prepare:

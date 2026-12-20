@@ -183,9 +183,9 @@ export const translations: typeof enTranslations = {
         "Na prirodzené dialógy a živý hlas postavy držia rolu najlepšie {{model}} a {{glmRoleplay}} bez skĺzavania k moralizovaniu. Pre dlhé príbehy s viacerými kapitolami ponúkajú {{qwenRoleplay}}, {{glmRoleplay}} a {{deepseekUncensored}} {{roleplayMinContext}} až {{roleplayMaxContext}} tokenov kontextu. Všetkých {{showcaseCount}} začína zadarmo s {{freeCreditsGuest}} kreditmi mesačne a plánmi od {{subscriptionPrice}}.",
     },
     veniceVsOpenrouter: {
-      title: "Venice vs. OpenRouter (2026): chat bez cenzúry a API",
+      title: "Venice vs. OpenRouter (2026): ceny, modely a API",
       description:
-        "Venice vs. OpenRouter pre AI bez cenzúry: porovnaj Venice Pro ({{veniceProPrice}}/mes.) a poplatok {{openRouterCardFee}} na OpenRouter s abliterovanými modelmi už od {{subscriptionPrice}}.",
+        "Venice vs. OpenRouter: Venice Pro ({{veniceProPrice}}/mes.) verzus poplatok {{openRouterCardFee}} na OpenRouter (0 abliterovaných modelov) a plány od {{subscriptionPrice}}.",
       lead: "Venice spája súkromný chat, tvorbu obrázkov a osobitne účtované API v pláne Pro ({{veniceProPrice}} mesačne), zatiaľ čo OpenRouter smeruje {{openRouterModelCount}} modelov s poplatkom {{openRouterCardFee}} za kartu, {{openRouterDailyFreeRequests}} bezplatnými požiadavkami denne a nulou abliterovaných ID. Ak chceš abliterované modely ako {{model}} a OpenAI aj Anthropic SDK z jedného zostatku, začni s {{freeCreditsGuest}} kreditmi zadarmo a plánmi od {{subscriptionPrice}}.",
       workflowTitle: "Porovnaj Venice, OpenRouter a jednotné abliterované API",
       prepare:
@@ -428,9 +428,9 @@ export const translations: typeof enTranslations = {
         "Tie isté četové modely môžeš použiť aj na vecné texty vrátane komentárov, esejí a stanovísk. Zadaj modelu svoj postoj hneď na začiatku, potom v koncepte skontroluj nepodložené tvrdenia a dolaď záver, kým neobháji presne to, čo si chcel povedať.",
     },
     roleplay: {
-      title: "Hranie rolí bez cenzúry s Venice",
+      title: "Venice Role Play Uncensored: online chat a postavy",
       description:
-        "Vytvor postavu a zahraj si scénu s {{model}}. Udrž jej spôsob reči aj dôležité fakty deja počas dlhého rozhovoru.",
+        "Vyskúšaj {{model}} s {{freeCreditsGuest}} kreditmi zadarmo mesačne: karta postavy, pamäť scény a roleplay bez odmietnutí v prehliadači.",
       lead: "{{model}} je doladený na hranie rolí. Vyber si ho v čete, daj mu kartu postavy a začni konkrétnou situáciou. Niekoľko pevných faktov v prvej správe dá modelu oporný bod, ku ktorému sa vráti, keď sa v dlhom čete začnú rozchádzať mená, štýl reči alebo detaily deja.",
       workflowTitle: "Ako udržať postavu v role",
       prepare:

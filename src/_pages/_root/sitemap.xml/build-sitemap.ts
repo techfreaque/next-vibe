@@ -46,6 +46,7 @@ import { UNCENSORED_AI_FAQ_PATH } from "../../story/blog/topics";
 import { listCompareEntries } from "../../story/compare/_shared/platforms";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "../../story/self-host/subscription-path";
 import { FAQ_UPDATED_DATE } from "../../story/uncensored-ai-faq/faq-data";
+import { COMPARE_PAIR_DEMAND } from "./compare-demand";
 import { MODEL_PAGE_DEMAND } from "./model-demand";
 
 /** Date of the latest built-in skill landing page and catalog update. */
@@ -185,6 +186,26 @@ export function modelPageSitemapLocales(
 }
 
 /**
+ * Sitemap locales of one model comparison page (/models/compare/<left>/<right>).
+ * Same principle as modelPageSitemapLocales: every edition stays served,
+ * indexable and linked from the model pages and HTML hreflang tags; the sitemap
+ * lists x-default for every sitemapped pair plus every SEO locale whose edition
+ * had search impressions in the COMPARE_PAIR_DEMAND snapshot. Listing all 12
+ * editions of ~298 pairs added 3,576 URLs (~26% of "Discovered - currently not
+ * indexed" in GSC on 2026-12-20) while 89% had zero impressions in 90 days.
+ */
+export function comparePairSitemapLocales(
+  path: string,
+): readonly CountryLanguage[] {
+  const prefix = "/models/compare/";
+  const pairKey = path.startsWith(prefix) ? path.slice(prefix.length) : path;
+  const demand = COMPARE_PAIR_DEMAND[pairKey] ?? [];
+  return sitemapLocales().filter(
+    (locale) => locale === SEO_DEFAULT_LOCALE || demand.includes(locale),
+  );
+}
+
+/**
  * Model pages and their comparison pages depend only on the static model
  * registry and this instance's provider availability, yet building them is
  * quadratic (every model's comparison suggestions scan every model): ~110 ms
@@ -257,7 +278,11 @@ function modelSitemapEntries(availability: AgentEnvAvailability): {
   modelSitemapSnapshot = {
     key,
     pages: entries,
-    comparisons: [...seenPairs].map((path) => ({ path, lastmod: null })),
+    comparisons: [...seenPairs].map((path) => ({
+      path,
+      lastmod: null,
+      locales: comparePairSitemapLocales(path),
+    })),
   };
   return modelSitemapSnapshot;
 }

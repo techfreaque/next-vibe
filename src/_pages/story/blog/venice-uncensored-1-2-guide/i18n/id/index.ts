@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Venice Uncensored 1.2: Chat Online, ID API & Harga",
+    title: "Venice Uncensored 1.2: Coba Gratis Online, API & Harga",
     description:
       "Coba Venice Uncensored 1.2 online tanpa penolakan: ID model chat dan API yang tepat, harga langsung per pesan, batasan dan kapan versi Role Play lebih cocok.",
     category: "Panduan Model",
@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke Blog",
     category: "Panduan Model",
     readTime: "6 menit baca",
-    title: "Venice Uncensored 1.2: ID yang tepat untuk tugas yang tepat",
+    title: "Venice Uncensored 1.2: chat online, ID API dan harga",
     subtitle:
       "Satu model tanpa sensor, dua ID, satu varian Role Play. Mana yang dipanggil, kapan pindah, dan tes yang bisa Anda ulangi. Mulai {{generalPrice}} per pesan.",
   },

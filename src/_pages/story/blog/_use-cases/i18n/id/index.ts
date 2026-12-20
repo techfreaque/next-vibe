@@ -185,9 +185,9 @@ export const translations: typeof enTranslations = {
         "Untuk dialog luwes dan suara karakter yang konsisten, {{model}} dan {{glmRoleplay}} tetap fokus pada peran tanpa berubah menggurui. Untuk cerita multi-bab yang butuh ingatan panjang, {{qwenRoleplay}}, {{glmRoleplay}}, dan {{deepseekUncensored}} menyediakan konteks {{roleplayMinContext}} hingga {{roleplayMaxContext}} token. Semua {{showcaseCount}} model gratis dicoba dengan {{freeCreditsGuest}} kredit bulanan dan paket mulai {{subscriptionPrice}}.",
     },
     veniceVsOpenrouter: {
-      title: "Venice vs OpenRouter (2026): Chat Tanpa Sensor & API",
+      title: "Venice vs OpenRouter (2026): Harga, Model & API",
       description:
-        "Venice vs OpenRouter untuk AI tanpa sensor: bandingkan Venice Pro ({{veniceProPrice}}/bln) dan biaya {{openRouterCardFee}} OpenRouter dengan model abliterated mulai {{subscriptionPrice}}.",
+        "Venice vs OpenRouter: Venice Pro ({{veniceProPrice}}/bln) vs biaya {{openRouterCardFee}} OpenRouter (0 model abliterated) dan paket mulai {{subscriptionPrice}}.",
       lead: "Venice menggabungkan chat privat, gambar, dan API terpisah di paket Pro ({{veniceProPrice}} per bulan), sedangkan OpenRouter merutekan {{openRouterModelCount}} model dengan biaya kartu {{openRouterCardFee}}, {{openRouterDailyFreeRequests}} permintaan gratis per hari, dan nol ID model abliterated. Jika Anda ingin model abliterated seperti {{model}} plus SDK OpenAI dan Anthropic dalam satu saldo, mulai gratis dengan {{freeCreditsGuest}} kredit bulanan dan paket mulai {{subscriptionPrice}}.",
       workflowTitle:
         "Bandingkan Venice, OpenRouter, dan API abliterated satu saldo",
@@ -432,9 +432,9 @@ export const translations: typeof enTranslations = {
         "Anda bisa memakai model chat yang sama untuk nonfiksi, termasuk opini, esai, dan makalah posisi. Sampaikan posisi Anda sejak awal, lalu periksa draf untuk menemukan klaim tanpa dasar dan revisi kesimpulannya sampai benar-benar menyampaikan argumen yang Anda maksud.",
     },
     roleplay: {
-      title: "Roleplay tanpa sensor dengan Venice",
+      title: "Venice Role Play Uncensored: Chat Online & Karakter",
       description:
-        "Buat karakter dan mulai satu adegan dengan {{model}}. Jaga gaya bicara karakter dan detail ceritanya meski obrolan sudah panjang.",
+        "Coba {{model}} online dengan {{freeCreditsGuest}} kredit gratis per bulan: kartu karakter, memori adegan, dan roleplay tanpa penolakan di browser.",
       lead: "{{model}} disetel khusus untuk roleplay karakter. Pilih model ini di chat, berikan kartu karakter, lalu buka dengan situasi yang spesifik. Beberapa fakta penting di pesan pertama memberi pegangan bagi model ketika nama, cara bicara, atau detail cerita mulai bergeser di tengah obrolan panjang.",
       workflowTitle: "Agar karakter tetap konsisten",
       prepare:

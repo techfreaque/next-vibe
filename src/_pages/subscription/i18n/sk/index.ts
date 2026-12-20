@@ -283,7 +283,8 @@ export const translations: typeof enTranslations = {
     keywords:
       "cenník četu s AI, ceny necenzurovanej AI, platba za správu, kredity AI, {{appName}}",
     overview: {
-      title: "Cenník AI bez cenzúry: kredity zadarmo | {{appName}}",
+      title: "Predplatné a cenník AI bez cenzúry | {{appName}}",
+      heading: "Predplatné a cenník AI bez cenzúry",
       description:
         "Až {{freeCredits}} kreditov zadarmo mesačne, bez karty. Plány od {{subPrice}} ({{subCredits}} až {{maxCredits}} kreditov) pre {{modelCount}} AI modelov, od top modelov po necenzurované.",
     },

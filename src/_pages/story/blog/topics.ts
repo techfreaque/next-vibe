@@ -530,6 +530,8 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "venice-uncensored-1-2-guide": {
     hub: "uncensored",
     related: [
+      "venice-uncensored-roleplay",
+      "venice-vs-openrouter",
       "venice-ai-alternatives",
       "venice-vs-nanogpt",
       "glm-uncensored-model-guide",
@@ -958,6 +960,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "ai-roleplay-without-filter": {
     hub: "uncensored",
     related: [
+      "venice-uncensored-roleplay",
       "my-uncensored-ai-alternatives",
       "best-nsfw-llm",
       "uncensored-ai-apps",

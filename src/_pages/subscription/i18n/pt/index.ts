@@ -283,7 +283,8 @@ export const translations: typeof enTranslations = {
     keywords:
       "preço chat de IA, preço IA sem censura, IA paga por mensagem, créditos de IA, {{appName}}",
     overview: {
-      title: "Preços da IA sem censura: créditos e planos | {{appName}}",
+      title: "Assinatura e preços de IA sem censura | {{appName}}",
+      heading: "Assinatura e preços de IA sem censura",
       description:
         "Até {{freeCredits}} créditos grátis por mês, sem cartão. Planos a partir de {{subPrice}} ({{subCredits}} a {{maxCredits}} créditos) para {{modelCount}} modelos de IA sem censura e populares.",
     },

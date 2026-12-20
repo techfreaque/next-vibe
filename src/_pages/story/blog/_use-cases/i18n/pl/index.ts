@@ -189,9 +189,9 @@ export const translations: typeof enTranslations = {
         "Do naturalnych dialogów i wyrazistego głosu postaci najlepiej trzymają rolę {{model}} oraz {{glmRoleplay}}, bez wpadania w pouczający ton. Do wielorozdziałowych historii wymagających długiej pamięci {{qwenRoleplay}}, {{glmRoleplay}} i {{deepseekUncensored}} oferują od {{roleplayMinContext}} do {{roleplayMaxContext}} tokenów kontekstu. Wszystkie {{showcaseCount}} startują za darmo z {{freeCreditsGuest}} kredytami miesięcznie i planami od {{subscriptionPrice}}.",
     },
     veniceVsOpenrouter: {
-      title: "Venice vs OpenRouter (2026): czat bez cenzury i API",
+      title: "Venice vs OpenRouter (2026): ceny, modele i API",
       description:
-        "Venice vs OpenRouter dla AI bez cenzury: porównaj Venice Pro ({{veniceProPrice}}/mies.) i prowizję {{openRouterCardFee}} w OpenRouter z abliterowanymi modelami od {{subscriptionPrice}}.",
+        "Venice vs OpenRouter: Venice Pro ({{veniceProPrice}}/mies.) kontra prowizja {{openRouterCardFee}} w OpenRouter (0 abliterowanych modeli) i plany od {{subscriptionPrice}}.",
       lead: "Venice łączy prywatny czat, obrazy i osobno rozliczane API w planie Pro ({{veniceProPrice}} miesięcznie), a OpenRouter kieruje ruch do {{openRouterModelCount}} modeli z prowizją {{openRouterCardFee}} przy karcie, {{openRouterDailyFreeRequests}} darmowymi zapytaniami dziennie i zerem modeli abliterowanych. Jeśli chcesz abliterowane flagowce jak {{model}} oraz SDK OpenAI i Anthropic z jednego salda, zacznij z {{freeCreditsGuest}} darmowymi kredytami i planami od {{subscriptionPrice}}.",
       workflowTitle: "Porównaj Venice, OpenRouter i jedno abliterowane API",
       prepare:
@@ -433,9 +433,9 @@ export const translations: typeof enTranslations = {
         "Te same modele czatowe świetnie radzą sobie z tekstami użytkowymi i publicystyką: felietonami, esejami czy stanowiskami. Określ swoją tezę od razu w pierwszym poleceniu, potem wyłap niepotwierdzone twierdzenia i dopracuj zakończenie tak, by broniło dokładnie tego, co założyłeś.",
     },
     roleplay: {
-      title: "Odgrywanie ról bez cenzury z Venice",
+      title: "Venice Role Play Uncensored: czat online i karty postaci",
       description:
-        "Stwórz postać i rozegraj scenę z {{model}}. Sprawdź, jak zachować styl wypowiedzi i spójność fabuły w długiej rozmowie.",
+        "Wypróbuj {{model}} z {{freeCreditsGuest}} darmowymi kredytami miesięcznie: karta postaci, pamięć sceny i roleplay bez odmów w przeglądarce.",
       lead: "{{model}} jest dostrojony specjalnie do odgrywania postaci. Wybierz go w czacie, wklej kartę bohatera i otwórz scenę konkretną sytuacją. Kilka twardych faktów w pierwszej wiadomości daje modelowi punkt oparcia, gdy w długiej sesji imiona, styl mowy albo szczegóły fabuły zaczynają się rozjeżdżać.",
       workflowTitle: "Jak poprowadzić spójną scenę",
       prepare:

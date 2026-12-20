@@ -188,9 +188,9 @@ export const translations: typeof enTranslations = {
         "Pour une voix vivante et des répliques naturelles, {{model}} et {{glmRoleplay}} restent fidèles au personnage sans jamais faire la morale. Pour les récits longs à plusieurs chapitres, {{qwenRoleplay}}, {{glmRoleplay}} et {{deepseekUncensored}} tiennent {{roleplayMinContext}} à {{roleplayMaxContext}} de tokens. Les {{showcaseCount}} démarrent gratuitement avec {{freeCreditsGuest}} crédits mensuels et des offres dès {{subscriptionPrice}}.",
     },
     veniceVsOpenrouter: {
-      title: "Venice vs OpenRouter (2026) : chat sans censure et API",
+      title: "Venice vs OpenRouter (2026) : tarifs, modèles et API",
       description:
-        "Venice vs OpenRouter pour l'IA sans censure : Venice Pro ({{veniceProPrice}}/mois) et les {{openRouterCardFee}} d'OpenRouter face aux modèles ablitérés dès {{subscriptionPrice}}.",
+        "Venice vs OpenRouter : Venice Pro ({{veniceProPrice}}/mois) face aux {{openRouterCardFee}} d'OpenRouter (0 modèle ablitéré) et aux forfaits dès {{subscriptionPrice}}.",
       lead: "Venice réunit chat privé, génération d'images et API facturée à part sur Pro ({{veniceProPrice}}/mois), tandis qu'OpenRouter route {{openRouterModelCount}} modèles avec {{openRouterCardFee}} de frais carte, {{openRouterDailyFreeRequests}} requêtes gratuites par jour et zéro modèle ablitéré. Pour accéder à des modèles ablitérés comme {{model}} et aux SDK OpenAI et Anthropic sur un seul solde, démarrez avec {{freeCreditsGuest}} crédits gratuits par mois dès {{subscriptionPrice}}.",
       workflowTitle: "Comparer Venice, OpenRouter et une API ablitérée unifiée",
       prepare:
@@ -439,9 +439,9 @@ export const translations: typeof enTranslations = {
         "Les mêmes modèles de chat conviennent très bien à la non-fiction : éditoriaux, essais et notes de position. Annoncez votre thèse dès le départ, traquez les affirmations non sourcées dans le brouillon et retravaillez la conclusion jusqu'à ce qu'elle porte exactement votre propos.",
     },
     roleplay: {
-      title: "Jeu de rôle sans censure sur Venice",
+      title: "Venice Role Play Uncensored : chat en ligne et fiches",
       description:
-        "Jouez une scène avec {{model}}. Donnez une voix à votre personnage et gardez le fil du récit au fil de la discussion.",
+        "Essayez {{model}} avec {{freeCreditsGuest}} crédits gratuits par mois : fiche personnage, continuité de scène et jeu de rôle sans refus dans le navigateur.",
       lead: "{{model}} est réglé pour le jeu de rôle incarné. Sélectionnez-le dans le chat, donnez-lui une fiche personnage et ouvrez sur une situation précise. Quelques repères posés dès le premier message donnent au modèle un point d'appui quand les noms, le phrasé ou les détails de l'intrigue commencent à dériver.",
       workflowTitle: "Donner une voix à son personnage",
       prepare:

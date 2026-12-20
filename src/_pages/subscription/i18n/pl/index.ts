@@ -286,7 +286,8 @@ export const translations: typeof enTranslations = {
     keywords:
       "cennik czatu AI, AI bez cenzury cena, płatność za wiadomość AI, kredyty AI, {{appName}}",
     overview: {
-      title: "Cennik AI bez cenzury: darmowe kredyty | {{appName}}",
+      title: "Subskrypcja i cennik AI bez cenzury | {{appName}}",
+      heading: "Subskrypcja i cennik AI bez cenzury",
       description:
         "Do {{freeCredits}} darmowych kredytów miesięcznie, bez karty. Plany od {{subPrice}} ({{subCredits}} do {{maxCredits}} kredytów) na {{modelCount}} modeli AI bez cenzury i topowych.",
     },

@@ -282,7 +282,8 @@ export const translations: typeof enTranslations = {
     keywords:
       "harga chat AI, harga AI tanpa sensor, AI bayar per pesan, kredit AI, {{appName}}",
     overview: {
-      title: "Harga AI tanpa sensor: kredit gratis & paket | {{appName}}",
+      title: "Langganan & harga AI tanpa sensor | {{appName}}",
+      heading: "Langganan & Harga AI Tanpa Sensor",
       description:
         "Hingga {{freeCredits}} kredit gratis per bulan, tanpa kartu. Langganan mulai {{subPrice}} ({{subCredits}} sampai {{maxCredits}} kredit) untuk {{modelCount}} model AI teratas dan tanpa sensor.",
     },

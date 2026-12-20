@@ -182,9 +182,9 @@ export const translations = {
         "For lively character voice and dialogue, {{model}} and {{glmRoleplay}} stay in character without slipping into lecturing. For long multi-chapter stories that need huge memory, {{qwenRoleplay}}, {{glmRoleplay}} and {{deepseekUncensored}} hold {{roleplayMinContext}} to {{roleplayMaxContext}} tokens of context. All {{showcaseCount}} start free with {{freeCreditsGuest}} monthly credits and plans from {{subscriptionPrice}}.",
     },
     veniceVsOpenrouter: {
-      title: "Venice vs OpenRouter (2026): Uncensored Chat & API",
+      title: "Venice vs OpenRouter (2026): Pricing, Models & API",
       description:
-        "Venice vs OpenRouter for uncensored AI: Venice Pro ({{veniceProPrice}}/mo) vs OpenRouter's {{openRouterCardFee}} fee against abliterated models on one balance from {{subscriptionPrice}}.",
+        "Venice vs OpenRouter compared: Venice Pro ({{veniceProPrice}}/mo) vs OpenRouter's {{openRouterCardFee}} fee and zero abliterated models, or plans from {{subscriptionPrice}}.",
       lead: "Venice bundles private chat, image generation and a separate API on Pro ({{veniceProPrice}} a month), while OpenRouter routes {{openRouterModelCount}} models with a {{openRouterCardFee}} card fee, {{openRouterDailyFreeRequests}} free daily requests and zero abliterated model IDs. If you want abliterated flagships like {{model}} plus OpenAI and Anthropic SDK access on one credit balance, you can start with {{freeCreditsGuest}} free monthly credits and plans from {{subscriptionPrice}}.",
       workflowTitle:
         "Compare Venice, OpenRouter and one-balance abliterated APIs",
@@ -426,9 +426,9 @@ export const translations = {
         "You can use the same chat models for nonfiction, including editorials, essays and position papers. Give the model your position up front, then check the draft for unsupported claims and revise the conclusion until it makes the case you intended.",
     },
     roleplay: {
-      title: "Venice uncensored roleplay: keep a character in voice",
+      title: "Venice Role Play Uncensored: Online Chat & Character Setup",
       description:
-        "Run a Venice roleplay scene with {{model}}. Write a character card, open the scene and keep names, voice and plot facts straight across a long chat.",
+        "Try {{model}} online with {{freeCreditsGuest}} free monthly credits: character card setup, scene memory tips and zero refusals in your browser.",
       lead: "{{model}} is tuned for character roleplay. Select it in chat, give it a character card and open with a specific situation. A few facts in your first message give the model something to return to when names, speech patterns or plot details begin to drift.",
       workflowTitle: "Set up a scene that holds",
       prepare:

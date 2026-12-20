@@ -286,7 +286,8 @@ export const translations: typeof enTranslations = {
     keywords:
       "tarifs chat IA, tarifs IA non censurée, IA payée au message, crédits IA, {{appName}}",
     overview: {
-      title: "Tarifs IA sans censure : crédits gratuits | {{appName}}",
+      title: "Abonnement et tarifs IA sans censure | {{appName}}",
+      heading: "Abonnement et tarifs IA sans censure",
       description:
         "Jusqu'à {{freeCredits}} crédits gratuits par mois, sans carte. Forfaits dès {{subPrice}} ({{subCredits}} à {{maxCredits}} crédits) pour {{modelCount}} modèles IA, classiques et sans censure.",
     },
