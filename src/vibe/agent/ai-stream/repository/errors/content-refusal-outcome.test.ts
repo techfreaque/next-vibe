@@ -1,4 +1,4 @@
-import { NoOutputGeneratedError } from "ai";
+import { APICallError, NoOutputGeneratedError } from "ai";
 import { expect, it, spyOn } from "bun:test";
 import {
   DefaultFolderId,
@@ -18,6 +18,7 @@ import {
   isRouteStalled,
   recordProviderAccountHold,
 } from "../../providers/route-stall-breaker";
+import { markProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import { scopedTranslation } from "../../stream/i18n";
 import { StreamErrorType } from "../core/constants";
 import { MessageDbWriter } from "../core/message-db-writer";
@@ -171,6 +172,63 @@ it("preserves the provider failure when the SDK result has no completed step", a
     "errors.upstreamConnectionClosed",
   );
 });
+
+it.each([true, false])(
+  "presents a socket reset without an error part with provider receipt %s",
+  async (receipted) => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const logError = spyOn(logger, "error").mockImplementation(() => undefined);
+    const logInfo = spyOn(logger, "info").mockImplementation(() => undefined);
+    const dbWriter = makeWriter();
+    const emit = spyOn(dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
+    const reset = Object.assign(new TypeError("Socket connection closed"), {
+      code: "ECONNRESET",
+    });
+    const error = new APICallError({
+      message: "Failed to process successful response",
+      url: "https://provider.example/v1/chat/completions",
+      requestBodyValues: {},
+      statusCode: 200,
+      cause: receipted ? markProviderFailureLogged(reset) : reset,
+    });
+    await StreamErrorHandler.handleStreamError({
+      error,
+      model: ChatModelId.CLAUDE_OPUS_5_5,
+      modelConfig: {
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "anthropic/claude-opus-5.5",
+      },
+      providerErrorText: null,
+      streamFailureEvidence: {
+        streamRunId: crypto.randomUUID(),
+        providerRequestIds: [],
+        streamedChars: 911,
+        completedSteps: 0,
+        finishFailure: null,
+      },
+      threadId: THREAD_ID,
+      user,
+      lastParentId: null,
+      lastSequenceId: null,
+      dbWriter,
+      logger,
+      t: scopedTranslation.scopedT(defaultLocale).t,
+    });
+    expect(emit.mock.calls[0]?.[0]?.causeKey).toBe("errors.upstreamConnectionClosed");
+    if (receipted) {
+      expect(logError).not.toHaveBeenCalled();
+      expect(logInfo).toHaveBeenCalledWith(
+        "[AI Stream] Turn ended on the provider failure logged above",
+        expect.objectContaining({
+          providerFailureLoggedBy: "provider-receipt",
+          sawProviderErrorPart: false,
+        }),
+      );
+    } else {
+      expect(logError).toHaveBeenCalledTimes(1);
+    }
+  },
+);
 
 // Prod 12-08 17:13: NanoGPT 402 insufficient_balance on Claude Opus 5.5
 // (its only working route); each turn was 4 error rows plus the bubble.

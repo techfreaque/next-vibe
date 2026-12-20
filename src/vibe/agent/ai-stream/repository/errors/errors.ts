@@ -51,6 +51,7 @@ import {
   activeProviderAccountHold,
   recordRouteStall,
 } from "../../providers/route-stall-breaker";
+import { isProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
 import {
@@ -1571,16 +1572,15 @@ export class StreamErrorHandler {
       userId: user.isPublic ? null : user.id,
       leadId: user.leadId,
     };
-    // The loop's error-part handler saw this provider failure and logged it
-    // (as an error row, or at info where the provider wrapper or the route
-    // failover wrote it): the turn ending on it is the same provider event,
-    // so this line is info. One Parasail 429 was three error rows (prod
-    // 2026-12-17 17:01: receipt, error part, "Stream error"). The run and
-    // displayed message ids stay on this info line.
+    // The SDK can reject directly when the provider body resets, without an
+    // error part. Its cause still carries the receipt for the failing attempt.
+    const providerReceiptLogged =
+      error instanceof Error && isProviderFailureLogged(error);
     const providerFailureAlreadyLogged =
-      providerErrorText !== null &&
       !databaseError &&
-      (sdkNoOutput || upstreamError !== null);
+      (providerReceiptLogged ||
+        (providerErrorText !== null &&
+          (sdkNoOutput || upstreamError !== null)));
     if (providerHeld) {
       logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
         source: "chat-stream-error",
@@ -1599,7 +1599,12 @@ export class StreamErrorHandler {
     } else if (providerFailureAlreadyLogged) {
       logger.info(
         "[AI Stream] Turn ended on the provider failure logged above",
-        { ...streamErrorMeta, providerFailureLoggedBy: "error-part" },
+        {
+          ...streamErrorMeta,
+          providerFailureLoggedBy: providerReceiptLogged
+            ? "provider-receipt"
+            : "error-part",
+        },
       );
     } else {
       logger.error(
