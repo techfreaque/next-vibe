@@ -53548,7 +53548,7 @@ const chunk5: EndpointMeta[] = [
     category: "ai",
     subCategory: "Tools",
     tags: ["Scraping", "Internet", "Zawartość"],
-    credits: 0.16,
+    credits: 0.160352,
     examples: {
       inputs: {
         default: { url: "https://example.com" },
@@ -56878,7 +56878,7 @@ const chunk5: EndpointMeta[] = [
     category: "ai",
     subCategory: "Search",
     tags: ["Wyszukiwanie", "Sieć", "Internet"],
-    credits: 0.8,
+    credits: 0.801762,
     examples: {
       inputs: {
         default: { query: "latest AI news", maxResults: 5 },
@@ -56945,7 +56945,7 @@ const chunk5: EndpointMeta[] = [
     category: "ai",
     subCategory: "Search",
     tags: ["Wyszukiwanie", "Sieć", "Internet"],
-    credits: 0.8,
+    credits: 0.801762,
     defaultAiPinned: [
       "enums.userRole.public",
       "enums.userRole.customer",
@@ -57016,7 +57016,7 @@ const chunk5: EndpointMeta[] = [
     category: "ai",
     subCategory: "Search",
     tags: ["Wyszukiwanie", "Sieć", "AI"],
-    credits: 2.41,
+    credits: 2.405285,
     examples: {
       inputs: {
         default: { query: "What is quantum computing?" },
@@ -57066,7 +57066,7 @@ const chunk5: EndpointMeta[] = [
     category: "ai",
     subCategory: "Search",
     tags: ["Wyszukiwanie", "Sieć", "Internet"],
-    credits: 0.64,
+    credits: 0.641409,
     examples: {
       inputs: {
         default: { query: "latest AI news", maxResults: 5 },
@@ -57117,7 +57117,7 @@ const chunk5: EndpointMeta[] = [
     category: "ai",
     subCategory: "Search",
     tags: ["Wyszukiwanie", "Sieć", "Internet"],
-    credits: 0.32,
+    credits: 0.320705,
     examples: {
       inputs: {
         default: { query: "latest AI news", maxResults: 5 },

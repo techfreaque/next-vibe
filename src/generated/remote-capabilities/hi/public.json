@@ -42687,7 +42687,7 @@
     "category": "ai",
     "tags": ["स्क्रैपिंग", "वेब", "कंटेंट"],
     "aliases": ["fetch-url-content", "fetch", "fetch-url"],
-    "credits": 0.16
+    "credits": 0.160352
   },
   {
     "toolName": "image_audio_to_video",
@@ -104549,7 +104549,7 @@
     "category": "ai",
     "tags": ["सर्च", "वेब", "इंटरनेट"],
     "aliases": ["brave-search"],
-    "credits": 0.8
+    "credits": 0.801762
   },
   {
     "toolName": "web-search",
@@ -105053,7 +105053,7 @@
     "category": "ai",
     "tags": ["सर्च", "वेब", "इंटरनेट"],
     "aliases": ["web-search"],
-    "credits": 0.8
+    "credits": 0.801762
   },
   {
     "toolName": "kagi-search",
@@ -105202,7 +105202,7 @@
     "category": "ai",
     "tags": ["सर्च", "वेब", "AI"],
     "aliases": ["kagi-search"],
-    "credits": 2.41
+    "credits": 2.405285
   },
   {
     "toolName": "mojeek-search",
@@ -105450,7 +105450,7 @@
     "category": "ai",
     "tags": ["सर्च", "वेब", "इंटरनेट"],
     "aliases": ["mojeek-search"],
-    "credits": 0.64
+    "credits": 0.641409
   },
   {
     "toolName": "yep-search",
@@ -105698,7 +105698,7 @@
     "category": "ai",
     "tags": ["सर्च", "वेब", "इंटरनेट"],
     "aliases": ["yep-search"],
-    "credits": 0.32
+    "credits": 0.320705
   },
   {
     "toolName": "execute-tool",
