@@ -70,6 +70,7 @@ interface ActiveLoop extends ActiveWork<ActiveLoopPhase> {
 
 interface ActiveRun extends ActiveWork<ActiveRunPhase> {
   kind: "headless" | "interactive" | "media";
+  restartableRefusalIndexPair?: boolean;
   /** The run's abort signal: an aborted run must unwind (see orphans). */
   signal?: AbortSignal;
   /** Where the run is right now (open turn-timing phases), for diagnostics. */
@@ -139,6 +140,7 @@ export interface ActiveAiWork {
     userId?: string;
     leadId?: string;
     kind: ActiveRun["kind"];
+    restartableRefusalIndexPair?: true;
     phase: ActiveRunPhase;
     ageMs: number;
     /** Milliseconds since the run's last progress (phase change or report). */
@@ -264,6 +266,7 @@ export async function trackActiveRun(
     ActiveRun,
     | "id"
     | "kind"
+    | "restartableRefusalIndexPair"
     | "threadId"
     | "userId"
     | "leadId"
@@ -467,6 +470,7 @@ export function activeAiWork(): ActiveAiWork {
         userId,
         leadId,
         kind,
+        restartableRefusalIndexPair,
         phase,
         startedAt,
         lastProgressAt,
@@ -480,6 +484,9 @@ export function activeAiWork(): ActiveAiWork {
           ...(userId ? { userId } : {}),
           ...(leadId ? { leadId } : {}),
           kind,
+          ...(restartableRefusalIndexPair
+            ? { restartableRefusalIndexPair: true }
+            : {}),
           phase,
           ageMs: Math.round(now - startedAt),
           idleMs: Math.round(now - lastProgressAt),

@@ -481,6 +481,16 @@ app_busy() {
     python3 "$DRAIN_POLICY" --elapsed "${1:-0}" --stall "$DRAIN_STALL" --max-wait "$DRAIN_MAX_WAIT"
 }
 
+# The shed alone is not isolation: its DNS guard can publish a last lane.
+# Require the full deploy drain and positive proof that the peer serves.
+can_recreate_restartable_work() {
+  [ -f "$STEAL_SHED_MARKER" ] &&
+    [ -f "$CADDY_DRAIN_DIR/$NODE" ] &&
+    [ -f "$ZONE_DIR/drain.$NODE" ] &&
+    [ -s "$ZONE_FILE" ] && zone_has "$PEER" && ! zone_has "$NODE" &&
+    HA_DRAIN_SKIP_PEER_CHECK=0 peer_edge_serves_own_retry
+}
+
 # Fallback for an image without the drain code: threads streaming at drain
 # start must leave streaming/aborting. Prints how many still do. Rows older
 # than 20 min are skipped: a run never lives that long (900 s maxDuration),
@@ -499,7 +509,7 @@ cmd_app_wait() {
   log "app: drain requested in $APP (waits while work progresses; stall limit ${DRAIN_STALL}s, ceiling ${DRAIN_MAX_WAIT}s, stable ${DRAIN_STABLE}s)"
 
   local start now elapsed zero_since="" mode="" snapshot="" line verdict busy ws parts last_log=0 supports_status=0
-  local last_status past_stall_logged=0
+  local last_status past_stall_logged=0 restartable_elapsed=0
   if app_exec "test -f /app/src/vibe/platforms/web/drain.ts"; then
     supports_status=1
   fi
@@ -553,6 +563,12 @@ cmd_app_wait() {
     case "$verdict" in
     stalled)
       die "drain stalled after ${elapsed}s: work without progress for >= ${DRAIN_STALL}s (likely leaked: see STALLED[...]) busy=${busy} ${parts}; leaving the app running" ;;
+    restartable)
+      can_recreate_restartable_work ||
+        die "drain ceiling reached with Refusal Index pairs, but $NODE is not isolated behind a serving peer under CPU steal shedding"
+      restartable_elapsed="$elapsed"
+      log "app: drain ceiling reached on isolated shed node; only restartable Refusal Index pairs remain: ${parts}"
+      break ;;
     ceiling)
       die "drain ceiling ${DRAIN_MAX_WAIT}s reached while work still progresses (HA_DRAIN_MAX_WAIT / --drainMaxWait) busy=${busy} ${parts}; leaving the app running" ;;
     esac
@@ -579,12 +595,23 @@ cmd_app_wait() {
   local hub_drained hub_seen=0
   for _ in $(seq 1 "$WS_GRACE"); do
     sleep 1
-    line="$(app_busy 0 || true)"
+    line="$(app_busy "$restartable_elapsed" || true)"
     [ -n "$line" ] && [ "${line%% *}" != unknown ] || continue
     hub_seen=1
-    read -r _ busy ws hub_drained parts <<<"$line"
-    [ "$busy" = 0 ] || die "new work appeared during WebSocket migration; leaving the app running"
+    read -r verdict busy ws hub_drained parts <<<"$line"
+    if [ "$busy" != 0 ] && { [ "$restartable_elapsed" = 0 ] || [ "$verdict" != restartable ]; }; then
+      die "new work appeared during WebSocket migration; leaving the app running"
+    fi
     if [ "$hub_drained" = 1 ]; then
+      if [ "$restartable_elapsed" != 0 ]; then
+        can_recreate_restartable_work ||
+          die "shed isolation changed during WebSocket migration; leaving the app running"
+        line="$(app_busy "$restartable_elapsed" || true)"
+        read -r verdict _ _ hub_drained _ <<<"$line"
+        if [ "$hub_drained" != 1 ] || { [ "$verdict" != idle ] && [ "$verdict" != restartable ]; }; then
+          die "work changed during the final isolation check; leaving the app running"
+        fi
+      fi
       log "app: WS hub acknowledged the 1012 sweep and has zero clients"
       return 0
     fi
@@ -592,6 +619,9 @@ cmd_app_wait() {
   # The hub force-terminates sockets that ignore the 1012 close frame (it logs
   # how many, by client class and age), so leftovers here are never fatal: the
   # recreate drops them. Only an unreachable hub (no fresh status) fails.
+  if [ "$restartable_elapsed" != 0 ]; then
+    die "WS hub did not acknowledge the restartable-work drain; leaving the app running"
+  fi
   if [ "$hub_seen" = 1 ]; then
     log "WARN: WS hub still reports ${ws:-unknown} client(s) after ${WS_GRACE}s; continuing (stragglers are force-closed by the hub, the recreate drops the rest)"
     return 0

@@ -48,6 +48,7 @@ export interface AskParams {
   abortSignal: AbortSignal;
   fixtureScopeId: string | undefined;
   onSpend: (credits: number) => Promise<void>;
+  restartableRefusalIndexPair?: boolean;
 }
 
 export async function askModel(
@@ -88,6 +89,7 @@ export async function askModel(
     request: undefined,
     t: aiStreamT,
     awaitResult: true,
+    restartableRefusalIndexPair: params.restartableRefusalIndexPair,
     subAgentDepth: 1,
     extraInstructions: params.instruction,
     excludeMemories: true,

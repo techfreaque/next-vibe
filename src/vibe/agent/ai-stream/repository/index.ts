@@ -206,6 +206,8 @@ function noRunProgress(): void {
 }
 
 export interface CreateAiStreamParams {
+  /** Internal Refusal Index pair whose unfinished result can be regenerated. */
+  restartableRefusalIndexPair?: boolean;
   /** Internal outbox handoff. The occurrence and the owned thread must match. */
   backgroundOccurrence?: { attemptId: string; messageId: string };
   /** Queue drain has already written this user message and cleared its flag. */
@@ -1158,6 +1160,7 @@ export class AiStreamRepository {
       request,
       httpReceivedAt,
       awaitResult = false,
+      restartableRefusalIndexPair = false,
       isRevival,
       relayReceiver,
       inboundRemoteLoad,
@@ -3332,6 +3335,12 @@ export class AiStreamRepository {
           {
             id: drainRunId,
             kind,
+            restartableRefusalIndexPair:
+              restartableRefusalIndexPair &&
+              kind === "headless" &&
+              isIncognito &&
+              !user.isPublic &&
+              user.roles.includes(UserPermissionRole.ADMIN),
             threadId: threadResultThreadId,
             ...(user.isPublic ? { leadId: user.leadId } : { userId: user.id }),
             signal: streamAbortController.signal,

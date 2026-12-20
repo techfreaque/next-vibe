@@ -84,6 +84,29 @@ class DecideTest(unittest.TestCase):
             elapsed=MAX_WAIT)
         self.assertEqual(verdict, "ceiling")
 
+    def test_ceiling_requires_positive_benchmark_identity_and_complete_counts(self):
+        admin = {"userId": "admin", "threadId": "synthetic"}
+        pair = dict(run("pair", 25, 1, kind="headless"),
+                    restartableRefusalIndexPair=True, **admin)
+        pair_loop = loop("pair", 25, 1, **admin)
+        idle = status("next", {"loops": 0, "runs": 0, "tasks": 0, "http": 0})
+
+        def verdict(run_entries, loop_entries, **counts):
+            server = status("server", {"loops": 1, "runs": 1, "tasks": 0,
+                                      "wsClients": 0, "bodyUploads": 0, **counts},
+                            runs=run_entries, loops=loop_entries)
+            return decide(idle, server, elapsed=MAX_WAIT)[0]
+
+        self.assertEqual(verdict([pair], [pair_loop]), "restartable")
+        self.assertEqual(verdict([dict(pair, restartableRefusalIndexPair=False)], [pair_loop]), "ceiling")
+        self.assertEqual(verdict([dict(pair, kind="interactive")], [pair_loop]), "ceiling")
+        self.assertEqual(verdict([pair], [dict(pair_loop, threadId="user-thread")]), "ceiling")
+        self.assertEqual(verdict([pair], [dict(pair_loop, pendingTools=["coding-agent"])]), "ceiling")
+        self.assertEqual(verdict([pair], [pair_loop], wsClients=1), "ceiling")
+        self.assertEqual(verdict([pair], [pair_loop], bodyUploads=1), "ceiling")
+        self.assertEqual(verdict([pair], [pair_loop], http=1), "ceiling")
+        self.assertEqual(verdict([pair], [pair_loop], runs=2), "stalled")
+
     def test_stalled_run_without_loop(self):
         verdict, _, _, _, summary = decide(
             status("next", {"loops": 0, "runs": 1, "tasks": 0, "http": 0},
@@ -278,12 +301,22 @@ case "$1" in
     case "$*" in
       *status-next.json*) python3 "$FIXTURE_GEN" ;;
       *'test -f /app/src/vibe/platforms/web/drain.ts'*) exit 0 ;;
+      'date -u +%FT%TZ > /app/.tmp/drain/ws-close') touch "$FIXTURE_ROOT/ws-close-requested" ;;
       *) exit 0 ;;
     esac ;;
   *) exit 0 ;;
 esac
 """)
             docker.chmod(0o700)
+            curl = root / "bin" / "curl"
+            curl.write_text("""#!/bin/bash
+case "$*" in
+  *'/_ha/ready') printf 'ready\\n200' ;;
+  *'/robots.txt') printf 'X-HA-Upstream: peer-app:3000\\n' ;;
+  *) exit 1 ;;
+esac
+""")
+            curl.chmod(0o700)
             gen = root / "gen.py"
             gen.write_text("""
 import datetime, json, os, pathlib
@@ -301,7 +334,17 @@ nxt = {"role": "next", "at": at, "counts": {"loops": len(loops), "runs": 0, "tas
        "activeAiWork": {"loops": loops, "runs": []}, "tasksDetail": []}
 srv = {"role": "server", "at": at, "counts": {"loops": 0, "runs": 0, "tasks": 0, "wsClients": 0},
        "wsClosed": (root / "ws-closed").exists(), "activeAiWork": {"loops": [], "runs": []}}
-if not busy:
+if scenario.startswith("pair"):
+    identity = {"userId": "admin", "threadId": "synthetic"}
+    pair = {"id": "benchmark", "phase": "executing", "kind": "headless",
+            "restartableRefusalIndexPair": True, "ageMs": 3000, "idleMs": 0, **identity}
+    srv["activeAiWork"] = {"loops": [dict(pair, phase="streaming")], "runs": [pair]}
+    srv["counts"].update(loops=1, runs=1)
+    if (root / "ws-close-requested").exists():
+        srv["wsClosed"] = True
+        if scenario == "pair-then-user":
+            pair["kind"] = "interactive"
+elif not busy:
     (root / "ws-closed").write_text("1")
 print(json.dumps(nxt)); print(json.dumps(srv))
 """)
@@ -338,6 +381,31 @@ class AppWaitShellTest(DrainShellFixture):
         proc = self.run_wait("leak", {"HA_DRAIN_STALL": "999999", "HA_DRAIN_MAX_WAIT": "1"})
         self.assertEqual(proc.returncode, 1, proc.stdout)
         self.assertIn("drain ceiling", proc.stdout)
+
+    def test_restartable_ceiling_requires_isolation_and_rechecks_after_ws_close(self):
+        env = {"HA_DRAIN_STALL": "999999", "HA_DRAIN_MAX_WAIT": "1",
+               "HA_DRAIN_SKIP_PEER_CHECK": "1"}
+
+        def isolated(root):
+            (root / "caddy-drain").mkdir()
+            (root / "caddy-drain" / "shed.s2").touch()
+            (root / "caddy-drain" / "s2").touch()
+            (root / "zones").mkdir()
+            (root / "zones" / "drain.s2").touch()
+            (root / "zones" / "example.com.zone").write_text("@ 60 IN A 192.0.2.1\n")
+
+        accepted = self.run_wait("pair", env, setup=isolated)
+        self.assertEqual(accepted.returncode, 0, accepted.stdout)
+        self.assertIn("only restartable Refusal Index pairs remain", accepted.stdout)
+        self.assertIn("WS hub acknowledged", accepted.stdout)
+
+        in_rotation = self.run_wait("pair", env)
+        self.assertEqual(in_rotation.returncode, 1, in_rotation.stdout)
+        self.assertIn("is not isolated", in_rotation.stdout)
+
+        changed = self.run_wait("pair-then-user", env, setup=isolated)
+        self.assertEqual(changed.returncode, 1, changed.stdout)
+        self.assertIn("new work appeared during WebSocket migration", changed.stdout)
 
 
 class SoftDrainShellTest(DrainShellFixture):
