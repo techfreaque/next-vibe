@@ -637,6 +637,7 @@ const VALID_JSON_ESCAPES = '"\\/bfnrtu';
  * - raw newlines/tabs inside strings are escaped
  * - a `"` inside a string that isn't followed by a JSON delimiter is a literal quote
  * - an unterminated string and unclosed `{`/`[` (truncated output) are closed
+ * - a trailing run of closers in the wrong order (`}}]}` for `}}}]`) is reordered
  * - invalid escapes (`\'`) lose their backslash
  */
 function repairToolCallsJson(input: string): {
@@ -646,6 +647,7 @@ function repairToolCallsJson(input: string): {
     unmatchedClosingDelimiters: number;
     unclosedString: boolean;
     danglingEscape: boolean;
+    reorderedClosers: boolean;
   };
 } {
   const closers: string[] = [];
@@ -653,6 +655,7 @@ function repairToolCallsJson(input: string): {
   let inString = false;
   let escaped = false;
   let unmatchedClosingDelimiters = 0;
+  let reorderedClosers = false;
 
   for (let i = 0; i < input.length; i++) {
     const ch = input[i];
@@ -699,6 +702,20 @@ function repairToolCallsJson(input: string): {
         unmatchedClosingDelimiters++;
         continue;
       }
+      const reordered =
+        closers.at(-1) === ch
+          ? null
+          : reorderedTrailingClosers(input, i, closers);
+      if (reordered !== null) {
+        // uncensored-lm closed `[{"name": ..., "arguments": {... {...}}` with
+        // `}}]}` instead of `}}}]` (prod 2026-12-20 -130bhSZC): the trailing
+        // run holds exactly the closers still open, only in the wrong order.
+        // Close them in the right order; every other mismatch stays one.
+        out += reordered;
+        closers.length = 0;
+        reorderedClosers = true;
+        break;
+      }
       if (closers.pop() !== ch) {
         unmatchedClosingDelimiters++;
       }
@@ -717,8 +734,34 @@ function repairToolCallsJson(input: string): {
       unmatchedClosingDelimiters,
       unclosedString: inString,
       danglingEscape: escaped,
+      reorderedClosers,
     },
   };
+}
+
+function countChar(text: string, ch: string): number {
+  return text.split(ch).length - 1;
+}
+
+/**
+ * The closers still open, in the right order, when the input from `from` on
+ * is only closing delimiters (and whitespace) holding exactly those closers
+ * in another order; otherwise null.
+ */
+function reorderedTrailingClosers(
+  input: string,
+  from: number,
+  open: readonly string[],
+): string | null {
+  const tail = input.slice(from).replaceAll(/\s+/g, "");
+  if (!/^[}\]]+$/.test(tail) || tail.length !== open.length) {
+    return null;
+  }
+  const expected = open.toReversed().join("");
+  return countChar(tail, "}") === countChar(expected, "}") &&
+    countChar(tail, "]") === countChar(expected, "]")
+    ? expected
+    : null;
 }
 
 // ---------------------------------------------------------------------------

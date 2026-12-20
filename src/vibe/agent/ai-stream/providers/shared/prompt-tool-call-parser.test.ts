@@ -260,6 +260,22 @@ describe("prompt tool-call formats", () => {
   });
 });
 
+describe("prompt tool-call closer order", () => {
+  it("reorders a trailing run of closers written in the wrong order (prod -130bhSZC)", () => {
+    const { toolCalls } = parse(
+      'Done.\n[Tool calls]\n[{"name": "web-search", "arguments": {"query": "x"}]}',
+    );
+    expect(toolCalls).toEqual([{ name: "web-search", arguments: { query: "x" } }]);
+  });
+
+  it("leaves a closer run that does not hold exactly the open closers", () => {
+    const { toolCalls } = parse(
+      'Done.\n[Tool calls]\n[{"name": "web-search", "arguments": {"query": "x"}]]',
+    );
+    expect(toolCalls?.[0]?.arguments).not.toEqual({ query: "x" });
+  });
+});
+
 describe("rejected tool-call JSON evidence", () => {
   const evidenceFor = (raw: string): Record<string, unknown> | undefined => {
     const error = mock(() => undefined);
