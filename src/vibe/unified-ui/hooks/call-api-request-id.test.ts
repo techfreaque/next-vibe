@@ -7625,4 +7625,98 @@ describe("request id propagation", () => {
       queuedResponses.length = 0;
     }
   });
+
+  it("backs off and retries an idempotent POST twice after a slow unanswered fetch with no ResourceTiming (iOS Safari Load failed)", async () => {
+    const { callApi, setConcurrentDropRetryDelaysForTests } =
+      await import("./call-api");
+    const originalIsBrowser = platform.isBrowser;
+    const windowDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const pageEvents = new EventTarget();
+    const rows: LogRow[] = [];
+    platform.isBrowser = true;
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        location: {
+          origin: "https://unbottled.ai",
+          pathname: "/fr-FR/threads/incognito/new",
+        },
+        addEventListener: pageEvents.addEventListener.bind(pageEvents),
+        removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
+      },
+    });
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        visibilityState: "visible",
+        addEventListener: pageEvents.addEventListener.bind(pageEvents),
+        removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
+      },
+    });
+
+    const realDateNow = Date.now;
+    const baseNow = 1_797_788_708_000;
+    const before = sentHeaders.length;
+    const wallStart = realDateNow();
+    const clock = spyOn(Date, "now").mockImplementation(() => {
+      // Simulate attempt 1 stalling 1,500 ms before Safari throws "Load failed"
+      // with no PerformanceResourceTiming entry (resourceTimingPhase: "unavailable").
+      if (sentHeaders.length > before) {
+        return baseNow + 1_500 + (realDateNow() - wallStart);
+      }
+      return baseNow;
+    });
+    setConcurrentDropRetryDelaysForTests([15, 25]);
+    fetchFailures = 2;
+    queuedResponses.push(
+      Response.json({
+        success: true,
+        data: signupDefinition.PATCH.examples.responses?.default,
+      }),
+    );
+    try {
+      const start = performance.now();
+      const result = await callApi<CreateApiEndpointAny>(
+        signupDefinition.PATCH,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000004",
+          roles: [],
+        },
+        "fr-FR",
+        signupDefinition.PATCH.examples.requests?.default,
+        undefined,
+        undefined,
+        { retryIdempotentTransport: true },
+      );
+      expect(result.success).toBe(true);
+      expect(sentHeaders.length - before).toBe(3);
+      expect(performance.now() - start).toBeGreaterThanOrEqual(35);
+      expect(rows.filter((row) => row.level === "error")).toHaveLength(0);
+    } finally {
+      clock.mockRestore();
+      setConcurrentDropRetryDelaysForTests();
+      platform.isBrowser = originalIsBrowser;
+      if (windowDescriptor) {
+        Object.defineProperty(globalThis, "window", windowDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
+      }
+      if (documentDescriptor) {
+        Object.defineProperty(globalThis, "document", documentDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+    }
+  });
 });

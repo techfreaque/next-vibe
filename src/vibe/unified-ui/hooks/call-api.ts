@@ -667,6 +667,15 @@ const ADMISSION_RETRY_DELAYS_MS = [1_000, 2_000];
  * WS drop at `-232 ms`, immediate GET retry failed in `208 ms`).
  */
 const CONCURRENT_TRANSPORT_DROP_WINDOW_MS = 2_000;
+/**
+ * Minimum unanswered fetch duration when ResourceTiming is unavailable
+ * (WebKit/iOS Safari emits no entry on "Load failed") to back off before
+ * retrying instead of slamming immediately into the same broken socket
+ * (prod a_YdKZQAtIFQSIjI + ilLmuyKrav3XCDU0 12-20 17:45Z: 14.4 s iOS POST
+ * "Load failed", immediate retry failed in 9 ms while connectivity returned
+ * 1.9 s later).
+ */
+const UNANSWERED_SLOW_FETCH_BACKOFF_MS = 1_000;
 const DEFAULT_CONCURRENT_DROP_RETRY_DELAYS_MS: readonly number[] = [
   1_000, 2_000,
 ];
@@ -2733,7 +2742,9 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         retryableTelemetryFailure) &&
       diag.phase === "fetch" &&
       interruptedResponse &&
-      isNoRequestStartTiming(diag);
+      (isNoRequestStartTiming(diag) ||
+        (durationMs >= UNANSWERED_SLOW_FETCH_BACKOFF_MS &&
+          fetchResourceTiming(diag).resourceTimingPhase === "unavailable"));
     const requestTrigger = classifyRequestTrigger(
       networkEventClock(),
       diag.fetchStartedAt ?? diag.startedAt,
@@ -2757,8 +2768,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       interruptedResponse &&
       (transportBackoffActive || startsTransportBackoff);
     const maxTransportRetries =
-      useTransportBackoff &&
-      (endpoint.method === Methods.GET || retryableTelemetryFailure)
+      useTransportBackoff && (isIdempotentRead || retryableTelemetryFailure)
         ? Math.max(1, concurrentDropRetryDelaysMs.length)
         : 1;
     if (
