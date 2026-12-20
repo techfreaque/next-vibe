@@ -143,7 +143,7 @@ async function runBlockedUpgrade(edgeAnswersDuringHandshake: boolean): Promise<{
         requestId: "446cf498-907c-4e03-a98b-3790b61745ab",
         edgeRequestId: "2131c218-3729-4830-8b58-f2df63279b4c",
         node: "s2",
-        status: 200,
+        status: 503,
         endpoint: "credits/GET",
       });
     }
@@ -163,7 +163,7 @@ async function runBlockedUpgrade(edgeAnswersDuringHandshake: boolean): Promise<{
   }
 }
 
-it("moves to the event stream after one upgrade timeout while our edge answered HTTPS (prod NhUReZgdh_PnN18B)", async () => {
+it("moves to the event stream after one upgrade timeout after an HTTPS error from our edge (prod NhUReZgdh_PnN18B)", async () => {
   const result = await runBlockedUpgrade(true);
   expect(result.fallbacks).toEqual(["handshake-timeout-edge-answered"]);
   expect(result.streamSockets).toBeGreaterThan(0);

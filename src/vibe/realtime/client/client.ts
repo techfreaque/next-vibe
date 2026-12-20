@@ -80,10 +80,11 @@ import {
   WS_BROWSER_HEARTBEAT_STALE_CODE,
   WS_SERVICE_RESTART_CODE,
 } from "./drop-cause";
-import type {
-  EventStreamSocketFactory,
-  RealtimeMessageEvent,
-  RealtimeSocket,
+import {
+  type EventStreamSocketFactory,
+  type RealtimeMessageEvent,
+  type RealtimeSocket,
+  TRANSPORT_RACE_CLOSE_REASON,
 } from "./event-stream-socket";
 
 type WireEvent = Partial<WsWireMessage["data"]>;
@@ -286,6 +287,8 @@ let pendingHandshake: {
   startedAt: number;
   visibleAtStart: boolean;
   timedOut: boolean;
+  racedEventStream: boolean;
+  errorObserved: boolean;
   expire: () => void;
   resumedFromBackgroundPark: boolean;
   wakeVisibleMs: number;
@@ -414,6 +417,169 @@ let eventStreamSince: number | null = null;
 let wsProbeTimer: ReturnType<typeof setTimeout> | null = null;
 let wsProbeAttempts = 0;
 let wsProbeSocket: WebSocket | null = null;
+
+type EdgeResponse = Parameters<Parameters<typeof onBrowserEdgeResponse>[0]>[0];
+
+interface EventStreamRace {
+  socket: RealtimeSocket;
+  primary: RealtimeSocket;
+  requestId: string;
+  upgradeRequestId: string;
+  firstDropRequestId: string;
+  startedAt: number;
+  proof: EdgeResponse;
+  logger: EndpointLogger;
+  primaryErrorObserved: boolean;
+  eventStreamErrorObserved: boolean;
+  upgradeFailure?: {
+    code: number;
+    source: DropInfo["closeObservation"]["source"];
+  };
+}
+
+let eventStreamRace: EventStreamRace | null = null;
+
+function canContinueTransportRace(): boolean {
+  return !pageUnloading && isTabVisible() && isOnline() && channels.size > 0;
+}
+
+function closeUnusedRaceSocket(
+  race: EventStreamRace,
+  winner: RealtimeTransport | null,
+): void {
+  const closePrimary = winner === "event-stream";
+  const socket = closePrimary ? race.primary : race.socket;
+  const evidence = {
+    requestId: closePrimary ? race.upgradeRequestId : race.requestId,
+    firstDropRequestId: race.firstDropRequestId,
+    transport: closePrimary ? "websocket" : "event-stream",
+    winner,
+  };
+  if (
+    closePrimary ? race.primaryErrorObserved : race.eventStreamErrorObserved
+  ) {
+    race.logger.error(
+      "[WS Client] Transport race candidate reported an error before cancellation",
+      evidence,
+    );
+  } else {
+    race.logger.debug(
+      "[WS Client] Deliberately closed transport race candidate",
+      evidence,
+    );
+  }
+  try {
+    socket.close(1000, TRANSPORT_RACE_CLOSE_REASON);
+  } catch {
+    // The browser may already have closed this candidate.
+  }
+}
+
+function clearEventStreamRace(winner: "websocket" | null = null): void {
+  const race = eventStreamRace;
+  if (race !== null) {
+    eventStreamRace = null;
+    closeUnusedRaceSocket(race, winner);
+  }
+}
+
+function raceEventStream(proof: EdgeResponse): void {
+  const primary = sharedWs;
+  const handshake = pendingHandshake;
+  const factory = eventStreamFactory;
+  const logger = lastLogger;
+  if (
+    !primary ||
+    primary.readyState !== WS_CONNECTING ||
+    !handshake ||
+    handshake.timedOut ||
+    handshake.racedEventStream ||
+    !factory ||
+    !logger ||
+    transportMode !== "websocket" ||
+    proof.at < handshake.startedAt ||
+    proof.requestId === handshake.requestId ||
+    proof.status < 200 ||
+    proof.status >= 300 ||
+    !canContinueTransportRace()
+  ) {
+    return;
+  }
+  handshake.racedEventStream = true;
+  const startedAt = Date.now();
+  const requestId = mintRequestId();
+  const firstDropRequestId = pendingDrop?.requestId ?? handshake.requestId;
+  let socket: RealtimeSocket;
+  try {
+    socket = factory(
+      socketUrl("event-stream", requestId, null, firstDropRequestId),
+    );
+  } catch (error) {
+    logger.error("[WS Client] Could not start event stream race candidate", {
+      requestId,
+      upgradeRequestId: handshake.requestId,
+      firstDropRequestId,
+      proofRequestId: proof.requestId,
+      edgeRequestId: proof.edgeRequestId,
+      errorName: error instanceof Error ? error.name : null,
+    });
+    return;
+  }
+  const race: EventStreamRace = {
+    socket,
+    primary,
+    requestId,
+    upgradeRequestId: handshake.requestId,
+    firstDropRequestId,
+    startedAt,
+    proof,
+    logger,
+    primaryErrorObserved: handshake.errorObserved,
+    eventStreamErrorObserved: false,
+  };
+  eventStreamRace = race;
+  socket.addEventListener("open", () => {
+    if (eventStreamRace !== race) {
+      return;
+    }
+    if (
+      sharedWs !== primary ||
+      pendingHandshake !== handshake ||
+      !canContinueTransportRace()
+    ) {
+      clearEventStreamRace();
+      return;
+    }
+    eventStreamRace = null;
+    // Install the ready owner before the old close callback can run.
+    openSocket(logger, null, race);
+    closeUnusedRaceSocket(race, "event-stream");
+  });
+  socket.addEventListener("error", () => {
+    if (eventStreamRace === race) {
+      race.eventStreamErrorObserved = true;
+    }
+  });
+  socket.addEventListener("close", (event) => {
+    if (eventStreamRace !== race) {
+      return;
+    }
+    eventStreamRace = null;
+    logger.error(
+      "[WS Client] Event stream race candidate failed before opening",
+      {
+        requestId,
+        upgradeRequestId: race.upgradeRequestId,
+        firstDropRequestId,
+        proofRequestId: proof.requestId,
+        edgeRequestId: proof.edgeRequestId,
+        code: event.code,
+        reason: event.reason.slice(0, 200),
+        elapsedMs: Date.now() - startedAt,
+      },
+    );
+  });
+}
 
 /** Registered by the page, like the ticket provider. Without it: WebSocket only. */
 export function registerEventStreamTransport(
@@ -2574,22 +2740,25 @@ function usesEventStream(): boolean {
   return transportMode === "event-stream" && eventStreamFactory !== null;
 }
 
-function openSocket(logger: EndpointLogger, ticket: string | null): void {
-  const eventStream = usesEventStream() ? eventStreamFactory : null;
+function socketUrl(
+  transport: RealtimeTransport,
+  requestId: string,
+  ticket: string | null,
+  firstDropRequestId = pendingDrop?.requestId,
+): string {
   const secure = getCurrentProtocol() === "https:";
-  const protocol =
-    eventStream !== null
-      ? secure
-        ? "https:"
-        : "http:"
-      : secure
-        ? "wss:"
-        : "ws:";
-  const path = eventStream !== null ? EVENT_STREAM_PATH : "/ws";
-  const requestId = mintRequestId();
+  const eventStream = transport === "event-stream";
+  const protocol = eventStream
+    ? secure
+      ? "https:"
+      : "http:"
+    : secure
+      ? "wss:"
+      : "ws:";
+  const path = eventStream ? EVENT_STREAM_PATH : "/ws";
   // Let the hub link each retry even when the browser never reports the drop.
-  const retry = pendingDrop
-    ? `&retry=1&firstDropRequestId=${encodeURIComponent(pendingDrop.requestId)}`
+  const retry = firstDropRequestId
+    ? `&retry=1&firstDropRequestId=${encodeURIComponent(firstDropRequestId)}`
     : "";
   const restart =
     pendingDrop?.plannedRestart || pendingDrop?.code === WS_SERVICE_RESTART_CODE
@@ -2599,11 +2768,29 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
   const documentBuild = documentBuildId
     ? `&${WS_DOCUMENT_BUILD_PARAM}=${encodeURIComponent(documentBuildId)}`
     : "";
-  const url = `${protocol}//${getCurrentHost()}${path}?requestId=${requestId}&rf=1&${WS_BROWSER_HEARTBEAT_PARAM}=1${retry}${restart}${documentBuild}${ticket === null ? "" : `&ticket=${encodeURIComponent(ticket)}`}`;
+  return `${protocol}//${getCurrentHost()}${path}?requestId=${requestId}&rf=1&${WS_BROWSER_HEARTBEAT_PARAM}=1${retry}${restart}${documentBuild}${ticket === null ? "" : `&ticket=${encodeURIComponent(ticket)}`}`;
+}
+
+function openSocket(
+  logger: EndpointLogger,
+  ticket: string | null,
+  race?: EventStreamRace,
+): void {
+  const eventStream = usesEventStream() ? eventStreamFactory : null;
+  const transport: RealtimeTransport =
+    eventStream !== null || race ? "event-stream" : "websocket";
+  const requestId = race?.requestId ?? mintRequestId();
+  const url = socketUrl(transport, requestId, ticket);
+  const ws: RealtimeSocket =
+    race?.socket ??
+    (eventStream !== null ? eventStream(url) : new WebSocket(url));
+  if (race) {
+    transportMode = "event-stream";
+  }
 
   lastLogger = logger;
   ensureLivenessTimer();
-  const connectStartedAt = Date.now();
+  const connectStartedAt = race?.startedAt ?? Date.now();
   const resumedFromBackgroundPark =
     backgroundParkedAt !== null && pendingDrop === null;
   const parkedForMs =
@@ -2616,10 +2803,6 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
   subscribeSentAt.clear();
   clearResumeProbe();
   const handshakeContext = readHandshakeContext();
-  const ws: RealtimeSocket =
-    eventStream !== null ? eventStream(url) : new WebSocket(url);
-  const transport: RealtimeTransport =
-    eventStream !== null ? "event-stream" : "websocket";
   const handshakeVisibleAtStart = isTabVisible();
   let socketErrorPhase: DropInfo["socketErrorPhase"] = null;
   let socketErrorAt: number | null = null;
@@ -2699,6 +2882,10 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
     }
     const handshake = pendingHandshake;
     const timedOut = handshake?.timedOut ?? false;
+    const alternate = eventStreamRace?.primary === ws ? eventStreamRace : null;
+    if (alternate !== null) {
+      eventStreamRace = null;
+    }
     clearResumeProbe();
     clearSubscriptionRecovery();
     sharedWs = null;
@@ -2762,6 +2949,9 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
       }
     }
     if (channels.size === 0) {
+      if (alternate) {
+        closeUnusedRaceSocket(alternate, null);
+      }
       return;
     }
     // Transport choice for the next attempt. A WebSocket handshake that
@@ -2776,9 +2966,10 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
           requestId,
           timedOut,
           handshakeVisibleAtStart && visibleAtClose && onlineAtClose,
-          browserHttpPathSince(connectStartedAt).edgeAnswered,
+          !handshake?.racedEventStream &&
+            browserHttpPathSince(connectStartedAt).edgeAnswered,
         );
-        if (fallbackReason !== null) {
+        if (fallbackReason !== null && alternate === null) {
           switchToEventStream(logger, fallbackReason, {
             requestId,
             firstDropRequestId: pendingDrop?.requestId ?? null,
@@ -2946,7 +3137,22 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
       reconnectHeldForCookieLoss = true;
       clearReconnectTimer();
       reportDrop(logger, "cookie-loss");
+      if (alternate) {
+        closeUnusedRaceSocket(alternate, null);
+      }
       return;
+    }
+    if (alternate) {
+      if (canContinueTransportRace()) {
+        // The primary failed on its own. Its close above is part of the drop,
+        // and the already-started alternate now owns the pending connection.
+        openSocket(logger, null, {
+          ...alternate,
+          upgradeFailure: { code: event.code, source },
+        });
+        return;
+      }
+      closeUnusedRaceSocket(alternate, null);
     }
     // Hidden tab and the socket carried no live traffic (or never opened):
     // nothing in the background needs it. Wait for the tab to come back
@@ -3100,6 +3306,8 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
     startedAt: connectStartedAt,
     visibleAtStart: handshakeVisibleAtStart,
     timedOut: false,
+    racedEventStream: false,
+    errorObserved: false,
     expire: (): void => {
       // The browser can defer the native close event while its transport is
       // suspended. Release this attempt now so a fresh upgrade can start.
@@ -3118,8 +3326,25 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
   };
   refreshHandshakeDeadline();
 
-  ws.addEventListener("open", () => {
+  const onOpen = (): void => {
     if (sharedWs === ws) {
+      if (transport === "websocket") {
+        clearEventStreamRace("websocket");
+      }
+      if (race) {
+        logger.info(OperationalOutcome.WS_EVENT_STREAM_FALLBACK, {
+          reason: "edge-proven-transport-race",
+          requestId,
+          upgradeRequestId: race.upgradeRequestId,
+          firstDropRequestId: race.firstDropRequestId,
+          proofRequestId: race.proof.requestId,
+          edgeRequestId: race.proof.edgeRequestId,
+          edgeNode: race.proof.node,
+          edgeStatus: race.proof.status,
+          upgradeFailure: race.upgradeFailure,
+          handshakeMs: Date.now() - connectStartedAt,
+        });
+      }
       noteHiddenStreamAttempt(
         handshakeVisibleAtStart,
         Date.now() - connectStartedAt,
@@ -3135,15 +3360,26 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
       }
       handleOpen(logger, requestId, connectStartedAt, handshakeVisibleAtStart);
     }
-  });
+  };
   ws.addEventListener("message", handleMessage);
   ws.addEventListener("error", () => {
     if (sharedWs === ws) {
       socketErrorPhase = openedAt === null ? "handshake" : "connected";
       socketErrorAt = Date.now();
+      if (pendingHandshake) {
+        pendingHandshake.errorObserved = true;
+      }
+      if (eventStreamRace?.primary === ws) {
+        eventStreamRace.primaryErrorObserved = true;
+      }
     }
   });
   ws.addEventListener("close", (event) => handleClose(event, "native-event"));
+  if (ws.readyState === WS_OPEN) {
+    onOpen();
+  } else {
+    ws.addEventListener("open", onOpen);
+  }
 }
 
 function refreshHandshakeDeadline(
@@ -3156,6 +3392,14 @@ function refreshHandshakeDeadline(
   }
   const ws = sharedWs;
   const handshake = pendingHandshake;
+  if (
+    eventStreamRace &&
+    (eventStreamRace.primary !== ws ||
+      !handshake ||
+      !canContinueTransportRace())
+  ) {
+    clearEventStreamRace();
+  }
   const visible = isTabVisible();
   const hiddenStreamDeadline = visible
     ? null
@@ -3179,17 +3423,6 @@ function refreshHandshakeDeadline(
       lastFailedHandshakeContext?.visibleAtStart !== true);
   const firstDropRetry =
     pendingDrop !== null && failedHandshakesDuringDrop === 0;
-  // A later upgrade of the same outage still unanswered while our edge
-  // answers this page's HTTPS: the path to us works, only the upgrade does
-  // not. Cut it at the first-retry budget so the event stream takes over
-  // inside the outage deadline instead of after a full 15 s upgrade (prod
-  // uFAUD0NKlji0i3rS 12-19 18:47: resume from freeze, a 5 s upgrade and a
-  // 15 s one reached neither edge, s2 answered HTTPS meanwhile, the event
-  // stream started 2.3 s before the deadline).
-  const edgeAnsweredDuringUpgrade =
-    pendingDrop !== null &&
-    transportMode === "websocket" &&
-    browserHttpPathSince(handshake.startedAt).edgeAnswered;
   const timeout =
     (pendingDrop?.plannedRestart ||
       pendingDrop?.code === WS_SERVICE_RESTART_CODE) &&
@@ -3197,7 +3430,7 @@ function refreshHandshakeDeadline(
       ? FIRST_RESTART_HANDSHAKE_MS
       : firstWakeRetry
         ? FIRST_WAKE_HANDSHAKE_MS
-        : firstDropRetry || edgeAnsweredDuringUpgrade
+        : firstDropRetry
           ? FIRST_DROP_RETRY_HANDSHAKE_MS
           : HANDSHAKE_TIMEOUT_MS;
   // An active stream still needs replay while hidden. Bound its upgrade by
@@ -3419,12 +3652,9 @@ if (typeof document !== "undefined") {
       absorbDeviceSleep(event.sleep);
     }
   });
-  onBrowserEdgeResponse(({ requestId }) => {
-    retryAfterEdgeResponse(requestId);
-    // An edge answer can shorten a pending upgrade's deadline.
-    if (pendingHandshake !== null) {
-      refreshHandshakeDeadline();
-    }
+  onBrowserEdgeResponse((response) => {
+    raceEventStream(response);
+    retryAfterEdgeResponse(response.requestId);
   });
   addWindowListener("pagehide", () => {
     pageUnloading = true;
@@ -3527,6 +3757,7 @@ if (typeof document !== "undefined") {
     resumeReconnect();
   });
   addDocumentListener("freeze", () => {
+    clearEventStreamRace();
     awayEvidence = "frozen";
   });
   addWindowListener("offline", () => {
@@ -3632,6 +3863,9 @@ function addListener(
     }
     if (state.listeners.size === 0) {
       channels.delete(channel);
+      if (channels.size === 0) {
+        clearEventStreamRace();
+      }
       resyncAfterAck.delete(channel);
       settleResumeProbeChannel(channel);
       settleReconnectedSubscription(channel, false);

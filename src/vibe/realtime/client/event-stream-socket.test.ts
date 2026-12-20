@@ -6,6 +6,7 @@ import {
   EventStreamSocket,
   LongPollEventStreamSocket,
   resetEventStreamModeForTests,
+  TRANSPORT_RACE_CLOSE_REASON,
 } from "./event-stream-socket";
 
 const URL_BASE = "https://unbottled.ai/ws/events?requestId=mode-test-000001";
@@ -48,6 +49,35 @@ describe("event stream mode", () => {
     } finally {
       clock.mockRestore();
       restore();
+    }
+  });
+
+  it("keeps streaming after deliberately closing an unused race candidate", async () => {
+    const original = globalThis.fetch;
+    const abortable: typeof fetch = Object.assign(
+      (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
+        new Promise((_, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new Error("fixture abort")));
+        }),
+      { preconnect: original.preconnect },
+    );
+    globalThis.fetch = abortable;
+    const started = Date.now();
+    const clock = spyOn(Date, "now").mockReturnValue(started);
+    try {
+      const candidate = createEventStreamSocket(URL_BASE);
+      const error = spyOn({ onError: () => undefined }, "onError");
+      candidate.addEventListener("error", error);
+      const closed = new Promise((resolve) => candidate.addEventListener("close", resolve));
+      await flush();
+      clock.mockReturnValue(started + 10_000);
+      candidate.close(1000, TRANSPORT_RACE_CLOSE_REASON);
+      expect(await closed).toMatchObject({ code: 1000, reason: TRANSPORT_RACE_CLOSE_REASON, wasClean: true });
+      expect(error).not.toHaveBeenCalled();
+      expect(describeEventStreamMode()).toBe("stream");
+    } finally {
+      clock.mockRestore();
+      globalThis.fetch = original;
     }
   });
 

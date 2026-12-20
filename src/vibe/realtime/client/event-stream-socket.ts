@@ -41,6 +41,7 @@ const BUFFERED_STREAM_MIN_WAIT_MS = 4_000;
 
 /** Browser close code for a connection that ended without a close frame. */
 const ABNORMAL_CLOSE_CODE = 1006;
+export const TRANSPORT_RACE_CLOSE_REASON = "transport-race";
 
 export interface RealtimeMessageEvent {
   readonly data: string | ArrayBuffer | Blob;
@@ -147,6 +148,7 @@ export class EventStreamSocket implements RealtimeSocket {
     }
     if (
       this.state === CONNECTING &&
+      reason !== TRANSPORT_RACE_CLOSE_REASON &&
       this.requestedAt !== null &&
       Date.now() - this.requestedAt >= BUFFERED_STREAM_MIN_WAIT_MS
     ) {
@@ -271,7 +273,7 @@ export class EventStreamSocket implements RealtimeSocket {
   }
 
   private fail(reason: string): void {
-    if (this.state === CLOSED) {
+    if (this.state === CLOSING || this.state === CLOSED) {
       return;
     }
     this.emit("error");
@@ -559,7 +561,7 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
   }
 
   private fail(reason: string): void {
-    if (this.state === CLOSED) {
+    if (this.state === CLOSING || this.state === CLOSED) {
       return;
     }
     this.emit("error");
