@@ -61,28 +61,40 @@ function SectionRow({
 }: {
   formatAmount: (value: number) => string;
   item: LineItem;
-  onDrill: (accountId: string) => () => void;
+  onDrill?: (accountId: string) => () => void;
 }): JSX.Element {
+  const accountCode = item.code ?? item.accountId;
   return (
     <Div className="flex items-center gap-2 px-4 py-1.5 border-b last:border-b-0 text-sm hover:bg-muted/20">
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={onDrill(item.accountId)}
-        className="text-left hover:underline cursor-pointer font-mono text-xs text-muted-foreground w-16 shrink-0 h-auto p-0"
-      >
-        {item.code ?? item.accountId}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={onDrill(item.accountId)}
-        className="h-auto min-w-0 flex-1 justify-start truncate p-0 text-left font-normal hover:underline cursor-pointer"
-      >
-        {item.name}
-      </Button>
+      {onDrill ? (
+        <>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onDrill(item.accountId)}
+            className="text-left hover:underline cursor-pointer font-mono text-xs text-muted-foreground w-16 shrink-0 h-auto p-0"
+          >
+            {accountCode}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onDrill(item.accountId)}
+            className="h-auto min-w-0 flex-1 justify-start truncate p-0 text-left font-normal hover:underline cursor-pointer"
+          >
+            {item.name}
+          </Button>
+        </>
+      ) : (
+        <>
+          <Span className="w-16 shrink-0 truncate font-mono text-xs text-muted-foreground">
+            {accountCode}
+          </Span>
+          <Span className="min-w-0 flex-1 wrap-break-word">{item.name}</Span>
+        </>
+      )}
       <Span className={`text-right ${reportAmountClass(item.amount)}`}>
         {formatAmount(item.amount)}
       </Span>
@@ -466,7 +478,7 @@ export function ProfitLossWidget({
                   formatAmount={formatAmount}
                   key={item.code}
                   item={item}
-                  onDrill={handleAccountDrill}
+                  onDrill={showInputs ? handleAccountDrill : undefined}
                 />
               ))
             ) : (
@@ -491,7 +503,7 @@ export function ProfitLossWidget({
                   formatAmount={formatAmount}
                   key={item.code}
                   item={item}
-                  onDrill={handleAccountDrill}
+                  onDrill={showInputs ? handleAccountDrill : undefined}
                 />
               ))
             ) : (

@@ -289,53 +289,69 @@ export function PosOrderListWidget(
             </Span>
           </Div>
           <Div className="flex flex-col divide-y">
-            {orders.map((order) => (
-              <Button
-                key={order.id}
-                type="button"
-                variant="ghost"
-                onClick={() => openOrder(order)}
-                className={cn(
-                  SALES_COLUMNS,
-                  "flex h-auto w-full flex-col items-stretch gap-1 rounded-none px-4 py-3 text-left whitespace-normal hover:bg-muted/40 @2xl:grid @2xl:items-center @2xl:gap-4",
-                  order.status === PosOrderStatus.VOIDED && "opacity-70",
-                )}
-              >
-                <Span className="flex items-center justify-between gap-3 @2xl:contents">
-                  <Span className="min-w-0 truncate text-sm font-semibold">
-                    {order.orderNumber}
+            {orders.map((order) => {
+              const rowClassName = cn(
+                SALES_COLUMNS,
+                "flex h-auto w-full flex-col items-stretch gap-1 rounded-none px-4 py-3 text-left whitespace-normal @2xl:grid @2xl:items-center @2xl:gap-4",
+                order.status === PosOrderStatus.VOIDED && "opacity-70",
+              );
+              const row = (
+                <>
+                  <Span className="flex items-center justify-between gap-3 @2xl:contents">
+                    <Span className="min-w-0 truncate text-sm font-semibold">
+                      {order.orderNumber}
+                    </Span>
+                    <Span className="text-sm font-semibold tabular-nums @2xl:hidden">
+                      {formatPosSettlement(
+                        order.total,
+                        order.currency,
+                        intlLocale,
+                      )}
+                    </Span>
                   </Span>
-                  <Span className="text-sm font-semibold tabular-nums @2xl:hidden">
+                  <Span className="hidden truncate text-sm text-muted-foreground @2xl:block">
+                    {order.terminalName ?? ""}
+                  </Span>
+                  <Span className="flex items-center justify-between gap-3 @2xl:contents">
+                    <Span className="text-xs text-muted-foreground tabular-nums @2xl:text-sm">
+                      <Span className="@2xl:hidden">
+                        {order.terminalName ? `${order.terminalName} · ` : ""}
+                      </Span>
+                      {formatDate(order.completedAt ?? order.createdAt)}
+                    </Span>
+                    <Span>
+                      <StatusPill
+                        status={order.status}
+                        variant={statusVariant(order.status)}
+                        label={statusLabel(order.status)}
+                      />
+                    </Span>
+                  </Span>
+                  <Span className="hidden text-right text-sm font-semibold tabular-nums @2xl:block">
                     {formatPosSettlement(
                       order.total,
                       order.currency,
                       intlLocale,
                     )}
                   </Span>
-                </Span>
-                <Span className="hidden truncate text-sm text-muted-foreground @2xl:block">
-                  {order.terminalName ?? ""}
-                </Span>
-                <Span className="flex items-center justify-between gap-3 @2xl:contents">
-                  <Span className="text-xs text-muted-foreground tabular-nums @2xl:text-sm">
-                    <Span className="@2xl:hidden">
-                      {order.terminalName ? `${order.terminalName} · ` : ""}
-                    </Span>
-                    {formatDate(order.completedAt ?? order.createdAt)}
-                  </Span>
-                  <Span>
-                    <StatusPill
-                      status={order.status}
-                      variant={statusVariant(order.status)}
-                      label={statusLabel(order.status)}
-                    />
-                  </Span>
-                </Span>
-                <Span className="hidden text-right text-sm font-semibold tabular-nums @2xl:block">
-                  {formatPosSettlement(order.total, order.currency, intlLocale)}
-                </Span>
-              </Button>
-            ))}
+                </>
+              );
+              return canAct || pickerCallback ? (
+                <Button
+                  key={order.id}
+                  type="button"
+                  variant="ghost"
+                  onClick={() => openOrder(order)}
+                  className={cn(rowClassName, "hover:bg-muted/40")}
+                >
+                  {row}
+                </Button>
+              ) : (
+                <Div key={order.id} className={rowClassName}>
+                  {row}
+                </Div>
+              );
+            })}
           </Div>
           <Div className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/30 px-4 py-3 text-sm">
             <Span className="text-muted-foreground">
