@@ -469,6 +469,9 @@ export function useEdenAISpeech({
   // True while the user is actively recording (false once stopRecording is called).
   // Used by onstop to distinguish mid-recording chunk cycles from the final stop.
   const activeRecordingRef = useRef<boolean>(false);
+  // True while stopRecordingAndGetBlob is awaiting mediaRecorder.onstop so
+  // duplicate send clicks / keystrokes cannot race or throw InvalidStateError.
+  const stoppingForBlobRef = useRef<boolean>(false);
   /** When the current recording started, to tell a mic tap from a silent device. */
   const recordingStartedAtRef = useRef<number | null>(null);
   const recordingStoppedAtRef = useRef<number | null>(null);
@@ -517,6 +520,7 @@ export function useEdenAISpeech({
 
     // Signal final stop so onstop doesn't cycle to a new recorder
     activeRecordingRef.current = false;
+    stoppingForBlobRef.current = false;
 
     // Stop media recorder if active
     if (
@@ -1173,17 +1177,29 @@ export function useEdenAISpeech({
     useCallback(async (): Promise<DirectRecordingResult | null> => {
       logger.debug("STT: Stop recording and get blob called");
 
-      if (!mediaRecorderRef.current || !isRecording) {
+      if (stoppingForBlobRef.current) {
+        return null;
+      }
+
+      if (
+        !mediaRecorderRef.current ||
+        !isRecording ||
+        mediaRecorderRef.current.state === "inactive"
+      ) {
         logger.warn("STT: Cannot get blob - not recording");
         return null;
       }
 
       return new Promise((resolve) => {
         const mediaRecorder = mediaRecorderRef.current;
-        if (!mediaRecorder) {
+        if (!mediaRecorder || mediaRecorder.state === "inactive") {
           resolve(null);
           return;
         }
+
+        // Stop VAD silence cycling and block re-entrant stop calls until onstop finishes.
+        activeRecordingRef.current = false;
+        stoppingForBlobRef.current = true;
 
         // Override the onstop handler for blob extraction
         mediaRecorder.onstop = (): void => {

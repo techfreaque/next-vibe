@@ -92,6 +92,8 @@ export function useVoiceRecording({
 }: UseVoiceRecordingOptions): UseVoiceRecordingReturn {
   // Track which voice mode was used when starting recording
   const voiceModeRef = useRef<RecordingSubmitMode>("toInput");
+  // Prevent duplicate direct-audio submissions from double clicks / Enter presses
+  const directSubmitInFlightRef = useRef<boolean>(false);
 
   // Stable ref for currentValue - avoids onTranscript depending on it
   const currentValueRef = useRef(currentValue);
@@ -190,25 +192,42 @@ export function useVoiceRecording({
       return;
     }
 
-    logger.debug("Direct submit: Getting audio blob");
-    const result = await stopRecordingAndGetBlob();
-
-    if (!result) {
-      logger.error("Direct submit: Failed to get audio file");
-      return;
-    }
-    if (result.status === "too-short") {
+    // Ignore duplicate send clicks or keystrokes once recording has already
+    // stopped or while a direct submission is still finishing.
+    if (!isRecording || isProcessing || directSubmitInFlightRef.current) {
       return;
     }
 
-    const audioFile = result.file;
-    logger.debug("Direct submit: Sending audio", {
-      fileSize: audioFile.size,
-      fileType: audioFile.type,
-    });
+    directSubmitInFlightRef.current = true;
+    try {
+      logger.debug("Direct submit: Getting audio blob");
+      const result = await stopRecordingAndGetBlob();
 
-    await onSubmitAudio(audioFile);
-  }, [stopRecordingAndGetBlob, onSubmitAudio, logger]);
+      if (!result) {
+        logger.error("Direct submit: Failed to get audio file");
+        return;
+      }
+      if (result.status === "too-short") {
+        return;
+      }
+
+      const audioFile = result.file;
+      logger.debug("Direct submit: Sending audio", {
+        fileSize: audioFile.size,
+        fileType: audioFile.type,
+      });
+
+      await onSubmitAudio(audioFile);
+    } finally {
+      directSubmitInFlightRef.current = false;
+    }
+  }, [
+    isRecording,
+    isProcessing,
+    stopRecordingAndGetBlob,
+    onSubmitAudio,
+    logger,
+  ]);
 
   /**
    * Smart submit triggered by the main send button during STT mode.
@@ -216,6 +235,9 @@ export function useVoiceRecording({
    * - Existing input: transcribe and append to existing text, then submit combined
    */
   const submitVoice = useCallback(async (): Promise<void> => {
+    if (!isRecording || isProcessing || directSubmitInFlightRef.current) {
+      return;
+    }
     const hasExisting = currentValueRef.current.trim().length > 0;
     if (hasExisting) {
       // Transcribe and merge with existing input, then submit
@@ -225,7 +247,7 @@ export function useVoiceRecording({
       // No existing input - submit raw audio directly
       await submitAudioDirectly();
     }
-  }, [stopRecording, submitAudioDirectly]);
+  }, [isRecording, isProcessing, stopRecording, submitAudioDirectly]);
 
   // Cancel recording
   const cancelRecording = useCallback((): void => {
