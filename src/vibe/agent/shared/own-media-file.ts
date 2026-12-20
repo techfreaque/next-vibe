@@ -186,7 +186,11 @@ async function loadPublicMediaUrl(params: {
     params.maxBytes,
   );
   if (!fetched.ok) {
-    onFailure?.(`public-url-${fetched.evidence.outcome}`);
+    onFailure?.(
+      `public-url-${fetched.evidence.outcome}`,
+      undefined,
+      fetched.evidence.status,
+    );
     logger.info(`${logTag} Public link not loaded`, {
       position,
       outcome: fetched.evidence.outcome,

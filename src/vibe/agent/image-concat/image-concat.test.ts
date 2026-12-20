@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import sharp from "sharp";
@@ -140,6 +141,48 @@ describe("planImageConcat", () => {
     expect(plan.width).toBeLessThanOrEqual(IMAGE_TOOL_MAX_SIDE);
     expect(plan.width * plan.height).toBeLessThanOrEqual(IMAGE_TOOL_MAX_PIXELS);
   });
+});
+
+it("retains the public source response status on an unavailable image", async () => {
+  const server = servePublicMedia({
+    "/first.png": {
+      bytes: await solid(1, 1, { r: 0, g: 0, b: 0 }),
+      contentType: "image/png",
+    },
+  });
+  try {
+    const result = await ImageConcatRepository.concat(
+      definition.POST.requestSchema.parse({
+        imageUrls: [server.url("/first.png"), server.url("/missing.png")],
+      }),
+      {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      defaultLocale,
+      logger,
+      t,
+      makeHeadlessContext(undefined, undefined, "UTC"),
+    );
+    expect(server.requested).toContain("/missing.png");
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    expect(result.success ? null : httpFailureSource(result)).toEqual({
+      stage: "handler-result",
+      denialCode: "image-concat-source-unavailable",
+      evidence: {
+        position: 2,
+        referenceFailure: "public-url-http-status",
+        storedFilesShown: 0,
+        publicHttpStatus: 404,
+      },
+    });
+  } finally {
+    server.stop();
+  }
 });
 
 describe("concat_image (repository + storage + sharp)", () => {

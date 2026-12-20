@@ -83,6 +83,7 @@ export class ImageConcatRepository {
         onFailure: loadedMissing.onFailure,
       });
       if (!loaded) {
+        const publicHttpStatus = loadedMissing.publicHttpStatus();
         return withRouteFailureSource(
           fail({
             message: loadedMissing.withHint(
@@ -97,6 +98,7 @@ export class ImageConcatRepository {
             position,
             referenceFailure: loadedMissing.reason() ?? "unavailable",
             storedFilesShown: loadedMissing.storedFilesShown(),
+            ...(publicHttpStatus === undefined ? {} : { publicHttpStatus }),
           },
         );
       }

@@ -98,6 +98,7 @@ const BASE64_DATA_URI =
 export type MediaReferenceFailureHandler = (
   reason: string,
   ownFilePaths?: readonly string[],
+  publicHttpStatus?: number,
 ) => void;
 
 /**
@@ -128,6 +129,7 @@ export function collectMediaFailure(): {
   onFailure: MediaReferenceFailureHandler;
   reason: () => string | null;
   storedFilesShown: () => number;
+  publicHttpStatus: () => number | undefined;
   withHint: (
     message: TranslatedKeyType,
     locale: CountryLanguage,
@@ -140,19 +142,25 @@ export function collectMediaFailure(): {
 } {
   let failureReason: string | null = null;
   let storedPaths: readonly string[] = [];
+  let publicStatus: number | undefined;
   return {
-    onFailure: (reason, ownFilePaths) => {
+    onFailure: (reason, ownFilePaths, publicHttpStatus) => {
       failureReason = reason;
       storedPaths = ownFilePaths ?? [];
+      publicStatus = publicHttpStatus;
     },
     reason: () => failureReason,
     storedFilesShown: () => storedPaths.length,
+    publicHttpStatus: () => publicStatus,
     withHint: (message, locale) =>
       withStoredFilesHint(message, storedPaths, locale),
     refusal: (error, denialCode) =>
       withRouteFailureSource(error, "handler-result", denialCode, {
         referenceFailure: failureReason,
         storedFilesShown: storedPaths.length,
+        ...(publicStatus === undefined
+          ? {}
+          : { publicHttpStatus: publicStatus }),
       }),
   };
 }
