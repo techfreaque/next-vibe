@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "Získať obsah URL",
     titleShort: "Načítať adresu URL",
     description:
-      "Načíta obsah z adresy URL a prevedie ho do čitateľného formátu Markdown na čítanie alebo analýzu. Ak chceš namiesto toho stiahnuť dátový súbor (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), zadaj saveTo s cestou v Cortexe, napríklad /documents/data/ (ponechá názov súboru) alebo /documents/data/shops.csv: pôvodný súbor sa uloží bez zmien. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.",
+      "Prečítaj si obsah vo formáte Markdown alebo stiahni pôvodný súbor zo známej adresy HTTP alebo HTTPS. Ak chceš stránku najprv nájsť, použi web-search a sem zadaj adresu URL z výsledkov. Voliteľný filter sa použije na obsah vybranej stránky. Ak chceš namiesto toho stiahnuť dátový súbor (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), zadaj saveTo s cestou v Cortexe, napríklad /documents/data/ (ponechá názov súboru) alebo /documents/data/shops.csv: pôvodný súbor sa uloží bez zmien. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.",
     form: {
       title: "Parametre načítania adresy URL",
       description: "Zadaj adresu URL, z ktorej sa má načítať obsah",
@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
         placeholder: "https://example.com",
       },
       query: {
-        title: "Hľadaný výraz (nepovinné)",
+        title: "Filter obsahu stránky (nepovinný)",
         description:
           "Po načítaní použije regulárny výraz. Vráti iba odseky, ktoré mu zodpovedajú, zoradené podľa počtu zhôd až po limit znakov. Ak filter vynecháš, dostaneš celú stránku. Pri dlhých stránkach sa vynechá stred. Použiť môžeš ľubovoľný regulárny výraz v syntaxi JavaScriptu, napríklad 'authentication', '(login|signup)' alebo 'class\\s+\\w+'. Neplatný výraz sa použije ako doslovný text.",
         placeholder: "authentication",

@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "Extrair conteúdo de uma URL",
     titleShort: "Ler URL",
     description:
-      "Busque o conteúdo de qualquer URL e converta-o em Markdown para facilitar a leitura. Use esta ferramenta para ler ou analisar páginas da web. Para baixar um arquivo de dados em vez disso (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, até 50 MB), passe saveTo com um caminho do Cortex como /documents/data/ (mantém o nome do arquivo) ou /documents/data/shops.csv: o arquivo original é salvo sem alterações. Links de download: mostre sempre cada um como link markdown [nome do arquivo](url), nunca entre crases nem em bloco de código. O link funciona no navegador com a sessão do usuário (cookie), ao clicar ou numa nova aba; não serve para ferramentas fetch nem outras sessões.",
+      "Leia o conteúdo em Markdown ou baixe o arquivo original de um endereço HTTP ou HTTPS conhecido. Para encontrar uma página, use primeiro web-search e informe aqui a URL do resultado. O filtro opcional se aplica ao conteúdo da página escolhida. Para baixar um arquivo de dados em vez disso (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, até 50 MB), passe saveTo com um caminho do Cortex como /documents/data/ (mantém o nome do arquivo) ou /documents/data/shops.csv: o arquivo original é salvo sem alterações. Links de download: mostre sempre cada um como link markdown [nome do arquivo](url), nunca entre crases nem em bloco de código. O link funciona no navegador com a sessão do usuário (cookie), ao clicar ou numa nova aba; não serve para ferramentas fetch nem outras sessões.",
     form: {
       title: "Parâmetros de consulta da URL",
       description: "Informe a URL da qual você quer extrair o conteúdo",
@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
         placeholder: "https://example.com",
       },
       query: {
-        title: "Padrão de busca (opcional)",
+        title: "Filtro da página (opcional)",
         description:
           "Aplica uma expressão regular depois de buscar a página. Retorna só os parágrafos que correspondem ao padrão, em ordem de número de ocorrências, até o limite de caracteres. Deixe em branco para obter a página inteira. Se ela for grande, a ferramenta corta o trecho do meio. Aceita qualquer regex de JavaScript, como 'authentication', '(login|signup)' e 'class\\s+\\w+'. Se a expressão for inválida, a ferramenta busca o texto literal.",
         placeholder: "authentication",

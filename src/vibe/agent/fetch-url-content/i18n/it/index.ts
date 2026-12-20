@@ -3,13 +3,13 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Information",
   get: {
-    title: "Contenuto di Fetch URL",
-    titleShort: "Tasso di carico URL",
+    title: "Leggi il contenuto di un URL",
+    titleShort: "Leggi URL",
     description:
-      "Ottieni ed estrae il contenuto da qualsiasi URL, convertendolo in formato di markdown leggibile. Utilizzare questo quando è necessario leggere o analizzare il contenuto della pagina web. Per scaricare invece un file di dati (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, fino a 50 MB), passa saveTo con un percorso Cortex come /documents/data/ (mantiene il nome del file) o /documents/data/shops.csv: il file grezzo viene salvato senza modifiche. Link di download: mostra sempre ogni link come link markdown [nome file](url), mai tra backtick o in un blocco di codice. Il link funziona nel browser con la sessione dell'utente (cookie), con un clic o in una nuova scheda; non è pensato per strumenti fetch o altre sessioni.",
+      "Leggi il contenuto in Markdown o scarica il file originale da un indirizzo HTTP o HTTPS noto. Per trovare una pagina, usa prima web-search e inserisci qui l’URL del risultato. Il filtro facoltativo si applica al contenuto della pagina scelta. Per scaricare invece un file di dati (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, fino a 50 MB), passa saveTo con un percorso Cortex come /documents/data/ (mantiene il nome del file) o /documents/data/shops.csv: il file grezzo viene salvato senza modifiche. Link di download: mostra sempre ogni link come link markdown [nome file](url), mai tra backtick o in un blocco di codice. Il link funziona nel browser con la sessione dell'utente (cookie), con un clic o in una nuova scheda; non è pensato per strumenti fetch o altre sessioni.",
     form: {
-      title: "Parametri di fetch URL",
-      description: "Configurare URL per recuperare il contenuto da",
+      title: "Parametri dell’URL",
+      description: "Indica l’URL del contenuto",
     },
     fields: {
       url: {
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
         placeholder: "https://example.com",
       },
       query: {
-        title: "Ricerca Query (opzionale)",
+        title: "Filtro della pagina (facoltativo)",
         description:
           "Filtro Regex applicato dopo l'ottenimento. Solo i paragrafi corrispondenti al modello vengono restituiti, ordinati per conteggio match, fino al limite del carattere. Omit per ottenere la pagina completa (sotto-verniciato se grande). Sintassi: qualsiasi regex JS - 'authentication', '(login|signup)', 'class\\s+\\w+'. Invalid regex rientra in corrispondenza letterale.",
         placeholder: "autenticazione",
