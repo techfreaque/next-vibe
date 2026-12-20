@@ -806,8 +806,8 @@ export function unwrapSelfToolEnvelope(
   // glm-5.3 sent cortex-edit { input: "{\"path\": ..., \"newContent\": ...}",
   // callbackMode } with the fields as JSON text (prod 2026-12-20 MLbTaGiC);
   // the execute-tool envelope already parses that form, this path did not.
-  const input = parseWrappedInput(args["input"]) ?? args["input"];
-  const rawTarget = args["toolName"];
+  const { input: rawInput, toolName: rawTarget, ...outerFields } = args;
+  const input = parseWrappedInput(rawInput) ?? rawInput;
   const viaDispatcher =
     typeof rawTarget === "string" &&
     (rawTarget === EXECUTE_TOOL_ALIAS ||
@@ -817,20 +817,20 @@ export function unwrapSelfToolEnvelope(
     schemaFields.includes("input") ||
     schemaFields.includes("toolName") ||
     !isRecord(input) ||
-    !Object.keys(args).every(
-      (key) => key === "input" || key === "toolName" || key === "callbackMode",
-    ) ||
     (target !== undefined &&
       target !== toolName &&
       !(typeof target === "string" && target.endsWith(`__${toolName}`))) ||
-    (args["callbackMode"] !== undefined && Object.hasOwn(input, "callbackMode"))
+    Object.keys(outerFields).some(
+      (key) =>
+        (key !== "callbackMode" && !schemaFields.includes(key)) ||
+        Object.hasOwn(input, key),
+    )
   ) {
     return args;
   }
-  const lifted =
-    args["callbackMode"] === undefined
-      ? input
-      : { ...input, callbackMode: args["callbackMode"] };
+  // A native call can divide its own fields between the envelope and the
+  // top level. Only join disjoint fields that the native schema accepts.
+  const lifted = { ...input, ...outerFields };
   return viaDispatcher
     ? unwrapSelfToolEnvelope(toolName, schemaFields, lifted)
     : lifted;

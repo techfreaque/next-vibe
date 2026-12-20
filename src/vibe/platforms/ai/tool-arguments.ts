@@ -334,7 +334,7 @@ export function unknownToolFields(
         path === "arguments" &&
         key === "toolName" &&
         typeof entry === "string" &&
-        isRecord(value["input"] ?? null)
+        (isRecord(value["input"] ?? null) || typeof value["input"] === "string")
       ) {
         hints.push(
           `This tool takes its fields at the top level. To run ${loggedToolName(entry)}, call that tool directly with its own fields, or call ${EXECUTE_TOOL_ALIAS} with this toolName and input`,
