@@ -514387,6 +514387,2821 @@
     "credits": 0
   },
   {
+    "toolName": "payment-attempt-dossier",
+    "title": "Expediente de intentos de pago",
+    "titleShort": "Expediente de intentos de pago",
+    "description": "Consulta las evidencias de pago de Stripe y Whop guardadas para una cuenta.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "userId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "ID de la cuenta",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "page": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Página",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "targetUserId": {
+          "type": "text",
+          "label": "ID de la cuenta",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currentPage": {
+          "type": "text",
+          "label": "Página",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "hasMore": {
+          "type": "text",
+          "label": "Página siguiente",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "payments": {
+          "type": "text",
+          "label": "Registros de pago",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "provider": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.paymentProvider.stripe": "enums.paymentProvider.stripe",
+                          "enums.paymentProvider.whop": "enums.paymentProvider.whop"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.paymentProvider.stripe": "enums.paymentProvider.stripe",
+                        "enums.paymentProvider.whop": "enums.paymentProvider.whop"
+                      },
+                      "options": [
+                        "enums.paymentProvider.stripe",
+                        "enums.paymentProvider.whop"
+                      ]
+                    },
+                    "status": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.paymentStatus.pending": "enums.paymentStatus.pending",
+                          "enums.paymentStatus.processing": "enums.paymentStatus.processing",
+                          "enums.paymentStatus.succeeded": "enums.paymentStatus.succeeded",
+                          "enums.paymentStatus.failed": "enums.paymentStatus.failed",
+                          "enums.paymentStatus.canceled": "enums.paymentStatus.canceled",
+                          "enums.paymentStatus.refunded": "enums.paymentStatus.refunded",
+                          "enums.paymentStatus.expired": "enums.paymentStatus.expired"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.paymentStatus.pending": "enums.paymentStatus.pending",
+                        "enums.paymentStatus.processing": "enums.paymentStatus.processing",
+                        "enums.paymentStatus.succeeded": "enums.paymentStatus.succeeded",
+                        "enums.paymentStatus.failed": "enums.paymentStatus.failed",
+                        "enums.paymentStatus.canceled": "enums.paymentStatus.canceled",
+                        "enums.paymentStatus.refunded": "enums.paymentStatus.refunded",
+                        "enums.paymentStatus.expired": "enums.paymentStatus.expired"
+                      },
+                      "options": [
+                        "enums.paymentStatus.pending",
+                        "enums.paymentStatus.processing",
+                        "enums.paymentStatus.succeeded",
+                        "enums.paymentStatus.failed",
+                        "enums.paymentStatus.canceled",
+                        "enums.paymentStatus.refunded",
+                        "enums.paymentStatus.expired"
+                      ]
+                    },
+                    "createdAt": {
+                      "def": {
+                        "type": "string",
+                        "format": "datetime",
+                        "check": "string_format",
+                        "offset": false,
+                        "local": false,
+                        "precision": null,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "latestFailureCode": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "3ds": "3ds",
+                              "3ds_required": "3ds_required",
+                              "3ds_failed": "3ds_failed",
+                              "3ds_authentication_failed": "3ds_authentication_failed",
+                              "authentication_failed": "authentication_failed",
+                              "authentication_not_handled": "authentication_not_handled",
+                              "authentication_required": "authentication_required",
+                              "bank_declined": "bank_declined",
+                              "card_declined": "card_declined",
+                              "card_velocity_exceeded": "card_velocity_exceeded",
+                              "do_not_honor": "do_not_honor",
+                              "expired": "expired",
+                              "expired_card": "expired_card",
+                              "fraud": "fraud",
+                              "fraudulent": "fraudulent",
+                              "generic": "generic",
+                              "generic_decline": "generic_decline",
+                              "high_risk": "high_risk",
+                              "incorrect_cvc": "incorrect_cvc",
+                              "incorrect_number": "incorrect_number",
+                              "insufficient_funds": "insufficient_funds",
+                              "invalid_account": "invalid_account",
+                              "lost": "lost",
+                              "lost_card": "lost_card",
+                              "merchant_blacklist": "merchant_blacklist",
+                              "payment_intent_authentication_failure": "payment_intent_authentication_failure",
+                              "pickup": "pickup",
+                              "pickup_card": "pickup_card",
+                              "processing_error": "processing_error",
+                              "stolen": "stolen",
+                              "stolen_card": "stolen_card",
+                              "suspected_fraud": "suspected_fraud",
+                              "three_d_secure_failed": "three_d_secure_failed"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "3ds": "3ds",
+                            "3ds_required": "3ds_required",
+                            "3ds_failed": "3ds_failed",
+                            "3ds_authentication_failed": "3ds_authentication_failed",
+                            "authentication_failed": "authentication_failed",
+                            "authentication_not_handled": "authentication_not_handled",
+                            "authentication_required": "authentication_required",
+                            "bank_declined": "bank_declined",
+                            "card_declined": "card_declined",
+                            "card_velocity_exceeded": "card_velocity_exceeded",
+                            "do_not_honor": "do_not_honor",
+                            "expired": "expired",
+                            "expired_card": "expired_card",
+                            "fraud": "fraud",
+                            "fraudulent": "fraudulent",
+                            "generic": "generic",
+                            "generic_decline": "generic_decline",
+                            "high_risk": "high_risk",
+                            "incorrect_cvc": "incorrect_cvc",
+                            "incorrect_number": "incorrect_number",
+                            "insufficient_funds": "insufficient_funds",
+                            "invalid_account": "invalid_account",
+                            "lost": "lost",
+                            "lost_card": "lost_card",
+                            "merchant_blacklist": "merchant_blacklist",
+                            "payment_intent_authentication_failure": "payment_intent_authentication_failure",
+                            "pickup": "pickup",
+                            "pickup_card": "pickup_card",
+                            "processing_error": "processing_error",
+                            "stolen": "stolen",
+                            "stolen_card": "stolen_card",
+                            "suspected_fraud": "suspected_fraud",
+                            "three_d_secure_failed": "three_d_secure_failed"
+                          },
+                          "options": [
+                            "3ds",
+                            "3ds_required",
+                            "3ds_failed",
+                            "3ds_authentication_failed",
+                            "authentication_failed",
+                            "authentication_not_handled",
+                            "authentication_required",
+                            "bank_declined",
+                            "card_declined",
+                            "card_velocity_exceeded",
+                            "do_not_honor",
+                            "expired",
+                            "expired_card",
+                            "fraud",
+                            "fraudulent",
+                            "generic",
+                            "generic_decline",
+                            "high_risk",
+                            "incorrect_cvc",
+                            "incorrect_number",
+                            "insufficient_funds",
+                            "invalid_account",
+                            "lost",
+                            "lost_card",
+                            "merchant_blacklist",
+                            "payment_intent_authentication_failure",
+                            "pickup",
+                            "pickup_card",
+                            "processing_error",
+                            "stolen",
+                            "stolen_card",
+                            "suspected_fraud",
+                            "three_d_secure_failed"
+                          ]
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "assessment": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "score": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": [
+                                    {
+                                      "def": {
+                                        "type": "number",
+                                        "check": "number_format",
+                                        "abort": false,
+                                        "format": "safeint"
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    }
+                                  ]
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "level": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "level.low": "level.low",
+                                    "level.highUnclear": "level.highUnclear",
+                                    "level.clear": "level.clear"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "level.low": "level.low",
+                                  "level.highUnclear": "level.highUnclear",
+                                  "level.clear": "level.clear"
+                                },
+                                "options": [
+                                  "level.low",
+                                  "level.highUnclear",
+                                  "level.clear"
+                                ]
+                              },
+                              "action": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "action.none": "action.none",
+                                    "action.identityReview": "action.identityReview",
+                                    "action.refundReview": "action.refundReview",
+                                    "action.refunded": "action.refunded",
+                                    "action.refundFailed": "action.refundFailed"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "action.none": "action.none",
+                                  "action.identityReview": "action.identityReview",
+                                  "action.refundReview": "action.refundReview",
+                                  "action.refunded": "action.refunded",
+                                  "action.refundFailed": "action.refundFailed"
+                                },
+                                "options": [
+                                  "action.none",
+                                  "action.identityReview",
+                                  "action.refundReview",
+                                  "action.refunded",
+                                  "action.refundFailed"
+                                ]
+                              },
+                              "reasons": {
+                                "def": {
+                                  "type": "array",
+                                  "element": {
+                                    "def": {
+                                      "type": "object",
+                                      "shape": {
+                                        "code": {
+                                          "def": {
+                                            "type": "enum",
+                                            "entries": {
+                                              "PROCESSOR": "signal.processor",
+                                              "THREE_DS": "signal.threeDs",
+                                              "PAYMENT_COUNTRY": "signal.paymentCountry",
+                                              "DISPOSABLE_EMAIL": "signal.disposableEmail",
+                                              "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
+                                              "EMAIL_COUNTRY": "signal.emailCountry",
+                                              "ADDRESS": "signal.address",
+                                              "ADDRESS_STREET": "signal.addressStreet",
+                                              "BILLING_NAME": "signal.billingName",
+                                              "LADDER": "signal.ladder",
+                                              "LOW_USAGE": "signal.lowUsage",
+                                              "FAST_PAYMENT": "signal.fastPayment",
+                                              "EARLY_UPSELL": "signal.earlyUpsell",
+                                              "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
+                                              "REPEATED_PAYMENTS": "signal.repeatedPayments",
+                                              "PAYMENT_IDENTITIES": "signal.paymentIdentities",
+                                              "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                              "CARD_TESTING": "signal.cardTesting",
+                                              "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
+                                              "PROCESSOR_BLOCKS": "signal.processorBlocks",
+                                              "RELATED_ACCOUNTS": "signal.relatedAccounts",
+                                              "PRIOR_REFUNDS": "signal.priorRefunds",
+                                              "PRIOR_DISPUTES": "signal.priorDisputes",
+                                              "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                                              "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                                              "STOLEN_CARD": "signal.stolenCard"
+                                            }
+                                          },
+                                          "type": "enum",
+                                          "enum": {
+                                            "PROCESSOR": "signal.processor",
+                                            "THREE_DS": "signal.threeDs",
+                                            "PAYMENT_COUNTRY": "signal.paymentCountry",
+                                            "DISPOSABLE_EMAIL": "signal.disposableEmail",
+                                            "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
+                                            "EMAIL_COUNTRY": "signal.emailCountry",
+                                            "ADDRESS": "signal.address",
+                                            "ADDRESS_STREET": "signal.addressStreet",
+                                            "BILLING_NAME": "signal.billingName",
+                                            "LADDER": "signal.ladder",
+                                            "LOW_USAGE": "signal.lowUsage",
+                                            "FAST_PAYMENT": "signal.fastPayment",
+                                            "EARLY_UPSELL": "signal.earlyUpsell",
+                                            "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
+                                            "REPEATED_PAYMENTS": "signal.repeatedPayments",
+                                            "PAYMENT_IDENTITIES": "signal.paymentIdentities",
+                                            "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                            "CARD_TESTING": "signal.cardTesting",
+                                            "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
+                                            "PROCESSOR_BLOCKS": "signal.processorBlocks",
+                                            "RELATED_ACCOUNTS": "signal.relatedAccounts",
+                                            "PRIOR_REFUNDS": "signal.priorRefunds",
+                                            "PRIOR_DISPUTES": "signal.priorDisputes",
+                                            "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                                            "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                                            "STOLEN_CARD": "signal.stolenCard"
+                                          },
+                                          "options": [
+                                            "signal.processor",
+                                            "signal.threeDs",
+                                            "signal.paymentCountry",
+                                            "signal.disposableEmail",
+                                            "signal.newEmailDomain",
+                                            "signal.emailCountry",
+                                            "signal.address",
+                                            "signal.addressStreet",
+                                            "signal.billingName",
+                                            "signal.ladder",
+                                            "signal.lowUsage",
+                                            "signal.fastPayment",
+                                            "signal.earlyUpsell",
+                                            "signal.sameCardRecovered",
+                                            "signal.repeatedPayments",
+                                            "signal.paymentIdentities",
+                                            "signal.cardNameChurn",
+                                            "signal.cardTesting",
+                                            "signal.whopProfileNames",
+                                            "signal.processorBlocks",
+                                            "signal.relatedAccounts",
+                                            "signal.priorRefunds",
+                                            "signal.priorDisputes",
+                                            "signal.confirmedFraud",
+                                            "signal.packUnusedSubscription",
+                                            "signal.stolenCard"
+                                          ]
+                                        },
+                                        "points": {
+                                          "def": {
+                                            "type": "number",
+                                            "checks": []
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        }
+                                      },
+                                      "checks": []
+                                    },
+                                    "type": "object"
+                                  }
+                                },
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "code": {
+                                        "def": {
+                                          "type": "enum",
+                                          "entries": {
+                                            "PROCESSOR": "signal.processor",
+                                            "THREE_DS": "signal.threeDs",
+                                            "PAYMENT_COUNTRY": "signal.paymentCountry",
+                                            "DISPOSABLE_EMAIL": "signal.disposableEmail",
+                                            "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
+                                            "EMAIL_COUNTRY": "signal.emailCountry",
+                                            "ADDRESS": "signal.address",
+                                            "ADDRESS_STREET": "signal.addressStreet",
+                                            "BILLING_NAME": "signal.billingName",
+                                            "LADDER": "signal.ladder",
+                                            "LOW_USAGE": "signal.lowUsage",
+                                            "FAST_PAYMENT": "signal.fastPayment",
+                                            "EARLY_UPSELL": "signal.earlyUpsell",
+                                            "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
+                                            "REPEATED_PAYMENTS": "signal.repeatedPayments",
+                                            "PAYMENT_IDENTITIES": "signal.paymentIdentities",
+                                            "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                            "CARD_TESTING": "signal.cardTesting",
+                                            "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
+                                            "PROCESSOR_BLOCKS": "signal.processorBlocks",
+                                            "RELATED_ACCOUNTS": "signal.relatedAccounts",
+                                            "PRIOR_REFUNDS": "signal.priorRefunds",
+                                            "PRIOR_DISPUTES": "signal.priorDisputes",
+                                            "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                                            "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                                            "STOLEN_CARD": "signal.stolenCard"
+                                          }
+                                        },
+                                        "type": "enum",
+                                        "enum": {
+                                          "PROCESSOR": "signal.processor",
+                                          "THREE_DS": "signal.threeDs",
+                                          "PAYMENT_COUNTRY": "signal.paymentCountry",
+                                          "DISPOSABLE_EMAIL": "signal.disposableEmail",
+                                          "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
+                                          "EMAIL_COUNTRY": "signal.emailCountry",
+                                          "ADDRESS": "signal.address",
+                                          "ADDRESS_STREET": "signal.addressStreet",
+                                          "BILLING_NAME": "signal.billingName",
+                                          "LADDER": "signal.ladder",
+                                          "LOW_USAGE": "signal.lowUsage",
+                                          "FAST_PAYMENT": "signal.fastPayment",
+                                          "EARLY_UPSELL": "signal.earlyUpsell",
+                                          "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
+                                          "REPEATED_PAYMENTS": "signal.repeatedPayments",
+                                          "PAYMENT_IDENTITIES": "signal.paymentIdentities",
+                                          "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                          "CARD_TESTING": "signal.cardTesting",
+                                          "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
+                                          "PROCESSOR_BLOCKS": "signal.processorBlocks",
+                                          "RELATED_ACCOUNTS": "signal.relatedAccounts",
+                                          "PRIOR_REFUNDS": "signal.priorRefunds",
+                                          "PRIOR_DISPUTES": "signal.priorDisputes",
+                                          "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                                          "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                                          "STOLEN_CARD": "signal.stolenCard"
+                                        },
+                                        "options": [
+                                          "signal.processor",
+                                          "signal.threeDs",
+                                          "signal.paymentCountry",
+                                          "signal.disposableEmail",
+                                          "signal.newEmailDomain",
+                                          "signal.emailCountry",
+                                          "signal.address",
+                                          "signal.addressStreet",
+                                          "signal.billingName",
+                                          "signal.ladder",
+                                          "signal.lowUsage",
+                                          "signal.fastPayment",
+                                          "signal.earlyUpsell",
+                                          "signal.sameCardRecovered",
+                                          "signal.repeatedPayments",
+                                          "signal.paymentIdentities",
+                                          "signal.cardNameChurn",
+                                          "signal.cardTesting",
+                                          "signal.whopProfileNames",
+                                          "signal.processorBlocks",
+                                          "signal.relatedAccounts",
+                                          "signal.priorRefunds",
+                                          "signal.priorDisputes",
+                                          "signal.confirmedFraud",
+                                          "signal.packUnusedSubscription",
+                                          "signal.stolenCard"
+                                        ]
+                                      },
+                                      "points": {
+                                        "def": {
+                                          "type": "number",
+                                          "checks": []
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      }
+                                    },
+                                    "checks": []
+                                  },
+                                  "type": "object"
+                                }
+                              },
+                              "assessedAt": {
+                                "def": {
+                                  "type": "string",
+                                  "format": "datetime",
+                                  "check": "string_format",
+                                  "offset": false,
+                                  "local": false,
+                                  "precision": null,
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "providerAttempts": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "id": {
+                                "def": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "check": "string_format",
+                                  "abort": false,
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              },
+                              "attemptedAt": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string",
+                                      "format": "datetime",
+                                      "check": "string_format",
+                                      "offset": false,
+                                      "local": false,
+                                      "precision": null,
+                                      "pattern": {}
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "recordedAt": {
+                                "def": {
+                                  "type": "string",
+                                  "format": "datetime",
+                                  "check": "string_format",
+                                  "offset": false,
+                                  "local": false,
+                                  "precision": null,
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              },
+                              "status": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "paid": "paid",
+                                    "failed": "failed",
+                                    "pending": "pending",
+                                    "canceled": "canceled"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "paid": "paid",
+                                  "failed": "failed",
+                                  "pending": "pending",
+                                  "canceled": "canceled"
+                                },
+                                "options": [
+                                  "paid",
+                                  "failed",
+                                  "pending",
+                                  "canceled"
+                                ]
+                              },
+                              "reason": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "3ds": "3ds",
+                                        "3ds_required": "3ds_required",
+                                        "3ds_failed": "3ds_failed",
+                                        "3ds_authentication_failed": "3ds_authentication_failed",
+                                        "authentication_failed": "authentication_failed",
+                                        "authentication_not_handled": "authentication_not_handled",
+                                        "authentication_required": "authentication_required",
+                                        "bank_declined": "bank_declined",
+                                        "card_declined": "card_declined",
+                                        "card_velocity_exceeded": "card_velocity_exceeded",
+                                        "do_not_honor": "do_not_honor",
+                                        "expired": "expired",
+                                        "expired_card": "expired_card",
+                                        "fraud": "fraud",
+                                        "fraudulent": "fraudulent",
+                                        "generic": "generic",
+                                        "generic_decline": "generic_decline",
+                                        "high_risk": "high_risk",
+                                        "incorrect_cvc": "incorrect_cvc",
+                                        "incorrect_number": "incorrect_number",
+                                        "insufficient_funds": "insufficient_funds",
+                                        "invalid_account": "invalid_account",
+                                        "lost": "lost",
+                                        "lost_card": "lost_card",
+                                        "merchant_blacklist": "merchant_blacklist",
+                                        "payment_intent_authentication_failure": "payment_intent_authentication_failure",
+                                        "pickup": "pickup",
+                                        "pickup_card": "pickup_card",
+                                        "processing_error": "processing_error",
+                                        "stolen": "stolen",
+                                        "stolen_card": "stolen_card",
+                                        "suspected_fraud": "suspected_fraud",
+                                        "three_d_secure_failed": "three_d_secure_failed"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "3ds": "3ds",
+                                      "3ds_required": "3ds_required",
+                                      "3ds_failed": "3ds_failed",
+                                      "3ds_authentication_failed": "3ds_authentication_failed",
+                                      "authentication_failed": "authentication_failed",
+                                      "authentication_not_handled": "authentication_not_handled",
+                                      "authentication_required": "authentication_required",
+                                      "bank_declined": "bank_declined",
+                                      "card_declined": "card_declined",
+                                      "card_velocity_exceeded": "card_velocity_exceeded",
+                                      "do_not_honor": "do_not_honor",
+                                      "expired": "expired",
+                                      "expired_card": "expired_card",
+                                      "fraud": "fraud",
+                                      "fraudulent": "fraudulent",
+                                      "generic": "generic",
+                                      "generic_decline": "generic_decline",
+                                      "high_risk": "high_risk",
+                                      "incorrect_cvc": "incorrect_cvc",
+                                      "incorrect_number": "incorrect_number",
+                                      "insufficient_funds": "insufficient_funds",
+                                      "invalid_account": "invalid_account",
+                                      "lost": "lost",
+                                      "lost_card": "lost_card",
+                                      "merchant_blacklist": "merchant_blacklist",
+                                      "payment_intent_authentication_failure": "payment_intent_authentication_failure",
+                                      "pickup": "pickup",
+                                      "pickup_card": "pickup_card",
+                                      "processing_error": "processing_error",
+                                      "stolen": "stolen",
+                                      "stolen_card": "stolen_card",
+                                      "suspected_fraud": "suspected_fraud",
+                                      "three_d_secure_failed": "three_d_secure_failed"
+                                    },
+                                    "options": [
+                                      "3ds",
+                                      "3ds_required",
+                                      "3ds_failed",
+                                      "3ds_authentication_failed",
+                                      "authentication_failed",
+                                      "authentication_not_handled",
+                                      "authentication_required",
+                                      "bank_declined",
+                                      "card_declined",
+                                      "card_velocity_exceeded",
+                                      "do_not_honor",
+                                      "expired",
+                                      "expired_card",
+                                      "fraud",
+                                      "fraudulent",
+                                      "generic",
+                                      "generic_decline",
+                                      "high_risk",
+                                      "incorrect_cvc",
+                                      "incorrect_number",
+                                      "insufficient_funds",
+                                      "invalid_account",
+                                      "lost",
+                                      "lost_card",
+                                      "merchant_blacklist",
+                                      "payment_intent_authentication_failure",
+                                      "pickup",
+                                      "pickup_card",
+                                      "processing_error",
+                                      "stolen",
+                                      "stolen_card",
+                                      "suspected_fraud",
+                                      "three_d_secure_failed"
+                                    ]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "streetAvs": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "pass": "pass",
+                                        "fail": "fail",
+                                        "unavailable": "unavailable",
+                                        "unchecked": "unchecked"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "pass": "pass",
+                                      "fail": "fail",
+                                      "unavailable": "unavailable",
+                                      "unchecked": "unchecked"
+                                    },
+                                    "options": [
+                                      "pass",
+                                      "fail",
+                                      "unavailable",
+                                      "unchecked"
+                                    ]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "zipAvs": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "pass": "pass",
+                                        "fail": "fail",
+                                        "unavailable": "unavailable",
+                                        "unchecked": "unchecked"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "pass": "pass",
+                                      "fail": "fail",
+                                      "unavailable": "unavailable",
+                                      "unchecked": "unchecked"
+                                    },
+                                    "options": [
+                                      "pass",
+                                      "fail",
+                                      "unavailable",
+                                      "unchecked"
+                                    ]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "threeDs": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "authenticated": "authenticated",
+                                        "not_verified": "not_verified",
+                                        "attempt_acknowledged": "attempt_acknowledged",
+                                        "exempted": "exempted",
+                                        "failed": "failed",
+                                        "not_supported": "not_supported",
+                                        "processing_error": "processing_error"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "authenticated": "authenticated",
+                                      "not_verified": "not_verified",
+                                      "attempt_acknowledged": "attempt_acknowledged",
+                                      "exempted": "exempted",
+                                      "failed": "failed",
+                                      "not_supported": "not_supported",
+                                      "processing_error": "processing_error"
+                                    },
+                                    "options": [
+                                      "authenticated",
+                                      "not_verified",
+                                      "attempt_acknowledged",
+                                      "exempted",
+                                      "failed",
+                                      "not_supported",
+                                      "processing_error"
+                                    ]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "providerRiskScore": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [{}, {}]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "providerRiskLevel": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "normal": "normal",
+                                        "elevated": "elevated",
+                                        "highest": "highest",
+                                        "not_assessed": "not_assessed",
+                                        "unknown": "unknown"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "normal": "normal",
+                                      "elevated": "elevated",
+                                      "highest": "highest",
+                                      "not_assessed": "not_assessed",
+                                      "unknown": "unknown"
+                                    },
+                                    "options": [
+                                      "normal",
+                                      "elevated",
+                                      "highest",
+                                      "not_assessed",
+                                      "unknown"
+                                    ]
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "id": {
+                              "def": {
+                                "type": "string",
+                                "format": "uuid",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            },
+                            "attemptedAt": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "datetime",
+                                    "check": "string_format",
+                                    "offset": false,
+                                    "local": false,
+                                    "precision": null,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "recordedAt": {
+                              "def": {
+                                "type": "string",
+                                "format": "datetime",
+                                "check": "string_format",
+                                "offset": false,
+                                "local": false,
+                                "precision": null,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            },
+                            "status": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "paid": "paid",
+                                  "failed": "failed",
+                                  "pending": "pending",
+                                  "canceled": "canceled"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "paid": "paid",
+                                "failed": "failed",
+                                "pending": "pending",
+                                "canceled": "canceled"
+                              },
+                              "options": [
+                                "paid",
+                                "failed",
+                                "pending",
+                                "canceled"
+                              ]
+                            },
+                            "reason": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "3ds": "3ds",
+                                      "3ds_required": "3ds_required",
+                                      "3ds_failed": "3ds_failed",
+                                      "3ds_authentication_failed": "3ds_authentication_failed",
+                                      "authentication_failed": "authentication_failed",
+                                      "authentication_not_handled": "authentication_not_handled",
+                                      "authentication_required": "authentication_required",
+                                      "bank_declined": "bank_declined",
+                                      "card_declined": "card_declined",
+                                      "card_velocity_exceeded": "card_velocity_exceeded",
+                                      "do_not_honor": "do_not_honor",
+                                      "expired": "expired",
+                                      "expired_card": "expired_card",
+                                      "fraud": "fraud",
+                                      "fraudulent": "fraudulent",
+                                      "generic": "generic",
+                                      "generic_decline": "generic_decline",
+                                      "high_risk": "high_risk",
+                                      "incorrect_cvc": "incorrect_cvc",
+                                      "incorrect_number": "incorrect_number",
+                                      "insufficient_funds": "insufficient_funds",
+                                      "invalid_account": "invalid_account",
+                                      "lost": "lost",
+                                      "lost_card": "lost_card",
+                                      "merchant_blacklist": "merchant_blacklist",
+                                      "payment_intent_authentication_failure": "payment_intent_authentication_failure",
+                                      "pickup": "pickup",
+                                      "pickup_card": "pickup_card",
+                                      "processing_error": "processing_error",
+                                      "stolen": "stolen",
+                                      "stolen_card": "stolen_card",
+                                      "suspected_fraud": "suspected_fraud",
+                                      "three_d_secure_failed": "three_d_secure_failed"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "3ds": "3ds",
+                                    "3ds_required": "3ds_required",
+                                    "3ds_failed": "3ds_failed",
+                                    "3ds_authentication_failed": "3ds_authentication_failed",
+                                    "authentication_failed": "authentication_failed",
+                                    "authentication_not_handled": "authentication_not_handled",
+                                    "authentication_required": "authentication_required",
+                                    "bank_declined": "bank_declined",
+                                    "card_declined": "card_declined",
+                                    "card_velocity_exceeded": "card_velocity_exceeded",
+                                    "do_not_honor": "do_not_honor",
+                                    "expired": "expired",
+                                    "expired_card": "expired_card",
+                                    "fraud": "fraud",
+                                    "fraudulent": "fraudulent",
+                                    "generic": "generic",
+                                    "generic_decline": "generic_decline",
+                                    "high_risk": "high_risk",
+                                    "incorrect_cvc": "incorrect_cvc",
+                                    "incorrect_number": "incorrect_number",
+                                    "insufficient_funds": "insufficient_funds",
+                                    "invalid_account": "invalid_account",
+                                    "lost": "lost",
+                                    "lost_card": "lost_card",
+                                    "merchant_blacklist": "merchant_blacklist",
+                                    "payment_intent_authentication_failure": "payment_intent_authentication_failure",
+                                    "pickup": "pickup",
+                                    "pickup_card": "pickup_card",
+                                    "processing_error": "processing_error",
+                                    "stolen": "stolen",
+                                    "stolen_card": "stolen_card",
+                                    "suspected_fraud": "suspected_fraud",
+                                    "three_d_secure_failed": "three_d_secure_failed"
+                                  },
+                                  "options": [
+                                    "3ds",
+                                    "3ds_required",
+                                    "3ds_failed",
+                                    "3ds_authentication_failed",
+                                    "authentication_failed",
+                                    "authentication_not_handled",
+                                    "authentication_required",
+                                    "bank_declined",
+                                    "card_declined",
+                                    "card_velocity_exceeded",
+                                    "do_not_honor",
+                                    "expired",
+                                    "expired_card",
+                                    "fraud",
+                                    "fraudulent",
+                                    "generic",
+                                    "generic_decline",
+                                    "high_risk",
+                                    "incorrect_cvc",
+                                    "incorrect_number",
+                                    "insufficient_funds",
+                                    "invalid_account",
+                                    "lost",
+                                    "lost_card",
+                                    "merchant_blacklist",
+                                    "payment_intent_authentication_failure",
+                                    "pickup",
+                                    "pickup_card",
+                                    "processing_error",
+                                    "stolen",
+                                    "stolen_card",
+                                    "suspected_fraud",
+                                    "three_d_secure_failed"
+                                  ]
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "streetAvs": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "pass": "pass",
+                                      "fail": "fail",
+                                      "unavailable": "unavailable",
+                                      "unchecked": "unchecked"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "pass": "pass",
+                                    "fail": "fail",
+                                    "unavailable": "unavailable",
+                                    "unchecked": "unchecked"
+                                  },
+                                  "options": [
+                                    "pass",
+                                    "fail",
+                                    "unavailable",
+                                    "unchecked"
+                                  ]
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "zipAvs": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "pass": "pass",
+                                      "fail": "fail",
+                                      "unavailable": "unavailable",
+                                      "unchecked": "unchecked"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "pass": "pass",
+                                    "fail": "fail",
+                                    "unavailable": "unavailable",
+                                    "unchecked": "unchecked"
+                                  },
+                                  "options": [
+                                    "pass",
+                                    "fail",
+                                    "unavailable",
+                                    "unchecked"
+                                  ]
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "threeDs": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "authenticated": "authenticated",
+                                      "not_verified": "not_verified",
+                                      "attempt_acknowledged": "attempt_acknowledged",
+                                      "exempted": "exempted",
+                                      "failed": "failed",
+                                      "not_supported": "not_supported",
+                                      "processing_error": "processing_error"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "authenticated": "authenticated",
+                                    "not_verified": "not_verified",
+                                    "attempt_acknowledged": "attempt_acknowledged",
+                                    "exempted": "exempted",
+                                    "failed": "failed",
+                                    "not_supported": "not_supported",
+                                    "processing_error": "processing_error"
+                                  },
+                                  "options": [
+                                    "authenticated",
+                                    "not_verified",
+                                    "attempt_acknowledged",
+                                    "exempted",
+                                    "failed",
+                                    "not_supported",
+                                    "processing_error"
+                                  ]
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "providerRiskScore": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [{}, {}]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "providerRiskLevel": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "normal": "normal",
+                                      "elevated": "elevated",
+                                      "highest": "highest",
+                                      "not_assessed": "not_assessed",
+                                      "unknown": "unknown"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "normal": "normal",
+                                    "elevated": "elevated",
+                                    "highest": "highest",
+                                    "not_assessed": "not_assessed",
+                                    "unknown": "unknown"
+                                  },
+                                  "options": [
+                                    "normal",
+                                    "elevated",
+                                    "highest",
+                                    "not_assessed",
+                                    "unknown"
+                                  ]
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "refunds": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "id": {
+                                "def": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "check": "string_format",
+                                  "abort": false,
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              },
+                              "status": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "enums.refundStatus.pending": "enums.refundStatus.pending",
+                                    "enums.refundStatus.succeeded": "enums.refundStatus.succeeded",
+                                    "enums.refundStatus.failed": "enums.refundStatus.failed",
+                                    "enums.refundStatus.canceled": "enums.refundStatus.canceled"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "enums.refundStatus.pending": "enums.refundStatus.pending",
+                                  "enums.refundStatus.succeeded": "enums.refundStatus.succeeded",
+                                  "enums.refundStatus.failed": "enums.refundStatus.failed",
+                                  "enums.refundStatus.canceled": "enums.refundStatus.canceled"
+                                },
+                                "options": [
+                                  "enums.refundStatus.pending",
+                                  "enums.refundStatus.succeeded",
+                                  "enums.refundStatus.failed",
+                                  "enums.refundStatus.canceled"
+                                ]
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "id": {
+                              "def": {
+                                "type": "string",
+                                "format": "uuid",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            },
+                            "status": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "enums.refundStatus.pending": "enums.refundStatus.pending",
+                                  "enums.refundStatus.succeeded": "enums.refundStatus.succeeded",
+                                  "enums.refundStatus.failed": "enums.refundStatus.failed",
+                                  "enums.refundStatus.canceled": "enums.refundStatus.canceled"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "enums.refundStatus.pending": "enums.refundStatus.pending",
+                                "enums.refundStatus.succeeded": "enums.refundStatus.succeeded",
+                                "enums.refundStatus.failed": "enums.refundStatus.failed",
+                                "enums.refundStatus.canceled": "enums.refundStatus.canceled"
+                              },
+                              "options": [
+                                "enums.refundStatus.pending",
+                                "enums.refundStatus.succeeded",
+                                "enums.refundStatus.failed",
+                                "enums.refundStatus.canceled"
+                              ]
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "provider": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.paymentProvider.stripe": "enums.paymentProvider.stripe",
+                        "enums.paymentProvider.whop": "enums.paymentProvider.whop"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.paymentProvider.stripe": "enums.paymentProvider.stripe",
+                      "enums.paymentProvider.whop": "enums.paymentProvider.whop"
+                    },
+                    "options": [
+                      "enums.paymentProvider.stripe",
+                      "enums.paymentProvider.whop"
+                    ]
+                  },
+                  "status": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.paymentStatus.pending": "enums.paymentStatus.pending",
+                        "enums.paymentStatus.processing": "enums.paymentStatus.processing",
+                        "enums.paymentStatus.succeeded": "enums.paymentStatus.succeeded",
+                        "enums.paymentStatus.failed": "enums.paymentStatus.failed",
+                        "enums.paymentStatus.canceled": "enums.paymentStatus.canceled",
+                        "enums.paymentStatus.refunded": "enums.paymentStatus.refunded",
+                        "enums.paymentStatus.expired": "enums.paymentStatus.expired"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.paymentStatus.pending": "enums.paymentStatus.pending",
+                      "enums.paymentStatus.processing": "enums.paymentStatus.processing",
+                      "enums.paymentStatus.succeeded": "enums.paymentStatus.succeeded",
+                      "enums.paymentStatus.failed": "enums.paymentStatus.failed",
+                      "enums.paymentStatus.canceled": "enums.paymentStatus.canceled",
+                      "enums.paymentStatus.refunded": "enums.paymentStatus.refunded",
+                      "enums.paymentStatus.expired": "enums.paymentStatus.expired"
+                    },
+                    "options": [
+                      "enums.paymentStatus.pending",
+                      "enums.paymentStatus.processing",
+                      "enums.paymentStatus.succeeded",
+                      "enums.paymentStatus.failed",
+                      "enums.paymentStatus.canceled",
+                      "enums.paymentStatus.refunded",
+                      "enums.paymentStatus.expired"
+                    ]
+                  },
+                  "createdAt": {
+                    "def": {
+                      "type": "string",
+                      "format": "datetime",
+                      "check": "string_format",
+                      "offset": false,
+                      "local": false,
+                      "precision": null,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "latestFailureCode": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "3ds": "3ds",
+                            "3ds_required": "3ds_required",
+                            "3ds_failed": "3ds_failed",
+                            "3ds_authentication_failed": "3ds_authentication_failed",
+                            "authentication_failed": "authentication_failed",
+                            "authentication_not_handled": "authentication_not_handled",
+                            "authentication_required": "authentication_required",
+                            "bank_declined": "bank_declined",
+                            "card_declined": "card_declined",
+                            "card_velocity_exceeded": "card_velocity_exceeded",
+                            "do_not_honor": "do_not_honor",
+                            "expired": "expired",
+                            "expired_card": "expired_card",
+                            "fraud": "fraud",
+                            "fraudulent": "fraudulent",
+                            "generic": "generic",
+                            "generic_decline": "generic_decline",
+                            "high_risk": "high_risk",
+                            "incorrect_cvc": "incorrect_cvc",
+                            "incorrect_number": "incorrect_number",
+                            "insufficient_funds": "insufficient_funds",
+                            "invalid_account": "invalid_account",
+                            "lost": "lost",
+                            "lost_card": "lost_card",
+                            "merchant_blacklist": "merchant_blacklist",
+                            "payment_intent_authentication_failure": "payment_intent_authentication_failure",
+                            "pickup": "pickup",
+                            "pickup_card": "pickup_card",
+                            "processing_error": "processing_error",
+                            "stolen": "stolen",
+                            "stolen_card": "stolen_card",
+                            "suspected_fraud": "suspected_fraud",
+                            "three_d_secure_failed": "three_d_secure_failed"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "3ds": "3ds",
+                          "3ds_required": "3ds_required",
+                          "3ds_failed": "3ds_failed",
+                          "3ds_authentication_failed": "3ds_authentication_failed",
+                          "authentication_failed": "authentication_failed",
+                          "authentication_not_handled": "authentication_not_handled",
+                          "authentication_required": "authentication_required",
+                          "bank_declined": "bank_declined",
+                          "card_declined": "card_declined",
+                          "card_velocity_exceeded": "card_velocity_exceeded",
+                          "do_not_honor": "do_not_honor",
+                          "expired": "expired",
+                          "expired_card": "expired_card",
+                          "fraud": "fraud",
+                          "fraudulent": "fraudulent",
+                          "generic": "generic",
+                          "generic_decline": "generic_decline",
+                          "high_risk": "high_risk",
+                          "incorrect_cvc": "incorrect_cvc",
+                          "incorrect_number": "incorrect_number",
+                          "insufficient_funds": "insufficient_funds",
+                          "invalid_account": "invalid_account",
+                          "lost": "lost",
+                          "lost_card": "lost_card",
+                          "merchant_blacklist": "merchant_blacklist",
+                          "payment_intent_authentication_failure": "payment_intent_authentication_failure",
+                          "pickup": "pickup",
+                          "pickup_card": "pickup_card",
+                          "processing_error": "processing_error",
+                          "stolen": "stolen",
+                          "stolen_card": "stolen_card",
+                          "suspected_fraud": "suspected_fraud",
+                          "three_d_secure_failed": "three_d_secure_failed"
+                        },
+                        "options": [
+                          "3ds",
+                          "3ds_required",
+                          "3ds_failed",
+                          "3ds_authentication_failed",
+                          "authentication_failed",
+                          "authentication_not_handled",
+                          "authentication_required",
+                          "bank_declined",
+                          "card_declined",
+                          "card_velocity_exceeded",
+                          "do_not_honor",
+                          "expired",
+                          "expired_card",
+                          "fraud",
+                          "fraudulent",
+                          "generic",
+                          "generic_decline",
+                          "high_risk",
+                          "incorrect_cvc",
+                          "incorrect_number",
+                          "insufficient_funds",
+                          "invalid_account",
+                          "lost",
+                          "lost_card",
+                          "merchant_blacklist",
+                          "payment_intent_authentication_failure",
+                          "pickup",
+                          "pickup_card",
+                          "processing_error",
+                          "stolen",
+                          "stolen_card",
+                          "suspected_fraud",
+                          "three_d_secure_failed"
+                        ]
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "assessment": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "score": {
+                              "def": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "def": {
+                                      "type": "number",
+                                      "check": "number_format",
+                                      "abort": false,
+                                      "format": "safeint"
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                ]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "level": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "level.low": "level.low",
+                                  "level.highUnclear": "level.highUnclear",
+                                  "level.clear": "level.clear"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "level.low": "level.low",
+                                "level.highUnclear": "level.highUnclear",
+                                "level.clear": "level.clear"
+                              },
+                              "options": [
+                                "level.low",
+                                "level.highUnclear",
+                                "level.clear"
+                              ]
+                            },
+                            "action": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "action.none": "action.none",
+                                  "action.identityReview": "action.identityReview",
+                                  "action.refundReview": "action.refundReview",
+                                  "action.refunded": "action.refunded",
+                                  "action.refundFailed": "action.refundFailed"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "action.none": "action.none",
+                                "action.identityReview": "action.identityReview",
+                                "action.refundReview": "action.refundReview",
+                                "action.refunded": "action.refunded",
+                                "action.refundFailed": "action.refundFailed"
+                              },
+                              "options": [
+                                "action.none",
+                                "action.identityReview",
+                                "action.refundReview",
+                                "action.refunded",
+                                "action.refundFailed"
+                              ]
+                            },
+                            "reasons": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "code": {
+                                        "def": {
+                                          "type": "enum",
+                                          "entries": {
+                                            "PROCESSOR": "signal.processor",
+                                            "THREE_DS": "signal.threeDs",
+                                            "PAYMENT_COUNTRY": "signal.paymentCountry",
+                                            "DISPOSABLE_EMAIL": "signal.disposableEmail",
+                                            "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
+                                            "EMAIL_COUNTRY": "signal.emailCountry",
+                                            "ADDRESS": "signal.address",
+                                            "ADDRESS_STREET": "signal.addressStreet",
+                                            "BILLING_NAME": "signal.billingName",
+                                            "LADDER": "signal.ladder",
+                                            "LOW_USAGE": "signal.lowUsage",
+                                            "FAST_PAYMENT": "signal.fastPayment",
+                                            "EARLY_UPSELL": "signal.earlyUpsell",
+                                            "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
+                                            "REPEATED_PAYMENTS": "signal.repeatedPayments",
+                                            "PAYMENT_IDENTITIES": "signal.paymentIdentities",
+                                            "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                            "CARD_TESTING": "signal.cardTesting",
+                                            "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
+                                            "PROCESSOR_BLOCKS": "signal.processorBlocks",
+                                            "RELATED_ACCOUNTS": "signal.relatedAccounts",
+                                            "PRIOR_REFUNDS": "signal.priorRefunds",
+                                            "PRIOR_DISPUTES": "signal.priorDisputes",
+                                            "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                                            "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                                            "STOLEN_CARD": "signal.stolenCard"
+                                          }
+                                        },
+                                        "type": "enum",
+                                        "enum": {
+                                          "PROCESSOR": "signal.processor",
+                                          "THREE_DS": "signal.threeDs",
+                                          "PAYMENT_COUNTRY": "signal.paymentCountry",
+                                          "DISPOSABLE_EMAIL": "signal.disposableEmail",
+                                          "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
+                                          "EMAIL_COUNTRY": "signal.emailCountry",
+                                          "ADDRESS": "signal.address",
+                                          "ADDRESS_STREET": "signal.addressStreet",
+                                          "BILLING_NAME": "signal.billingName",
+                                          "LADDER": "signal.ladder",
+                                          "LOW_USAGE": "signal.lowUsage",
+                                          "FAST_PAYMENT": "signal.fastPayment",
+                                          "EARLY_UPSELL": "signal.earlyUpsell",
+                                          "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
+                                          "REPEATED_PAYMENTS": "signal.repeatedPayments",
+                                          "PAYMENT_IDENTITIES": "signal.paymentIdentities",
+                                          "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                          "CARD_TESTING": "signal.cardTesting",
+                                          "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
+                                          "PROCESSOR_BLOCKS": "signal.processorBlocks",
+                                          "RELATED_ACCOUNTS": "signal.relatedAccounts",
+                                          "PRIOR_REFUNDS": "signal.priorRefunds",
+                                          "PRIOR_DISPUTES": "signal.priorDisputes",
+                                          "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                                          "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                                          "STOLEN_CARD": "signal.stolenCard"
+                                        },
+                                        "options": [
+                                          "signal.processor",
+                                          "signal.threeDs",
+                                          "signal.paymentCountry",
+                                          "signal.disposableEmail",
+                                          "signal.newEmailDomain",
+                                          "signal.emailCountry",
+                                          "signal.address",
+                                          "signal.addressStreet",
+                                          "signal.billingName",
+                                          "signal.ladder",
+                                          "signal.lowUsage",
+                                          "signal.fastPayment",
+                                          "signal.earlyUpsell",
+                                          "signal.sameCardRecovered",
+                                          "signal.repeatedPayments",
+                                          "signal.paymentIdentities",
+                                          "signal.cardNameChurn",
+                                          "signal.cardTesting",
+                                          "signal.whopProfileNames",
+                                          "signal.processorBlocks",
+                                          "signal.relatedAccounts",
+                                          "signal.priorRefunds",
+                                          "signal.priorDisputes",
+                                          "signal.confirmedFraud",
+                                          "signal.packUnusedSubscription",
+                                          "signal.stolenCard"
+                                        ]
+                                      },
+                                      "points": {
+                                        "def": {
+                                          "type": "number",
+                                          "checks": []
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      }
+                                    },
+                                    "checks": []
+                                  },
+                                  "type": "object"
+                                }
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "code": {
+                                      "def": {
+                                        "type": "enum",
+                                        "entries": {
+                                          "PROCESSOR": "signal.processor",
+                                          "THREE_DS": "signal.threeDs",
+                                          "PAYMENT_COUNTRY": "signal.paymentCountry",
+                                          "DISPOSABLE_EMAIL": "signal.disposableEmail",
+                                          "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
+                                          "EMAIL_COUNTRY": "signal.emailCountry",
+                                          "ADDRESS": "signal.address",
+                                          "ADDRESS_STREET": "signal.addressStreet",
+                                          "BILLING_NAME": "signal.billingName",
+                                          "LADDER": "signal.ladder",
+                                          "LOW_USAGE": "signal.lowUsage",
+                                          "FAST_PAYMENT": "signal.fastPayment",
+                                          "EARLY_UPSELL": "signal.earlyUpsell",
+                                          "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
+                                          "REPEATED_PAYMENTS": "signal.repeatedPayments",
+                                          "PAYMENT_IDENTITIES": "signal.paymentIdentities",
+                                          "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                          "CARD_TESTING": "signal.cardTesting",
+                                          "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
+                                          "PROCESSOR_BLOCKS": "signal.processorBlocks",
+                                          "RELATED_ACCOUNTS": "signal.relatedAccounts",
+                                          "PRIOR_REFUNDS": "signal.priorRefunds",
+                                          "PRIOR_DISPUTES": "signal.priorDisputes",
+                                          "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                                          "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                                          "STOLEN_CARD": "signal.stolenCard"
+                                        }
+                                      },
+                                      "type": "enum",
+                                      "enum": {
+                                        "PROCESSOR": "signal.processor",
+                                        "THREE_DS": "signal.threeDs",
+                                        "PAYMENT_COUNTRY": "signal.paymentCountry",
+                                        "DISPOSABLE_EMAIL": "signal.disposableEmail",
+                                        "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
+                                        "EMAIL_COUNTRY": "signal.emailCountry",
+                                        "ADDRESS": "signal.address",
+                                        "ADDRESS_STREET": "signal.addressStreet",
+                                        "BILLING_NAME": "signal.billingName",
+                                        "LADDER": "signal.ladder",
+                                        "LOW_USAGE": "signal.lowUsage",
+                                        "FAST_PAYMENT": "signal.fastPayment",
+                                        "EARLY_UPSELL": "signal.earlyUpsell",
+                                        "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
+                                        "REPEATED_PAYMENTS": "signal.repeatedPayments",
+                                        "PAYMENT_IDENTITIES": "signal.paymentIdentities",
+                                        "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                        "CARD_TESTING": "signal.cardTesting",
+                                        "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
+                                        "PROCESSOR_BLOCKS": "signal.processorBlocks",
+                                        "RELATED_ACCOUNTS": "signal.relatedAccounts",
+                                        "PRIOR_REFUNDS": "signal.priorRefunds",
+                                        "PRIOR_DISPUTES": "signal.priorDisputes",
+                                        "CONFIRMED_FRAUD": "signal.confirmedFraud",
+                                        "PACK_UNUSED_SUBSCRIPTION": "signal.packUnusedSubscription",
+                                        "STOLEN_CARD": "signal.stolenCard"
+                                      },
+                                      "options": [
+                                        "signal.processor",
+                                        "signal.threeDs",
+                                        "signal.paymentCountry",
+                                        "signal.disposableEmail",
+                                        "signal.newEmailDomain",
+                                        "signal.emailCountry",
+                                        "signal.address",
+                                        "signal.addressStreet",
+                                        "signal.billingName",
+                                        "signal.ladder",
+                                        "signal.lowUsage",
+                                        "signal.fastPayment",
+                                        "signal.earlyUpsell",
+                                        "signal.sameCardRecovered",
+                                        "signal.repeatedPayments",
+                                        "signal.paymentIdentities",
+                                        "signal.cardNameChurn",
+                                        "signal.cardTesting",
+                                        "signal.whopProfileNames",
+                                        "signal.processorBlocks",
+                                        "signal.relatedAccounts",
+                                        "signal.priorRefunds",
+                                        "signal.priorDisputes",
+                                        "signal.confirmedFraud",
+                                        "signal.packUnusedSubscription",
+                                        "signal.stolenCard"
+                                      ]
+                                    },
+                                    "points": {
+                                      "def": {
+                                        "type": "number",
+                                        "checks": []
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    }
+                                  },
+                                  "checks": []
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "assessedAt": {
+                              "def": {
+                                "type": "string",
+                                "format": "datetime",
+                                "check": "string_format",
+                                "offset": false,
+                                "local": false,
+                                "precision": null,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "providerAttempts": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "id": {
+                              "def": {
+                                "type": "string",
+                                "format": "uuid",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            },
+                            "attemptedAt": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "datetime",
+                                    "check": "string_format",
+                                    "offset": false,
+                                    "local": false,
+                                    "precision": null,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "recordedAt": {
+                              "def": {
+                                "type": "string",
+                                "format": "datetime",
+                                "check": "string_format",
+                                "offset": false,
+                                "local": false,
+                                "precision": null,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            },
+                            "status": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "paid": "paid",
+                                  "failed": "failed",
+                                  "pending": "pending",
+                                  "canceled": "canceled"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "paid": "paid",
+                                "failed": "failed",
+                                "pending": "pending",
+                                "canceled": "canceled"
+                              },
+                              "options": [
+                                "paid",
+                                "failed",
+                                "pending",
+                                "canceled"
+                              ]
+                            },
+                            "reason": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "3ds": "3ds",
+                                      "3ds_required": "3ds_required",
+                                      "3ds_failed": "3ds_failed",
+                                      "3ds_authentication_failed": "3ds_authentication_failed",
+                                      "authentication_failed": "authentication_failed",
+                                      "authentication_not_handled": "authentication_not_handled",
+                                      "authentication_required": "authentication_required",
+                                      "bank_declined": "bank_declined",
+                                      "card_declined": "card_declined",
+                                      "card_velocity_exceeded": "card_velocity_exceeded",
+                                      "do_not_honor": "do_not_honor",
+                                      "expired": "expired",
+                                      "expired_card": "expired_card",
+                                      "fraud": "fraud",
+                                      "fraudulent": "fraudulent",
+                                      "generic": "generic",
+                                      "generic_decline": "generic_decline",
+                                      "high_risk": "high_risk",
+                                      "incorrect_cvc": "incorrect_cvc",
+                                      "incorrect_number": "incorrect_number",
+                                      "insufficient_funds": "insufficient_funds",
+                                      "invalid_account": "invalid_account",
+                                      "lost": "lost",
+                                      "lost_card": "lost_card",
+                                      "merchant_blacklist": "merchant_blacklist",
+                                      "payment_intent_authentication_failure": "payment_intent_authentication_failure",
+                                      "pickup": "pickup",
+                                      "pickup_card": "pickup_card",
+                                      "processing_error": "processing_error",
+                                      "stolen": "stolen",
+                                      "stolen_card": "stolen_card",
+                                      "suspected_fraud": "suspected_fraud",
+                                      "three_d_secure_failed": "three_d_secure_failed"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "3ds": "3ds",
+                                    "3ds_required": "3ds_required",
+                                    "3ds_failed": "3ds_failed",
+                                    "3ds_authentication_failed": "3ds_authentication_failed",
+                                    "authentication_failed": "authentication_failed",
+                                    "authentication_not_handled": "authentication_not_handled",
+                                    "authentication_required": "authentication_required",
+                                    "bank_declined": "bank_declined",
+                                    "card_declined": "card_declined",
+                                    "card_velocity_exceeded": "card_velocity_exceeded",
+                                    "do_not_honor": "do_not_honor",
+                                    "expired": "expired",
+                                    "expired_card": "expired_card",
+                                    "fraud": "fraud",
+                                    "fraudulent": "fraudulent",
+                                    "generic": "generic",
+                                    "generic_decline": "generic_decline",
+                                    "high_risk": "high_risk",
+                                    "incorrect_cvc": "incorrect_cvc",
+                                    "incorrect_number": "incorrect_number",
+                                    "insufficient_funds": "insufficient_funds",
+                                    "invalid_account": "invalid_account",
+                                    "lost": "lost",
+                                    "lost_card": "lost_card",
+                                    "merchant_blacklist": "merchant_blacklist",
+                                    "payment_intent_authentication_failure": "payment_intent_authentication_failure",
+                                    "pickup": "pickup",
+                                    "pickup_card": "pickup_card",
+                                    "processing_error": "processing_error",
+                                    "stolen": "stolen",
+                                    "stolen_card": "stolen_card",
+                                    "suspected_fraud": "suspected_fraud",
+                                    "three_d_secure_failed": "three_d_secure_failed"
+                                  },
+                                  "options": [
+                                    "3ds",
+                                    "3ds_required",
+                                    "3ds_failed",
+                                    "3ds_authentication_failed",
+                                    "authentication_failed",
+                                    "authentication_not_handled",
+                                    "authentication_required",
+                                    "bank_declined",
+                                    "card_declined",
+                                    "card_velocity_exceeded",
+                                    "do_not_honor",
+                                    "expired",
+                                    "expired_card",
+                                    "fraud",
+                                    "fraudulent",
+                                    "generic",
+                                    "generic_decline",
+                                    "high_risk",
+                                    "incorrect_cvc",
+                                    "incorrect_number",
+                                    "insufficient_funds",
+                                    "invalid_account",
+                                    "lost",
+                                    "lost_card",
+                                    "merchant_blacklist",
+                                    "payment_intent_authentication_failure",
+                                    "pickup",
+                                    "pickup_card",
+                                    "processing_error",
+                                    "stolen",
+                                    "stolen_card",
+                                    "suspected_fraud",
+                                    "three_d_secure_failed"
+                                  ]
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "streetAvs": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "pass": "pass",
+                                      "fail": "fail",
+                                      "unavailable": "unavailable",
+                                      "unchecked": "unchecked"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "pass": "pass",
+                                    "fail": "fail",
+                                    "unavailable": "unavailable",
+                                    "unchecked": "unchecked"
+                                  },
+                                  "options": [
+                                    "pass",
+                                    "fail",
+                                    "unavailable",
+                                    "unchecked"
+                                  ]
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "zipAvs": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "pass": "pass",
+                                      "fail": "fail",
+                                      "unavailable": "unavailable",
+                                      "unchecked": "unchecked"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "pass": "pass",
+                                    "fail": "fail",
+                                    "unavailable": "unavailable",
+                                    "unchecked": "unchecked"
+                                  },
+                                  "options": [
+                                    "pass",
+                                    "fail",
+                                    "unavailable",
+                                    "unchecked"
+                                  ]
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "threeDs": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "authenticated": "authenticated",
+                                      "not_verified": "not_verified",
+                                      "attempt_acknowledged": "attempt_acknowledged",
+                                      "exempted": "exempted",
+                                      "failed": "failed",
+                                      "not_supported": "not_supported",
+                                      "processing_error": "processing_error"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "authenticated": "authenticated",
+                                    "not_verified": "not_verified",
+                                    "attempt_acknowledged": "attempt_acknowledged",
+                                    "exempted": "exempted",
+                                    "failed": "failed",
+                                    "not_supported": "not_supported",
+                                    "processing_error": "processing_error"
+                                  },
+                                  "options": [
+                                    "authenticated",
+                                    "not_verified",
+                                    "attempt_acknowledged",
+                                    "exempted",
+                                    "failed",
+                                    "not_supported",
+                                    "processing_error"
+                                  ]
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "providerRiskScore": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [{}, {}]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "providerRiskLevel": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "normal": "normal",
+                                      "elevated": "elevated",
+                                      "highest": "highest",
+                                      "not_assessed": "not_assessed",
+                                      "unknown": "unknown"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "normal": "normal",
+                                    "elevated": "elevated",
+                                    "highest": "highest",
+                                    "not_assessed": "not_assessed",
+                                    "unknown": "unknown"
+                                  },
+                                  "options": [
+                                    "normal",
+                                    "elevated",
+                                    "highest",
+                                    "not_assessed",
+                                    "unknown"
+                                  ]
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "id": {
+                            "def": {
+                              "type": "string",
+                              "format": "uuid",
+                              "check": "string_format",
+                              "abort": false,
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          },
+                          "attemptedAt": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string",
+                                  "format": "datetime",
+                                  "check": "string_format",
+                                  "offset": false,
+                                  "local": false,
+                                  "precision": null,
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "recordedAt": {
+                            "def": {
+                              "type": "string",
+                              "format": "datetime",
+                              "check": "string_format",
+                              "offset": false,
+                              "local": false,
+                              "precision": null,
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          },
+                          "status": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "paid": "paid",
+                                "failed": "failed",
+                                "pending": "pending",
+                                "canceled": "canceled"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "paid": "paid",
+                              "failed": "failed",
+                              "pending": "pending",
+                              "canceled": "canceled"
+                            },
+                            "options": ["paid", "failed", "pending", "canceled"]
+                          },
+                          "reason": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "3ds": "3ds",
+                                    "3ds_required": "3ds_required",
+                                    "3ds_failed": "3ds_failed",
+                                    "3ds_authentication_failed": "3ds_authentication_failed",
+                                    "authentication_failed": "authentication_failed",
+                                    "authentication_not_handled": "authentication_not_handled",
+                                    "authentication_required": "authentication_required",
+                                    "bank_declined": "bank_declined",
+                                    "card_declined": "card_declined",
+                                    "card_velocity_exceeded": "card_velocity_exceeded",
+                                    "do_not_honor": "do_not_honor",
+                                    "expired": "expired",
+                                    "expired_card": "expired_card",
+                                    "fraud": "fraud",
+                                    "fraudulent": "fraudulent",
+                                    "generic": "generic",
+                                    "generic_decline": "generic_decline",
+                                    "high_risk": "high_risk",
+                                    "incorrect_cvc": "incorrect_cvc",
+                                    "incorrect_number": "incorrect_number",
+                                    "insufficient_funds": "insufficient_funds",
+                                    "invalid_account": "invalid_account",
+                                    "lost": "lost",
+                                    "lost_card": "lost_card",
+                                    "merchant_blacklist": "merchant_blacklist",
+                                    "payment_intent_authentication_failure": "payment_intent_authentication_failure",
+                                    "pickup": "pickup",
+                                    "pickup_card": "pickup_card",
+                                    "processing_error": "processing_error",
+                                    "stolen": "stolen",
+                                    "stolen_card": "stolen_card",
+                                    "suspected_fraud": "suspected_fraud",
+                                    "three_d_secure_failed": "three_d_secure_failed"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "3ds": "3ds",
+                                  "3ds_required": "3ds_required",
+                                  "3ds_failed": "3ds_failed",
+                                  "3ds_authentication_failed": "3ds_authentication_failed",
+                                  "authentication_failed": "authentication_failed",
+                                  "authentication_not_handled": "authentication_not_handled",
+                                  "authentication_required": "authentication_required",
+                                  "bank_declined": "bank_declined",
+                                  "card_declined": "card_declined",
+                                  "card_velocity_exceeded": "card_velocity_exceeded",
+                                  "do_not_honor": "do_not_honor",
+                                  "expired": "expired",
+                                  "expired_card": "expired_card",
+                                  "fraud": "fraud",
+                                  "fraudulent": "fraudulent",
+                                  "generic": "generic",
+                                  "generic_decline": "generic_decline",
+                                  "high_risk": "high_risk",
+                                  "incorrect_cvc": "incorrect_cvc",
+                                  "incorrect_number": "incorrect_number",
+                                  "insufficient_funds": "insufficient_funds",
+                                  "invalid_account": "invalid_account",
+                                  "lost": "lost",
+                                  "lost_card": "lost_card",
+                                  "merchant_blacklist": "merchant_blacklist",
+                                  "payment_intent_authentication_failure": "payment_intent_authentication_failure",
+                                  "pickup": "pickup",
+                                  "pickup_card": "pickup_card",
+                                  "processing_error": "processing_error",
+                                  "stolen": "stolen",
+                                  "stolen_card": "stolen_card",
+                                  "suspected_fraud": "suspected_fraud",
+                                  "three_d_secure_failed": "three_d_secure_failed"
+                                },
+                                "options": [
+                                  "3ds",
+                                  "3ds_required",
+                                  "3ds_failed",
+                                  "3ds_authentication_failed",
+                                  "authentication_failed",
+                                  "authentication_not_handled",
+                                  "authentication_required",
+                                  "bank_declined",
+                                  "card_declined",
+                                  "card_velocity_exceeded",
+                                  "do_not_honor",
+                                  "expired",
+                                  "expired_card",
+                                  "fraud",
+                                  "fraudulent",
+                                  "generic",
+                                  "generic_decline",
+                                  "high_risk",
+                                  "incorrect_cvc",
+                                  "incorrect_number",
+                                  "insufficient_funds",
+                                  "invalid_account",
+                                  "lost",
+                                  "lost_card",
+                                  "merchant_blacklist",
+                                  "payment_intent_authentication_failure",
+                                  "pickup",
+                                  "pickup_card",
+                                  "processing_error",
+                                  "stolen",
+                                  "stolen_card",
+                                  "suspected_fraud",
+                                  "three_d_secure_failed"
+                                ]
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "streetAvs": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "pass": "pass",
+                                    "fail": "fail",
+                                    "unavailable": "unavailable",
+                                    "unchecked": "unchecked"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "pass": "pass",
+                                  "fail": "fail",
+                                  "unavailable": "unavailable",
+                                  "unchecked": "unchecked"
+                                },
+                                "options": [
+                                  "pass",
+                                  "fail",
+                                  "unavailable",
+                                  "unchecked"
+                                ]
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "zipAvs": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "pass": "pass",
+                                    "fail": "fail",
+                                    "unavailable": "unavailable",
+                                    "unchecked": "unchecked"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "pass": "pass",
+                                  "fail": "fail",
+                                  "unavailable": "unavailable",
+                                  "unchecked": "unchecked"
+                                },
+                                "options": [
+                                  "pass",
+                                  "fail",
+                                  "unavailable",
+                                  "unchecked"
+                                ]
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "threeDs": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "authenticated": "authenticated",
+                                    "not_verified": "not_verified",
+                                    "attempt_acknowledged": "attempt_acknowledged",
+                                    "exempted": "exempted",
+                                    "failed": "failed",
+                                    "not_supported": "not_supported",
+                                    "processing_error": "processing_error"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "authenticated": "authenticated",
+                                  "not_verified": "not_verified",
+                                  "attempt_acknowledged": "attempt_acknowledged",
+                                  "exempted": "exempted",
+                                  "failed": "failed",
+                                  "not_supported": "not_supported",
+                                  "processing_error": "processing_error"
+                                },
+                                "options": [
+                                  "authenticated",
+                                  "not_verified",
+                                  "attempt_acknowledged",
+                                  "exempted",
+                                  "failed",
+                                  "not_supported",
+                                  "processing_error"
+                                ]
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "providerRiskScore": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": [{}, {}]
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "providerRiskLevel": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "normal": "normal",
+                                    "elevated": "elevated",
+                                    "highest": "highest",
+                                    "not_assessed": "not_assessed",
+                                    "unknown": "unknown"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "normal": "normal",
+                                  "elevated": "elevated",
+                                  "highest": "highest",
+                                  "not_assessed": "not_assessed",
+                                  "unknown": "unknown"
+                                },
+                                "options": [
+                                  "normal",
+                                  "elevated",
+                                  "highest",
+                                  "not_assessed",
+                                  "unknown"
+                                ]
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "refunds": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "id": {
+                              "def": {
+                                "type": "string",
+                                "format": "uuid",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            },
+                            "status": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "enums.refundStatus.pending": "enums.refundStatus.pending",
+                                  "enums.refundStatus.succeeded": "enums.refundStatus.succeeded",
+                                  "enums.refundStatus.failed": "enums.refundStatus.failed",
+                                  "enums.refundStatus.canceled": "enums.refundStatus.canceled"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "enums.refundStatus.pending": "enums.refundStatus.pending",
+                                "enums.refundStatus.succeeded": "enums.refundStatus.succeeded",
+                                "enums.refundStatus.failed": "enums.refundStatus.failed",
+                                "enums.refundStatus.canceled": "enums.refundStatus.canceled"
+                              },
+                              "options": [
+                                "enums.refundStatus.pending",
+                                "enums.refundStatus.succeeded",
+                                "enums.refundStatus.failed",
+                                "enums.refundStatus.canceled"
+                              ]
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "id": {
+                            "def": {
+                              "type": "string",
+                              "format": "uuid",
+                              "check": "string_format",
+                              "abort": false,
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          },
+                          "status": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "enums.refundStatus.pending": "enums.refundStatus.pending",
+                                "enums.refundStatus.succeeded": "enums.refundStatus.succeeded",
+                                "enums.refundStatus.failed": "enums.refundStatus.failed",
+                                "enums.refundStatus.canceled": "enums.refundStatus.canceled"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "enums.refundStatus.pending": "enums.refundStatus.pending",
+                              "enums.refundStatus.succeeded": "enums.refundStatus.succeeded",
+                              "enums.refundStatus.failed": "enums.refundStatus.failed",
+                              "enums.refundStatus.canceled": "enums.refundStatus.canceled"
+                            },
+                            "options": [
+                              "enums.refundStatus.pending",
+                              "enums.refundStatus.succeeded",
+                              "enums.refundStatus.failed",
+                              "enums.refundStatus.canceled"
+                            ]
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "block": {
+          "type": "text",
+          "label": "Bloqueo de pagos con tarjeta en la cuenta",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "blocked": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "protectiveRefund": "protective_refund",
+                              "identityApproval": "identity_approval",
+                              "refundAppealApproval": "refund_appeal_approval",
+                              "riskHoldVoid": "risk_hold_void",
+                              "cardTesting": "card_testing"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "protectiveRefund": "protective_refund",
+                            "identityApproval": "identity_approval",
+                            "refundAppealApproval": "refund_appeal_approval",
+                            "riskHoldVoid": "risk_hold_void",
+                            "cardTesting": "card_testing"
+                          },
+                          "options": [
+                            "protective_refund",
+                            "identity_approval",
+                            "refund_appeal_approval",
+                            "risk_hold_void",
+                            "card_testing"
+                          ]
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "decidedAt": {
+                      "def": {
+                        "type": "string",
+                        "format": "datetime",
+                        "check": "string_format",
+                        "offset": false,
+                        "local": false,
+                        "precision": null,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "relatedUserIds": {
+          "type": "text",
+          "label": "ID de cuentas relacionadas",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "format": "uuid",
+                "check": "string_format",
+                "abort": false,
+                "pattern": {}
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": [
+      "Expediente de intentos de pago",
+      "Evaluación de riesgo guardada",
+      "Intentos con el proveedor de pagos"
+    ],
+    "aliases": ["payment-attempt-dossier"],
+    "credits": 0
+  },
+  {
     "toolName": "set-card-payments-blocked",
     "title": "Bloqueo de pagos con tarjeta",
     "titleShort": "Bloqueo de pagos con tarjeta",
