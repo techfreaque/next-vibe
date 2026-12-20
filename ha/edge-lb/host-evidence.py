@@ -2084,17 +2084,17 @@ def dns_domain_is_dead(name, qtype, servers, run=subprocess.run):
 
     A domain whose own nameservers are dead or missing fails at every
     recursive resolver; dockerd then logs an upstream timeout although the
-    upstreams work (prod tI0ILIAZIL 2026-12-20 01:43 S2: MX of a signup
-    address at bukanrst.my.id, SERVFAIL from 1.1.1.1, 8.8.4.4 and the
-    provider resolver on recheck). A timeout or an answer on recheck keeps
-    the row: then the upstream path itself is in question.
+    upstreams work. The monitor uses dig's default five-second query budget:
+    capture showed four SERVFAIL replies after Docker's four-second deadline,
+    which the former three-second recheck missed. A timeout or an answer on
+    recheck keeps the row: then the upstream path itself is in question.
     """
     if not servers:
         return False
     for server in servers:
         try:
             out = run(
-                ["dig", "+tries=1", "+time=3", f"@{server}", name, qtype],
+                ["dig", "-r", "+tries=1", f"@{server}", name, qtype],
                 capture_output=True,
                 text=True,
                 timeout=8,

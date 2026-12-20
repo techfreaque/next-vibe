@@ -2300,7 +2300,16 @@ class Evidence(unittest.TestCase):
 
         def runner(statuses):
             answers = iter(statuses)
-            return lambda *a, **k: Result(f";; ->>HEADER<<- opcode: QUERY, status: {next(answers)}, id: 1")
+
+            def run(args, **kwargs):
+                # The default budget admits the SERVFAIL replies Docker
+                # missed after four seconds, without retrying the question.
+                self.assertEqual(args[:3], ["dig", "-r", "+tries=1"])
+                self.assertFalse(any(arg.startswith("+time") for arg in args))
+                self.assertGreater(kwargs["timeout"], 5)
+                return Result(f";; ->>HEADER<<- opcode: QUERY, status: {next(answers)}, id: 1")
+
+            return run
 
         servers = ["192.0.2.1", "192.0.2.2"]
         self.assertTrue(host.dns_domain_is_dead("x.example.", "MX", servers, runner(["SERVFAIL", "NXDOMAIN"])))
