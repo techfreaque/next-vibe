@@ -90,6 +90,34 @@ class Evidence(unittest.TestCase):
             },
         )
 
+    def test_peer_admission_under_host_steal_joins_the_readiness_steal_group(self):
+        base = {
+            "logger": edge.FAILURE_LOGGER,
+            "ts": 1765639800,
+            "edge": "s2",
+            "edge_phase": "peer-relay",
+            "edge_path": "/_ha/admit",
+            "status": 503,
+        }
+        events = [
+            {**base, "upstream_readiness": "v1-renderer-cpu-steal"},
+            {**base, "upstream_readiness": "v1-renderer-unavailable"},
+        ]
+        proc = MagicMock(returncode=0, stdout="\n".join(map(json.dumps, events)), stderr="")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(edge.subprocess, "run", return_value=proc):
+            reports, _, _, _ = edge.collect(
+                {"node": "s2", "caddy": "fixture", "zone_dir": tmp, "drain_dir": tmp},
+                "2026-01-03T08:00:00Z",
+            )
+        by_message = {(r["level"], r["message"]) for r in reports}
+        self.assertEqual(
+            by_message,
+            {
+                ("warn", "HA app readiness: renderer paused by host CPU steal"),
+                ("error", "Edge admission check failed"),
+            },
+        )
+
     def test_exports_failure_lines_across_deploys_without_repeating_live_evidence(self):
         day = "2026-01-03"
         line = f"{day}T08:00:00Z ERROR original"

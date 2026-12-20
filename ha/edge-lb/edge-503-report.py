@@ -46,6 +46,9 @@ from pathlib import Path
 
 MESSAGE = "Edge answered 503 to user requests"
 ADMISSION_MESSAGE = "Edge admission check failed"
+STEAL_READINESS = "v1-renderer-cpu-steal"
+# Shared with host-evidence.py: every probe that met a steal-paused renderer.
+STEAL_READINESS_MESSAGE = "HA app readiness: renderer paused by host CPU steal"
 FAILURE_LOGGER = "http.log.access.unbottled_failures"
 # Readiness probes (DNS health, canaries, monitors) and the peer's scheduled
 # admission checks are not user requests. `drained-peer-admission` is this
@@ -306,7 +309,18 @@ def collect(
         if receipt:
             record["hostRuntimeReceipt"] = receipt
         message = ADMISSION_MESSAGE if record.get("surface") == "peer-admission" else MESSAGE
-        reports.append({"level": "error", "message": message, "metadata": [record]})
+        level = "error"
+        if (
+            record.get("surface") == "peer-admission"
+            and record.get("upstreamReadiness") == STEAL_READINESS
+        ):
+            # The peer's selection GET met this edge's renderer paused by
+            # hypervisor CPU steal and the request went to the other origin:
+            # the readiness unit's steal observation, not a user 503 (prod
+            # azp9I7XIzv4dRcZ8 2026-12-19 02:31 S2 at 58% steal; neither
+            # edge's failure log has a user request in that minute).
+            level, message = "warn", STEAL_READINESS_MESSAGE
+        reports.append({"level": level, "message": message, "metadata": [record]})
     return reports, newest, failure_lines, app_counted
 
 
