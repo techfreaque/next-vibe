@@ -55,11 +55,12 @@ export interface ChannelDecision {
   readonly publicFolderRestricted?: true;
   /**
    * Deny only: the subscriber is a guest and the resource exists only for a
-   * signed-in account. The socket server answers a page that still replays
-   * such a listener (rendered while signed in, session since ended) with the
+   * signed-in account, or the resource is in the public folder and the
+   * subscriber has not accepted the current public folder rules. The socket
+   * server answers a page that still replays such a listener with the
    * identity-refresh notice instead of a bare denial.
    */
-  readonly denial?: "sign-in-required";
+  readonly denial?: "sign-in-required" | "public-rules-consent-required";
   /** Internal denial evidence carried to the socket log. */
   readonly denialPolicy?: "private-thread-owner";
 }
@@ -68,6 +69,12 @@ export interface ChannelDecision {
 export const SIGN_IN_REQUIRED_CHANNEL: ChannelDecision = {
   kind: "deny",
   denial: "sign-in-required",
+};
+
+/** Deny a public-folder channel until the subscriber accepts current public rules. */
+export const PUBLIC_RULES_CONSENT_REQUIRED_CHANNEL: ChannelDecision = {
+  kind: "deny",
+  denial: "public-rules-consent-required",
 };
 
 /**

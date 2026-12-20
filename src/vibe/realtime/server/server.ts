@@ -757,6 +757,16 @@ async function handleClientFrame(
         // (prod e9xH9o: folder-contents/private, then user/{uid} 50 ms on).
         const signInRequiredReplay =
           access.reason === "sign-in-required" && renderedBrowserListener;
+        // A tab that had the public folder open before current public rules
+        // were required (or after withdrawing consent) replays its old public
+        // folder listeners on reconnect (prod 4xwAr9BViytnQVpb /
+        // _TEQoz_dyFycXm0A 12-20: stale pre-build-stamp tab replaying
+        // folder-contents/public). Deny the channel and tell the tab to reload
+        // into the public-rules consent gate.
+        const publicRulesConsentReplay =
+          access.reason === "public-rules-consent-required" &&
+          msg.replay === true &&
+          ws.data.upgradeEvidence?.originRelation === "public-app";
         const shouldRefreshGuestIdentity =
           (ws.data.socketAuthSource === "guest" ||
             ws.data.socketAuthSource === "rejected-cookie") &&
@@ -770,7 +780,9 @@ async function handleClientFrame(
           renderedBrowserListener,
         );
         const shouldRefreshPage =
-          shouldRefreshGuestIdentity || shouldRefreshSignedInPage;
+          shouldRefreshGuestIdentity ||
+          shouldRefreshSignedInPage ||
+          publicRulesConsentReplay;
         let refreshSendReadyState: number | undefined;
         let refreshSendFinalReadyState: number | undefined;
         let refreshSendElapsedMs: number | undefined;
@@ -811,14 +823,22 @@ async function handleClientFrame(
           shouldRefreshSignedInPage &&
           identity.identityMismatch === "foreign" &&
           guestIdentityRefreshNotice !== "dropped";
+        const handledPublicRulesConsentPage =
+          publicRulesConsentReplay && guestIdentityRefreshNotice !== "dropped";
         logger[
-          handledStaleGuestPage || handledSwitchedAccountPage ? "info" : "warn"
+          handledStaleGuestPage ||
+          handledSwitchedAccountPage ||
+          handledPublicRulesConsentPage
+            ? "info"
+            : "warn"
         ](
           handledStaleGuestPage
             ? OperationalOutcome.WS_STALE_GUEST_PAGE_REFRESHED
             : handledSwitchedAccountPage
               ? OperationalOutcome.WS_SWITCHED_ACCOUNT_PAGE_REFRESHED
-              : "[WS] Subscribe denied - socket identity may not join channel",
+              : handledPublicRulesConsentPage
+                ? OperationalOutcome.WS_PUBLIC_RULES_CONSENT_REQUIRED
+                : "[WS] Subscribe denied - socket identity may not join channel",
           {
             channel: msg.channel,
             endpoint: msg.descriptor

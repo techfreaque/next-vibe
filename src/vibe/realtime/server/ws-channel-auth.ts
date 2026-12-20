@@ -769,7 +769,8 @@ type WsChannelAccess =
         | "descriptor-missing"
         | "resolver-missing"
         | "resource-denied"
-        | "sign-in-required";
+        | "sign-in-required"
+        | "public-rules-consent-required";
       denialPolicy?: ChannelDecision["denialPolicy"];
     }
   | {
@@ -997,7 +998,9 @@ export async function authorizeWsChannel(
     reason:
       decision.denial === "sign-in-required" && user.isPublic
         ? "sign-in-required"
-        : "resource-denied",
+        : decision.denial === "public-rules-consent-required"
+          ? "public-rules-consent-required"
+          : "resource-denied",
     ...(decision.denialPolicy && { denialPolicy: decision.denialPolicy }),
   };
 }

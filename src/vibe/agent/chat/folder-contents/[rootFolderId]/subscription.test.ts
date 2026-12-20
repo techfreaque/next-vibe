@@ -91,4 +91,24 @@ describe("folder contents subscription resolver", () => {
       ).toEqual({ kind: "user" });
     }
   });
+
+  it("distinguishes public-rules-consent-required from generic resource denial", async () => {
+    const { defaultLocale } = await import("next-vibe/core/i18n/core/config");
+    const { createEndpointLogger } = await import("next-vibe/logger/server");
+    const { FolderContentsRepository } = await import("./repository");
+    const logger = createEndpointLogger(false, defaultLocale);
+    const unconsentedAccount = {
+      ...account,
+      id: crypto.randomUUID(),
+    };
+    expect(
+      await FolderContentsRepository.resolveSubscriptionChannel({
+        user: unconsentedAccount,
+        urlPathParams: { rootFolderId: DefaultFolderId.PUBLIC },
+        requestData: { subFolderId: crypto.randomUUID() },
+        logger,
+        locale: defaultLocale,
+      }),
+    ).toEqual({ kind: "deny", denial: "public-rules-consent-required" });
+  });
 });

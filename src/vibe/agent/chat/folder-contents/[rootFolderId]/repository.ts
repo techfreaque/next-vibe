@@ -3,9 +3,10 @@ import "server-only";
 import { and, count, desc, eq, inArray, isNull, max } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type {
-  ChannelDecision,
-  RemoteEventHandlerProps,
+import {
+  type ChannelDecision,
+  PUBLIC_RULES_CONSENT_REQUIRED_CHANNEL,
+  type RemoteEventHandlerProps,
 } from "next-vibe/core/route/handler-realtime";
 import {
   ErrorResponseTypes,
@@ -98,7 +99,10 @@ export class FolderContentsRepository {
       locale,
     );
     if (!publicAccess.success) {
-      return { kind: "deny" };
+      return publicAccess.errorType.errorKey ===
+        ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey
+        ? PUBLIC_RULES_CONSENT_REQUIRED_CHANNEL
+        : { kind: "deny" };
     }
 
     const rootDecision = folderIdToChannelDecision(user, rootFolderId);

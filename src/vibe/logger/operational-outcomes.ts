@@ -127,6 +127,8 @@ export const OperationalOutcome = {
     "[WS] Stale guest page denied its old lead channel and told to reload identity",
   WS_SWITCHED_ACCOUNT_PAGE_REFRESHED:
     "[WS] Page rendered for another account denied its channel and told to reload identity",
+  WS_PUBLIC_RULES_CONSENT_REQUIRED:
+    "[WS] Public folder replay denied until public rules are accepted and page told to reload",
   MALFORMED_SERVER_ACTION_REFUSED:
     "[Proxy] Request with a malformed Next-Action id refused before the renderer",
   ATTACHMENT_LOGIN_REDIRECT: "Attachment document redirected to sign in",

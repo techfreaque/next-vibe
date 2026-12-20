@@ -12,6 +12,7 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ChannelDecision,
+  PUBLIC_RULES_CONSENT_REQUIRED_CHANNEL,
   type RemoteEventHandlerProps,
   SIGN_IN_REQUIRED_CHANNEL,
 } from "next-vibe/core/route/handler-realtime";
@@ -413,7 +414,10 @@ export class MessagesRepository {
       thread.userId,
     );
     if (!publicAccess.success) {
-      return { kind: "deny" };
+      return publicAccess.errorType.errorKey ===
+        ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey
+        ? PUBLIC_RULES_CONSENT_REQUIRED_CHANNEL
+        : { kind: "deny" };
     }
 
     // Owner → their own channel.
