@@ -1,6 +1,10 @@
 import type { JSONSchema7 } from "ai";
 import { z } from "zod";
 
+import {
+  CORTEX_EDIT_ALIAS,
+  CORTEX_WRITE_ALIAS,
+} from "../../agent/cortex/constants";
 import { getFullPath } from "../../core/core-utils/path";
 import type { WidgetData } from "../../core/utils/json";
 import { WidgetDataSchema } from "../../core/utils/json";
@@ -279,16 +283,27 @@ export function unknownToolFields(
   }
   const properties = schema.properties;
   const innerTarget = value["toolName"];
+  const innerInput = value["input"] ?? null;
   if (
     path === "input" &&
     typeof innerTarget === "string" &&
-    isRecord(value["input"] ?? null) &&
+    isRecord(innerInput) &&
     properties &&
     (schema.additionalProperties === false ||
       schema.additionalProperties === undefined) &&
     !Object.hasOwn(properties, "toolName") &&
     !Object.hasOwn(properties, "input")
   ) {
+    if (
+      innerTarget === CORTEX_WRITE_ALIAS &&
+      Object.hasOwn(properties, "content") &&
+      (Object.hasOwn(innerInput, "startLine") ||
+        Object.hasOwn(innerInput, "endLine"))
+    ) {
+      return [
+        `input: For a line-range change, call ${CORTEX_EDIT_ALIAS} once with path, startLine, endLine, and newContent directly in input. ${CORTEX_WRITE_ALIAS} requires the entire file in content.`,
+      ];
+    }
     // Two targets may imply different reads or writes. Ask the model to
     // choose, leaving both tools unexecuted (prod 05:22 cortex-list/read).
     return [
@@ -480,6 +495,14 @@ export function unknownToolFields(
           hints.push("Omit resolution. Use aspectRatio to set the shape");
         } else if (key === "style" && Object.hasOwn(properties, "prompt")) {
           hints.push("Describe the style in prompt");
+        } else if (
+          key === "tryAgain" &&
+          Object.hasOwn(properties, "inputMediaUrl") &&
+          Object.hasOwn(properties, "prompt")
+        ) {
+          hints.push(
+            "Omit tryAgain. A generate_image call submits the prompt as a new request",
+          );
         } else if (
           key === "outputFormat" &&
           Object.hasOwn(properties, "inputMediaUrl")

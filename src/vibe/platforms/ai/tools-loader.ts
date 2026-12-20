@@ -1194,6 +1194,7 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === CORTEX_WRITE_ALIAS) {
       lines.push(
+        "Use cortex-edit for a line range and cortex-write for the entire file.",
         e.native
           ? 'Call cortex-write with {"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}. Include the complete file text in content.'
           : 'Cortex write needs both the destination path and the complete file text as a JSON string. Use hyphens in file and folder names in place of underscores or percent signs. Example arguments: {"toolName":"cortex-write","input":{"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}}',
@@ -1253,6 +1254,7 @@ function buildToolCatalog(
       lines.push(
         "Describe the visual style in prompt. Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
         "A refusal result or empty imageUrl means no image was created. Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image.",
+        "Each call submits a new generation request. Omit tryAgain.",
       );
       lines.push(
         e.native

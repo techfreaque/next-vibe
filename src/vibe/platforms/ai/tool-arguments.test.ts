@@ -858,6 +858,49 @@ describe("model tool arguments", () => {
     ]);
   });
 
+  it("explains how to express a Cortex line edit mistakenly nested in Write", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    const issues = await modelTargetIssues(
+      "cortex-write",
+      {
+        toolName: "cortex-write",
+        input: {
+          path: "/documents/example.md",
+          startLine: 3,
+          endLine: 4,
+          newContent: "Updated text",
+        },
+      },
+      user,
+    );
+    expect(issues[0]).toContain("call cortex-edit once");
+    expect(issues[0]).toContain("cortex-write requires the entire file");
+  });
+
+  it("rejects tryAgain as an invented image generation parameter", () => {
+    const schema = z.object({
+      prompt: z.string(),
+      aspectRatio: z.string().optional(),
+      inputMediaUrl: z.string().optional(),
+    });
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
+    const result = validator.safeParse({
+      prompt: "A paper kite",
+      tryAgain: true,
+    });
+    expect(result.error?.issues[0]?.message).toContain(
+      "Omit tryAgain. A generate_image call submits the prompt as a new request",
+    );
+  });
+
   it.each(["input", "toolParams"])(
     "redirects execution fields in tool-help's %s to the target tool",
     (field) => {
