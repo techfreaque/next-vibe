@@ -126,6 +126,35 @@ describe("test production guard", () => {
     expect(() => assertTestEnvironment()).not.toThrow();
   });
 
+  test("a test launched from a subdirectory cannot load database settings without the preload", () => {
+    const run = Bun.spawnSync({
+      cmd: [
+        process.execPath,
+        "test",
+        "--isolate",
+        fileURLToPath(import.meta.url),
+        "-t",
+        "database environment child probe",
+      ],
+      cwd: fileURLToPath(new URL(".", import.meta.url)),
+      env: {
+        DATABASE_URL: "file:./test-guard-fixture.db",
+        NODE_ENV: "test",
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(run.exitCode).not.toBe(0);
+    expect(run.stderr.toString()).toContain(
+      "[test production guard] Bun test preload is missing.",
+    );
+  });
+
+  test("database environment child probe", async () => {
+    const { databaseEnv } = await import("../../database/env");
+    expect(databaseEnv.DATABASE_URL).toBeString();
+  });
+
   test("blocks production WebSocket upgrades before connecting", () => {
     // An unsupported protocol keeps this regression test off the network
     // even if the guard disappears.

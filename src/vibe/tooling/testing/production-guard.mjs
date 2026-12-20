@@ -12,6 +12,20 @@ const targetVariables = [
   "TEST_SERVER_URL",
 ];
 
+let testPreloadInstalled = false;
+
+export function markTestPreloadInstalled() {
+  testPreloadInstalled = true;
+}
+
+export function requireTestPreload() {
+  if (process.env["NODE_ENV"] === "test" && !testPreloadInstalled) {
+    abortTest(
+      "Bun test preload is missing. Run bun test from the project root.",
+    );
+  }
+}
+
 /**
  * @param {string} reason
  * @returns {never}

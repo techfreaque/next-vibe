@@ -3,7 +3,10 @@ import "server-only";
 import { z } from "zod";
 
 import { defineEnv } from "../env/define-env";
+import { requireTestPreload } from "../tooling/testing/production-guard.mjs";
 import { resolveEffectiveDatabaseUrl } from "./effective-url";
+
+requireTestPreload();
 
 /** Fresh clones run on embedded PGlite: no Docker, no Postgres server. */
 const DEFAULT_DATABASE_URL = "file:./data.db";
