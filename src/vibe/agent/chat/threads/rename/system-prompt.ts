@@ -138,7 +138,7 @@ export const threadRenameFragment: SystemPromptFragment = {
       : `execute-tool with arguments ${JSON.stringify({ toolName: renameToolName, input: renameInput, ...(params.user.isPublic ? {} : { callbackMode: "endLoop" }) })}${params.user.isPublic ? " (include only toolName and input)" : ""}`;
     const timing =
       "Finish the user's request first. Once all work is complete, write the visible answer and silently call the rename tool in the same response. If you already answered this turn, send only the rename. Never end the turn with work pending.";
-    const fields = `Example: ${callShape}. Omit threadId. This tool uses the current thread. Replace the example title and description with a title of up to eight words and a one-sentence summary of this conversation (under 300 characters).`;
+    const fields = `Example: ${callShape}. Use title and description for an automatic rename. Set userRequested only when the user explicitly asked for the title. Omit threadId and threadTitleChanged. This tool uses the current thread. Replace the example title and description with a title of up to eight words and a one-sentence summary of this conversation (under 300 characters).`;
 
     if (isNew) {
       return `[MANDATORY THIS TURN, ALONGSIDE YOUR ANSWER] This thread still has a placeholder title. Give it a title even if the conversation is just starting. ${timing} ${fields}`;

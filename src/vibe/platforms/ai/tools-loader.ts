@@ -1257,6 +1257,7 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === THREAD_RENAME_ALIAS) {
       lines.push(
+        "Use title and description for an automatic rename. Set userRequested only when the user explicitly asked for the title. Omit threadTitleChanged.",
         e.native
           ? 'Call rename-thread with {"title":"Trip plans","description":"The user is comparing train routes."}. Omit threadId.'
           : 'Rename the current thread. Omit threadId. Example arguments: {"toolName":"rename-thread","input":{"title":"Trip plans","description":"The user is comparing train routes."}}',

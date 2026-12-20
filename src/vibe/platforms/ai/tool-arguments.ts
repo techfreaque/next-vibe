@@ -397,6 +397,15 @@ export function unknownToolFields(
             : "Omit threadId",
         );
       } else if (
+        key === "threadTitleChanged" &&
+        properties &&
+        Object.hasOwn(properties, "title") &&
+        Object.hasOwn(properties, "description")
+      ) {
+        hints.push(
+          "Omit threadTitleChanged. Use title and description to rename the conversation",
+        );
+      } else if (
         (path === "input" && key === "input" && isRecord(entry)) ||
         (key === "inputinput" && isRecord(entry))
       ) {

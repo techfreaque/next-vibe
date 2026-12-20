@@ -1041,6 +1041,22 @@ describe("model tool arguments", () => {
     );
   });
 
+  it("explains how to correct an invented threadTitleChanged argument", () => {
+    const schema = z.object({
+      title: z.string().optional(),
+      description: z.string().optional(),
+      userRequested: z.boolean().optional(),
+    });
+    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const input = {
+      title: "Trip plans",
+      description: "Comparing overnight trains.",
+    };
+    expect(validator.safeParse({ ...input, threadTitleChanged: true }).error?.message)
+      .toContain("Omit threadTitleChanged. Use title and description to rename the conversation");
+    expect(validator.safeParse({ ...input, userRequested: true }).success).toBe(true);
+  });
+
   it("points malformed video reference fields to the supported duration and frame roles", () => {
     const schema = z.object({
       prompt: z.string(),
