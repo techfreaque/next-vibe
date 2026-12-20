@@ -348,7 +348,7 @@ export function unknownToolFields(
     }
     if (
       typeof value["path"] === "string" &&
-      ["find", "replace", "startLine", "endLine"].every(
+      ["find", "startLine", "endLine"].every(
         (field) => !Object.hasOwn(value, field),
       )
     ) {

@@ -691,6 +691,11 @@ describe("model tool arguments", () => {
       expect(await modelTargetIssues("cortex-edit", editInput, account)).toEqual([
         expect.stringContaining("Add startLine and endLine to use newContent in a line edit"),
       ]);
+      const withoutTarget = { ...editInput, replace: "Other replacement" };
+      expect(await editSchema.validate?.(withoutTarget)).toMatchObject({ success: false });
+      expect(await modelTargetIssues("cortex-edit", withoutTarget, account)).toEqual([
+        expect.stringContaining("send find and replace for a text edit"),
+      ]);
       const invalidRange = { ...editInput, path: "notes", startLine: 1, endLine: 0 };
       const invalidNative = await editSchema.validate?.(invalidRange);
       expect(invalidNative).toMatchObject({ success: false });
