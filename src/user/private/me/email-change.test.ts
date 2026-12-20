@@ -5,12 +5,14 @@ import { confirmedTestSignup } from "next-vibe/tooling/testing/testing-suite/con
  * purpose "email-change"). The old address stays the login until then.
  */
 
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { leads } from "next-vibe/identity/lead/db";
+import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { users } from "next-vibe/identity/user/db";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
@@ -21,6 +23,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import userDeleteDefinitions from "@/users/user/[id]/definition";
 
+import { signupMailAttempts } from "../../public/signup/db";
 import { setMxResolverForTests } from "../../public/signup/disposable-mx";
 import verifyEmailDefinition from "../../public/verify-email/definition";
 import { createVerificationToken } from "../../public/verify-email/token";
@@ -36,15 +39,38 @@ describe("email change via confirm link", () => {
   let admin: JwtPrivatePayloadType;
   const created: string[] = [];
 
-  const publicUser = (): {
+  const createdLeads: string[] = [];
+
+  const publicUser = (
+    leadId: string = admin.leadId,
+  ): {
     isPublic: true;
     leadId: string;
     roles: (typeof UserPermissionRole.PUBLIC)[];
   } => ({
     isPublic: true as const,
-    leadId: admin.leadId,
+    leadId,
     roles: [UserPermissionRole.PUBLIC],
   });
+
+  /**
+   * Each signup runs as its own visitor: a fresh lead, so the per-lead signup
+   * mail budget (lead-hourly) never carries over between tests or reruns.
+   */
+  async function freshLead(): Promise<string> {
+    const leadId = crypto.randomUUID();
+    // Cleanup is registered before the row exists.
+    createdLeads.push(leadId);
+    await db.insert(leads).values({
+      id: leadId,
+      businessName: "",
+      status: LeadStatus.NEW,
+      source: LeadSource.WEBSITE,
+      country: "DE",
+      language: "de",
+    });
+    return leadId;
+  }
 
   async function signup(email: string): Promise<JwtPrivatePayloadType> {
     const res = await confirmedTestSignup(
@@ -57,7 +83,7 @@ describe("email change via confirm link", () => {
         acceptTerms: true,
         subscribeToNewsletter: false,
       },
-      publicUser(),
+      publicUser(await freshLead()),
     );
     expect(res.success, JSON.stringify(res)).toBe(true);
     const found = await UserRepository.getUserByEmail(
@@ -136,6 +162,17 @@ describe("email change via confirm link", () => {
         user: admin,
         toolExecutionContext: undefined,
       });
+    }
+    if (createdLeads.length) {
+      await db
+        .delete(signupMailAttempts)
+        .where(
+          inArray(
+            signupMailAttempts.scope,
+            createdLeads.map((id) => `lead:${id}`),
+          ),
+        );
+      await db.delete(leads).where(inArray(leads.id, createdLeads));
     }
   });
 
