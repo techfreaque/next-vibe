@@ -82,6 +82,9 @@ describe("mail network keys", () => {
     expect(await mailNetworkKey("wave-c.biz.id")).toBe(
       "mx-fwd:cloudflare:biz.id",
     );
+    expect(await mailNetworkKey("wave-d.web.id")).toBe(
+      "mx-fwd:cloudflare:web.id",
+    );
     // Regular domains on Cloudflare Email Routing are never linked together.
     expect(await mailNetworkKey("personal-site.example")).toBeNull();
     // A .my.id domain backed by a real mailbox provider (Google) is not linked.

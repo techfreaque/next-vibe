@@ -176,6 +176,7 @@ const CATCH_ALL_FORWARDING_MX_PROVIDERS: readonly {
 const FARMED_FORWARDING_DOMAIN_SUFFIXES: readonly string[] = [
   "my.id",
   "biz.id",
+  "web.id",
 ];
 
 function forwardingFamilyPoolKey(
