@@ -233,6 +233,20 @@ export function logRouteRefusalOutcome(
     },
   };
   if (
+    outcome.kind === "insufficient-balance" &&
+    outcome.ending === "next-route-failed" &&
+    isProviderFailureLogged(outcome.error) &&
+    isProviderFailureLogged(outcome.nextError)
+  ) {
+    // Both provider adapters already logged an error for their own request.
+    // Keep the relationship between the two receipts without a third group.
+    context.logger.info(
+      "[Route failover] Both provider failures already recorded",
+      metadata,
+    );
+    return;
+  }
+  if (
     (outcome.ending === "no-other-route" || outcome.recovered) &&
     isProviderFailureLogged(outcome.error)
   ) {
