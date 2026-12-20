@@ -115,6 +115,35 @@ const outcomes: [Outcome, string, string, true | undefined][] = [
     t("get.errors.robotsDisallowed"),
     true,
   ],
+  [
+    {
+      ok: false,
+      error: "Scraper failed",
+      failureStage: "proxy-status",
+      upstreamStatus: 500,
+      proxyErrorCode: "CODE-0031",
+      scraperAttempts: [
+        { ...deadline, elapsedMs: 50_001 },
+        {
+          ...browser,
+          mode: "request",
+          failureStage: "proxy-status",
+          upstreamStatus: 500,
+          elapsedMs: 7_034,
+        },
+      ],
+      directLane: {
+        outcome: "http-status",
+        phase: "target-body",
+        status: 400,
+        deadlineMs: 100,
+        elapsedMs: 100,
+      },
+    },
+    "http-500-CODE-0031",
+    t("get.errors.target.badRequest", { url: "https://example.org/article" }),
+    true,
+  ],
 ];
 
 it.each(outcomes)(

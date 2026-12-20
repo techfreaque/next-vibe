@@ -3487,6 +3487,16 @@ export class FetchUrlContentRepository {
           scraperFailureKind(result, result.isTimeout === true),
       };
 
+      const scrappeyHeadersDeadline =
+        requestEvidence.provider === "scrappey" &&
+        phases.some(
+          (attempt) =>
+            !attempt.ok &&
+            !attempt.cancelledByHedge &&
+            attempt.failureStage === "proxy-headers" &&
+            attempt.deadlineFired,
+        );
+
       if (isRetrievedRobotsDisallow(result.directLane)) {
         // A retrieved policy is conclusive even when scraper lanes already
         // returned errors. Keep their evidence and present the site's policy.
@@ -3509,14 +3519,7 @@ export class FetchUrlContentRepository {
           lastCompletedLane,
           undefined,
           undefined,
-          requestEvidence.provider === "scrappey" &&
-            phases.some(
-              (attempt) =>
-                !attempt.ok &&
-                !attempt.cancelledByHedge &&
-                attempt.failureStage === "proxy-headers" &&
-                attempt.deadlineFired,
-            ),
+          scrappeyHeadersDeadline,
         );
         return success(
           {
@@ -3589,6 +3592,9 @@ export class FetchUrlContentRepository {
           !directProvedUnknownHost
         ) {
           logger.error("Fetch URL error", { ...evidence, siteRefusal });
+          // The full failure already includes the Scrappey headers deadline
+          // when a direct HTTP status supplies the message shown to the caller.
+          scrappeyDeadlineRecorded = scrappeyHeadersDeadline;
           if (challengeWallBeatScrapers(result.directLane, phases)) {
             await fetchService.rememberChallengeWall(url);
           }
