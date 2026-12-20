@@ -3,62 +3,56 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { vibeSense: "vibe-sense" },
   post: {
-    title: "Mensajes Clicados",
-    titleShort: "Msg Clicks",
-    description: "Mensajes con clics de enlace por cubo de resolución",
+    title: "Mensajes con clic",
+    titleShort: "Clics",
+    description: "Mensajes con clics en enlaces por intervalo de resolución",
     fields: {
-      resolution: { label: "Resolución", description: "Plazo de cálculo" },
-      range: {
-        label: "Rango",
-        description: "Rango de tiempo para la consulta",
-      },
+      resolution: { label: "Resolución", description: "Intervalo de cálculo" },
+      range: { label: "Rango", description: "Rango de tiempo a consultar" },
       lookback: {
-        label: "Mira atrás.",
-        description: "Barras extra antes de empezar el rango",
+        label: "Ventana previa",
+        description: "Intervalos adicionales antes del inicio del rango",
       },
       result: {
-        label: "Mensajes Clicados",
-        description: "Serie de tiempo de producción",
+        label: "Mensajes con clic",
+        description: "Serie temporal de salida",
       },
-      meta: { label: "Meta", description: "Metadatos de ejecución de nodos" },
+      meta: { label: "Meta", description: "Metadatos de ejecución del nodo" },
     },
     success: {
-      title: "Mensajes Clicados computados",
-      description: "Mensajes Seguido serie devuelto",
+      title: "Mensajes con clic calculados",
+      description: "Serie de mensajes con clic devuelta",
     },
     errors: {
       unauthorized: {
-        title: "Se requiere autenticación",
-        description: "Inicia sesión para continuar",
+        title: "No autorizado",
+        description: "Se requiere autenticación",
       },
       forbidden: {
-        title: "Acceso denegado",
-        description: "Acceso de los administradores necesario",
+        title: "Prohibido",
+        description: "Se requiere acceso de administrador",
       },
       server: {
         title: "Error del servidor",
-        description: "La consulta falló.",
+        description: "Error en la consulta",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error inesperado",
+        description: "Ha ocurrido un error inesperado",
       },
       validation: {
-        title: "Falló la validación",
+        title: "Error de validación",
         description: "Parámetros de solicitud no válidos",
       },
-      notFound: {
-        title: "Cuenta o sesión no encontradas",
-        description: "Cuenta o sesión no encontradas",
-      },
+      notFound: { title: "No encontrado", description: "No encontrado" },
       conflict: { title: "Conflicto", description: "Conflicto" },
       network: {
         title: "Error de red",
-        description: "Solicitud de red falló",
+        description: "Error en la solicitud de red",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Guardar los cambios primero",
+        description: "Guarda los cambios primero",
       },
     },
   },

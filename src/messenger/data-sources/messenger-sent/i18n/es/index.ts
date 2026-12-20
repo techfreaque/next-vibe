@@ -15,65 +15,59 @@ export const translations: typeof enTranslations = {
   },
   post: {
     title: "Mensajes enviados",
-    titleShort: "Sent Msgs",
-    description: "Mensajes de salida enviados por cubo de resolución",
+    titleShort: "Enviados",
+    description: "Mensajes salientes enviados por intervalo de resolución",
     fields: {
-      resolution: { label: "Resolución", description: "Plazo de cálculo" },
-      range: {
-        label: "Rango",
-        description: "Rango de tiempo para la consulta",
-      },
+      resolution: { label: "Resolución", description: "Intervalo de cálculo" },
+      range: { label: "Rango", description: "Rango de tiempo a consultar" },
       lookback: {
-        label: "Mira atrás.",
-        description: "Barras extra antes de empezar el rango",
+        label: "Ventana previa",
+        description: "Intervalos adicionales antes del inicio del rango",
       },
       messageType: {
         label: "Tipo de mensaje",
-        description: "Contar todos los mensajes enviados o solo un tipo",
+        description: "Cuenta todos los mensajes enviados o solo un tipo",
       },
       result: {
         label: "Mensajes enviados",
-        description: "Serie de tiempo de producción",
+        description: "Serie temporal de salida",
       },
-      meta: { label: "Meta", description: "Metadatos de ejecución de nodos" },
+      meta: { label: "Meta", description: "Metadatos de ejecución del nodo" },
     },
     success: {
       title: "Mensajes enviados calculados",
-      description: "Mensajes enviados serie devuelto",
+      description: "Serie de mensajes enviados devuelta",
     },
     errors: {
       unauthorized: {
-        title: "Se requiere autenticación",
-        description: "Inicia sesión para continuar",
+        title: "No autorizado",
+        description: "Se requiere autenticación",
       },
       forbidden: {
-        title: "Acceso denegado",
-        description: "Acceso de los administradores necesario",
+        title: "Prohibido",
+        description: "Se requiere acceso de administrador",
       },
       server: {
         title: "Error del servidor",
-        description: "La consulta falló.",
+        description: "Error en la consulta",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error inesperado",
+        description: "Ha ocurrido un error inesperado",
       },
       validation: {
-        title: "Falló la validación",
+        title: "Error de validación",
         description: "Parámetros de solicitud no válidos",
       },
-      notFound: {
-        title: "Cuenta o sesión no encontradas",
-        description: "Cuenta o sesión no encontradas",
-      },
+      notFound: { title: "No encontrado", description: "No encontrado" },
       conflict: { title: "Conflicto", description: "Conflicto" },
       network: {
         title: "Error de red",
-        description: "Solicitud de red falló",
+        description: "Error en la solicitud de red",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Guardar los cambios primero",
+        description: "Guarda los cambios primero",
       },
     },
   },

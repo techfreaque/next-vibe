@@ -2,67 +2,67 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   initial: {
-    subject: "grazie per la sottoscrizione - sei in buona compagnia",
-    previewText: "una nota rapida dal team",
-    greeting: "Ehi.",
+    subject: "grazie per esserti abbonato, sei in ottima compagnia",
+    previewText: "una breve nota dal team",
+    greeting: "Ciao,",
     thankYou:
-      "Grazie per la sottoscrizione a unbottled.ai. Il vostro sostegno finanzia direttamente lo sviluppo e ci mantiene indipendenti.",
+      "Grazie per esserti abbonato a unbottled.ai. Il tuo supporto finanzia direttamente lo sviluppo e ci permette di restare indipendenti.",
     valueSummary:
-      "Come abbonato, hai accesso prioritario a tutti i modelli {{modelCount}}, limiti di utilizzo più elevati e primo accesso alle nuove funzionalità.",
+      "Come abbonato hai accesso prioritario a tutti i {{modelCount}} modelli, limiti di utilizzo più alti e accesso anticipato alle nuove funzioni.",
     whatIsNext:
-      "Controlleremo di volta in volta con consigli, nuove caratteristiche e aggiornamenti. Niente di eccessivo, solo le cose che valgono davvero il tuo tempo.",
-    signature: "Il team unbottled.ai",
+      "Ti scriveremo ogni tanto con consigli, novità in evidenza e aggiornamenti. Niente di invadente: solo ciò che vale davvero il tuo tempo.",
+    signature: "Il team di unbottled.ai",
   },
   followup1: {
-    subject: "nuova funzione che potrebbe aver perso",
-    previewText: "appena aggiunto la settimana scorsa",
-    greeting: "Ehi.",
+    subject: "una nuova funzione che forse ti sei perso",
+    previewText: "aggiunta la settimana scorsa",
+    greeting: "Ciao,",
     newFeature:
-      "Abbiamo appena spedito una funzione su cui lavoriamo da un po': modalità di confronto modello. Eseguire lo stesso prompt su più modelli contemporaneamente e confrontare le uscite.",
+      "Abbiamo appena rilasciato una funzione su cui lavoravamo da tempo: la modalità di confronto dei modelli. Invia lo stesso prompt a più modelli contemporaneamente e confronta le risposte.",
     howToUse:
-      "Lo troverete nel selettore modello - fare clic su 'Compare' invece di scegliere un singolo modello. Funziona meglio per i compiti creativi in cui si desidera vedere diversi approcci.",
+      "La trovi nel selettore del modello: scegli «Confronta» invece di selezionare un solo modello. È perfetta per attività creative in cui vuoi vedere approcci diversi.",
     encouragement:
-      "Continua a esplorare. Stai usando una delle poche piattaforme AI che si fida di te per decidere di cosa hai bisogno.",
-    signature: "Il team unbottled.ai",
+      "Continua a esplorare. Stai usando una delle poche piattaforme di IA che si fida del fatto che tu sappia decidere di cosa hai bisogno.",
+    signature: "Il team di unbottled.ai",
   },
   followup2: {
-    subject: "stai ottenendo più di questo che la maggior parte degli utenti",
-    previewText: "punta rapida per andare oltre",
-    greeting: "Ehi.",
+    subject: "ne stai tirando fuori più della maggior parte degli utenti",
+    previewText: "un consiglio veloce per fare ancora di più",
+    greeting: "Ciao,",
     milestone:
-      "Abbonati come si utilizza unbottled.ai significativamente più degli utenti gratuiti. Questo ci dice che hai trovato un vero valore.",
+      "Gli abbonati come te usano unbottled.ai molto più degli utenti gratuiti. Questo ci dice che ci hai trovato un valore concreto.",
     insiderTip:
-      "Punta dell'utente di potere: salvare i prompt del sistema più utilizzati come preset. Vai a Impostazioni → Prompt Presets e risparmierai tempo significativo sulle attività ricorrenti.",
-    signature: "Il team unbottled.ai",
+      "Consiglio da utente esperto: salva i tuoi prompt di sistema più usati come preset. Vai su Impostazioni → Preset di prompt e risparmierai molto tempo nelle attività ripetitive.",
+    signature: "Il team di unbottled.ai",
   },
   followup3: {
-    subject: "Cosa dovremmo costruire dopo?",
-    previewText: "noi abbiamo letto questi",
-    greeting: "Ehi.",
+    subject: "cosa dovremmo costruire adesso?",
+    previewText: "le leggiamo davvero tutte",
+    greeting: "Ciao,",
     roadmap:
-      "Stiamo pianificando il nostro prossimo trimestre di sviluppo e vogliamo sapere cosa conta di più per gli abbonati. Quale funzione renderebbe unbottled.ai 10x più utile per voi?",
+      "Stiamo pianificando il prossimo trimestre di sviluppo e vogliamo sapere cosa conta di più per chi è abbonato. Quale funzione renderebbe unbottled.ai 10 volte più utile per te?",
     feedback:
-      "Rispondi a questa email con la tua risposta. Leggiamo ogni risposta e influisce direttamente su ciò che prioritizziamo.",
-    signature: "Il team unbottled.ai",
+      "Rispondi a questa email con la tua idea. Leggiamo ogni messaggio e orienta direttamente le nostre priorità.",
+    signature: "Il team di unbottled.ai",
   },
   nurture: {
-    subject: "un anno di non conferenze",
-    previewText: "grazie per esserti appiccicato",
-    greeting: "Ehi.",
+    subject: "un anno senza prediche",
+    previewText: "grazie per essere rimasto con noi",
+    greeting: "Ciao,",
     appreciation:
-      "Apprezziamo il tuo soggiorno con unbottled.ai. Ogni abbonato che si avvicina ci dice che stiamo costruendo qualcosa che vale la pena costruire.",
+      "Apprezziamo davvero che tu sia rimasto con unbottled.ai. Ogni abbonato che continua a sceglierci ci conferma che stiamo costruendo qualcosa che vale la pena costruire.",
     exclusiveContent:
-      "Arrivo presto per gli abbonati a lungo termine: accesso anticipato alla nostra API e una funzione di fine-tuning modello dedicata. Prima te lo faremo sapere.",
-    signature: "Il team unbottled.ai",
+      "In arrivo per gli abbonati di lunga data: accesso anticipato alla nostra API e una funzione dedicata per il fine-tuning dei modelli. Ti avviseremo per primo.",
+    signature: "Il team di unbottled.ai",
   },
   reactivation: {
-    subject: "grande aggiornamento che vale la pena conoscere",
-    previewText: "abbiamo avuto da fare",
-    greeting: "Ehi.",
+    subject: "un grande aggiornamento che vale la pena vedere",
+    previewText: "non siamo stati fermi",
+    greeting: "Ciao,",
     loyalty:
-      "Sei stato con noi per un po' e vogliamo assicurarci che tu sappia cosa abbiamo spedito di recente.",
+      "Sei con noi da un po' e vogliamo assicurarci che tu conosca le novità che abbiamo rilasciato di recente.",
     bigUpdate:
-      "Aggiornamenti principali: nuovo livello di risposta non censurato, 3 volte di risposta più veloce, e un'interfaccia ridisegnata che migliora significativamente il flusso di lavoro. Accedi per vederlo.",
-    signature: "Il team unbottled.ai",
+      "Novità principali: nuova fascia di modelli senza censura, risposte 3 volte più veloci e un'interfaccia ridisegnata che rende il flusso di lavoro molto più fluido. Accedi per vederla.",
+    signature: "Il team di unbottled.ai",
   },
 };

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Messaggistica",
-  tag: "Messaggi di messaggi",
+  tag: "messaging",
   enums: {
     channel: {
       email: "Email",
@@ -25,14 +25,14 @@ export const translations: typeof enTranslations = {
       active: "Attivo",
       inactive: "Inattivo",
       error: "Errore",
-      testing: "Testing",
+      testing: "In test",
     },
   },
   send: {
     errors: {
-      accountNotFound: "Conto di messaggistica {{accountId}} non trovato",
-      sendFailed: "Non ha inviato un messaggio",
-      unexpected: "Errore inaspettato invia messaggio: {{error}}",
+      accountNotFound: "Account di messaggistica {{accountId}} non trovato",
+      sendFailed: "Impossibile inviare il messaggio",
+      unexpected: "Errore imprevisto durante l'invio del messaggio: {{error}}",
     },
   },
 };

@@ -1,35 +1,35 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Mark Read",
-  titleShort: "Mark Read",
-  description: "Marcar un mensaje como leído o no leído",
+  title: "Marcar como leído",
+  titleShort: "Marcar leído",
+  description: "Marca un mensaje como leído o no leído",
   tag: "Bandeja de entrada",
 
   container: {
-    title: "Mensaje de marca",
-    description: "Actualizar el estado de lectura de un mensaje",
+    title: "Marcar mensaje",
+    description: "Actualiza el estado de lectura de un mensaje",
   },
 
   accountId: {
     label: "Cuenta",
-    description: "Cuenta Mensajera",
-    placeholder: "Cuenta UUID",
+    description: "Cuenta de mensajería",
+    placeholder: "UUID de la cuenta",
   },
   uid: {
-    label: "Mensaje UID",
-    description: "El UID del mensaje",
+    label: "UID del mensaje",
+    description: "UID del mensaje",
     placeholder: "12345",
   },
   folderPath: {
-    label: "Folder",
-    description: "Carril de carpeta que contiene el mensaje",
+    label: "Carpeta",
+    description: "Ruta de la carpeta que contiene el mensaje",
     placeholder: "INBOX",
   },
   isRead: {
-    label: "Marcar como Leer",
+    label: "Marcar como leído",
     description:
-      "Establecido para marcar como leído, falso para marcar como no leído",
+      "Actívalo para marcarlo como leído o desactívalo para dejarlo como no leído",
   },
 
   updated: { label: "Actualizado" },
@@ -37,27 +37,27 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Error de validación",
-      description: "Comprueba tu entrada",
+      description: "Revisa los datos introducidos",
     },
     unauthorized: {
-      title: "Se requiere autenticación",
-      description: "Acceso requerido",
+      title: "No autorizado",
+      description: "Debes iniciar sesión",
     },
     server: {
       title: "Error del servidor",
-      description: "Error del servidor interno",
+      description: "Error interno del servidor",
       detail: "No se pudo actualizar el estado de lectura: {{error}}",
     },
     unknown: { title: "Error desconocido", description: "Error inesperado" },
-    forbidden: { title: "Acceso denegado", description: "Acceso denegado" },
+    forbidden: { title: "Prohibido", description: "Acceso denegado" },
     network: { title: "Error de red", description: "Error de red" },
     notFound: {
       title: "Cuenta no encontrada",
-      description: "Cuenta Mensajera no encontrada",
+      description: "No se encontró la cuenta de mensajería",
     },
     conflict: {
       title: "Conflicto",
-      description: "Solicite conflictos con los datos existentes",
+      description: "La solicitud entra en conflicto con datos existentes",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
@@ -67,6 +67,6 @@ export const translations: typeof enTranslations = {
 
   success: {
     title: "Mensaje actualizado",
-    description: "Leer el estado actualizado con éxito",
+    description: "Estado de lectura actualizado correctamente",
   },
 };

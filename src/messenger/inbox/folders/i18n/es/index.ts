@@ -1,9 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Carpetas de lista",
+  title: "Listar carpetas",
   titleShort: "Carpetas",
-  description: "Lista de carpetas disponibles para una cuenta de mensajero",
+  description: "Lista las carpetas disponibles de una cuenta de mensajería",
   tag: "Bandeja de entrada",
 
   container: {
@@ -13,44 +13,44 @@ export const translations: typeof enTranslations = {
 
   accountId: {
     label: "Cuenta",
-    description: "Cuenta de Messenger para listar carpetas para",
-    placeholder: "Cuenta UUID",
+    description: "Cuenta de mensajería cuyas carpetas quieres listar",
+    placeholder: "UUID de la cuenta",
   },
 
   folders: {
     label: "Carpetas",
-    path: { label: "Camino" },
+    path: { label: "Ruta" },
     name: { label: "Nombre" },
-    displayName: { label: "Nombre de pantalla" },
+    displayName: { label: "Nombre visible" },
     specialUseType: { label: "Tipo" },
     messageCount: { label: "Mensajes" },
-    unseenCount: { label: "Unseen" },
+    unseenCount: { label: "Sin leer" },
   },
 
   errors: {
     validation: {
       title: "Error de validación",
-      description: "Comprueba tu entrada",
+      description: "Revisa los datos introducidos",
     },
     unauthorized: {
-      title: "Se requiere autenticación",
-      description: "Acceso requerido",
+      title: "No autorizado",
+      description: "Debes iniciar sesión",
     },
     server: {
       title: "Error del servidor",
-      description: "Error del servidor interno",
-      detail: "No se podían cargar carpetas: {{error}}",
+      description: "Error interno del servidor",
+      detail: "No se pudieron cargar las carpetas: {{error}}",
     },
     unknown: { title: "Error desconocido", description: "Error inesperado" },
-    forbidden: { title: "Acceso denegado", description: "Acceso denegado" },
+    forbidden: { title: "Prohibido", description: "Acceso denegado" },
     network: { title: "Error de red", description: "Error de red" },
     notFound: {
       title: "Cuenta no encontrada",
-      description: "Cuenta Mensajera no encontrada",
+      description: "No se encontró la cuenta de mensajería",
     },
     conflict: {
       title: "Conflicto",
-      description: "Solicite conflictos con los datos existentes",
+      description: "La solicitud entra en conflicto con datos existentes",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
@@ -60,6 +60,6 @@ export const translations: typeof enTranslations = {
 
   success: {
     title: "Carpetas cargadas",
-    description: "Carpetas recuperadas con éxito",
+    description: "Carpetas obtenidas correctamente",
   },
 };

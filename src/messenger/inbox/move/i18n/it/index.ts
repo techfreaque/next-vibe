@@ -1,63 +1,63 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Spostare il messaggio",
-  titleShort: "Spostare il messaggio",
-  description: "Spostare un messaggio in una cartella diversa",
+  title: "Sposta messaggio",
+  titleShort: "Sposta messaggio",
+  description: "Sposta un messaggio in un'altra cartella",
   tag: "Posta in arrivo",
 
   container: {
-    title: "Spostare il messaggio",
-    description: "Spostare un messaggio da una cartella all'altra",
+    title: "Sposta messaggio",
+    description: "Sposta un messaggio da una cartella a un'altra",
   },
 
   accountId: {
     label: "Account",
-    description: "account di Messenger",
-    placeholder: "Account UUID",
+    description: "Account di messaggistica",
+    placeholder: "UUID account",
   },
   uid: {
-    label: "Messaggio UID",
-    description: "Lo UID del messaggio per muoversi",
+    label: "UID messaggio",
+    description: "UID del messaggio da spostare",
     placeholder: "12345",
   },
   fromFolder: {
-    label: "Dalla cartella",
-    description: "Il percorso della cartella corrente",
+    label: "Cartella di origine",
+    description: "Percorso della cartella attuale",
     placeholder: "INBOX",
   },
   toFolder: {
-    label: "A cartella",
-    description: "percorso della cartella di destinazione",
-    placeholder: "Archivia",
+    label: "Cartella di destinazione",
+    description: "Percorso della cartella di destinazione",
+    placeholder: "Archivio",
   },
 
   moved: { label: "Spostato" },
 
   errors: {
     validation: {
-      title: "Errore di convalida",
-      description: "Controlla il tuo input",
+      title: "Errore di validazione",
+      description: "Controlla i dati inseriti",
     },
     unauthorized: {
-      title: "Autenticazione richiesta",
-      description: "Login richiesto",
+      title: "Non autorizzato",
+      description: "Accesso richiesto",
     },
     server: {
       title: "Errore del server",
-      description: "Errore del server interno",
-      detail: "Spostare fallito: {{error}}",
+      description: "Errore interno del server",
+      detail: "Spostamento non riuscito: {{error}}",
     },
-    unknown: { title: "Errore sconosciuto", description: "Errore inaspettato" },
+    unknown: { title: "Errore sconosciuto", description: "Errore imprevisto" },
     forbidden: { title: "Accesso negato", description: "Accesso negato" },
     network: { title: "Errore di rete", description: "Errore di rete" },
     notFound: {
-      title: "Account Non trovato",
-      description: "Conto Messenger non trovato",
+      title: "Account non trovato",
+      description: "Account di messaggistica non trovato",
     },
     conflict: {
       title: "Conflitto",
-      description: "Richiedi conflitti con i dati esistenti",
+      description: "La richiesta è in conflitto con i dati esistenti",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",

@@ -1,23 +1,23 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Gestione delle campagne",
-  tag: "Processore di rimbalzo",
+  category: "Gestione campagne",
+  tag: "Gestione rimbalzi",
   task: {
     description:
-      "Scansione in arrivo IMAP per le notifiche di rimbalzo e aggiornamento dello stato del piombo a BOUNCED",
+      "Scansiona la casella IMAP per rilevare le notifiche di mancata consegna e aggiornare lo stato del lead a BOUNCED",
   },
   errors: {
     unauthorized: {
-      title: "Autenticazione richiesta",
-      description: "Accedi per continuare",
+      title: "Non autorizzato",
+      description: "Autenticazione richiesta",
     },
     forbidden: {
       title: "Accesso negato",
-      description: "Accesso non consentito",
+      description: "Non hai i permessi per accedere",
     },
     validation: {
-      title: "Errore di convalida",
+      title: "Errore di validazione",
       description: "Parametri della richiesta non validi",
     },
     server: {
@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     },
     unknown: {
       title: "Errore sconosciuto",
-      description: "Si è verificato un errore sconosciuto",
+      description: "Si è verificato un errore imprevisto",
     },
     network: {
       title: "Errore di rete",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflitto",
-      description: "I dati sono in conflitto",
+      description: "Si è verificato un conflitto di dati",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
@@ -46,37 +46,39 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Processore di rimbalzo",
-    titleShort: "Rimbalzi di processo",
-    description: "E-mail di processo rimbalzo notifiche da IMAP",
+    title: "Gestione rimbalzi",
+    titleShort: "Elabora rimbalzi",
+    description: "Elabora le notifiche di email respinte da IMAP",
     errors: {
       unauthorized: {
-        title: "Autenticazione richiesta",
-        description: "Accedi per continuare",
+        title: "Non autorizzato",
+        description: "Autenticazione richiesta",
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Accesso non consentito",
+        description: "Non hai i permessi per accedere",
       },
       validation: {
-        title: "Errore di convalida",
+        title: "Errore di validazione",
         description: "Parametri della richiesta non validi",
       },
       server: {
         title: "Errore del server",
-        description:
-          "Si è verificato un errore durante l'elaborazione dei rimbalzi",
+        description: "Errore durante l'elaborazione dei rimbalzi",
       },
       unknown: {
         title: "Errore sconosciuto",
-        description: "Si è verificato un errore sconosciuto",
+        description: "Si è verificato un errore imprevisto",
       },
       network: {
         title: "Errore di rete",
         description: "Si è verificato un errore di rete",
       },
       notFound: { title: "Non trovato", description: "Risorsa non trovata" },
-      conflict: { title: "Conflitto", description: "I dati sono in conflitto" },
+      conflict: {
+        title: "Conflitto",
+        description: "Si è verificato un conflitto di dati",
+      },
       unsavedChanges: {
         title: "Modifiche non salvate",
         description: "Hai modifiche non salvate",
@@ -84,48 +86,48 @@ export const translations: typeof enTranslations = {
     },
     fields: {
       dryRun: {
-        label: "Correre a secco",
-        description: "Correre senza apportare modifiche",
+        label: "Simulazione",
+        description: "Esegui senza applicare modifiche",
       },
       batchSize: {
-        label: "Dimensione della batch",
+        label: "Dimensione lotto",
         description:
-          "Numero massimo di email di rimbalzo da elaborare per eseguire",
+          "Numero massimo di email respinte da elaborare per esecuzione",
       },
     },
     response: {
-      bouncesFound: "Bounces Trovato",
-      leadsUpdated: "Contatto Aggiornato",
-      campaignsCancelled: "Campagne cancellate",
+      bouncesFound: "Rimbalzi rilevati",
+      leadsUpdated: "Lead aggiornati",
+      campaignsCancelled: "Campagne annullate",
     },
     backButton: {
       label: "Indietro",
     },
     submitButton: {
       label: "Salva impostazioni",
-      loadingText: "Salvare...",
+      loadingText: "Salvataggio...",
     },
     success: {
-      title: "Elaborazione di rimbalzo completata",
-      description: "Notifiche di rimbalzo elaborate con successo",
+      title: "Elaborazione rimbalzi completata",
+      description: "Notifiche di rimbalzo elaborate correttamente",
     },
   },
   get: {
-    title: "Ottenere Bounce Processor Config",
-    titleShort: "Configimento di rimbalzo",
+    title: "Ottieni configurazione gestione rimbalzi",
+    titleShort: "Config. rimbalzi",
     description:
-      "Recuperare la configurazione delle attività del processore di rimbalzo",
+      "Recupera la configurazione del processo in background per i rimbalzi",
     errors: {
       unauthorized: {
-        title: "Autenticazione richiesta",
-        description: "Accedi per continuare",
+        title: "Non autorizzato",
+        description: "Autenticazione richiesta",
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Accesso non consentito",
+        description: "Non hai i permessi per accedere",
       },
       validation: {
-        title: "Errore di convalida",
+        title: "Errore di validazione",
         description: "Parametri della richiesta non validi",
       },
       server: {
@@ -134,114 +136,116 @@ export const translations: typeof enTranslations = {
       },
       unknown: {
         title: "Errore sconosciuto",
-        description: "Si è verificato un errore sconosciuto",
+        description: "Si è verificato un errore imprevisto",
       },
       network: {
         title: "Errore di rete",
         description: "Si è verificato un errore di rete",
       },
       notFound: { title: "Non trovato", description: "Risorsa non trovata" },
-      conflict: { title: "Conflitto", description: "I dati sono in conflitto" },
+      conflict: {
+        title: "Conflitto",
+        description: "Si è verificato un conflitto di dati",
+      },
       unsavedChanges: {
         title: "Modifiche non salvate",
         description: "Hai modifiche non salvate",
       },
     },
     response: {
-      enabled: "Abilitato",
-      dryRun: "Modalità di funzionamento a secco",
-      batchSize: "Dimensione della batch",
+      enabled: "Attivo",
+      dryRun: "Modalità simulazione",
+      batchSize: "Dimensione lotto",
       schedule: "Pianificazione",
       priority: "Priorità",
       timeout: "Timeout",
-      retries: "Ritiri",
-      retryDelay: "Ritardo del reattore",
+      retries: "Tentativi",
+      retryDelay: "Ritardo tra tentativi",
     },
     backButton: {
       label: "Indietro",
     },
     success: {
-      title: "Configurazione recuperata con successo",
+      title: "Configurazione recuperata",
       description:
-        "Configurazione del processore Bounce recuperata con successo",
+        "Configurazione della gestione rimbalzi recuperata con successo",
     },
   },
   put: {
-    title: "Configurazione del processore di rimbalzo",
+    title: "Configurazione gestione rimbalzi",
     description:
-      "Configurazione delle attività di sfondo del processore di rimbalzo",
+      "Aggiorna la configurazione del processo in background per i rimbalzi",
     enabled: {
-      label: "Abilitato",
+      label: "Attivo",
       description:
-        "Abilitare o disabilitare l'attività di sfondo del processore di rimbalzo",
+        "Attiva o disattiva il processo in background per i rimbalzi",
     },
     dryRun: {
-      label: "Modalità di funzionamento a secco",
-      description:
-        "Scansione per i rimbalzi senza aggiornare lo stato del piombo",
+      label: "Modalità simulazione",
+      description: "Cerca i rimbalzi senza aggiornare lo stato dei lead",
     },
     batchSize: {
-      label: "Dimensione della batch",
+      label: "Dimensione lotto",
       description:
-        "Numero massimo di email di rimbalzo da elaborare per corsa (1–500)",
+        "Numero massimo di email respinte da elaborare per esecuzione (1–500)",
     },
     schedule: {
       label: "Pianificazione",
-      description:
-        "Espressione Cron per quando eseguire il processore di rimbalzo",
+      description: "Espressione cron che definisce quando elaborare i rimbalzi",
     },
     priority: {
       label: "Priorità",
-      description: "Livello prioritario per l'esecuzione delle attività",
+      description: "Livello di priorità per l'esecuzione del processo",
     },
     timeout: {
       label: "Timeout (ms)",
       description: "Tempo massimo di esecuzione in millisecondi",
     },
     retries: {
-      label: "Ritiri",
-      description: "Numero di tentativi di riprova del fallimento",
+      label: "Tentativi",
+      description: "Numero di nuovi tentativi in caso di errore",
     },
     retryDelay: {
-      label: "Rettifica di ritardo (ms)",
-      description: "Ritardo tra tentativi di retry in millisecondi",
+      label: "Ritardo tra tentativi (ms)",
+      description: "Attesa tra i tentativi in millisecondi",
     },
     success: {
       title: "Configurazione salvata",
-      description: "Configurazione del processore Bounce salvato con successo",
+      description:
+        "Configurazione della gestione rimbalzi salvata con successo",
     },
   },
   priority: {
     critical: "Critica",
-    high: "Alto.",
-    medium: "Mezzo medio",
-    low: "Basso",
-    background: "Sfondo",
+    high: "Alta",
+    medium: "Media",
+    low: "Bassa",
+    background: "Background",
   },
   widget: {
-    title: "Configurazione del processore di rimbalzo",
-    titleSaved: "Configurazione Salvataggio",
-    saving: "Salvare...",
+    title: "Configurazione gestione rimbalzi",
+    titleSaved: "Configurazione salvata",
+    saving: "Salvataggio...",
     save: "Salva impostazioni",
-    guidanceTitle: "Configurare l'attività di sfondo del processore Bounce",
+    guidanceTitle: "Configura il processo in background per i rimbalzi",
     guidanceDescription:
-      "Abilitare o disabilitare l'attività di cron del processore di rimbalzo e configurare le impostazioni di pianificazione e batch.",
-    runButton: "Correte!",
-    running: "Correre...",
+      "Attiva o disattiva l'attività cron di gestione rimbalzi e imposta pianificazione e dimensione dei lotti.",
+    runButton: "Esegui ora",
+    running: "In esecuzione...",
     done: "Fatto",
     sections: {
       general: "Generale",
       generalDescription:
-        "Controlli master per consentire il compito del processore di rimbalzo e la modalità di funzionamento a secco.",
+        "Controlli principali per attivare la gestione rimbalzi e la modalità simulazione.",
       schedule: "Pianificazione",
       scheduleDescription:
-        "Impostare il programma di cron per quando i rimbalzi sono elaborati.",
-      processing: "Lavorazione",
+        "Imposta la pianificazione cron per l'elaborazione dei rimbalzi.",
+      processing: "Elaborazione",
       processingDescription:
-        "Configurare quante e-mail rimbalzante elaborare per eseguire.",
-      advanced: "Avanzato",
+        "Imposta quante email respinte elaborare per ogni esecuzione.",
+      advanced: "Avanzate",
       advancedDescription:
-        "Impostazioni di esecuzione delle attività come priorità, timeout e comportamento di riprovazione.",
+        "Impostazioni di esecuzione come priorità, timeout e gestione dei tentativi.",
     },
   },
 };

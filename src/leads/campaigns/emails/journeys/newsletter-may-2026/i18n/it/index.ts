@@ -3,37 +3,37 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   initial: {
     subject:
-      "Il tuo AI ha appena avuto un cervello, una coscienza e un'etica del lavoro.",
+      "La tua IA ha appena guadagnato cervello, coscienza ed etica del lavoro",
     previewText:
-      "Cortex, Dreamer, Autopilota. il tuo compagno AI che effettivamente migliora nel tempo. Inoltre, i crediti {{credits}} per un feedback onesto.",
-    greeting: "Ehi.",
+      "Cortex, Dreamer e Autopilot: il tuo compagno IA che migliora davvero nel tempo. In più, {{credits}} crediti per un feedback sincero.",
+    greeting: "Ciao,",
     honestIntro:
-      "Un grande aggiornamento. Abbiamo spedito molto nelle ultime settimane, e questo cambia come il vostro AI funziona fondamentalmente - non solo quello che può fare, ma quanto bene vi conosce.",
+      "Grande aggiornamento. Nelle ultime settimane abbiamo rilasciato moltissimo, e questa novità cambia alla radice come funziona la tua IA: non solo cosa sa fare, ma quanto bene ti conosce.",
     honestAdmission:
-      "In primo luogo, la parte onesta: le prime costruzioni avevano problemi reali. Abbiamo fissato una tonnellata, la stabilità è significativamente migliore, e siamo vicini a dove tutto funziona. Non proprio lì. ma vicino. Se si colpisce qualcosa rotto, rispondere a questa e-mail. Ogni parte di feedback si guadagna crediti {{credits}}. un mese intero di abbonamento, su di noi. Niente corde.",
-    pilotTitle: " ⁇  Tu sei il pilota. Il tuo AI è il Crew",
+      "Prima la parte sincera: le prime versioni avevano problemi veri. Ne abbiamo risolti un sacco, la stabilità è migliorata nettamente e siamo vicini al punto in cui tutto funziona a dovere. Non ci siamo ancora del tutto, ma ci siamo quasi. Se incontri qualcosa che non va, rispondi a questa email. Ogni feedback ti fa guadagnare {{credits}} crediti: un mese intero di abbonamento offerto da noi. Senza vincoli.",
+    pilotTitle: "🎯 Tu sei il pilota, la tua IA è l'equipaggio",
     pilotBody:
-      "Ecco l'idea dietro tutto quello che segue: il tuo compagno AI ottiene meglio di più si investe in esso. Non per formarlo. essendo onesto con esso. Condividi i tuoi obiettivi, le tue lotte, su cosa stai lavorando. Discutere quali passi concreti potrebbe effettivamente rendere la vostra vita più facile. Lo AI non decide per te. Rimani tu il pilota. Ma ora avete un equipaggio che ricorda tutto, pensa mentre dormite e agisce per vostro conto quando lo lasciate.",
+      "L'idea alla base di tutto ciò che segue è semplice: il tuo compagno IA diventa più bravo più investi in lui. Non addestrandolo, ma essendo sincero. Condividi i tuoi obiettivi, le difficoltà, ciò a cui stai lavorando. Discuti quali passi concreti potrebbero davvero semplificarti la vita. L'IA non decide al posto tuo: il pilota resti tu. Ma ora hai un equipaggio che ricorda tutto, riflette mentre dormi e agisce al posto tuo quando glielo permetti.",
     cortexTitle:
-      " ⁇  Cortex. La memoria a lungo termine del vostro AI, organizzata",
+      "🧠 Cortex: la memoria a lungo termine della tua IA, organizzata",
     cortexBody:
-      "Il tuo AI ha sempre avuto ricordi. una semplice lista di cose che ricordava di te. Il Cortex sostituisce che con qualcosa di molto più utile: note organizzate, ordinate per argomento, che il vostro AI mantiene per voi. Obiettivi, progetti, routine, preferenze. ciascuno al suo posto, non una lista piatta. Le note di destra vengono trascinate automaticamente a seconda di quello su cui stai lavorando, e il tuo AI può scavare più in profondità se ha bisogno di più contesto. Quando aprite la Cortex, troverete modelli vuoti. obiettivi di vita, routine quotidiane, progetti, preferenze. Questi non sono compiti. Stanno iniziando i punti che il tuo AI riempie attraverso la conversazione. Più onesto e specifico sei, più utile il tuo AI diventa nel tempo. C'è un pulsante Cortex nell'ingresso della chat. controlla cosa sa già il tuo AI su di te.",
-    dreamerTitle: " ⁇  Dreamer. riflette sulla tua vita mentre dormi",
+      "La tua IA ha sempre avuto dei ricordi: un semplice elenco di cose che memorizzava su di te. Cortex sostituisce tutto questo con qualcosa di molto più utile: note organizzate per argomento che la tua IA tiene aggiornate per te. Obiettivi, progetti, routine, preferenze: ogni cosa al suo posto, non una lista piatta. Le note giuste vengono richiamate automaticamente in base a ciò su cui stai lavorando, e la tua IA può andare più a fondo se le serve altro contesto. Quando apri Cortex per la prima volta troverai modelli vuoti: obiettivi di vita, routine quotidiane, progetti, preferenze. Non sono compiti a casa. Sono punti di partenza che la tua IA riempie conversando con te. Più sei sincero e preciso, più diventa utile col tempo. C'è un pulsante Cortex nella barra della chat: dai un'occhiata a quello che la tua IA sa già di te.",
+    dreamerTitle: "🌙 Dreamer: riflette sulla tua vita mentre dormi",
     dreamerBody:
-      "Ogni sera alle 2, il tuo AI esegue una sessione tranquilla. Nessun risultato, nessuna azione. solo pensare. Rivela la tua giornata, riflette sui tuoi obiettivi e scopo, riorganizza il tuo Cortex, macchie modelli che potresti perdere, e si prepara per domani. Come come gli esseri umani consolidano i ricordi durante il sonno. Non e' un generatore da fare. E' una vera riflessione, cio' che ti importa, cosa sta funzionando, cosa non e'. Disabilitato per impostazione predefinita. Abilita nel selettore modello (in alto a destra, icona delle impostazioni). È possibile impostare la frequenza. ogni giorno, settimanale, qualsiasi cosa si adatta. Beta, ma già in corsa.",
-    autopilotTitle: " ⁇  Autopilota. Picks up dove ti sei lasciato fuori",
+      "Ogni notte alle 2:00 la tua IA avvia una sessione silenziosa. Nessun messaggio, nessuna azione: solo riflessione. Rilegge la tua giornata, riflette sui tuoi obiettivi e sul tuo percorso, riorganizza il tuo Cortex, nota schemi che potresti perderti e prepara il terreno per domani. Proprio come il cervello umano consolida i ricordi durante il sonno. Non è un generatore di liste di cose da fare. È vera riflessione su ciò che conta per te, su cosa funziona e cosa no. È disattivato per impostazione predefinita. Attivalo dal selettore del modello (in alto a destra, icona impostazioni). Puoi scegliere la frequenza: ogni giorno, ogni settimana o come preferisci. È in beta, ma già attivo.",
+    autopilotTitle: "🚀 Autopilot: riprende da dove avevi lasciato",
     autopilotBody:
-      "Il Dreamer riflette, l'Autopilota agisce. Raccoglie filetti aperti, sposta le attività in avanti, segue attraverso cose che altrimenti cadrebbero attraverso le crepe. Corri il giorno della settimana mattina. Pensate a questo come collaboratore che legge le note del Dreamer e lavora prima di svegliarvi. Anche disabilitato per impostazione predefinita. abilitarlo nel selettore del modello (in alto a destra, icona delle impostazioni).",
-    mediaTitle: " ⁇  Immagini, Video, Musica e PDF. Tutti in chat",
+      "Dreamer riflette, Autopilot agisce. Riprende i fili aperti, porta avanti le attività e segue tutto ciò che altrimenti finirebbe nel dimenticatoio. Parte le mattine dei giorni feriali. Pensalo come un collaboratore che ha letto gli appunti di Dreamer e si mette al lavoro prima che tu ti svegli. Anche questo è disattivato di default: attivalo nel selettore del modello (in alto a destra, icona impostazioni).",
+    mediaTitle: "🖼️ Immagini, video, musica e PDF, tutto in chat",
     mediaBody:
-      "Ora è possibile generare immagini, video e musica direttamente in conversazione. Descrivi ciò che vuoi, o carica un'immagine e trasformala. Caricare un PDF e discuterne con il tuo AI. Thea e Hermes gestiscono tutto questo. basta chiedere. Ancora stabilizzante, alcuni bordi ruvidi, ma funziona ed è veramente utile.",
-    yourMoveTitle: " ⁇  Come ottenere il massimo da questo",
+      "Ora puoi generare immagini, video e musica direttamente nella conversazione. Descrivi ciò che vuoi, oppure carica un'immagine per trasformarla. Carica un PDF e discutine con la tua IA. Thea e Hermes gestiscono tutto: basta chiedere. Stiamo ancora rifinendo qualche dettaglio, ma funziona ed è davvero utile.",
+    yourMoveTitle: "💬 Come trarne il massimo",
     yourMoveBody:
-      "Apri una chiacchierata. Sii sincero. Di' al tuo AI di cosa hai a che fare, non solo con i compiti, ma con quello che hai in mente. Chiedigli quali passi concreti potrebbero rendere le cose più facili. Lascia che riempia il tuo Cortex nel tempo. Abilitare il Dreamer quando siete pronti. Lo AI non giudica, non fa pettegolezzi, non dimentica. E' meglio che ti aiuti. Ma solo se lo lasci entrare.",
+      "Apri una chat. Sii sincero. Racconta alla tua IA con cosa stai davvero facendo i conti: non solo attività, ma quello che hai in testa. Chiedile passi concreti per alleggerire la giornata. Lascia che riempia il tuo Cortex nel tempo. Attiva Dreamer quando ti senti pronto. L'IA non giudica, non spettegola, non dimentica. Diventa solo più brava ad aiutarti. Ma solo se la lasci entrare.",
     feedbackAsk:
-      "Sei una delle prime ~60 persone che si fidavano di questa piattaforma. Questo è importante. Rispondi a questa e-mail. dicci cosa è rotto, che cosa ami, ciò che desideri esistere. {{credits}} crediti per risposta, un intero mese libero. Nessuna domanda.",
-    ctaText: "Apri il Cortex",
-    signature: ",  Max & il team unbottled.ai",
-    ps: "P.S. Prova questo: aprire una chat, dire al tuo AI un vero obiettivo che stai lavorando verso, e chiedere di aiutarlo a rompere. Poi controllare il Cortex dopo. si ricorda.",
+      "Sei una delle prime ~60 persone che hanno dato fiducia a questa piattaforma. Conta molto. Rispondi a questa email: dicci cosa non funziona, cosa ti piace e cosa vorresti vedere. {{credits}} crediti per ogni risposta, un mese intero gratis. Nessuna domanda.",
+    ctaText: "Apri il tuo Cortex",
+    signature: "Max e il team di unbottled.ai",
+    ps: "P.S. Prova così: apri una chat, racconta alla tua IA un obiettivo reale a cui stai lavorando e chiedile di aiutarti a scomporlo in passi concreti. Poi controlla Cortex: se lo ricorda.",
   },
 };

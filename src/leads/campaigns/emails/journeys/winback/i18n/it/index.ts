@@ -3,66 +3,66 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   initial: {
     subject: "abbiamo notato che te ne sei andato",
-    previewText: "nessun rancore - solo voluto controllare",
-    greeting: "Ehi.",
+    previewText: "nessun rancore, volevamo solo chiedere",
+    greeting: "Ciao,",
     noticed:
-      "Abbiamo notato che l'abbonamento e' finito. Non c'e' niente di difficile da vendere, volevamo solo arrivare una volta e vedere se c'e' qualcosa che avremmo potuto fare meglio.",
+      "Abbiamo notato che il tuo abbonamento è terminato. Nessuna vendita forzata: volevamo solo scriverti una volta per sapere se avremmo potuto fare qualcosa meglio.",
     whatChanged:
-      "Se te ne fossi andato a causa di qualcosa di specifico, vorremmo davvero saperlo. Rispondi a questa email.",
+      "Se te ne sei andato per un motivo preciso, ci farebbe davvero piacere saperlo. Rispondi pure a questa email.",
     noHardFeelings:
-      "Se non era la soluzione giusta, va bene anche questo. Invieremo altri messaggi e poi ti lasceremo in pace.",
-    signature: "Il team unbottled.ai",
+      "Se invece non faceva per te, va benissimo così. Invieremo solo qualche altro messaggio e poi non ti disturberemo più.",
+    signature: "Il team di unbottled.ai",
   },
   followup1: {
-    subject: "Ecco cosa è cambiato da quando sei partito",
-    previewText: "alcune cose che vale la pena sapere",
-    greeting: "Ehi.",
+    subject: "ecco cosa è cambiato da quando te ne sei andato",
+    previewText: "qualche novità che vale la pena conoscere",
+    greeting: "Ciao,",
     improvements:
-      "Dal momento che hai annullato, abbiamo spedito diversi miglioramenti significativi che potrebbero affrontare ciò che non stava funzionando per te.",
+      "Da quando hai disdetto abbiamo rilasciato diversi miglioramenti importanti che potrebbero risolvere ciò che non funzionava per te.",
     specificChange:
-      "Le risposte arrivano tre volte più in fretta. Abbiamo aggiunto modelli e rifatto l’interfaccia seguendo i suggerimenti degli abbonati.",
+      "Le risposte ora sono tre volte più veloci. Abbiamo aggiunto nuovi modelli e ricostruito l'interfaccia in base ai feedback degli abbonati.",
     openDoor:
-      "Se qualcuno di questi suoni pertinente, abbiamo un processo gratuito di 14 giorni per gli abbonati di ritorno. Niente corde.",
-    signature: "Il team unbottled.ai",
+      "Se qualcosa di tutto questo ti interessa, offriamo 14 giorni di prova gratuita per chi torna. Senza vincoli.",
+    signature: "Il team di unbottled.ai",
   },
   followup2: {
-    subject: "offerta di abbonati di ritorno",
-    previewText: "30% di sconto sul primo mese",
-    greeting: "Ehi.",
+    subject: "offerta dedicata per il tuo ritorno",
+    previewText: "30% di sconto sul tuo primo mese di ritorno",
+    greeting: "Ciao,",
     specialOffer:
-      "Vogliamo rendere facile tornare indietro e provare quello che abbiamo costruito. Per i prossimi 7 giorni, offriamo il 30% di sconto sul tuo primo mese per gli abbonati di ritorno.",
+      "Vogliamo renderti semplice tornare e provare ciò che abbiamo costruito. Per i prossimi 7 giorni offriamo il 30% di sconto sul primo mese per chi riattiva l'abbonamento.",
     offerDetails:
-      "Utilizzare il codice COMEBACK30 al momento del checkout. Nessun impegno - annullare in qualsiasi momento, come prima.",
-    signature: "Il team unbottled.ai",
+      "Usa il codice COMEBACK30 al checkout. Nessun vincolo: disdici quando vuoi, esattamente come prima.",
+    signature: "Il team di unbottled.ai",
   },
   followup3: {
-    subject: "ultimo messaggio da noi",
-    previewText: "ti lasceremo in pace dopo questo",
-    greeting: "Ehi.",
+    subject: "ultimo messaggio da parte nostra",
+    previewText: "dopo questo non ti disturbiamo più",
+    greeting: "Ciao,",
     lastAttempt:
-      "Questa è l'ultima e-mail che invieremo per tornare a unbottled.ai. Non vogliamo essere fastidiosi.",
+      "Questa è l'ultima email che ti inviamo per invitarti a tornare su unbottled.ai. Non vogliamo risultare invadenti.",
     honesty:
-      "Se vuoi ancora un accesso non censurato a AI - per il lavoro di contenuti, la ricerca, la scrittura creativa, o qualsiasi altra cosa - saremo qui. L'offerta qui sotto è sempre disponibile.",
-    signature: "Il team unbottled.ai",
+      "Se mai vorrai di nuovo accesso a un'IA senza censura per creare contenuti, fare ricerca, scrivere o qualsiasi altra cosa, noi siamo qui. L'offerta qui sotto resta sempre valida.",
+    signature: "Il team di unbottled.ai",
   },
   nurture: {
-    subject: "aggiornamento importante da unbottled.ai",
-    previewText: "siamo venuti per molto",
-    greeting: "Ehi.",
+    subject: "grande aggiornamento su unbottled.ai",
+    previewText: "abbiamo fatto molta strada",
+    greeting: "Ciao,",
     majorUpdate:
-      "E' passato un po' da quando eri abbonato. Abbiamo apportato grandi miglioramenti: nuovi modelli, prestazioni più veloci, interfaccia ridisegnata e accesso API per gli utenti di potenza.",
+      "È passato un po' di tempo da quando eri abbonato. Abbiamo introdotto miglioramenti importanti: nuovi modelli, prestazioni più veloci, interfaccia ridisegnata e accesso API per utenti esperti.",
     gentleInvite:
-      "Se stai cercando un AI capace senza restrizioni, ci piacerebbe riaverti indietro. Prova gratuita ancora disponibile.",
-    signature: "Il team unbottled.ai",
+      "Se stai cercando un'IA capace e senza restrizioni, saremmo felici di riaverti con noi. La prova gratuita è ancora disponibile.",
+    signature: "Il team di unbottled.ai",
   },
   reactivation: {
-    subject: "ancora qui se hai bisogno di noi",
+    subject: "siamo sempre qui se ti serviamo",
     previewText: "un'ultima nota",
-    greeting: "Ehi.",
+    greeting: "Ciao,",
     longTime:
-      "E' passato molto tempo da quando sei stato iscritto a unbottled.ai. Stiamo ancora costruendo la stessa cosa: una piattaforma AI che rispetta la vostra intelligenza e il vostro tempo.",
+      "È passato molto tempo da quando eri abbonato a unbottled.ai. Continuiamo a costruire la stessa cosa: una piattaforma di IA che rispetta la tua intelligenza e il tuo tempo.",
     finalOffer:
-      "Se decidi di nuovo di voler accedere a AI senza restrizioni, saremo qui. Niente pressioni, niente più email dopo questo.",
-    signature: "Il team unbottled.ai",
+      "Se un giorno deciderai di tornare a un'IA senza restrizioni, ci troverai qui. Nessuna pressione e nessun'altra email dopo questa.",
+    signature: "Il team di unbottled.ai",
   },
 };

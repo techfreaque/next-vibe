@@ -1,53 +1,47 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Arrestare tutte le campagne",
-  description: "Interrompere tutte le campagne e-mail attive",
+  title: "Ferma tutte le campagne",
+  description: "Interrompi tutte le campagne email attive",
   post: {
-    title: "Arrestare tutte le campagne",
-    titleShort: "Arresto delle campagne",
+    title: "Ferma tutte le campagne",
+    titleShort: "Ferma campagne",
     description:
-      "Interrompere immediatamente tutte le campagne e-mail attive e annullare in attesa di inviare",
+      "Interrompi subito tutte le campagne email attive e annulla gli invii in coda",
     fields: {
       confirm: {
-        label: "Confermare l'arresto",
+        label: "Conferma arresto",
         description:
-          "Controllare per confermare che si desidera fermare tutte le campagne",
+          "Seleziona per confermare che vuoi fermare tutte le campagne",
       },
       reason: {
-        label: "Motivazione",
-        description: "Motivo di arresto (opzionale)",
+        label: "Motivo",
+        description: "Motivo dell'arresto (facoltativo)",
       },
     },
     response: {
-      halted: "Campagne bloccate",
-      emailsCancelled: "E-mail cancellate",
+      halted: "Campagne fermate",
+      emailsCancelled: "Email annullate",
     },
     errors: {
       unauthorized: {
-        title: "Autenticazione richiesta",
-        description: "Deve essere l'amministratore",
+        title: "Non autorizzato",
+        description: "Richiesti privilegi di amministratore",
       },
-      forbidden: {
-        title: "Accesso negato",
-        description: "Nessuna autorizzazione",
-      },
+      forbidden: { title: "Accesso negato", description: "Nessun permesso" },
       server: {
         title: "Errore del server",
-        description: "Non riuscita a fermare le campagne",
+        description: "Impossibile fermare le campagne",
       },
       unknown: {
         title: "Errore sconosciuto",
-        description: "Si è verificato un errore sconosciuto",
+        description: "Si è verificato un errore imprevisto",
       },
       validation: {
-        title: "Errore di convalida",
-        description: "La conferma deve essere controllata",
+        title: "Errore di validazione",
+        description: "Devi spuntare la conferma",
       },
-      notFound: {
-        title: "Non trovato",
-        description: "Account o sessione non trovati",
-      },
+      notFound: { title: "Non trovato", description: "Non trovato" },
       conflict: { title: "Conflitto", description: "Conflitto" },
       network: { title: "Errore di rete", description: "Errore di rete" },
       unsavedChanges: {
@@ -56,21 +50,21 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Campagne arretrate",
-      description: "Tutte le campagne sono state arrestate con successo",
+      title: "Campagne fermate",
+      description: "Tutte le campagne sono state fermate correttamente",
     },
   },
   widget: {
     title: "Arresto di emergenza",
     description:
-      "Interrompi immediatamente tutte le campagne e-mail attive. Utilizzare questo in caso di errori o problemi urgenti.",
-    haltButton: "Arrestare tutte le campagne",
-    halting: "Arresto...",
-    confirmTitle: "Arresto di tutte le campagne?",
+      "Interrompi subito tutte le campagne email attive. Usalo in caso di errori o problemi urgenti.",
+    haltButton: "Ferma tutte le campagne",
+    halting: "Arresto in corso...",
+    confirmTitle: "Fermare tutte le campagne?",
     confirmDescription:
-      "Questo fermerà immediatamente tutte le campagne e-mail attive e annullerà le email in sospeso. Questa azione non può essere annullata.",
-    confirmButton: "Si', basta tutto.",
+      "Questo interromperà subito tutte le campagne email attive e annullerà gli invii in coda. L'azione non può essere annullata.",
+    confirmButton: "Sì, ferma tutto",
     cancelButton: "Annulla",
-    done: "Arresto",
+    done: "Fermate",
   },
 };

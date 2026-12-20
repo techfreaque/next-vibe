@@ -3,75 +3,75 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tag: "Newsletter",
   post: {
-    title: "Invio della newsletter",
-    titleShort: "Blast",
+    title: "Invio massivo newsletter",
+    titleShort: "Invio massivo",
     description:
-      "Invia una newsletter una tantum solo a chi ha confermato l’iscrizione. La simulazione mostra il numero di destinatari per lingua. L’opzione di invio la spedisce subito.",
+      "Invia una newsletter una tantum solo agli iscritti confermati. La simulazione mostra i conteggi per lingua. Invia ora spedisce subito questa newsletter e lascia invariato tutto il resto.",
     container: {
-      title: "Scomparto della newsletter",
-      description: "Solo gli opt-in confermati. Conte, coda, manda.",
+      title: "Invio massivo newsletter",
+      description: "Solo iscritti confermati. Conta, accoda, invia.",
     },
     fields: {
       dryRun: {
-        label: "Corsa a secco",
+        label: "Simulazione",
         description:
-          "Contare il pubblico consentito per locale. Non scrive niente, non manda nulla.",
+          "Conta il pubblico con consenso per lingua. Non scrive nulla, non invia nulla.",
       },
       send: {
         label: "Invia ora",
         description:
-          "Invia questa newsletter al pubblico autorizzato subito. Altre campagne in sospeso sono lasciate da sole.",
+          "Spedisci subito questa newsletter al pubblico con consenso. Le altre campagne in sospeso non vengono toccate.",
       },
     },
     response: {
-      audience: "Condividi su Twitter",
-      byLocale: "Recipienti per locale",
-      scheduled: "Nuovamente intagliato",
+      audience: "Pubblico con consenso",
+      byLocale: "Destinatari per lingua",
+      scheduled: "Appena accodati",
       alreadyPending: "Già in coda",
-      cancelled: "Annullato (senza consenso)",
-      alreadySent: "Asciugato (già ottenuto)",
-      duplicates: "Duplicate righe cancellate",
+      cancelled: "Annullati (senza consenso)",
+      alreadySent: "Saltati (già ricevuta)",
+      duplicates: "Righe duplicate annullate",
       errors: "Errori",
-      sent: "Inviato",
-      sendSkipped: "Sciolto invio (già ricevuto)",
-      sendFailed: "Invia fallo",
+      sent: "Inviate",
+      sendSkipped: "Saltati all'invio (già ricevuta)",
+      sendFailed: "Invio non riuscito",
     },
     success: {
-      title: "Newsletter blast enqueued",
+      title: "Invio massivo accodato",
       description:
-        "I destinatari del piacere sono in coda. Con Invia ora, sono spediti in questa corsa.",
+        "I destinatari con consenso sono in coda. Con «Invia ora» attivo, vengono spediti in questa esecuzione.",
     },
   },
   errors: {
     unauthorized: {
-      title: "Non firmato",
-      description: "Accedi per eseguire l'esplosione della newsletter.",
+      title: "Accesso non effettuato",
+      description: "Accedi per avviare l'invio massivo della newsletter.",
     },
     forbidden: {
-      title: "Operazione non consentita",
+      title: "Non consentito",
       description:
-        "Solo gli amministratori possono eseguire l'esplosione della newsletter.",
+        "Solo gli amministratori possono avviare l'invio massivo della newsletter.",
     },
     server: {
       title: "Qualcosa è andato storto",
       description:
-        "L'esplosione della newsletter non poteva funzionare. Riprova.",
+        "Impossibile avviare l'invio massivo della newsletter. Riprova.",
     },
     unknown: {
       title: "Errore sconosciuto",
-      description: "Si è verificato un errore inaspettato.",
+      description: "Si è verificato un errore imprevisto.",
     },
     validation: {
-      title: "Input non valido",
-      description: "Controllare la richiesta e riprovare.",
+      title: "Dati non validi",
+      description: "Controlla la richiesta e riprova.",
     },
     notFound: {
-      title: "Account o sessione non trovati",
+      title: "Non trovato",
       description: "La risorsa richiesta non è stata trovata.",
     },
     conflict: {
       title: "Conflitto",
-      description: "Questa azione contrasta con lo stato attuale.",
+      description: "Questa azione è in conflitto con lo stato attuale.",
     },
     network: {
       title: "Errore di rete",
@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Hai dei cambiamenti insoddisfatti.",
+      description: "Hai modifiche non salvate.",
     },
   },
 };

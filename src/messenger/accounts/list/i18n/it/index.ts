@@ -4,9 +4,9 @@ export const translations: typeof enTranslations = {
   tags: {
     messaging: "Messaggistica",
   },
-  title: "Conti Messenger",
+  title: "Account di messaggistica",
   titleShort: "Account",
-  description: "Elenca tutti gli account messenger in tutti i canali",
+  description: "Elenca tutti gli account di messaggistica su tutti i canali",
 
   fields: {
     channel: {
@@ -14,70 +14,70 @@ export const translations: typeof enTranslations = {
       description: "Filtra per canale",
     },
     provider: {
-      label: "Fornitore",
-      description: "Filtra dal fornitore",
+      label: "Provider",
+      description: "Filtra per provider",
     },
     status: {
       label: "Stato",
-      description: "Filtra per lo stato dell'account",
+      description: "Filtra per stato dell'account",
     },
     search: {
       label: "Cerca",
-      description: "Ricerca per nome o descrizione",
-      placeholder: "Conti di ricerca...",
+      description: "Cerca per nome o descrizione",
+      placeholder: "Cerca account...",
     },
     page: {
       label: "Pagina",
-      description: "Numero di pagina per paginazione",
+      description: "Numero di pagina per la paginazione",
     },
     limit: {
       label: "Limite",
-      description: "Numero di conti per pagina",
+      description: "Numero di account per pagina",
     },
     sortBy: {
       label: "Ordina per",
-      description: "Ordinare conti per campo",
+      description: "Ordina gli account per campo",
     },
     sortOrder: {
-      label: "Ordinare",
-      description: "Ordinare ordine (a seconda o discesa)",
+      label: "Ordine",
+      description: "Direzione di ordinamento (crescente o decrescente)",
     },
   },
 
   response: {
     account: {
       title: "Account",
-      description: "Dati dell'account Messenger",
+      description: "Dettagli dell'account di messaggistica",
       id: "ID",
       name: "Nome",
       channel: "Canale",
-      provider: "Fornitore",
+      provider: "Provider",
       status: "Stato",
       healthStatus: "Salute",
       priority: "Priorità",
       messagesSentTotal: "Messaggi inviati",
-      lastUsedAt: "Ultimo uso",
+      lastUsedAt: "Ultimo utilizzo",
       createdAt: "Creato",
       isDefault: "Predefinito",
-      smtpFromEmail: "Da e-mail",
-      fromId: "Da ID",
+      smtpFromEmail: "Email mittente",
+      fromId: "ID mittente",
     },
     pagination: {
-      title: "Pagina",
-      description: "Informazioni sulla pagina",
+      title: "Paginazione",
+      description: "Informazioni di paginazione",
       page: "Pagina",
       limit: "Per pagina",
       total: "Totale",
-      totalPages: "Pagine totali",
+      totalPages: "Totale pagine",
     },
   },
 
   widget: {
-    create: "Aggiungi un account",
-    graphs: "Grafi",
+    create: "Aggiungi account",
+    graphs: "Grafici",
     refresh: "Aggiorna",
-    emptyState: "Nessun account messenger configurato",
-    searchPlaceholder: "Conti di ricerca...",
+    emptyState: "Nessun account di messaggistica configurato",
+    searchPlaceholder: "Cerca account...",
     deleteConfirm: "Eliminare questo account?",
     deleteConfirmYes: "Elimina",
     deleteConfirmNo: "Annulla",
@@ -85,12 +85,12 @@ export const translations: typeof enTranslations = {
 
   errors: {
     validation: {
-      title: "Errore di convalida",
-      description: "Parametri del filtro non valido",
+      title: "Errore di validazione",
+      description: "Parametri di filtro non validi",
     },
     unauthorized: {
-      title: "Autenticazione richiesta",
-      description: "Accesso all'amministratore richiesto",
+      title: "Non autorizzato",
+      description: "Richiesto accesso amministratore",
     },
     forbidden: {
       title: "Accesso negato",
@@ -102,16 +102,16 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflitto",
-      description: "I dati sono in conflitto",
+      description: "Si è verificato un conflitto di dati",
     },
     server: {
       title: "Errore del server",
-      description: "Non recuperato account",
-      detail: "Non è possibile caricare i conti: {{error}}",
+      description: "Impossibile recuperare gli account",
+      detail: "Impossibile caricare gli account: {{error}}",
     },
     networkError: {
       title: "Errore di rete",
-      description: "La comunicazione di rete è fallita",
+      description: "Comunicazione di rete non riuscita",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
@@ -124,8 +124,8 @@ export const translations: typeof enTranslations = {
   },
 
   success: {
-    title: "Conti recuperati",
-    description: "Con successo recuperato account messenger",
+    title: "Account recuperati",
+    description: "Account di messaggistica caricati con successo",
   },
 
   enums: {
@@ -154,21 +154,21 @@ export const translations: typeof enTranslations = {
       telegramBot: "Telegram Bot",
     },
     providerFilter: {
-      any: "Tutti i fornitori",
+      any: "Tutti i provider",
     },
     status: {
       active: "Attivo",
       inactive: "Inattivo",
       error: "Errore",
-      testing: "Testing",
+      testing: "In test",
     },
     statusFilter: {
       any: "Tutti gli stati",
     },
     healthStatus: {
-      healthy: "Salute",
-      degraded: "Degrado",
-      unhealthy: "Insicuro",
+      healthy: "Integro",
+      degraded: "Degradato",
+      unhealthy: "Non integro",
       unknown: "Sconosciuto",
     },
     healthStatusFilter: {
@@ -177,16 +177,16 @@ export const translations: typeof enTranslations = {
     sortField: {
       name: "Nome",
       channel: "Canale",
-      provider: "Fornitore",
+      provider: "Provider",
       status: "Stato",
       priority: "Priorità",
       messagesSentTotal: "Messaggi inviati",
-      lastUsedAt: "Ultimo uso",
+      lastUsedAt: "Ultimo utilizzo",
       createdAt: "Creato",
     },
     sortOrder: {
-      asc: "Assunzione",
-      desc: "Discussione",
+      asc: "Crescente",
+      desc: "Decrescente",
     },
   },
 };

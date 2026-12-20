@@ -1,66 +1,66 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Lista de cajas",
-  titleShort: "Bandeja de entrada",
+  title: "Listar bandeja de entrada",
+  titleShort: "Bandeja",
   description:
-    "Lista de mensajes desde la bandeja de entrada o una carpeta específica",
+    "Lista mensajes de la bandeja de entrada o de una carpeta concreta",
   tag: "Bandeja de entrada",
 
   container: {
-    title: "Mensajes de la caja",
+    title: "Mensajes de la bandeja de entrada",
     description: "Mensajes de la cuenta y carpeta seleccionadas",
   },
 
   accountId: {
     label: "Cuenta",
-    description: "Cuenta de Messenger para leer la bandeja de entrada",
-    placeholder: "Cuenta UUID",
+    description: "Cuenta de mensajería de la que leer la bandeja",
+    placeholder: "UUID de la cuenta",
   },
   folderPath: {
-    label: "Folder",
-    description: "Carpeta de carpeta a la lista (predeterminados a INBOX)",
+    label: "Carpeta",
+    description: "Ruta de la carpeta a listar (por defecto INBOX)",
     placeholder: "INBOX",
   },
 
   messages: {
     label: "Mensajes",
     uid: { label: "UID" },
-    messageId: { label: "Mensaje ID" },
+    messageId: { label: "ID del mensaje" },
     subject: { label: "Asunto" },
-    from: { label: "Desde" },
-    to: { label: "A" },
+    from: { label: "De" },
+    to: { label: "Para" },
     date: { label: "Fecha" },
-    isRead: { label: "Leer" },
-    isFlagged: { label: "Flagged" },
-    folderPath: { label: "Folder" },
+    isRead: { label: "Leído" },
+    isFlagged: { label: "Destacado" },
+    folderPath: { label: "Carpeta" },
     bodyText: { label: "Cuerpo" },
   },
 
   errors: {
     validation: {
       title: "Error de validación",
-      description: "Comprueba tu entrada",
+      description: "Revisa los datos introducidos",
     },
     unauthorized: {
-      title: "Se requiere autenticación",
-      description: "Acceso requerido",
+      title: "No autorizado",
+      description: "Debes iniciar sesión",
     },
     server: {
       title: "Error del servidor",
-      description: "Error del servidor interno",
-      detail: "No podía cargar la bandeja de entrada: {{error}}",
+      description: "Error interno del servidor",
+      detail: "No se pudo cargar la bandeja de entrada: {{error}}",
     },
     unknown: { title: "Error desconocido", description: "Error inesperado" },
-    forbidden: { title: "Acceso denegado", description: "Acceso denegado" },
+    forbidden: { title: "Prohibido", description: "Acceso denegado" },
     network: { title: "Error de red", description: "Error de red" },
     notFound: {
       title: "Cuenta no encontrada",
-      description: "Cuenta Mensajera no encontrada",
+      description: "No se encontró la cuenta de mensajería",
     },
     conflict: {
       title: "Conflicto",
-      description: "Solicite conflictos con los datos existentes",
+      description: "La solicitud entra en conflicto con datos existentes",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
   },
 
   success: {
-    title: "Caja de entrada cargada",
-    description: "Mensajes recuperados con éxito",
+    title: "Bandeja cargada",
+    description: "Mensajes obtenidos correctamente",
   },
 };

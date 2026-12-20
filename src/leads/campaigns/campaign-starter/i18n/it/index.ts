@@ -1,35 +1,35 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Gestione delle campagne",
-  tag: "Avviamento della campagna",
+  category: "Gestione campagne",
+  tag: "Avvio campagne",
   task: {
     description:
-      "Avviare campagne per nuovi lead passandoli allo stato PENDING",
+      "Avvia le campagne per i nuovi lead portandoli allo stato PENDING",
   },
   errors: {
     server: {
       title: "Errore del server",
       description:
-        "Si è verificato un errore durante l'elaborazione della richiesta di avvio della campagna",
+        "Si è verificato un errore durante l'elaborazione della richiesta di avvio campagne",
     },
     invalidTransition:
-      "Transizione di stato non valido per l'inizio della campagna",
+      "Transizione di stato non valida per l'avvio della campagna",
     unauthorized: {
-      title: "Autenticazione richiesta",
-      description: "Accedi per continuare",
+      title: "Non autorizzato",
+      description: "Autenticazione richiesta",
     },
     forbidden: {
       title: "Accesso negato",
-      description: "Accesso non consentito",
+      description: "Non hai i permessi per accedere",
     },
     validation: {
-      title: "Errore di convalida",
+      title: "Errore di validazione",
       description: "Parametri della richiesta non validi",
     },
     unknown: {
       title: "Errore sconosciuto",
-      description: "Si è verificato un errore sconosciuto",
+      description: "Si è verificato un errore imprevisto",
     },
     network: {
       title: "Errore di rete",
@@ -45,40 +45,43 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflitto",
-      description: "I dati sono in conflitto",
+      description: "Si è verificato un conflitto di dati",
     },
   },
   post: {
-    title: "Avviamento della campagna",
-    titleShort: "Iniziare la campagna",
-    description: "Iniziare campagne per nuovi lead",
+    title: "Avvio campagne",
+    titleShort: "Avvia campagna",
+    description: "Avvia le campagne per i nuovi lead",
     errors: {
       unauthorized: {
-        title: "Autenticazione richiesta",
-        description: "Accedi per continuare",
+        title: "Non autorizzato",
+        description: "Autenticazione richiesta",
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Accesso non consentito",
+        description: "Non hai i permessi per accedere",
       },
       validation: {
-        title: "Errore di convalida",
+        title: "Errore di validazione",
         description: "Parametri della richiesta non validi",
       },
       server: {
         title: "Errore del server",
-        description: "Si è verificato un errore durante le campagne di avvio",
+        description: "Si è verificato un errore durante l'avvio delle campagne",
       },
       unknown: {
         title: "Errore sconosciuto",
-        description: "Si è verificato un errore sconosciuto",
+        description: "Si è verificato un errore imprevisto",
       },
       network: {
         title: "Errore di rete",
         description: "Si è verificato un errore di rete",
       },
       notFound: { title: "Non trovato", description: "Risorsa non trovata" },
-      conflict: { title: "Conflitto", description: "I dati sono in conflitto" },
+      conflict: {
+        title: "Conflitto",
+        description: "Si è verificato un conflitto di dati",
+      },
       unsavedChanges: {
         title: "Modifiche non salvate",
         description: "Hai modifiche non salvate",
@@ -86,46 +89,46 @@ export const translations: typeof enTranslations = {
     },
     fields: {
       timezone: {
-        label: "Luogo di origine",
-        description: "Timezone del browser per la conversione dell'ora",
+        label: "Fuso orario",
+        description: "Fuso orario del browser per la conversione degli orari",
       },
       dryRun: {
-        label: "Correre a secco",
-        description: "Correre senza apportare modifiche",
+        label: "Simulazione",
+        description: "Esegui senza applicare modifiche",
       },
       force: {
         label: "Forza",
-        description: "Bypass giorno / orario restrizioni di pianificazione",
+        description: "Ignora le restrizioni di giorni e fasce orarie",
       },
     },
     response: {
-      leadsProcessed: "Contatti elaborati",
-      leadsStarted: "Contatti avviati",
-      leadsSkipped: "Contatti saltati",
+      leadsProcessed: "Lead elaborati",
+      leadsStarted: "Lead avviati",
+      leadsSkipped: "Lead saltati",
       executionTimeMs: "Tempo di esecuzione (ms)",
       errors: "Errori",
-      quotaDetails: "Quota Dettagli",
+      quotaDetails: "Dettagli quota",
     },
     success: {
-      title: "Avviamento della campagna completata",
-      description: "Avviamento della campagna ha funzionato con successo",
+      title: "Avvio campagne completato",
+      description: "Avvio campagne eseguito con successo",
     },
   },
   get: {
-    title: "Ottieni la campagna Starter Config",
-    titleShort: "Configurazione della campagna",
-    description: "Recuperare la configurazione di avvio della campagna",
+    title: "Ottieni configurazione avvio campagne",
+    titleShort: "Config. campagne",
+    description: "Recupera la configurazione dell'avvio campagne",
     errors: {
       unauthorized: {
-        title: "Autenticazione richiesta",
-        description: "Accedi per continuare",
+        title: "Non autorizzato",
+        description: "Autenticazione richiesta",
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Accesso non consentito",
+        description: "Non hai i permessi per accedere",
       },
       validation: {
-        title: "Errore di convalida",
+        title: "Errore di validazione",
         description: "Parametri della richiesta non validi",
       },
       server: {
@@ -134,14 +137,17 @@ export const translations: typeof enTranslations = {
       },
       unknown: {
         title: "Errore sconosciuto",
-        description: "Si è verificato un errore sconosciuto",
+        description: "Si è verificato un errore imprevisto",
       },
       network: {
         title: "Errore di rete",
         description: "Si è verificato un errore di rete",
       },
       notFound: { title: "Non trovato", description: "Risorsa non trovata" },
-      conflict: { title: "Conflitto", description: "I dati sono in conflitto" },
+      conflict: {
+        title: "Conflitto",
+        description: "Si è verificato un conflitto di dati",
+      },
       unsavedChanges: {
         title: "Modifiche non salvate",
         description: "Hai modifiche non salvate",
@@ -149,43 +155,43 @@ export const translations: typeof enTranslations = {
     },
     fields: {
       timezone: {
-        label: "Luogo di origine",
-        description: "Timezone del browser per la conversione dell'ora",
+        label: "Fuso orario",
+        description: "Fuso orario del browser per la conversione degli orari",
       },
     },
     response: {
-      dryRun: "Modalità di funzionamento a secco",
-      minAgeHours: "Orario minimo di età",
-      enabledDays: "Giorni di abilitazione",
-      enabledHours: "Ore abilitate",
-      localeConfig: "Configurazione locale",
-      leadsPerWeek: "Contatti a settimana",
+      dryRun: "Modalità simulazione",
+      minAgeHours: "Età minima (ore)",
+      enabledDays: "Giorni attivi",
+      enabledHours: "Ore attive",
+      localeConfig: "Configurazione per lingua",
+      leadsPerWeek: "Lead a settimana",
       schedule: "Pianificazione",
-      enabled: "Abilitato",
+      enabled: "Attivo",
       priority: "Priorità",
       timeout: "Timeout",
-      retries: "Ritiri",
-      retryDelay: "Ritardo del reattore",
+      retries: "Tentativi",
+      retryDelay: "Ritardo tra tentativi",
     },
     success: {
-      title: "Configurazione recuperata con successo",
-      description: "Configurazione starter campagna recuperata con successo",
+      title: "Configurazione recuperata",
+      description: "Configurazione dell'avvio campagne recuperata con successo",
     },
   },
   put: {
-    title: "Configurazione di avvio della campagna",
-    description: "Configurazione di avvio della campagna di aggiornamento",
+    title: "Configurazione avvio campagne",
+    description: "Aggiorna la configurazione dell'avvio campagne",
     dryRun: {
-      label: "Modalità di funzionamento a secco",
-      description: "Abilitare la modalità di funzionamento a secco per il test",
+      label: "Modalità simulazione",
+      description: "Attiva la modalità simulazione per i test",
     },
     minAgeHours: {
-      label: "Orario minimo di età",
-      description: "Età minima nelle ore prima dell'elaborazione",
+      label: "Età minima (ore)",
+      description: "Ore minime di attesa prima di elaborare i lead",
     },
     enabledDays: {
-      label: "Giorni di abilitazione",
-      description: "Giorni della settimana in cui le campagne sono abilitate",
+      label: "Giorni attivi",
+      description: "Giorni della settimana in cui le campagne sono attive",
       monday: "Lunedì",
       tuesday: "Martedì",
       wednesday: "Mercoledì",
@@ -195,114 +201,113 @@ export const translations: typeof enTranslations = {
       sunday: "Domenica",
     },
     enabledHours: {
-      label: "Ore abilitate",
-      description: "Ore del giorno in cui le campagne sono abilitate",
+      label: "Ore attive",
+      description: "Ore del giorno in cui le campagne sono attive",
       start: {
-        label: "Orario di inizio",
-        description: "Ora del giorno in cui le campagne iniziano (0-23)",
+        label: "Ora di inizio",
+        description: "Ora del giorno in cui iniziano le campagne (0-23)",
       },
       end: {
-        label: "Fine dell'orario",
-        description: "Ora del giorno in cui le campagne terminano (0-23)",
+        label: "Ora di fine",
+        description: "Ora del giorno in cui terminano le campagne (0-23)",
       },
     },
     localeConfig: {
-      label: "Configurazione locale",
+      label: "Configurazione per lingua",
       description:
-        "Impostazioni per-locale: conduce a settimana, giorni attivi e ore attive",
+        "Impostazioni per lingua: lead a settimana, giorni attivi e fasce orarie",
     },
     leadsPerWeek: {
-      label: "Contatti a settimana",
-      description: "Numero massimo di contatti a settimana",
+      label: "Lead a settimana",
+      description: "Numero massimo di lead da elaborare a settimana",
     },
     schedule: {
       label: "Pianificazione",
-      description: "Orari di esecuzione della campagna",
+      description: "Pianificazione dell'esecuzione delle campagne",
     },
     enabled: {
-      label: "Abilitato",
-      description: "Abilitare o disabilitare l'avviamento della campagna",
+      label: "Attivo",
+      description: "Attiva o disattiva l'avvio campagne",
     },
     priority: {
       label: "Priorità",
-      description: "Livello prioritario per l'esecuzione della campagna",
+      description: "Livello di priorità per l'esecuzione delle campagne",
     },
     timeout: {
       label: "Timeout",
       description: "Valore di timeout in millisecondi",
     },
     retries: {
-      label: "Ritiri",
-      description: "Numero di tentativi di riprova",
+      label: "Tentativi",
+      description: "Numero di nuovi tentativi",
     },
     retryDelay: {
-      label: "Ritardo del reattore",
-      description: "Ritardo tra tentativi di retry in millisecondi",
+      label: "Ritardo tra tentativi",
+      description: "Attesa tra i tentativi in millisecondi",
     },
     success: {
       title: "Configurazione salvata",
-      description:
-        "Configurazione di avvio della campagna salvata con successo",
+      description: "Configurazione dell'avvio campagne salvata con successo",
     },
   },
   priority: {
     critical: "Critica",
-    high: "Alto.",
-    medium: "Mezzo medio",
-    low: "Basso",
-    background: "Sfondo",
+    high: "Alta",
+    medium: "Media",
+    low: "Bassa",
+    background: "Background",
     filter: {
       all: "Tutte le priorità",
-      highAndAbove: "Alto e sopra",
-      mediumAndAbove: "Medio e Sopra",
+      highAndAbove: "Alta e superiore",
+      mediumAndAbove: "Media e superiore",
     },
   },
   widget: {
     on: "Attivo",
-    off: "Disattivo",
-    title: "Avviamento della campagna",
-    titleSaved: "Configurazione Salvataggio",
+    off: "Spento",
+    title: "Avvio campagne",
+    titleSaved: "Configurazione salvata",
     description:
-      "Avviare campagne per nuovi lead che sono pronti per essere contattati.",
-    saving: "Salvare...",
+      "Avvia le campagne per i nuovi lead pronti per essere contattati.",
+    saving: "Salvataggio...",
     save: "Salva impostazioni",
-    addLocale: "+ Aggiungi locale",
-    guidanceTitle: "Configurare il Starter della campagna",
+    addLocale: "+ Aggiungi lingua",
+    guidanceTitle: "Configura l'avvio campagne",
     guidanceDescription:
-      "Impostare l'orario, giorni / ore attive, obiettivi di lead-per-week e le impostazioni delle attività cron.",
-    runButton: "Avviare le campagne",
-    running: "Correre...",
+      "Imposta pianificazione, giorni e orari attivi, obiettivi settimanali di lead e impostazioni cron.",
+    runButton: "Avvia campagne",
+    running: "In esecuzione...",
     done: "Fatto",
     perRunBudget:
-      "~ {{perRunBudget}} conduce/correre · {{totalRunsPerWeek}} corre/settimana",
+      "~{{perRunBudget}} lead/esecuzione · {{totalRunsPerWeek}} esecuzioni/settimana",
     perRunBudgetFractional:
-      "{{exactBudget}} /run · {{totalRunsPerWeek}} corre/settimana (fractional - si accumula attraverso le piste)",
+      "{{exactBudget}}/esecuzione · {{totalRunsPerWeek}} esecuzioni/settimana (frazionario: si accumula tra le esecuzioni)",
     perRunBudgetZeroHint:
-      ",  aumentare i lead/settimana o ridurre la frequenza di pianificazione",
+      "aumenta i lead/settimana o riduci la frequenza di esecuzione",
     sections: {
       general: "Generale",
       generalDescription:
-        "Controlli master per consentire l'avviamento della campagna e la modalità di corsa a secco.",
+        "Controlli principali per attivare l'avvio campagne e la modalità simulazione.",
       schedule: "Pianificazione",
       scheduleDescription:
-        "Quando dovrebbero correre le campagne? Impostare il programma cron, giorni attivi e ore.",
+        "Quando devono partire le campagne? Imposta pianificazione cron, giorni attivi e orari.",
       hoursTimezoneNote:
-        "Ore nel vostro fuso orario del browser ({{offset}}). Conservato come UTC sul server.",
-      quotas: "Quota",
+        "Orari nel fuso orario del tuo browser ({{offset}}). Salvati in UTC sul server.",
+      quotas: "Quote",
       quotasDescription:
-        "Quanti portano a processo a settimana, suddivisi per locale.",
-      advanced: "Avanzato",
+        "Quanti lead elaborare a settimana, suddivisi per lingua.",
+      advanced: "Avanzate",
       advancedDescription:
-        "Impostazioni di esecuzione delle attività come priorità, timeout e comportamento di riprovazione.",
+        "Impostazioni di esecuzione come priorità, timeout e gestione dei tentativi.",
     },
     days: {
-      mon: "L'anno",
-      tue: "Tue",
-      wed: "Wed",
-      thu: "Giorgia",
-      fri: "Frigo.",
-      sat: "Rasoio",
-      sun: "Sole",
+      mon: "Lun",
+      tue: "Mar",
+      wed: "Mer",
+      thu: "Gio",
+      fri: "Ven",
+      sat: "Sab",
+      sun: "Dom",
     },
   },
 };

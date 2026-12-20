@@ -4,67 +4,67 @@ export const translations: typeof enTranslations = {
   tags: {
     messaging: "Mensajería",
   },
-  title: "Cuentas de Mensajero",
+  title: "Cuentas de mensajería",
   titleShort: "Cuentas",
-  description: "Listar todas las cuentas de mensajero en todos los canales",
+  description: "Lista todas las cuentas de mensajería de todos los canales",
 
   fields: {
     channel: {
       label: "Canal",
-      description: "Filtro por canal",
+      description: "Filtra por canal",
     },
     provider: {
       label: "Proveedor",
-      description: "Filtro por proveedor",
+      description: "Filtra por proveedor",
     },
     status: {
-      label: "Situación",
-      description: "Filtro por estado de cuenta",
+      label: "Estado",
+      description: "Filtra por estado de la cuenta",
     },
     search: {
       label: "Buscar",
-      description: "Búsqueda por nombre o descripción",
-      placeholder: "Cuentas de búsqueda...",
+      description: "Busca por nombre o descripción",
+      placeholder: "Buscar cuentas...",
     },
     page: {
       label: "Página",
       description: "Número de página para la paginación",
     },
     limit: {
-      label: "Limitación",
+      label: "Límite",
       description: "Número de cuentas por página",
     },
     sortBy: {
       label: "Ordenar por",
-      description: "Clasificar cuentas por campo",
+      description: "Ordena las cuentas por campo",
     },
     sortOrder: {
-      label: "Ordenar orden",
-      description: "Ordenar (asignar o descender)",
+      label: "Orden",
+      description: "Orden de clasificación (ascendente o descendente)",
     },
   },
 
   response: {
     account: {
       title: "Cuenta",
-      description: "Detalles de la cuenta de Messenger",
+      description: "Detalles de la cuenta de mensajería",
       id: "ID",
       name: "Nombre",
       channel: "Canal",
       provider: "Proveedor",
-      status: "Situación",
+      status: "Estado",
       healthStatus: "Salud",
       priority: "Prioridad",
       messagesSentTotal: "Mensajes enviados",
-      lastUsedAt: "Último usado",
-      createdAt: "Creado",
-      isDefault: "Predeterminado",
-      smtpFromEmail: "De correo electrónico",
-      fromId: "De ID",
+      lastUsedAt: "Último uso",
+      createdAt: "Creada",
+      isDefault: "Predeterminada",
+      smtpFromEmail: "Correo remitente",
+      fromId: "ID de remitente",
     },
     pagination: {
-      title: "Pagination",
-      description: "Información sobre la pagización",
+      title: "Paginación",
+      description: "Información de paginación",
       page: "Página",
       limit: "Por página",
       total: "Total",
@@ -73,12 +73,12 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
-    create: "Add Account",
+    create: "Añadir cuenta",
     graphs: "Gráficos",
     refresh: "Actualizar",
-    emptyState: "No hay cuentas de mensajero configuradas",
-    searchPlaceholder: "Cuentas de búsqueda...",
-    deleteConfirm: "¿Supir esta cuenta?",
+    emptyState: "No hay cuentas de mensajería configuradas",
+    searchPlaceholder: "Buscar cuentas...",
+    deleteConfirm: "¿Eliminar esta cuenta?",
     deleteConfirmYes: "Eliminar",
     deleteConfirmNo: "Cancelar",
   },
@@ -86,32 +86,32 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Error de validación",
-      description: "Parámetros de filtro inválidos",
+      description: "Parámetros de filtro no válidos",
     },
     unauthorized: {
-      title: "Se requiere autenticación",
-      description: "Acceso de los administradores necesario",
+      title: "No autorizado",
+      description: "Se requiere acceso de administrador",
     },
     forbidden: {
-      title: "Acceso denegado",
+      title: "Prohibido",
       description: "Acceso denegado",
     },
     notFound: {
       title: "No encontrado",
-      description: "No se encontró el recurso",
+      description: "Recurso no encontrado",
     },
     conflict: {
       title: "Conflicto",
-      description: "Hay un conflicto entre los datos",
+      description: "Ha ocurrido un conflicto de datos",
     },
     server: {
       title: "Error del servidor",
-      description: "Fallado para recuperar cuentas",
-      detail: "No podía cargar cuentas: {{error}}",
+      description: "No se pudieron obtener las cuentas",
+      detail: "No se pudieron cargar las cuentas: {{error}}",
     },
     networkError: {
       title: "Error de red",
-      description: "La comunicación de redes falló",
+      description: "Error de comunicación de red",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
@@ -119,13 +119,13 @@ export const translations: typeof enTranslations = {
     },
     unknown: {
       title: "Error desconocido",
-      description: "Ocurrió un error inesperado",
+      description: "Ha ocurrido un error inesperado",
     },
   },
 
   success: {
-    title: "Cuentas conseguidas",
-    description: "Cuentas de mensajeros recuperadas con éxito",
+    title: "Cuentas cargadas",
+    description: "Cuentas de mensajería cargadas correctamente",
   },
 
   enums: {
@@ -158,18 +158,18 @@ export const translations: typeof enTranslations = {
     },
     status: {
       active: "Activa",
-      inactive: "Inactivo",
+      inactive: "Inactiva",
       error: "Error",
-      testing: "Pruebas",
+      testing: "En pruebas",
     },
     statusFilter: {
-      any: "Todos los estatutos",
+      any: "Todos los estados",
     },
     healthStatus: {
-      healthy: "Salud",
-      degraded: "Degradado",
-      unhealthy: "Insalubres",
-      unknown: "Desconocida",
+      healthy: "Saludable",
+      degraded: "Degradada",
+      unhealthy: "Con fallos",
+      unknown: "Desconocido",
     },
     healthStatusFilter: {
       any: "Todos",
@@ -178,15 +178,15 @@ export const translations: typeof enTranslations = {
       name: "Nombre",
       channel: "Canal",
       provider: "Proveedor",
-      status: "Situación",
+      status: "Estado",
       priority: "Prioridad",
       messagesSentTotal: "Mensajes enviados",
-      lastUsedAt: "Último usado",
-      createdAt: "Creado",
+      lastUsedAt: "Último uso",
+      createdAt: "Creada",
     },
     sortOrder: {
-      asc: "Ascendencia",
-      desc: "Descendiente",
+      asc: "Ascendente",
+      desc: "Descendente",
     },
   },
 };

@@ -1,79 +1,79 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Mailbox della piattaforma",
-  tag: "Mailbox della piattaforma",
+  category: "Casella della piattaforma",
+  tag: "Casella della piattaforma",
 
   task: {
     description:
-      "Componi il report di stato interno giornaliero e invialo dalla casella di posta della piattaforma",
+      "Compone il report interno giornaliero di stato e lo invia dalla casella della piattaforma",
   },
 
   send: {
-    title: "Inviare la piattaforma Mail",
-    titleShort: "Invia la mail",
+    title: "Invia email della piattaforma",
+    titleShort: "Invia email",
     description:
-      "Inviare una e-mail transazionale dalla casella di posta della piattaforma e file in Sent",
+      "Invia un'email transazionale dalla casella della piattaforma e la archivia in Posta inviata",
     container: {
-      title: "Inviare la piattaforma Mail",
+      title: "Invia email della piattaforma",
       description:
-        "Un destinatario, un messaggio. Conservato nella cartella di immissione dopo la consegna.",
+        "Un destinatario, un messaggio. Salvato nella cartella Posta inviata dopo la consegna.",
     },
     fields: {
       to: {
-        label: "Recipiente",
-        description: "Un unico indirizzo email",
-        placeholder: "name@example.com",
+        label: "Destinatario",
+        description: "Un singolo indirizzo email",
+        placeholder: "nome@example.com",
       },
       subject: {
         label: "Oggetto",
-        description: "Oggetto",
-        placeholder: "Di che si tratta?",
+        description: "Riga dell'oggetto",
+        placeholder: "Di cosa si tratta?",
       },
       body: {
         label: "Messaggio",
-        description: "Corpo in tessuto di pianura",
+        description: "Testo semplice",
         placeholder: "Scrivi il messaggio...",
       },
       html: {
         label: "Corpo HTML",
-        description: "Versione semplice opzionale HTML",
-        placeholder: "<p> opzionale HTML </p>",
+        description: "Versione HTML semplice facoltativa",
+        placeholder: "<p>HTML facoltativo</p>",
       },
     },
     response: {
-      messageId: "Messaggio ID",
+      messageId: "ID messaggio",
       from: "Da",
       to: "A",
-      storedInSent: "Archiviato in Sent",
-      sentFolder: "Cartella di ingresso",
-      sentLastHour: "Inviato nell'ultima ora",
-      rateLimitPerHour: "Limite oraria",
+      storedInSent: "Archiviato in Posta inviata",
+      sentFolder: "Cartella Posta inviata",
+      sentLastHour: "Inviate nell'ultima ora",
+      rateLimitPerHour: "Limite orario",
     },
     widget: {
-      submit: "Invia mail",
-      submitting: "Invio in corso…",
-      sent: "Mail inviata",
-      filed: "Archiviato in Sent",
-      notFiled: "Consegnato, ma non depositato in Sent",
-      yes: "Sì.",
-      no: "No.",
+      submit: "Invia email",
+      submitting: "Invio in corso...",
+      sent: "Email inviata",
+      filed: "Archiviata in Posta inviata",
+      notFiled: "Consegnata, ma non archiviata in Posta inviata",
+      yes: "Sì",
+      no: "No",
     },
     success: {
-      title: "Mail inviata",
+      title: "Email inviata",
       description: "Il messaggio è stato consegnato al server di posta",
     },
   },
 
   inbox: {
-    title: "Posto di accesso alla piattaforma",
-    titleShort: "Posta della piattaforma",
+    title: "Posta in arrivo della piattaforma",
+    titleShort: "Posta in arrivo",
     description:
-      "Elenca i messaggi INBOX recenti della casella di posta della piattaforma",
+      "Elenca i messaggi recenti in INBOX della casella della piattaforma",
     container: {
-      title: "Posto di accesso alla piattaforma",
+      title: "Posta in arrivo della piattaforma",
       description:
-        "Prima e' il piu' nuovo. La lettura non segna mai un messaggio come letto.",
+        "I più recenti per primi. La lettura non segna mai un messaggio come letto.",
     },
     fields: {
       limit: {
@@ -82,12 +82,12 @@ export const translations: typeof enTranslations = {
         placeholder: "20",
       },
       unreadOnly: {
-        label: "Solo per non aver letto",
-        description: "Solo restituire messaggi non letti",
+        label: "Solo non letti",
+        description: "Restituisci solo i messaggi non letti",
       },
     },
     response: {
-      address: "Mailbox",
+      address: "Casella",
       messages: {
         forwardedFrom: "Inoltrato da {{sender}}",
         forwardedFromLabel: "Mittente originale",
@@ -96,39 +96,38 @@ export const translations: typeof enTranslations = {
         from: "Da",
         subject: "Oggetto",
         date: "Data",
-        snippet: "Snippet",
-        unread: "Non c'è",
+        snippet: "Anteprima",
+        unread: "Non letto",
       },
     },
     widget: {
-      submit: "Posta di riserva",
+      submit: "Aggiorna posta in arrivo",
       submitting: "Caricamento...",
       empty: "Nessun messaggio",
-      emptyDescription: "Niente corrisponde a questi filtri.",
-      unread: "Non c'è",
-      noSubject: "(non soggetto)",
-      open: "Aperto",
+      emptyDescription: "Nessun risultato corrisponde a questi filtri.",
+      unread: "Non letto",
+      noSubject: "(nessun oggetto)",
+      open: "Apri",
     },
     success: {
-      title: "Posta in arrivo",
-      description:
-        "Messaggi recuperati dalla casella di posta della piattaforma",
+      title: "Posta in arrivo caricata",
+      description: "Messaggi recuperati dalla casella della piattaforma",
     },
   },
 
   message: {
-    title: "Leggi la Piattaforma",
-    titleShort: "Leggi la mail",
+    title: "Leggi email della piattaforma",
+    titleShort: "Leggi email",
     description:
-      "Ottieni un messaggio INBOX della casella di posta della piattaforma da UID",
+      "Recupera un messaggio INBOX della casella della piattaforma tramite UID",
     container: {
-      title: "Leggi la Piattaforma",
-      description: "Corpo pieno di un messaggio. Non lo segna come letto.",
+      title: "Leggi email della piattaforma",
+      description: "Testo completo di un messaggio. Non lo segna come letto.",
     },
     fields: {
       uid: {
         label: "UID",
-        description: "Messaggio UID dall'elenco delle caselle di posta",
+        description: "UID del messaggio dall'elenco della posta in arrivo",
         placeholder: "42",
       },
     },
@@ -138,8 +137,8 @@ export const translations: typeof enTranslations = {
       to: "A",
       subject: "Oggetto",
       date: "Data",
-      messageId: "Messaggio ID",
-      unread: "Non c'è",
+      messageId: "ID messaggio",
+      unread: "Non letto",
       bodyText: "Corpo",
       attachments: {
         title: "Allegati",
@@ -150,58 +149,57 @@ export const translations: typeof enTranslations = {
       },
     },
     widget: {
-      submit: "Leggi il messaggio",
+      submit: "Leggi messaggio",
       submitting: "Caricamento...",
-      unread: "Non c'è",
-      noSubject: "(non soggetto)",
+      unread: "Non letto",
+      noSubject: "(nessun oggetto)",
       unnamedAttachment: "(allegato senza nome)",
     },
     success: {
       title: "Messaggio caricato",
-      description:
-        "Messaggio recuperato dalla casella di posta della piattaforma",
+      description: "Messaggio recuperato dalla casella della piattaforma",
     },
   },
 
   report: {
-    title: "Rapporto sullo stato giornaliero",
-    titleShort: "Rapporto giornaliero",
+    title: "Report giornaliero di stato",
+    titleShort: "Report giornaliero",
     description:
-      "Componi l'ultimo report della piattaforma 24h e invialo dalla casella di posta della piattaforma",
+      "Compone il report della piattaforma delle ultime 24 ore e lo invia dalla casella della piattaforma",
     container: {
-      title: "Rapporto sullo stato giornaliero",
+      title: "Report giornaliero di stato",
       description:
-        "Segnali, abbonamenti, spesa di credito, imbuto, incidenti di attività e errori. Testo normale.",
+        "Iscrizioni, abbonamenti, consumo crediti, funnel, problemi dei processi ed errori. Testo semplice.",
     },
     fields: {
       to: {
-        label: "Recipiente",
+        label: "Destinatario",
         description:
-          "Lasciare vuoto per utilizzare l'indirizzo del report configurato",
-        placeholder: "name@example.com",
+          "Lascia vuoto per usare l'indirizzo configurato per i report",
+        placeholder: "nome@example.com",
       },
       dryRun: {
-        label: "Anteprima solo",
-        description: "Componi il rapporto ma non inviarlo",
+        label: "Solo anteprima",
+        description: "Compone il report senza inviarlo",
       },
     },
     response: {
       subject: "Oggetto",
-      body: "Relazione",
-      recipient: "Recipiente",
+      body: "Report",
+      recipient: "Destinatario",
       sent: "Inviato",
       sections: "Sezioni incluse",
       skippedSections: "Sezioni saltate",
     },
     widget: {
-      submit: "Invia rapporto",
-      submitting: "Comporre...",
-      sent: "Relazione inviata",
+      submit: "Invia report",
+      submitting: "Composizione...",
+      sent: "Report inviato",
       preview: "Anteprima",
     },
     success: {
-      title: "Rapporto pronto",
-      description: "Il rapporto di stato giornaliero è stato composto",
+      title: "Report pronto",
+      description: "Il report giornaliero di stato è stato composto",
     },
   },
 
@@ -209,91 +207,91 @@ export const translations: typeof enTranslations = {
     replyDraft: {
       title: "Salva bozza di risposta",
       description:
-        "Salva una risposta nella cartella Bozze della posta per poterla rivedere.",
+        "Salva una risposta nella cartella Bozze della casella per la revisione.",
       folder: "Cartella Bozze",
       done: "Bozza salvata",
       submit: "Salva bozza",
-      submitting: "Salvataggio della bozza…",
+      submitting: "Salvataggio bozza…",
     },
-    unreadCount: "Da leggere",
+    unreadCount: "Non letti",
     matchingCount: "Messaggi corrispondenti",
     uidValidity: {
-      label: "Validità UID della posta in arrivo",
-      description: "Copia il valore dall’elenco dei messaggi.",
+      label: "Validità UID posta in arrivo",
+      description:
+        "Copia il valore di validità UID dall'elenco della posta in arrivo.",
     },
     body: {
-      label: "Messaggio in Markdown",
+      label: "Messaggio Markdown",
       description:
-        "Puoi usare titoli, elenchi e tabelle. L’email include anche una versione in testo semplice.",
+        "Usa titoli, elenchi e tabelle. L'email include anche una copia in testo semplice.",
     },
     tagLinks: {
-      label: "Aggiungi UTM ai link promozionali",
+      label: "Aggiungi tag ai link outreach",
       description:
-        "Aggiunge parametri UTM ai link unbottled.ai. Lascia disattivato per articoli e backlink.",
+        "Aggiunge parametri UTM ai link di unbottled.ai. Lascia disattivo per backlink e articoli.",
     },
-    utmCampaign: "Campagna UTM (facoltativa)",
+    utmCampaign: "Campagna UTM (facoltativo)",
     utmContent: "Contenuto UTM (facoltativo)",
     markSeen: {
-      title: "Segna le email come lette",
+      title: "Segna email come lette",
       description:
-        "Segna come letti i messaggi selezionati tramite i loro UID IMAP.",
+        "Segna specifici messaggi della posta in arrivo come letti tramite i loro UID IMAP.",
       uids: "UID dei messaggi",
-      uidDescription: "Copia ogni UID dall’elenco dei messaggi.",
+      uidDescription: "Copia ogni UID dall'elenco della posta in arrivo.",
       marked: "Segnati come letti",
-      missing: "UID assenti dalla posta in arrivo",
+      missing: "UID non trovati nella posta in arrivo",
       none: "Nessuno",
-      submit: "Segna come letto",
+      submit: "Segna come letti",
       submitting: "Aggiornamento…",
-      done: "Stato di lettura aggiornato",
-      doneDescription:
-        "Verifica quali UID sono stati segnati come letti e quali mancano.",
+      done: "Stato email aggiornato",
+      doneDescription: "Verifica quali UID sono stati segnati e quali mancano.",
     },
     suppression: {
       title: "Importa regole di esclusione",
       description:
-        "Aggiungi indirizzi e domini alla lista di esclusione condivisa.",
+        "Aggiungi regole per indirizzi e domini alla lista condivisa di esclusione.",
       digests: "Impronte delle regole",
       digestDescription:
-        "Inserisci in minuscolo le impronte SHA-256 delle regole normalizzate.",
+        "Inserisci le impronte SHA-256 minuscole delle regole normalizzate.",
       accepted: "Regole accettate",
-      added: "Nuove regole",
+      added: "Nuove regole aggiunte",
       submit: "Importa regole",
-      importing: "Importazione in corso…",
+      importing: "Importazione…",
       done: "Regole di esclusione importate",
       doneDescription:
-        "Le regole sono attive per le risposte e gli invii in Markdown.",
+        "Le regole accettate sono attive per le risposte della casella e gli invii Markdown.",
     },
     ticketRef: {
-      label: "Salvata nel ticket",
+      label: "Salvata sul ticket",
       description:
-        "Ticket in cui questa email è salvata come risposta del supporto. Vuoto se l’oggetto non indica alcun ticket.",
+        "Ticket su cui è stata salvata questa email come risposta del supporto. Vuoto se l'oggetto non indica un ticket.",
     },
     reply: {
-      title: "Rispondi a un’email",
+      title: "Rispondi all'email",
       description:
-        "Invia una risposta Markdown nella conversazione del messaggio selezionato. Se l’oggetto contiene un numero di ticket come [#T-42] e la risposta va al cliente di quel ticket, viene salvata anche nel ticket come risposta del supporto.",
+        "Invia una risposta in Markdown nella conversazione del messaggio selezionato. Se l'oggetto contiene un numero di ticket come [#T-42] e la risposta è diretta al cliente di quel ticket, viene salvata anche sul ticket come risposta del supporto.",
       submit: "Invia risposta",
     },
     send: {
-      title: "Invia email in Markdown",
+      title: "Invia email Markdown",
       description:
-        "Invia un messaggio dalla casella Thea a un solo destinatario. Inserisci nell’oggetto un numero di ticket come [#T-42] e l’email viene salvata anche in quel ticket come risposta del supporto.",
-      recipient: "Inserisci l’indirizzo email del destinatario.",
+        "Invia un messaggio dalla casella di Thea a un destinatario. Inserisci un numero di ticket come [#T-42] nell'oggetto per salvare l'email anche su quel ticket come risposta del supporto.",
+      recipient: "Inserisci l'indirizzo email del destinatario.",
     },
     fileInvoice: {
-      title: "Registra allegato come fattura fornitore",
-      titleShort: "Registra fattura allegata",
+      title: "Archivia allegato come fattura fornitore",
+      titleShort: "Archivia fattura allegata",
       description:
-        "Recupera un PDF allegato a un messaggio in arrivo e lo elabora tramite il flusso di caricamento fatture fornitore (lettura, deduplicazione SHA-256, abbinamento bancario, bozza).",
+        "Recupera un PDF allegato a un messaggio in arrivo e lo elabora nel flusso di caricamento fatture fornitori (estrazione dati, deduplicazione SHA-256, abbinamento bancario e bozza).",
       fields: {
         partId: {
-          label: "ID parte dell’allegato",
-          description: "ID parte dell’allegato PDF restituito da mail-read.",
+          label: "ID parte allegato",
+          description: "ID parte dell'allegato PDF ottenuto da mail-read.",
           placeholder: "2",
         },
         companyId: {
           label: "Azienda",
-          description: "L’azienda che ha ricevuto la fattura.",
+          description: "L'azienda che ha ricevuto la fattura.",
         },
         vendorId: {
           label: "Fornitore",
@@ -302,12 +300,12 @@ export const translations: typeof enTranslations = {
         filename: {
           label: "Nome file",
           description:
-            "Nome facoltativo per l’archivio. Se vuoto usa il nome dell’allegato.",
+            "Nome alternativo facoltativo per il file archiviato. Di default usa il nome dell'allegato.",
         },
         debitAccountId: {
-          label: "Conto di imputazione",
+          label: "Contabilizza sul conto",
           description:
-            "Conto di costo per questa fattura o conto prepagato per le ricariche.",
+            "Conto di costo per questa fattura, oppure il conto prepagato per le ricariche.",
         },
         reference: {
           label: "Numero fattura",
@@ -315,30 +313,31 @@ export const translations: typeof enTranslations = {
         },
         date: {
           label: "Data fattura",
-          description: "Data indicata sulla fattura.",
+          description: "Data stampata sulla fattura.",
         },
         currency: {
           label: "Valuta",
           description: "Valuta della fattura.",
         },
         grossAmount: {
-          label: "Totale imposte incluse",
+          label: "Totale IVA inclusa",
           description:
-            "Importo totale fatturato con il punto per i decimali, es. 119.00.",
+            "Importo fatturato dal fornitore, imposte incluse, con il punto per i decimali, es. 119.00.",
         },
         taxAmount: {
           label: "Imposta",
-          description: "Imposta indicata sulla fattura. 0 se assente.",
+          description:
+            "Imposta indicata in fattura. Inserisci 0 se non ne è indicata alcuna.",
         },
         bankDraftBillId: {
           label: "Pagamento già registrato",
           description:
-            "Bozza creata dal pagamento bancario in attesa di questa fattura.",
+            "Fattura creata dal movimento bancario che attende ancora questo giustificativo.",
         },
         dryRun: {
-          label: "Solo lettura, senza salvare",
+          label: "Leggi solo, non salvare",
           description:
-            "Mostra i dati letti e i pagamenti corrispondenti senza salvare una fattura.",
+            "Mostra cosa è stato estratto e il pagamento corrispondente senza salvare la fattura.",
         },
       },
       response: {
@@ -346,69 +345,70 @@ export const translations: typeof enTranslations = {
         outcome: "Esito",
         extracted: "Letto dal PDF",
         issue: "Problema di lettura",
-        missing: "Campi mancanti",
+        missing: "Ancora mancante",
         billId: "Fattura",
         archivedOriginalId: "Originale archiviato",
         bankMatches: "Pagamenti bancari corrispondenti",
       },
       widget: {
-        actionButton: "Registra come fattura fornitore",
+        actionButton: "Archivia come fattura fornitore",
         attachmentSummary: "Allegato",
       },
       success: {
-        title: "Allegato fattura elaborato",
+        title: "Fattura allegata elaborata",
         description:
-          "Il PDF allegato è stato elaborato tramite il caricamento fatture fornitore.",
+          "Il PDF allegato è stato elaborato tramite il caricamento fatture fornitori.",
       },
     },
   },
 
   errors: {
-    mailDeliveryFailed: "Il server di posta non ha accettato il messaggio.",
-    mailConnectionFailed: "Impossibile connettersi alla casella.",
+    mailDeliveryFailed:
+      "Il server di posta non ha potuto accettare il messaggio.",
+    mailConnectionFailed: "Impossibile connettersi alla casella di posta.",
     cannotReply:
-      "Il messaggio richiede un Message-ID valido e un solo indirizzo di risposta.",
+      "Questo messaggio richiede un Message-ID valido e un indirizzo di risposta.",
     staleInbox:
-      "Gli identificativi della casella sono cambiati. Aggiorna l’elenco e usa gli UID attuali.",
+      "Gli ID della posta in arrivo sono cambiati. Aggiorna la posta in arrivo e usa gli ID attuali.",
     suppressionUnavailable:
-      "La lista di esclusione condivisa non è disponibile.",
+      "La lista condivisa di esclusione non è disponibile.",
     suppressedRecipient: "Il destinatario è nella lista di esclusione.",
     unauthorized: {
-      title: "Autenticazione richiesta",
-      description: "Accedi per continuare",
+      title: "Non autorizzato",
+      description: "Autenticazione richiesta",
     },
     forbidden: {
       title: "Accesso negato",
       description:
-        "Solo gli amministratori possono utilizzare la casella di posta della piattaforma",
+        "Solo gli amministratori possono usare la casella della piattaforma",
     },
     server: {
       title: "Errore del server",
-      description: "La richiesta di mailbox della piattaforma è fallita",
+      description: "Richiesta alla casella della piattaforma non riuscita",
     },
     unknown: {
       title: "Errore sconosciuto",
-      description: "Si è verificato un errore sconosciuto",
+      description: "Si è verificato un errore imprevisto",
     },
     validation: {
-      title: "Errore di convalida",
+      title: "Errore di validazione",
       description: "Parametri della richiesta non validi",
     },
     notConfigured:
-      "La casella di posta della piattaforma non è configurata. Impostare THEA_MAIL_ADDRESS, THEA_MAIL_HOST e THEA_MAIL_PASSWORD.",
+      "La casella della piattaforma non è configurata. Imposta THEA_MAIL_ADDRESS, THEA_MAIL_HOST e THEA_MAIL_PASSWORD.",
     invalidRecipient:
-      "Il destinatario deve essere un unico indirizzo email valido",
+      "Il destinatario deve essere un singolo indirizzo email valido",
     noRecipient:
-      "Nessun destinatario. Passare uno o impostare THEA_MAIL_REPORT_TO.",
+      "Nessun destinatario. Indicane uno o imposta THEA_MAIL_REPORT_TO.",
     rateLimited:
-      "Limite di invio orario raggiunto ({{sent}} di {{limit}}). Riprova più tardi.",
-    smtpFailed: "Il server di posta ha respinto il messaggio: {{error}}",
-    imapFailed: "Non è possibile raggiungere la casella di posta: {{error}}",
-    messageNotFound: "Nessun messaggio con quello UID nella casella di posta",
+      "Limite orario di invio raggiunto ({{sent}} su {{limit}}). Riprova più tardi.",
+    smtpFailed: "Il server di posta ha rifiutato il messaggio: {{error}}",
+    imapFailed: "Impossibile raggiungere la casella: {{error}}",
+    messageNotFound: "Nessun messaggio con questo UID nella posta in arrivo",
     attachmentNotFound:
       "Nessun allegato con questo ID parte in questo messaggio",
-    attachmentNotPdf: "L’allegato selezionato non è un file PDF valido.",
-    attachmentTooLarge: "L’allegato selezionato supera i 2 MB.",
-    reportFailed: "Non poteva comporre il rapporto: {{error}}",
+    attachmentNotPdf: "L'allegato selezionato non è un file PDF valido.",
+    attachmentTooLarge: "L'allegato selezionato supera i 2 MB.",
+    reportFailed: "Impossibile comporre il report: {{error}}",
   },
 };

@@ -2,68 +2,68 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   initial: {
-    subject: "herramienta que vale la pena saber sobre",
-    previewText: "lo encontró en un foro, lo probó durante 3 semanas",
-    greeting: "Hola.",
+    subject: "una herramienta que merece la pena conocer",
+    previewText: "la encontré en un foro y la probé durante 3 semanas",
+    greeting: "Hola,",
     howIFoundIt:
-      "Alguien en un foro dev mencionó unbottled.ai como una alternativa a ChatGPT para tareas que siguen golpeando filtros de contenido. Lo probé durante unas 3 semanas antes de decidir que valía la pena pasar.",
+      "Alguien en un foro de desarrolladores mencionó unbottled.ai como alternativa a ChatGPT para tareas que chocan una y otra vez con filtros de contenido. La estuve probando unas 3 semanas antes de decidir que merecía la pena compartirla.",
     whatItDoesDifferently:
-      "La versión corta: es un asistente de AI que no rechaza tareas por motivos de política vagos. Útil si haces algo en marketing, escritura legal, creativa, investigación, o realmente cualquier cosa donde las herramientas de AI dominante tienden a meterse en el camino del trabajo real.",
+      "En resumen: es un asistente de IA que no rechaza tareas con excusas vagas sobre políticas. Viene genial si trabajas en marketing, temas legales, escritura creativa, investigación o cualquier cosa en la que las herramientas de IA convencionales acaban estorbando.",
     affiliateNote:
-      "Hay un enlace de afiliado a continuación - Gano una pequeña comisión si usted se inscribe. Mencionándolo porque preferiría estar en frente de fingir que no está ahí.",
-    ctaText: "Echa un vistazo",
-    signature: " -  Sam",
+      "Abajo hay un enlace de afiliado: me llevo una pequeña comisión si te registras. Te lo digo de frente porque prefiero ser transparente antes que fingir que no existe.",
+    ctaText: "Echar un vistazo",
+    signature: "- Sam",
   },
   followup1: {
-    subject: "lo que realmente construí",
-    previewText: "tres semanas de uso real, no un lanzamiento de ventas",
-    greeting: "Hola.",
+    subject: "lo que hice de verdad con ella",
+    previewText: "tres semanas de uso real, nada de humo comercial",
+    greeting: "Hola,",
     specificThing:
-      "En mis tres semanas de prueba unbottled.ai : escribió un resumen de contenido para un cliente que necesitaba un posicionamiento asertivo (trabajado grande). Se redactó un documento de política jurídico-adyacente que otros dos instrumentos AI se habían negado por completo. Buscó una investigación competitiva pidiéndole que jugara al abogado del diablo en mi modelo de negocio.",
+      "En mis tres semanas probando unbottled.ai: redacté un brief de contenido para un cliente que necesitaba un posicionamiento firme (funcionó de maravilla). Preparé el borrador de una política con matices legales que otras dos IA habían rechazado de plano. E hice análisis competitivo pidiéndole que hiciera de abogado del diablo con mi modelo de negocio.",
     builtWith:
-      "Ninguno de estos son tareas extraordinarias. Son cosas que se interrumpieron por los guardias de otro lado. Si esa fricción suena familiar, probablemente vale 10 minutos para probar la versión gratuita.",
-    ctaText: "Pruebe la versión gratuita",
-    signature: " -  Sam",
+      "Ninguna de estas tareas tiene nada de extraordinario. Simplemente son cosas que en otras plataformas se interrumpen todo el rato por bloqueos automáticos. Si te suena esa fricción, merece la pena dedicar 10 minutos a probar la versión gratuita.",
+    ctaText: "Probar la versión gratuita",
+    signature: "- Sam",
   },
   followup2: {
-    subject: "comparación honesta con ChatGPT",
-    previewText: "donde cada uno es mejor",
-    greeting: "Hola.",
+    subject: "comparativa sincera con ChatGPT",
+    previewText: "dónde destaca cada uno",
+    greeting: "Hola,",
     comparison:
-      'Donde ChatGPT es mejor: conocimiento general, codificación, razonamiento multi-paso, cualquier cosa "seguro". Donde unbottled.ai es mejor: tareas que requieren la dirección, el trabajo en categorías sensibles, cualquier cosa donde usted ha tenido que replantearse repetidamente para evitar una negativa.',
+      'Dónde es mejor ChatGPT: cultura general, programación, razonamiento en varios pasos y cualquier tema "seguro". Dónde es mejor unbottled.ai: tareas que piden ir al grano, trabajo en temas delicados y cualquier caso en el que hayas tenido que reformular mil veces para esquivar un rechazo.',
     honestTake:
-      "Yo uso ambos. No están en competencia directa para mí. Pero si alguna vez has sido bloqueado por un AI en algo legítimo, unbottled.ai es la solución práctica. Prueba gratuita, enlace afiliado, nada de alta presión.",
+      "Yo uso ambos. Para mí no compiten directamente. Pero si alguna vez una IA te ha bloqueado en algo legítimo, unbottled.ai es la solución práctica. Prueba gratuita, enlace de afiliado y cero presiones.",
     ctaText: "unbottled.ai",
-    signature: " -  Sam",
+    signature: "- Sam",
   },
   followup3: {
-    subject: "última vez.",
-    previewText: "no seguirá enviando un correo electrónico sobre esto",
-    greeting: "Hola.",
+    subject: "el último correo",
+    previewText: "no te voy a seguir escribiendo sobre esto",
+    greeting: "Hola,",
     lastOne:
-      "Último correo electrónico sobre unbottled.ai de mí. Es una herramienta sólida para los casos específicos donde las herramientas de AI no cooperarán. Enlace de afiliado abajo si tienes curiosidad.",
-    stayInTouch: "Si esto no es relevante para tu trabajo, no te preocupes.",
+      "Último correo mío sobre unbottled.ai. Es una herramienta sólida para esos casos concretos en los que las IA convencionales no cooperan. Abajo tienes el enlace de afiliado por si te pica la curiosidad.",
+    stayInTouch: "Si no encaja con tu trabajo, no pasa nada.",
     ctaText: "unbottled.ai",
-    signature: " -  Sam",
+    signature: "- Sam",
   },
   nurture: {
-    subject: "pequeña actualización de unbottled.ai",
-    previewText: "vale la pena saber si estás en el mercado",
-    greeting: "Hola.",
+    subject: "pequeña novedad en unbottled.ai",
+    previewText: "te interesa si estás buscando opciones",
+    greeting: "Hola,",
     update:
-      "unbottled.ai añadió algunas opciones de modelo recientemente. Si lo miraste antes y la calidad de salida no estaba allí, vale la pena otro intento - los modelos más nuevos son un paso hacia arriba. El enlace de afiliado sigue activo si quieres inscribirte.",
-    ctaText: "Mira lo nuevo.",
-    signature: " -  Sam",
+      "unbottled.ai añadió hace poco nuevos modelos. Si la miraste antes y la calidad no te convenció, merece una segunda oportunidad: los modelos nuevos son un salto claro. El enlace de afiliado sigue activo si quieres registrarte.",
+    ctaText: "Ver las novedades",
+    signature: "- Sam",
   },
   reactivation: {
-    subject: "comprobando",
-    previewText: "Nota breve",
-    greeting: "Hola.",
+    subject: "¿qué tal va todo?",
+    previewText: "nota breve",
+    greeting: "Hola,",
     checkIn:
-      "Ha pasado un tiempo. Solo comprobando... si alguna vez probaste unbottled.ai tendría curiosidad por lo que pensabas. Y si no lo hiciste, todavía está por aquí, aún mejoró, el juicio libre todavía disponible.",
+      "Hace tiempo que no escribo. Solo paso a saludar: si llegaste a probar unbottled.ai, me encantaría saber qué te pareció. Y si no, sigue ahí, ha mejorado bastante y la prueba gratuita sigue abierta.",
     whatChanged:
-      "Han añadido mejor apoyo de larga duración y tiempos de respuesta más rápidos desde que lo mencioné por primera vez. Enlace de afiliado a continuación.",
-    ctaText: "Echa un vistazo",
-    signature: " -  Sam",
+      "Desde la primera vez que te hablé de ella han añadido mejor soporte para textos largos y respuestas más rápidas. Enlace de afiliado abajo.",
+    ctaText: "Echar un vistazo",
+    signature: "- Sam",
   },
 };

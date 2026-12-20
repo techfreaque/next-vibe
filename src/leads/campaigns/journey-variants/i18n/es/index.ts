@@ -1,66 +1,61 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Variedades de viaje",
-  description:
-    "Gestione los registros de las variantes del viaje de correo electrónico",
+  title: "Variantes de recorrido",
+  description: "Gestiona los registros de variantes de recorridos de correo",
   enums: {
     campaignType: {
-      leadCampaign: "Campaña de captación de contactos",
-      newsletter: "Boletín",
-      signupNurture: "Nutrición de registro",
+      leadCampaign: "Campaña de leads",
+      newsletter: "Newsletter",
+      signupNurture: "Bienvenida tras registro",
       retention: "Retención",
-      winback: "Winback",
+      winback: "Recuperación",
       transactional: "Transaccional",
       notification: "Notificación",
       system: "Sistema",
     },
   },
   get: {
-    title: "Variedades de viaje",
-    titleShort: "Variedades de viaje",
-    description:
-      "Listar todas las variantes de viaje de correo electrónico registradas",
+    title: "Variantes de recorrido",
+    titleShort: "Variantes",
+    description: "Lista todas las variantes de recorrido de correo registradas",
     response: {
       id: "ID",
-      variantKey: "Clave variable",
-      displayName: "Nombre de pantalla",
+      variantKey: "Clave de variante",
+      displayName: "Nombre visible",
       description: "Descripción",
       weight: "Peso",
       active: "Activa",
       campaignType: "Tipo de campaña",
-      sourceFilePath: "Camino del Archivo Fuente",
+      sourceFilePath: "Ruta del archivo fuente",
       senderName: "Nombre del remitente",
       companyName: "Nombre de la empresa",
-      companyEmail: "Company Email",
-      checkErrors: "Errores de comprobación",
-      createdAt: "Creado en",
-      updatedAt: "Actualizado en",
+      companyEmail: "Correo de la empresa",
+      checkErrors: "Errores de validación",
+      createdAt: "Creado el",
+      updatedAt: "Actualizado el",
       items: "Variantes",
-      total: "Variantes totales",
+      total: "Total de variantes",
     },
     errors: {
       unauthorized: {
-        title: "Se requiere autenticación",
-        description: "Debe ser administrador",
+        title: "No autorizado",
+        description: "Se requieren permisos de administrador",
       },
-      forbidden: { title: "Acceso denegado", description: "No hay permiso" },
+      forbidden: { title: "Prohibido", description: "Sin permiso" },
       server: {
         title: "Error del servidor",
-        description: "Failed to load journey variations",
+        description: "No se pudieron cargar las variantes de recorrido",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Ha ocurrido un error desconocido",
       },
       validation: {
         title: "Error de validación",
         description: "Parámetros de solicitud no válidos",
       },
-      notFound: {
-        title: "No encontrado",
-        description: "Cuenta o sesión no encontradas",
-      },
+      notFound: { title: "No encontrado", description: "No encontrado" },
       conflict: { title: "Conflicto", description: "Conflicto" },
       network: { title: "Error de red", description: "Error de red" },
       unsavedChanges: {
@@ -70,81 +65,82 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Variantes cargadas",
-      description: "Variables de viaje cargadas con éxito",
+      description: "Variantes de recorrido cargadas correctamente",
     },
   },
   post: {
-    title: "Viaje de registro Variante",
-    titleShort: "Nuevo variando",
-    description: "Registrar una nueva variante de viaje por correo electrónico",
+    title: "Registrar variante de recorrido",
+    titleShort: "Nueva variante",
+    description: "Registra una nueva variante de recorrido de correo",
     fields: {
       variantKey: {
-        label: "Clave variable",
+        label: "Clave de variante",
         description:
-          "Identificador único (por ejemplo. MY_VARIANT). Debe coincidir con una clave en EmailJourneyVariant enum.",
+          "Identificador único (p. ej. MY_VARIANT). Debe coincidir con una clave del enum EmailJourneyVariant.",
       },
       displayName: {
-        label: "Nombre de pantalla",
+        label: "Nombre visible",
         description: "Nombre legible para esta variante",
       },
       description: {
         label: "Descripción",
-        description: "¿De qué trata este viaje?",
+        description: "De qué trata este recorrido",
       },
       weight: {
         label: "Peso",
         description:
-          "Peso de prueba A/B (1-100). Usado para campañas de carga fría solamente.",
+          "Peso para pruebas A/B (1-100). Solo se usa en campañas de leads fríos.",
       },
       campaignType: {
         label: "Tipo de campaña",
-        description: "Que tipo de campaña esta variante es para (opcional)",
+        description: "Tipo de campaña al que aplica esta variante (opcional)",
       },
       sourceFilePath: {
-        label: "Camino del Archivo Fuente",
+        label: "Ruta del archivo fuente",
         description:
-          "Ruta relativa al archivo.email.tsx (por ejemplo, viajes/mi-variant.email)",
+          "Ruta relativa al archivo .email.tsx (p. ej. journeys/my-variant.email)",
       },
       senderName: {
         label: "Nombre del remitente",
         description:
-          "De nombre mostrado en cliente de correo electrónico (por ejemplo. Alex de Unbottled)",
+          "Nombre que aparece en el cliente de correo (p. ej. Alex de Unbottled)",
       },
       companyName: {
         label: "Nombre de la empresa",
-        description: "Nombre de la empresa mostrado en email footer/template",
+        description:
+          "Nombre de la empresa mostrado en el pie o plantilla del correo",
       },
       companyEmail: {
-        label: "Company Email",
+        label: "Correo de la empresa",
         description:
-          "Correo electrónico de contacto de la empresa mostrado en email footer/template",
+          "Correo de contacto de la empresa mostrado en el pie o plantilla",
       },
     },
     errors: {
       unauthorized: {
-        title: "Se requiere autenticación",
-        description: "Debe ser administrador",
+        title: "No autorizado",
+        description: "Se requieren permisos de administrador",
       },
-      forbidden: { title: "Acceso denegado", description: "No hay permiso" },
+      forbidden: { title: "Prohibido", description: "Sin permiso" },
       server: {
         title: "Error del servidor",
-        description: "Failed to register journey variation",
+        description: "No se pudo registrar la variante de recorrido",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Ha ocurrido un error desconocido",
       },
       validation: {
         title: "Error de validación",
-        description: "Clave o datos de la variante inválida",
+        description: "Clave o datos de variante no válidos",
       },
       notFound: {
         title: "No encontrado",
-        description: "Clave variable no encontrada en en enum",
+        description: "Clave de variante no encontrada en el enum",
       },
       conflict: {
         title: "Conflicto",
-        description: "Clave variable ya registrada",
+        description: "Esta clave de variante ya está registrada",
       },
       network: { title: "Error de red", description: "Error de red" },
       unsavedChanges: {
@@ -154,66 +150,66 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Variante registrada",
-      description: "Variante de viaje registrada con éxito",
+      description: "Variante de recorrido registrada correctamente",
     },
   },
   patch: {
-    title: "Actualización de viaje Variante",
-    titleShort: "Editar Variante",
-    description:
-      "Actualizar una variante de viaje de correo electrónico registrado",
+    title: "Actualizar variante de recorrido",
+    titleShort: "Editar variante",
+    description: "Actualiza una variante de recorrido de correo registrada",
     fields: {
       id: {
-        label: "Variante ID",
-        description: "ID de la variante para actualizar",
+        label: "ID de variante",
+        description: "ID de la variante a actualizar",
       },
       active: {
         label: "Activa",
-        description: "Habilitar o desactivar esta variante",
+        description: "Activa o desactiva esta variante",
       },
       weight: {
         label: "Peso",
-        description: "Peso de prueba A/B (1-100)",
+        description: "Peso para pruebas A/B (1-100)",
       },
       displayName: {
-        label: "Nombre de pantalla",
+        label: "Nombre visible",
         description: "Nombre legible para esta variante",
       },
       description: {
         label: "Descripción",
-        description: "¿De qué trata este viaje?",
+        description: "De qué trata este recorrido",
       },
       senderName: {
         label: "Nombre del remitente",
-        description: "De nombre mostrado en cliente de correo electrónico",
+        description: "Nombre mostrado en el cliente de correo",
       },
       companyName: {
         label: "Nombre de la empresa",
-        description: "Nombre de la empresa mostrado en email footer/template",
+        description:
+          "Nombre de la empresa mostrado en el pie o plantilla del correo",
       },
       companyEmail: {
-        label: "Company Email",
+        label: "Correo de la empresa",
         description:
-          "Correo electrónico de contacto de la empresa mostrado en email footer/template",
+          "Correo de contacto de la empresa mostrado en el pie o plantilla",
       },
     },
     errors: {
       unauthorized: {
-        title: "Se requiere autenticación",
-        description: "Debe ser administrador",
+        title: "No autorizado",
+        description: "Se requieren permisos de administrador",
       },
-      forbidden: { title: "Acceso denegado", description: "No hay permiso" },
+      forbidden: { title: "Prohibido", description: "Sin permiso" },
       server: {
         title: "Error del servidor",
-        description: "Failed para actualizar la variante de viaje",
+        description: "No se pudo actualizar la variante de recorrido",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Ha ocurrido un error desconocido",
       },
       validation: {
         title: "Error de validación",
-        description: "Datos de actualización inválidos",
+        description: "Datos de actualización no válidos",
       },
       notFound: {
         title: "No encontrado",
@@ -227,25 +223,25 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Variante Actualizado",
-      description: "Variante de viaje actualizada con éxito",
+      title: "Variante actualizada",
+      description: "Variante de recorrido actualizada correctamente",
     },
   },
   widget: {
-    title: "Variedades de viaje",
+    title: "Variantes de recorrido",
     refresh: "Actualizar",
-    register: "Variante del registro",
-    noVariants: "No hay variantes registradas aún",
+    register: "Registrar variante",
+    noVariants: "Todavía no hay variantes registradas",
     activeLabel: "Activa",
-    inactiveLabel: "Inactivo",
+    inactiveLabel: "Inactiva",
     weightLabel: "Peso",
     campaignTypeLabel: "Tipo de campaña",
     sourceFileLabel: "Archivo fuente",
     toggleActivate: "Activar",
     toggleDeactivate: "Desactivar",
-    checkErrorsLabel: "Errores de comprobación:",
-    unsavedChanges: "cambios sin salvedades",
-    saving: "Salvando...",
+    checkErrorsLabel: "Errores detectados:",
+    unsavedChanges: "cambios sin guardar",
+    saving: "Guardando…",
     saveChanges: "Guardar cambios",
   },
 };

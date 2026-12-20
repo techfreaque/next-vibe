@@ -1,7 +1,3 @@
-/**
- * English translations for unified Messenger Send endpoint
- */
-
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
@@ -14,86 +10,86 @@ export const translations: typeof enTranslations = {
 
   container: {
     title: "Invia messaggio",
-    description: "Inviare tramite un account messenger configurato",
+    description: "Invia tramite un account di messaggistica configurato",
   },
 
   accountId: {
-    label: "Conto del Messaggero",
-    description: "Account da inviare tramite",
-    placeholder: "Selezionare l'account UUID",
+    label: "Account di messaggistica",
+    description: "Account da usare per l'invio",
+    placeholder: "Seleziona UUID account",
   },
   to: {
-    label: "Recipiente",
-    description: "Indirizzo e-mail, numero di telefono, o chat ID",
+    label: "Destinatario",
+    description: "Indirizzo email, numero di telefono o ID chat",
     placeholder: "user@example.com o +12025551234",
   },
   toName: {
-    label: "Nome del destinatario",
-    description: "Visualizzazione del nome del destinatario (opzionale)",
-    placeholder: "John Doe",
+    label: "Nome destinatario",
+    description: "Nome visualizzato del destinatario (facoltativo)",
+    placeholder: "Mario Rossi",
   },
   subject: {
     label: "Oggetto",
-    description: "Linea del soggetto (solo e-mail, opzionale per altri canali)",
-    placeholder: "Il tuo soggetto qui...",
+    description:
+      "Oggetto del messaggio (solo email, facoltativo per altri canali)",
+    placeholder: "Inserisci l'oggetto...",
   },
   text: {
     label: "Messaggio",
     description:
-      "Corpo di testo normale - usato per SMS / WhatsApp /Telegram; errore di posta elettronica",
-    placeholder: "Inserisci il tuo messaggio...",
+      "Testo semplice: usato per SMS/WhatsApp/Telegram e come fallback per le email",
+    placeholder: "Scrivi il tuo messaggio...",
   },
   html: {
-    label: "Contenuto di HTML",
+    label: "Contenuto HTML",
     description:
-      "Corpo HTML (solo per e-mail, facoltativo - ritorna al testo se omesso)",
-    placeholder: "<p> Inserisci il contenuto di e-mail HTML... </p>",
+      "Corpo HTML (solo email, facoltativo: usa il testo semplice se omesso)",
+    placeholder: "<p>Inserisci il contenuto HTML dell'email...</p>",
   },
   senderName: {
-    label: "Nome del fornitore",
-    description: "Visualizza il nome del mittente (solo e-mail, facoltativo)",
+    label: "Nome mittente",
+    description: "Nome visualizzato del mittente (solo email, facoltativo)",
     placeholder: "La tua azienda",
   },
   replyTo: {
-    label: "Rispondete",
-    description: "Indirizzo di risposta (solo e-mail, facoltativo)",
+    label: "Rispondi a",
+    description: "Indirizzo di risposta (solo email, facoltativo)",
     placeholder: "support@example.com",
   },
   leadId: {
-    label: "ID del contatto",
-    description: "Lead associato per il monitoraggio (facoltativo)",
+    label: "ID lead",
+    description: "Lead associato per il tracciamento (facoltativo)",
     placeholder: "UUID",
   },
   campaignId: {
-    label: "Campagna ID",
-    description: "Campagna associata per il tracciamento (opzionale)",
+    label: "ID campagna",
+    description: "Campagna associata per il tracciamento (facoltativo)",
     placeholder: "UUID",
   },
 
   response: {
-    title: "Invia il Risultato",
-    description: "Risultato dell'operazione di invio",
-    messageId: { label: "Messaggio ID" },
+    title: "Risultato invio",
+    description: "Esito dell'operazione di invio",
+    messageId: { label: "ID messaggio" },
     accountName: { label: "Account" },
     channel: { label: "Canale" },
-    provider: { label: "Fornitore" },
-    sentAt: { label: "Inviato a" },
+    provider: { label: "Provider" },
+    sentAt: { label: "Inviato il" },
   },
 
   errors: {
     validation: {
-      title: "Errore di convalida",
-      description: "Si prega di controllare il vostro input e riprovare",
+      title: "Errore di validazione",
+      description: "Controlla i dati inseriti e riprova",
     },
     unauthorized: {
-      title: "Autenticazione richiesta",
-      description: "Non hai il permesso di inviare messaggi",
+      title: "Non autorizzato",
+      description: "Non hai i permessi per inviare messaggi",
     },
     server: {
       title: "Errore del server",
-      description:
-        "Si è verificato un errore del server interno durante l'invio",
-      detail: "Invia fallito: {{error}}",
+      description: "Si è verificato un errore interno durante l'invio",
+      detail: "Invio non riuscito: {{error}}",
     },
     unknown: {
       title: "Errore sconosciuto",
@@ -101,19 +97,19 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Accesso negato",
-      description: "L'accesso a questa risorsa è vietato",
+      description: "L'accesso a questa risorsa non è consentito",
     },
     network: {
       title: "Errore di rete",
       description: "Si è verificato un errore di rete durante l'invio",
     },
     notFound: {
-      title: "Account Non trovato",
-      description: "L'account messenger specificato non è stato trovato",
+      title: "Account non trovato",
+      description: "L'account di messaggistica specificato non è stato trovato",
     },
     conflict: {
       title: "Conflitto",
-      description: "Richiedi conflitti con i dati esistenti",
+      description: "La richiesta è in conflitto con i dati esistenti",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
@@ -122,7 +118,7 @@ export const translations: typeof enTranslations = {
   },
 
   success: {
-    title: "Messaggio",
+    title: "Messaggio inviato",
     description: "Il tuo messaggio è stato inviato con successo",
   },
 };

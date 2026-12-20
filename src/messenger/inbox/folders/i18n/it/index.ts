@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Elenco cartelle",
   titleShort: "Cartelle",
-  description: "Elenca le cartelle disponibili per un account messenger",
+  description: "Elenca le cartelle disponibili per un account di messaggistica",
   tag: "Posta in arrivo",
 
   container: {
@@ -13,44 +13,44 @@ export const translations: typeof enTranslations = {
 
   accountId: {
     label: "Account",
-    description: "account Messenger per elencare le cartelle per",
-    placeholder: "Account UUID",
+    description: "Account di messaggistica di cui elencare le cartelle",
+    placeholder: "UUID account",
   },
 
   folders: {
     label: "Cartelle",
-    path: { label: "Sentiero" },
+    path: { label: "Percorso" },
     name: { label: "Nome" },
-    displayName: { label: "Nome dell'esposizione" },
-    specialUseType: { label: "Tipologia" },
+    displayName: { label: "Nome visualizzato" },
+    specialUseType: { label: "Tipo" },
     messageCount: { label: "Messaggi" },
-    unseenCount: { label: "Unseen" },
+    unseenCount: { label: "Non letti" },
   },
 
   errors: {
     validation: {
-      title: "Errore di convalida",
-      description: "Controlla il tuo input",
+      title: "Errore di validazione",
+      description: "Controlla i dati inseriti",
     },
     unauthorized: {
-      title: "Autenticazione richiesta",
-      description: "Login richiesto",
+      title: "Non autorizzato",
+      description: "Accesso richiesto",
     },
     server: {
       title: "Errore del server",
-      description: "Errore del server interno",
-      detail: "Cartelle di carico: {{error}}",
+      description: "Errore interno del server",
+      detail: "Impossibile caricare le cartelle: {{error}}",
     },
-    unknown: { title: "Errore sconosciuto", description: "Errore inaspettato" },
+    unknown: { title: "Errore sconosciuto", description: "Errore imprevisto" },
     forbidden: { title: "Accesso negato", description: "Accesso negato" },
     network: { title: "Errore di rete", description: "Errore di rete" },
     notFound: {
-      title: "Account Non trovato",
-      description: "Conto Messenger non trovato",
+      title: "Account non trovato",
+      description: "Account di messaggistica non trovato",
     },
     conflict: {
       title: "Conflitto",
-      description: "Richiedi conflitti con i dati esistenti",
+      description: "La richiesta è in conflitto con i dati esistenti",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",

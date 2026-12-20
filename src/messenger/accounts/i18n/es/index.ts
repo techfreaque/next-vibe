@@ -1,8 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Cuentas de Mensajero",
-  tag: "Cuentas de mensajero",
+  category: "Cuentas de mensajería",
+  tag: "messenger-accounts",
   enums: {
     channel: {
       email: "Correo electrónico",
@@ -33,30 +33,30 @@ export const translations: typeof enTranslations = {
     },
     status: {
       active: "Activa",
-      inactive: "Inactivo",
+      inactive: "Inactiva",
       error: "Error",
-      testing: "Pruebas",
+      testing: "En pruebas",
     },
     statusFilter: {
-      any: "Todos los estatutos",
+      any: "Todos los estados",
     },
     healthStatus: {
-      healthy: "Salud",
-      degraded: "Degradado",
-      unhealthy: "Insalubres",
-      unknown: "Desconocida",
+      healthy: "Saludable",
+      degraded: "Degradada",
+      unhealthy: "Con fallos",
+      unknown: "Desconocido",
     },
     healthStatusFilter: {
       any: "Todos los estados de salud",
     },
     securityType: {
-      none: "Ninguno",
+      none: "Ninguna",
       tls: "TLS",
       ssl: "SSL",
       starttls: "STARTTLS",
     },
     imapAuthMethod: {
-      plain: "Plain",
+      plain: "Texto plano",
       oauth2: "OAuth2",
       xoauth2: "XOAUTH2",
     },
@@ -64,22 +64,22 @@ export const translations: typeof enTranslations = {
       name: "Nombre",
       channel: "Canal",
       provider: "Proveedor",
-      status: "Situación",
+      status: "Estado",
       priority: "Prioridad",
       messagesSentTotal: "Mensajes enviados",
-      lastUsedAt: "Último usado",
-      createdAt: "Creado en",
+      lastUsedAt: "Último uso",
+      createdAt: "Fecha de creación",
     },
     sortOrder: {
-      asc: "Ascendencia",
-      desc: "Descendiente",
+      asc: "Ascendente",
+      desc: "Descendente",
     },
     campaignType: {
-      leadCampaign: "Campaña de captación de contactos",
-      newsletter: "Boletín",
-      signupNurture: "Nutrición de registro",
+      leadCampaign: "Campaña de leads",
+      newsletter: "Newsletter",
+      signupNurture: "Bienvenida tras registro",
       retention: "Retención",
-      winback: "Winback",
+      winback: "Recuperación",
       transactional: "Transaccional",
       notification: "Notificación",
       system: "Sistema",
@@ -89,9 +89,9 @@ export const translations: typeof enTranslations = {
     },
     loadBalancingStrategy: {
       roundRobin: "Round Robin",
-      weighted: "Visto",
+      weighted: "Ponderado",
       priority: "Prioridad",
-      leastUsed: "Menos usado",
+      leastUsed: "Menos usada",
     },
   },
 };

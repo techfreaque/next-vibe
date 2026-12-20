@@ -1,23 +1,23 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Gestione delle campagne",
-  tag: "Campagne e-mail",
+  category: "Gestione campagne",
+  tag: "Campagne email",
   task: {
     description:
-      "Inviare campagne e-mail automatizzate per i conducenti in base alla loro fase e tempi",
+      "Invia campagne email automatiche ai lead in base alla loro fase e tempistica",
   },
   errors: {
     unauthorized: {
-      title: "Autenticazione richiesta",
-      description: "Accedi per continuare",
+      title: "Non autorizzato",
+      description: "Autenticazione richiesta",
     },
     forbidden: {
       title: "Accesso negato",
-      description: "Accesso non consentito",
+      description: "Non hai i permessi per accedere",
     },
     validation: {
-      title: "Errore di convalida",
+      title: "Errore di validazione",
       description: "Parametri della richiesta non validi",
     },
     server: {
@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
     },
     unknown: {
       title: "Errore sconosciuto",
-      description: "Si è verificato un errore sconosciuto",
+      description: "Si è verificato un errore imprevisto",
     },
     network: {
       title: "Errore di rete",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflitto",
-      description: "I dati sono in conflitto",
+      description: "Si è verificato un conflitto di dati",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
@@ -46,20 +46,20 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Campagne e-mail",
-    titleShort: "Inviare campagne",
-    description: "Elaborare campagne e-mail per i lead",
+    title: "Campagne email",
+    titleShort: "Invia campagne",
+    description: "Elabora le campagne email per i lead",
     errors: {
       unauthorized: {
-        title: "Autenticazione richiesta",
-        description: "Accedi per continuare",
+        title: "Non autorizzato",
+        description: "Autenticazione richiesta",
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Accesso non consentito",
+        description: "Non hai i permessi per accedere",
       },
       validation: {
-        title: "Errore di convalida",
+        title: "Errore di validazione",
         description: "Parametri della richiesta non validi",
       },
       server: {
@@ -68,14 +68,17 @@ export const translations: typeof enTranslations = {
       },
       unknown: {
         title: "Errore sconosciuto",
-        description: "Si è verificato un errore sconosciuto",
+        description: "Si è verificato un errore imprevisto",
       },
       network: {
         title: "Errore di rete",
         description: "Si è verificato un errore di rete",
       },
       notFound: { title: "Non trovato", description: "Risorsa non trovata" },
-      conflict: { title: "Conflitto", description: "I dati sono in conflitto" },
+      conflict: {
+        title: "Conflitto",
+        description: "Si è verificato un conflitto di dati",
+      },
       unsavedChanges: {
         title: "Modifiche non salvate",
         description: "Hai modifiche non salvate",
@@ -83,45 +86,45 @@ export const translations: typeof enTranslations = {
     },
     fields: {
       batchSize: {
-        label: "Dimensione della batch",
-        description: "Numero di contatti per lotto",
+        label: "Dimensione lotto",
+        description: "Numero di lead da elaborare per lotto",
       },
       maxEmailsPerRun: {
-        label: "Max Emails Per Run",
-        description: "Numero massimo di e-mail da inviare per corsa",
+        label: "Max email per esecuzione",
+        description: "Numero massimo di email da inviare per esecuzione",
       },
       dryRun: {
-        label: "Correre a secco",
+        label: "Simulazione",
         description: "Esegui senza inviare email",
       },
     },
     response: {
-      emailsScheduled: "E-mail programmate",
-      emailsSent: "Inviare email",
-      emailsFailed: "E-mail non accettate",
-      leadsProcessed: "Contatti elaborati",
+      emailsScheduled: "Email pianificate",
+      emailsSent: "Email inviate",
+      emailsFailed: "Email non inviate",
+      leadsProcessed: "Lead elaborati",
     },
     success: {
-      title: "Operazione riuscita",
-      description: "Operazione completata",
+      title: "Fatto",
+      description: "Operazione completata con successo",
     },
   },
   get: {
-    title: "Configurazione campagne e-mail",
-    titleShort: "Configurazione della campagna email",
+    title: "Ottieni configurazione campagne email",
+    titleShort: "Config. campagne email",
     description:
-      "Recuperare le campagne di posta elettronica configurazione delle attività di sfondo",
+      "Recupera la configurazione del processo in background per le campagne email",
     errors: {
       unauthorized: {
-        title: "Autenticazione richiesta",
-        description: "Accedi per continuare",
+        title: "Non autorizzato",
+        description: "Autenticazione richiesta",
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Accesso non consentito",
+        description: "Non hai i permessi per accedere",
       },
       validation: {
-        title: "Errore di convalida",
+        title: "Errore di validazione",
         description: "Parametri della richiesta non validi",
       },
       server: {
@@ -130,113 +133,118 @@ export const translations: typeof enTranslations = {
       },
       unknown: {
         title: "Errore sconosciuto",
-        description: "Si è verificato un errore sconosciuto",
+        description: "Si è verificato un errore imprevisto",
       },
       network: {
         title: "Errore di rete",
         description: "Si è verificato un errore di rete",
       },
       notFound: { title: "Non trovato", description: "Risorsa non trovata" },
-      conflict: { title: "Conflitto", description: "I dati sono in conflitto" },
+      conflict: {
+        title: "Conflitto",
+        description: "Si è verificato un conflitto di dati",
+      },
       unsavedChanges: {
         title: "Modifiche non salvate",
         description: "Hai modifiche non salvate",
       },
     },
     response: {
-      enabled: "Abilitato",
-      dryRun: "Modalità di funzionamento a secco",
-      batchSize: "Dimensione della batch",
-      maxEmailsPerRun: "Max Emails Per Run",
+      enabled: "Attivo",
+      dryRun: "Modalità simulazione",
+      batchSize: "Dimensione lotto",
+      maxEmailsPerRun: "Max email per esecuzione",
       schedule: "Pianificazione",
       priority: "Priorità",
       timeout: "Timeout",
-      retries: "Ritiri",
-      retryDelay: "Ritardo del reattore",
+      retries: "Tentativi",
+      retryDelay: "Ritardo tra tentativi",
     },
     success: {
-      title: "Configurazione recuperata con successo",
-      description: "Configurazione campagne e-mail recuperata con successo",
+      title: "Configurazione recuperata",
+      description:
+        "Configurazione delle campagne email recuperata con successo",
     },
   },
   put: {
-    title: "Configurazione delle campagne email",
+    title: "Configurazione campagne email",
     description:
-      "Aggiornare la configurazione delle attività di sfondo delle campagne email",
+      "Aggiorna la configurazione del processo in background per le campagne email",
     enabled: {
-      label: "Abilitato",
+      label: "Attivo",
       description:
-        "Abilitare o disabilitare l'attività di sfondo delle campagne e-mail",
+        "Attiva o disattiva il processo in background per le campagne email",
     },
     dryRun: {
-      label: "Modalità di funzionamento a secco",
-      description: "E-mail di processo senza inviarli",
+      label: "Modalità simulazione",
+      description: "Elabora le email senza inviarle davvero",
     },
     batchSize: {
-      label: "Dimensione della batch",
-      description: "Numero di cavi per processo per lotto (1–100)",
+      label: "Dimensione lotto",
+      description: "Numero di lead da elaborare per lotto (1–100)",
     },
     maxEmailsPerRun: {
-      label: "Max Emails Per Run",
+      label: "Max email per esecuzione",
       description:
-        "Numero massimo di e-mail da inviare per sessione di sfondo (1–1000)",
+        "Numero massimo di email da inviare per esecuzione in background (1–1000)",
     },
     schedule: {
       label: "Pianificazione",
-      description: "Cron espressione per quando eseguire campagne e-mail",
+      description:
+        "Espressione cron che definisce quando eseguire le campagne email",
     },
     priority: {
       label: "Priorità",
-      description: "Livello prioritario per l'esecuzione delle attività",
+      description: "Livello di priorità per l'esecuzione del processo",
     },
     timeout: {
       label: "Timeout (ms)",
       description: "Tempo massimo di esecuzione in millisecondi",
     },
     retries: {
-      label: "Ritiri",
-      description: "Numero di tentativi di riprova del fallimento",
+      label: "Tentativi",
+      description: "Numero di nuovi tentativi in caso di errore",
     },
     retryDelay: {
-      label: "Rettifica di ritardo (ms)",
-      description: "Ritardo tra tentativi di retry in millisecondi",
+      label: "Ritardo tra tentativi (ms)",
+      description: "Attesa tra i tentativi in millisecondi",
     },
     success: {
       title: "Configurazione salvata",
-      description: "Configurazione delle campagne e-mail salvata con successo",
+      description: "Configurazione delle campagne email salvata con successo",
     },
   },
   priority: {
     critical: "Critica",
-    high: "Alto.",
-    medium: "Mezzo medio",
-    low: "Basso",
-    background: "Sfondo",
+    high: "Alta",
+    medium: "Media",
+    low: "Bassa",
+    background: "Background",
   },
   widget: {
-    title: "Configurazione campagne e-mail",
-    titleSaved: "Configurazione Salvataggio",
-    saving: "Salvare...",
+    title: "Configurazione campagne email",
+    titleSaved: "Configurazione salvata",
+    saving: "Salvataggio...",
     save: "Salva impostazioni",
-    guidanceTitle: "Configurare l'attività di sfondo delle campagne e-mail",
+    guidanceTitle: "Configura il processo in background delle campagne email",
     guidanceDescription:
-      "Abilitare o disabilitare l'attività e-mail campagne cron e configurare le impostazioni di pianificazione, dimensione del lotto e esecuzione.",
-    runButton: "Correte!",
-    running: "Correre...",
+      "Attiva o disattiva l'attività cron delle campagne email e imposta pianificazione, dimensione dei lotti e parametri di esecuzione.",
+    runButton: "Esegui ora",
+    running: "In esecuzione...",
     done: "Fatto",
     sections: {
       general: "Generale",
       generalDescription:
-        "Controlli master per consentire l'attività delle campagne e-mail e la modalità di esecuzione a secco.",
+        "Controlli principali per attivare le campagne email e la modalità simulazione.",
       schedule: "Pianificazione",
       scheduleDescription:
-        "Impostare il programma cron per quando le e-mail vengono inviate.",
-      processing: "Lavorazione",
+        "Imposta la pianificazione cron per l'invio delle email.",
+      processing: "Elaborazione",
       processingDescription:
-        "Configurare quanti lead e-mail elaborare per ogni esecuzione.",
-      advanced: "Avanzato",
+        "Imposta quanti lead ed email elaborare per ogni esecuzione.",
+      advanced: "Avanzate",
       advancedDescription:
-        "Impostazioni di esecuzione delle attività come priorità, timeout e comportamento di riprovazione.",
+        "Impostazioni di esecuzione come priorità, timeout e gestione dei tentativi.",
     },
   },
 };

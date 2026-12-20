@@ -1,8 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Conti Messenger",
-  tag: "account di messaggero",
+  category: "Account di messaggistica",
+  tag: "messenger-accounts",
   enums: {
     channel: {
       email: "Email",
@@ -29,58 +29,58 @@ export const translations: typeof enTranslations = {
       telegramBot: "Telegram Bot",
     },
     providerFilter: {
-      any: "Tutti i fornitori",
+      any: "Tutti i provider",
     },
     status: {
       active: "Attivo",
       inactive: "Inattivo",
       error: "Errore",
-      testing: "Testing",
+      testing: "In test",
     },
     statusFilter: {
       any: "Tutti gli stati",
     },
     healthStatus: {
-      healthy: "Salute",
-      degraded: "Degrado",
-      unhealthy: "Insicuro",
+      healthy: "Integro",
+      degraded: "Degradato",
+      unhealthy: "Non integro",
       unknown: "Sconosciuto",
     },
     healthStatusFilter: {
       any: "Tutti gli stati di salute",
     },
     securityType: {
-      none: "Nessuno",
+      none: "Nessuna",
       tls: "TLS",
       ssl: "SSL",
       starttls: "STARTTLS",
     },
     imapAuthMethod: {
-      plain: "Pianura",
+      plain: "Plain",
       oauth2: "OAuth2",
       xoauth2: "XOAUTH2",
     },
     sortField: {
       name: "Nome",
       channel: "Canale",
-      provider: "Fornitore",
+      provider: "Provider",
       status: "Stato",
       priority: "Priorità",
       messagesSentTotal: "Messaggi inviati",
-      lastUsedAt: "Ultimo uso",
-      createdAt: "Creato a",
+      lastUsedAt: "Ultimo utilizzo",
+      createdAt: "Data di creazione",
     },
     sortOrder: {
-      asc: "Assunzione",
-      desc: "Discussione",
+      asc: "Crescente",
+      desc: "Decrescente",
     },
     campaignType: {
-      leadCampaign: "Campagna di acquisizione contatti",
+      leadCampaign: "Campagna lead",
       newsletter: "Newsletter",
-      signupNurture: "Nurture di iscrizione",
-      retention: "Retenzione",
-      winback: "Winback",
-      transactional: "Transazione",
+      signupNurture: "Onboarding nuovi iscritti",
+      retention: "Fidelizzazione",
+      winback: "Recupero utenti",
+      transactional: "Transazionale",
       notification: "Notifica",
       system: "Sistema",
     },
@@ -88,10 +88,10 @@ export const translations: typeof enTranslations = {
       all: "Tutte le campagne",
     },
     loadBalancingStrategy: {
-      roundRobin: "Robin",
-      weighted: "Peso",
+      roundRobin: "Round Robin",
+      weighted: "Ponderato",
       priority: "Priorità",
-      leastUsed: "Meno Usato",
+      leastUsed: "Meno usato",
     },
   },
 };

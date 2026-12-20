@@ -3,59 +3,59 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { vibeSense: "vibe-sense" },
   post: {
-    title: "Messaggi cliccati",
-    titleShort: "Msg Clicks",
-    description: "Messaggi con click di collegamento per benna di risoluzione",
+    title: "Messaggi con clic",
+    titleShort: "Clic",
+    description: "Messaggi con clic sui link per intervallo di risoluzione",
     fields: {
-      resolution: { label: "Risoluzione", description: "Tempo di calcolo" },
+      resolution: {
+        label: "Risoluzione",
+        description: "Intervallo di calcolo",
+      },
       range: {
-        label: "Gamma di intervallo",
-        description: "Intervallo di tempo per query",
+        label: "Intervallo",
+        description: "Intervallo temporale da interrogare",
       },
       lookback: {
-        label: "Lookback",
-        description: "Barre extra prima dell'inizio della gamma",
+        label: "Finestra precedente",
+        description: "Barre aggiuntive prima dell'inizio dell'intervallo",
       },
       result: {
-        label: "Messaggi cliccati",
-        description: "Serie di tempo di uscita",
+        label: "Messaggi con clic",
+        description: "Serie temporale di uscita",
       },
-      meta: { label: "Meta", description: "metadati di esecuzione del nodo" },
+      meta: { label: "Meta", description: "Metadati di esecuzione del nodo" },
     },
     success: {
-      title: "Messaggi cliccati computerizzati",
-      description: "Messaggi Cliccato serie restituito",
+      title: "Messaggi con clic calcolati",
+      description: "Serie dei messaggi con clic restituita",
     },
     errors: {
       unauthorized: {
-        title: "Autenticazione richiesta",
-        description: "Accedi per continuare",
+        title: "Non autorizzato",
+        description: "Autenticazione richiesta",
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Accesso all'amministratore richiesto",
+        description: "Richiesto accesso amministratore",
       },
-      server: { title: "Errore del server", description: "Query fallito" },
+      server: { title: "Errore del server", description: "Query non riuscita" },
       unknown: {
         title: "Errore sconosciuto",
         description: "Si è verificato un errore imprevisto",
       },
       validation: {
-        title: "Convalida fallita",
+        title: "Validazione non riuscita",
         description: "Parametri della richiesta non validi",
       },
-      notFound: {
-        title: "Account o sessione non trovati",
-        description: "Account o sessione non trovati",
-      },
+      notFound: { title: "Non trovato", description: "Non trovato" },
       conflict: { title: "Conflitto", description: "Conflitto" },
       network: {
         title: "Errore di rete",
-        description: "La richiesta di rete è fallita",
+        description: "Richiesta di rete non riuscita",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Salvare le modifiche prima",
+        description: "Salva prima le modifiche",
       },
     },
   },

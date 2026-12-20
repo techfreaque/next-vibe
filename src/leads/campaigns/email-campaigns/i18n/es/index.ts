@@ -2,19 +2,19 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Gestión de campañas",
-  tag: "Campañas de correo electrónico",
+  tag: "Campañas de correo",
   task: {
     description:
-      "Enviar campañas de correo electrónico automatizadas a los líderes en función de su etapa y tiempo",
+      "Envía campañas de correo automatizadas a los leads según su fase y programación",
   },
   errors: {
     unauthorized: {
-      title: "Se requiere autenticación",
-      description: "Inicia sesión para continuar",
+      title: "No autorizado",
+      description: "Se requiere autenticación",
     },
     forbidden: {
-      title: "Acceso denegado",
-      description: "No tienes acceso",
+      title: "Prohibido",
+      description: "Acceso denegado",
     },
     validation: {
       title: "Error de validación",
@@ -22,23 +22,23 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Error del servidor",
-      description: "Ocurrió un error interno del servidor",
+      description: "Ha ocurrido un error interno del servidor",
     },
     unknown: {
       title: "Error desconocido",
-      description: "Ocurrió un error desconocido",
+      description: "Ha ocurrido un error desconocido",
     },
     network: {
       title: "Error de red",
-      description: "Ocurrió un error de red",
+      description: "Ha ocurrido un error de red",
     },
     notFound: {
       title: "No encontrado",
-      description: "No se encontró el recurso",
+      description: "Recurso no encontrado",
     },
     conflict: {
       title: "Conflicto",
-      description: "Hay un conflicto entre los datos",
+      description: "Ha ocurrido un conflicto de datos",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
@@ -46,38 +46,38 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Campañas de correo electrónico",
-    titleShort: "Send Campaigns",
-    description: "Campañas de correo electrónico de procesos para los líderes",
+    title: "Campañas de correo",
+    titleShort: "Enviar campañas",
+    description: "Procesa campañas de correo para leads",
     errors: {
       unauthorized: {
-        title: "Se requiere autenticación",
-        description: "Inicia sesión para continuar",
+        title: "No autorizado",
+        description: "Se requiere autenticación",
       },
-      forbidden: { title: "Acceso denegado", description: "No tienes acceso" },
+      forbidden: { title: "Prohibido", description: "Acceso denegado" },
       validation: {
         title: "Error de validación",
         description: "Parámetros de solicitud no válidos",
       },
       server: {
         title: "Error del servidor",
-        description: "Ocurrió un error interno del servidor",
+        description: "Ha ocurrido un error interno del servidor",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Ha ocurrido un error desconocido",
       },
       network: {
         title: "Error de red",
-        description: "Ocurrió un error de red",
+        description: "Ha ocurrido un error de red",
       },
       notFound: {
         title: "No encontrado",
-        description: "No se encontró el recurso",
+        description: "Recurso no encontrado",
       },
       conflict: {
         title: "Conflicto",
-        description: "Hay un conflicto entre los datos",
+        description: "Ha ocurrido un conflicto de datos",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -86,64 +86,63 @@ export const translations: typeof enTranslations = {
     },
     fields: {
       batchSize: {
-        label: "Tamaño del lote",
-        description: "Número de pistas para procesar por lote",
+        label: "Tamaño de lote",
+        description: "Número de leads a procesar por lote",
       },
       maxEmailsPerRun: {
-        label: "Max Emails Per Run",
-        description:
-          "Número máximo de correos electrónicos para enviar por carrera",
+        label: "Máximo de correos por ejecución",
+        description: "Número máximo de correos a enviar por ejecución",
       },
       dryRun: {
-        label: "Dry Run",
-        description: "Corre sin enviar correos electrónicos",
+        label: "Simulación",
+        description: "Ejecuta sin enviar correos",
       },
     },
     response: {
-      emailsScheduled: "Correos electrónicos programados",
-      emailsSent: "Emails Sent",
+      emailsScheduled: "Correos programados",
+      emailsSent: "Correos enviados",
       emailsFailed: "Correos fallidos",
-      leadsProcessed: "Contactos procesados",
+      leadsProcessed: "Leads procesados",
     },
     success: {
-      title: "Operación completada",
-      description: "La operación se completó correctamente",
+      title: "Listo",
+      description: "Operación completada correctamente",
     },
   },
   get: {
-    title: "Consiga campañas de correo electrónico Config",
-    titleShort: "Email Campaign Config",
+    title: "Obtener configuración de campañas de correo",
+    titleShort: "Configuración de campañas",
     description:
-      "Recuperar las campañas de correo electrónico configuración de la tarea de fondo",
+      "Obtiene la configuración de la tarea en segundo plano de campañas de correo",
     errors: {
       unauthorized: {
-        title: "Se requiere autenticación",
-        description: "Inicia sesión para continuar",
+        title: "No autorizado",
+        description: "Se requiere autenticación",
       },
-      forbidden: { title: "Acceso denegado", description: "No tienes acceso" },
+      forbidden: { title: "Prohibido", description: "Acceso denegado" },
       validation: {
         title: "Error de validación",
         description: "Parámetros de solicitud no válidos",
       },
       server: {
         title: "Error del servidor",
-        description: "Ocurrió un error interno del servidor",
+        description: "Ha ocurrido un error interno del servidor",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Ha ocurrido un error desconocido",
       },
       network: {
         title: "Error de red",
-        description: "Ocurrió un error de red",
+        description: "Ha ocurrido un error de red",
       },
       notFound: {
         title: "No encontrado",
-        description: "No se encontró el recurso",
+        description: "Recurso no encontrado",
       },
       conflict: {
         title: "Conflicto",
-        description: "Hay un conflicto entre los datos",
+        description: "Ha ocurrido un conflicto de datos",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -151,103 +150,100 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
-      enabled: "Enabled",
-      dryRun: "Modo de ejecución seca",
-      batchSize: "Tamaño del lote",
-      maxEmailsPerRun: "Max Emails Per Run",
-      schedule: "Horario",
+      enabled: "Activado",
+      dryRun: "Modo simulación",
+      batchSize: "Tamaño de lote",
+      maxEmailsPerRun: "Máximo de correos por ejecución",
+      schedule: "Programación",
       priority: "Prioridad",
-      timeout: "Hora de salir",
-      retries: "Retries",
-      retryDelay: "Retry Delay",
+      timeout: "Tiempo de espera",
+      retries: "Reintentos",
+      retryDelay: "Retardo entre reintentos",
     },
     success: {
-      title: "Config Retrieved",
-      description:
-        "Configuración de campañas de correo electrónico recuperada con éxito",
+      title: "Configuración obtenida",
+      description: "Configuración de campañas de correo obtenida correctamente",
     },
   },
   put: {
-    title: "Email Campaigns Config",
+    title: "Configuración de campañas de correo",
     description:
-      "Actualizar la configuración de la tarea de correo electrónico",
+      "Actualiza la configuración de la tarea en segundo plano de campañas de correo",
     enabled: {
-      label: "Enabled",
+      label: "Activado",
       description:
-        "Activar o desactivar la tarea de fondo de las campañas de correo electrónico",
+        "Activa o desactiva la tarea en segundo plano de campañas de correo",
     },
     dryRun: {
-      label: "Modo de ejecución seca",
-      description: "Procesar correos electrónicos sin enviarlos realmente",
+      label: "Modo simulación",
+      description: "Procesa correos sin llegar a enviarlos",
     },
     batchSize: {
-      label: "Tamaño del lote",
-      description: "Número de pistas para procesar por lote (1–100)",
+      label: "Tamaño de lote",
+      description: "Número de leads a procesar por lote (1–100)",
     },
     maxEmailsPerRun: {
-      label: "Max Emails Per Run",
+      label: "Máximo de correos por ejecución",
       description:
-        "Número máximo de correos electrónicos para enviar por carrera de fondo (1–1000)",
+        "Número máximo de correos a enviar por ejecución en segundo plano (1–1000)",
     },
     schedule: {
-      label: "Horario",
+      label: "Programación",
       description:
-        "Expresión de cron para cuándo ejecutar campañas de correo electrónico",
+        "Expresión cron que define cuándo ejecutar las campañas de correo",
     },
     priority: {
       label: "Prioridad",
-      description: "Nivel de prioridades para la ejecución de tareas",
+      description: "Nivel de prioridad de ejecución de la tarea",
     },
     timeout: {
-      label: "Hora de salida (ms)",
+      label: "Tiempo de espera (ms)",
       description: "Tiempo máximo de ejecución en milisegundos",
     },
     retries: {
-      label: "Retries",
-      description: "Número de intentos de reingreso al fracaso",
+      label: "Reintentos",
+      description: "Número de reintentos en caso de fallo",
     },
     retryDelay: {
-      label: "Retry Delay (ms)",
-      description: "Dilatación entre intentos de retry en milisegundos",
+      label: "Retardo entre reintentos (ms)",
+      description: "Espera entre reintentos en milisegundos",
     },
     success: {
-      title: "Config Guardado",
-      description:
-        "Configuración de campañas de correo electrónico guardada con éxito",
+      title: "Configuración guardada",
+      description: "Configuración de campañas de correo guardada correctamente",
     },
   },
   priority: {
     critical: "Crítica",
-    high: "Alto",
-    medium: "Mediana",
+    high: "Alta",
+    medium: "Media",
     low: "Baja",
-    background: "Antecedentes",
+    background: "Segundo plano",
   },
   widget: {
-    title: "Configuración de campañas de correo electrónico",
-    titleSaved: "Configuración Guardada",
-    saving: "Salvando...",
-    save: "Guardar configuración",
-    guidanceTitle:
-      "Configurar la tarea de fondo de campañas de correo electrónico",
+    title: "Configuración de campañas de correo",
+    titleSaved: "Configuración guardada",
+    saving: "Guardando...",
+    save: "Guardar ajustes",
+    guidanceTitle: "Configura la tarea de campañas de correo",
     guidanceDescription:
-      "Habilitar o desactivar la tarea cron de las campañas de correo electrónico y configurar su calendario, tamaño del lote y configuración de ejecución.",
-    runButton: "Corre ahora.",
-    running: "Corriendo...",
+      "Activa o desactiva la tarea cron de campañas de correo y configura su programación, tamaño de lote y ajustes de ejecución.",
+    runButton: "Ejecutar ahora",
+    running: "Ejecutando...",
     done: "Listo",
     sections: {
       general: "General",
       generalDescription:
-        "Controles de maestría para habilitar la tarea de campañas de correo electrónico y el modo de ejecución seco.",
-      schedule: "Horario",
+        "Controles principales para activar la tarea de campañas de correo y el modo simulación.",
+      schedule: "Programación",
       scheduleDescription:
-        "Establece el calendario cron para cuando se envían correos electrónicos.",
+        "Define la programación cron para el envío de correos.",
       processing: "Procesamiento",
       processingDescription:
-        "Configure cuántas pistas y correos electrónicos procesar por carrera.",
-      advanced: "Avances",
+        "Configura cuántos leads y correos procesar en cada ejecución.",
+      advanced: "Avanzado",
       advancedDescription:
-        "Ajustes de ejecución de tareas como prioridad, timeouts y comportamiento de reingreso.",
+        "Ajustes de ejecución como prioridad, tiempos de espera y reintentos.",
     },
   },
 };

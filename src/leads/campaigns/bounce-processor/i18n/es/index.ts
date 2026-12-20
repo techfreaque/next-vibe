@@ -2,19 +2,19 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Gestión de campañas",
-  tag: "Bounce Processor",
+  tag: "Procesador de rebotes",
   task: {
     description:
-      "Scan IMAP bandeja de entrada para las notificaciones de rebote y actualizar el estado de plomo a BOUNCED",
+      "Analiza la bandeja de entrada IMAP en busca de notificaciones de rebote y actualiza el estado del lead a BOUNCED",
   },
   errors: {
     unauthorized: {
-      title: "Se requiere autenticación",
-      description: "Inicia sesión para continuar",
+      title: "No autorizado",
+      description: "Se requiere autenticación",
     },
     forbidden: {
-      title: "Acceso denegado",
-      description: "No tienes acceso",
+      title: "Prohibido",
+      description: "Acceso denegado",
     },
     validation: {
       title: "Error de validación",
@@ -22,23 +22,23 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Error del servidor",
-      description: "Ocurrió un error interno del servidor",
+      description: "Ha ocurrido un error interno del servidor",
     },
     unknown: {
       title: "Error desconocido",
-      description: "Ocurrió un error desconocido",
+      description: "Ha ocurrido un error desconocido",
     },
     network: {
       title: "Error de red",
-      description: "Ocurrió un error de red",
+      description: "Ha ocurrido un error de red",
     },
     notFound: {
       title: "No encontrado",
-      description: "No se encontró el recurso",
+      description: "Recurso no encontrado",
     },
     conflict: {
       title: "Conflicto",
-      description: "Hay un conflicto entre los datos",
+      description: "Ha ocurrido un conflicto de datos",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
@@ -46,39 +46,38 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Bounce Processor",
-    titleShort: "Rebotes de procesos",
-    description:
-      "Procesamiento de las notificaciones de rebote de correo electrónico de IMAP",
+    title: "Procesador de rebotes",
+    titleShort: "Procesar rebotes",
+    description: "Procesa notificaciones de correo rebotado desde IMAP",
     errors: {
       unauthorized: {
-        title: "Se requiere autenticación",
-        description: "Inicia sesión para continuar",
+        title: "No autorizado",
+        description: "Se requiere autenticación",
       },
-      forbidden: { title: "Acceso denegado", description: "No tienes acceso" },
+      forbidden: { title: "Prohibido", description: "Acceso denegado" },
       validation: {
         title: "Error de validación",
         description: "Parámetros de solicitud no válidos",
       },
       server: {
         title: "Error del servidor",
-        description: "Se produjo un error mientras se procesan bounces",
+        description: "Error al procesar los rebotes",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Ha ocurrido un error desconocido",
       },
       network: {
         title: "Error de red",
-        description: "Ocurrió un error de red",
+        description: "Ha ocurrido un error de red",
       },
       notFound: {
         title: "No encontrado",
-        description: "No se encontró el recurso",
+        description: "Recurso no encontrado",
       },
       conflict: {
         title: "Conflicto",
-        description: "Hay un conflicto entre los datos",
+        description: "Ha ocurrido un conflicto de datos",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -87,66 +86,66 @@ export const translations: typeof enTranslations = {
     },
     fields: {
       dryRun: {
-        label: "Dry Run",
-        description: "Corre sin hacer cambios",
+        label: "Simulación",
+        description: "Ejecuta sin aplicar cambios",
       },
       batchSize: {
-        label: "Tamaño del lote",
+        label: "Tamaño de lote",
         description:
-          "Número máximo de correos electrónicos falsos para procesar por carrera",
+          "Número máximo de correos rebotados a procesar por ejecución",
       },
     },
     response: {
-      bouncesFound: "Bounces Found",
-      leadsUpdated: "Prospectos actualizados",
+      bouncesFound: "Rebotes detectados",
+      leadsUpdated: "Leads actualizados",
       campaignsCancelled: "Campañas canceladas",
     },
     backButton: {
-      label: "Atrás",
+      label: "Volver",
     },
     submitButton: {
-      label: "Guardar configuración",
-      loadingText: "Salvando...",
+      label: "Guardar ajustes",
+      loadingText: "Guardando...",
     },
     success: {
-      title: "Proceso de Bounce completado",
-      description: "Remuneración de notificaciones tramitadas con éxito",
+      title: "Procesamiento de rebotes completado",
+      description: "Notificaciones de rebote procesadas correctamente",
     },
   },
   get: {
-    title: "Obtenga Config del Procesador de Bounce",
-    titleShort: "Bounce Config",
+    title: "Obtener configuración del procesador de rebotes",
+    titleShort: "Configuración de rebotes",
     description:
-      "Recuperar configuración de la tarea de fondo procesador de bounce",
+      "Obtiene la configuración de la tarea en segundo plano del procesador de rebotes",
     errors: {
       unauthorized: {
-        title: "Se requiere autenticación",
-        description: "Inicia sesión para continuar",
+        title: "No autorizado",
+        description: "Se requiere autenticación",
       },
-      forbidden: { title: "Acceso denegado", description: "No tienes acceso" },
+      forbidden: { title: "Prohibido", description: "Acceso denegado" },
       validation: {
         title: "Error de validación",
         description: "Parámetros de solicitud no válidos",
       },
       server: {
         title: "Error del servidor",
-        description: "Ocurrió un error interno del servidor",
+        description: "Ha ocurrido un error interno del servidor",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Ha ocurrido un error desconocido",
       },
       network: {
         title: "Error de red",
-        description: "Ocurrió un error de red",
+        description: "Ha ocurrido un error de red",
       },
       notFound: {
         title: "No encontrado",
-        description: "No se encontró el recurso",
+        description: "Recurso no encontrado",
       },
       conflict: {
         title: "Conflicto",
-        description: "Hay un conflicto entre los datos",
+        description: "Ha ocurrido un conflicto de datos",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -154,98 +153,99 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
-      enabled: "Enabled",
-      dryRun: "Modo de ejecución seca",
-      batchSize: "Tamaño del lote",
-      schedule: "Horario",
+      enabled: "Activado",
+      dryRun: "Modo simulación",
+      batchSize: "Tamaño de lote",
+      schedule: "Programación",
       priority: "Prioridad",
-      timeout: "Hora de salir",
-      retries: "Retries",
-      retryDelay: "Retry Delay",
+      timeout: "Tiempo de espera",
+      retries: "Reintentos",
+      retryDelay: "Retardo entre reintentos",
     },
     backButton: {
-      label: "Atrás",
+      label: "Volver",
     },
     success: {
-      title: "Config Retrieved",
-      description: "Configuración de procesadores Bounce recuperada con éxito",
+      title: "Configuración obtenida",
+      description:
+        "Configuración del procesador de rebotes obtenida correctamente",
     },
   },
   put: {
-    title: "Bounce Processor Config",
+    title: "Configuración del procesador de rebotes",
     description:
-      "Actualizar configuración de la tarea del procesador de bounce",
+      "Actualiza la configuración de la tarea en segundo plano del procesador de rebotes",
     enabled: {
-      label: "Enabled",
+      label: "Activado",
       description:
-        "Habilitar o desactivar la tarea de fondo del procesador rebote",
+        "Activa o desactiva la tarea en segundo plano del procesador de rebotes",
     },
     dryRun: {
-      label: "Modo de ejecución seca",
-      description: "Escáner para rebote sin actualizar el estado de plomo",
+      label: "Modo simulación",
+      description: "Busca rebotes sin actualizar el estado de los leads",
     },
     batchSize: {
-      label: "Tamaño del lote",
+      label: "Tamaño de lote",
       description:
-        "Número máximo de correos electrónicos falsos para procesar por carrera (1–500)",
+        "Número máximo de correos rebotados a procesar por ejecución (1–500)",
     },
     schedule: {
-      label: "Horario",
-      description:
-        "Expresión de cron para cuándo ejecutar el procesador de bounce",
+      label: "Programación",
+      description: "Expresión cron que define cuándo ejecutar el procesador",
     },
     priority: {
       label: "Prioridad",
-      description: "Nivel de prioridades para la ejecución de tareas",
+      description: "Nivel de prioridad de ejecución de la tarea",
     },
     timeout: {
-      label: "Hora de salida (ms)",
+      label: "Tiempo de espera (ms)",
       description: "Tiempo máximo de ejecución en milisegundos",
     },
     retries: {
-      label: "Retries",
-      description: "Número de intentos de reingreso al fracaso",
+      label: "Reintentos",
+      description: "Número de reintentos en caso de fallo",
     },
     retryDelay: {
-      label: "Retry Delay (ms)",
-      description: "Dilatación entre intentos de retry en milisegundos",
+      label: "Retardo entre reintentos (ms)",
+      description: "Espera entre reintentos en milisegundos",
     },
     success: {
-      title: "Config Guardado",
-      description: "Configuración de procesadores Bounce guardada con éxito",
+      title: "Configuración guardada",
+      description:
+        "Configuración del procesador de rebotes guardada correctamente",
     },
   },
   priority: {
     critical: "Crítica",
-    high: "Alto",
-    medium: "Mediana",
+    high: "Alta",
+    medium: "Media",
     low: "Baja",
-    background: "Antecedentes",
+    background: "Segundo plano",
   },
   widget: {
-    title: "Configuración del procesador de recompensa",
-    titleSaved: "Configuración Guardada",
-    saving: "Salvando...",
-    save: "Guardar configuración",
-    guidanceTitle: "Configurar la tarea de fondo del procesador de Bounce",
+    title: "Configuración del procesador de rebotes",
+    titleSaved: "Configuración guardada",
+    saving: "Guardando...",
+    save: "Guardar ajustes",
+    guidanceTitle: "Configura la tarea del procesador de rebotes",
     guidanceDescription:
-      "Habilitar o desactivar la tarea cron del procesador de bounce y configurar su configuración de programación y lote.",
-    runButton: "Corre ahora.",
-    running: "Corriendo...",
+      "Activa o desactiva la tarea cron del procesador de rebotes y configura su programación y tamaño de lote.",
+    runButton: "Ejecutar ahora",
+    running: "Ejecutando...",
     done: "Listo",
     sections: {
       general: "General",
       generalDescription:
-        "Controles de maestría para habilitar la tarea del procesador rebote y el modo de funcionamiento seco.",
-      schedule: "Horario",
+        "Controles principales para activar el procesador de rebotes y el modo simulación.",
+      schedule: "Programación",
       scheduleDescription:
-        "Establece el crono programa para cuando se procesan los rebote.",
+        "Define la programación cron para procesar los rebotes.",
       processing: "Procesamiento",
       processingDescription:
-        "Configure cuántos correos electrónicos falsos para procesar por carrera.",
-      advanced: "Avances",
+        "Configura cuántos correos rebotados procesar en cada ejecución.",
+      advanced: "Avanzado",
       advancedDescription:
-        "Ajustes de ejecución de tareas como prioridad, timeouts y comportamiento de reingreso.",
+        "Ajustes de ejecución como prioridad, tiempos de espera y reintentos.",
     },
   },
 };

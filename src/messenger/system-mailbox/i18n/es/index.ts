@@ -1,161 +1,163 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Plataforma Mailbox",
-  tag: "Plataforma Mailbox",
+  category: "Buzón de la plataforma",
+  tag: "Buzón de la plataforma",
 
   task: {
     description:
-      "Componer el informe de estado interno diario y enviarlo desde el buzón de la plataforma",
+      "Redacta el informe diario de estado interno y lo envía desde el buzón de la plataforma",
   },
 
   send: {
-    title: "Enviar correo de plataforma",
+    title: "Enviar correo de la plataforma",
     titleShort: "Enviar correo",
     description:
-      "Enviar un correo electrónico transaccional desde el buzón de la plataforma y archivarlo en Sent",
+      "Envía un correo transaccional desde el buzón de la plataforma y lo archiva en Enviados",
     container: {
-      title: "Enviar correo de plataforma",
+      title: "Enviar correo de la plataforma",
       description:
-        "Un destinatario, un mensaje. Almacenado en la carpeta Sent después de la entrega.",
+        "Un destinatario, un mensaje. Se guarda en la carpeta Enviados tras la entrega.",
     },
     fields: {
       to: {
-        label: "Recipiente",
-        description: "Una sola dirección de correo electrónico",
-        placeholder: "name@example.com",
+        label: "Destinatario",
+        description: "Una única dirección de correo",
+        placeholder: "nombre@example.com",
       },
       subject: {
         label: "Asunto",
-        description: "Título",
-        placeholder: "¿De qué se trata esto?",
+        description: "Línea de asunto",
+        placeholder: "¿De qué trata?",
       },
       body: {
         label: "Mensaje",
-        description: "Cuerpo de texto simple",
+        description: "Cuerpo en texto plano",
         placeholder: "Escribe el mensaje...",
       },
       html: {
         label: "Cuerpo HTML",
-        description: "Opcional versión HTML simple",
-        placeholder: "<p> Opcional HTML </p>",
+        description: "Versión HTML sencilla opcional",
+        placeholder: "<p>HTML opcional</p>",
       },
     },
     response: {
-      messageId: "Mensaje ID",
-      from: "Desde",
-      to: "A",
-      storedInSent: "Almacenado en Sent",
-      sentFolder: "Carpeta enviada",
-      sentLastHour: "Enviado en la última hora",
-      rateLimitPerHour: "Limitación horaria",
+      messageId: "ID del mensaje",
+      from: "De",
+      to: "Para",
+      storedInSent: "Archivado en Enviados",
+      sentFolder: "Carpeta Enviados",
+      sentLastHour: "Enviados en la última hora",
+      rateLimitPerHour: "Límite por hora",
     },
     widget: {
       submit: "Enviar correo",
-      submitting: "Enviando…",
+      submitting: "Enviando...",
       sent: "Correo enviado",
-      filed: "Filed in Sent",
-      notFiled: "Entregado, pero no archivado en sentencia",
-      yes: "Sí.",
-      no: "No.",
+      filed: "Archivado en Enviados",
+      notFiled: "Entregado, pero no archivado en Enviados",
+      yes: "Sí",
+      no: "No",
     },
     success: {
       title: "Correo enviado",
-      description: "El mensaje fue entregado al servidor de correos",
+      description: "El mensaje se ha entregado al servidor de correo",
     },
   },
 
   inbox: {
-    title: "Plataforma Inbox",
-    titleShort: "Buzón de la plataforma",
-    description: "Lista de mensajes recientes INBOX del buzón de la plataforma",
+    title: "Bandeja de la plataforma",
+    titleShort: "Bandeja",
+    description:
+      "Lista los mensajes recientes de INBOX del buzón de la plataforma",
     container: {
-      title: "Plataforma Inbox",
+      title: "Bandeja de la plataforma",
       description:
-        "Lo más nuevo primero. La lectura nunca marca un mensaje como leído.",
+        "Más recientes primero. Leer un mensaje nunca lo marca como leído.",
     },
     fields: {
       limit: {
-        label: "Limitación",
-        description: "¿Cuántos mensajes hay que devolver (1-200)",
+        label: "Límite",
+        description: "Cuántos mensajes devolver (1-200)",
         placeholder: "20",
       },
       unreadOnly: {
-        label: "Sólo falta leer",
-        description: "Sólo devuelve mensajes no leídos",
+        label: "Solo no leídos",
+        description: "Devolver únicamente mensajes sin leer",
       },
     },
     response: {
-      address: "Mailbox",
+      address: "Buzón",
       messages: {
-        forwardedFrom: "Reenviado de {{sender}}",
+        forwardedFrom: "Reenviado desde {{sender}}",
         forwardedFromLabel: "Remitente original",
         title: "Mensajes",
         uid: "UID",
-        from: "Desde",
+        from: "De",
         subject: "Asunto",
         date: "Fecha",
-        snippet: "Snippet",
-        unread: "No.",
+        snippet: "Extracto",
+        unread: "Sin leer",
       },
     },
     widget: {
-      submit: "Refresh inbox",
+      submit: "Actualizar bandeja",
       submitting: "Cargando...",
-      empty: "No hay mensajes",
+      empty: "Sin mensajes",
       emptyDescription: "Nada coincide con estos filtros.",
-      unread: "No.",
-      noSubject: "(sin tema)",
-      open: "Abierto",
+      unread: "Sin leer",
+      noSubject: "(sin asunto)",
+      open: "Abrir",
     },
     success: {
-      title: "Caja de entrada cargada",
-      description: "Mensajes recogidos del buzón de plataforma",
+      title: "Bandeja cargada",
+      description: "Mensajes obtenidos del buzón de la plataforma",
     },
   },
 
   message: {
-    title: "Lea la plataforma Mail",
-    titleShort: "Lea Mail",
-    description: "Buscar un mensaje INBOX del buzón de plataforma por UID",
+    title: "Leer correo de la plataforma",
+    titleShort: "Leer correo",
+    description:
+      "Obtiene un mensaje de INBOX del buzón de la plataforma por UID",
     container: {
-      title: "Lea la plataforma Mail",
+      title: "Leer correo de la plataforma",
       description: "Cuerpo completo de un mensaje. No lo marca como leído.",
     },
     fields: {
       uid: {
         label: "UID",
-        description: "Mensaje UID desde la lista de la caja",
+        description: "UID del mensaje obtenido de la bandeja de entrada",
         placeholder: "42",
       },
     },
     response: {
       uid: "UID",
-      from: "Desde",
-      to: "A",
+      from: "De",
+      to: "Para",
       subject: "Asunto",
       date: "Fecha",
-      messageId: "Mensaje ID",
-      unread: "No.",
+      messageId: "ID del mensaje",
+      unread: "Sin leer",
       bodyText: "Cuerpo",
       attachments: {
-        title: "Archivos adjuntos",
+        title: "Adjuntos",
         partId: "ID de parte",
-        filename: "Nombre del archivo",
+        filename: "Nombre de archivo",
         mimeType: "Tipo MIME",
         size: "Tamaño",
       },
     },
     widget: {
-      submit: "Texto",
+      submit: "Leer mensaje",
       submitting: "Cargando...",
-      unread: "No.",
-      noSubject: "(sin tema)",
+      unread: "Sin leer",
+      noSubject: "(sin asunto)",
       unnamedAttachment: "(adjunto sin nombre)",
     },
     success: {
       title: "Mensaje cargado",
-      description: "Mensaje recogido del buzón de la plataforma",
+      description: "Mensaje obtenido del buzón de la plataforma",
     },
   },
 
@@ -163,40 +165,41 @@ export const translations: typeof enTranslations = {
     title: "Informe diario de estado",
     titleShort: "Informe diario",
     description:
-      "Componga el último informe de plataforma-24h y envíelo por correo desde el buzón de plataforma",
+      "Redacta el informe de la plataforma de las últimas 24 h y lo envía desde el buzón de la plataforma",
     container: {
-      title: "Daily Status Report",
+      title: "Informe diario de estado",
       description:
-        "Suscripciones, suscripciones, gasto de crédito, embudo, incidentes de tarea y errores. Texto sencillo.",
+        "Registros, suscripciones, consumo de créditos, embudo, incidencias de tareas y errores. Texto plano.",
     },
     fields: {
       to: {
-        label: "Recipiente",
-        description: "Deja vacío para usar la dirección de informe configurada",
-        placeholder: "name@example.com",
+        label: "Destinatario",
+        description:
+          "Déjalo vacío para usar la dirección de informes configurada",
+        placeholder: "nombre@example.com",
       },
       dryRun: {
-        label: "Vista previa solamente",
-        description: "Componga el informe pero no lo envíe",
+        label: "Solo vista previa",
+        description: "Redacta el informe sin enviarlo",
       },
     },
     response: {
       subject: "Asunto",
       body: "Informe",
-      recipient: "Recipiente",
-      sent: "Sent",
-      sections: "Seccións incluidas",
-      skippedSections: "Secciones saltadas",
+      recipient: "Destinatario",
+      sent: "Enviado",
+      sections: "Secciones incluidas",
+      skippedSections: "Secciones omitidas",
     },
     widget: {
       submit: "Enviar informe",
-      submitting: "Componiendo...",
+      submitting: "Redactando...",
       sent: "Informe enviado",
       preview: "Vista previa",
     },
     success: {
       title: "Informe listo",
-      description: "El informe diario sobre la situación se compuso",
+      description: "El informe diario de estado se ha redactado",
     },
   },
 
@@ -204,86 +207,86 @@ export const translations: typeof enTranslations = {
     replyDraft: {
       title: "Guardar borrador de respuesta",
       description:
-        "Guarda una respuesta en la carpeta de borradores del correo para revisarla.",
-      folder: "Carpeta de borradores",
+        "Guarda una respuesta en la carpeta Borradores del buzón para revisión.",
+      folder: "Carpeta Borradores",
       done: "Borrador guardado",
       submit: "Guardar borrador",
       submitting: "Guardando borrador…",
     },
     unreadCount: "Sin leer",
-    matchingCount: "Mensajes encontrados",
+    matchingCount: "Mensajes coincidentes",
     uidValidity: {
       label: "Validez de UID de la bandeja",
-      description: "Copia el valor de la lista de mensajes.",
+      description:
+        "Copia el valor de validez de UID de la lista de la bandeja.",
     },
     body: {
       label: "Mensaje en Markdown",
       description:
-        "Puedes usar encabezados, listas y tablas. El correo también incluye una versión de texto plano.",
+        "Usa encabezados, listas y tablas. El correo incluye también una copia en texto plano.",
     },
     tagLinks: {
-      label: "Etiquetar enlaces de contacto",
+      label: "Etiquetar enlaces de prospección",
       description:
-        "Añade parámetros UTM a los enlaces de unbottled.ai. Déjalo desactivado para artículos y enlaces entrantes.",
+        "Añade parámetros UTM a los enlaces de unbottled.ai. Déjalo desactivado para backlinks y artículos.",
     },
     utmCampaign: "Campaña UTM (opcional)",
     utmContent: "Contenido UTM (opcional)",
     markSeen: {
       title: "Marcar correos como leídos",
       description:
-        "Marca como leídos los mensajes indicados mediante sus UID de IMAP.",
-      uids: "UID de los mensajes",
-      uidDescription: "Copia cada UID de la lista de mensajes.",
+        "Marca mensajes concretos de la bandeja como leídos usando sus UID de IMAP.",
+      uids: "UIDs de mensajes",
+      uidDescription: "Copia cada UID de la lista de la bandeja.",
       marked: "Marcados como leídos",
-      missing: "UID que faltan en la bandeja",
+      missing: "UIDs no encontrados en la bandeja",
       none: "Ninguno",
-      submit: "Marcar como leído",
+      submit: "Marcar como leídos",
       submitting: "Actualizando…",
-      done: "Estado de lectura actualizado",
-      doneDescription:
-        "Comprueba qué UID se han marcado como leídos y cuáles faltan.",
+      done: "Indicadores actualizados",
+      doneDescription: "Revisa qué UIDs se marcaron y cuáles faltan.",
     },
     suppression: {
       title: "Importar reglas de exclusión",
       description:
-        "Añade direcciones y dominios a la lista de exclusión compartida.",
+        "Añade reglas de direcciones y dominios a la lista compartida de exclusión.",
       digests: "Huellas de las reglas",
       digestDescription:
-        "Introduce las huellas SHA-256 de las reglas normalizadas en minúsculas.",
+        "Introduce huellas SHA-256 en minúsculas de las reglas normalizadas.",
       accepted: "Reglas aceptadas",
-      added: "Reglas nuevas",
+      added: "Nuevas reglas añadidas",
       submit: "Importar reglas",
       importing: "Importando…",
       done: "Reglas de exclusión importadas",
       doneDescription:
-        "Las reglas ya se aplican a las respuestas y a los envíos en Markdown.",
+        "Las reglas aceptadas están activas para respuestas del buzón y envíos en Markdown.",
     },
     ticketRef: {
-      label: "Guardado en el ticket",
+      label: "Guardado en ticket",
       description:
-        "Ticket donde quedó guardado este correo como respuesta del soporte. Vacío si el asunto no nombra ningún ticket.",
+        "Ticket en el que se guardó este correo como respuesta de soporte. Vacío si el asunto no indica ningún ticket.",
     },
     reply: {
-      title: "Responder a un correo",
+      title: "Responder al correo",
       description:
-        "Envía una respuesta en Markdown en el hilo del mensaje seleccionado. Si el asunto lleva un número de ticket como [#T-42] y la respuesta va al cliente de ese ticket, también se guarda en el ticket como respuesta del soporte.",
+        "Envía una respuesta en Markdown dentro de la conversación del mensaje seleccionado. Si el asunto incluye un número de ticket como [#T-42] y la respuesta va al cliente de ese ticket, también se guarda en el ticket como respuesta de soporte.",
       submit: "Enviar respuesta",
     },
     send: {
       title: "Enviar correo en Markdown",
       description:
-        "Envía un mensaje desde el buzón de Thea a un destinatario. Pon un número de ticket como [#T-42] en el asunto y el correo también se guarda en ese ticket como respuesta del soporte.",
-      recipient: "Indica el correo electrónico de la persona destinataria.",
+        "Envía un mensaje desde el buzón de Thea a un destinatario. Incluye un número de ticket como [#T-42] en el asunto para guardarlo también en ese ticket como respuesta de soporte.",
+      recipient: "Introduce la dirección de correo del destinatario.",
     },
     fileInvoice: {
-      title: "Registrar adjunto como factura de proveedor",
-      titleShort: "Registrar factura adjunta",
+      title: "Archivar adjunto como factura de proveedor",
+      titleShort: "Archivar factura adjunta",
       description:
-        "Obtiene un PDF adjunto de un correo y lo procesa mediante la carga de facturas de proveedor (lectura, deduplicación por SHA-256, conciliación bancaria y borrador).",
+        "Obtiene un PDF adjunto de un mensaje de la bandeja y lo procesa mediante el flujo de subida de facturas de proveedor (lectura, deduplicación SHA-256, conciliación bancaria y borrador).",
       fields: {
         partId: {
           label: "ID de parte del adjunto",
-          description: "ID de parte del PDF obtenido con mail-read.",
+          description: "ID de parte del PDF adjunto obtenido de mail-read.",
           placeholder: "2",
         },
         companyId: {
@@ -292,21 +295,21 @@ export const translations: typeof enTranslations = {
         },
         vendorId: {
           label: "Proveedor",
-          description: "El proveedor que emitió la factura.",
+          description: "El proveedor que envió la factura.",
         },
         filename: {
-          label: "Nombre del archivo",
+          label: "Nombre de archivo",
           description:
-            "Nombre opcional para el archivo archivado. Por defecto se usa el nombre del adjunto.",
+            "Nombre alternativo opcional para el archivo guardado. Por defecto se usa el nombre del adjunto.",
         },
         debitAccountId: {
-          label: "Cuenta de cargo",
+          label: "Contabilizar en cuenta",
           description:
-            "Cuenta de gastos para esta factura o cuenta de saldo prepago para recargas.",
+            "Cuenta de gasto para esta factura, o la cuenta de saldo prepago para recargas.",
         },
         reference: {
           label: "Número de factura",
-          description: "Corrígelo si la lectura no fue correcta.",
+          description: "Corrígelo si la lectura fue incorrecta.",
         },
         date: {
           label: "Fecha de factura",
@@ -319,22 +322,22 @@ export const translations: typeof enTranslations = {
         grossAmount: {
           label: "Total con impuestos",
           description:
-            "Importe total facturado con punto decimal, p. ej. 119.00.",
+            "Importe facturado por el proveedor con impuestos incluidos, con punto decimal, p. ej. 119.00.",
         },
         taxAmount: {
           label: "Impuesto",
           description:
-            "Impuesto indicado en la factura. 0 si no muestra ninguno.",
+            "Impuesto indicado en la factura. 0 si no aparece ninguno.",
         },
         bankDraftBillId: {
-          label: "Pago ya registrado",
+          label: "Pago ya contabilizado",
           description:
-            "Borrador creado desde el pago bancario que espera esta factura.",
+            "Factura creada a partir del pago bancario que sigue esperando este justificante.",
         },
         dryRun: {
-          label: "Solo leer, no guardar",
+          label: "Solo leer, sin guardar",
           description:
-            "Muestra los datos leídos y los pagos coincidentes sin guardar ninguna factura.",
+            "Muestra lo leído y el pago coincidente sin guardar ninguna factura.",
         },
       },
       response: {
@@ -348,62 +351,63 @@ export const translations: typeof enTranslations = {
         bankMatches: "Pagos bancarios coincidentes",
       },
       widget: {
-        actionButton: "Registrar como factura de proveedor",
+        actionButton: "Archivar como factura de proveedor",
         attachmentSummary: "Adjunto",
       },
       success: {
         title: "Factura adjunta procesada",
         description:
-          "El archivo PDF adjunto se procesó mediante la carga de facturas de proveedor.",
+          "El PDF adjunto se procesó mediante el flujo de facturas de proveedor.",
       },
     },
   },
 
   errors: {
-    mailDeliveryFailed: "El servidor de correo no ha aceptado el mensaje.",
-    mailConnectionFailed: "No se ha podido conectar con el buzón.",
+    mailDeliveryFailed: "El servidor de correo no pudo aceptar el mensaje.",
+    mailConnectionFailed: "No se pudo conectar al buzón.",
     cannotReply:
-      "El mensaje necesita un Message-ID válido y una única dirección de respuesta.",
+      "Este mensaje necesita un Message-ID válido y una dirección de respuesta.",
     staleInbox:
-      "Los identificadores del buzón han cambiado. Actualiza la lista y usa los UID actuales.",
+      "Los IDs de la bandeja han cambiado. Actualiza la bandeja y usa los IDs actuales.",
     suppressionUnavailable:
-      "La lista de exclusión compartida no está disponible.",
+      "La lista compartida de exclusión no está disponible.",
     suppressedRecipient: "El destinatario está en la lista de exclusión.",
     unauthorized: {
-      title: "Se requiere autenticación",
-      description: "Inicia sesión para continuar",
+      title: "No autorizado",
+      description: "Se requiere autenticación",
     },
     forbidden: {
-      title: "Acceso denegado",
+      title: "Prohibido",
       description:
-        "Sólo los administradores pueden utilizar el buzón de la plataforma",
+        "Solo los administradores pueden usar el buzón de la plataforma",
     },
     server: {
       title: "Error del servidor",
-      description: "La solicitud de buzón de plataforma falló",
+      description: "Error en la solicitud al buzón de la plataforma",
     },
     unknown: {
       title: "Error desconocido",
-      description: "Ocurrió un error desconocido",
+      description: "Ha ocurrido un error desconocido",
     },
     validation: {
       title: "Error de validación",
       description: "Parámetros de solicitud no válidos",
     },
     notConfigured:
-      "El buzón de la plataforma no está configurado. Juego THEA_MAIL_ADDRESS, THEA_MAIL_HOST y THEA_MAIL_PASSWORD.",
+      "El buzón de la plataforma no está configurado. Define THEA_MAIL_ADDRESS, THEA_MAIL_HOST y THEA_MAIL_PASSWORD.",
     invalidRecipient:
-      "El destinatario debe ser una dirección de correo electrónico válida",
-    noRecipient: "Sin receptor. Pase uno o conjunto THEA_MAIL_REPORT_TO.",
+      "El destinatario debe ser una única dirección de correo válida",
+    noRecipient:
+      "Falta destinatario. Indica uno o configura THEA_MAIL_REPORT_TO.",
     rateLimited:
-      "Plazo de envío al día ({{sent}} de {{limit}}). Inténtalo de nuevo más tarde.",
+      "Límite horario de envíos alcanzado ({{sent}} de {{limit}}). Inténtalo más tarde.",
     smtpFailed: "El servidor de correo rechazó el mensaje: {{error}}",
-    imapFailed: "No podía llegar al buzón de correo: {{error}}",
-    messageNotFound: "No hay mensaje con ese UID en la bandeja de entrada",
+    imapFailed: "No se pudo acceder al buzón: {{error}}",
+    messageNotFound: "No hay ningún mensaje con ese UID en la bandeja",
     attachmentNotFound:
       "No hay ningún adjunto con ese ID de parte en este mensaje",
     attachmentNotPdf: "El adjunto seleccionado no es un archivo PDF válido.",
     attachmentTooLarge: "El adjunto seleccionado supera los 2 MB.",
-    reportFailed: "No pudo componer el informe: {{error}}",
+    reportFailed: "No se pudo redactar el informe: {{error}}",
   },
 };

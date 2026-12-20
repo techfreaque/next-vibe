@@ -2,81 +2,81 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   initial: {
-    subject: "Ho trovato qualcosa che dovevo condividere con te",
-    previewText: "non so perché te lo sto dicendo, ma eccoci qui.",
-    greeting: "Ehi.",
+    subject: "ho trovato una cosa che dovevo proprio segnalarti",
+    previewText: "non so nemmeno perché te lo scrivo, ma eccoci qui",
+    greeting: "Ciao,",
     opening:
-      "Ok, quindi di solito non invio e-mail fredde. In realta' li trovo un po' fastidiosi. Ma ho trovato qualcosa qualche settimana fa di cui continuo a parlare e ho pensato che l'avrei messo per iscritto.",
+      "Ok, di solito non mando email a freddo. Anzi, le trovo piuttosto fastidiose. Però qualche settimana fa ho trovato una cosa di cui continuo a parlare a tutti e ho pensato di metterla per iscritto.",
     discovery:
-      'Ero giù un foro di coniglio a come 11pm, frustrato con ChatGPT rifiutando di aiutarmi a scrivere una copia di marketing perché pensava che la frase fosse "potenzialmente fuorviante" (non lo era). Qualcuno in un forum ha parlato di unbottled.ai e l\'ho appena provato su un capriccio.',
+      "Ero bloccato alle 11 di sera, frustrato perché ChatGPT si rifiutava di aiutarmi con un testo di marketing giudicando la formulazione «potenzialmente fuorviante» (non lo era). Qualcuno su un forum ha nominato unbottled.ai e l'ho provato d'impulso.",
     whatItDoes:
-      "E' uno AI che fa quello che chiedi. Niente ordigni, niente lezioni morali, nessun rifiuto casuale. L'ho usato per la copywriting, la ricerca, l'analisi dei concorrenti, la stesura di cose che non volevo spiegare a un cauto AI. Funziona e basta.",
+      "È un'IA che fa davvero quello che le chiedi. Niente giri di parole, niente prediche morali, niente rifiuti casuali. L'ho usata per copywriting, ricerca, analisi dei competitor e bozze che non avevo voglia di giustificare davanti a un'IA fin troppo prudente. Funziona e basta.",
     affiliateDisclosure:
-      "Trasparenza totale: se ti iscrivi attraverso il mio link ottengo un piccolo taglio. Fa parte del motivo per cui lo sto scrivendo. Ma direi alla gente di parlarne in entrambi i casi, ho gia' mandato il link a tre persone solo nella normale conversazione.",
+      "Trasparenza totale: se ti iscrivi dal mio link ricevo una piccola commissione. È parte del motivo per cui ti scrivo. Ma lo consiglierei comunque: ho già mandato il link a tre persone chiacchierando normalmente.",
     ctaText: "Prova unbottled.ai (il mio link di affiliazione)",
-    signature: " -  Chris",
+    signature: "- Chris",
     postScript:
-      "P.S. C'e' un processo libero, cosi' puoi aggirarti prima di impegnarti in qualcosa.",
+      "P.S. C'è una prova gratuita, così puoi curiosare prima di impegnarti in qualsiasi cosa.",
   },
   followup1: {
-    subject: "quello che ho usato per",
+    subject: "per cosa l'ho usata davvero",
     previewText: "cose concrete, non promesse vaghe",
-    greeting: "Ehi, di nuovo.",
+    greeting: "Ciao di nuovo,",
     recap:
-      "Ti ho mandato qualcosa qualche settimana fa su unbottled.ai. Nel caso in cui tu sia ancora curioso, ecco alcune cose reali che ho fatto con esso da quando:",
+      "Qualche settimana fa ti avevo scritto di unbottled.ai. Se sei ancora curioso, ecco alcune cose reali che ci ho fatto da allora:",
     useCases:
-      'Ho sbagliato una pagina di atterraggio completa per un cliente in circa 20 minuti. Ha redatto un disclaimer legale-ish (ovviamente ha ottenuto la revisione). Ha classificato un falso "intervista" con il prodotto di un concorrente per trovare le debolezze. Generata 40 variazioni di linea dell\'oggetto per un test di posta elettronica. Nessuno di questi mi ha richiesto di spiegarmi o riformulare le cose cinque volte per superare un filtro.',
+      "Ho scritto un'intera landing page per un cliente in circa 20 minuti. Ho preparato la bozza di un disclaimer legale (fatto poi controllare, ovviamente). Ho simulato una finta «intervista» al prodotto di un competitor per scovarne i punti deboli. Ho generato 40 varianti di oggetto per un test email. In nessuno di questi casi ho dovuto giustificarmi o riformulare tutto cinque volte per superare un filtro.",
     differentFromOthers:
-      "La differenza dagli altri strumenti AI non è velocità o qualche caratteristica speciale. E' che ti tratta come un adulto che sa cosa fanno. Sembra piccolo. Non lo e'.",
-    ctaText: "Guarda qui.",
-    signature: " -  Chris",
+      "La differenza rispetto agli altri strumenti IA non è la velocità né qualche funzione speciale. È che ti tratta come un adulto che sa quello che fa. Sembra una piccolezza. Non lo è.",
+    ctaText: "Dai un'occhiata",
+    signature: "- Chris",
     postScript:
-      "P.S. Ancora usando il mio link di affiliazione perché potrei anche essere onesto su di esso.",
+      "P.S. Uso sempre il mio link di affiliazione, tanto vale essere chiari fin da subito.",
   },
   followup2: {
-    subject: "la cosa specifica che mi ha infastidito su ChatGPT",
-    previewText: "e perché unbottled.ai ha risolto per me",
-    greeting: "L'ultimo da me su questo, lo prometto.",
+    subject: "la cosa precisa che mi dava ai nervi di ChatGPT",
+    previewText: "e perché unbottled.ai me l'ha risolta",
+    greeting: "Ultima email da parte mia su questo, promesso.",
     specificExample:
-      "Volevo scrivere una copia per un marchio di supplemento che fa affermazioni audaci. Ogni AI mainstream li innaffierebbe o appiattire rifiuti. Ho passato circa 45 minuti a girare. Passato a unbottled.ai, aveva copia in 8 minuti. Il cliente l'ha approvato lo stesso giorno.",
+      "Dovevo scrivere i testi per un brand di integratori con messaggi decisi. Tutte le IA più diffuse li annacquavano o rifiutavano del tutto. Ho perso circa 45 minuti a girare in tondo. Sono passato a unbottled.ai e in 8 minuti avevo il testo pronto. Il cliente l'ha approvato in giornata.",
     comparison:
-      "Non sto dicendo che ChatGPT sia cattivo. E' fantastico per un sacco di cose. Ma se si lavora in qualcosa adiacente al marketing, copia di vendita, casi di bordo legale, contenuti per adulti, o solo qualsiasi cosa che richiede un po 'di sfogo - si colpirà il muro alla fine.",
+      "Non sto dicendo che ChatGPT sia scarso. È ottimo per un sacco di cose. Ma se lavori nel marketing, nei testi di vendita, in zone grigie legali, nei contenuti per adulti o semplicemente su temi che richiedono un po' di schiettezza, prima o poi sbatterai contro il muro.",
     nudge:
-      "Se uno di questi suona come il vostro mondo, vale 5 minuti per provare la versione gratuita.",
+      "Se qualcosa di tutto questo somiglia al tuo lavoro, vale la pena dedicare 5 minuti alla versione gratuita.",
     ctaText: "Provalo gratis",
-    signature: " -  Chris",
+    signature: "- Chris",
   },
   followup3: {
-    subject: "Ok, mi fermero' dopo questo.",
-    previewText: "lascia questo qui.",
-    greeting: "Ehi.",
+    subject: "ok, dopo questa smetto",
+    previewText: "ti lascio solo questo qui",
+    greeting: "Ciao,",
     lastPitch:
-      "Ho mandato un paio di email su unbottled.ai e lo lascio da solo dopo questo. Se non e' rilevante per quello che fai, assolutamente giusto.",
+      "Ti ho mandato un paio di email su unbottled.ai e dopo questa chiudo qui. Se non c'entra con quello che fai, ci sta benissimo.",
     honesty:
-      "Se mai ti trovi a combattere con uno AI che non collabora - ricorda che questa è un'opzione. Il collegamento e' qui sotto. Affiliato, si'. Ancora genuina.",
+      "Se mai ti ritroverai a litigare con un'IA che non collabora, ricordati che questa opzione esiste. Il link è qui sotto. Affiliato, sì. Ma sempre sincero.",
     ctaText: "unbottled.ai",
-    signature: " -  Chris",
+    signature: "- Chris",
   },
   nurture: {
-    subject: "hanno aggiunto qualcosa che vale la pena menzionare",
+    subject: "hanno aggiunto qualcosa che merita una menzione",
     previewText: "piccolo aggiornamento su unbottled.ai",
-    greeting: "Ehi.",
+    greeting: "Ciao,",
     newFeature:
-      "unbottled.ai ha recentemente implementato alcune nuove opzioni di modello, tra cui alcune che sono specificamente buone a contenuti di lunga durata. Se scrivi un sacco di articoli, report o script, è molto meglio di quanto lo fosse.",
+      "Solo una nota veloce. unbottled.ai ha rilasciato di recente nuovi modelli, tra cui alcuni particolarmente forti sui testi lunghi. Se scrivi molti articoli, report o copioni, il miglioramento rispetto a prima si nota subito.",
     stillRelevant:
-      "Il processo libero e' ancora pronto. Il link di affiliazione e' ancora mio. Pensavo che valesse la pena di essere accattivante.",
-    ctaText: "Vedi cosa c'è di nuovo",
-    signature: " -  Chris",
+      "La prova gratuita è sempre lì. Il link di affiliazione è sempre il mio. Ho solo pensato valesse la pena segnalartelo.",
+    ctaText: "Scopri le novità",
+    signature: "- Chris",
   },
   reactivation: {
-    subject: "circlare indietro un'altra volta",
-    previewText: "molto è cambiato da quando ho menzionato questo",
-    greeting: "Ehi.",
+    subject: "ripasso un'ultima volta",
+    previewText: "sono cambiate molte cose da quando te ne ho parlato",
+    greeting: "Ciao,",
     checkIn:
-      "So che e' passato un po' dall'ultima volta che ho cresciuto unbottled.ai. Ho continuato a usarlo ed è effettivamente ottenuto meglio - risposte più veloci, più scelte di modello, e hanno fissato alcuni dei bordi grezzi.",
+      "So che è passato un po' dall'ultima volta che ho nominato unbottled.ai. Ho continuato a usarlo ed è migliorato sul serio: risposte più veloci, più modelli tra cui scegliere e diversi spigoli smussati.",
     update:
-      "Se l'hai guardato prima e non sei rimasto impressionato, potrebbe valere un altro sguardo. Se non l'hai mai provato, il processo libero è ancora lì. Stesso link di affiliazione, stessa raccomandazione onesta.",
-    ctaText: "Date un'altra occhiata.",
-    signature: " -  Chris",
+      "Se gli avevi dato un'occhiata prima senza restarne colpito, potrebbe valere un secondo sguardo. Se non l'hai mai provato, la prova gratuita è ancora attiva. Stesso link di affiliazione, stesso consiglio sincero.",
+    ctaText: "Dai un'altra occhiata",
+    signature: "- Chris",
   },
 };

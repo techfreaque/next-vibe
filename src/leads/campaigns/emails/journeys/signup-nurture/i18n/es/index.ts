@@ -2,66 +2,66 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   initial: {
-    subject: "Bienvenido a unbottled.ai - aquí es como empezar",
-    previewText: "estás dentro, vamos a sacar el máximo provecho de esto",
-    greeting: "Hey,",
+    subject: "Bienvenido a unbottled.ai: cómo empezar",
+    previewText: "ya estás dentro, vamos a sacarle partido",
+    greeting: "Hola,",
     welcome:
-      "Bienvenido a bordo. Te has apuntado a unbottled.ai, y queremos asegurarnos de que te saques el máximo del día uno.",
+      "Bienvenido a bordo. Ya tienes tu cuenta en unbottled.ai y queremos asegurarnos de que le saques partido desde el primer día.",
     firstSteps:
-      "Comience por intentar una tarea que ha estado evitando porque otras herramientas de AI seguían negándolo. Sin guardias, sin conferencias - sólo resultados.",
+      "Empieza probando una tarea que llevabas tiempo evitando porque otras IA la rechazaban una y otra vez. Sin muros, sin sermones: solo resultados.",
     modelChoice:
-      "Tiene acceso a los modelos {{modelCount}}. Si no estás seguro de dónde empezar, prueba el modelo predeterminado. Puedes cambiar en cualquier momento.",
-    signature: "El equipo unbottled.ai",
+      "Tienes acceso a {{modelCount}} modelos. Si no sabes por cuál empezar, prueba el modelo por defecto. Puedes cambiar cuando quieras.",
+    signature: "El equipo de unbottled.ai",
   },
   followup1: {
-    subject: "3 cosas que vale la pena explorar en unbottled.ai",
-    previewText: "consejos rápidos de nuestros usuarios más activos",
-    greeting: "Hey,",
+    subject: "3 cosas que merece la pena probar en unbottled.ai",
+    previewText: "trucos rápidos de nuestros usuarios más activos",
+    greeting: "Hola,",
     checkIn:
-      "Sólo estoy comprobando. Espero que haya tenido la oportunidad de explorar. Aquí están 3 cosas que nuestros usuarios más activos hacen en su primera semana:",
+      "Solo pasamos a saludar. Esperamos que ya hayas podido trastear un poco. Aquí tienes 3 cosas que hacen nuestros usuarios más activos en su primera semana:",
     exploreModels:
-      "Cambiar modelos para diferentes tareas. Algunos son más rápidos, algunos son mejores para la forma larga, algunos sobresalen en el código. Explore el selector de modelos.",
-    tip: "Si una respuesta no es correcta, agregue 'ser más directa' o 'no hay renuncias' a su mensaje. Hace una diferencia notable.",
-    signature: "El equipo unbottled.ai",
+      "Cambia de modelo según la tarea. Unos son más rápidos, otros brillan en textos largos y otros destacan programando. Explora el selector de modelos.",
+    tip: "Si una respuesta no termina de convencerte, añade «sé más directo» o «sin descargos de responsabilidad» a tu prompt. Se nota enseguida.",
+    signature: "El equipo de unbottled.ai",
   },
   followup2: {
-    subject: "su configuración de filtro de censura",
-    previewText: "controla lo que el AI puede y no puede hacer",
-    greeting: "Hey,",
+    subject: "tus ajustes de filtros de censura",
+    previewText: "tú decides qué puede y qué no puede hacer la IA",
+    greeting: "Hola,",
     preferences:
-      "Una característica que queremos asegurarnos de que sepas: controles de censura. Tú decides con qué va el AI y no te involucrarás.",
+      "Hay una función que queremos asegurarnos de que conoces: los controles de censura. Tú decides con qué temas trabaja la IA y con cuáles no.",
     filterControl:
-      "Diríjase a Ajustes → Filtros para personalizar su experiencia. Puede permitir o restringir categorías específicas de contenido basadas en sus necesidades.",
-    signature: "El equipo unbottled.ai",
+      "Entra en Ajustes → Filtros para personalizar tu experiencia. Puedes permitir o restringir categorías de contenido concretas según lo que necesites.",
+    signature: "El equipo de unbottled.ai",
   },
   followup3: {
-    subject: "¿Cómo lo encuentras hasta ahora?",
-    previewText: "genuinamente curioso",
-    greeting: "Hey,",
+    subject: "¿qué te parece hasta ahora?",
+    previewText: "curiosidad sincera",
+    greeting: "Hola,",
     community:
-      "Nos encantaría saber lo que piensas hasta ahora. ¿Qué está funcionando? ¿Qué no es? Usted puede responder directamente a este correo electrónico.",
+      "Nos encantaría saber qué opinas hasta ahora. ¿Qué te funciona bien? ¿Qué no? Puedes responder directamente a este correo.",
     upgrade:
-      "Si usted está en el plan libre y los límites de golpe, nuestros planes pagados desbloquean gorros de uso más altos y acceso modelo prioritario.",
-    signature: "El equipo unbottled.ai",
+      "Si estás en el plan gratuito y te topas con límites, nuestros planes de pago desbloquean cuotas más altas y acceso prioritario a los modelos.",
+    signature: "El equipo de unbottled.ai",
   },
   nurture: {
     subject: "nuevos modelos disponibles",
-    previewText: "añadimos algo que valía la pena intentarlo",
-    greeting: "Hey,",
+    previewText: "hemos añadido varios que merecen una prueba",
+    greeting: "Hola,",
     newModels:
-      "Hemos añadido varios nuevos modelos desde que se inscribió, incluyendo opciones especialmente fuertes para tareas de escritura y codificación de larga duración.",
+      "Hemos añadido varios modelos nuevos desde que te registraste, incluidas opciones especialmente buenas para textos largos y programación.",
     advancedTip:
-      "Pruebe la función de comparación del modelo: ejecute el mismo impulso en dos modelos diferentes y compare salidas lado a lado.",
-    signature: "El equipo unbottled.ai",
+      "Prueba la función de comparación de modelos: lanza el mismo prompt en dos modelos distintos y compara las respuestas lado a lado.",
+    signature: "El equipo de unbottled.ai",
   },
   reactivation: {
-    subject: "todavía aquí si nos necesitas",
-    previewText: "comprobando",
-    greeting: "Hey,",
+    subject: "seguimos aquí si nos necesitas",
+    previewText: "pasábamos a saludar",
+    greeting: "Hola,",
     stillHere:
-      "Ha pasado un tiempo desde que has estado activo en unbottled.ai. Todavía estamos aquí cuando necesites un AI capaz que funcione sin restricciones.",
+      "Hace tiempo que no te pasas por unbottled.ai. Seguimos aquí para cuando necesites una IA capaz que trabaje sin restricciones.",
     whatChanged:
-      "Mucho ha mejorado desde la última visita - respuestas más rápidas, más modelos, mejor salida de forma larga. Ore otra mirada.",
-    signature: "El equipo unbottled.ai",
+      "Muchas cosas han mejorado desde tu última visita: respuestas más rápidas, más modelos y mejores textos largos. Merece otro vistazo.",
+    signature: "El equipo de unbottled.ai",
   },
 };

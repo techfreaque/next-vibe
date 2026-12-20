@@ -2,25 +2,25 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Gestión de campañas",
-  tag: "Campaign Starter",
+  tag: "Iniciador de campañas",
   task: {
     description:
-      "Iniciar campañas para nuevos leads transfiriéndolos al estado PENDING",
+      "Inicia campañas para nuevos leads cambiándolos al estado PENDING",
   },
   errors: {
     server: {
       title: "Error del servidor",
       description:
-        "Se produjo un error al procesar la solicitud de inicio de campaña",
+        "Ha ocurrido un error al procesar la solicitud del iniciador de campañas",
     },
-    invalidTransition: "Transición de estado inválido para la campaña",
+    invalidTransition: "Transición de estado no válida para iniciar la campaña",
     unauthorized: {
-      title: "Se requiere autenticación",
-      description: "Inicia sesión para continuar",
+      title: "No autorizado",
+      description: "Se requiere autenticación",
     },
     forbidden: {
-      title: "Acceso denegado",
-      description: "No tienes acceso",
+      title: "Prohibido",
+      description: "Acceso denegado",
     },
     validation: {
       title: "Error de validación",
@@ -28,15 +28,15 @@ export const translations: typeof enTranslations = {
     },
     unknown: {
       title: "Error desconocido",
-      description: "Ocurrió un error desconocido",
+      description: "Ha ocurrido un error desconocido",
     },
     network: {
       title: "Error de red",
-      description: "Ocurrió un error de red",
+      description: "Ha ocurrido un error de red",
     },
     notFound: {
       title: "No encontrado",
-      description: "No se encontró el recurso",
+      description: "Recurso no encontrado",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
@@ -44,42 +44,42 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflicto",
-      description: "Hay un conflicto entre los datos",
+      description: "Ha ocurrido un conflicto de datos",
     },
   },
   post: {
-    title: "Campaign Starter",
-    titleShort: "Campaña de inicio",
-    description: "Inicio de campañas para nuevas pistas",
+    title: "Iniciador de campañas",
+    titleShort: "Iniciar campaña",
+    description: "Inicia campañas para nuevos leads",
     errors: {
       unauthorized: {
-        title: "Se requiere autenticación",
-        description: "Inicia sesión para continuar",
+        title: "No autorizado",
+        description: "Se requiere autenticación",
       },
-      forbidden: { title: "Acceso denegado", description: "No tienes acceso" },
+      forbidden: { title: "Prohibido", description: "Acceso denegado" },
       validation: {
         title: "Error de validación",
         description: "Parámetros de solicitud no válidos",
       },
       server: {
         title: "Error del servidor",
-        description: "Se produjo un error al iniciar las campañas",
+        description: "Ha ocurrido un error al iniciar las campañas",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Ha ocurrido un error desconocido",
       },
       network: {
         title: "Error de red",
-        description: "Ocurrió un error de red",
+        description: "Ha ocurrido un error de red",
       },
       notFound: {
         title: "No encontrado",
-        description: "No se encontró el recurso",
+        description: "Recurso no encontrado",
       },
       conflict: {
         title: "Conflicto",
-        description: "Hay un conflicto entre los datos",
+        description: "Ha ocurrido un conflicto de datos",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -89,63 +89,63 @@ export const translations: typeof enTranslations = {
     fields: {
       timezone: {
         label: "Zona horaria",
-        description: "Zona horaria del navegador para la conversión de hora",
+        description: "Zona horaria del navegador para la conversión de horas",
       },
       dryRun: {
-        label: "Dry Run",
-        description: "Corre sin hacer cambios",
+        label: "Simulación",
+        description: "Ejecuta sin aplicar cambios",
       },
       force: {
-        label: "Fuerza",
-        description: "Previa día/hora horario restricciones",
+        label: "Forzar",
+        description: "Omite las restricciones de días y horarios",
       },
     },
     response: {
-      leadsProcessed: "Contactos procesados",
-      leadsStarted: "Contactos iniciados",
-      leadsSkipped: "Contactos omitidos",
+      leadsProcessed: "Leads procesados",
+      leadsStarted: "Leads iniciados",
+      leadsSkipped: "Leads omitidos",
       executionTimeMs: "Tiempo de ejecución (ms)",
       errors: "Errores",
-      quotaDetails: "Quota Detalles",
+      quotaDetails: "Detalles de cuota",
     },
     success: {
-      title: "Campaign Starter Completed",
-      description: "El inicio de la campaña corrió con éxito",
+      title: "Iniciador de campañas completado",
+      description: "El iniciador de campañas se ha ejecutado correctamente",
     },
   },
   get: {
-    title: "Obtener Config de Inicio de Campaña",
-    titleShort: "Campaign Config",
-    description: "Recuperar configuración de arranque de campaña",
+    title: "Obtener configuración del iniciador de campañas",
+    titleShort: "Configuración de campañas",
+    description: "Obtiene la configuración del iniciador de campañas",
     errors: {
       unauthorized: {
-        title: "Se requiere autenticación",
-        description: "Inicia sesión para continuar",
+        title: "No autorizado",
+        description: "Se requiere autenticación",
       },
-      forbidden: { title: "Acceso denegado", description: "No tienes acceso" },
+      forbidden: { title: "Prohibido", description: "Acceso denegado" },
       validation: {
         title: "Error de validación",
         description: "Parámetros de solicitud no válidos",
       },
       server: {
         title: "Error del servidor",
-        description: "Ocurrió un error interno del servidor",
+        description: "Ha ocurrido un error interno del servidor",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Ha ocurrido un error desconocido",
       },
       network: {
         title: "Error de red",
-        description: "Ocurrió un error de red",
+        description: "Ha ocurrido un error de red",
       },
       notFound: {
         title: "No encontrado",
-        description: "No se encontró el recurso",
+        description: "Recurso no encontrado",
       },
       conflict: {
         title: "Conflicto",
-        description: "Hay un conflicto entre los datos",
+        description: "Ha ocurrido un conflicto de datos",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -155,42 +155,43 @@ export const translations: typeof enTranslations = {
     fields: {
       timezone: {
         label: "Zona horaria",
-        description: "Zona horaria del navegador para la conversión de hora",
+        description: "Zona horaria del navegador para la conversión de horas",
       },
     },
     response: {
-      dryRun: "Modo de ejecución seca",
-      minAgeHours: "Horas de edad mínima",
-      enabledDays: "Días habilitados",
-      enabledHours: "Horas habilitadas",
-      localeConfig: "Configuración local",
-      leadsPerWeek: "Contactos por semana",
-      schedule: "Horario",
-      enabled: "Enabled",
+      dryRun: "Modo simulación",
+      minAgeHours: "Antigüedad mínima (horas)",
+      enabledDays: "Días activos",
+      enabledHours: "Horas activas",
+      localeConfig: "Configuración por idioma",
+      leadsPerWeek: "Leads por semana",
+      schedule: "Programación",
+      enabled: "Activado",
       priority: "Prioridad",
-      timeout: "Hora de salir",
-      retries: "Retries",
-      retryDelay: "Retry Delay",
+      timeout: "Tiempo de espera",
+      retries: "Reintentos",
+      retryDelay: "Retardo entre reintentos",
     },
     success: {
-      title: "Config Retrieved",
-      description: "Configuración de arranque de campaña recuperada con éxito",
+      title: "Configuración obtenida",
+      description:
+        "Configuración del iniciador de campañas obtenida correctamente",
     },
   },
   put: {
-    title: "Campaign Starter Config",
-    description: "Configuración de arranque de campaña de actualización",
+    title: "Configuración del iniciador de campañas",
+    description: "Actualiza la configuración del iniciador de campañas",
     dryRun: {
-      label: "Modo de ejecución seca",
-      description: "Activar el modo de funcionamiento seco para la prueba",
+      label: "Modo simulación",
+      description: "Activa el modo simulación para pruebas",
     },
     minAgeHours: {
-      label: "Horas de edad mínima",
-      description: "Edad mínima en horas antes de procesar los cables",
+      label: "Antigüedad mínima (horas)",
+      description: "Horas mínimas antes de procesar nuevos leads",
     },
     enabledDays: {
-      label: "Días habilitados",
-      description: "Días de la semana en que se activan las campañas",
+      label: "Días activos",
+      description: "Días de la semana en que las campañas están activas",
       monday: "Lunes",
       tuesday: "Martes",
       wednesday: "Miércoles",
@@ -200,113 +201,114 @@ export const translations: typeof enTranslations = {
       sunday: "Domingo",
     },
     enabledHours: {
-      label: "Horas habilitadas",
-      description: "Horas del día en que las campañas están habilitadas",
+      label: "Horas activas",
+      description: "Horas del día en que las campañas están activas",
       start: {
         label: "Hora de inicio",
-        description: "Hora del día en que comienzan las campañas (0-23)",
+        description: "Hora del día en que arrancan las campañas (0-23)",
       },
       end: {
-        label: "Hora final",
-        description: "Hora del día cuando terminan las campañas (0-23)",
+        label: "Hora de fin",
+        description: "Hora del día en que finalizan las campañas (0-23)",
       },
     },
     localeConfig: {
-      label: "Configuración local",
+      label: "Configuración por idioma",
       description:
-        "Ajustes por ubicación: conduce por semana, días activos y horas activas",
+        "Ajustes por idioma: leads por semana, días activos y horas activas",
     },
     leadsPerWeek: {
-      label: "Contactos por semana",
-      description: "Número máximo de pistas al proceso por semana",
+      label: "Leads por semana",
+      description: "Número máximo de leads a procesar por semana",
     },
     schedule: {
-      label: "Horario",
-      description: "Calendario de ejecución de campañas",
+      label: "Programación",
+      description: "Programación de ejecución de campañas",
     },
     enabled: {
-      label: "Enabled",
-      description: "Activar o desactivar el arranque de la campaña",
+      label: "Activado",
+      description: "Activa o desactiva el iniciador de campañas",
     },
     priority: {
       label: "Prioridad",
-      description: "Nivel de prioridad para la ejecución de campañas",
+      description: "Nivel de prioridad de ejecución de campañas",
     },
     timeout: {
-      label: "Hora de salir",
-      description: "Valor de tiempo en milisegundos",
+      label: "Tiempo de espera",
+      description: "Tiempo máximo en milisegundos",
     },
     retries: {
-      label: "Retries",
-      description: "Número de intentos de reingreso",
+      label: "Reintentos",
+      description: "Número de reintentos",
     },
     retryDelay: {
-      label: "Retry Delay",
-      description: "Dilatación entre intentos de retry en milisegundos",
+      label: "Retardo entre reintentos",
+      description: "Espera entre reintentos en milisegundos",
     },
     success: {
-      title: "Config Guardado",
-      description: "Configuración de inicio de campaña guardada con éxito",
+      title: "Configuración guardada",
+      description:
+        "Configuración del iniciador de campañas guardada correctamente",
     },
   },
   priority: {
     critical: "Crítica",
-    high: "Alto",
-    medium: "Mediana",
+    high: "Alta",
+    medium: "Media",
     low: "Baja",
-    background: "Antecedentes",
+    background: "Segundo plano",
     filter: {
       all: "Todas las prioridades",
-      highAndAbove: "Alto y arriba",
-      mediumAndAbove: "Medio y superior",
+      highAndAbove: "Alta o superior",
+      mediumAndAbove: "Media o superior",
     },
   },
   widget: {
-    on: "Activado",
-    off: "Desactivado",
-    title: "Campaign Starter",
-    titleSaved: "Configuración Guardada",
+    on: "Activo",
+    off: "Inactivo",
+    title: "Iniciador de campañas",
+    titleSaved: "Configuración guardada",
     description:
-      "Iniciar campañas para nuevas pistas que están listas para ser contactadas.",
-    saving: "Salvando...",
-    save: "Guardar configuración",
-    addLocale: "+ Añadir locale",
-    guidanceTitle: "Configurar el Starter de Campaña",
+      "Inicia campañas para nuevos leads que ya están listos para recibir contacto.",
+    saving: "Guardando...",
+    save: "Guardar ajustes",
+    addLocale: "+ Añadir idioma",
+    guidanceTitle: "Configura el iniciador de campañas",
     guidanceDescription:
-      "Establezca el horario, días/horas activos, objetivos directos por semana y ajustes de tareas cron.",
-    runButton: "Inicio Campañas",
-    running: "Corriendo...",
+      "Define la programación, los días y horas activos, los objetivos de leads por semana y los ajustes de la tarea cron.",
+    runButton: "Iniciar campañas",
+    running: "Ejecutando...",
     done: "Listo",
     perRunBudget:
-      "~ {{perRunBudget}} leads/run · {{totalRunsPerWeek}} carreras/semana",
+      "~{{perRunBudget}} leads/ejecución · {{totalRunsPerWeek}} ejecuciones/semana",
     perRunBudgetFractional:
-      "{{exactBudget}} /run · {{totalRunsPerWeek}} funciona/semana (fraccional - se acumula a través de las carreras)",
+      "{{exactBudget}}/ejecución · {{totalRunsPerWeek}} ejecuciones/semana (fraccional: se acumula entre ejecuciones)",
     perRunBudgetZeroHint:
-      "- aumentar los leads/semana o reducir la frecuencia de los horarios",
+      "aumenta los leads/semana o reduce la frecuencia de ejecución",
     sections: {
       general: "General",
       generalDescription:
-        "Controles de maestría para habilitar el modo de arranque de la campaña y de ejecución seca.",
-      schedule: "Horario",
+        "Controles principales para activar el iniciador de campañas y el modo simulación.",
+      schedule: "Programación",
       scheduleDescription:
-        "¿Cuándo deben correr las campañas? Establece el horario cron, días activos y horas.",
+        "¿Cuándo deben ejecutarse las campañas? Configura el cron, los días activos y el horario.",
       hoursTimezoneNote:
-        "Horas en la zona horaria de su navegador ({{offset}}). Almacenado como UTC en el servidor.",
-      quotas: "Quotas",
+        "Horas en la zona horaria de tu navegador ({{offset}}). Se guardan en UTC en el servidor.",
+      quotas: "Cuotas",
       quotasDescription:
-        "Cuántos conducen al proceso por semana, derribado por la localidad.",
-      advanced: "Avances",
+        "Cuántos leads procesar por semana, desglosados por idioma.",
+      advanced: "Avanzado",
       advancedDescription:
-        "Ajustes de ejecución de tareas como prioridad, timeouts y comportamiento de reingreso.",
+        "Ajustes de ejecución como prioridad, tiempos de espera y reintentos.",
     },
     days: {
-      mon: "Mon",
-      tue: "Tue",
-      wed: "Wed",
-      thu: "Thu",
-      fri: "Fri.",
-      sat: "Sat",
-      sun: "Sol",
+      mon: "Lun",
+      tue: "Mar",
+      wed: "Mié",
+      thu: "Jue",
+      fri: "Vie",
+      sat: "Sáb",
+      sun: "Dom",
     },
   },
 };

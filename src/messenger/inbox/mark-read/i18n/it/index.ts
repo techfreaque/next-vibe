@@ -1,63 +1,63 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Mark Read",
-  titleShort: "Mark Read",
-  description: "Segnare un messaggio come letto o non letto",
+  title: "Segna come letto",
+  titleShort: "Segna letto",
+  description: "Segna un messaggio come letto o non letto",
   tag: "Posta in arrivo",
 
   container: {
-    title: "Messaggio di Marco",
-    description: "Aggiornare lo stato di lettura di un messaggio",
+    title: "Segna messaggio",
+    description: "Aggiorna lo stato di lettura di un messaggio",
   },
 
   accountId: {
     label: "Account",
-    description: "account di Messenger",
-    placeholder: "Account UUID",
+    description: "Account di messaggistica",
+    placeholder: "UUID account",
   },
   uid: {
-    label: "Messaggio UID",
-    description: "La UID del messaggio",
+    label: "UID messaggio",
+    description: "UID del messaggio",
     placeholder: "12345",
   },
   folderPath: {
     label: "Cartella",
-    description: "Percorso della cartella contenente il messaggio",
+    description: "Percorso della cartella che contiene il messaggio",
     placeholder: "INBOX",
   },
   isRead: {
-    label: "Segnala come Leggi",
+    label: "Segna come letto",
     description:
-      "Impostare a true per contrassegnare come letto, falso per segnare come illeggi",
+      "Imposta su vero per segnare come letto, falso per segnare come non letto",
   },
 
   updated: { label: "Aggiornato" },
 
   errors: {
     validation: {
-      title: "Errore di convalida",
-      description: "Controlla il tuo input",
+      title: "Errore di validazione",
+      description: "Controlla i dati inseriti",
     },
     unauthorized: {
-      title: "Autenticazione richiesta",
-      description: "Login richiesto",
+      title: "Non autorizzato",
+      description: "Accesso richiesto",
     },
     server: {
       title: "Errore del server",
-      description: "Errore del server interno",
-      detail: "Non è stato possibile aggiornare lo stato di lettura: {{error}}",
+      description: "Errore interno del server",
+      detail: "Impossibile aggiornare lo stato di lettura: {{error}}",
     },
-    unknown: { title: "Errore sconosciuto", description: "Errore inaspettato" },
+    unknown: { title: "Errore sconosciuto", description: "Errore imprevisto" },
     forbidden: { title: "Accesso negato", description: "Accesso negato" },
     network: { title: "Errore di rete", description: "Errore di rete" },
     notFound: {
-      title: "Account Non trovato",
-      description: "Conto Messenger non trovato",
+      title: "Account non trovato",
+      description: "Account di messaggistica non trovato",
     },
     conflict: {
       title: "Conflitto",
-      description: "Richiedi conflitti con i dati esistenti",
+      description: "La richiesta è in conflitto con i dati esistenti",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
@@ -67,6 +67,6 @@ export const translations: typeof enTranslations = {
 
   success: {
     title: "Messaggio aggiornato",
-    description: "Leggi lo stato aggiornato con successo",
+    description: "Stato di lettura aggiornato con successo",
   },
 };

@@ -4,61 +4,55 @@ export const translations: typeof enTranslations = {
   tags: { vibeSense: "vibe-sense" },
   post: {
     title: "Total de mensajes",
-    titleShort: "Total Msgs",
-    description: "Mensajes totales creados por cubo de resolución",
+    titleShort: "Total",
+    description: "Total de mensajes creados por intervalo de resolución",
     fields: {
-      resolution: { label: "Resolución", description: "Plazo de cálculo" },
-      range: {
-        label: "Rango",
-        description: "Rango de tiempo para la consulta",
-      },
+      resolution: { label: "Resolución", description: "Intervalo de cálculo" },
+      range: { label: "Rango", description: "Rango de tiempo a consultar" },
       lookback: {
-        label: "Mira atrás.",
-        description: "Barras extra antes de empezar el rango",
+        label: "Ventana previa",
+        description: "Intervalos adicionales antes del inicio del rango",
       },
       result: {
         label: "Total de mensajes",
-        description: "Serie de tiempo de producción",
+        description: "Serie temporal de salida",
       },
-      meta: { label: "Meta", description: "Metadatos de ejecución de nodos" },
+      meta: { label: "Meta", description: "Metadatos de ejecución del nodo" },
     },
     success: {
-      title: "Mensajes Total computed",
-      description: "Mensajes Total series devueltas",
+      title: "Total de mensajes calculado",
+      description: "Serie de total de mensajes devuelta",
     },
     errors: {
       unauthorized: {
-        title: "Se requiere autenticación",
-        description: "Inicia sesión para continuar",
+        title: "No autorizado",
+        description: "Se requiere autenticación",
       },
       forbidden: {
-        title: "Acceso denegado",
-        description: "Acceso de los administradores necesario",
+        title: "Prohibido",
+        description: "Se requiere acceso de administrador",
       },
       server: {
         title: "Error del servidor",
-        description: "La consulta falló.",
+        description: "Error en la consulta",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error inesperado",
+        description: "Ha ocurrido un error inesperado",
       },
       validation: {
-        title: "Falló la validación",
+        title: "Error de validación",
         description: "Parámetros de solicitud no válidos",
       },
-      notFound: {
-        title: "Cuenta o sesión no encontradas",
-        description: "Cuenta o sesión no encontradas",
-      },
+      notFound: { title: "No encontrado", description: "No encontrado" },
       conflict: { title: "Conflicto", description: "Conflicto" },
       network: {
         title: "Error de red",
-        description: "Solicitud de red falló",
+        description: "Error en la solicitud de red",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Guardar los cambios primero",
+        description: "Guarda los cambios primero",
       },
     },
   },

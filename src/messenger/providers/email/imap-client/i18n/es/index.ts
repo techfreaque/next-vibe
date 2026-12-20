@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
   tag: "Cliente IMAP",
   tags: {
     health: "Salud",
-    monitoring: "Monitoreo",
+    monitoring: "Monitorización",
     sync: "Sincronización",
     accounts: "Cuentas",
     folders: "Carpetas",
@@ -16,21 +16,23 @@ export const translations: typeof enTranslations = {
     tag: "Mensajes",
     id: {
       widget: {
-        markRead: "Marcar como Leer",
+        markRead: "Marcar como leído",
         markUnread: "Marcar como no leído",
-        flag: "Bandera",
-        unflag: "Unflag",
+        flag: "Destacar",
+        unflag: "Quitar destacado",
       },
     },
     errors: {
       server: { title: "Error del servidor" },
       notFound: { title: "Mensaje no encontrado" },
       accountNotFound: { title: "Cuenta no encontrada" },
-      syncFailed: { title: "Sincronizado" },
-      syncSuccess: { message: "Mensajes sincronizados con éxito" },
+      syncFailed: { title: "Error de sincronización" },
+      syncSuccess: { message: "Mensajes sincronizados correctamente" },
       list: {
         get: {
-          errors: { server: { title: "Mensajes de error del servidor" } },
+          errors: {
+            server: { title: "Error del servidor al listar mensajes" },
+          },
         },
       },
     },
@@ -38,49 +40,49 @@ export const translations: typeof enTranslations = {
   sync: {
     category: "Cliente IMAP",
 
-    title: "IMAP Sync",
+    title: "Sincronización IMAP",
     description: "Servicio de sincronización IMAP",
     container: {
       title: "Configuración de sincronización IMAP",
-      description: "Configurar los parámetros de sincronización IMAP",
+      description: "Configura los parámetros de sincronización IMAP",
     },
     accountIds: {
-      label: "ID de la cuenta",
-      description: "ID de cuenta IMAP para sincronizar",
-      placeholder: "Introduzca ID de cuenta separados por comas",
+      label: "IDs de cuenta",
+      description: "IDs de cuentas IMAP a sincronizar",
+      placeholder: "Escribe los IDs de cuenta separados por comas",
     },
     force: {
-      label: "Force Sync",
+      label: "Forzar sincronización",
       description:
-        "Sincronización de la fuerza incluso si se ha sincronizado recientemente",
+        "Fuerza la sincronización aunque se haya ejecutado hace poco",
     },
     dryRun: {
-      label: "Dry Run",
-      description: "Realizar una prueba sin hacer cambios",
+      label: "Simulación",
+      description: "Ejecuta una prueba sin aplicar cambios",
     },
     maxMessages: {
-      label: "Mensajes Max",
-      description: "Número máximo de mensajes para sincronizar por carpeta",
-      placeholder: "Introduzca el número máximo de mensajes",
+      label: "Máximo de mensajes",
+      description: "Número máximo de mensajes a sincronizar por carpeta",
+      placeholder: "Escribe el número máximo de mensajes",
     },
     post: {
-      title: "Sincronización",
-      description: "Punto final sincrónico",
+      title: "Sincronizar",
+      description: "Servicio de sincronización",
       form: {
         title: "Configuración de sincronización",
-        description: "Configurar parámetros de sincronización",
+        description: "Configura los parámetros de sincronización",
       },
       response: {
         title: "Respuesta",
-        description: "Datos de respuesta sincronizada",
+        description: "Datos de respuesta de la sincronización",
         result: {
-          title: "Resultados sincronizados",
-          description: "Resultados de sincronización detallados",
+          title: "Resultados de la sincronización",
+          description: "Resultados detallados de la sincronización",
           accountsProcessed: "Cuentas procesadas",
           foldersProcessed: "Carpetas procesadas",
           messagesProcessed: "Mensajes procesados",
           messagesAdded: "Mensajes añadidos",
-          messagesUpdated: "Mensajes Actualizados",
+          messagesUpdated: "Mensajes actualizados",
           messagesDeleted: "Mensajes eliminados",
           duration: "Duración",
         },
@@ -95,8 +97,8 @@ export const translations: typeof enTranslations = {
       },
       errors: {
         unauthorized: {
-          title: "Se requiere autenticación",
-          description: "Inicia sesión para continuar",
+          title: "No autorizado",
+          description: "Se requiere autenticación",
         },
         validation: {
           title: "Error de validación",
@@ -104,38 +106,38 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Error del servidor",
-          description: "Ocurrió un error interno del servidor",
+          description: "Ha ocurrido un error interno del servidor",
         },
         unknown: {
           title: "Error desconocido",
-          description: "Ocurrió un error desconocido",
+          description: "Ha ocurrido un error desconocido",
         },
         network: {
           title: "Error de red",
-          description: "Ocurrió un error de red",
+          description: "Ha ocurrido un error de red",
         },
         forbidden: {
-          title: "Acceso denegado",
-          description: "No tienes acceso",
+          title: "Prohibido",
+          description: "Acceso denegado",
         },
         notFound: {
           title: "No encontrado",
-          description: "No se encontró el recurso",
+          description: "Recurso no encontrado",
         },
         conflict: {
           title: "Conflicto",
-          description: "Hay un conflicto entre los datos",
+          description: "Ha ocurrido un conflicto de datos",
         },
       },
       success: {
-        title: "Operación completada",
-        description: "La operación se completó correctamente",
+        title: "Listo",
+        description: "Operación completada correctamente",
       },
     },
     errors: {
       unauthorized: {
-        title: "Se requiere autenticación",
-        description: "Inicia sesión para continuar",
+        title: "No autorizado",
+        description: "Se requiere autenticación",
       },
       validation: {
         title: "Error de validación",
@@ -143,36 +145,36 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Ocurrió un error interno del servidor",
+        description: "Ha ocurrido un error interno del servidor",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Ha ocurrido un error desconocido",
       },
       forbidden: {
-        title: "Acceso denegado",
-        description: "No tienes acceso",
+        title: "Prohibido",
+        description: "Acceso denegado",
       },
     },
     success: {
-      title: "Operación completada",
-      description: "La operación se completó correctamente",
+      title: "Listo",
+      description: "Operación completada correctamente",
     },
     widget: {
-      title: "Full IMAP Sync",
+      title: "Sincronización IMAP completa",
       options: "Opciones de sincronización",
-      noAccounts: "No existen cuentas IMAP configuradas",
-      result: "Resultado sincronizado",
+      noAccounts: "No hay cuentas IMAP configuradas",
+      result: "Resultado de la sincronización",
       duration: "Duración",
       errors: "Errores",
       accountsProcessed: "Cuentas procesadas",
       foldersProcessed: "Carpetas procesadas",
       messagesProcessed: "Mensajes procesados",
       messagesAdded: "Mensajes añadidos",
-      messagesUpdated: "Mensajes Actualizados",
+      messagesUpdated: "Mensajes actualizados",
       messagesDeleted: "Mensajes eliminados",
-      submit: "Start Sync",
-      submitting: "Sincronización...",
+      submit: "Iniciar sincronización",
+      submitting: "Sincronizando...",
     },
   },
   imapErrors: {
@@ -180,10 +182,10 @@ export const translations: typeof enTranslations = {
       post: {
         error: {
           duplicate: {
-            title: "Cuentas ya existentes",
+            title: "La cuenta ya existe",
           },
           server: {
-            title: "Error del servidor creando cuenta",
+            title: "Error del servidor al crear la cuenta",
           },
         },
       },
@@ -193,7 +195,7 @@ export const translations: typeof enTranslations = {
             title: "Cuenta no encontrada",
           },
           server: {
-            title: "Cuenta de recuperación de errores del servidor",
+            title: "Error del servidor al obtener la cuenta",
           },
         },
       },
@@ -203,10 +205,10 @@ export const translations: typeof enTranslations = {
             title: "Cuenta no encontrada",
           },
           duplicate: {
-            title: "Cuenta con este correo electrónico ya existe",
+            title: "Ya existe una cuenta con este correo",
           },
           server: {
-            title: "Cuenta de actualización de errores del servidor",
+            title: "Error del servidor al actualizar la cuenta",
           },
         },
       },
@@ -216,11 +218,11 @@ export const translations: typeof enTranslations = {
             title: "Cuenta no encontrada",
           },
           server: {
-            title: "Cuenta de eliminación del error del servidor",
+            title: "Error del servidor al eliminar la cuenta",
           },
         },
         success: {
-          title: "Cuenta eliminada con éxito",
+          title: "Cuenta eliminada correctamente",
         },
       },
     },
@@ -231,14 +233,14 @@ export const translations: typeof enTranslations = {
             title: "Carpeta no encontrada",
           },
           server: {
-            title: "Carpeta de recuperación de errores del servidor",
+            title: "Error del servidor al obtener la carpeta",
           },
         },
       },
       sync: {
         error: {
           missing_account: {
-            title: "Cuenta no encontrada para sincronización de carpetas",
+            title: "Cuenta no encontrada para sincronizar carpetas",
           },
         },
       },
@@ -250,43 +252,43 @@ export const translations: typeof enTranslations = {
             title: "Mensaje no encontrado",
           },
           server: {
-            title: "Mensaje de recuperación del error del servidor",
+            title: "Error del servidor al obtener el mensaje",
           },
         },
       },
     },
     connection: {
-      failed: "La conexión falló",
+      failed: "Error de conexión",
       timeout: {
-        title: "Tiempo de conexión",
+        title: "Tiempo de conexión agotado",
       },
       test: {
-        failed: "Prueba de conexión falló",
+        failed: "Error en la prueba de conexión",
       },
       close: {
-        failed: "No cerrar la conexión",
+        failed: "No se pudo cerrar la conexión",
       },
       folders: {
         list: {
-          failed: "Failed to list folders",
+          failed: "No se pudieron listar las carpetas",
         },
       },
       messages: {
         list: {
-          failed: "No listar mensajes",
+          failed: "No se pudieron listar los mensajes",
         },
       },
     },
     sync: {
-      failed: "Sincronización fallida",
+      failed: "Error en la sincronización",
       account: {
-        failed: "La sincronización de la cuenta falló: {{error}}",
+        failed: "Error al sincronizar la cuenta: {{error}}",
       },
       folder: {
-        failed: "La sincronización de carpetas falló",
+        failed: "Error al sincronizar la carpeta",
       },
       message: {
-        failed: "Sincronización del mensaje falló",
+        failed: "Error al sincronizar el mensaje",
       },
       post: {
         error: {
@@ -299,13 +301,13 @@ export const translations: typeof enTranslations = {
     validation: {
       account: {
         username: {
-          required: "Se requiere el nombre de usuario",
+          required: "El nombre de usuario es obligatorio",
         },
         port: {
-          invalid: "Número de puerto inválido",
+          invalid: "Número de puerto no válido",
         },
         host: {
-          invalid: "Inválido anfitrión",
+          invalid: "Host no válido",
         },
       },
     },
@@ -315,110 +317,110 @@ export const translations: typeof enTranslations = {
     "gmail.com": "imap.gmail.com",
     connection: {
       test: {
-        success: "Prueba de conexión exitosa",
-        failed: "Prueba de conexión falló",
-        timeout: "Tiempo de prueba de conexión",
+        success: "Prueba de conexión correcta",
+        failed: "Error en la prueba de conexión",
+        timeout: "Tiempo de espera agotado en la prueba de conexión",
       },
     },
     sync: {
       messages: {
         accounts: {
-          success: "Todas las cuentas se sincronizaron con éxito",
+          success: "Todas las cuentas se sincronizaron correctamente",
           successWithErrors: "Cuentas sincronizadas con errores",
         },
         account: {
-          success: "Consecuencias de la cuenta",
+          success: "Cuenta sincronizada correctamente",
           successWithErrors: "Cuenta sincronizada con errores",
         },
         folders: {
-          success: "Carpetas sincronizadas con éxito",
+          success: "Carpetas sincronizadas correctamente",
           successWithErrors: "Carpetas sincronizadas con errores",
         },
         messages: {
-          success: "Mensajes sincronizados con éxito",
+          success: "Mensajes sincronizados correctamente",
           successWithErrors: "Mensajes sincronizados con errores",
         },
       },
       errors: {
-        default: "Sincronización IMAP falló",
-        account_failed: "La sincronización de la cuenta falló: {{error}}",
-        folder_sync_failed: "Falló la sincronización de carpetas: {{error}}",
-        message_sync_error: "Error de sincronización del mensaje",
-        message_sync_failed: "Sincronización del mensaje falló",
+        default: "Error en la sincronización IMAP",
+        account_failed: "Error al sincronizar la cuenta: {{error}}",
+        folder_sync_failed: "Error al sincronizar la carpeta: {{error}}",
+        message_sync_error: "Error al sincronizar el mensaje",
+        message_sync_failed: "No se pudo sincronizar el mensaje",
       },
     },
   },
   enums: {
     loggingLevel: {
       error: "Error",
-      warn: "Advertencia",
-      info: "Info",
+      warn: "Aviso",
+      info: "Información",
       debug: "Depuración",
     },
     syncStatus: {
       pending: "Pendiente",
-      syncing: "Sincronización",
+      syncing: "Sincronizando",
       synced: "Sincronizado",
       error: "Error",
     },
     overallSyncStatus: {
-      idle: "Idle",
-      running: "Corriendo",
+      idle: "Inactivo",
+      running: "En ejecución",
       completed: "Completado",
-      failed: "Failed",
-      cancelled: "Cancelada",
+      failed: "Fallido",
+      cancelled: "Cancelado",
     },
     sortOrder: {
-      asc: "Ascendencia",
-      desc: "Descendiente",
+      asc: "Ascendente",
+      desc: "Descendente",
     },
     authMethod: {
-      plain: "Plain",
+      plain: "Texto plano",
       oauth2: "OAuth2",
       xoauth2: "XOAuth2",
     },
     imapAuthMethod: {
-      plain: "Plain",
+      plain: "Texto plano",
       oauth2: "OAuth2",
       xoauth2: "XOAuth2",
     },
     specialUseType: {
       inbox: "Bandeja de entrada",
-      sent: "Sent",
-      drafts: "Proyectos",
-      trash: "Trash",
-      junk: "Junk",
-      archive: "Archivar",
+      sent: "Enviados",
+      drafts: "Borradores",
+      trash: "Papelera",
+      junk: "Spam",
+      archive: "Archivo",
     },
     folderSortField: {
       name: "Nombre",
-      displayName: "Nombre de pantalla",
-      messageCount: "Cuenta del mensaje",
-      unseenCount: "Cuenta invisible",
-      createdAt: "Creado en",
+      displayName: "Nombre visible",
+      messageCount: "Número de mensajes",
+      unseenCount: "Sin leer",
+      createdAt: "Creado el",
     },
     accountSortField: {
       name: "Nombre",
-      email: "Correo electrónico",
+      email: "Correo",
       host: "Host",
-      enabled: "Enabled",
-      lastSyncAt: "Último Sync At",
-      createdAt: "Creado en",
+      enabled: "Activada",
+      lastSyncAt: "Última sincronización",
+      createdAt: "Creada el",
     },
     connectionStatus: {
       disconnected: "Desconectado",
-      connecting: "Conexión",
+      connecting: "Conectando",
       connected: "Conectado",
       error: "Error",
-      timeout: "Hora de salir",
+      timeout: "Tiempo agotado",
     },
     syncStatusFilter: {
-      all: "Todos los estados sincronizados",
+      all: "Todos los estados de sincronización",
     },
     accountStatusFilter: {
       all: "Todos los estados de cuenta",
-      enabled: "Enabled",
-      disabled: "Discapacitados",
+      enabled: "Activadas",
+      disabled: "Desactivadas",
     },
     accountFilter: {
       all: "Todas las cuentas",
@@ -426,35 +428,35 @@ export const translations: typeof enTranslations = {
     messageSortField: {
       subject: "Asunto",
       senderName: "Nombre del remitente",
-      senderEmail: "Correo electrónico del remitente",
-      recipientEmail: "Recipiente Email",
+      senderEmail: "Correo del remitente",
+      recipientEmail: "Correo del destinatario",
       recipientName: "Nombre del destinatario",
-      isRead: "Leer estado",
-      isFlagged: "Flagged",
+      isRead: "Estado de lectura",
+      isFlagged: "Destacado",
       messageSize: "Tamaño del mensaje",
-      sentAt: "Enviado",
-      createdAt: "Creado en",
+      sentAt: "Enviado el",
+      createdAt: "Creado el",
     },
     messageStatusFilter: {
       all: "Todos los mensajes",
-      read: "Leer",
-      unread: "No.",
-      flagged: "Flagged",
-      unflagged: "Unflagged",
-      draft: "Proyecto",
-      deleted: "Suprimidos",
-      hasAttachments: "Tiene adjuntos",
-      noAttachments: "No hay adjuntos",
+      read: "Leídos",
+      unread: "No leídos",
+      flagged: "Destacados",
+      unflagged: "Sin destacar",
+      draft: "Borradores",
+      deleted: "Eliminados",
+      hasAttachments: "Con adjuntos",
+      noAttachments: "Sin adjuntos",
     },
     healthStatus: {
-      healthy: "Salud",
-      warning: "Advertencia",
+      healthy: "Saludable",
+      warning: "Aviso",
       error: "Error",
       maintenance: "Mantenimiento",
     },
     performanceStatus: {
-      good: "Buena",
-      warning: "Advertencia",
+      good: "Bueno",
+      warning: "Aviso",
       error: "Error",
     },
   },

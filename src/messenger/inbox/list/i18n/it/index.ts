@@ -1,66 +1,66 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Elenco delle caselle postali",
+  title: "Elenco posta in arrivo",
   titleShort: "Posta in arrivo",
   description:
-    "Elenca i messaggi dalla casella di posta o una cartella specifica",
+    "Elenca i messaggi dalla posta in arrivo o da una cartella specifica",
   tag: "Posta in arrivo",
 
   container: {
-    title: "Messaggi di posta elettronica",
-    description: "Messaggi dall'account e dalla cartella selezionata",
+    title: "Messaggi in arrivo",
+    description: "Messaggi dell'account e della cartella selezionati",
   },
 
   accountId: {
     label: "Account",
-    description: "Conto Messenger per leggere la casella di posta da",
-    placeholder: "Account UUID",
+    description: "Account di messaggistica da cui leggere la posta",
+    placeholder: "UUID account",
   },
   folderPath: {
     label: "Cartella",
-    description: "Passo della cartella per elencare (defaults to INBOX)",
+    description: "Percorso della cartella da elencare (predefinito INBOX)",
     placeholder: "INBOX",
   },
 
   messages: {
     label: "Messaggi",
     uid: { label: "UID" },
-    messageId: { label: "Messaggio ID" },
+    messageId: { label: "ID messaggio" },
     subject: { label: "Oggetto" },
     from: { label: "Da" },
     to: { label: "A" },
     date: { label: "Data" },
-    isRead: { label: "Leggi tutto" },
-    isFlagged: { label: "Bandiera" },
+    isRead: { label: "Letto" },
+    isFlagged: { label: "Contrassegnato" },
     folderPath: { label: "Cartella" },
-    bodyText: { label: "Corpo" },
+    bodyText: { label: "Testo" },
   },
 
   errors: {
     validation: {
-      title: "Errore di convalida",
-      description: "Controlla il tuo input",
+      title: "Errore di validazione",
+      description: "Controlla i dati inseriti",
     },
     unauthorized: {
-      title: "Autenticazione richiesta",
-      description: "Login richiesto",
+      title: "Non autorizzato",
+      description: "Accesso richiesto",
     },
     server: {
       title: "Errore del server",
-      description: "Errore del server interno",
-      detail: "Non è possibile caricare la casella di posta: {{error}}",
+      description: "Errore interno del server",
+      detail: "Impossibile caricare la posta in arrivo: {{error}}",
     },
-    unknown: { title: "Errore sconosciuto", description: "Errore inaspettato" },
+    unknown: { title: "Errore sconosciuto", description: "Errore imprevisto" },
     forbidden: { title: "Accesso negato", description: "Accesso negato" },
     network: { title: "Errore di rete", description: "Errore di rete" },
     notFound: {
-      title: "Account Non trovato",
-      description: "Conto Messenger non trovato",
+      title: "Account non trovato",
+      description: "Account di messaggistica non trovato",
     },
     conflict: {
       title: "Conflitto",
-      description: "Richiedi conflitti con i dati esistenti",
+      description: "La richiesta è in conflitto con i dati esistenti",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",

@@ -8,20 +8,20 @@ export const translations: typeof enTranslations = {
   description: "Servizio di sincronizzazione IMAP",
   container: {
     title: "Configurazione sincronizzazione IMAP",
-    description: "Configurare i parametri di sincronizzazione IMAP",
+    description: "Configura i parametri di sincronizzazione IMAP",
   },
   accountIds: {
     label: "ID account",
-    description: "ID account IMAP per sincronizzare",
-    placeholder: "Inserisci ID account separati da virgole",
+    description: "ID degli account IMAP da sincronizzare",
+    placeholder: "Inserisci gli ID account separati da virgola",
   },
   force: {
-    label: "Sincronizzazione della Forza",
-    description: "Sincronizzazione forza anche se recentemente sincronizzata",
+    label: "Forza sincronizzazione",
+    description: "Forza la sincronizzazione anche se eseguita di recente",
   },
   dryRun: {
-    label: "Correre a secco",
-    description: "Eseguire un test senza apportare modifiche",
+    label: "Simulazione",
+    description: "Esegui un test senza applicare modifiche",
   },
   maxMessages: {
     label: "Max messaggi",
@@ -29,42 +29,42 @@ export const translations: typeof enTranslations = {
     placeholder: "Inserisci il numero massimo di messaggi",
   },
   post: {
-    title: "Sincronizzazione",
-    description: "Sincronizzazione",
+    title: "Sincronizza",
+    description: "Servizio di sincronizzazione",
     form: {
-      title: "Configurazione di sincronizzazione",
-      description: "Configurare i parametri di sincronizzazione",
+      title: "Configurazione sincronizzazione",
+      description: "Configura i parametri di sincronizzazione",
     },
     response: {
       title: "Risposta",
-      description: "Dati di risposta Sync",
+      description: "Dati di risposta della sincronizzazione",
       result: {
-        title: "Risultati Sync",
-        description: "Risultati di sincronizzazione dettagliati",
-        accountsProcessed: "Conti elaborati",
-        foldersProcessed: "Cartelle lavorate",
+        title: "Risultati sincronizzazione",
+        description: "Risultati dettagliati della sincronizzazione",
+        accountsProcessed: "Account elaborati",
+        foldersProcessed: "Cartelle elaborate",
         messagesProcessed: "Messaggi elaborati",
         messagesAdded: "Messaggi aggiunti",
-        messagesUpdated: "Messaggi Aggiornati",
-        messagesDeleted: "Messaggi cancellati",
+        messagesUpdated: "Messaggi aggiornati",
+        messagesDeleted: "Messaggi eliminati",
         duration: "Durata",
       },
       errors: {
         error: {
           title: "Errore di sincronizzazione",
-          description: "Dettagli dell’errore",
-          code: "Codice di errore",
+          description: "Dettagli dell'errore",
+          code: "Codice errore",
           message: "Messaggio di errore",
         },
       },
     },
     errors: {
       unauthorized: {
-        title: "Autenticazione richiesta",
-        description: "Accedi per continuare",
+        title: "Non autorizzato",
+        description: "Autenticazione richiesta",
       },
       validation: {
-        title: "Errore di convalida",
+        title: "Errore di validazione",
         description: "Parametri della richiesta non validi",
       },
       server: {
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       },
       unknown: {
         title: "Errore sconosciuto",
-        description: "Si è verificato un errore sconosciuto",
+        description: "Si è verificato un errore imprevisto",
       },
       network: {
         title: "Errore di rete",
@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Accesso non consentito",
+        description: "Accesso negato",
       },
       notFound: {
         title: "Non trovato",
@@ -89,57 +89,57 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflitto",
-        description: "I dati sono in conflitto",
+        description: "Si è verificato un conflitto di dati",
       },
     },
     success: {
-      title: "Operazione riuscita",
-      description: "Operazione completata",
+      title: "Fatto",
+      description: "Operazione completata con successo",
     },
   },
   errors: {
     unauthorized: {
-      title: "Autenticazione richiesta",
-      description: "Accedi per continuare",
+      title: "Non autorizzato",
+      description: "Autenticazione richiesta",
     },
     validation: {
-      title: "Errore di convalida",
+      title: "Errore di validazione",
       description: "Parametri della richiesta non validi",
     },
     server: {
       title: "Errore del server",
       description: "Si è verificato un errore interno del server",
-      detail_sync: "Sincronizzazione fallita: {{error}}",
+      detail_sync: "Sincronizzazione non riuscita: {{error}}",
       detail_status:
-        "Non è possibile leggere lo stato di sincronizzazione: {{error}}",
+        "Impossibile leggere lo stato di sincronizzazione: {{error}}",
     },
     unknown: {
       title: "Errore sconosciuto",
-      description: "Si è verificato un errore sconosciuto",
+      description: "Si è verificato un errore imprevisto",
     },
     forbidden: {
       title: "Accesso negato",
-      description: "Accesso non consentito",
+      description: "Accesso negato",
     },
   },
   success: {
-    title: "Operazione riuscita",
-    description: "Operazione completata",
+    title: "Fatto",
+    description: "Operazione completata con successo",
   },
   widget: {
-    title: "Sincronizzazione completa IMAP",
+    title: "Sincronizzazione IMAP completa",
     options: "Opzioni di sincronizzazione",
     noAccounts: "Nessun account IMAP configurato",
-    result: "Risultato di Sync",
+    result: "Risultato sincronizzazione",
     duration: "Durata",
     errors: "Errori",
-    accountsProcessed: "Conti elaborati",
-    foldersProcessed: "Cartelle lavorate",
+    accountsProcessed: "Account elaborati",
+    foldersProcessed: "Cartelle elaborate",
     messagesProcessed: "Messaggi elaborati",
     messagesAdded: "Messaggi aggiunti",
-    messagesUpdated: "Messaggi Aggiornati",
-    messagesDeleted: "Messaggi cancellati",
-    submit: "Avviare la sincronizzazione",
+    messagesUpdated: "Messaggi aggiornati",
+    messagesDeleted: "Messaggi eliminati",
+    submit: "Avvia sincronizzazione",
     submitting: "Sincronizzazione...",
   },
 };

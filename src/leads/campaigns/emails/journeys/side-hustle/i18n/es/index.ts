@@ -2,82 +2,83 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   initial: {
-    subject: "Soy un afiliado para esto. Por eso creo que importa.",
+    subject: "Soy afiliado de esto. Y te cuento por qué creo que vale la pena.",
     previewText:
-      "transparente desde el principio - Tengo un corte si te registras",
-    greeting: "Hey,",
+      "claro desde el principio: me llevo una comisión si te registras",
+    greeting: "Hola,",
     opening:
-      "Quiero estar al frente de algo antes de decir algo más: Soy un afiliado para unbottled.ai, lo que significa que gano una comisión si usted se inscribe a través de mi enlace. Te lo digo porque solo afiliado a cosas que realmente uso, y creo que esa distinción importa.",
+      "Quiero ser directo antes de decir nada más: soy afiliado de unbottled.ai, lo que significa que cobro una comisión si te registras con mi enlace. Te lo digo de frente porque solo recomiendo cosas que uso de verdad, y creo que esa diferencia importa.",
     myStory:
-      "Comencé a usar unbottled.ai hace unos 4 meses para escribir copia para mis clientes freelance. Antes de eso estaba usando una combinación de ChatGPT y edición manual para trabajar alrededor de filtros de contenido. unbottled.ai cortó ese proceso aproximadamente en la mitad porque no me lucha. Luego empecé a recomendarlo a los clientes como parte de mi proceso. Entonces me di cuenta de que podía ganar un poco pasivamente por estar abierto al respecto.",
+      "Empecé a usar unbottled.ai hace unos 4 meses para redactar textos para mis clientes freelance. Antes mezclaba ChatGPT con edición manual para esquivar los filtros de contenido. unbottled.ai me recortó ese proceso casi a la mitad porque no pelea conmigo. Luego empecé a recomendarlo a mis clientes como parte de mi flujo de trabajo, y entonces vi que podía sacar un ingreso pasivo simplemente siendo transparente.",
     affiliateHonesty:
-      "Así que sí, hay dinero en esto para mí. Pero también lo uso genuinamente cada semana para el trabajo pagado real. Si dejaba de ser bueno, dejaría de recomendarlo. No ha dejado de ser bueno.",
+      "Así que sí, aquí hay dinero para mí. Pero también lo uso todas las semanas para trabajo real y pagado. Si dejara de ser bueno, dejaría de recomendarlo. No ha dejado de serlo.",
     proof:
-      "Lo usé esta semana para: escribir 3 descripciones de productos para un cliente de comercio electrónico, redactar un email de lanzamiento para mi propia extensión (meta, lo sé), resumir un PDF de 40 páginas en un resumen de 1 página. Todo sin pelear con rechazos ni reescribir prompts.",
-    ctaText: "Pruebe unbottled.ai (enlace afiliado)",
-    signature: " -  Jordan",
+      "Esta semana lo usé para: escribir 3 fichas de producto para un cliente de e-commerce, redactar un correo de prospección para mí mismo (sí, bastante meta) y resumir un PDF de 40 páginas en un documento de una sola hoja. Todo sin pelear con filtros ni reformular prompts.",
+    ctaText: "Probar unbottled.ai (enlace de afiliado)",
+    signature: "- Jordan",
     postScript:
-      "P.S. Juicio libre disponible. No se necesita tarjeta de crédito para empezar.",
+      "P. D. Tiene prueba gratuita. No necesitas tarjeta de crédito para empezar.",
   },
   followup1: {
-    subject: "lo que hice con él esta semana (cosas de trabajo reales)",
-    previewText: "casos de uso concreto, no de hipócrita",
-    greeting: "Hey,",
+    subject: "lo que hice con esto esta semana (trabajo real)",
+    previewText: "casos de uso concretos, nada de humo",
+    greeting: "Hola,",
     thisWeek:
-      "Actualización rápida. Esta semana usé unbottled.ai para escribir correos electrónicos a bordo para un nuevo flujo de usuario de SaaS cliente. Seis correos electrónicos, dos variaciones cada uno, completos con opciones de línea de asunto. Eso me hubiera llevado la mayor parte de un día con mi viejo proceso. Tardó unos 90 minutos.",
+      "Actualización rápida. Esta semana usé unbottled.ai para escribir los correos de bienvenida de un cliente SaaS. Seis correos, dos variantes de cada uno, con opciones de asunto incluidas. Con mi método anterior me habría llevado casi el día entero. Tardé unos 90 minutos.",
     clientWork:
-      "El cliente no sabía que usaba AI. Aprobaron la copia con ediciones menores. Ese es el punto, no es que AI esté haciendo el trabajo creativo, pero que acelera el andamio para que pueda concentrarme en hacerlo realmente bueno.",
+      "El cliente no supo que usé IA y aprobó los textos con retoques mínimos. De eso va la cosa: no de que la IA haga el trabajo creativo por ti, sino de que acelere la estructura para que puedas centrarte en dejarlo realmente bueno.",
     howYouCanToo:
-      "Si usted hace cualquier tipo de trabajo de escritura - copia, contenido, comunicaciones, cualquier cosa - esto vale la pena intentarlo. El enlace del afiliado significa que yo gano algo si usted se inscribe, pero estoy compartiendo esto porque es realmente parte de cómo trabajo ahora.",
-    ctaText: "Echa un vistazo",
-    signature: " -  Jordan",
+      "Si te dedicas a cualquier tipo de escritura (copy, contenido, comunicación, lo que sea), merece la pena probarlo. El enlace de afiliado significa que gano algo si te registras, pero te lo comparto porque hoy forma parte real de cómo trabajo.",
+    ctaText: "Échale un vistazo",
+    signature: "- Jordan",
   },
   followup2: {
-    subject: "la parte afiliada es también algo interesante en realidad",
+    subject: "la parte de afiliados también tiene su punto, la verdad",
     previewText:
-      "cómo ingresos pasivos de una herramienta que utiliza realmente funciona",
-    greeting: "Hey,",
+      "cómo funciona de verdad ganar ingresos pasivos con una herramienta que usas",
+    greeting: "Hola,",
     anotherUseCase:
-      "Otra semana, otro caso de uso real: He utilizado unbottled.ai para escribir los correos electrónicos de divulgación frío que estoy enviando ahora mismo - incluyendo este, que es un poco circular pero también tipo de prueba el punto.",
+      "Otra semana, otro caso real: usé unbottled.ai para redactar los correos en frío que estoy enviando ahora mismo, incluido este, lo cual es un poco circular pero demuestra el punto.",
     passiveIncome:
-      "En el lado afiliado: He estado ganando ingresos mensuales pequeños pero consistentes sólo de recomendar esto a la gente en conversación normal y a través de mi boletín informativo. No es dinero que cambia la vida, pero es real, y se complica. El modelo es simple - la gente se inscribe, yo gano un porcentaje de su suscripción por tanto tiempo que son un cliente.",
+      "En el lado de afiliados: llevo generando un ingreso mensual pequeño pero constante solo por recomendarlo en conversaciones normales y en mi newsletter. No te cambia la vida, pero es real y se va acumulando. El modelo es sencillo: la gente se registra y yo cobro un porcentaje de su suscripción mientras siga siendo cliente.",
     callToAction:
-      "Si usted ejecuta cualquier tipo de contenido, freelancing o operación de marketing, esto podría tener sentido para que usted afilia también. O simplemente usarlo como una herramienta. Ambos son válidos. Enlace debajo de cualquier manera.",
-    ctaText: "Prueba unbottled.ai",
-    signature: " -  Jordan",
+      "Si llevas algo de contenido, trabajo freelance o marketing, puede tener sentido que te unas como afiliado. O simplemente úsalo como herramienta. Las dos opciones valen. El enlace está abajo igualmente.",
+    ctaText: "Probar unbottled.ai",
+    signature: "- Jordan",
     postScript:
-      "P.S. Sí, enlace de afiliados. Sí, yo gano dinero. Sí, en realidad lo uso. Los tres son verdaderos.",
+      "P. D. Sí, es enlace de afiliado. Sí, gano dinero. Sí, lo uso de verdad. Las tres cosas son ciertas.",
   },
   followup3: {
-    subject: "el último email de mí en esto, te prometo",
-    previewText: "un número que me hizo pensar",
-    greeting: "Hey,",
+    subject: "último correo mío sobre esto, lo prometo",
+    previewText: "una cifra que me hizo pensar",
+    greeting: "Hola,",
     monthlyEarnings:
-      "Mantendré esto corto. El mes pasado gané 147 euros en comisiones de afiliados de unbottled.ai sólo de personas que lo había mencionado a pasar. Eso no es un negocio, pero es una buena prima para recomendar algo que uso de todos modos.",
+      "Voy al grano. El mes pasado gané 147 € en comisiones de afiliado con unbottled.ai solo por mencionarlo de pasada. No es un negocio por sí solo, pero es un buen extra por recomendar algo que ya uso igualmente.",
     noHardSell:
-      "No voy a seguir escribiéndote al respecto. Si no ha hecho clic ahora probablemente no lo hará. Pero si alguna vez quieres probar un AI capaz, sin censura para el trabajo de contenido - o simplemente probar el programa de afiliados - el enlace está abajo. No hay presión, de verdad.",
+      "No voy a seguir escribiéndote sobre esto. Si no te ha encajado hasta ahora, probablemente no lo hará. Pero si algún día quieres probar una IA capaz y sin censura para crear contenido, o probar el programa de afiliados, el enlace está abajo. Sin presión, de verdad.",
     ctaText: "unbottled.ai",
-    signature: " -  Jordan",
+    signature: "- Jordan",
   },
   nurture: {
-    subject: "un pequeño truco de impulso que me ha estado ahorrando tiempo",
-    previewText: "trabaja especialmente bien con unbottled.ai",
-    greeting: "Hey,",
-    tip: 'Consejo rápido He estado usando: cuando necesito escribir algo en una voz de marca específica, pego 3 ejemplos de contenido existente y digo "escribir en este estilo" antes de la solicitud real. unbottled.ai es particularmente bueno en recoger esto porque no añade su propia cobertura o suavidad en la parte superior.',
+    subject: "un pequeño truco de prompt que me está ahorrando tiempo",
+    previewText: "funciona especialmente bien con unbottled.ai",
+    greeting: "Hola,",
+    tip: "Truco rápido que estoy usando: cuando necesito escribir con la voz exacta de una marca, pego 3 ejemplos de textos existentes y digo «escribe con este estilo» antes de la petición real. unbottled.ai lo clava especialmente bien porque no mete rodeos ni suaviza el tono por su cuenta.",
     freeValue:
-      "Ningún afiliado empuja esta vez - sólo una cosa que funciona. Si aún no has probado unbottled.ai y quieres hacerlo, el enlace sigue ahí.",
+      "Esta vez sin empujón de afiliado: solo algo que funciona. Si todavía no has probado unbottled.ai y te apetece, el enlace sigue ahí.",
     ctaText: "unbottled.ai",
-    signature: " -  Jordan",
+    signature: "- Jordan",
   },
   reactivation: {
-    subject: "hicieron algunos cambios que valían la pena saber",
-    previewText: "Actualización de unbottled.ai + todavía mi enlace afiliado",
-    greeting: "Hey,",
+    subject: "han hecho algunos cambios que vale la pena conocer",
+    previewText:
+      "novedades en unbottled.ai + sigue siendo mi enlace de afiliado",
+    greeting: "Hola,",
     update:
-      "unbottled.ai se ha vuelto notablemente más rápido y han añadido nuevos modelos. El que más uso ahora es mejor mantener documentos largos sin derivar fuera del tema.",
+      "Han pasado unos meses. unbottled.ai va notablemente más rápido y han añadido nuevos niveles de modelos. El que más uso ahora mantiene mucho mejor el hilo en documentos largos sin desviarse del tema.",
     newOpportunity:
-      "Todavía afiliado, todavía ganando en él, todavía en realidad utilizarlo semanalmente. Si lo probaste antes y lo continuaste, podría valer otra mirada. Si nunca lo has probado, el juicio libre sigue disponible.",
-    ctaText: "Mira lo nuevo.",
-    signature: " -  Jordan",
+      "Sigo como afiliado, sigo ganando con ello y sigo usándolo cada semana. Si lo probaste antes y lo dejaste pasar, quizá merezca otro vistazo. Si nunca lo probaste, la prueba gratuita sigue disponible.",
+    ctaText: "Ver qué hay de nuevo",
+    signature: "- Jordan",
   },
 };

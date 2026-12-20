@@ -4,92 +4,92 @@ export const translations: typeof enTranslations = {
   emailJourneys: {
     components: {
       defaults: {
-        signatureName: "Un altro utente unbottled.ai",
-        previewLeadId: "anteprima-lead-id",
+        signatureName: "Un altro utente di unbottled.ai",
+        previewLeadId: "preview-lead-id",
         previewEmail: "preview@example.com",
-        previewBusinessName: "Corda d'acme",
-        previewContactName: "Anteprima utente",
+        previewBusinessName: "Acme Corp",
+        previewContactName: "Utente di prova",
         previewPhone: "+1234567890",
-        previewCampaignId: "anteprima-campaign-id",
+        previewCampaignId: "preview-campaign-id",
       },
       footer: {
-        unsubscribeText: "Lo stai ricevendo perche' hai optato per l'ingresso.",
+        unsubscribeText: "Ricevi questa email perché hai dato il consenso.",
         unsubscribeLink: "Disiscriviti",
       },
       journeyInfo: {
         uncensoredConvert: {
-          name: "Conversione ai modelli senza censura",
+          name: "Convertito senza censura",
           description:
-            "Un appassionato che condivide la loro scoperta di unbottled.ai",
+            "Un appassionato che racconta la sua scoperta di unbottled.ai",
           longDescription:
-            "Persona Enthusiast che condivide una vera scoperta con la trasparenza della filiale",
+            "Profilo appassionato che condivide una scoperta autentica con trasparenza sull'affiliazione",
           characteristics: {
-            tone: "Tono casuale, cospiratorio",
-            story: "Storia personale genuina",
-            transparency: "Trasparenza dell'affiliazione",
-            angle: "Angolazione anti-censura",
-            energy: "Energia coinvolgente",
+            tone: "Tono informale e complice",
+            story: "Storia personale autentica",
+            transparency: "Trasparenza sull'affiliazione",
+            angle: "Approccio anti-censura",
+            energy: "Energia entusiasta",
           },
         },
         sideHustle: {
-          name: "Hustle laterali",
+          name: "Entrata extra",
           description:
-            "Un trasparente affiliazione condivisione casi di uso reale",
+            "Un affiliato trasparente che condivide casi d'uso reali",
           longDescription:
-            "Trasparente affiliazione marketer condivisione reali casi di uso settimanale",
+            "Affiliato trasparente che condivide casi d'uso settimanali concreti",
           characteristics: {
-            disclosure: "La divulgazione completa di affiliazione in anticipo",
-            updates: "Aggiornamenti settimanali del caso di utilizzo",
-            income: "Storia del reddito passivo",
-            proof: "Prova pratica, non hype",
-            energy: "Onesta energia",
+            disclosure: "Dichiarazione di affiliazione fin da subito",
+            updates: "Aggiornamenti settimanali su casi reali",
+            income: "Storia di entrate passive",
+            proof: "Prove concrete, niente fumo",
+            energy: "Energia schietta e onesta",
           },
         },
         quietRecommendation: {
-          name: "Raccomandazioni silenziose",
+          name: "Consiglio discreto",
           description:
-            "Un professionista di basso livello che passa lungo uno strumento testato",
+            "Un professionista sobrio che segnala uno strumento testato",
           longDescription:
-            "Professionista di basso livello che passa lungo uno strumento testato per settimane",
+            "Professionista sobrio che condivide uno strumento testato per settimane",
           characteristics: {
-            signal: "Breve, alto segnale a rumore",
-            specifics: "Niente hype, solo specifiche",
-            testing: "Backstory di test di 3 settimane",
-            comparison: "Confronto onesto con ChatGPT",
-            affiliate: "Minimal affiliato menzione",
+            signal: "Breve, alta densità di valore",
+            specifics: "Niente fumo, solo dettagli concreti",
+            testing: "Storia di 3 settimane di test",
+            comparison: "Confronto sincero con ChatGPT",
+            affiliate: "Menzione minima dell'affiliazione",
           },
         },
         signupNurture: {
-          name: "Nurture di iscrizione",
-          description: "Sequenza di bordo per gli utenti appena firmati",
+          name: "Onboarding nuovi iscritti",
+          description: "Sequenza di benvenuto per gli utenti appena registrati",
           longDescription:
-            "E-mail di benvenuto e onboarding che aiutano i nuovi utenti a iniziare con la piattaforma",
+            "Email di benvenuto e onboarding per aiutare i nuovi utenti a partire con la piattaforma",
         },
         retention: {
-          name: "Retenzione",
-          description: "Re-engagement per gli abbonati esistenti",
+          name: "Fidelizzazione",
+          description: "Coinvolgimento per gli abbonati attivi",
           longDescription:
-            "E-mail basate sul valore per mantenere gli abbonati attivi impegnati ed esplorare le funzionalità",
+            "Email ricche di valore per mantenere attivi gli abbonati e far scoprire nuove funzioni",
         },
         winback: {
-          name: "Winback",
-          description: "Vinci utenti inattivi o ridacchiati",
+          name: "Recupero utenti",
+          description: "Riconquista utenti inattivi o che hanno disdetto",
           longDescription:
-            "Campagna di riattivazione che mira gli utenti che sono andati in silenzio o annullati",
+            "Campagna di riattivazione rivolta agli utenti inattivi o che hanno annullato l'abbonamento",
         },
         newsletterMay2026: {
           name: "Newsletter maggio 2026",
           description:
-            "Una newsletter su Cortex, Dreamer, Autopilota e generazione media",
+            "Newsletter una tantum su Cortex, Dreamer, Autopilot e generazione multimediale",
           longDescription:
-            "Maggio 2026 prodotto aggiornamento newsletter inviato a tutti gli utenti firmati con onesto bug ammissione e caratteristiche evidenzia",
+            "Newsletter di aggiornamento prodotto di maggio 2026 per tutti gli utenti registrati, con ammissione sincera dei bug risolti e novità principali",
         },
         newsletterNov2026: {
-          name: "Newsletter Novembre 2026",
+          name: "Newsletter novembre 2026",
           description:
-            "newsletter di riattivazione one-off: un compagno dalla tua parte, il tuo filtro e un default più economico",
+            "Newsletter di riattivazione: un compagno dalla tua parte, i tuoi filtri e un modello base più economico",
           longDescription:
-            "Novembre 2026 newsletter di conversione per i opt-ins newsletter consentiti, guidati dall'ethos compagno e dal modello predefinito più economico",
+            "Newsletter di conversione di novembre 2026 per gli iscritti con consenso, incentrata sull'idea di compagno IA e sul modello base più economico",
         },
       },
     },
