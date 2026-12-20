@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "Leggi il contenuto di un URL",
     titleShort: "Leggi URL",
     description:
-      "Leggi il contenuto in Markdown o scarica il file originale da un indirizzo HTTP o HTTPS noto. Per trovare una pagina, usa prima web-search e inserisci qui l’URL del risultato. Il filtro facoltativo si applica al contenuto della pagina scelta. Per scaricare invece un file di dati (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, fino a 50 MB), passa saveTo con un percorso Cortex come /documents/data/ (mantiene il nome del file) o /documents/data/shops.csv: il file grezzo viene salvato senza modifiche. Link di download: mostra sempre ogni link come link markdown [nome file](url), mai tra backtick o in un blocco di codice. Il link funziona nel browser con la sessione dell'utente (cookie), con un clic o in una nuova scheda; non è pensato per strumenti fetch o altre sessioni.",
+      "Leggi il contenuto in Markdown o scarica il file originale da un indirizzo HTTP o HTTPS noto. Per trovare una pagina, usa prima web-search e inserisci qui l’URL del risultato. Il filtro facoltativo si applica al contenuto della pagina scelta. Per scaricare un file di dati dopo aver eseguito l’accesso (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, fino a 50 MB), passa saveTo con un percorso Cortex come /documents/data/ (mantiene il nome del file) o /documents/data/shops.csv: il file grezzo viene salvato senza modifiche. Link di download: mostra sempre ogni link come link markdown [nome file](url), mai tra backtick o in un blocco di codice. Il link funziona nel browser con la sessione dell'utente (cookie), con un clic o in una nuova scheda; non è pensato per strumenti fetch o altre sessioni.",
     form: {
       title: "Parametri dell’URL",
       description: "Indica l’URL del contenuto",
@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
       saveTo: {
         title: "Salva come file (facoltativo)",
         description:
-          "Percorso Cortex in cui salvare il file grezzo invece di leggerlo come testo, ad es. /documents/data/ o /documents/data/shops.csv. Fino a 50 MB.",
+          "Percorso Cortex in cui salvare il file grezzo invece di leggerlo come testo, ad es. /documents/data/ o /documents/data/shops.csv. Fino a 50 MB. Per salvare i file devi accedere. Per leggere una pagina senza accedere, ometti saveTo.",
         placeholder: "/documents/data/",
       },
     },

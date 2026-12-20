@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "Získať obsah URL",
     titleShort: "Načítať adresu URL",
     description:
-      "Prečítaj si obsah vo formáte Markdown alebo stiahni pôvodný súbor zo známej adresy HTTP alebo HTTPS. Ak chceš stránku najprv nájsť, použi web-search a sem zadaj adresu URL z výsledkov. Voliteľný filter sa použije na obsah vybranej stránky. Ak chceš namiesto toho stiahnuť dátový súbor (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), zadaj saveTo s cestou v Cortexe, napríklad /documents/data/ (ponechá názov súboru) alebo /documents/data/shops.csv: pôvodný súbor sa uloží bez zmien. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.",
+      "Prečítaj si obsah vo formáte Markdown alebo stiahni pôvodný súbor zo známej adresy HTTP alebo HTTPS. Ak chceš stránku najprv nájsť, použi web-search a sem zadaj adresu URL z výsledkov. Voliteľný filter sa použije na obsah vybranej stránky. Ak si prihlásený a chceš stiahnuť dátový súbor (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), zadaj saveTo s cestou v Cortexe, napríklad /documents/data/ (ponechá názov súboru) alebo /documents/data/shops.csv: pôvodný súbor sa uloží bez zmien. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.",
     form: {
       title: "Parametre načítania adresy URL",
       description: "Zadaj adresu URL, z ktorej sa má načítať obsah",
@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
       saveTo: {
         title: "Uložiť ako súbor (voliteľné)",
         description:
-          "Cesta v Cortexe, kam sa uloží pôvodný súbor namiesto čítania ako text, napr. /documents/data/ alebo /documents/data/shops.csv. Do 50 MB.",
+          "Cesta v Cortexe, kam sa uloží pôvodný súbor namiesto čítania ako text, napr. /documents/data/ alebo /documents/data/shops.csv. Do 50 MB. Na ukladanie súborov sa musíš prihlásiť. Ak chceš stránku čítať bez prihlásenia, vynechaj saveTo.",
         placeholder: "/documents/data/",
       },
     },

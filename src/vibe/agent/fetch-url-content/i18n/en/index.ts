@@ -4,7 +4,7 @@ export const translations = {
     title: "Fetch URL Content",
     titleShort: "Fetch URL",
     description:
-      "Read content as Markdown or download the original file from a known HTTP or HTTPS address. To find a page, use web-search first and pass the result’s URL here. The optional query filters the selected page. To download a data file instead (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, up to 50 MB), pass saveTo with a Cortex path such as /documents/data/ (keeps the file name) or /documents/data/shops.csv: the raw file is saved unchanged. Download links: always show each one as a markdown link [filename](url), never in backticks or a code block. A link opens in the user's own signed-in browser (cookie login) and works there when clicked or opened in a new tab; it is not meant for fetch tools or other sessions.",
+      "Read content as Markdown or download the original file from a known HTTP or HTTPS address. To find a page, use web-search first and pass the result’s URL here. The optional query filters the selected page. To download a data file while signed in (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, up to 50 MB), pass saveTo with a Cortex path such as /documents/data/ (keeps the file name) or /documents/data/shops.csv: the raw file is saved unchanged. Download links: always show each one as a markdown link [filename](url), never in backticks or a code block. A link opens in the user's own signed-in browser (cookie login) and works there when clicked or opened in a new tab; it is not meant for fetch tools or other sessions.",
     form: {
       title: "URL Fetch Parameters",
       description: "Configure the URL to fetch content from",
@@ -25,7 +25,7 @@ export const translations = {
       saveTo: {
         title: "Save as file (optional)",
         description:
-          "Cortex path to save the raw file to instead of reading it as text, e.g. /documents/data/ or /documents/data/shops.csv. Up to 50 MB.",
+          "Cortex path to save the raw file to instead of reading it as text, e.g. /documents/data/ or /documents/data/shops.csv. Up to 50 MB. You need to sign in to save files. To read a page without signing in, omit saveTo.",
         placeholder: "/documents/data/",
       },
     },

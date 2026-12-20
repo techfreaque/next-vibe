@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Pobierz Zawartość URL",
     titleShort: "Pobierz URL",
     description:
-      "Odczytaj treść w formacie Markdown lub pobierz oryginalny plik ze znanego adresu HTTP lub HTTPS. Aby znaleźć stronę, użyj najpierw web-search, a potem podaj znaleziony adres URL. Opcjonalny filtr działa w obrębie wybranej strony. Aby zamiast tego pobrać plik z danymi (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), podaj saveTo ze ścieżką Cortexu, np. /documents/data/ (zachowuje nazwę pliku) lub /documents/data/shops.csv: surowy plik zostanie zapisany bez zmian. Linki do pobrania: zawsze podawaj każdy jako link markdown [nazwa pliku](url), nigdy w backtickach ani w bloku kodu. Link działa w przeglądarce zalogowanego użytkownika (logowanie cookie), po kliknięciu lub w nowej karcie; nie jest przeznaczony dla narzędzi fetch ani innych sesji.",
+      "Odczytaj treść w formacie Markdown lub pobierz oryginalny plik ze znanego adresu HTTP lub HTTPS. Aby znaleźć stronę, użyj najpierw web-search, a potem podaj znaleziony adres URL. Opcjonalny filtr działa w obrębie wybranej strony. Po zalogowaniu możesz zamiast tego pobrać plik z danymi (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB). Podaj saveTo ze ścieżką Cortexu, np. /documents/data/ (zachowuje nazwę pliku) lub /documents/data/shops.csv: surowy plik zostanie zapisany bez zmian. Linki do pobrania: zawsze podawaj każdy jako link markdown [nazwa pliku](url), nigdy w backtickach ani w bloku kodu. Link działa w przeglądarce zalogowanego użytkownika (logowanie cookie), po kliknięciu lub w nowej karcie; nie jest przeznaczony dla narzędzi fetch ani innych sesji.",
     form: {
       title: "Parametry Pobierania URL",
       description:
@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
       saveTo: {
         title: "Zapisz jako plik (opcjonalnie)",
         description:
-          "Ścieżka Cortexu, pod którą zapisać surowy plik zamiast czytać go jako tekst, np. /documents/data/ lub /documents/data/shops.csv. Do 50 MB.",
+          "Ścieżka Cortexu, pod którą zapisać surowy plik zamiast czytać go jako tekst, np. /documents/data/ lub /documents/data/shops.csv. Do 50 MB. Zapisywanie plików wymaga zalogowania. Aby przeczytać stronę bez logowania, pomiń saveTo.",
         placeholder: "/documents/data/",
       },
     },

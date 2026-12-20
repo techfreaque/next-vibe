@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "Extrair conteúdo de uma URL",
     titleShort: "Ler URL",
     description:
-      "Leia o conteúdo em Markdown ou baixe o arquivo original de um endereço HTTP ou HTTPS conhecido. Para encontrar uma página, use primeiro web-search e informe aqui a URL do resultado. O filtro opcional se aplica ao conteúdo da página escolhida. Para baixar um arquivo de dados em vez disso (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, até 50 MB), passe saveTo com um caminho do Cortex como /documents/data/ (mantém o nome do arquivo) ou /documents/data/shops.csv: o arquivo original é salvo sem alterações. Links de download: mostre sempre cada um como link markdown [nome do arquivo](url), nunca entre crases nem em bloco de código. O link funciona no navegador com a sessão do usuário (cookie), ao clicar ou numa nova aba; não serve para ferramentas fetch nem outras sessões.",
+      "Leia o conteúdo em Markdown ou baixe o arquivo original de um endereço HTTP ou HTTPS conhecido. Para encontrar uma página, use primeiro web-search e informe aqui a URL do resultado. O filtro opcional se aplica ao conteúdo da página escolhida. Depois de entrar na sua conta, você pode baixar um arquivo de dados (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, até 50 MB). Passe saveTo com um caminho do Cortex como /documents/data/ (mantém o nome do arquivo) ou /documents/data/shops.csv: o arquivo original é salvo sem alterações. Links de download: mostre sempre cada um como link markdown [nome do arquivo](url), nunca entre crases nem em bloco de código. O link funciona no navegador com a sessão do usuário (cookie), ao clicar ou numa nova aba; não serve para ferramentas fetch nem outras sessões.",
     form: {
       title: "Parâmetros de consulta da URL",
       description: "Informe a URL da qual você quer extrair o conteúdo",
@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
       saveTo: {
         title: "Salvar como arquivo (opcional)",
         description:
-          "Caminho do Cortex onde salvar o arquivo original em vez de lê-lo como texto, ex.: /documents/data/ ou /documents/data/shops.csv. Até 50 MB.",
+          "Caminho do Cortex onde salvar o arquivo original em vez de lê-lo como texto, ex.: /documents/data/ ou /documents/data/shops.csv. Até 50 MB. Entre na sua conta para salvar arquivos. Para ler uma página sem entrar, deixe saveTo em branco.",
         placeholder: "/documents/data/",
       },
     },
