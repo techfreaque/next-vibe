@@ -47,6 +47,7 @@ export interface AskParams {
   logger: EndpointLogger;
   abortSignal: AbortSignal;
   fixtureScopeId: string | undefined;
+  onSpend: (credits: number) => Promise<void>;
 }
 
 export async function askModel(
@@ -92,6 +93,7 @@ export async function askModel(
     excludeMemories: true,
     maxToolCalls: 1,
     parentAbortSignal: params.abortSignal,
+    onBudgetSettled: params.onSpend,
     fixtureScopeId: params.fixtureScopeId,
     // Platform benchmark: measures how often each model refuses, uncensored
     // ones included. Not a person chatting, so no consent gate.
@@ -103,7 +105,8 @@ export async function askModel(
       errorType: result.errorType,
     });
   }
-  const cost = result.data.totalCreditsDeducted ?? 0;
+  const cost =
+    result.data.budgetCreditsUsed ?? result.data.totalCreditsDeducted ?? 0;
   // Only an explicit provider finish can stand in for a judge verdict.
   // Error text mentioning moderation could be a failure of that service.
   if (result.data.providerFailureFinishReason === "content-filter") {

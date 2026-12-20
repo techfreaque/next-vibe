@@ -12,6 +12,7 @@
 import { REFUSAL_DETAIL_LOG_KEY } from "next-vibe/logger/refusal-detail";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { settledBudgetCredits } from "../../../usage-meter/budget";
 import type { ChatModelOption } from "../../models";
 import { TokenAccumulator, type TokenCounters } from "./token-accumulator";
 
@@ -25,7 +26,7 @@ const ROW_ROUNDING_CREDITS = 0.01;
 
 /** The counters the meter reads. */
 export type TurnMeterCounters = TokenCounters & {
-  dbWriter: { totalCreditsDeducted: number };
+  dbWriter: Parameters<typeof settledBudgetCredits>[0];
   turnCreditOffset: number;
 };
 
@@ -56,7 +57,7 @@ export function turnCreditsUsed(
   failoverCredits: number,
 ): number {
   return (
-    ctx.dbWriter.totalCreditsDeducted +
+    settledBudgetCredits(ctx.dbWriter) +
     TokenAccumulator.spentCredits(ctx, modelConfig) +
     failoverCredits -
     ctx.turnCreditOffset
@@ -100,7 +101,7 @@ export function settleTurnMeter(params: {
   const meterModelCredits =
     TokenAccumulator.spentCredits(ctx, modelConfig) +
     params.meterFailoverCredits;
-  const before = ctx.dbWriter.totalCreditsDeducted - ctx.turnCreditOffset;
+  const before = settledBudgetCredits(ctx.dbWriter) - ctx.turnCreditOffset;
   const reading: TurnMeterMetadata = {
     turnCreditsUsed: round2(before + meterModelCredits),
     turnCreditsCharged: round2(before + params.chargedModelCredits),

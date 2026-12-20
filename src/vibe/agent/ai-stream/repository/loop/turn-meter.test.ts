@@ -76,6 +76,17 @@ describe("settleTurnMeter", () => {
     expect(errors).not.toHaveBeenCalled();
   });
 
+  it("counts settled metered steps with an untouched wallet", () => {
+    if (!ROUTE) {
+      expect.unreachable("missing OpenUncensored GLM 5.3 route");
+    }
+    const ctx = { ...counters(), dbWriter: { totalCreditsDeducted: 0, totalCreditsMetered: 12.5 } };
+    expect(turnCreditsUsed(ctx, ROUTE, 0)).toBeCloseTo(
+      TokenAccumulator.spentCredits(ctx, ROUTE) + 12,
+      6,
+    );
+  });
+
   it("checks nothing when no step reached the counters (one request, native CLI)", () => {
     settle(4, { ...counters(), tokenStepCount: 0 });
     expect(errors).not.toHaveBeenCalled();

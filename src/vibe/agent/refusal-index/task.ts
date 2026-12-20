@@ -1,9 +1,8 @@
 /**
  * Refusal Index weekly cron task.
- * Each week: the uncensored generator adds WEEKLY_NEW_QUESTIONS new
- * questions, then every (question, model) pair without an answer is filled,
- * including every pair of models added since the last run. Already answered
- * pairs are never asked again. Runs through the same start endpoint admins
+ * Each week, fill pending pairs within the cap and add up to WEEKLY_NEW_QUESTIONS
+ * when the remaining budget can cover generating and evaluating them. Already
+ * answered pairs are never asked again. Runs through the same start endpoint admins
  * use. DEFAULT DISABLED in code on purpose: `enabled`, `schedule` and
  * `taskInput` are DB-owned (the task seed never overwrites them), so the
  * switch lives in the DB, per instance:

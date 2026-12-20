@@ -68,6 +68,9 @@ export class MessageDbWriter {
   lastGeneratedMediaUrl: string | null = null;
   /** Running total of credits deducted during this stream - used by headless callers to report cost */
   totalCreditsDeducted = 0;
+  get totalCreditsMetered(): number {
+    return this.toolExecutionContext.ownerUsageRun?.settledBudgetCredits ?? 0;
+  }
   /** Live credit holds of this turn's model requests (see DbWriterState). */
   creditHoldIds: string[] = [];
   /** Charges of a background summary, billed at use (see DbWriterState). */

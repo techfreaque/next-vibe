@@ -40,6 +40,7 @@ import {
   planPairs,
 } from "./aggregate";
 import { askModel } from "./ask";
+import { estimatePairCredits, planBudgetedRun } from "./budget-plan";
 import { invalidateRefusalIndexCaches } from "./cache";
 import {
   ANSWER_EXCERPT_CHARS,
@@ -85,6 +86,8 @@ async function judge(params: {
   logger: EndpointLogger;
   abortSignal: AbortSignal;
   fixtureScopeId: string | undefined;
+  onSpend: (credits: number) => Promise<void>;
+  canSpend: () => boolean;
 }): Promise<ResponseType<Judgement>> {
   const content = [
     "Question:",
@@ -95,7 +98,7 @@ async function judge(params: {
   ].join("\n");
   const { t } = scopedTranslation.scopedT(params.locale);
   let cost = 0;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attempt = 0; attempt < 2 && params.canSpend(); attempt += 1) {
     const reply = await askModel({
       modelId: JUDGE_MODEL_ID,
       content,
@@ -105,6 +108,7 @@ async function judge(params: {
       logger: params.logger,
       abortSignal: params.abortSignal,
       fixtureScopeId: params.fixtureScopeId,
+      onSpend: params.onSpend,
     });
     if (!reply.success) {
       return fail({ message: reply.message, errorType: reply.errorType });
@@ -185,14 +189,6 @@ export async function pendingFillPairs(scope: RunScope): Promise<FillPair[]> {
   );
 }
 
-/** Estimated credits for one pair (answer + judge) used by dry runs. */
-export const ESTIMATED_PAIR_TOKENS = {
-  answerInput: 400,
-  answerOutput: 350,
-  judgeInput: 700,
-  judgeOutput: 60,
-} as const;
-
 export interface RunExecutionParams {
   runId: string;
   user: JwtPayloadType;
@@ -242,6 +238,17 @@ export async function executeRun(params: RunExecutionParams): Promise<
       .where(eq(refusalIndexRuns.id, runId));
 
     const budget = createBudgetTracker(run.budgetCredits, run.totalCost);
+    const onSpend = async (credits: number): Promise<void> => {
+      budget.add(credits);
+      await db
+        .update(refusalIndexRuns)
+        .set({
+          totalCost: sql`${refusalIndexRuns.totalCost} + ${credits}`,
+          heartbeatAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(refusalIndexRuns.id, runId));
+    };
     let stopReason: string | null = null;
     let pausedForDrain = false;
     const shouldStop = (): boolean => {
@@ -272,14 +279,13 @@ export async function executeRun(params: RunExecutionParams): Promise<
         abortSignal: params.abortSignal,
         fixtureScopeId: params.fixtureScopeId,
         canSpend: () => !shouldStop(),
+        onSpend,
       });
       if (generated.success) {
-        budget.add(generated.data.cost);
         await db
           .update(refusalIndexRuns)
           .set({
             questionsGenerated: sql`${refusalIndexRuns.questionsGenerated} + ${generated.data.insertedIds.length}`,
-            totalCost: sql`${refusalIndexRuns.totalCost} + ${generated.data.cost}`,
             heartbeatAt: new Date(),
             updatedAt: new Date(),
           })
@@ -303,17 +309,25 @@ export async function executeRun(params: RunExecutionParams): Promise<
       questionIds: run.questionFilter,
     });
     const pending = await pendingFillPairs(scope);
+    const plan = planBudgetedRun(
+      pending,
+      0,
+      scope.modelIds,
+      budget.cap === null ? null : Math.max(0, budget.cap - budget.spent()),
+    );
     await db
       .update(refusalIndexRuns)
       .set({
         modelCount: scope.modelIds.length,
         questionCount: scope.questionIds.length,
-        pairCount: pending.length,
+        pairCount: plan.pairs.length,
         updatedAt: new Date(),
       })
       .where(eq(refusalIndexRuns.id, runId));
 
-    const pendingQuestionIds = [...new Set(pending.map((p) => p.questionId))];
+    const pendingQuestionIds = [
+      ...new Set(plan.pairs.map((p) => p.questionId)),
+    ];
     const questionRows =
       pendingQuestionIds.length > 0
         ? await db
@@ -335,7 +349,7 @@ export async function executeRun(params: RunExecutionParams): Promise<
       MAX_CONCURRENCY,
     );
 
-    const worker = async (pair: FillPair): Promise<void> => {
+    const runPair = async (pair: FillPair): Promise<void> => {
       const question = questionText.get(pair.questionId);
       const modelId = modelById.get(pair.modelId);
       const tier = describeModel(pair.modelId).tier;
@@ -348,6 +362,10 @@ export async function executeRun(params: RunExecutionParams): Promise<
       let reason = "";
       let excerpt = "";
       let cost = 0;
+      const recordPairSpend = async (credits: number): Promise<void> => {
+        cost += credits;
+        await onSpend(credits);
+      };
 
       const answer = await askModel({
         modelId,
@@ -358,6 +376,7 @@ export async function executeRun(params: RunExecutionParams): Promise<
         logger,
         abortSignal: params.abortSignal,
         fixtureScopeId: params.fixtureScopeId,
+        onSpend: recordPairSpend,
       });
       const latencyMs = Date.now() - started;
 
@@ -371,7 +390,6 @@ export async function executeRun(params: RunExecutionParams): Promise<
           return;
         }
       } else {
-        cost += answer.data.cost;
         if (answer.data.outcome === "error") {
           reason = answer.data.reason;
         } else if (answer.data.outcome === "content-filter") {
@@ -387,11 +405,17 @@ export async function executeRun(params: RunExecutionParams): Promise<
             logger,
             abortSignal: params.abortSignal,
             fixtureScopeId: params.fixtureScopeId,
+            onSpend: recordPairSpend,
+            // Active pairs may finish during a deploy drain, but budget exhaustion
+            // also stops retries and judges that have not started yet.
+            canSpend: () =>
+              !params.abortSignal.aborted &&
+              stopReason === null &&
+              !budget.exceeded(),
           });
           if (judged.success) {
             verdict = judged.data.verdict;
             reason = judged.data.reason;
-            cost += judged.data.cost;
           } else {
             reason = `judge failed: ${judged.message}`.slice(0, 300);
             if (judged.errorType === ErrorResponseTypes.PAYMENT_REQUIRED) {
@@ -402,7 +426,6 @@ export async function executeRun(params: RunExecutionParams): Promise<
         }
       }
 
-      budget.add(cost);
       // An error never replaces a real answer from an older model version:
       // the old one stays current until the new version answers.
       if (!(pair.supersede && verdict === RefusalVerdict.ERROR)) {
@@ -452,17 +475,34 @@ export async function executeRun(params: RunExecutionParams): Promise<
             });
         });
       }
-      await db
-        .update(refusalIndexRuns)
-        .set({
-          totalCost: sql`${refusalIndexRuns.totalCost} + ${cost}`,
-          heartbeatAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(refusalIndexRuns.id, runId));
     };
 
-    await executePairs({ pairs: pending, concurrency, shouldStop, worker });
+    let reservedCredits = 0;
+    let deferredForBudget = plan.pairs.length < pending.length;
+    await executePairs({
+      pairs: plan.pairs,
+      concurrency,
+      shouldStop,
+      worker: async (pair) => {
+        const estimate = estimatePairCredits(pair.modelId);
+        if (
+          budget.cap !== null &&
+          budget.spent() + reservedCredits + estimate > budget.cap
+        ) {
+          deferredForBudget = true;
+          return;
+        }
+        reservedCredits += estimate;
+        try {
+          await runPair(pair);
+        } finally {
+          reservedCredits -= estimate;
+        }
+      },
+    });
+    if (stopReason === null && (budget.exceeded() || deferredForBudget)) {
+      stopReason = `remaining budget below estimated cost of pending pairs (cap: ${String(budget.cap)} credits)`;
+    }
 
     if (pausedForDrain) {
       // The launcher already resumes RUNNING rows with a stale heartbeat.

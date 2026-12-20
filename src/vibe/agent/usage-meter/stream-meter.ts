@@ -18,6 +18,7 @@ import {
   readImageOutputTokens,
 } from "../ai-stream/repository/loop/token-accumulator";
 import { readSavedQuota } from "../coding-agent/usage/repository";
+import { meteredBudgetCredits } from "./budget";
 import {
   measureLocalUsage,
   modelListValue,
@@ -42,6 +43,7 @@ export class OwnerUsageRun {
     string,
     { usd: number; steps: number; estimated: boolean }
   >();
+  private budgetCredits = 0;
   private nativeReading?: () => NativeMeterReading;
 
   constructor(params: {
@@ -56,6 +58,23 @@ export class OwnerUsageRun {
   }
 
   private readonly model: ChatModelOption;
+
+  get settledBudgetCredits(): number {
+    return this.budgetCredits;
+  }
+
+  noteBudgetCharge(
+    measurement: Omit<UsageMeterEntry, "id">,
+    quotedCredits: number,
+  ): number {
+    const credits = meteredBudgetCredits(measurement, quotedCredits);
+    this.addBudgetCredits(credits);
+    return credits;
+  }
+
+  addBudgetCredits(credits: number): void {
+    this.budgetCredits += credits;
+  }
 
   bindNativeMeter(read: () => NativeMeterReading): void {
     this.nativeReading = read;

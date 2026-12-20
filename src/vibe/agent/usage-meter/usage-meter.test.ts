@@ -1521,6 +1521,12 @@ it("reports source actuals through the owner-only summary endpoint", async () =>
     modelId: "synthetic",
     measurement,
   });
+  // The summary's end bound is exclusive and uses JS millisecond precision.
+  // Keep the fixture inside the window even if insertion and read share a tick.
+  await db
+    .update(agentUsageLedger)
+    .set({ createdAt: new Date(Date.now() - 1_000) })
+    .where(eq(agentUsageLedger.runId, runId));
   const endpoint = (context: ReturnType<typeof rootlessToolExecutionContext>) =>
     runEndpoint({
       definition,

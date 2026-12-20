@@ -84,6 +84,7 @@ import {
   type FavoriteConfig,
 } from "../../skills/favorites/db";
 import { SkillsRepository } from "../../skills/repository";
+import { settledBudgetCredits } from "../../usage-meter/budget";
 import { isDirectOwnerInteractive } from "../../usage-policy/classification";
 import type { VideoGenModelSelection } from "../../video-generation/models";
 import { getChatModelById } from "../models";
@@ -273,6 +274,8 @@ export interface CreateAiStreamParams {
   toolsContext?: ToolExecutionContext;
   /** Parent stream's abort signal - sub-stream aborts when parent does. */
   parentAbortSignal?: AbortSignal;
+  /** Headless caller's guard, notified even when settlement is followed by a failure. */
+  onBudgetSettled?: (credits: number) => void | Promise<void>;
   /** Validated policy selected by an authenticated local native caller. */
   nativePolicy?: ResolvedNativeRunPolicy;
   /**
@@ -982,6 +985,9 @@ export class AiStreamRepository {
         subAgentDepth: subAgentDepth + 1,
         onThreadCreated,
         parentAbortSignal,
+        onBudgetSettled: (credits) => {
+          toolExecutionContext.ownerUsageRun?.addBudgetCredits(credits);
+        },
         nativePolicy,
         maxToolCalls,
         availableToolsOverride: requestAvailableTools,
@@ -1171,6 +1177,7 @@ export class AiStreamRepository {
       pinnedToolsOverride,
       toolsContext,
       parentAbortSignal,
+      onBudgetSettled,
       confirmationOverridesOverride,
       maxToolCalls,
       turnStepLimitOverride,
@@ -1549,6 +1556,7 @@ export class AiStreamRepository {
         leadId,
         ipAddress,
         headless: awaitResult,
+        cronTaskId,
         requestSignal: request?.signal,
         parentAbortSignal,
         maxToolCalls,
@@ -1560,6 +1568,13 @@ export class AiStreamRepository {
         pinnedToolsOverride,
       });
       if (relayResult !== null) {
+        if (
+          relayResult.success &&
+          awaitResult &&
+          "budgetCreditsUsed" in relayResult.data
+        ) {
+          await onBudgetSettled?.(relayResult.data.budgetCreditsUsed ?? 0);
+        }
         return relayResult;
       }
     }
@@ -1918,6 +1933,7 @@ export class AiStreamRepository {
       null;
     const preparedRequest: { refusal?: ErrorResponseType } = {};
     let capturedTotalCreditsDeducted = 0;
+    let capturedBudgetCredits = 0;
     const capturedPinnedToolCount = tools ? Object.keys(tools).length : 0;
     // Set to true when prepareStep injects a queued message mid-stream.
     // Used by the interactive finally block to skip processNextQueuedMessage.
@@ -3057,6 +3073,7 @@ export class AiStreamRepository {
           // Compaction, tool steps and finalization all charge this run's writer.
           // Capture even when the provider returned before an assistant row existed.
           capturedTotalCreditsDeducted = ctx.dbWriter.totalCreditsDeducted;
+          capturedBudgetCredits = settledBudgetCredits(ctx.dbWriter);
           capturedProviderFailureFinishReason = ctx.providerFailureFinishReason;
           capturedProviderErrorText =
             ctx.providerFailureFinishReason === "content-filter"
@@ -3413,7 +3430,13 @@ export class AiStreamRepository {
       backgroundLease.handedOff = true;
       if (awaitResult) {
         // Relay, cron and ai-run callers treat this return as "thread settled".
-        await executeRun("headless");
+        try {
+          await executeRun("headless");
+        } finally {
+          if (capturedBudgetCredits > 0) {
+            await onBudgetSettled?.(capturedBudgetCredits);
+          }
+        }
         if (preparedRequest.refusal) {
           return preparedRequest.refusal;
         }
@@ -3435,6 +3458,7 @@ export class AiStreamRepository {
             providerErrorText: capturedProviderErrorText,
             providerFailureFinishReason: capturedProviderFailureFinishReason,
             totalCreditsDeducted: capturedTotalCreditsDeducted,
+            budgetCreditsUsed: capturedBudgetCredits,
             pinnedToolCount: capturedPinnedToolCount,
           },
         } satisfies ResponseType<HeadlessAiStreamResult>;

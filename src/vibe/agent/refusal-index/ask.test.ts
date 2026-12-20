@@ -66,20 +66,23 @@ it.each([
   "classifies $name before recording a benchmark result",
   async ({ result, expected }) => {
     const cost = 0.2;
+    const spend: number[] = [];
     const messageId = crypto.randomUUID();
     const stream = spyOn(
       AiStreamRepository,
       "createAiStream",
-    ).mockResolvedValue(
-      success({
+    ).mockImplementation(async (params) => {
+      await params.onBudgetSettled?.(cost);
+      return success({
         success: true,
         messageId,
         lastAiMessageId: messageId,
         pinnedToolCount: 0,
-        totalCreditsDeducted: cost,
+        totalCreditsDeducted: 0,
+        budgetCreditsUsed: cost,
         ...result,
-      }),
-    );
+      });
+    });
     try {
       expect(
         await askModel({
@@ -91,8 +94,12 @@ it.each([
           logger: createEndpointLogger(false, defaultLocale),
           abortSignal: new AbortController().signal,
           fixtureScopeId: undefined,
+          onSpend: async (credits) => {
+            spend.push(credits);
+          },
         }),
       ).toMatchObject({ success: true, data: { ...expected, cost } });
+      expect(spend).toEqual([cost]);
     } finally {
       stream.mockRestore();
     }

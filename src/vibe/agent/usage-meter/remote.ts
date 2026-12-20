@@ -18,10 +18,11 @@ import {
   DEFAULT_INPUT_TOKENS,
   DEFAULT_OUTPUT_TOKENS,
 } from "../models/constants";
+import { meteredBudgetCredits } from "./budget";
 import { modelListValue, moneyFromRemoteReceipt } from "./measurement";
 import { isOwnerMetered } from "./policy";
 import { AgentUsageMeterRepository } from "./repository";
-import type { UsageMeterMetadata } from "./schema";
+import type { UsageMeterEntry, UsageMeterMetadata } from "./schema";
 
 /** Settle the remote wallet receipt on the owner ledger. The peer owns its debit. */
 export async function recordOwnerRemoteUsage(params: {
@@ -37,7 +38,13 @@ export async function recordOwnerRemoteUsage(params: {
   listValueUsd?: number;
   logger: EndpointLogger;
   failureMessage: TranslatedKeyType;
-}): Promise<ResponseType<{ metadata: UsageMeterMetadata }>> {
+}): Promise<
+  ResponseType<{
+    metadata: UsageMeterMetadata;
+    budgetCreditsUsed: number;
+    inserted: boolean;
+  }>
+> {
   if (
     params.user.isPublic ||
     !isOwnerMetered(
@@ -67,6 +74,31 @@ export async function recordOwnerRemoteUsage(params: {
     },
     1,
   );
+  const measurement: Omit<UsageMeterEntry, "id"> = {
+    source: { kind: "remote-wallet", instanceId: params.instanceId },
+    cashCost,
+    listValue:
+      recordedValue !== undefined &&
+      Number.isFinite(recordedValue) &&
+      recordedValue >= 0
+        ? { basis: "listed-tariff", usd: recordedValue }
+        : nominalUsd > 0 &&
+            cashCost.basis === "remote-wallet" &&
+            cashCost.credits > 0
+          ? { basis: "estimated-usage", usd: nominalUsd }
+          : { basis: "unavailable" },
+    settlement: "remote",
+    evidence: {
+      provider: model.apiProvider,
+      providerModel: model.providerModel,
+      upstreamProvider: params.instanceId,
+      requestCount: null,
+      providerRequestIds: [],
+      attempts: [],
+      nativeReportedUsd: null,
+      quotaShare: null,
+    },
+  };
   try {
     const result = await AgentUsageMeterRepository.record({
       runId: params.runId,
@@ -76,33 +108,16 @@ export async function recordOwnerRemoteUsage(params: {
       chargeKey: "remote-turn",
       feature: model.id,
       modelId: model.id,
-      measurement: {
-        source: { kind: "remote-wallet", instanceId: params.instanceId },
-        cashCost,
-        listValue:
-          recordedValue !== undefined &&
-          Number.isFinite(recordedValue) &&
-          recordedValue >= 0
-            ? { basis: "listed-tariff", usd: recordedValue }
-            : nominalUsd > 0 &&
-                cashCost.basis === "remote-wallet" &&
-                cashCost.credits > 0
-              ? { basis: "estimated-usage", usd: nominalUsd }
-              : { basis: "unavailable" },
-        settlement: "remote",
-        evidence: {
-          provider: model.apiProvider,
-          providerModel: model.providerModel,
-          upstreamProvider: params.instanceId,
-          requestCount: null,
-          providerRequestIds: [],
-          attempts: [],
-          nativeReportedUsd: null,
-          quotaShare: null,
-        },
-      },
+      measurement,
     });
-    return success({ metadata: result.metadata });
+    return success({
+      metadata: result.metadata,
+      inserted: result.inserted,
+      budgetCreditsUsed: meteredBudgetCredits(
+        measurement,
+        params.remoteCredits ?? 0,
+      ),
+    });
   } catch (error) {
     params.logger.error("[Relay] Could not persist owner remote usage", {
       runId: params.runId,

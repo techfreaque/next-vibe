@@ -19,6 +19,7 @@ import { measureLocalUsage, resolveUsageSource } from "./measurement";
 import { isOwnerMetered } from "./policy";
 import { AgentUsageMeterRepository } from "./repository";
 import type { UsageMeterMetadata } from "./schema";
+import type { OwnerUsageRun } from "./stream-meter";
 
 export function getOwnerNestedMeter(
   user: JwtPayloadType,
@@ -29,6 +30,8 @@ export function getOwnerNestedMeter(
   threadId: string | null;
   messageId: string | null;
   callId: string;
+  ownerUsageRun: OwnerUsageRun;
+  cronTaskId: string | undefined;
 } | null {
   const {
     ownerUsageRun,
@@ -59,6 +62,8 @@ export function getOwnerNestedMeter(
     threadId: threadId ?? null,
     messageId: aiMessageId ?? null,
     callId,
+    ownerUsageRun,
+    cronTaskId: context.cronTaskId,
   };
 }
 
@@ -73,7 +78,7 @@ export async function settleOwnerNestedUsage(params: {
   logger: EndpointLogger;
   failureMessage: TranslatedKeyType;
 }): Promise<ResponseType<{ metadata: UsageMeterMetadata }>> {
-  const { callId, ...identity } = params.meter;
+  const { callId, ownerUsageRun, cronTaskId, ...identity } = params.meter;
   const provider = params.provider ?? null;
   const measurement = measureLocalUsage({
     source: resolveUsageSource(provider, null),
@@ -98,6 +103,22 @@ export async function settleOwnerNestedUsage(params: {
       modelId: params.modelId ?? null,
       measurement,
     });
+    if (result.inserted) {
+      const amount = ownerUsageRun.noteBudgetCharge(measurement, params.amount);
+      if (cronTaskId) {
+        const { TaskGuard } = await import("next-vibe/tasks/watchdog/guard");
+        const { SpendKind } = await import("next-vibe/tasks/watchdog/enum");
+        await TaskGuard.afterBilledStep(
+          {
+            taskId: cronTaskId,
+            threadId: identity.threadId,
+            kind: SpendKind.TOOL,
+            amount,
+          },
+          params.logger,
+        );
+      }
+    }
     return success({ metadata: result.metadata });
   } catch (error) {
     params.logger.error("[AgentUsage] Could not persist owner tool usage", {

@@ -433,6 +433,7 @@ export interface HeadlessAiStreamResult {
   providerFailureFinishReason?: "error" | "content-filter" | null;
   /** Total credits deducted during this stream (model + tools) - for cost display in callers */
   totalCreditsDeducted?: number;
+  budgetCreditsUsed?: number;
   /**
    * Number of tool schemas loaded into the AI context window for this stream.
    * 0 = no tools. Used in tests to assert skill/favorite tool configuration.

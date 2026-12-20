@@ -37,8 +37,8 @@ import {
   type CreditHoldHolder,
   CreditRepository,
 } from "@/credits/repository";
+import { CREDIT_VALUE_USD } from "@/products/constants";
 
-import { listedCostToCredits } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
 import { worstCaseInputCredits } from "../core/input-cost-gate";
 import {
@@ -633,28 +633,45 @@ export class TurnCreditHolds {
     meter: NativeRunMeter;
     inputTokens: number;
     ceilingCredits: number;
+    ownerTurnCredits?: number;
     onStop: (stop: NativeGrantStop) => void;
   }): Promise<RequestHoldOutcome> {
     const { meter, inputTokens, onStop } = params;
-    const { modelConfig, modelCost, ctx } = this.state.p;
+    const { modelConfig, modelCost, ctx, t } = this.state.p;
     const execution = ctx.dbWriter.toolExecutionContext;
     const ownerUsage = execution.ownerUsageRun;
+    const ownerTurnCap =
+      ownerUsage && params.ownerTurnCredits !== undefined
+        ? params.ownerTurnCredits * CREDIT_VALUE_USD
+        : undefined;
+    if (ownerTurnCap === 0) {
+      return {
+        kind: "failed",
+        error: fail({
+          message: t("errors.insufficientCredits"),
+          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        }),
+      };
+    }
     if (ownerUsage) {
       ownerUsage.bindNativeMeter(() => meter.reading());
       await ownerUsage.noteNativeStarted();
     }
-    const maxValueUsd = execution.nativeMaxValueUsd;
+    const maxValueUsd =
+      ownerTurnCap === undefined
+        ? execution.nativeMaxValueUsd
+        : Math.min(ownerTurnCap, execution.nativeMaxValueUsd ?? Infinity);
     if (
       maxValueUsd !== undefined &&
       Number.isFinite(maxValueUsd) &&
       maxValueUsd > 0
     ) {
       meter.enforceListValueLimit(maxValueUsd, () => {
-        const ceilingCredits = listedCostToCredits(maxValueUsd, modelConfig);
+        const ceilingCredits = maxValueUsd / CREDIT_VALUE_USD;
         onStop({
           kind: "overrun",
           ceilingCredits,
-          spentCredits: meter.liveCredits(),
+          spentCredits: meter.reading().usd / CREDIT_VALUE_USD,
         });
       });
     }

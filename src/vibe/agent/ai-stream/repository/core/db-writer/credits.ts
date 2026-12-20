@@ -98,6 +98,7 @@ export type DeductAndEmitCreditsParams = (
 async function guardTaskStep(
   w: DbWriterState,
   params: DeductAndEmitCreditsParams,
+  budgetCredits = params.amount,
 ): Promise<void> {
   const taskId = w.toolExecutionContext.cronTaskId;
   if (!taskId) {
@@ -110,7 +111,7 @@ async function guardTaskStep(
       taskId,
       threadId: w.lastThreadId,
       kind: params.type === "model" ? SpendKind.MODEL : SpendKind.TOOL,
-      amount: params.amount,
+      amount: budgetCredits,
     },
     w.deps.logger,
   );
@@ -125,7 +126,7 @@ async function guardTaskStep(
         reason: verdict.reason,
         streamFailureEvidence: {
           chargeKind: params.type,
-          billedStepCredits: params.amount,
+          billedStepCredits: budgetCredits,
           modelRequestsInCharge:
             params.type === "model"
               ? (params.turnBudget?.trackedModelSteps ?? null)
@@ -226,7 +227,8 @@ async function meterOwnerCharge(
     });
   }
   if (result.inserted) {
-    await guardTaskStep(w, params);
+    const budgetCredits = run.noteBudgetCharge(measured, params.amount);
+    await guardTaskStep(w, params, budgetCredits);
   }
 }
 

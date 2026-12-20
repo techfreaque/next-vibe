@@ -1158,16 +1158,20 @@ export class StreamLoop implements StreamLoopState {
       // The first request reserves like every later one (TurnCreditHolds).
       // A native turn hides many requests in one: a turn-wide grant instead.
       const endHold = this.p.timing?.phase("initialCreditHold");
+      const turnLimit = this.p.turnCreditLimit;
+      const turnCreditsRemaining =
+        turnLimit && turnLimit > 0
+          ? Math.max(0, turnLimit - this.turnCreditsUsed())
+          : undefined;
       const held = nativeMeter
         ? await this.creditHolds.reserveNativeRun({
             meter: nativeMeter,
             inputTokens,
             ceilingCredits: Math.min(
               remainingCredits,
-              this.p.turnCreditLimit
-                ? Math.max(0, this.p.turnCreditLimit - this.turnCreditsUsed())
-                : remainingCredits,
+              turnCreditsRemaining ?? remainingCredits,
             ),
+            ownerTurnCredits: turnCreditsRemaining,
             onStop: (stop) => this.stopNativeRun(stop, inputTokens),
           })
         : await this.creditHolds.reserve({ inputTokens, cap, budgetModel });

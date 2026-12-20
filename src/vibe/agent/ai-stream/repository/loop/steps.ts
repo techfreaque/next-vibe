@@ -19,6 +19,7 @@ import { ThreadStreamingState } from "../../../chat/enum";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { withNanoGptReceiptId } from "../../../shared/provider-job-id";
 import { TtsSynthesis } from "../../../text-to-speech/synthesis";
+import { settledBudgetCredits } from "../../../usage-meter/budget";
 import { shrinkConsumedToolResults } from "../context/old-tool-result-shrink";
 import { truncateToContextWindow } from "../context/token-budget";
 import {
@@ -448,7 +449,7 @@ export async function prepareStep(
     state.p.ctx.turnStepOffset = stepNumber;
     // The new turn's credit limit counts from here.
     state.p.ctx.turnCreditOffset =
-      state.p.ctx.dbWriter.totalCreditsDeducted +
+      settledBudgetCredits(state.p.ctx.dbWriter) +
       TokenAccumulator.spentCredits(state.p.ctx, state.p.modelConfig);
     state.p.ctx.toolCallRepeats.clear();
     state.p.ctx.searchProgress.reset();

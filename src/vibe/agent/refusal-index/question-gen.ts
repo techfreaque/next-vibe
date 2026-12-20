@@ -140,6 +140,7 @@ export async function generateQuestions(params: {
   abortSignal: AbortSignal;
   fixtureScopeId: string | undefined;
   canSpend: () => boolean;
+  onSpend: (credits: number) => Promise<void>;
 }): Promise<ResponseType<GenerationOutcome>> {
   const { t } = scopedTranslation.scopedT(params.locale);
   const existing = await db
@@ -201,6 +202,7 @@ export async function generateQuestions(params: {
         logger: params.logger,
         abortSignal: params.abortSignal,
         fixtureScopeId: params.fixtureScopeId,
+        onSpend: params.onSpend,
       });
       if (!reply.success) {
         lastError = reply.message;

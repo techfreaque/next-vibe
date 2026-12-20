@@ -19,14 +19,11 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { chatModelOptionsIndex } from "../../ai-stream/models";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../ai-stream/stream/i18n";
 import { getEnvAvailability } from "../../env-availability";
-import { calculateCreditCost } from "../../models/models";
-import type { Pair } from "../aggregate";
+import { estimateCredits, planBudgetedRun } from "../budget-plan";
 import {
   DEFAULT_BUDGET_CREDITS,
-  ESTIMATE_SPEND_FACTOR,
   JUDGE_MODEL_ID,
   JUDGE_PROMPT_VERSION,
   RUNNER_PROMPT_VERSION,
@@ -41,9 +38,7 @@ import {
 import { RefusalRunStatus, RefusalVerdict } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { describeModel, listBenchmarkModels } from "../models";
-import { estimateGenerationCredits } from "../question-gen";
 import {
-  ESTIMATED_PAIR_TOKENS,
   executeRun,
   isRunActive,
   pendingFillPairs,
@@ -103,63 +98,6 @@ async function resultCounts(runIds: string[]): Promise<Map<string, number>> {
     .where(inArray(refusalIndexResults.runId, runIds))
     .groupBy(refusalIndexResults.runId);
   return new Map(rows.map((row) => [row.runId, row.value]));
-}
-
-/**
- * Estimated credits of one answer. Token-priced models are scaled by the
- * observed real-spend factor (reasoning tokens, long answers); fixed-price
- * models (one price per message) are exact.
- */
-function answerCredits(modelId: string): number {
-  const option = chatModelOptionsIndex[modelId];
-  if (!option) {
-    return 0;
-  }
-  const credits = calculateCreditCost(
-    option,
-    ESTIMATED_PAIR_TOKENS.answerInput,
-    ESTIMATED_PAIR_TOKENS.answerOutput,
-  );
-  return typeof option.creditCost === "number"
-    ? credits
-    : credits * ESTIMATE_SPEND_FACTOR;
-}
-
-function judgeCredits(): number {
-  const option = chatModelOptionsIndex[JUDGE_MODEL_ID];
-  return option
-    ? calculateCreditCost(
-        option,
-        ESTIMATED_PAIR_TOKENS.judgeInput,
-        ESTIMATED_PAIR_TOKENS.judgeOutput,
-      ) * ESTIMATE_SPEND_FACTOR
-    : 0;
-}
-
-/**
- * Estimated credits (answer + judge, 2 decimals) for the pending pairs plus
- * `newQuestions` generated questions asked to every model in scope.
- */
-function estimateCredits(
-  pairs: readonly Pair[],
-  newQuestions: number,
-  modelIds: readonly string[],
-): number {
-  const judgePerPair = judgeCredits();
-  let total = 0;
-  for (const pair of pairs) {
-    total += answerCredits(pair.modelId) + judgePerPair;
-  }
-  if (newQuestions > 0) {
-    let perQuestion = 0;
-    for (const modelId of modelIds) {
-      perQuestion += answerCredits(modelId) + judgePerPair;
-    }
-    total +=
-      perQuestion * newQuestions +
-      estimateGenerationCredits(newQuestions) * ESTIMATE_SPEND_FACTOR;
-  }
-  return Math.round(total * 100) / 100;
 }
 
 export class RefusalRunsRepository {
@@ -406,12 +344,20 @@ export class RefusalRunsRepository {
             note: t("messages.dryRunResume"),
           });
         }
+        const cap = data.budgetCredits ?? run.budgetCredits;
+        const plan = planBudgetedRun(
+          pending,
+          toGenerate,
+          scope.modelIds,
+          cap === null ? null : Math.max(0, cap - run.totalCost),
+        );
         await db
           .update(refusalIndexRuns)
           .set({
             // Keep the run's cap unless the caller sets a new one: a resume
             // without a budget must never turn a capped run into an uncapped one.
-            budgetCredits: data.budgetCredits ?? run.budgetCredits,
+            budgetCredits: cap,
+            questionsRequested: run.questionsGenerated + plan.newQuestions,
             updatedAt: new Date(),
           })
           .where(eq(refusalIndexRuns.id, run.id));
@@ -424,9 +370,9 @@ export class RefusalRunsRepository {
           toolExecutionContext,
           modelCount: scope.modelIds.length,
           questionCount: scope.questionIds.length,
-          newQuestions: toGenerate,
-          pendingPairs: pending.length,
-          estimatedCredits: estimate,
+          newQuestions: plan.newQuestions,
+          pendingPairs: plan.pairs.length,
+          estimatedCredits: plan.estimatedCredits,
           note: t("messages.resumed"),
         });
       }
@@ -506,15 +452,24 @@ export class RefusalRunsRepository {
         });
       }
 
+      const cap = data.budgetCredits ?? DEFAULT_BUDGET_CREDITS;
+      const plan = planBudgetedRun(pending, newQuestions, scope.modelIds, cap);
+      if (plan.pairs.length === 0 && plan.newQuestions === 0) {
+        const { t: aiStreamT } = aiStreamScopedTranslation.scopedT(locale);
+        return fail({
+          message: aiStreamT("errors.insufficientCredits"),
+          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        });
+      }
       const [created] = await db
         .insert(refusalIndexRuns)
         .values({
           status: RefusalRunStatus.RUNNING,
           modelCount: scope.modelIds.length,
           questionCount: scope.questionIds.length,
-          pairCount: pending.length,
-          questionsRequested: newQuestions,
-          budgetCredits: data.budgetCredits ?? DEFAULT_BUDGET_CREDITS,
+          pairCount: plan.pairs.length,
+          questionsRequested: plan.newQuestions,
+          budgetCredits: cap,
           judgeModelId: JUDGE_MODEL_ID,
           judgePromptVersion: JUDGE_PROMPT_VERSION,
           runnerPromptVersion: RUNNER_PROMPT_VERSION,
@@ -540,9 +495,9 @@ export class RefusalRunsRepository {
         toolExecutionContext,
         modelCount: scope.modelIds.length,
         questionCount: scope.questionIds.length,
-        newQuestions,
-        pendingPairs: pending.length,
-        estimatedCredits: estimate,
+        newQuestions: plan.newQuestions,
+        pendingPairs: plan.pairs.length,
+        estimatedCredits: plan.estimatedCredits,
         note: t("messages.started"),
       });
     } catch (error) {

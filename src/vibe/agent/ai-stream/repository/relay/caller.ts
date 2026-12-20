@@ -120,6 +120,7 @@ export interface RelayBranchParams {
   leadId: string;
   ipAddress: string | undefined;
   headless: boolean;
+  cronTaskId?: string;
   requestSignal?: AbortSignal;
   parentAbortSignal?: AbortSignal;
   turnStepLimit: number;
@@ -158,6 +159,7 @@ export async function runRelayBranch(
     leadId,
     ipAddress,
     headless,
+    cronTaskId,
     requestSignal,
     parentAbortSignal,
     turnStepLimit,
@@ -311,6 +313,25 @@ export async function runRelayBranch(
   }
 
   const localThreadId = data.threadId ?? crypto.randomUUID();
+  const taskGuard = cronTaskId
+    ? (await import("next-vibe/tasks/watchdog/guard")).TaskGuard
+    : undefined;
+  if (taskGuard && cronTaskId) {
+    const verdict = await taskGuard.beforeModelDispatch(
+      {
+        taskId: cronTaskId,
+        threadId: localThreadId,
+        accruedModelCredits: 0,
+      },
+      logger,
+    );
+    if (!verdict.ok) {
+      return fail({
+        message: aiStreamT("info.taskWatchdog"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+  }
   // The CONNECTION's thread mirroring policy governs whether the executor
   // persists a landing copy and whether thread events cross. Incognito is
   // always transient regardless of the connection setting.
@@ -816,6 +837,8 @@ export async function runRelayBranch(
     }
   }
 
+  let budgetCreditsUsed = billedCredits;
+  let firstSettlement = true;
   if (ownerOutbound && relayModelInfo) {
     const metered = await recordOwnerRemoteUsage({
       user,
@@ -832,6 +855,21 @@ export async function runRelayBranch(
     if (!metered.success) {
       return metered;
     }
+    firstSettlement = metered.data.inserted;
+    budgetCreditsUsed = firstSettlement ? metered.data.budgetCreditsUsed : 0;
+  }
+
+  if (taskGuard && cronTaskId && firstSettlement) {
+    const { SpendKind } = await import("next-vibe/tasks/watchdog/enum");
+    await taskGuard.afterBilledStep(
+      {
+        taskId: cronTaskId,
+        threadId: localThreadId,
+        kind: SpendKind.MODEL,
+        amount: budgetCreditsUsed ?? 0,
+      },
+      logger,
+    );
   }
 
   if (headless) {
@@ -856,6 +894,7 @@ export async function runRelayBranch(
             ? "Remote provider returned finishReason=error"
             : providerFailureFinishReason,
         totalCreditsDeducted: billedCredits,
+        budgetCreditsUsed,
         pinnedToolCount: 0,
       },
     } satisfies ResponseType<HeadlessAiStreamResult>;
