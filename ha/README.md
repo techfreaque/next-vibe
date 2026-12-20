@@ -14,14 +14,14 @@ python3 ha/render-config.py ha/edge-lb/s1-site.caddy.tmpl > /path/to/candidate.c
 - **For standalone failover and smoke services**, merge `ha/failover/ha.env.s1.local` or `ha/failover/ha.env.s2.local` into that node's existing `/etc/ha-failover/ha.env`. Keep node-specific additions already on the host. This file configures the deploy driver, drain and canary scripts, failover watchdog and browser smoke monitor. Use mode 0600. Set the shared `HA_S1_WG`, `HA_S2_WG`, and `HA_DOMAIN` in the S2 Compose environment for standalone Compose calls.
 - Copy `ha/ha.local.env` to the checkout on both nodes, or point `HA_LOCAL_ENV` to a protected copy. Keep SMTP credentials in the existing `/etc/ha-failover/secrets.env`. Set `HA_MAIL_ALLOWED_TO` in each node's settings to the operations inboxes eligible for smoke alerts.
 - Copy `ha/edge-dns/zone.records.local` to both DNS source directories. For a new installation, start with `zone.records.example` and supply every existing static record. To preview, set `EDGE_ZONE_DIR` to a disposable directory and run `ha/edge-dns/edge-up.sh s1 --dry-run` (or `s2`). It renders the initial zone and named configuration. The health daemon then uses the rendered template in that directory for updates. Render the DNS publisher unit files with the same environment.
-- Render Caddy, WireGuard, PgBouncer, keepalived, Redis, and readiness templates containing `@@HA_…@@` before installation. Stage the rendered Caddy site and the matching `routing/peer.caddy` together. The peer snippet now takes the remote edge address and the public hostname. Preserve the existing mounted Caddyfile inode when applying the validated result.
-- For legacy logical replication, use the `HA_LOGICAL_*` settings to keep your existing database, role, publication, subscription and slot. The keepalived hook reads the existing `/etc/keepalived/pg-notify.env` and uses `HA_LOGICAL_REPLICA_DB` and `HA_LOGICAL_SUBSCRIPTION` from that file.
+- Render Caddy, WireGuard, PgBouncer, Redis, and readiness templates containing `@@HA_…@@` before installation. Stage the rendered Caddy site and the matching `routing/peer.caddy` together. The peer snippet now takes the remote edge address and the public hostname. Preserve the existing mounted Caddyfile inode when applying the validated result.
+- For legacy logical replication, use the `HA_LOGICAL_*` settings to keep your existing database, role, publication, subscription and slot.
 - Use `scripts/ha-fleet.local.conf` for `scripts/deploy-ha.sh`, or supply `HA_FLEET` or `HA_FLEET_FILE`. The fleet example is illustrative. For image-push, set `SSH_DEPLOY_SCRIPT`, `SSH_SERVER_ENV_PATH`, `SSH_SERVER2_DEPLOY_SCRIPT`, `SSH_SERVER2_IMAGE_TAG`, and `SSH_SERVER2_RELAY_ADDR` in the workstation's ignored `.env`. Set `NEXT_PUBLIC_PROJECT_URL` where the public project domain differs from the app URL.
 - On a test runner, use `PRODUCTION_GUARD_HOSTS` to block the production domain, public and private node addresses, and any additional endpoints. The guard also protects non-loopback hosts from `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_PROJECT_URL`. Use `PRODUCTION_GUARD_DATABASES` for production database names.
 
 Two boxes in two datacenters, both serving example.com from the same data.
 
-**November 27 planned switchover.** Production moved from S1 to S2 and back to S1 with clean PostgreSQL fences, matching counts at both replay barriers and signed verification of new object versions. Both edges served the monitored public documents and authenticated reads. Queued writes took 13.31 s forward and 10.31 s on return. Fresh browsers saw tracking 401s during both cuts, and established WebSockets needed to reconnect. An unexpected S1 power loss still has no measured production recovery time. [Q104 measurements and recovery evidence](../scratchpad/incident/ha-review-2026-11-24.md#drill-results-2026-11-27)
+**November 27 planned switchover.** Production moved from S1 to S2 and back to S1 with clean PostgreSQL fences, matching counts at both replay barriers and signed verification of new object versions. Both edges served the monitored public documents and authenticated reads. Queued writes took 13.31 s forward and 10.31 s on return. Fresh browsers saw tracking 401s during both cuts, and established WebSockets needed to reconnect. An unexpected S1 power loss still has no measured production recovery time.
 
 |          | Server 1 (203.0.113.10, prod)                                                | Server 2 (198.51.100.20, co-hosts the co-hosted site)                                                                                                     |
 | -------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -29,7 +29,7 @@ Two boxes in two datacenters, both serving example.com from the same data.
 | Caddy    | `/caddy/Caddyfile`: local app first, pinned HTTPS to the S2 edge as fallback | caddy-docker-proxy; sites live on the `next-vibe-edge` container (`docker-compose.s2-edge.yml`): local app first, pinned HTTPS to the S1 edge as fallback |
 | Postgres | `prod-postgres` primary, slot `s2_replica`, `max_slot_wal_keep_size=20GB`    | `next-vibe-pg-replica` hot standby streaming over WG (`ha/postgres/s2-streaming-replica.sh status`)                                                       |
 | Redis    | `prod-redis` (shared pub/sub for both apps)                                  | (local `next-vibe-redis` idle, used only after failover)                                                                                                  |
-| MinIO    | `prod-minio` bucket `chat-media` (shared by both apps)                       | `next-vibe-minio` = replication target of S1 (rule dbp1gq4es4tc78049v6g)                                                                                  |
+| MinIO    | `prod-minio` bucket `chat-media` (shared by both apps)                       | `next-vibe-minio` = replication target of S1                                                                                                              |
 | DNS      | PowerDNS `ns1` + health daemon                                               | PowerDNS `ns2` + health daemon                                                                                                                            |
 | Certs    | Caddy HTTP-01                                                                | Caddy HTTP-01                                                                                                                                             |
 
@@ -313,56 +313,6 @@ After `HA_APP_HEAL_AFTER` seconds of continuous failure (300 by default), the wa
 
 - `ha-failover drill-promote` (S2): base-backup clone of the live standby -> `unbottled-pg-drill` on an `--internal` docker network (no route out: no Stripe, mail or S1), the exact `promote_pg` path, a write test, then the real app image with the post-failover env on the clone (task runner OFF), page checks, auto cleanup (clone data moved to `/root/.tmp/todelete/`). Prod data and the live app are not touched.
 - `ha-failover drill-partition <secs> [--witness=down] [--mode=full]` (S2): iptables hides S1 from S2 only, watchdog in dry-run (mails tagged `[unbottled HA DRILL]`, "WOULD PROMOTE" instead of promoting), S2's DNS health daemon frozen so ns2 keeps publishing S1; a systemd timer removes it all after `<secs>` (`ha-failover drill-partition-undo` by hand). Default mode hides S1 from S2's host stack only (WG encapsulation exempt): the watchdog sees a dead S1 while apps, replication and Caddy keep working, so it is user-safe any time. `--mode=full` also cuts containers and WG (a real S1 death as seen from S2): S2-served requests fail meanwhile, so only use it before the NS delegation or in a quiet window. `--witness=down` makes the dry run pretend check-host.net agrees (S1 is really up), to exercise the would-promote path.
-
-## History
-
-Everything below is the original design. The keepalived/VIP edge and the logical-replication data layer were superseded (two datacenters cannot share an L2 floating IP); the G1 stream-drain notes still apply.
-
-# example.com — 2-node active-active HA
-
-A 2-node active-active pair (Server 1 + Server 2) that survives EITHER node
-dying, with zero-downtime rolling deploys and no in-flight AI-stream kills.
-
-Built ON TOP of the already-done stateless-app foundation (self-hosted Redis +
-MinIO, WS/storage adapters flipped — `docker-compose.prod.yml`,
-`scripts/migrate-uploads-to-minio.sh`, the storage-serving route, the env
-schema).
-
-## Nodes
-
-| Node     | Public             | WireGuard   | Role                                                                         |
-| -------- | ------------------ | ----------- | ---------------------------------------------------------------------------- |
-| Server 1 | example.com (srv1) | `192.0.2.1` | PG primary, Redis master, app #1                                             |
-| Server 2 | node2.example.net  | `192.0.2.2` | PG logical replica, Redis replica, app #2 (coexists with the co-hosted site) |
-
-- Private VIP `192.0.2.10` (keepalived) = the current DB/Redis primary.
-- Public floating IP (keepalived) = the current live edge.
-
-## Layers
-
-| Layer    | Mechanism                                   | Failover                                                  | Dir                                                        |
-| -------- | ------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------- |
-| App      | 2 instances, portless on srv2 (WG-bound)    | LB health-checked; drain-safe deploys                     | `../docker-compose.ha.yml`                                 |
-| Net      | WireGuard mesh `192.0.2.0/24`               | n/a (both always up)                                      | `wireguard/`                                               |
-| Postgres | logical replication srv1→srv2 `unbottled`   | keepalived VIP + promote hook (auto); supervised failback | `postgres/`                                                |
-| Redis    | master/replica + Sentinel + HAProxy front   | Sentinel promote; HAProxy routes to master                | `redis/`                                                   |
-| MinIO    | two-way bucket replication                  | each app uses local MinIO (no promotion)                  | `minio/`                                                   |
-| Edge     | keepalived floating IP + Caddy LB both apps | VRRP moves IP; Caddy health-checks apps                   | `keepalived/`, `caddy/`                                    |
-| Deploy   | per-node drain → migrate → health → rejoin  | always ≥1 live node                                       | superseded: `vibe image-push` + `scripts/ha-node-drain.sh` |
-| Stream   | G1 SIGTERM drain of in-flight StreamLoops   | finishes streams before exit                              | `src/instrumentation.ts`, app code                         |
-
-## Build order (what to run)
-
-Provisioning (safe, additive, done ahead of go-live):
-
-```
-ha/scripts/provision-node.sh server1      # wireguard-tools + keepalived + keys
-ha/scripts/provision-node.sh server2
-ha/scripts/wg-mesh-up.sh                   # bring up the private tunnel
-# stage app image + configs on Server 2 (no public ports taken)
-```
-
-Go-live is then a SINGLE image deploy + flip — see `CUTOVER-RUNBOOK.md`.
 
 ## The stream-safe deploy (G1)
 
