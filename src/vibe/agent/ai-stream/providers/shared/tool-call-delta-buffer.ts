@@ -933,6 +933,23 @@ async function* transformEvents(
       opts.logger.error(message, {
         ...evidence,
         recovered,
+        ...(opts.provider === "NanoGPT" &&
+        evidence["upstreamFailureKind"] === "upstream-busy" &&
+        evidence["upstreamReason"] === "errors.providerBusy" &&
+        evidence["upstreamStatus"] === undefined &&
+        evidence["upstreamErrorCode"] === undefined &&
+        !evidence["host"] &&
+        !evidence["responseHost"]
+          ? {
+              occurrenceEvidence: {
+                model,
+                providerRequestId: evidence["providerRequestId"],
+                replacementRequestId:
+                  readProgress !== failedProgress ? providerRequestId : null,
+                recovered,
+              },
+            }
+          : {}),
         ...(readProgress !== failedProgress && {
           // The failure that ended the replacement attempt, when it failed
           // too (prod 2026-12-14 Ah2P-LkrcU_uoIFJ: a GLM 5.3 replacement

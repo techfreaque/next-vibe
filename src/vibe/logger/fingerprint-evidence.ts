@@ -133,6 +133,7 @@ const WS_UPGRADE_FAILED = "[WS] Authenticated upgrade failed";
 const WS_IDENTITY_MISSING =
   "[WS] Rejected upgrade - no lead id (cookie or query)";
 const NANO_GPT_API_ERROR = "[NanoGPT] API Error";
+const NANO_GPT_WIRE_BUSY = "[NanoGPT] Upstream reported busy mid-stream";
 const OPENUNCENSORED_API_ERROR = "[OpenUncensored] API Error";
 const AIML_API_ERROR = "[AI/ML API] API Error";
 const PROVIDER_API_ERROR = /^\[[\w. -]+\] API Error$/;
@@ -793,6 +794,19 @@ function getEvidence(
     UPSTREAM_STREAM_ATTEMPT_FAILURE.test(message) &&
     typeof attemptFailure === "string"
   ) {
+    if (
+      message === NANO_GPT_WIRE_BUSY &&
+      attemptFailure === "upstream-busy" &&
+      field("upstreamReason") === "errors.providerBusy" &&
+      field("upstreamStatus") === null &&
+      field("upstreamErrorCode") === null &&
+      field("host") === null &&
+      field("responseHost") === null
+    ) {
+      // These frames report NanoGPT overload without naming an upstream
+      // host or a more specific cause. Model and recovery vary by request.
+      return [attemptFailure];
+    }
     const route = [
       field("model"),
       field("host") ?? field("responseHost"),
