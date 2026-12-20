@@ -2368,10 +2368,11 @@ export class TurnTiming {
         // prompt-format tool call or an echoed tool result. Prod 2026-12-19
         // 4P9fw0YC: Uncensored LM sent text 3.7 s after the request, the
         // turn showed it 31 s later, and the warning blamed the vendor.
-        const singleWire =
-          timedStep?.attempts.length === 1 && timedStep.attempts[0]
-            ? this.providerWireOutput.get(timedStep.attempts[0])
-            : undefined;
+        const singleAttempt =
+          timedStep?.attempts.length === 1 ? timedStep.attempts[0] : undefined;
+        const singleWire = singleAttempt
+          ? this.providerWireOutput.get(singleAttempt)
+          : undefined;
         const sdkFirstOutputAtMs =
           completion?.firstOutputMs === undefined
             ? undefined
@@ -2380,10 +2381,17 @@ export class TurnTiming {
           singleWire?.first.kind === "text" && sdkFirstOutputAtMs !== undefined
             ? Math.max(0, sdkFirstOutputAtMs - singleWire.first.receivedAtMs)
             : 0;
+        // A complete tool call can reach the SDK only after its last
+        // argument fragment. Use the first wire fragment for provider wait.
         const vendorFirstOutputMs =
-          completion?.firstOutputMs === undefined
-            ? undefined
-            : completion.firstOutputMs - heldOutputMs;
+          singleAttempt && singleWire?.first.kind === "tool-input"
+            ? Math.max(
+                0,
+                singleWire.first.receivedAtMs - singleAttempt.sentAtMs,
+              )
+            : completion?.firstOutputMs === undefined
+              ? undefined
+              : completion.firstOutputMs - heldOutputMs;
         consider(
           "provider-first-output",
           vendorFirstOutputMs,

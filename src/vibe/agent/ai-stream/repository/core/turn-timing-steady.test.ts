@@ -1563,7 +1563,7 @@ function logWiredProviderStep(sample: {
   model?: ChatModelId;
   sdkProviderMs: number;
   firstByteMs: number;
-  firstWireKind?: "reasoning" | "text";
+  firstWireKind?: "reasoning" | "text" | "tool-input";
   longestReadWaitMs?: number;
   toolInputEvents: number;
   chars: { text: number; reasoning: number; toolInput: number };
@@ -2342,6 +2342,30 @@ it("counts a run_code program stopped at its CPU limit as the model's work (prod
   );
   expect(warn).not.toHaveBeenCalledWith(
     "[AI Stream] Slow turn phase",
+    expect.anything(),
+  );
+});
+
+it("measures first output from the first tool fragment, before tool assembly", () => {
+  const { warn } = logWiredProviderStep({
+    provider: "venice-ai",
+    model: ChatModelId.VENICE_UNCENSORED,
+    sdkProviderMs: 29_634,
+    firstByteMs: 4_034,
+    firstWireKind: "tool-input",
+    longestReadWaitMs: 688,
+    toolInputEvents: 50,
+    chars: { text: 0, reasoning: 0, toolInput: 8_097 },
+    completion: {
+      finishReason: "tool-calls",
+      outputTokens: 2_024,
+      reasoningTokens: 0,
+      firstOutputMs: 29_634,
+      longestOutputGapMs: 0,
+    },
+  });
+  expect(warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: venice-ai",
     expect.anything(),
   );
 });

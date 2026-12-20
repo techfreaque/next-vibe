@@ -11,6 +11,7 @@
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ApiProvider } from "../../models/models";
+import { forwardWireObserver } from "../providers/shared/stream-transport";
 import type { OpenAIMessage } from "../providers/shared/tool-calling-prompt-engineering";
 import { closedBodyEnd } from "./body-end";
 import { recordAbsorbedProviderCharge } from "./recorder";
@@ -175,7 +176,7 @@ export function observeChatBody(
     tail = "";
     return closedBodyEnd(finishReason);
   };
-  return new ReadableStream<Uint8Array>({
+  const observed = new ReadableStream<Uint8Array>({
     pull: async (controller): Promise<void> => {
       try {
         const { done, value } = await reader.read();
@@ -209,4 +210,7 @@ export function observeChatBody(
       await reader.cancel(reason);
     },
   });
+  // The prompt tool parser reports against this stream after the cost wrapper.
+  forwardWireObserver(body, observed);
+  return observed;
 }

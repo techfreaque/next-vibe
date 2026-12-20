@@ -12,6 +12,7 @@ import { ApiProvider } from "../../../models/models";
 import { ChatModelId } from "../../models";
 import { observeNanoGptBodyEnd } from "../../provider-costs/nano-gpt-receipts";
 import { AbortReason, StreamAbortError } from "../../repository/core/constants";
+import { observeChatBody } from "../../provider-costs/estimated-attempts";
 import { toolValidationReceipt } from "../../repository/core/tool-validation-delivery";
 import {
   type ToolValidationReport,
@@ -122,7 +123,9 @@ it.each([
   }
 });
 
-it("retains the first prompt-encoded stream ID even when the body fails", async () => {
+it.each([false, true])(
+  "keeps the first prompt-encoded stream ID through the cost wrapper: %s",
+  async (recordCost) => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
   try {
@@ -151,8 +154,16 @@ it("retains the first prompt-encoded stream ID even when the body fails", async 
       method: "POST",
       body: '{"stream":true}',
     });
-    const processed = await processStreamingResponseWithToolCalls(response, logger, "Venice.ai");
+    const accounting = mock(() => undefined);
+    const observed = recordCost && response.body
+      ? new Response(observeChatBody(response.body, {
+          signal: undefined,
+          onUnreported: accounting,
+        }), { headers: response.headers })
+      : response;
+    const processed = await processStreamingResponseWithToolCalls(observed, logger, "Venice.ai");
     await processed.text().catch(() => undefined);
+    expect(accounting).toHaveBeenCalledTimes(recordCost ? 1 : 0);
     expect(timing.snapshot().steps[0]?.attempts[0]?.endReason).toBe("body-read-failed");
     const warn = mock<typeof logger.warn>(() => undefined);
     timing.log({ ...logger, warn }, ChatModelId.KIMI_K3_1_PRO_OBLITERATUS, ApiProvider.VENICE_AI, undefined);
