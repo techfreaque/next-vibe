@@ -607,7 +607,13 @@ describe("sendWithOneResend lost-send report", () => {
   const run = async (
     data: typeof send,
     admitted: boolean | undefined,
-    second: typeof lost | typeof ok,
+    second:
+      | typeof lost
+      | typeof ok
+      | {
+          readonly success: false;
+          readonly errorType: { readonly errorCode: number };
+        },
   ): Promise<{ calls: number; settlements: LostWriteSettlement[] }> => {
     const attempt: { requestId?: string; lostResponseAdmitted?: boolean } = {};
     const signal = new AbortController().signal;
@@ -737,6 +743,18 @@ describe("sendWithOneResend lost-send report", () => {
         everyAttemptOfflineUnsent: false,
         evidence: { resendAttachmentsInMemory: 1, attachmentCount: 1 },
       },
+    ]);
+  });
+
+  it("treats a clean 4xx server refusal on the resend as server-answered instead of resend-failed (prod p8jkhGbpP2IoS0Ok)", async () => {
+    const refusal = failInline({
+      message: "Not enough credits",
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    });
+    const { calls, settlements } = await run(send, false, refusal);
+    expect(calls).toBe(2);
+    expect(settlements).toEqual([
+      { recovered: true, settledBy: "server-answered", lostAttempts: 1 },
     ]);
   });
 

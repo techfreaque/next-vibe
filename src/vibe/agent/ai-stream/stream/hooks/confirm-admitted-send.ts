@@ -178,6 +178,7 @@ export async function sendWithOneResend<
     success: boolean;
     noHttpResponse?: boolean;
     interruptedWriteResponse?: boolean;
+    errorType?: { errorCode?: number };
   },
 >({
   data,
@@ -231,6 +232,7 @@ async function resendOnce<
     success: boolean;
     noHttpResponse?: boolean;
     interruptedWriteResponse?: boolean;
+    errorType?: { errorCode?: number };
   },
 >({
   data,
@@ -355,16 +357,27 @@ async function resendOnce<
     // Keep the accepted turn instead of restoring the composer for a third send.
     attempt.lostResponseAdmitted = true;
   }
+  const resendAnsweredByServer =
+    !signal.aborted &&
+    !second.noHttpResponse &&
+    !second.interruptedWriteResponse &&
+    (second.errorType?.errorCode ?? 500) >= 400 &&
+    (second.errorType?.errorCode ?? 500) < 500;
   if (second.success || attempt.lostResponseAdmitted) {
     settle({
       recovered: true,
       settledBy: second.success ? "resend-succeeded" : "send-admitted",
     });
   } else if (
-    !signal.aborted &&
-    (second.noHttpResponse || second.interruptedWriteResponse) &&
-    attempt.serverRefusal
+    resendAnsweredByServer ||
+    (!signal.aborted &&
+      (second.noHttpResponse || second.interruptedWriteResponse) &&
+      attempt.serverRefusal)
   ) {
+    // The resend reached our server and received a clean 4xx refusal (prod
+    // p8jkhGbpP2IoS0Ok 12-20 04:40Z: hidden iOS upload cut, resend answered
+    // with a server refusal so lostWriteAttempts stayed 1), or a lost resend
+    // had its refusal confirmed by the message check.
     settle({ recovered: true, settledBy: "server-answered" });
   } else {
     settle({

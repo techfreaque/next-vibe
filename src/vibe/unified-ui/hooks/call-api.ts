@@ -2921,7 +2921,19 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     ) {
       diag.lostResponseAdmitted = true;
     }
-    reportPrevious("failed");
+    // A complete 4xx answer on the retry (e.g. confirmLostWrite's 404, prod
+    // GE0uyTcfWZPsgp-Z 12-20 04:37Z) means the retry recovered the transport
+    // and our server answered cleanly. Transient 408/429 and 5xx stay failed.
+    const retryAnsweredCleanly =
+      diag.phase !== "fetch" &&
+      diag.thrown === undefined &&
+      diag.status !== undefined &&
+      diag.status >= 400 &&
+      diag.status < 500 &&
+      diag.status !== 408 &&
+      diag.status !== 429 &&
+      diag.foreignProxyGatewayTimeout !== true;
+    reportPrevious(retryAnsweredCleanly ? "succeeded" : "failed");
     if (!reportedOnPagehide) {
       reportFailure(result, diag, durationMs);
     }

@@ -7574,4 +7574,106 @@ describe("request id propagation", () => {
       queuedResponses.length = 0;
     }
   });
+
+  it("treats a clean 404 on a GET retry as transport recovery instead of reporting the first failure (prod GE0uyTcfWZPsgp-Z)", async () => {
+    const { callApi } = await import("./call-api");
+    const { OperationalOutcome } =
+      await import("../../logger/operational-outcomes");
+    const rows: LogRow[] = [];
+    const originalIsBrowser = platform.isBrowser;
+    const windowDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    platform.isBrowser = true;
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        location: {
+          origin: "https://unbottled.ai",
+          pathname: "/en-GLOBAL/threads/private/new",
+          href: "https://unbottled.ai/en-GLOBAL/threads/private/new",
+        },
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      },
+    });
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        visibilityState: "visible",
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      },
+    });
+    fetchFailures = 1;
+    queuedResponses.push(
+      new Response(
+        JSON.stringify({
+          success: false,
+          message: "Not found",
+          errorType: { errorKey: "errorTypes.not_found", errorCode: 404 },
+        }),
+        {
+          status: 404,
+          headers: {
+            "content-type": "application/json",
+            "server-timing": 'vibe-edge;desc="s2"',
+          },
+        },
+      ),
+    );
+    try {
+      const result = await callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000003",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      expect(result.success).toBe(false);
+      expect(
+        rows.some(
+          (row) =>
+            row.level === "error" &&
+            row.message === "Endpoint transport failed: GET request",
+        ),
+      ).toBe(false);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "info",
+          message: OperationalOutcome.HTTP_RETRY,
+          metadata: expect.arrayContaining([
+            expect.objectContaining({
+              retryStatus: 404,
+              retryOutcome: "succeeded",
+            }),
+          ]),
+        }),
+      );
+    } finally {
+      platform.isBrowser = originalIsBrowser;
+      if (windowDescriptor) {
+        Object.defineProperty(globalThis, "window", windowDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
+      }
+      if (documentDescriptor) {
+        Object.defineProperty(globalThis, "document", documentDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+    }
+  });
 });
