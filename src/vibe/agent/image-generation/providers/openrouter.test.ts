@@ -37,6 +37,38 @@ describe("loggableProviderReason", () => {
   });
 });
 
+test("keeps the provider receipt for a terminal image refusal", async () => {
+  const previousKey = agentEnv.OPENROUTER_API_KEY;
+  agentEnv.OPENROUTER_API_KEY = "test-key";
+  const providerJobId = "req-image-refusal-fixture";
+  const requests: string[] = [];
+  const dispatch = (input: RequestInfo | URL): Promise<Response> => {
+    requests.push(String(input));
+    return Promise.resolve(
+      Response.json(
+        { error: { code: 403, message: "Content policy violation" } },
+        { status: 403, headers: { "x-request-id": providerJobId } },
+      ),
+    );
+  };
+  try {
+    const result = await generateWithOpenRouter({
+      providerModel: "qwen/qwen-image-3-pro",
+      prompt: "Offline image fixture",
+      logger: createEndpointLogger(false, "en-US"),
+      locale: "en-US",
+      fetchImpl: Object.assign(dispatch, { preconnect: fetch.preconnect }),
+    });
+    expect(result).toMatchObject({
+      success: true,
+      data: { imageUrl: "", providerJobId, refusal: { kind: "contentPolicy" } },
+    });
+    expect(requests).toEqual(["https://openrouter.ai/api/v1/images"]);
+  } finally {
+    agentEnv.OPENROUTER_API_KEY = previousKey;
+  }
+});
+
 describe("reference redirects (prod 7h1ml7KtzCostxw4)", () => {
   const original = "https://203.0.113.10/share/cat.png";
   const target = "https://203.0.113.11/files/cat.png";

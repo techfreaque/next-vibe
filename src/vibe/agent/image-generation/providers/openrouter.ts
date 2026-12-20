@@ -396,6 +396,8 @@ export async function generateWithOpenRouter(params: {
         logger.info("[OpenRouter Image] Request refused", evidence);
         return success({
           imageUrl: "",
+          // Carry the receipt into tool timing even when no image was delivered.
+          providerJobId,
           refusal: badReference
             ? {
                 kind: "reference",
