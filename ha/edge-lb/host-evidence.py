@@ -1281,6 +1281,23 @@ def runtime_diagnostic_receipt(role, line, domain):
                 or request_uuid(event.get("edge_request_id"))
                 or request_uuid(event.get("uuid"))
             )
+            if (
+                surface in ("admission", "health or drain check")
+                and event.get("upstream_readiness") == "v1-renderer-cpu-steal"
+            ):
+                # The edge's own health probe found the local renderer paused
+                # by hypervisor CPU steal and routed to the peer: the same
+                # observation the readiness unit reports, so it joins that
+                # steal group instead of an error per probe (prod 9LVR / Xo2b
+                # 2026-12-20 00:50 and 02:00 S1: /_ha/admit and /_ha/ready
+                # 503 at 62-83% steal, 0 user requests failed on either edge).
+                # User requests under steal keep "Caddy request returned".
+                return (
+                    "warn",
+                    "HA app readiness: renderer paused by host CPU steal",
+                    details,
+                    request_id,
+                )
             return level, f"Caddy {surface} returned HTTP {status}", details, request_id
         if not isinstance(message, str):
             return level, "Caddy runtime diagnostic", {}, None

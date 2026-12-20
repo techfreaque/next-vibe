@@ -1460,9 +1460,13 @@ class Evidence(unittest.TestCase):
             (r["message"], r["metadata"][0]["hostRuntimeReceipt"].get("upstreamReadiness")): r
             for r in reports
         }
-        steal_meta = by_path_readiness[
-            ("Caddy health or drain check returned HTTP 503", "v1-renderer-cpu-steal")
-        ]["metadata"][0]
+        steal_report = by_path_readiness[
+            ("HA app readiness: renderer paused by host CPU steal", "v1-renderer-cpu-steal")
+        ]
+        # A health probe that met a steal-paused renderer joins the readiness
+        # steal group at warning level; it is not a user request.
+        self.assertEqual(steal_report["level"], "warn")
+        steal_meta = steal_report["metadata"][0]
         self.assertEqual(steal_meta["hostRuntimeReceipt"]["edgePhase"], "readiness")
         self.assertEqual(steal_meta["hostRuntimeReceipt"]["edgePath"], "/_ha/ready")
         self.assertEqual(steal_meta["hostRuntimeReceipt"]["upstreamReadinessDetail"], "renderer-deadline-cpu-steal-63pct-850ms")
