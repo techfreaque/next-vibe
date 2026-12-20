@@ -25,6 +25,7 @@ let openError: Error | null = null;
 let appendError: Error | null = null;
 let folders: Record<string, Folder> = {};
 let fetchedRaw: Map<number, Buffer> = new Map();
+let searchUidsOverride: number[] | null = null;
 
 class FixtureImap extends EventEmitter {
   connect(): void {
@@ -78,6 +79,32 @@ class FixtureImap extends EventEmitter {
     done: (error: null, uids: number[]) => void,
   ): void {
     searches.push(criteria);
+    if (searchUidsOverride !== null) {
+      const uidFilter = criteria.find(
+        (entry): entry is (string | number)[] =>
+          Array.isArray(entry) && entry[0] === "UID",
+      );
+      if (uidFilter) {
+        const isFrom = criteria.some(
+          (entry) => Array.isArray(entry) && entry[0] === "FROM",
+        );
+        if (isFrom) {
+          done(null, []);
+          return;
+        }
+        const requested = uidFilter
+          .slice(1)
+          .filter((item): item is number => typeof item === "number");
+        const allowed = new Set(searchUidsOverride);
+        done(
+          null,
+          requested.filter((uid) => allowed.has(uid)),
+        );
+        return;
+      }
+      done(null, [...searchUidsOverride]);
+      return;
+    }
     done(null, criteria.includes("SEEN") ? [42] : [42, 43]);
   }
 
@@ -118,6 +145,7 @@ afterEach(() => {
   uidValidity = 7;
   openError = null;
   appendError = null;
+  searchUidsOverride = null;
   folders = {};
   fetchedRaw = new Map();
 });
@@ -339,4 +367,41 @@ it("shows the original sender and reads the original reply headers in both forwa
     },
     bodyText: expect.stringContaining("I meant the other account."),
   });
+});
+
+it("honours limit up to 200 when more than 50 unread messages exist", async () => {
+  const { listInbox } = await import("./imap-ops");
+  const { MAX_INBOX_LIMIT } = await import("./repository");
+  expect(MAX_INBOX_LIMIT).toBe(200);
+
+  const count = 75;
+  const uids: number[] = [];
+  const rawMap = new Map<number, Buffer>();
+  for (let i = 1; i <= count; i++) {
+    const uid = 1000 + i;
+    uids.push(uid);
+    rawMap.set(
+      uid,
+      Buffer.from(
+        `From: user${i}@example.test\r\nTo: support@example.test\r\nSubject: Ticket #${i}\r\nDate: Sun, 20 Dec 2026 04:00:00 +0000\r\n\r\nBody ${i}\r\n`,
+      ),
+    );
+  }
+  searchUidsOverride = uids;
+  fetchedRaw = rawMap;
+
+  const inbox = await listInbox(connection, {
+    limit: Math.min(200, MAX_INBOX_LIMIT),
+    unreadOnly: true,
+  });
+  expect(inbox.unreadCount).toBe(75);
+  expect(inbox.matchingCount).toBe(75);
+  expect(inbox.messages).toHaveLength(75);
+  expect(inbox.messages[0]?.uid).toBe(1075);
+  expect(inbox.messages.at(-1)?.uid).toBe(1001);
+  // 75 UIDs must be chunked into 2 SMALLER searches (50 + 25), not 1 giant command.
+  const smallerSearches = searches.filter((c) =>
+    c.some((item) => Array.isArray(item) && item[0] === "SMALLER"),
+  );
+  expect(smallerSearches).toHaveLength(2);
 });

@@ -582,32 +582,52 @@ export function listInbox(
         ? unseen
         : await searchUids(imap, ["ALL"]);
       const newest = uids.toSorted((a, b) => b - a).slice(0, options.limit);
+      // Keep IMAP UID SEARCH / FETCH commands bounded (50 UIDs per chunk) when
+      // callers ask for up to 200 messages at once.
+      const chunks: number[][] = [];
+      for (let i = 0; i < newest.length; i += MARK_SEEN_CHUNK) {
+        chunks.push(newest.slice(i, i + MARK_SEEN_CHUNK));
+      }
       // Keep previews bounded even when the most recent messages carry large attachments.
-      const small = newest.length
-        ? await searchUids(imap, [
-            ["UID", ...newest],
+      const small: number[] = [];
+      const forwardUids: number[] = [];
+      for (const chunk of chunks) {
+        small.push(
+          ...(await searchUids(imap, [
+            ["UID", ...chunk],
             ["SMALLER", 64_000],
-          ])
-        : [];
-      const forwardUids =
-        options.forwarder && newest.length
-          ? await searchUids(imap, [
-              ["UID", ...newest],
+          ])),
+        );
+        if (options.forwarder) {
+          forwardUids.push(
+            ...(await searchUids(imap, [
+              ["UID", ...chunk],
               ["FROM", options.forwarder],
-            ])
-          : [];
+            ])),
+          );
+        }
+      }
       const previewUids = new Set(small);
       const fullUids = new Set([...small, ...forwardUids]);
       phase = "fetch";
-      const previews = await fetchRaw(
-        imap,
-        newest.filter((uid) => previewUids.has(uid)),
-      );
-      const headers = await fetchRaw(
-        imap,
-        newest.filter((uid) => !fullUids.has(uid)),
-        "HEADER.FIELDS (FROM TO SUBJECT DATE)",
-      );
+      const previews: FetchedRaw[] = [];
+      const headers: FetchedRaw[] = [];
+      for (const chunk of chunks) {
+        const previewChunk = chunk.filter((uid) => previewUids.has(uid));
+        if (previewChunk.length > 0) {
+          previews.push(...(await fetchRaw(imap, previewChunk)));
+        }
+        const headerChunk = chunk.filter((uid) => !fullUids.has(uid));
+        if (headerChunk.length > 0) {
+          headers.push(
+            ...(await fetchRaw(
+              imap,
+              headerChunk,
+              "HEADER.FIELDS (FROM TO SUBJECT DATE)",
+            )),
+          );
+        }
+      }
       phase = "parse";
       const parsed = await parseInTurns([...previews, ...headers], (message) =>
         parseFull(message, box.uidvalidity, options.forwarder),

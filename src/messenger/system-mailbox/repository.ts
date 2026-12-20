@@ -94,7 +94,7 @@ import {
 import { lookupSystemMailboxSuppression } from "./suppression/lookup";
 
 const HOUR_MS = 3600000;
-export const MAX_INBOX_LIMIT = 50;
+export const MAX_INBOX_LIMIT = 200;
 
 /** Side-effect boundary. Tests replace it; production uses `defaultDeps`. */
 export interface SystemMailboxDeps {
