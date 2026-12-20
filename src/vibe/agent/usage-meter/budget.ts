@@ -4,17 +4,18 @@ import type { UsageMeterEntry } from "./schema";
 
 /** Credits a metered step counts against a run's credit cap: the higher of
  * retail value and cash cost, so a cap covers API charges above the tariff.
- * Own-subscription usage (cash basis "subscription") counts 0: its limit is
+ * Own-subscription usage (source kind "subscription", whatever cash basis
+ * the meter estimated) counts 0: its limit is
  * the per-source pacing policy (window pace, overrides, owner reserve), never
  * a credit cap derived from list value. Counting list value there stopped
  * every coding-agent turn on the owner's subscriptions with budget_exceeded
  * (2026-12-20, d8bb14a4db). */
 export function meteredBudgetCredits(
-  measurement: Pick<UsageMeterEntry, "cashCost" | "listValue">,
+  measurement: Pick<UsageMeterEntry, "source" | "cashCost" | "listValue">,
   quotedCredits: number,
 ): number {
-  const { cashCost, listValue } = measurement;
-  if (cashCost.basis === "subscription") {
+  const { source, cashCost, listValue } = measurement;
+  if (source.kind === "subscription" || cashCost.basis === "subscription") {
     return 0;
   }
   const cashUsd =
