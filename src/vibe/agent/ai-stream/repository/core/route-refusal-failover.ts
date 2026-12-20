@@ -59,6 +59,7 @@ import {
   type ProviderFamilyHold,
   type ProviderModelHold,
 } from "../../providers/route-stall-breaker";
+import { isProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import type { AiStreamT } from "../../stream/i18n";
 import { upstreamHttpAttempt } from "../errors/error-utils";
 import { promptOwesNoAnswer } from "../loop/helpers";
@@ -231,6 +232,18 @@ export function logRouteRefusalOutcome(
         : null,
     },
   };
+  if (
+    outcome.ending === "no-other-route" &&
+    isProviderFailureLogged(outcome.error)
+  ) {
+    // The failed request already has a provider error row. With no
+    // replacement attempt, this is the routing outcome for that same request.
+    context.logger.info(
+      "[Route failover] No other route for the recorded provider failure",
+      metadata,
+    );
+    return;
+  }
   // One event, one row: with no other route the AI SDK retries the same
   // route, and the provider's own retry receipt ("[NanoGPT] API Error" with
   // retryEvidence, or the turn's "Failed after N attempts") reports whether
