@@ -2253,14 +2253,7 @@ function handleOpen(
     sendSubscribe(channel, state);
   }
   if (deferred) {
-    setTimeout(() => {
-      for (const [channel, state] of channels.entries()) {
-        if (state.identityStale) {
-          state.identityStale = false;
-          sendSubscribe(channel, state, "identity-grace");
-        }
-      }
-    }, IDENTITY_RESUBSCRIBE_GRACE_MS);
+    scheduleIdentityGraceResubscribe();
   }
   // Opened while hidden (a new subscription or an active-stream retry): park
   // it again once it goes quiet.
@@ -2319,6 +2312,60 @@ function clearParkTimer(): void {
     clearTimeout(parkTimer);
     parkTimer = null;
   }
+}
+
+let identityGraceTimer: ReturnType<typeof setTimeout> | null = null;
+let identityGraceVisibilityCleanup: (() => void) | null = null;
+
+function clearIdentityGrace(): void {
+  if (identityGraceTimer !== null) {
+    clearTimeout(identityGraceTimer);
+    identityGraceTimer = null;
+  }
+  if (identityGraceVisibilityCleanup !== null) {
+    identityGraceVisibilityCleanup();
+    identityGraceVisibilityCleanup = null;
+  }
+}
+
+/**
+ * Re-subscribe channels still mounted after an identity switch once the tab is
+ * visible and `router.refresh()` has had its grace window to unmount the old
+ * identity's widgets. Background tabs defer `router.refresh()` until
+ * `visibilitychange` (tab-refresh-scheduler.ts), so firing the 3 s grace timer
+ * while hidden re-subscribes the old user's private/user channels on the new
+ * guest socket (prod Y3AvSk55/oIWs1qWW/YfNe7RzY/7NVqomxq/rz9GpPzV 12-20 18:23Z).
+ */
+function scheduleIdentityGraceResubscribe(): void {
+  clearIdentityGrace();
+  if (!isTabVisible()) {
+    identityGraceVisibilityCleanup = addDocumentListener(
+      "visibilitychange",
+      () => {
+        if (!isTabVisible()) {
+          return;
+        }
+        scheduleIdentityGraceResubscribe();
+      },
+    );
+    return;
+  }
+  identityGraceTimer = setTimeout(() => {
+    identityGraceTimer = null;
+    if (!isTabVisible()) {
+      scheduleIdentityGraceResubscribe();
+      return;
+    }
+    if (sharedWs?.readyState !== WS_OPEN) {
+      return;
+    }
+    for (const [channel, state] of channels.entries()) {
+      if (state.identityStale) {
+        state.identityStale = false;
+        sendSubscribe(channel, state, "identity-grace");
+      }
+    }
+  }, IDENTITY_RESUBSCRIBE_GRACE_MS);
 }
 
 function clearVisibilityResumeTimer(): void {
@@ -3631,6 +3678,7 @@ if (typeof document !== "undefined") {
     clearWsProbe();
     clearResumeProbe();
     clearSubscriptionRecovery();
+    clearIdentityGrace();
     clearParkTimer();
     clearVisibilityResumeTimer();
     backgroundParkedAt = null;
@@ -4002,6 +4050,7 @@ export function onChannelResync(
 export function reconnectForIdentityChange(logger: EndpointLogger): void {
   clearVisibilityResumeTimer();
   clearSubscriptionRecovery();
+  clearIdentityGrace();
   backgroundParkedAt = null;
   const old = sharedWs;
   if (!old) {

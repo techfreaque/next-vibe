@@ -224,3 +224,70 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
     jest.useRealTimers();
   }
 });
+
+it("defers identity-grace resubscribe while hidden so background tabs wait for visibility and router.refresh", async () => {
+  jest.useFakeTimers();
+  try {
+    const { reconnectForIdentityChange, subscribeToChannel } =
+      await import("./client");
+    const privateChannel = "user/u1/ws-private-hidden";
+    const sharedChannel = "ws-shared-hidden";
+    const unsubPrivate = subscribeToChannel(
+      privateChannel,
+      "__event__",
+      () => undefined,
+      "en-US",
+      logger,
+    );
+    const unsubShared = subscribeToChannel(
+      sharedChannel,
+      "__event__",
+      () => undefined,
+      "en-US",
+      logger,
+    );
+    const initialSocket = TestSocket.sockets.at(-1);
+    expect(initialSocket).toBeDefined();
+    if (!initialSocket) {
+      return;
+    }
+    initialSocket.open();
+
+    // Background tab receives an identity change from another tab:
+    // tab-refresh-scheduler defers router.refresh() until visibilitychange.
+    fakeDocument.visibilityState = "hidden";
+    reconnectForIdentityChange(logger);
+    const newSocket = TestSocket.sockets.at(-1);
+    expect(newSocket).toBeDefined();
+    expect(newSocket).not.toBe(initialSocket);
+    if (!newSocket) {
+      return;
+    }
+    newSocket.open();
+
+    // Well past the 3 s grace window while still hidden: nothing resubscribes.
+    jest.advanceTimersByTime(10_000);
+    expect(subscribes(newSocket, privateChannel)).toEqual([]);
+    expect(subscribes(newSocket, sharedChannel)).toEqual([]);
+
+    // User returns to the tab: router.refresh() unmounts the old private widget
+    // before the 3 s grace window elapses, while the shared channel stays mounted.
+    fakeDocument.visibilityState = "visible";
+    fakeDocument.dispatchEvent(new Event("visibilitychange"));
+    jest.advanceTimersByTime(1_000);
+    unsubPrivate();
+    expect(subscribes(newSocket, sharedChannel)).toEqual([]);
+
+    jest.advanceTimersByTime(2_000);
+    expect(subscribes(newSocket, privateChannel)).toEqual([]);
+    expect(subscribes(newSocket, sharedChannel)).toEqual([
+      expect.objectContaining({
+        browserSubscribeSource: "identity-grace",
+      }),
+    ]);
+    unsubShared();
+  } finally {
+    fakeDocument.visibilityState = "visible";
+    jest.useRealTimers();
+  }
+});
