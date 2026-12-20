@@ -900,7 +900,7 @@ class Evidence(unittest.TestCase):
         self.assertEqual(evidence["edgeHop"], "public-edge")
         self.assertEqual(level, "info")
 
-    def test_docker_exec_client_gone_is_not_a_daemon_error(self):
+    def test_docker_exec_attach_loss_preserves_error_and_unknown_exit(self):
         entry = {
             "_SYSTEMD_UNIT": "docker.service",
             "SYSLOG_IDENTIFIER": "dockerd",
@@ -909,8 +909,13 @@ class Evidence(unittest.TestCase):
         level, message, details, unit = host.journal_diagnostic_receipt(entry, "next-vibe-app")
         self.assertEqual(
             (level, message, details["dockerCause"], unit),
-            ("warn", "Docker exec client left before its output was written", "exec-client-gone", "docker.service"),
+            ("error", "Docker exec output delivery failed", "exec-attach-output-failed", "docker.service"),
         )
+        self.assertEqual(details["dockerExecRef"], "86a5")
+        self.assertEqual(details["dockerExecTerminalState"], "unknown")
+        reset = {**entry, "MESSAGE": entry["MESSAGE"].replace("broken pipe", "connection reset by peer")}
+        reset_receipt = host.journal_diagnostic_receipt(reset, "next-vibe-app")
+        self.assertEqual(reset_receipt, (level, message, details, unit))
         other = {**entry, "MESSAGE": 'time="2026-12-19T16:07:04Z" level=error msg="Error running exec 86a5 in container: exec attach failed: OCI runtime exec failed"'}
         self.assertEqual(host.journal_diagnostic_receipt(other, "next-vibe-app")[1], "Docker daemon error")
 

@@ -367,6 +367,7 @@ DOCKER_LEVEL = re.compile(r'\blevel=(error|fatal|panic)\b')
 STEAL_SHED_SWITCH = re.compile(r"^steal shed (ON|OFF): ([a-z0-9-]{1,16}) (.*)vendor=([A-Za-z0-9 ._-]{1,40})$")
 STEAL_SHED_LAST = re.compile(r"\(last ([0-9]{1,3})%\)")
 DOCKER_MSG = re.compile(r'\bmsg="([^"]{1,160})"')
+DOCKER_EXEC_REF = re.compile(r"\berror running exec ([0-9a-f]{4,64}) in container:")
 STDOUT_DIAGNOSTIC_ROLES = frozenset({"redis", "minio", "dns-health", "pdns", "wg-forward"})
 HA_JOURNAL_UNITS = (
     "ha-failover-watch.service",
@@ -1973,17 +1974,18 @@ def journal_diagnostic_receipt(entry, app_container):
             and "/run/docker.sock" in lower
             and ("broken pipe" in lower or "connection reset by peer" in lower)
         ):
-            # dockerd could not write an exec's output to the attach socket
-            # because the docker CLI on the other end had already closed it
-            # (prod JxcZSS 2026-12-19 16:07:04 S1, in the same second an
-            # operator SSH session ran a `docker exec -i` and left). The daemon
-            # and the container are fine; the caller lost the exec's output.
-            # Kept as a warning with its own cause, so a host service whose
-            # exec client dies still shows up, never as a daemon failure.
+            # The attach socket failed while writing output. The daemon's
+            # log does not establish who closed it or how the command ended.
+            exec_ref = DOCKER_EXEC_REF.search(dmsg)
             return (
-                "warn",
-                "Docker exec client left before its output was written",
-                {"haService": "docker", "dockerCause": "exec-client-gone"},
+                "error",
+                "Docker exec output delivery failed",
+                {
+                    "haService": "docker",
+                    "dockerCause": "exec-attach-output-failed",
+                    "dockerExecRef": exec_ref.group(1) if exec_ref else None,
+                    "dockerExecTerminalState": "unknown",
+                },
                 "docker.service",
             )
         if "copy stream failed" in dmsg:
