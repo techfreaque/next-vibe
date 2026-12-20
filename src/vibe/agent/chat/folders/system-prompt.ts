@@ -4,10 +4,6 @@ import "server-only";
 import type { SystemPromptFragment } from "../../ai-stream/system-prompt/types";
 import { CORTEX_READ_ALIAS, CORTEX_SEARCH_ALIAS } from "../../cortex/constants";
 
-/** Inline budget for knowledge files in the prompt (chars). */
-const FILE_INLINE_MAX = 6000;
-const TOTAL_INLINE_MAX = 24000;
-
 /**
  * Folder project fragment - custom instructions + knowledge files of the folder
  * the chat runs in (instructions inherit from ancestor folders, outermost
@@ -27,7 +23,18 @@ export const folderProjectFragment: SystemPromptFragment = {
 
     const { loadProjectContext } =
       await import("./subfolders/[subFolderId]/project/repository");
-    const ctx = await loadProjectContext(subFolderId, user, logger, locale);
+    const ctx = await loadProjectContext(
+      subFolderId,
+      user,
+      logger,
+      locale,
+      params.threadId
+        ? {
+            threadId: params.threadId,
+            messageEmbedReady: params.messageEmbedReady,
+          }
+        : undefined,
+    );
     if (!ctx) {
       return null;
     }
@@ -44,23 +51,13 @@ export const folderProjectFragment: SystemPromptFragment = {
     }
 
     if (ctx.files.length > 0) {
-      let budget = TOTAL_INLINE_MAX;
       const isOwner = ctx.ownerUserId === user.id;
-      const rendered: string[] = [];
-      const listedOnly: string[] = [];
-      for (const f of ctx.files) {
-        const room = Math.min(FILE_INLINE_MAX, budget);
-        if (room < 200) {
-          listedOnly.push(`- ${f.name} (${f.size} bytes)`);
-          continue;
-        }
-        const truncated = f.content.length > room;
-        const body = truncated ? `${f.content.slice(0, room)}…` : f.content;
-        budget -= body.length;
-        rendered.push(
-          `### ${f.name}${truncated ? " (truncated)" : ""}\n${body}`,
-        );
-      }
+      const { rankProjectExcerpts } =
+        await import("./subfolders/[subFolderId]/project/recall-ranking");
+      const rendered = rankProjectExcerpts(ctx.files, ctx.query).map(
+        (excerpt) =>
+          `### ${excerpt.path}${excerpt.section ? ` · ${excerpt.section}` : ""} · line ${excerpt.line}\n${excerpt.text}`,
+      );
       let access = "";
       if (isOwner) {
         // Only name cortex-read / cortex-search when this turn's resolved tool
@@ -79,11 +76,13 @@ export const folderProjectFragment: SystemPromptFragment = {
           access = ` To search across them use \`${CORTEX_SEARCH_ALIAS}\` with path \`${ctx.knowledgeDir}\`.`;
         }
       }
-      parts.push(
-        `## Project Knowledge\n\nReference documents attached to this folder. Use them as ground truth for questions about this project.${access}\n\n${rendered.join("\n\n")}${listedOnly.length > 0 ? `\n\nNot shown inline:\n${listedOnly.join("\n")}` : ""}`,
-      );
+      if (rendered.length > 0 || access) {
+        parts.push(
+          `## Project Knowledge\n\nReference excerpts from this project's attached files, ranked by relevance. Use them as ground truth for this project and cite the file and section when useful.${access}${rendered.length > 0 ? `\n\n${rendered.join("\n\n")}` : ""}`,
+        );
+      }
     }
 
-    return parts.join("\n\n");
+    return parts.length > 0 ? parts.join("\n\n") : null;
   },
 };

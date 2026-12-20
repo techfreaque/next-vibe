@@ -1,9 +1,7 @@
 /**
  * Driver-compatibility SQL helpers.
  *
- * PGlite v0.5.x does not support JSONB ->> text extraction or pgvector <=>
- * operators. These helpers return the correct SQL fragment for the active
- * driver so business logic stays agnostic.
+ * SQL helpers and capability flags shared by PostgreSQL and PGlite callers.
  */
 
 import type { SQL, SQLWrapper } from "drizzle-orm";
@@ -11,14 +9,8 @@ import { sql } from "drizzle-orm";
 
 import { isPglite } from "./client";
 
-/**
- * Returns `(jsonb_col->>'key')::boolean` on real Postgres, or `false` on PGlite.
- * Use for JSONB boolean flags (e.g. metadata->>'isCompacting').
- */
+/** Read a nullable JSONB boolean such as a message's compaction flag. */
 export function jsonbBool(jsonbCol: SQLWrapper, key: string): SQL {
-  if (isPglite) {
-    return sql.raw("false");
-  }
   return sql`(${jsonbCol}->>${key})::boolean`;
 }
 

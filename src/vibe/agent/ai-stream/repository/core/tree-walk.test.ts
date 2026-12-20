@@ -168,7 +168,7 @@ describe("tree-walk bounded recursion and projection", () => {
     });
 
     try {
-      const branch = await fetchAncestorBranch(threadId, m3Leaf, logger, 3);
+      const branch = await fetchAncestorBranch(threadId, m3Leaf, logger, 10);
       expect(branch.map((m) => m.id)).toEqual([
         m1Compact,
         m2FailedCompact,

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, like } from "drizzle-orm";
+import { and, asc, eq, inArray, like } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -13,14 +13,26 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import {
+  fetchAncestorBranch,
+  findLatestThreadMessage,
+} from "../../../../../ai-stream/repository/core/tree-walk";
 import { cortexNodes } from "../../../../../cortex/db";
+import { buildMessageEmbedText } from "../../../../../cortex/embeddings/message-embed";
+import { computeEmbeddingHash } from "../../../../../cortex/embeddings/service";
 import { CortexNodeType } from "../../../../../cortex/enum";
 import { scopedTranslation as cortexWriteTranslation } from "../../../../../cortex/write/i18n";
 import { CortexWriteRepository } from "../../../../../cortex/write/repository";
-import { type ChatFolder, chatFolders } from "../../../../db";
+import {
+  type ChatFolder,
+  chatFolders,
+  chatMessages,
+  chatThreads,
+} from "../../../../db";
 import {
   canManageFolder,
   canViewFolder,
+  canViewThread,
 } from "../../../../permissions/permissions";
 import type {
   FolderProjectGetResponseOutput,
@@ -31,10 +43,8 @@ import { scopedTranslation as removeFileTranslation } from "./files/[fileId]/i18
 import type { FolderProjectAddFileResponseOutput } from "./files/definition";
 import { scopedTranslation as filesTranslation } from "./files/i18n";
 import { scopedTranslation } from "./i18n";
-import { supportsFolderProjects } from "./project-roots";
-
-/** Cortex directory that holds all project knowledge files. */
-export const KNOWLEDGE_ROOT = "/documents/projects";
+import { KNOWLEDGE_ROOT, supportsFolderProjects } from "./project-roots";
+import type { ProjectRecallQuery } from "./recall-ranking";
 
 /** Max ancestors walked when resolving inherited instructions. */
 const MAX_DEPTH = 12;
@@ -59,7 +69,7 @@ export interface ProjectContextFile {
   name: string;
   path: string;
   content: string;
-  size: number;
+  embedding: number[] | null;
 }
 
 export interface ProjectContext {
@@ -71,6 +81,7 @@ export interface ProjectContext {
   ownerUserId: string | null;
   /** Primary knowledge directory (the chat's own folder). */
   knowledgeDir: string;
+  query: ProjectRecallQuery[];
 }
 
 /**
@@ -84,6 +95,7 @@ export async function loadProjectContext(
   user: JwtPayloadType,
   logger: EndpointLogger,
   locale: CountryLanguage,
+  recall?: { threadId: string; messageEmbedReady?: Promise<void> },
 ): Promise<ProjectContext | null> {
   try {
     const self = await loadFolder(folderId);
@@ -124,7 +136,8 @@ export async function loadProjectContext(
           .select({
             path: cortexNodes.path,
             content: cortexNodes.content,
-            size: cortexNodes.size,
+            embedding: cortexNodes.embedding,
+            contentHash: cortexNodes.contentHash,
           })
           .from(cortexNodes)
           .where(
@@ -138,11 +151,16 @@ export async function loadProjectContext(
           .orderBy(asc(cortexNodes.path))
           .limit(100);
         for (const r of rows) {
+          const content = r.content ?? "";
           files.push({
             name: r.path.slice(r.path.lastIndexOf("/") + 1),
             path: r.path,
-            content: r.content ?? "",
-            size: r.size,
+            content,
+            embedding:
+              r.embedding &&
+              r.contentHash === computeEmbeddingHash(r.path, content)
+                ? r.embedding
+                : null,
           });
         }
       }
@@ -151,11 +169,19 @@ export async function loadProjectContext(
     if (instructions.length === 0 && files.length === 0) {
       return null;
     }
+    const query =
+      recall && files.length > 0
+        ? await loadProjectRecallQuery(recall, self, user, logger, locale)
+        : [];
+    if (!query) {
+      return null;
+    }
     return {
       instructions,
       files,
       ownerUserId: self.userId,
       knowledgeDir: knowledgePath(self.id),
+      query,
     };
   } catch (error) {
     logger.error("Failed to load folder project context", parseError(error), {
@@ -163,6 +189,78 @@ export async function loadProjectContext(
     });
     return null;
   }
+}
+
+async function loadProjectRecallQuery(
+  {
+    threadId,
+    messageEmbedReady,
+  }: { threadId: string; messageEmbedReady?: Promise<void> },
+  folder: ChatFolder,
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+): Promise<ProjectRecallQuery[] | null> {
+  const [thread] = await db
+    .select()
+    .from(chatThreads)
+    .where(
+      and(eq(chatThreads.id, threadId), eq(chatThreads.folderId, folder.id)),
+    )
+    .limit(1);
+  if (
+    !thread ||
+    thread.rootFolderId !== folder.rootFolderId ||
+    !(await canViewThread(user, thread, folder, logger, locale))
+  ) {
+    return null;
+  }
+
+  const latest = await findLatestThreadMessage(threadId);
+  const branch = await fetchAncestorBranch(threadId, latest?.id, logger);
+  const recent = branch
+    .toReversed()
+    .filter((message) => !message.metadata?.compactingFailed)
+    .flatMap((message) => {
+      const text = buildMessageEmbedText(message);
+      return text
+        ? [
+            {
+              id: message.id,
+              text,
+              summary: message.metadata?.isCompacting === true,
+            },
+          ]
+        : [];
+    });
+  const messages = recent.filter((message) => !message.summary).slice(0, 4);
+  const summary = recent.find((message) => message.summary);
+  if (messages.length === 0) {
+    return summary ? [{ text: summary.text, embedding: null, weight: 1 }] : [];
+  }
+
+  await messageEmbedReady?.catch(() => undefined);
+  const vectors = await db
+    .select({ id: chatMessages.id, embedding: chatMessages.embedding })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.threadId, threadId),
+        inArray(
+          chatMessages.id,
+          messages.map((message) => message.id),
+        ),
+      ),
+    );
+  const embeddings = new Map(vectors.map((row) => [row.id, row.embedding]));
+  return [
+    ...messages.map((message, index) => ({
+      text: message.text,
+      embedding: embeddings.get(message.id) ?? null,
+      weight: index === 0 ? 1 : 0.5,
+    })),
+    ...(summary ? [{ text: summary.text, embedding: null, weight: 0.25 }] : []),
+  ];
 }
 
 async function loadFolder(id: string): Promise<ChatFolder | null> {

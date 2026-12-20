@@ -19,6 +19,7 @@ import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 import type { SystemPromptFragment } from "../ai-stream/system-prompt/types";
 import type { chatMessages as chatMessagesTable } from "../chat/db";
 import type { ChatMessageRole as chatMessageRoleValue } from "../chat/enum";
+import { KNOWLEDGE_ROOT } from "../chat/folders/subfolders/[subFolderId]/project/project-roots";
 import type { FavoriteSummaryItem } from "../skills/favorites/favorites-formatter";
 import { stripFrontmatter, truncateContent } from "./_shared/text-utils";
 import { cosineSimilarity } from "./_shared/vector-utils";
@@ -255,7 +256,7 @@ export const cortexFragment: SystemPromptFragment = {
             return vectorSearch({
               userId,
               threadId: currentThreadId,
-              excludePrefixes: threadExcludePrefixes,
+              excludePrefixes: [KNOWLEDGE_ROOT, ...threadExcludePrefixes],
               limit: 40,
               threshold: 0.4,
               excerptLen: 200,
@@ -1168,6 +1169,7 @@ async function buildTrimmedDocTree(
       WHERE user_id = ${userId}
         AND node_type = ${CortexNodeType.DIR}
         AND is_deleted = false
+        AND path <> ${KNOWLEDGE_ROOT}
         AND path ~ ${`^${escapedDocsPath}/[^/]+$`}
       ORDER BY sort_order ASC, path ASC
     ),
@@ -1181,6 +1183,7 @@ async function buildTrimmedDocTree(
       WHERE f.user_id = ${userId}
         AND f.node_type = ${CortexNodeType.FILE}
         AND f.is_deleted = false
+        AND f.path NOT LIKE ${`${KNOWLEDGE_ROOT}/%`}
         AND f.path ~ ${`^${escapedDocsPath}/[^/]+/`}
     )
     SELECT

@@ -9,26 +9,41 @@
 import "server-only";
 
 import { eq } from "drizzle-orm";
-import { DefaultFolderId, makeHeadlessContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { chatFolders } from "../../../../db";
+import { cortexNodes } from "../../../../../cortex/db";
+import * as cortexEmbeddings from "../../../../../cortex/embeddings/auto-embed";
+import {
+  computeEmbeddingHash,
+  EMBEDDING_DIMENSIONS,
+} from "../../../../../cortex/embeddings/service";
+import { CortexNodeType } from "../../../../../cortex/enum";
+import { cortexFragment } from "../../../../../cortex/system-prompt";
+import { chatFolders, chatMessages } from "../../../../db";
+import { ChatMessageRole } from "../../../../enum";
 import {
   createE2EUser,
   deleteE2EUser,
   type E2EAccount,
   seedFolder,
+  seedThread,
 } from "../../../../testing/e2e-seed";
 import { folderProjectFragment } from "../../../system-prompt";
 import projectDefinitions from "./definition";
 import removeFileDefinitions from "./files/[fileId]/definition";
 import addFileDefinitions from "./files/definition";
+import { KNOWLEDGE_ROOT } from "./project-roots";
+import { knowledgePath } from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -46,6 +61,7 @@ async function promptFor(
     requiresConfirmation: boolean;
   }>,
   rootFolderId: DefaultFolderId = DefaultFolderId.PRIVATE,
+  threadId?: string,
 ): Promise<string | null> {
   return folderProjectFragment.build({
     user: account.user,
@@ -57,6 +73,7 @@ async function promptFor(
     isIncognito: false,
     isExposedFolder: false,
     subAgentDepth: 0,
+    threadId,
     toolExecutionContext: {
       ...makeHeadlessContext(undefined, undefined, "UTC"),
       ...(availableToolsOverride !== undefined
@@ -66,13 +83,46 @@ async function promptFor(
   });
 }
 
+function vector(dimension: number): number[] {
+  const result = Array<number>(EMBEDDING_DIMENSIONS).fill(0);
+  result[dimension] = 1;
+  return result;
+}
+
+async function seedKnowledge(
+  folderId: string,
+  fileName: string,
+  content: string,
+  embedding?: number[],
+): Promise<void> {
+  const path = `${knowledgePath(folderId)}/${fileName}`;
+  await db.insert(cortexNodes).values({
+    userId: owner.user.id,
+    nodeType: CortexNodeType.FILE,
+    path,
+    content,
+    embedding,
+    contentHash: embedding ? computeEmbeddingHash(path, content) : null,
+  });
+}
+
 describe("Folder project", () => {
+  const queueEmbedding = vi.spyOn(cortexEmbeddings, "queueEmbedding");
   beforeAll(async () => {
+    queueEmbedding.mockImplementation(() => undefined);
     const tag = Date.now();
     owner = await createE2EUser(`e2e-proj-owner-${tag}@example.com`);
     stranger = await createE2EUser(`e2e-proj-stranger-${tag}@example.com`);
-    projectFolderId = await seedFolder(owner, DefaultFolderId.PRIVATE, "Project A");
-    otherFolderId = await seedFolder(owner, DefaultFolderId.PRIVATE, "Project B");
+    projectFolderId = await seedFolder(
+      owner,
+      DefaultFolderId.PRIVATE,
+      "Project A",
+    );
+    otherFolderId = await seedFolder(
+      owner,
+      DefaultFolderId.PRIVATE,
+      "Project B",
+    );
     const [sub] = await db
       .insert(chatFolders)
       .values({
@@ -86,9 +136,197 @@ describe("Folder project", () => {
   });
 
   afterAll(async () => {
+    queueEmbedding.mockRestore();
     await db.delete(chatFolders).where(eq(chatFolders.userId, owner.user.id));
     await deleteE2EUser(owner);
     await deleteE2EUser(stranger);
+  });
+
+  it("ranks source passages from the authorized project after compaction", async () => {
+    const root = DefaultFolderId.PRIVATE;
+    const folderId = await seedFolder(owner, root, "Recall project");
+    const isolatedFolderId = await seedFolder(
+      owner,
+      root,
+      "Other recall project",
+    );
+    const threadId = await seedThread(owner, {
+      rootFolderId: root,
+      folderId,
+      title: "Recall",
+    });
+    const old = crypto.randomUUID();
+    const summary = crypto.randomUUID();
+    await db.insert(chatMessages).values([
+      {
+        id: old,
+        threadId,
+        role: ChatMessageRole.USER,
+        content: "Obsidian eclipse",
+        embedding: vector(1),
+        createdAt: new Date("2026-01-01T00:00:00Z"),
+      },
+      {
+        id: summary,
+        threadId,
+        parentId: old,
+        role: ChatMessageRole.ASSISTANT,
+        content: "Vesper and Iona are estranged sisters.",
+        metadata: { isCompacting: true },
+        createdAt: new Date("2026-01-01T00:01:00Z"),
+      },
+      {
+        threadId,
+        parentId: summary,
+        role: ChatMessageRole.USER,
+        content: "How will the Night Heron find her again?",
+        embedding: vector(0),
+        createdAt: new Date("2026-01-01T00:02:00Z"),
+      },
+    ]);
+
+    await seedKnowledge(
+      folderId,
+      "a-eclipse.md",
+      "# Obsidian eclipse\nAn unrelated early plot.",
+      vector(1),
+    );
+    await seedKnowledge(
+      folderId,
+      "b-travel.txt",
+      "The ferry sails at dawn with a pair of concealed tickets.",
+      vector(0),
+    );
+    await seedKnowledge(
+      folderId,
+      "c-edited.txt",
+      "A deleted event formerly matched the query.",
+      vector(0),
+    );
+    await db
+      .update(cortexNodes)
+      .set({ content: "An unrelated scene takes its place." })
+      .where(eq(cortexNodes.path, `${knowledgePath(folderId)}/c-edited.txt`));
+    await seedKnowledge(
+      folderId,
+      "character-canon.md",
+      `# Character notes\n${"Unrelated opening. ".repeat(600)}\n## Night Heron\nVesper uses this alias when looking for Iona.\n## Estranged sisters\nIona concealed the letters from their father.`,
+    );
+    await seedKnowledge(
+      isolatedFolderId,
+      "other-project.md",
+      "# Night Heron\nA conflicting canon from another project.",
+      vector(0),
+    );
+
+    const prompt = await promptFor(owner, folderId, [], root, threadId);
+    expect(prompt).toContain(
+      `${knowledgePath(folderId)}/character-canon.md · Character notes › Night Heron · line 4`,
+    );
+    expect(prompt).toContain("Vesper uses this alias when looking for Iona.");
+    expect(prompt).toContain("Iona concealed the letters from their father.");
+    expect(prompt).toContain("b-travel.txt · line 1");
+    expect(prompt).toContain("The ferry sails at dawn");
+    expect(prompt).not.toContain("a-eclipse.md");
+    expect(prompt).not.toContain("c-edited.txt");
+    expect(prompt).not.toContain("other-project.md");
+    expect(prompt).not.toContain("Unrelated opening.");
+    expect(
+      await promptFor(owner, isolatedFolderId, [], root, threadId),
+    ).toBeNull();
+    expect(await promptFor(stranger, folderId, [], root, threadId)).toBeNull();
+
+    await db.insert(cortexNodes).values([
+      {
+        userId: owner.user.id,
+        nodeType: CortexNodeType.DIR,
+        path: KNOWLEDGE_ROOT,
+      },
+      {
+        userId: owner.user.id,
+        nodeType: CortexNodeType.FILE,
+        path: `${KNOWLEDGE_ROOT}/private-notes.md`,
+        content: "Project-only notes belong outside the account prompt.",
+        embedding: vector(0),
+      },
+      {
+        userId: owner.user.id,
+        nodeType: CortexNodeType.FILE,
+        path: "/memories/reading-preference.md",
+        content: "The reader likes short chapters.",
+        embedding: vector(0),
+      },
+    ]).onConflictDoNothing();
+    const accountPrompt = await cortexFragment.build({
+      user: owner.user,
+      logger,
+      locale: defaultLocale,
+      rootFolderId: root,
+      subFolderId: folderId,
+      skillId: null,
+      isIncognito: false,
+      isExposedFolder: false,
+      subAgentDepth: 0,
+      threadId,
+      toolExecutionContext: {
+        ...makeHeadlessContext(undefined, undefined, "UTC"),
+        availableToolsOverride: [
+          { toolId: "cortex-read", requiresConfirmation: false },
+        ],
+      },
+    });
+    expect(accountPrompt).toContain("The reader likes short chapters.");
+    expect(accountPrompt).not.toContain("private-notes.md");
+    expect(accountPrompt).not.toContain("other-project.md");
+  });
+
+  it("ranks shared knowledge for current viewers and stops on revocation", async () => {
+    const root = DefaultFolderId.SHARED;
+    const folderId = await seedFolder(owner, root, "Shared recall");
+    const threadId = await seedThread(owner, {
+      rootFolderId: root,
+      folderId,
+      title: "Shared recall",
+    });
+    await db
+      .update(chatFolders)
+      .set({ rolesView: [UserRole.CUSTOMER] })
+      .where(eq(chatFolders.id, folderId));
+    await db.insert(chatMessages).values({
+      threadId,
+      role: ChatMessageRole.USER,
+      content: "Where is the rendezvous?",
+      embedding: vector(0),
+    });
+    await seedKnowledge(
+      folderId,
+      "meeting.md",
+      "# Handoff\nThe quartermaster waits beside the lighthouse.",
+      vector(0),
+    );
+
+    const shared = await promptFor(
+      stranger,
+      folderId,
+      undefined,
+      root,
+      threadId,
+    );
+    expect(shared).toContain("meeting.md · Handoff · line 2");
+    expect(shared).toContain("The quartermaster waits beside the lighthouse.");
+    expect(shared).not.toContain("cortex-read");
+    expect(shared).not.toContain("cortex-search");
+
+    await db
+      .update(chatFolders)
+      .set({ rolesView: [] })
+      .where(eq(chatFolders.id, folderId));
+    expect(
+      await promptFor(stranger, folderId, undefined, root, threadId),
+    ).toBeNull();
+    expect(await promptFor(owner, folderId, [], root, threadId)).toContain(
+      "meeting.md",
+    );
   });
 
   it("a plain folder contributes nothing to the prompt", async () => {
@@ -96,7 +334,11 @@ describe("Folder project", () => {
   });
 
   it("uses the current shared-folder view roles for project instructions", async () => {
-    const id = await seedFolder(owner, DefaultFolderId.SHARED, "Shared project");
+    const id = await seedFolder(
+      owner,
+      DefaultFolderId.SHARED,
+      "Shared project",
+    );
     const instructions = "Use the shared project glossary.";
     await db
       .update(chatFolders)
@@ -107,7 +349,10 @@ describe("Folder project", () => {
       await promptFor(stranger, id, undefined, DefaultFolderId.SHARED),
     ).toContain(instructions);
 
-    await db.update(chatFolders).set({ rolesView: [] }).where(eq(chatFolders.id, id));
+    await db
+      .update(chatFolders)
+      .set({ rolesView: [] })
+      .where(eq(chatFolders.id, id));
     expect(
       await promptFor(stranger, id, undefined, DefaultFolderId.SHARED),
     ).toBeNull();
@@ -123,7 +368,9 @@ describe("Folder project", () => {
     });
     expect(denied.success).toBe(false);
     if (!denied.success) {
-      expect(denied.errorType.errorKey).toBe(ErrorResponseTypes.FORBIDDEN.errorKey);
+      expect(denied.errorType.errorKey).toBe(
+        ErrorResponseTypes.FORBIDDEN.errorKey,
+      );
     }
 
     const ok = await sendTestRequest({
@@ -255,7 +502,10 @@ describe("Folder project", () => {
     const strangerDelete = await sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: removeFileDefinitions.DELETE,
-      urlPathParams: { subFolderId: projectFolderId, fileId: added.data.fileId },
+      urlPathParams: {
+        subFolderId: projectFolderId,
+        fileId: added.data.fileId,
+      },
       user: stranger.user,
     });
     expect(strangerDelete.success).toBe(false);
@@ -263,7 +513,10 @@ describe("Folder project", () => {
     const removed = await sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: removeFileDefinitions.DELETE,
-      urlPathParams: { subFolderId: projectFolderId, fileId: added.data.fileId },
+      urlPathParams: {
+        subFolderId: projectFolderId,
+        fileId: added.data.fileId,
+      },
       user: owner.user,
     });
     expect(removed.success, JSON.stringify(removed)).toBe(true);
