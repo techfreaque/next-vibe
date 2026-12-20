@@ -1037,6 +1037,56 @@ describe("STT request cost", () => {
     expect(fixture.deduction).not.toHaveBeenCalled();
   });
 
+  it("logs container evidence and normalizes temp paths and heap pointers when scanAudioDuration fails", async () => {
+    const fixture = setup();
+    spyOn(ffmpeg, "scanAudioDuration").mockRestore();
+    const logger: EndpointLogger = {
+      error: fixture.error,
+      info: fixture.info,
+      warn: fixture.warn,
+      vibe: () => undefined,
+      debug: () => undefined,
+      isDebugEnabled: false,
+    };
+    const corrupt = new File(
+      [new Uint8Array([0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07])],
+      "broken.webm",
+      { type: "audio/webm" },
+    );
+    expect(
+      await ffmpeg.scanAudioDuration(
+        corrupt,
+        new AbortController().signal,
+        logger,
+      ),
+    ).toBeNull();
+    expect(fixture.warn).toHaveBeenCalledWith(
+      "[STT] Could not measure audio duration",
+      expect.objectContaining({
+        reason: "failed",
+        mimeType: "audio/webm",
+        sizeBytes: 8,
+        container: "unknown",
+        mp4Brand: null,
+        mp4Boxes: null,
+        mp4Truncated: null,
+      }),
+    );
+    const meta = fixture.warn.mock.calls.find(
+      (call) => call[0] === "[STT] Could not measure audio duration",
+    )?.[1];
+    const detail =
+      meta &&
+      typeof meta === "object" &&
+      "detail" in meta &&
+      typeof meta.detail === "string"
+        ? meta.detail
+        : "";
+    expect(detail).toContain("<tmp>/input.media");
+    expect(detail).not.toMatch(/vibe-stt-duration-/);
+    expect(detail).not.toMatch(/\b0x[0-9a-f]{6,}\b/i);
+  });
+
   it("refuses a concurrent request when its full estimate cannot be held", async () => {
     const fixture = setup();
     const reserve = spyOn(CreditRepository, "reserveModelRequest").mockResolvedValue(

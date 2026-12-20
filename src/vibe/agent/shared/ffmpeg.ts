@@ -21,6 +21,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { describeAudioContainer } from "../speech-to-text/audio-container";
+
 /** Encoding jobs running at once on one server. */
 export const FFMPEG_MAX_PARALLEL = 2;
 
@@ -303,7 +305,8 @@ export async function scanAudioDuration(
     const dir = await mkdtemp(path.join(tmpdir(), "vibe-stt-duration-"));
     try {
       const input = path.join(dir, "input.media");
-      await writeFile(input, new Uint8Array(await file.arrayBuffer()));
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      await writeFile(input, bytes);
       const run = await runBinary(
         "ffmpeg",
         [
@@ -333,9 +336,21 @@ export async function scanAudioDuration(
       );
       if (!run.ok) {
         if (!signal.aborted) {
+          const containerEvidence = describeAudioContainer(bytes);
+          // Strip per-run temp directory and ffmpeg heap pointers so identical
+          // demux failures group together instead of opening a singleton row.
+          const detail = run.stderrTail
+            .replaceAll(dir, "<tmp>")
+            .replace(/\b0x[0-9a-f]{6,}\b/gi, "<ptr>");
           logger.warn("[STT] Could not measure audio duration", {
             reason: run.reason,
-            detail: run.stderrTail,
+            detail,
+            mimeType: file.type || null,
+            sizeBytes: bytes.length,
+            container: containerEvidence.container,
+            mp4Brand: containerEvidence.mp4Brand,
+            mp4Boxes: containerEvidence.mp4Boxes,
+            mp4Truncated: containerEvidence.mp4Truncated,
           });
         }
         return null;
