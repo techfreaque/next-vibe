@@ -53638,7 +53638,7 @@ const chunk5: EndpointMeta[] = [
     title: "Récupérer le contenu d'une URL",
     titleShort: "Récupérer une URL",
     description:
-      "Récupère et extrait le contenu de n'importe quelle URL en le convertissant en markdown lisible. À utiliser pour lire ou analyser le contenu d'une page web. Pour télécharger plutôt un fichier de données (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, jusqu'à 50 Mo), passez saveTo avec un chemin Cortex comme /documents/data/ (garde le nom du fichier) ou /documents/data/shops.csv : le fichier brut est enregistré tel quel, prêt pour run_code. Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
+      "Récupère et extrait le contenu de n'importe quelle URL en le convertissant en markdown lisible. À utiliser pour lire ou analyser le contenu d'une page web. Pour télécharger plutôt un fichier de données (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, jusqu'à 50 Mo), passez saveTo avec un chemin Cortex comme /documents/data/ (garde le nom du fichier) ou /documents/data/shops.csv : le fichier brut est enregistré tel quel. Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
     icon: "globe",
     category: "ai",
     subCategory: "Tools",

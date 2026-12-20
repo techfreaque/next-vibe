@@ -738964,7 +738964,7 @@
     "toolName": "fetch-url-content",
     "title": "Récupérer le contenu d'une URL",
     "titleShort": "Récupérer une URL",
-    "description": "Récupère et extrait le contenu de n'importe quelle URL en le convertissant en markdown lisible. À utiliser pour lire ou analyser le contenu d'une page web. Pour télécharger plutôt un fichier de données (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, jusqu'à 50 Mo), passez saveTo avec un chemin Cortex comme /documents/data/ (garde le nom du fichier) ou /documents/data/shops.csv : le fichier brut est enregistré tel quel, prêt pour run_code. Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
+    "description": "Récupère et extrait le contenu de n'importe quelle URL en le convertissant en markdown lisible. À utiliser pour lire ou analyser le contenu d'une page web. Pour télécharger plutôt un fichier de données (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, jusqu'à 50 Mo), passez saveTo avec un chemin Cortex comme /documents/data/ (garde le nom du fichier) ou /documents/data/shops.csv : le fichier brut est enregistré tel quel. Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -739032,7 +739032,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Enregistrer comme fichier (facultatif)",
-          "description": "Chemin Cortex où enregistrer le fichier brut au lieu de le lire comme texte, par ex. /documents/data/ ou /documents/data/shops.csv. Jusqu'à 50 Mo. Traitez-le ensuite avec run_code.",
+          "description": "Chemin Cortex où enregistrer le fichier brut au lieu de le lire comme texte, par ex. /documents/data/ ou /documents/data/shops.csv. Jusqu'à 50 Mo.",
           "placeholder": "/documents/data/",
           "columns": 12,
           "schema": {

@@ -53536,7 +53536,7 @@ const chunk5: EndpointMeta[] = [
     title: "URL-Inhalt Abrufen",
     titleShort: "URL abrufen",
     description:
-      "Rufen Sie Inhalte von einer beliebigen URL ab und konvertieren Sie sie in lesbares Markdown-Format. Verwenden Sie dies, wenn Sie Webseiteninhalte lesen oder analysieren müssen. Um stattdessen eine Datendatei herunterzuladen (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, bis 50 MB), übergeben Sie saveTo mit einem Cortex-Pfad wie /documents/data/ (behält den Dateinamen) oder /documents/data/shops.csv: Die Rohdatei wird unverändert gespeichert und ist direkt bereit für run_code. Download-Links: Zeige jeden Link immer als Markdown-Link [Dateiname](url), nie in Backticks oder im Codeblock. Ein Link funktioniert im angemeldeten Browser des Nutzers (Cookie-Login), per Klick oder im neuen Tab; für Fetch-Tools oder andere Sitzungen ist er nicht gedacht.",
+      "Rufen Sie Inhalte von einer beliebigen URL ab und konvertieren Sie sie in lesbares Markdown-Format. Verwenden Sie dies, wenn Sie Webseiteninhalte lesen oder analysieren müssen. Um stattdessen eine Datendatei herunterzuladen (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, bis 50 MB), übergeben Sie saveTo mit einem Cortex-Pfad wie /documents/data/ (behält den Dateinamen) oder /documents/data/shops.csv: Die Rohdatei wird unverändert gespeichert. Download-Links: Zeige jeden Link immer als Markdown-Link [Dateiname](url), nie in Backticks oder im Codeblock. Ein Link funktioniert im angemeldeten Browser des Nutzers (Cookie-Login), per Klick oder im neuen Tab; für Fetch-Tools oder andere Sitzungen ist er nicht gedacht.",
     icon: "globe",
     category: "ai",
     subCategory: "Tools",

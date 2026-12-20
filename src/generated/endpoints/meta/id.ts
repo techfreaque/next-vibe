@@ -53494,7 +53494,7 @@ const chunk5: EndpointMeta[] = [
     title: "Ambil konten URL",
     titleShort: "Ambil URL",
     description:
-      "Ambil dan ekstrak konten dari URL apa pun ke format Markdown yang mudah dibaca. Gunakan untuk membaca atau menganalisis isi halaman web. Untuk mengunduh file data (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hingga 50 MB), berikan saveTo dengan path Cortex seperti /documents/data/ (nama file tetap) atau /documents/data/shops.csv: file mentah disimpan apa adanya, siap untuk run_code. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.",
+      "Ambil dan ekstrak konten dari URL apa pun ke format Markdown yang mudah dibaca. Gunakan untuk membaca atau menganalisis isi halaman web. Untuk mengunduh file data (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hingga 50 MB), berikan saveTo dengan path Cortex seperti /documents/data/ (nama file tetap) atau /documents/data/shops.csv: file mentah disimpan apa adanya. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.",
     icon: "globe",
     category: "ai",
     subCategory: "Tools",
