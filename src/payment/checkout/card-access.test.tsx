@@ -11,6 +11,7 @@ import { PaymentProvider } from "../enum";
 import {
   buildCardPaymentAppealPath,
   CARD_PAYMENTS_BLOCKED_REASON,
+  checkoutRetryMethodsKey,
   filterProvidersForCardBlock,
   isCardPaymentsBlockedError,
   resolveCheckoutMethodVisibility,
@@ -93,6 +94,20 @@ describe("card checkout access helpers", () => {
       showCryptoOption: false,
       cryptoAcceptsCards: false,
     });
+  });
+
+  it.each([
+    { providers: [PaymentProvider.WHOP], pack: "retry.packMethods", plan: null },
+    { providers: ALL_PROVIDERS, pack: null, plan: "retry.planMethods" },
+    { providers: [PaymentProvider.NOWPAYMENTS], pack: null, plan: null },
+  ])("discloses methods only for the matching checkout action", ({ providers, pack, plan }) => {
+    const visibility = resolveCheckoutMethodVisibility({
+      checkoutProviders: providers,
+      nowPaymentsAcceptsCards: false,
+      cardPaymentsBlocked: false,
+    });
+    expect(checkoutRetryMethodsKey("credits", visibility)).toBe(pack);
+    expect(checkoutRetryMethodsKey("subscription", visibility)).toBe(plan);
   });
 
   it("detects only the typed CARD_PAYMENTS_BLOCKED refusal", () => {

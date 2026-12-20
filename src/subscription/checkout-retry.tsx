@@ -6,8 +6,7 @@
  * when a provider sent them back with a failed/canceled status. Says why
  * (decline reason from the provider's code), then offers the two ways out
  * side by side: card again (same provider page, other card) and crypto
- * (NOWPayments). Packs also get the honest line about
- * Whop's local methods (one-time payments only, where Whop offers them).
+ * (NOWPayments). Whop pack retries explain the methods observed on Whop.
  * A payment still held in our risk review shows the calm confirming state
  * instead; one the review voided offers crypto and an ID check.
  */
@@ -30,6 +29,7 @@ import { useEffect, useState } from "react";
 import purchaseDefinitions from "@/credits/purchase/definition";
 import {
   buildCardPaymentAppealPath,
+  checkoutRetryMethodsKey,
   isCardPaymentsBlockedError,
   resolveCheckoutMethodVisibility,
 } from "@/payment/checkout/card-access";
@@ -156,6 +156,7 @@ export function CheckoutRetry({
   });
   const reason = declineReason(unpaid?.failureCode);
   const cardProvider = visibility.cardProvider;
+  const methodsKey = checkoutRetryMethodsKey(kind, visibility);
   const amountUsd =
     kind === "credits"
       ? cryptoAmountUsd(ProductIds.CREDIT_PACK, "one_time") * quantity
@@ -293,11 +294,9 @@ export function CheckoutRetry({
       )}
 
       <Div className="flex flex-wrap items-end justify-between gap-3">
-        {!cardPaymentsBlocked ? (
+        {methodsKey ? (
           <Span className="max-w-prose text-xs text-muted-foreground">
-            {kind === "credits"
-              ? t("retry.packMethods")
-              : t("retry.planMethods")}
+            {t(methodsKey)}
           </Span>
         ) : (
           <Span />

@@ -123,3 +123,19 @@ export function resolveCheckoutMethodVisibility(params: {
     cryptoAcceptsCards: nowPaymentsAcceptsCards,
   };
 }
+
+/** Retry copy follows the available checkout actions for this product. */
+export function checkoutRetryMethodsKey(
+  kind: "subscription" | "credits",
+  visibility: CheckoutMethodVisibility,
+): "retry.packMethods" | "retry.planMethods" | null {
+  if (kind === "credits") {
+    // The alternate methods in this hint were observed on Whop pack payments.
+    return visibility.cardProvider === PaymentProvider.WHOP
+      ? "retry.packMethods"
+      : null;
+  }
+  return visibility.cardProvider && visibility.showCryptoOption
+    ? "retry.planMethods"
+    : null;
+}

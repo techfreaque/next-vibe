@@ -33,6 +33,44 @@ describe("E2E: checkout retry screen", () => {
   const e2e = useE2E("subscription/checkout-retry");
 
   e2e.it(
+    "ties the pack method hint to the card provider selected for retry",
+    async (fixtures) => {
+      const account = await createTestUser(fixtures.uniqueEmail("pack-retry-methods"));
+      expect(account.success).toBe(true);
+      if (!account.success) {
+        return;
+      }
+      const user = account.data.user;
+      fixtures.cleanup(() => deleteTestUser(user.id));
+      await fixtures.loginAs(user);
+
+      const { page } = fixtures;
+      let provider: typeof PaymentProvider.WHOP | typeof PaymentProvider.STRIPE =
+        PaymentProvider.WHOP;
+      await page.route(/\/api\/[^/]+\/subscription(\?.*)?$/, (route) =>
+        route.request().method() === "GET"
+          ? route.fulfill({
+              json: {
+                success: true,
+                data: { hasSubscription: false, checkoutProviders: [provider] },
+              },
+            })
+          : route.fallback(),
+      );
+      const retry = page.getByTestId("checkout-retry");
+      const card = retry.getByTestId("checkout-retry-card");
+      const ready = (): Promise<void> =>
+        card.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS });
+      await fixtures.gotoReady(`${OVERVIEW_PAGE}?payment=success&status=failed&type=credits`, ready);
+      await retry.getByText(t("retry.packMethods")).waitFor();
+
+      provider = PaymentProvider.STRIPE;
+      await fixtures.gotoReady(`${OVERVIEW_PAGE}?payment=success&status=failed&type=credits&fixture=stripe`, ready);
+      expect(await retry.getByText(t("retry.packMethods")).count()).toBe(0);
+    },
+  );
+
+  e2e.it(
     "shows a pending bank debit on the overview and checkout return",
     async (fixtures) => {
       const account = await createTestUser(
