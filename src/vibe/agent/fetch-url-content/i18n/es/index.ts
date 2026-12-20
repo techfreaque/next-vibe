@@ -97,6 +97,8 @@ export const translations: typeof enTranslations = {
           "El archivo robots.txt del sitio bloquea la descarga automática de este archivo. Usa una fuente pública que permita el acceso automatizado o adjunta una copia que tengas permiso para compartir.",
         httpStatus:
           "El sitio respondió HTTP {{status}} para este archivo. Revisa el enlace o usa otra fuente.",
+        empty:
+          "El sitio devolvió un archivo vacío. Comprueba el enlace de descarga o usa otra fuente.",
         failed:
           "No se pudo descargar el archivo. Revisa el enlace o inténtalo más tarde.",
         storeFailed:

@@ -96,6 +96,8 @@ export const translations: typeof enTranslations = {
           "Plik robots.txt tej witryny blokuje automatyczne pobieranie tego pliku. Wybierz publiczne źródło, które zezwala na automatyczny dostęp, albo załącz kopię, którą możesz udostępnić.",
         httpStatus:
           "Strona zwróciła HTTP {{status}} dla tego pliku. Sprawdź link albo użyj innego źródła.",
+        empty:
+          "Witryna zwróciła pusty plik. Sprawdź link do pobrania lub skorzystaj z innego źródła.",
         failed:
           "Nie udało się pobrać pliku. Sprawdź link albo spróbuj później.",
         storeFailed:

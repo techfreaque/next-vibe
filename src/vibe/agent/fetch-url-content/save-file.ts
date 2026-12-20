@@ -471,9 +471,10 @@ export class FetchUrlSaveRepository {
     }
 
     if (!bytes) {
+      const { outcome, status, bodyBytes } = direct.evidence;
       logger.info(`${LOG_TAG} Download failed`, {
-        outcome: direct.evidence.outcome,
-        status: direct.evidence.status,
+        outcome,
+        status,
         elapsedMs: direct.evidence.elapsedMs,
       });
       recordLanes(
@@ -502,16 +503,16 @@ export class FetchUrlSaveRepository {
           message:
             direct.evidence.outcome === "robots-disallowed"
               ? t("get.errors.saveTo.robots")
-              : direct.evidence.status
-                ? t("get.errors.saveTo.httpStatus", {
-                    status: direct.evidence.status,
-                  })
-                : t("get.errors.saveTo.failed"),
+              : outcome === "empty"
+                ? t("get.errors.saveTo.empty")
+                : outcome === "http-status" && status !== undefined
+                  ? t("get.errors.saveTo.httpStatus", { status })
+                  : t("get.errors.saveTo.failed"),
           errorType: ErrorResponseTypes.BAD_REQUEST,
         }),
         "handler-result",
-        `fetch-save-${direct.evidence.outcome}`,
-        { status: direct.evidence.status ?? null },
+        `fetch-save-${outcome}`,
+        { status: status ?? null, bodyBytes: bodyBytes ?? null },
       );
     }
 

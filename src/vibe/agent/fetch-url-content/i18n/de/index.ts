@@ -97,6 +97,8 @@ export const translations: typeof enTranslations = {
           "Die robots.txt der Website verbietet automatische Downloads dieser Datei. Nutze eine öffentliche Quelle, die den automatischen Zugriff erlaubt, oder hänge eine Kopie an, die du teilen darfst.",
         httpStatus:
           "Die Website hat für diese Datei mit HTTP {{status}} geantwortet. Prüfe den Link oder nutze eine andere Quelle.",
+        empty:
+          "Die Website hat eine leere Datei gesendet. Prüfe den Downloadlink oder nutze eine andere Quelle.",
         failed:
           "Die Datei ließ sich nicht herunterladen. Prüfe den Link oder versuch es später noch einmal.",
         storeFailed:

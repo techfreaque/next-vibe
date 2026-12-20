@@ -95,6 +95,8 @@ export const translations: typeof enTranslations = {
           "Súbor robots.txt tejto stránky blokuje automatické sťahovanie tohto súboru. Použi verejný zdroj, ktorý povoľuje automatický prístup, alebo prilož kópiu, ktorú smieš zdieľať.",
         httpStatus:
           "Stránka pre tento súbor vrátila HTTP {{status}}. Skontroluj odkaz alebo použi iný zdroj.",
+        empty:
+          "Web poslal prázdny súbor. Skontroluj odkaz na stiahnutie alebo použi iný zdroj.",
         failed:
           "Súbor sa nepodarilo stiahnuť. Skontroluj odkaz alebo to skús neskôr.",
         storeFailed:

@@ -98,6 +98,8 @@ export const translations: typeof enTranslations = {
           "File robots.txt situs ini memblokir pengunduhan otomatis untuk file ini. Gunakan sumber publik yang mengizinkan akses otomatis, atau lampirkan salinan yang boleh Anda bagikan.",
         httpStatus:
           "Situs membalas HTTP {{status}} untuk file ini. Periksa tautan atau gunakan sumber lain.",
+        empty:
+          "Situs mengirim file kosong. Periksa tautan unduhan atau gunakan sumber lain.",
         failed: "File gagal diunduh. Periksa tautan atau coba lagi nanti.",
         storeFailed: "File berhasil diunduh tetapi gagal disimpan. Coba lagi.",
       },

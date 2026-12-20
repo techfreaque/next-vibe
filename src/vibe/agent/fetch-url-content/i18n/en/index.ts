@@ -94,6 +94,8 @@ export const translations = {
           "The site's robots.txt blocks automated downloads of this file. Use a public source that allows automated access, or attach a copy you’re allowed to share.",
         httpStatus:
           "The site answered HTTP {{status}} for this file. Check the link or use another source.",
+        empty:
+          "The site returned an empty file. Check the download link or use another source.",
         failed:
           "The file could not be downloaded. Check the link or try again later.",
         storeFailed:

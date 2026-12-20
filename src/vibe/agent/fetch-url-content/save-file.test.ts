@@ -169,3 +169,35 @@ it("preserves the robots refusal as a separate saveTo failure class", async () =
     });
   }
 });
+
+it("reports an empty download when the target responds with HTTP 200", async () => {
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const callId = `call_${crypto.randomUUID()}`;
+  const result = await FetchUrlSaveRepository.saveToFile({
+    url: "https://example.org/files/empty.csv",
+    saveTo: "/documents/",
+    user: createCliBypassUser(),
+    locale: defaultLocale,
+    logger: createEndpointLogger(false, defaultLocale),
+    t,
+    toolExecutionContext: incognitoCall(callId),
+    fetchImpl: Object.assign(
+      async (input: string | URL | Request) => {
+        const url = input instanceof Request ? input.url : String(input);
+        return new Response(null, {
+          status: url.endsWith("/robots.txt") ? 404 : 200,
+        });
+      },
+      { preconnect: globalThis.fetch.preconnect },
+    ),
+  });
+  takeFetchUrlTurnTiming(callId);
+  expect(result.success).toBe(false);
+  if (!result.success) {
+    expect(result.message).toBe(t("get.errors.saveTo.empty"));
+    expect(httpFailureSource(result)).toMatchObject({
+      denialCode: "fetch-save-empty",
+      evidence: { status: 200, bodyBytes: 0 },
+    });
+  }
+});
