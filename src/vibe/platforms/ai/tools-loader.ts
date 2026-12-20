@@ -50,7 +50,12 @@ import { publicFetchUrlSchema } from "../../agent/fetch-url-content/public-url";
 import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
 import { getUnavailableModelIds } from "../../agent/models/all-models";
+import { ModelSelectionType } from "../../agent/skills/enum";
 import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
+import {
+  getVideoGenModelById,
+  videoGenModelRequiresImage,
+} from "../../agent/video-generation/models";
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
 import { viewImageToolReferenceSchema } from "../../agent/view-image/reference";
 import { WEB_SEARCH_ALIAS } from "../../agent/web-search/constants";
@@ -1179,6 +1184,7 @@ function buildToolCatalog(
     credits: number;
   }>,
   callbackModes: readonly CallbackModeValue[],
+  startFrameVideoModelName: string | undefined,
 ): string {
   const modeDescriptions: Record<CallbackModeValue, string> = {
     [CallbackMode.WAIT]: "wait for a remote result",
@@ -1371,9 +1377,11 @@ function buildToolCatalog(
     } else if (e.preferredName === VIDEO_GEN_ALIAS) {
       const fieldPrefix = e.native ? "" : "input.";
       lines.push(
-        e.native
-          ? 'Call generate_video directly with {"prompt":"A goldfinch takes off from a garden fence."}. Send its fields at the top level and omit input.'
-          : 'Example arguments: {"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}.',
+        startFrameVideoModelName
+          ? `The selected video model (${startFrameVideoModelName}) requires a first-frame image. Send ${fieldPrefix}prompt and ${fieldPrefix}frameReferences with the image URL and role "first". If the user gave only text, ask for a starting image or approval to use a model that supports text-to-video before calling.`
+          : e.native
+            ? 'Call generate_video directly with {"prompt":"A goldfinch takes off from a garden fence."}. Send its fields at the top level and omit input.'
+            : 'Example arguments: {"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}.',
         `Put the scene and motion in ${fieldPrefix}prompt, including when you start from an image. For image-to-video, include ${fieldPrefix}frameReferences as an array of objects with url and role. Use role "first" for the starting image. If you also set ${fieldPrefix}model, choose a model whose supportedFrameImages includes first_frame in the models tool. Send ${fieldPrefix}duration as a JSON number in seconds when the user asks for a length. It snaps to the nearest length the model supports. Set ${fieldPrefix}aspectRatio (for example "9:16" for a vertical clip) only when the user asks for a shape; it snaps to the nearest ratio the model supports. Omit resolution. Video settings supply it.`,
       );
     }
@@ -1727,10 +1735,20 @@ export async function loadTools(params: {
     stage = "dispatch-json-schema";
     const executeToolSchema = await asSchema(executeTool.inputSchema)
       .jsonSchema;
+    const videoSelection =
+      params.toolExecutionContext.resolvedMediaSelections
+        ?.videoGenModelSelection;
+    const manualVideoModelId =
+      videoSelection?.selectionType === ModelSelectionType.MANUAL
+        ? videoSelection.manualModelId
+        : undefined;
     const catalogText = buildToolCatalog(
       localCatalogEntries,
       remoteCatalogEntries,
       toolCallbackModes(executeToolSchema),
+      manualVideoModelId && videoGenModelRequiresImage(manualVideoModelId)
+        ? getVideoGenModelById(manualVideoModelId)?.name
+        : undefined,
     );
     const enrichedSystemPrompt = `${params.systemPrompt}\n\n${catalogText}`;
 

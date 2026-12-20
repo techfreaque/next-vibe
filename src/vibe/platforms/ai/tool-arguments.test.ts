@@ -19,6 +19,10 @@ import * as endpoints from "@/generated/endpoints/endpoint";
 import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/loop/execute-tool-args";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
 import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
+import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../agent/image-generation/constants";
+import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../agent/music-generation/constants";
+import { ModelSelectionType } from "../../agent/skills/enum";
+import { VideoGenModelId } from "../../agent/video-generation/models";
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
 import { WEB_SEARCH_ALIAS } from "../../agent/web-search/constants";
 import { CallbackModeDB } from "../../execute-tool/constants";
@@ -435,7 +439,7 @@ describe("model tool arguments", () => {
       inferenceState,
       "getInstanceInferenceState",
     ).mockResolvedValue({ hasSystem: false, forceSystem: false });
-    const [guestTools, accountTools, privateTools, nativeVideoTools] = await Promise.all([
+    const [guestTools, accountTools, privateTools, nativeVideoTools, imageOnlyVideoTools] = await Promise.all([
       loadTools({ ...options, user: guest }),
       loadTools({ ...options, user: account }),
       loadTools({
@@ -447,6 +451,21 @@ describe("model tool arguments", () => {
         },
       }),
       loadTools({ ...options, user: account, nativeToolAliases: ["generate_video"] }),
+      loadTools({
+        ...options,
+        user: account,
+        toolExecutionContext: {
+          ...toolExecutionContext,
+          resolvedMediaSelections: {
+            imageGenModelSelection: DEFAULT_IMAGE_GEN_MODEL_SELECTION,
+            musicGenModelSelection: DEFAULT_MUSIC_GEN_MODEL_SELECTION,
+            videoGenModelSelection: {
+              selectionType: ModelSelectionType.MANUAL,
+              manualModelId: VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED,
+            },
+          },
+        },
+      }),
     ]).finally(() => readInferenceState.mockRestore());
 
     expect(guestTools.systemPrompt).toContain("Omit callbackMode.");
@@ -604,6 +623,15 @@ describe("model tool arguments", () => {
     );
     expect(nativeVideoTools.systemPrompt).not.toContain(
       '"toolName":"generate_video","input"',
+    );
+    expect(imageOnlyVideoTools.systemPrompt).toContain(
+      'The selected video model (Wan 2.2 Enhanced Uncensored) requires a first-frame image. Send input.prompt and input.frameReferences with the image URL and role "first".',
+    );
+    expect(imageOnlyVideoTools.systemPrompt).toContain(
+      "ask for a starting image or approval to use a model that supports text-to-video before calling",
+    );
+    expect(imageOnlyVideoTools.systemPrompt).not.toContain(
+      '{"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}',
     );
     const nativeVideo = nativeVideoTools.tools?.["generate_video"];
     expect(nativeVideo).toBeDefined();
