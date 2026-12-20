@@ -17,9 +17,6 @@ Verdicts:
               the ids. The deploy fails fast and leaves the app running.
     ceiling   everything still progresses, but the node has drained for
               --max-wait seconds: the safety net. The deploy fails loudly.
-    restartable   at the ceiling, every busy entry is a marked Refusal Index
-                  pair or its loop, with no connected WS clients. The shell
-                  separately verifies the shed, edge isolation and serving peer.
 
 Progress signals per item (from the status files):
     AI loops  idleMs = time since the last stream part or phase change. A loop
@@ -222,53 +219,6 @@ def _items(status, elapsed):
     return items
 
 
-def only_restartable_pairs(statuses):
-    """Match complete per-process counters and positively identified runs."""
-    if {status.get("role") for status in statuses} != {"next", "server"}:
-        return False
-
-    for status in statuses:
-        counts = status.get("counts") or {}
-        work = status.get("activeAiWork") or {}
-        loops, runs = work.get("loops"), work.get("runs")
-        if not isinstance(loops, list) or not isinstance(runs, list):
-            return False
-        if counts.get("loops") != len(loops) or counts.get("runs") != len(runs):
-            return False
-        if status["role"] == "server" and counts.get("wsClients") != 0:
-            return False
-        if any(value != 0 for key, value in counts.items()
-               if key not in {"loops", "runs", "wsConnectors"}):
-            return False
-        if (status.get("tasksDetail") or status.get("oldestHttpRequest")
-                or status.get("stalestHttpRequest")):
-            return False
-
-        by_id = {}
-        for run in runs:
-            run_id = run.get("id")
-            if (not isinstance(run_id, str) or not run_id or run_id in by_id
-                    or run.get("kind") != "headless"
-                    or run.get("restartableRefusalIndexPair") is not True
-                    or not run.get("userId") or not run.get("threadId")
-                    or run.get("leadId")):
-                return False
-            by_id[run_id] = run
-
-        seen = set()
-        for loop in loops:
-            loop_id = loop.get("id")
-            run = by_id.get(loop_id)
-            if (run is None or loop_id in seen or loop.get("leadId")
-                    or loop.get("pendingTools")
-                    or loop.get("userId") != run["userId"]
-                    or loop.get("threadId") != run["threadId"]):
-                return False
-            seen.add(loop_id)
-
-    return True
-
-
 def decide(statuses, elapsed, stall, max_wait):
     """Pure decision over the fresh statuses. Returns (verdict, busy, ws, hub, summary)."""
     busy, ws, hub_drained = 0, 0, False
@@ -315,8 +265,7 @@ def decide(statuses, elapsed, stall, max_wait):
         return ("stalled", busy, ws, hub_drained,
                 "STALLED[%s no progress for >=%s] %s" % (ids, fmt_age(stall), summary))
     if elapsed >= max_wait:
-        verdict = "restartable" if only_restartable_pairs(statuses) else "ceiling"
-        return (verdict, busy, ws, hub_drained, summary)
+        return ("ceiling", busy, ws, hub_drained, summary)
     return ("wait", busy, ws, hub_drained, summary)
 
 
