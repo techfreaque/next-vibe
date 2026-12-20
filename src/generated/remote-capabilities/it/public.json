@@ -43873,7 +43873,7 @@
     "toolName": "generate_image",
     "title": "Immagine generata",
     "titleShort": "Immagine generata",
-    "description": "Generare un'immagine da un prompt dei testi. Utilizzare lo strumento di modelli con modelType = immagine per vedere i modelli disponibili e le loro capacità. Passare il modello id per selezionare un modello specifico, o lasciare vuoto per il default dell'utente. Passare aspectRatio (es. 16:9) per l'output di paesaggio o ritratto. Facoltativamente passare inputMediaUrl per la generazione immagine-immagine (utilizza lo URL come punto di riferimento/avviamento). Restituisce imageUrl più la larghezza reale, l'altezza e outputAspectRatio del file. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
+    "description": "Genera un'immagine a partire da una descrizione. Usa lo strumento models con modelType=image per vedere i modelli disponibili e le loro capacità. Usa inputMediaUrl solo con un modello che accetta immagini in ingresso. Se il modello predefinito accetta solo testo, chiedi all'utente di approvare un modello compatibile prima di inviare un riferimento. Usa aspectRatio per impostare il formato. Il risultato include imageUrl e i valori effettivi di width, height e outputAspectRatio. Copia il percorso esatto da un valore imageUrl, videoUrl, audioUrl o fileUrl ricevuto. Non ricostruire mai l'ID del file.",
     "fields": {
       "usage": {
         "request": "data",

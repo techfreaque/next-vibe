@@ -43865,7 +43865,7 @@
     "toolName": "generate_image",
     "title": "Generate Image",
     "titleShort": "Generate Image",
-    "description": "Generate an image from a text prompt. Use the models tool with modelType=image to see available models and their capabilities. Pass model id to select a specific model, or leave blank for the user's default. Pass aspectRatio (e.g. 16:9) for landscape or portrait output. Optionally pass inputMediaUrl for image-to-image generation (uses the URL as a reference/starting point). Returns imageUrl plus the real width, height and outputAspectRatio of the file. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
+    "description": "Generate an image from a text prompt. Use the models tool with modelType=image to see available models and their capabilities. Use inputMediaUrl only with a model that accepts an image. If the default only accepts text, choose an image-capable model with the user's approval before sending a reference. Use aspectRatio to set the output shape. The result includes imageUrl and the actual width, height, and outputAspectRatio. Copy file paths exactly from a returned imageUrl, videoUrl, audioUrl, or fileUrl. Never reconstruct a file ID.",
     "fields": {
       "usage": {
         "request": "data",

@@ -53839,7 +53839,7 @@ const chunk5: EndpointMeta[] = [
     title: "Generar imagen",
     titleShort: "Generar imagen",
     description:
-      "Generar una imagen de un mensaje de texto. Utilice la herramienta de modelos con modelType =image para ver los modelos disponibles y sus capacidades. Pase el modelo id para seleccionar un modelo específico, o dejar en blanco por defecto del usuario. Pase aspectRatio (por ejemplo 16:9) para la salida del paisaje o retrato. Opcionalmente pasa inputMediaUrl para la generación de imagen a imagen (utiliza el URL como punto de referencia/inicio). Devuelve imageUrl más el ancho real, la altura y outputAspectRatio del archivo. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
+      "Genera una imagen a partir de una descripción. Consulta la herramienta models con modelType=image para ver los modelos y sus capacidades. Usa inputMediaUrl solo si el modelo admite imágenes como entrada. Si el modelo predeterminado solo admite texto, pide al usuario que apruebe un modelo compatible antes de enviar una referencia. Usa aspectRatio para elegir el formato. El resultado devuelve imageUrl y los valores reales de width, height y outputAspectRatio. Copia la ruta exacta de un imageUrl, videoUrl, audioUrl o fileUrl que hayas recibido. Nunca reconstruyas el identificador de un archivo.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",

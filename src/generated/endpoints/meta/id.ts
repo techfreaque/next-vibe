@@ -53752,7 +53752,7 @@ const chunk5: EndpointMeta[] = [
     title: "Buat gambar",
     titleShort: "Buat gambar",
     description:
-      "Buat gambar dari prompt teks. Gunakan alat models dengan modelType=image untuk melihat model dan kemampuannya. Masukkan ID model untuk memilih model tertentu atau kosongkan untuk memakai bawaan pengguna. Tentukan aspectRatio, misalnya 16:9, untuk gambar mendatar atau tegak. Untuk membuat gambar dari gambar lain, isi inputMediaUrl dengan URL gambar acuan. Hasilnya mencakup imageUrl serta width, height, dan outputAspectRatio yang sebenarnya. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
+      "Buat gambar dari deskripsi teks. Gunakan alat models dengan modelType=image untuk melihat pilihan model dan kemampuannya. Gunakan inputMediaUrl hanya jika model menerima gambar sebagai masukan. Jika model bawaan hanya menerima teks, minta persetujuan pengguna untuk memakai model yang menerima gambar sebelum mengirim acuan. Atur bentuk gambar dengan aspectRatio. Hasilnya mencakup imageUrl serta nilai width, height, dan outputAspectRatio yang sebenarnya. Salin path persis dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan. Jangan menyusun ulang ID file.",
     icon: "image",
     category: "ai",
     subCategory: "Generation",
