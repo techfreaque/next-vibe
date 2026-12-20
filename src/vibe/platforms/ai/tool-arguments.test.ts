@@ -946,6 +946,13 @@ describe("model tool arguments", () => {
         user,
       ),
     ).toEqual([]);
+    expect(
+      await modelTargetIssues(
+        "cortex-edit",
+        { path: "/documents/notes/plan.md", find: "Draft", newContent: "Final" },
+        user,
+      ),
+    ).toEqual([]);
   });
 
   it("explains unsupported image generation arguments", () => {

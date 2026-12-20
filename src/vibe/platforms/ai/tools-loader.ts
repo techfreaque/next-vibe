@@ -1027,12 +1027,13 @@ export async function modelTargetIssues(
       toolFieldEvidence(offeredSchema, modelInput);
     if (
       endpoint.aliases.includes(CORTEX_EDIT_ALIAS) &&
+      missingRequiredFields.includes("path") &&
       Object.hasOwn(suppliedFields, "find") &&
       Object.hasOwn(suppliedFields, "newContent") &&
       !Object.hasOwn(suppliedFields, "replace")
     ) {
-      // The generic missing-field example would repeat both edit forms
-      // together (prod 2026-12-20 r5wp: only find and newContent arrived).
+      // When the path is missing, show the canonical find/replace form.
+      // A complete edit may use the existing newContent alias for replace.
       issues.push(
         'Send the complete file path and one edit form. With find, put the replacement text in replace. For a line range, use startLine, endLine, and newContent. Example: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
       );
@@ -1244,6 +1245,15 @@ function buildToolCatalog(
           ? 'Call cortex-edit with the complete path and one edit form. For a text edit, use {"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}. For a line edit, use {"path":"/documents/notes/plan.md","startLine":8,"endLine":8,"newContent":"Final"}. Line numbers start at 1. Omit fields from the other edit form.'
           : 'Use input.path with the complete file path. For a text edit send find and replace. For a line edit send startLine, endLine, and newContent. Use one form per call. Example arguments: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
       );
+      if (
+        localEntries.some(
+          ({ preferredName }) => preferredName === CORTEX_WRITE_ALIAS,
+        )
+      ) {
+        lines.push(
+          "To replace the whole file, call cortex-write with path and the complete text in content.",
+        );
+      }
     } else if (e.preferredName === CORTEX_READ_ALIAS) {
       lines.push(
         "Use the returned downloadUrl when sharing a download link. Omit download from the tool arguments.",
