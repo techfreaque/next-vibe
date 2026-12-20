@@ -1,5 +1,6 @@
 "use client";
 
+import { useCortexViewerOrigin } from "next-vibe/agent/cortex/_shared/use-viewer-origin";
 import { cortexViewerHref } from "next-vibe/agent/cortex/_shared/viewer-link";
 import definitions, {
   CORTEX_EXISTS_MAX_PATHS,
@@ -128,6 +129,7 @@ export function CortexMarkdownLink({
 }): JSX.Element {
   const results = useContext(CortexResultsContext);
   const { locale } = useTranslation();
+  const pathname = useCortexViewerOrigin();
   const { t } = scopedTranslation.scopedT(locale);
   const result = results?.get(path);
   const className = "break-all text-primary underline underline-offset-2";
@@ -149,7 +151,7 @@ export function CortexMarkdownLink({
   }
   return (
     <ExternalLink
-      href={cortexViewerHref(locale, result?.resolvedPath ?? path)}
+      href={cortexViewerHref(locale, result?.resolvedPath ?? path, pathname)}
       target="_blank"
       rel="noopener noreferrer"
       className={className}

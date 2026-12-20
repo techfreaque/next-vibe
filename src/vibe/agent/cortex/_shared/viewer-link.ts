@@ -1,3 +1,5 @@
+import { isUuid } from "next-vibe/agent/chat/slugify";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import { CORTEX_MAX_PATH_LENGTH } from "../constants";
@@ -8,11 +10,38 @@ import {
   VIRTUAL_MOUNTS,
 } from "./roots";
 
+const CHAT_ROOTS = new Set<string>(Object.values(DefaultFolderId));
+
 export function cortexViewerHref(
   locale: CountryLanguage,
-  path: string,
+  path?: string | null,
+  returnTo?: string | null,
 ): string {
-  return `/${locale}/cortex?${new URLSearchParams({ path }).toString()}`;
+  const search = new URLSearchParams();
+  if (path) {
+    search.set("path", path);
+  }
+  const threadPath = cortexReturnThreadPath(locale, returnTo);
+  if (threadPath) {
+    search.set("returnTo", threadPath);
+  }
+  const query = search.toString();
+  return `/${locale}/cortex${query ? `?${query}` : ""}`;
+}
+
+/** Accept only local thread routes as destinations from the viewer. */
+export function cortexReturnThreadPath(
+  locale: CountryLanguage,
+  pathname: string | null | undefined,
+): string | null {
+  const prefix = `/${locale}/threads/`;
+  if (!pathname?.startsWith(prefix)) {
+    return null;
+  }
+  const [root, ...ids] = pathname.slice(prefix.length).split("/");
+  return root && CHAT_ROOTS.has(root) && ids.length > 0 && ids.every(isUuid)
+    ? pathname
+    : null;
 }
 
 /** File roots that can be resolved automatically from chat or a viewer link. */

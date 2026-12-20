@@ -1,6 +1,7 @@
 /// <reference path="../../../unified-ui/hooks/jsdom.d.ts" />
 
 import { expect, it, mock } from "bun:test";
+import { cortexReturnThreadPath } from "next-vibe/agent/cortex/_shared/viewer-link";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -10,7 +11,12 @@ const fileRoot = "/api/en-GLOBAL/vibe/agent/chat/threads/files";
 const chatVideo = `${fileRoot}/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/clip.mp4`;
 const signedVideo = `${chatVideo}?fileExpires=1&fileSig=x`;
 let signingState: "signed" | "pending" = "signed";
+let pathname = "/";
 const signedSources: (string | null | undefined)[] = [];
+
+void mock.module("next-vibe/agent/cortex/_shared/use-viewer-origin", () => ({
+  useCortexViewerOrigin: () => pathname,
+}));
 
 // The chat view's signing component needs the widget context; stand in for
 // it with the same contract (signed link, or undefined while pending).
@@ -77,4 +83,17 @@ it("links Cortex paths in prose, inline code and markdown, and leaves code block
   expect(html).toContain(`href="https://example.com${path}"`);
   expect(html).toContain("/documents/sample.md");
   expect(html).not.toContain("path=%2Fdocuments%2Fsample.md");
+});
+
+it("carries the current thread through the Cortex file link", async () => {
+  pathname = "/en-GLOBAL/threads/private/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70";
+  const html = await render("[Report](/documents/reports/weekly.md)");
+  expect(html).toContain(`&amp;returnTo=${encodeURIComponent(pathname)}"`);
+  pathname = "/";
+});
+
+it("rejects return destinations outside an existing chat route", () => {
+  expect(cortexReturnThreadPath("en-GLOBAL", "//example.com")).toBeNull();
+  expect(cortexReturnThreadPath("en-GLOBAL", "/en-GLOBAL/threads/private/new")).toBeNull();
+  expect(cortexReturnThreadPath("en-GLOBAL", "/en-GLOBAL/threads/private/../cortex")).toBeNull();
 });

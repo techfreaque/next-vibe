@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  cortexReturnThreadPath,
   cortexViewerHref,
   cortexViewerPath,
   cortexViewerRoots,
@@ -36,13 +37,14 @@ export function CortexPageClient({
   user,
 }: CortexPageClientProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const linkedPath = useSearchParams().get("path");
+  const search = useSearchParams();
+  const linkedPath = search.get("path");
   const file = linkedPath
     ? cortexViewerPath(linkedPath, cortexViewerRoots(locale))
     : null;
-  const callbackUrl = file
-    ? cortexViewerHref(locale, file)
-    : `/${locale}/cortex`;
+  const returnTo = cortexReturnThreadPath(locale, search.get("returnTo"));
+  const backToChat = returnTo ?? `/${locale}/threads/private/new`;
+  const callbackUrl = cortexViewerHref(locale, file, returnTo);
 
   if (!user.isPublic) {
     // Workspace: one compact header row, the editor fills the viewport.
@@ -50,7 +52,7 @@ export function CortexPageClient({
       <Div className="flex h-dvh flex-col gap-3 bg-background p-3 sm:px-4">
         <Div className="flex shrink-0 items-center gap-3">
           <Link
-            href={`/${locale}/threads/private/new`}
+            href={backToChat}
             className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -77,7 +79,7 @@ export function CortexPageClient({
     <Div className="bg-background min-h-screen">
       <Div className={cn(SITE_CONTAINER, "py-8")}>
         <Link
-          href={`/${locale}/threads/private/new`}
+          href={backToChat}
           className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-8 gap-1"
         >
           <ChevronLeft className="h-4 w-4" />

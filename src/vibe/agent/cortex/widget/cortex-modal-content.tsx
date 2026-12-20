@@ -18,7 +18,10 @@ import type { JSX } from "react";
 
 import { scopedTranslation } from "@/_pages/cortex/i18n";
 
+import { useCortexViewerOrigin } from "../_shared/use-viewer-origin";
+import { cortexViewerHref } from "../_shared/viewer-link";
 import cortexListDefinitions from "../list/definition";
+import { useCortexModalStore } from "./store";
 
 interface CortexModalContentProps {
   locale: CountryLanguage;
@@ -33,11 +36,14 @@ export function CortexModalContent({
 }: CortexModalContentProps): JSX.Element {
   const logger = useWidgetLogger();
   const { t } = scopedTranslation.scopedT(locale);
+  const pathname = useCortexViewerOrigin();
+  const setOpen = useCortexModalStore((state) => state.setOpen);
 
   return (
     <DialogContent className="sm:max-w-[750px] max-h-[90dvh] flex flex-col overflow-hidden p-0">
       <Link
-        href={`/${locale}/cortex`}
+        href={cortexViewerHref(locale, null, pathname)}
+        onClick={() => setOpen(false)}
         className="absolute right-12 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
         title={t("openFullPage")}
       >
