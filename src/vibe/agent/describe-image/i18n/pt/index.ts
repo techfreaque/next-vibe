@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
       descriptionFailed:
         "Não foi possível descrever a imagem. Detalhes: {{error}}",
       contentRefused:
-        "{{model}} se recusou a descrever esta imagem. Estes modelos conseguem descrevê-la: {{models}}. Escolha um como modelo de imagem e tente de novo.",
+        "{{model}} se recusou a descrever esta imagem. Estes modelos conseguem descrevê-la: {{models}}. Peça ao usuário que escolha um deles como modelo de imagem e tente de novo.",
       pickedModelUnavailable:
         "Seu modelo de imagem {{model}} não está disponível aqui agora. Estes modelos descrevem imagens: {{models}}. Escolha um e tente de novo.",
       insufficientCredits:

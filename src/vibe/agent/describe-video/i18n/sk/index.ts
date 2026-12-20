@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
         "Nie je nastavený žiadny model na rozpoznávanie obsahu videa.",
       descriptionFailed: "Video sa nepodarilo opísať: {{error}}",
       contentRefused:
-        "{{model}} odmietol opísať toto video. Tieto modely ho dokážu opísať: {{models}}. Vyber si jeden z nich ako model pre videá a skús to znova.",
+        "{{model}} odmietol opísať toto video. Tieto modely ho dokážu opísať: {{models}}. Požiadaj používateľa, aby jeden z nich nastavil ako model pre video, a skús to znova.",
       pickedModelUnavailable:
         "Tvoj model pre videá {{model}} tu teraz nebeží. Videá opíšu tieto modely: {{models}}. Vyber si jeden a skús to znova.",
       insufficientCredits:

@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       noVisionModel: "Aucun modèle de vision d'image n'est configuré",
       descriptionFailed: "Impossible de décrire l'image : {{error}}",
       contentRefused:
-        "{{model}} a refusé de décrire cette image. Ces modèles peuvent la décrire : {{models}}. Choisissez-en un comme modèle d'image et réessayez.",
+        "{{model}} a refusé de décrire cette image. Ces modèles peuvent la décrire : {{models}}. Demandez à l'utilisateur d'en choisir un comme modèle d'image, puis réessayez.",
       pickedModelUnavailable:
         "Votre modèle d'image {{model}} n'est pas disponible ici pour l'instant. Ces modèles décrivent les images : {{models}}. Choisissez-en un et réessayez.",
       insufficientCredits:

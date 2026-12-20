@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
         "Per questo account non è configurato nessun modello audio",
       descriptionFailed: "Non è stato possibile descrivere l'audio: {{error}}",
       contentRefused:
-        "{{model}} si è rifiutato di descrivere questo audio. Questi modelli possono descriverlo: {{models}}. Scegline uno come modello per l'audio e riprova.",
+        "{{model}} si è rifiutato di descrivere questo audio. Questi modelli possono descriverlo: {{models}}. Chiedi all'utente di sceglierne uno come modello audio, poi riprova.",
       pickedModelUnavailable:
         "Il tuo modello per l'audio {{model}} qui al momento non è disponibile. Questi modelli descrivono l'audio: {{models}}. Scegline uno e riprova.",
       insufficientCredits:

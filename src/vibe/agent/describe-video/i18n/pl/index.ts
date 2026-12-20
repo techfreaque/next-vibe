@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
       noVisionModel: "Brak skonfigurowanego modelu wizji wideo",
       descriptionFailed: "Nie udało się opisać wideo: {{error}}",
       contentRefused:
-        "{{model}} odmówił opisania tego wideo. Te modele mogą je opisać: {{models}}. Wybierz jeden z nich jako model wideo i spróbuj ponownie.",
+        "{{model}} odmówił opisania tego wideo. Te modele mogą je opisać: {{models}}. Poproś użytkownika, aby wybrał jeden z nich jako model wideo, i spróbuj ponownie.",
       pickedModelUnavailable:
         "Twój model wideo {{model}} nie działa tu w tej chwili. Wideo opiszą te modele: {{models}}. Wybierz jeden i spróbuj ponownie.",
       insufficientCredits:

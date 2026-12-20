@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
         "Nie je nastavený žiadny model na rozpoznávanie obsahu obrázkov.",
       descriptionFailed: "Obrázok sa nepodarilo opísať: {{error}}",
       contentRefused:
-        "{{model}} odmietol opísať tento obrázok. Tieto modely ho dokážu opísať: {{models}}. Vyber si jeden z nich ako model pre obrázky a skús to znova.",
+        "{{model}} odmietol opísať tento obrázok. Tieto modely ho dokážu opísať: {{models}}. Požiadaj používateľa, aby jeden z nich nastavil ako model pre obrázky, a skús to znova.",
       pickedModelUnavailable:
         "Tvoj model pre obrázky {{model}} tu teraz nebeží. Obrázky opíšu tieto modely: {{models}}. Vyber si jeden a skús to znova.",
       insufficientCredits:

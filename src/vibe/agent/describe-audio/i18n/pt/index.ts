@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       noVisionModel: "Nenhum modelo de áudio está configurado para esta conta",
       descriptionFailed: "Não foi possível descrever o áudio: {{error}}",
       contentRefused:
-        "{{model}} se recusou a descrever este áudio. Estes modelos conseguem descrevê-lo: {{models}}. Escolha um como modelo de áudio e tente de novo.",
+        "{{model}} se recusou a descrever este áudio. Estes modelos conseguem descrevê-lo: {{models}}. Peça ao usuário que escolha um deles como modelo de áudio e tente de novo.",
       pickedModelUnavailable:
         "Seu modelo de áudio {{model}} não está disponível aqui agora. Estes modelos descrevem áudio: {{models}}. Escolha um e tente de novo.",
       insufficientCredits:

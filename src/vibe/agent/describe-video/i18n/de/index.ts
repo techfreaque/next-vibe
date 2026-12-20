@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
       noVisionModel: "Kein Video-Vision-Modell konfiguriert",
       descriptionFailed: "Videobeschreibung fehlgeschlagen: {{error}}",
       contentRefused:
-        "{{model}} hat die Beschreibung dieses Videos verweigert. Diese Modelle können es beschreiben: {{models}}. Wähle eines davon als Videomodell und versuche es erneut.",
+        "{{model}} hat die Beschreibung dieses Videos verweigert. Diese Modelle können es beschreiben: {{models}}. Bitte den Nutzer, eines davon als Videomodell festzulegen, und versuche es dann erneut.",
       pickedModelUnavailable:
         "Dein Videomodell {{model}} läuft hier gerade nicht. Diese Modelle beschreiben Videos: {{models}}. Wähle eines davon und versuche es erneut.",
       insufficientCredits:

@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
       noVisionModel: "Belum ada model AI visi untuk video yang dikonfigurasi",
       descriptionFailed: "Gagal menjelaskan video: {{error}}",
       contentRefused:
-        "{{model}} menolak mendeskripsikan video ini. Model berikut bisa mendeskripsikannya: {{models}}. Pilih salah satunya sebagai model video, lalu coba lagi.",
+        "{{model}} menolak mendeskripsikan video ini. Model berikut bisa mendeskripsikannya: {{models}}. Minta pengguna memilih salah satunya sebagai model video, lalu coba lagi.",
       pickedModelUnavailable:
         "Model video Anda, {{model}}, belum bisa dipakai di sini. Model ini bisa mendeskripsikan video: {{models}}. Pilih salah satunya lalu coba lagi.",
       insufficientCredits:

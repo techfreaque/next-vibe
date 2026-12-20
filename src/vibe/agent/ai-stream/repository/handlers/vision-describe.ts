@@ -304,9 +304,18 @@ export async function describeWithVisionFallback<
         flushPrimary(current, { elapsedMs: Date.now() - startedAt, requestId });
         return { ok: true, model: current, result, text };
       }
-      reason = refusal;
       const rawFinishReason =
         result.rawFinishReason?.match(/^[a-z0-9_.:-]{1,64}$/i)?.[0];
+      // No text and the provider's own finish reason is "error": the call
+      // failed, the model did not decline (prod 2026-12-20 KZx7kLqa:
+      // OpenRouter Qwen 3.8 Flash, finishReason other / raw error after
+      // 21.8 s, told the user the model "refused to describe this video").
+      const providerErrored =
+        text.length === 0 &&
+        (result.finishReason === "error" || rawFinishReason === "error");
+      reason = providerErrored
+        ? "provider error (empty output, finishReason=error)"
+        : refusal;
       const refusedAttempt = {
         ...attemptRoute,
         finishReason: result.finishReason,
@@ -315,9 +324,12 @@ export async function describeWithVisionFallback<
         outputEmpty: text.length === 0,
         ...(requestId ? { requestId } : {}),
       };
-      failedAttempts.push({ ...refusedAttempt, outcome: "unusable-output" });
+      const outcome = providerErrored ? "provider-error" : "unusable-output";
+      failedAttempts.push({ ...refusedAttempt, outcome });
       const refusedRow: PendingPrimaryFailure = {
-        message: `${logTag} Vision model refused`,
+        message: providerErrored
+          ? `${logTag} Vision model failed`
+          : `${logTag} Vision model refused`,
         metadata: {
           modelId: current.id,
           mediaSource,
@@ -330,7 +342,7 @@ export async function describeWithVisionFallback<
             mediaDownload: readMediaDownload?.(),
           },
         },
-        outcome: "unusable-output",
+        outcome,
       };
       flushPrimary(current);
       if (isFallback) {

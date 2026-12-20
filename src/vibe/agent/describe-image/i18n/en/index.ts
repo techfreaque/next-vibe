@@ -69,7 +69,7 @@ export const translations = {
       noVisionModel: "No image vision model is configured",
       descriptionFailed: "Failed to describe the image: {{error}}",
       contentRefused:
-        "{{model}} refused to describe this image. Models that can describe it: {{models}}. Pick one as your image vision model and try again.",
+        "{{model}} refused to describe this image. Models that can describe it: {{models}}. Ask the user to pick one as their image vision model, then try again.",
       pickedModelUnavailable:
         "Your image model {{model}} can't run here right now. Models that can describe images: {{models}}. Pick one and try again.",
       insufficientCredits:

@@ -74,7 +74,7 @@ describe("describeWithVisionFallback", () => {
 
   test("an empty answer keeps the provider's own finish reason behind 'other'", async () => {
     // Prod 2026-12-16 ApIFre89: OpenRouter qwen3.8-flash, empty, finishReason other.
-    const warn = mock(logger.warn);
+    const error = mock<typeof logger.error>();
     await describeWithVisionFallback<ImageVisionModelOption>({
       model: primary!,
       mediaSource: "storage-file",
@@ -83,11 +83,13 @@ describe("describeWithVisionFallback", () => {
         model.id === primary!.id
           ? fakeResult("", "other", "error")
           : fakeResult("A red bicycle leaning on a brick wall.", "stop", "stop"),
-      logger: { ...logger, warn },
+      logger: { ...logger, error },
       logTag: "[Test]",
     });
-    expect(warn).toHaveBeenCalledWith(
-      "[Test] Vision model refused, fallback model answered",
+    // An empty answer with the provider's "error" finish is a failed call,
+    // not a refusal (prod 2026-12-20 KZx7kLqa).
+    expect(error).toHaveBeenCalledWith(
+      "[Test] Vision model failed, fallback model answered",
       expect.objectContaining({
         visionAttempt: expect.objectContaining({
           finishReason: "other",
@@ -96,6 +98,22 @@ describe("describeWithVisionFallback", () => {
         }),
       }),
     );
+  });
+
+  test("an error finish on every model is a provider failure, never a content refusal", async () => {
+    const outcome = await describeWithVisionFallback<ImageVisionModelOption>({
+      model: primary!,
+      mediaSource: "storage-file",
+      resolveFallback: () => fallback!,
+      run: async () => fakeResult("", "other", "error"),
+      logger: { ...logger, warn: mock(logger.warn), error: mock<typeof logger.error>() },
+      logTag: "[Test]",
+    });
+    expect(outcome.ok).toBe(false);
+    if (!outcome.ok) {
+      expect(outcome.contentRefused).toBeUndefined();
+      expect(outcome.reason).toContain("provider error (empty output, finishReason=error)");
+    }
   });
 
   test("a moderation error falls back; both failing returns the reasons", async () => {

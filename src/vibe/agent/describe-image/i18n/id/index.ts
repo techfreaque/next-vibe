@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       noVisionModel: "Belum ada model AI visi untuk gambar yang dikonfigurasi",
       descriptionFailed: "Gagal menjelaskan gambar: {{error}}",
       contentRefused:
-        "{{model}} menolak mendeskripsikan gambar ini. Model berikut bisa mendeskripsikannya: {{models}}. Pilih salah satunya sebagai model gambar, lalu coba lagi.",
+        "{{model}} menolak mendeskripsikan gambar ini. Model berikut bisa mendeskripsikannya: {{models}}. Minta pengguna memilih salah satunya sebagai model gambar, lalu coba lagi.",
       pickedModelUnavailable:
         "Model gambar Anda, {{model}}, belum bisa dipakai di sini. Model ini bisa mendeskripsikan gambar: {{models}}. Pilih salah satunya lalu coba lagi.",
       insufficientCredits:

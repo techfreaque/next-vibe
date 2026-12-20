@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
       noVisionModel: "Brak skonfigurowanego modelu wizji obrazu",
       descriptionFailed: "Nie udało się opisać obrazu: {{error}}",
       contentRefused:
-        "{{model}} odmówił opisania tego obrazu. Te modele mogą go opisać: {{models}}. Wybierz jeden z nich jako model obrazu i spróbuj ponownie.",
+        "{{model}} odmówił opisania tego obrazu. Te modele mogą go opisać: {{models}}. Poproś użytkownika, aby wybrał jeden z nich jako model obrazu, i spróbuj ponownie.",
       pickedModelUnavailable:
         "Twój model obrazu {{model}} nie działa tu w tej chwili. Obrazy opiszą te modele: {{models}}. Wybierz jeden i spróbuj ponownie.",
       insufficientCredits:

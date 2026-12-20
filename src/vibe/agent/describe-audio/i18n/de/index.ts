@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       noVisionModel: "Für dieses Konto ist kein Audiomodell eingerichtet",
       descriptionFailed: "Das Audio ließ sich nicht beschreiben: {{error}}",
       contentRefused:
-        "{{model}} hat die Beschreibung dieser Audiodatei verweigert. Diese Modelle können sie beschreiben: {{models}}. Wähle eines davon als Audiomodell und versuche es erneut.",
+        "{{model}} hat die Beschreibung dieser Audiodatei verweigert. Diese Modelle können sie beschreiben: {{models}}. Bitte den Nutzer, eines davon als Audiomodell festzulegen, und versuche es dann erneut.",
       pickedModelUnavailable:
         "Dein Audiomodell {{model}} läuft hier gerade nicht. Diese Modelle beschreiben Audio: {{models}}. Wähle eines davon und versuche es erneut.",
       insufficientCredits:

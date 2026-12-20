@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       noVisionModel: "Aucun modèle de vision vidéo n'est configuré",
       descriptionFailed: "Impossible de décrire la vidéo : {{error}}",
       contentRefused:
-        "{{model}} a refusé de décrire cette vidéo. Ces modèles peuvent la décrire : {{models}}. Choisissez-en un comme modèle vidéo et réessayez.",
+        "{{model}} a refusé de décrire cette vidéo. Ces modèles peuvent la décrire : {{models}}. Demandez à l'utilisateur d'en choisir un comme modèle vidéo, puis réessayez.",
       pickedModelUnavailable:
         "Votre modèle vidéo {{model}} n'est pas disponible ici pour l'instant. Ces modèles décrivent les vidéos : {{models}}. Choisissez-en un et réessayez.",
       insufficientCredits:
