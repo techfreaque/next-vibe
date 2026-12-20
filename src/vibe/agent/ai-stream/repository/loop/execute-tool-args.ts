@@ -573,6 +573,24 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   const targetTool = out["toolName"];
   const targetInput = out["input"];
   if (
+    targetTool === IMAGE_GEN_ALIAS &&
+    out["instanceId"] === undefined &&
+    isRecord(targetInput) &&
+    Object.keys(targetInput).length === 2 &&
+    typeof targetInput["aspectRatio"] === "string"
+  ) {
+    // The local image call put its prompt in an extra input object beside
+    // aspectRatio. Lift it only if the two levels do not repeat a field.
+    const lifted = unwrapSelfToolEnvelope(
+      targetTool,
+      ["aspectRatio"],
+      targetInput,
+    );
+    if (lifted !== targetInput) {
+      out = { ...out, input: lifted };
+    }
+  }
+  if (
     typeof targetTool === "string" &&
     targetTool !== EXECUTE_TOOL_ALIAS &&
     !targetTool.endsWith(`__${EXECUTE_TOOL_ALIAS}`) &&

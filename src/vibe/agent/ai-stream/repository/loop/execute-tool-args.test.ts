@@ -796,6 +796,26 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
+  it("joins a local image prompt with its aspect ratio across two input levels", () => {
+    const prompt = "Train arriving at sunrise";
+    const input = {
+      toolName: "generate_image",
+      input: { input: { prompt }, aspectRatio: "16:9" },
+    };
+    expect(normalizeExecuteToolArgs({ input, callbackMode: "WAIT" })).toEqual({
+      toolName: "generate_image",
+      input: { prompt, aspectRatio: "16:9" },
+      callbackMode: "wait",
+    });
+    const conflicting = {
+      toolName: "generate_image",
+      input: { input: { prompt, aspectRatio: "1:1" }, aspectRatio: "16:9" },
+    };
+    expect(normalizeExecuteToolArgs(conflicting)).toEqual(conflicting);
+    const remote = { ...input, instanceId: "peer" };
+    expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
+  });
+
   it("leaves conflicting toolName inside input for validation", () => {
     const conflicting = {
       toolName: "cortex-list",

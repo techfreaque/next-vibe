@@ -769,6 +769,8 @@ const AI_RUN_MODEL_SOURCE_HINT =
   "Include an existing skill or favoriteId inside input to select the model for ai-run. Use a favorite ID returned by favorites.";
 const AI_RUN_SKILL_REFERENCE_HINT =
   "Use the exact skill ID returned by skills, such as 'thea' or 'thea__cheap-smart'.";
+const AI_RUN_SESSION_NAME_HINT =
+  "Use taskTitle for a readable label. Omit name when you do not need a reusable session. Start a session name with a letter or digit and use letters, digits, hyphens and underscores.";
 const aiRunModelSourceSchema = z
   .object({
     skill: z.string().optional(),
@@ -1179,7 +1181,7 @@ function buildToolCatalog(
     const credits = e.credits > 0 ? ` | ${e.credits} credits` : "";
     const sourceHint =
       e.preferredName === AI_RUN_ALIAS
-        ? ` ${AI_RUN_MODEL_SOURCE_HINT} ${AI_RUN_SKILL_REFERENCE_HINT}`
+        ? ` ${AI_RUN_MODEL_SOURCE_HINT} ${AI_RUN_SKILL_REFERENCE_HINT} ${AI_RUN_SESSION_NAME_HINT}`
         : "";
     lines.push(
       `${e.preferredName}${native}${confirm} — ${e.description}${sourceHint} | input: ${e.schemaSummary}${credits}`,
@@ -1203,6 +1205,19 @@ function buildToolCatalog(
           ? 'Call web-search with {"query":"Vienna train schedules"}.'
           : 'Send the search terms in input.query. Example arguments: {"toolName":"web-search","input":{"query":"Vienna train schedules"}}.',
       );
+    } else if (e.preferredName === FETCH_URL_ALIAS) {
+      lines.push(
+        "For a file stored in this chat, copy the complete URL returned for the file, including its file ID. Use the stored URL exactly as returned.",
+      );
+      if (
+        localEntries.some(
+          ({ preferredName }) => preferredName === THREAD_MEDIA_LIST_ALIAS,
+        )
+      ) {
+        lines.push(
+          "To find a stored media URL in a saved chat, call thread-media-list first and use the exact returned url.",
+        );
+      }
     } else if (e.preferredName === CORTEX_WRITE_ALIAS) {
       lines.push(
         "Use cortex-edit for a line range and cortex-write for the entire file.",
@@ -1217,6 +1232,9 @@ function buildToolCatalog(
           : 'Use input.path with the complete file path. For a text edit send find and replace. For a line edit send startLine, endLine, and newContent. Use one form per call. Example arguments: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
       );
     } else if (e.preferredName === CORTEX_READ_ALIAS) {
+      lines.push(
+        "Use the returned downloadUrl when sharing a download link. Omit download from the tool arguments.",
+      );
       if (
         localEntries.some(
           ({ preferredName }) => preferredName === CORTEX_LIST_ALIAS,
@@ -1257,6 +1275,7 @@ function buildToolCatalog(
     } else if (e.preferredName === CORTEX_SAVE_MEDIA_ALIAS) {
       lines.push(
         "Set source to the exact file path returned by cortex-list, or to the exact nonempty file URL returned by a successful upload or generation.",
+        "Leave path empty to save to a new file under /documents/media. Set path when a particular unused destination is needed.",
       );
     } else if (e.preferredName === CREDITS_HISTORY_ALIAS) {
       lines.push(
@@ -1303,7 +1322,7 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === VIDEO_GEN_ALIAS) {
       lines.push(
-        'Put the scene and motion in input.prompt, including when you start from an image. Example arguments: {"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}. For image-to-video, include frameReferences inside input as an array of objects with url and role. Use role "first" for the starting image. If you also set input.model, choose a model whose supportedFrameImages includes first_frame in the models tool. Set input.duration in seconds only when the user asks for a length; it snaps to the nearest length the model supports. Set input.aspectRatio (for example "9:16" for a vertical clip) only when the user asks for a shape; it snaps to the nearest ratio the model supports. Omit resolution. Video settings supply it.',
+        'Put the scene and motion in input.prompt, including when you start from an image. Example arguments: {"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}. For image-to-video, include frameReferences inside input as an array of objects with url and role. Use role "first" for the starting image. If you also set input.model, choose a model whose supportedFrameImages includes first_frame in the models tool. Send input.duration as a JSON number in seconds when the user asks for a length. It snaps to the nearest length the model supports. Set input.aspectRatio (for example "9:16" for a vertical clip) only when the user asks for a shape; it snaps to the nearest ratio the model supports. Omit resolution. Video settings supply it.',
       );
     }
   }

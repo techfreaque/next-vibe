@@ -413,6 +413,7 @@ describe("model tool arguments", () => {
         "ai-run",
         "generate_image",
         "crop_image",
+        "fetch-url",
         "cortex-write",
         "cortex-edit",
         "cortex-list",
@@ -512,6 +513,9 @@ describe("model tool arguments", () => {
       "Use the exact skill ID returned by skills",
     );
     expect(accountTools.systemPrompt).toContain(
+      "Use taskTitle for a readable label.",
+    );
+    expect(accountTools.systemPrompt).toContain(
       "availableTools?: Array<{ toolId: string, requiresConfirmation?: boolean }>",
     );
     expect(accountTools.systemPrompt).toContain(
@@ -531,6 +535,18 @@ describe("model tool arguments", () => {
     );
     expect(privateTools.systemPrompt).toContain(
       "Set source to the exact file path returned by cortex-list, or to the exact nonempty file URL returned by a successful upload or generation.",
+    );
+    expect(privateTools.systemPrompt).toContain(
+      "Leave path empty to save to a new file under /documents/media.",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "For a file stored in this chat, copy the complete URL returned for the file, including its file ID.",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "Use the returned downloadUrl when sharing a download link.",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "Send input.duration as a JSON number in seconds",
     );
     expect(accountTools.systemPrompt).toContain(
       "To change the page or number of transactions, set input.paginationInfo.page or input.paginationInfo.limit. Omit input.limit.",
