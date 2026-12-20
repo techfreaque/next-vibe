@@ -53,20 +53,6 @@ interface FeaturedOnTextLink extends FeaturedOnBase {
   kind: "text";
 }
 
-interface TopAiToolsBadge extends FeaturedOnBase {
-  kind: "topaitools4u";
-  img: string;
-  fallbackImg: { light: string };
-  accessibleLabel: string;
-  caption: string;
-}
-
-// Keep the verified hotlink on the initial image. The bundled copy can be
-// decoded even if the same outage also interrupts requests to our asset host.
-const TOP_AI_TOOLS_FALLBACK = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#020617"/><path d="M11.5 48L23.1 16H30.3L42 48H34.7L32.5 41.5H21L18.8 48H11.5ZM23 35.5H30.5L26.8 24.3L23 35.5Z" fill="white"/><rect x="42.5" y="20" width="6.5" height="28" rx="3.25" fill="white"/><path d="M45.75 10L52.5 26.25L45.75 22.5L39 26.25L45.75 10Z" fill="#10B981"/></svg>',
-)}`;
-
 const ROOZNA_FALLBACK = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="50" viewBox="0 0 200 50">
       <rect width="199" height="49" x="0.5" y="0.5" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
@@ -106,10 +92,7 @@ const DEV_TOOLS_DIR_BADGE = `data:image/svg+xml,${encodeURIComponent(
   </svg>`,
 )}`;
 
-export type FeaturedOnBadge =
-  | FeaturedOnImageBadge
-  | FeaturedOnTextLink
-  | TopAiToolsBadge;
+export type FeaturedOnBadge = FeaturedOnImageBadge | FeaturedOnTextLink;
 
 /**
  * Images are self-hosted under /public/images/badges (copies of each
@@ -118,8 +101,7 @@ export type FeaturedOnBadge =
  * stays exact. Hotlinked only where the directory's verifier requires its
  * own image URL (2026-12-19 audit): LaunchNest (verifier checks the
  * launchnest.io badge URLs), Roozna (crawler looks for the hotlinked dynamic
- * badge), Another Directory (verifier checks the official light embed),
- * TopAITools4U (official embed with logo and verification attribute) and AI
+ * badge), Another Directory (verifier checks the official light embed), and AI
  * Tools Prime (free badge listing checks the exact badge). Each keeps a
  * self-hosted copy that replaces a failed load.
  * Researched 2026-11-17 and 2026-12-03 (snippets and rules per directory:
@@ -205,18 +187,6 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     name: "Thank John",
     href: "https://www.thankjohn.com/",
     rel: "noopener",
-  },
-  {
-    kind: "topaitools4u",
-    slug: "topaitools4u",
-    name: "TopAITools4U",
-    href: "https://www.topaitools4u.site",
-    rel: "noopener",
-    img: "https://www.topaitools4u.site/logo.svg",
-    fallbackImg: { light: TOP_AI_TOOLS_FALLBACK },
-    // Text from the publisher's official badge embed.
-    accessibleLabel: "Listed on TopAITools4U",
-    caption: "Listed on",
   },
   {
     kind: "image",
