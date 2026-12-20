@@ -76,6 +76,15 @@ export type CreditUsageAttribution = z.output<
   typeof creditUsageAttributionSchema
 >;
 
+export function usesInferenceCreditPolicy(
+  attribution: CreditUsageAttribution | undefined,
+): boolean {
+  return (
+    attribution?.channel === CreditUsageChannel.API ||
+    attribution?.channel === CreditUsageChannel.REMOTE
+  );
+}
+
 export function readCreditUsageAttribution(
   metadata: Parameters<typeof creditUsageAttributionSchema.safeParse>[0],
 ): CreditUsageAttribution {

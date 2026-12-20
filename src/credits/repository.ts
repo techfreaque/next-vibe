@@ -83,6 +83,7 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { ApiUnlockHold } from "@/api-keys/unlock/enum";
 import { toLedgerCredits } from "@/credits/precision";
 import { geoCountryForIp } from "@/leads/geo/lookup";
 import { paymentInvoices, paymentTransactions } from "@/payment/db";
@@ -199,6 +200,7 @@ import {
   type FreeTier,
 } from "./free-allowance";
 import {
+  cryptoFundedPack,
   packFundingType,
   spendableEarnedPacks,
   spendablePacks,
@@ -242,6 +244,7 @@ import {
   CreditUsageChannel,
   type CreditUsageChannelValue,
   readCreditUsageAttribution,
+  usesInferenceCreditPolicy,
 } from "./usage-channel";
 import {
   currentCreditUsageChannel,
@@ -3515,11 +3518,9 @@ export class CreditRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<CreditHoldGrant>> {
     const { user, model, settle, keepAlive, nativeRun } = params;
-    const remoteAccount =
-      !user.isPublic &&
-      currentCreditUsageChannel()?.channel === CreditUsageChannel.REMOTE
-        ? user
-        : null;
+    const attribution = currentCreditUsageChannel();
+    const inferenceAccount =
+      !user.isPublic && usesInferenceCreditPolicy(attribution) ? user : null;
     const desired = roundHoldCredits(params.desired);
     const minimum = roundHoldCredits(Math.min(params.minimum, desired));
     const identifier = CreditRepository.identifierForUser(user);
@@ -3551,7 +3552,7 @@ export class CreditRepository {
       }
       const { pool, currentLeadId, freeAllowance } = spendingPool.data;
       const poolKey = freeTierPoolKey(pool);
-      const access = remoteAccount
+      const access = inferenceAccount
         ? await import("@/api-keys/unlock/remote-inference")
         : undefined;
       const outcome = await db.transaction(async (tx) => {
@@ -3575,13 +3576,18 @@ export class CreditRepository {
           );
         }
         const now = new Date();
-        const remote =
-          remoteAccount && access
+        const restriction =
+          inferenceAccount && access
             ? await access.readRemoteInferenceRestriction(
-                remoteAccount,
+                inferenceAccount,
                 tx,
                 now,
               )
+            : null;
+        const remote =
+          attribution?.channel === CreditUsageChannel.REMOTE ||
+          restriction?.hold === ApiUnlockHold.PAYMENT_RISK
+            ? restriction
             : null;
         if (remote && access && remote.allowanceRemaining <= 0) {
           return {
@@ -4230,8 +4236,41 @@ export class CreditRepository {
             ),
           );
         const reserved = Number(held?.total ?? 0);
+        const usageChannel = walletRun?.usageAttribution ??
+          currentCreditUsageChannel() ?? {
+            channel: CreditUsageChannel.UNKNOWN,
+          };
+        const access =
+          !user.isPublic && usesInferenceCreditPolicy(usageChannel)
+            ? await import("@/api-keys/unlock/remote-inference")
+            : undefined;
+        const restriction =
+          access && !user.isPublic
+            ? await access.readRemoteInferenceRestriction(user, tx)
+            : null;
+        const cryptoOnly = restriction?.hold === ApiUnlockHold.PAYMENT_RISK;
+        const cryptoPack =
+          cryptoOnly && !user.isPublic
+            ? cryptoFundedPack(tx, user.id)
+            : undefined;
         let chargeable = amount;
-        if (reserved > 0) {
+        if (cryptoOnly && access) {
+          const available = Math.max(
+            0,
+            roundHoldCredits(restriction.allowanceRemaining - reserved),
+          );
+          if (
+            available < amount &&
+            (requiresFullAmountWithHolds || !settlingPreReserved)
+          ) {
+            return access.remoteInferenceRefused(
+              restriction,
+              locale,
+              available,
+            );
+          }
+          chargeable = Math.min(amount, available);
+        } else if (reserved > 0) {
           const spendable = await CreditRepository.spendableInTx(tx, {
             pool,
             identifier,
@@ -4291,10 +4330,6 @@ export class CreditRepository {
         }
         const extraProviderJobIds =
           normalizedJobIds.length > 1 ? normalizedJobIds : undefined;
-        const usageChannel = walletRun?.usageAttribution ??
-          currentCreditUsageChannel() ?? {
-            channel: CreditUsageChannel.UNKNOWN,
-          };
         const incognitoThreadId = currentIncognitoThreadId();
         const invoiceRows: string[] = [];
         let invoicedCredits = 0;
@@ -4349,7 +4384,7 @@ export class CreditRepository {
         const currentPeriodId = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
         const leadWalletIds = pool.leadWallets.map((w) => w.id);
-        if (leadWalletIds.length > 0) {
+        if (leadWalletIds.length > 0 && !cryptoOnly) {
           const { cap, shared } = await CreditRepository.relatedFreeCap(
             pool,
             freeAllowance,
@@ -4507,6 +4542,7 @@ export class CreditRepository {
               and(
                 inArray(creditPacks.walletId, expiringWalletIds),
                 spendableSubscriptionPacks(new Date()),
+                cryptoPack,
                 gt(creditPacks.remaining, 0),
               ),
             )
@@ -4590,7 +4626,7 @@ export class CreditRepository {
         }
 
         // STEP 3: Deduct from earned credits (referral rewards)
-        if (remaining > 0 && pool.userWallet) {
+        if (remaining > 0 && pool.userWallet && !cryptoOnly) {
           const earnedWalletIds = [pool.userWallet.id];
           const earnedPacks = await tx
             .select()
@@ -4691,6 +4727,7 @@ export class CreditRepository {
               and(
                 inArray(creditPacks.walletId, permanentWalletIds),
                 spendablePermanentPacks(),
+                cryptoPack,
                 gt(creditPacks.remaining, 0),
               ),
             )
@@ -6258,7 +6295,10 @@ export class CreditRepository {
       );
 
       if (!result.success) {
-        if (creditPolicyReason(result.errorType.errorKey)) {
+        if (
+          result.inferenceAccess ||
+          creditPolicyReason(result.errorType.errorKey)
+        ) {
           return result;
         }
         // A refusal (4xx) was logged where it was decided: the free-tier gate

@@ -100,9 +100,11 @@ export const translations: typeof enTranslations = {
     widget: {
       paymentRiskTitle: "Verifikasi identitas untuk memakai API",
       paymentRiskWhy:
-        "Kartu curian pernah digunakan untuk membeli kredit, jadi akses API memerlukan verifikasi identitas atau banding yang disetujui. Anda tetap bisa menggunakan chat di sini.",
+        "Selama verifikasi identitas belum selesai, API hanya dapat memakai kredit yang dibayar dengan kripto. Kredit lainnya tetap bisa Anda gunakan di chat.",
       paymentRiskError:
-        "Untuk mencegah pembelian kredit dengan kartu curian, verifikasi identitas Anda di {{url}}.",
+        "Kredit yang dibayar dengan kripto tidak cukup untuk permintaan API ini. Bayar dengan kripto atau verifikasi identitas Anda di {{url}} untuk menggunakan kredit yang dibayar dengan kartu.",
+      cryptoCredits:
+        "{{credits}} kredit yang dibayar dengan kripto tersedia untuk API.",
       paymentRiskVerify: "Mulai verifikasi identitas",
       paymentRiskSupport: "Hubungi tim dukungan soal verifikasi",
       lockedTitle: "Pemakaian API Anda dibatasi untuk sementara",
@@ -159,7 +161,7 @@ export const translations: typeof enTranslations = {
       },
       loading: "Memuat status API Anda...",
       remoteRiskError:
-        "Untuk mencegah pembelian kredit dengan kartu curian, penyedia terhubung meminta Anda memverifikasi identitas di {{url}}.",
+        "Kredit yang dibayar dengan kripto tidak cukup untuk permintaan API ini. Bayar dengan kripto atau verifikasi identitas Anda di {{url}} untuk menggunakan kredit yang dibayar dengan kartu.",
       remoteAllowanceError:
         "Penyedia terhubung membatasi pemakaian kredit untuk mencegah pembelian dengan kartu curian, dan sisa {{remaining}} kredit dalam batas tersebut belum cukup untuk permintaan ini ({{url}}).",
       remoteWaitingError:

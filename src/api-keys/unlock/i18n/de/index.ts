@@ -106,9 +106,11 @@ export const translations: typeof enTranslations = {
     widget: {
       paymentRiskTitle: "API-Zugang per Ausweis freischalten",
       paymentRiskWhy:
-        "Mit gestohlenen Karten wurden Credits gekauft, deshalb brauchst du für die API eine erfolgreiche Ausweisprüfung oder einen bestätigten Einspruch. Hier im Chat kannst du weitermachen.",
+        "Bis zur Bestätigung deiner Identität kann die API nur mit Krypto bezahlte Credits verwenden. Deine übrigen Credits kannst du im Chat nutzen.",
       paymentRiskError:
-        "Um Käufe mit gestohlenen Karten zu verhindern, bitten wir dich um eine Ausweisprüfung unter {{url}}.",
+        "Deine verfügbaren Krypto-Credits reichen für diese API-Anfrage nicht aus. Zahle mit Krypto oder bestätige deine Identität unter {{url}}, um mit Karte bezahlte Credits zu nutzen.",
+      cryptoCredits:
+        "{{credits}} mit Krypto bezahlte Credits für die API verfügbar.",
       paymentRiskVerify: "Identitätsprüfung starten",
       paymentRiskSupport: "Hilfe bei der Identitätsprüfung anfragen",
       lockedTitle: "Deine API-Nutzung ist vorerst begrenzt",
@@ -166,7 +168,7 @@ export const translations: typeof enTranslations = {
       },
       loading: "API-Status wird geladen…",
       remoteRiskError:
-        "Um Creditkäufe mit gestohlenen Karten zu verhindern, bittet dich der verbundene Anbieter um eine Ausweisprüfung unter {{url}}.",
+        "Deine verfügbaren Krypto-Credits reichen für diese API-Anfrage nicht aus. Zahle mit Krypto oder bestätige deine Identität unter {{url}}, um mit Karte bezahlte Credits zu nutzen.",
       remoteAllowanceError:
         "Der verbundene Anbieter begrenzt den Verbrauch, um Käufe mit gestohlenen Karten zu verhindern, und die verbleibenden {{remaining}} Credits reichen für diese Anfrage nicht aus ({{url}}).",
       remoteWaitingError:

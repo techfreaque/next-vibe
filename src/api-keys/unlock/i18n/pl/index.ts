@@ -103,9 +103,11 @@ export const translations: typeof enTranslations = {
     widget: {
       paymentRiskTitle: "Potwierdź tożsamość, by korzystać z API",
       paymentRiskWhy:
-        "Zdarzało się, że ktoś kupował kredyty kradzioną kartą. Dlatego dostęp do API odblokujemy po potwierdzeniu tożsamości albo uznaniu odwołania, a z czatu możesz nadal korzystać.",
+        "Do czasu zatwierdzenia tożsamości API może korzystać wyłącznie z kredytów opłaconych kryptowalutą. Pozostałe kredyty możesz nadal wykorzystać na czacie.",
       paymentRiskError:
-        "Żeby zapobiegać zakupom kredytów kradzionymi kartami, prosimy Cię o potwierdzenie tożsamości na stronie {{url}}.",
+        "Dostępne kredyty opłacone kryptowalutą nie wystarczą na to żądanie API. Zapłać kryptowalutą lub potwierdź tożsamość na {{url}}, aby korzystać z kredytów opłaconych kartą.",
+      cryptoCredits:
+        "{{credits}} kredytów opłaconych kryptowalutą dostępnych w API.",
       paymentRiskVerify: "Rozpocznij weryfikację tożsamości",
       paymentRiskSupport: "Skontaktuj się z nami w sprawie weryfikacji",
       lockedTitle: "Na razie z API korzystasz w ograniczonym zakresie",
@@ -160,7 +162,7 @@ export const translations: typeof enTranslations = {
       },
       loading: "Wczytywanie statusu API…",
       remoteRiskError:
-        "Żeby zapobiegać zakupom kredytów kradzionymi kartami, połączony dostawca prosi Cię o potwierdzenie tożsamości na stronie {{url}}.",
+        "Dostępne kredyty opłacone kryptowalutą nie wystarczą na to żądanie API. Zapłać kryptowalutą lub potwierdź tożsamość na {{url}}, aby korzystać z kredytów opłaconych kartą.",
       remoteAllowanceError:
         "Połączony dostawca ogranicza zużycie kredytów, żeby zapobiegać zakupom kradzionymi kartami, a pozostała pula ({{remaining}}) nie wystarczy na to żądanie ({{url}}).",
       remoteWaitingError:

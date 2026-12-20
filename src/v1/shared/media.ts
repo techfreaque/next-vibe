@@ -72,6 +72,12 @@ export function mediaToolContext(
  */
 export function v1ErrorFromToolFailure(failure: ErrorResponseType): V1Error {
   const { message } = failure;
+  if (failure.inferenceAccess) {
+    return {
+      ...v1Error(402, message, "insufficient_quota", "api_unlock_required"),
+      inferenceAccess: failure.inferenceAccess,
+    };
+  }
   const key = failure.errorType.errorKey;
   const status = failure.errorType.errorCode;
   if (

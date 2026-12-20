@@ -30,6 +30,8 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
+import { runWithApiKeyUsageChannel } from "@/credits/usage-channel-context";
+
 import type { V1T } from "../i18n";
 import { v1Error } from "../shared/errors";
 import { gateApiKeyRequest } from "../shared/gate";
@@ -122,12 +124,8 @@ export class V1MusicRepository {
     }
     const duration = musicDurationFor(data.seconds);
     const estimate = calculateCreditCost(model, 0, 0);
-    const balance = await checkMediaBalance(
-      gate.user,
-      estimate,
-      locale,
-      logger,
-      model.id,
+    const balance = await runWithApiKeyUsageChannel(gate.key.id, () =>
+      checkMediaBalance(gate.user, estimate, locale, logger, model.id),
     );
     if (!balance.success) {
       return openAiErrorResponse(v1ErrorFromToolFailure(balance));

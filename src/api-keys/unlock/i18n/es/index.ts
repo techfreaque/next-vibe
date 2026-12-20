@@ -102,9 +102,11 @@ export const translations: typeof enTranslations = {
     widget: {
       paymentRiskTitle: "Verifica tu identidad para usar la API",
       paymentRiskWhy:
-        "Se han usado tarjetas robadas para comprar créditos. Por eso necesitas una verificación de identidad aprobada o una revisión favorable para usar la API, y puedes seguir usando el chat.",
+        "Mientras se revisa tu identidad, la API solo puede usar los créditos pagados con criptomonedas. Puedes seguir usando los demás créditos en el chat.",
       paymentRiskError:
-        "Para evitar compras de créditos con tarjetas robadas, verifica tu identidad en {{url}}.",
+        "Tus créditos pagados con criptomonedas no cubren esta solicitud a la API. Paga con criptomonedas o verifica tu identidad en {{url}} para usar los créditos pagados con tarjeta.",
+      cryptoCredits:
+        "{{credits}} créditos pagados con criptomonedas disponibles para la API.",
       paymentRiskVerify: "Iniciar la verificación de identidad",
       paymentRiskSupport: "Pedir ayuda con la verificación",
       lockedTitle: "Por ahora tu uso de la API está limitado",
@@ -160,7 +162,7 @@ export const translations: typeof enTranslations = {
       },
       loading: "Cargando tu estado de la API…",
       remoteRiskError:
-        "Para evitar compras de créditos con tarjetas robadas, el proveedor conectado te pide que verifiques tu identidad en {{url}}.",
+        "Tus créditos pagados con criptomonedas no cubren esta solicitud a la API. Paga con criptomonedas o verifica tu identidad en {{url}} para usar los créditos pagados con tarjeta.",
       remoteAllowanceError:
         "El proveedor conectado limita el uso de créditos para evitar compras con tarjetas robadas, y los {{remaining}} créditos que te quedan no alcanzan para esta solicitud ({{url}}).",
       remoteWaitingError:

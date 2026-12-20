@@ -206,7 +206,7 @@ function LockedStatus({ status }: { status: ApiUnlockStatus }): JSX.Element {
         <Shield className="h-5 w-5 shrink-0 text-warning" />
         <Span className="text-sm font-semibold">
           {paymentRiskHold
-            ? t("status.widget.paymentRiskTitle")
+            ? t("status.widget.lockedTitle")
             : waitingPeriod && status.unlocksAt
               ? t("status.widget.waitingTitle", {
                   date: formatDate(status.unlocksAt, locale),
@@ -215,9 +215,18 @@ function LockedStatus({ status }: { status: ApiUnlockStatus }): JSX.Element {
         </Span>
       </Div>
       {paymentRiskHold ? (
-        <P className="m-0 text-sm text-muted-foreground">
-          {t("status.widget.paymentRiskWhy")}
-        </P>
+        <Div className="flex flex-col gap-1">
+          <P className="m-0 text-sm text-muted-foreground">
+            {t("status.widget.paymentRiskWhy")}
+          </P>
+          {status.trustedCreditsLeft > 0 && (
+            <P className="m-0 text-sm text-muted-foreground">
+              {t("status.widget.cryptoCredits", {
+                credits: formatCreditAmount(status.trustedCreditsLeft, locale),
+              })}
+            </P>
+          )}
+        </Div>
       ) : (
         <>
           <P className="m-0 text-sm text-muted-foreground">

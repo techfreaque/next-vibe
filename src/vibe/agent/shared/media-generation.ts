@@ -29,6 +29,7 @@ import {
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
+import { ApiUnlockHold } from "@/api-keys/unlock/enum";
 import {
   creditPolicyReason,
   isPlannedAllowanceRefusal,
@@ -44,7 +45,10 @@ import {
   CreditRepository,
 } from "@/credits/repository";
 import { currentTurnCreditHoldIds } from "@/credits/turn-holds-context";
-import { CreditUsageChannel } from "@/credits/usage-channel";
+import {
+  CreditUsageChannel,
+  usesInferenceCreditPolicy,
+} from "@/credits/usage-channel";
 import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
@@ -463,15 +467,18 @@ export async function checkMediaBalance(
     return success({ tCredits });
   }
 
+  const attribution = currentCreditUsageChannel();
   if (
     !user.isPublic &&
     (!options?.reserve || model === undefined) &&
-    currentCreditUsageChannel()?.channel === CreditUsageChannel.REMOTE
+    usesInferenceCreditPolicy(attribution)
   ) {
     const access = await import("@/api-keys/unlock/remote-inference");
     const restriction = await access.readRemoteInferenceRestriction(user);
     if (
       restriction &&
+      (attribution?.channel === CreditUsageChannel.REMOTE ||
+        restriction.hold === ApiUnlockHold.PAYMENT_RISK) &&
       (restriction.allowanceRemaining <= 0 ||
         creditCost > restriction.allowanceRemaining)
     ) {

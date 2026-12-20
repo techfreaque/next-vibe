@@ -571,13 +571,28 @@ export async function prepareV1Call(
     if (holdCost.desired <= 0 || isOwnerMetered(payer)) {
       return { maxOutputTokens };
     }
-    const result = await CreditRepository.reserveModelRequest(
-      { user: payer, model: model.id, ...holdCost },
-      logger,
-      creditsT,
-      locale,
+    const result = await runWithApiKeyUsageChannel(apiKeyId, () =>
+      CreditRepository.reserveModelRequest(
+        { user: payer, model: model.id, ...holdCost },
+        logger,
+        creditsT,
+        locale,
+      ),
     );
     if (!result.success) {
+      if (result.inferenceAccess) {
+        return {
+          error: {
+            ...v1Error(
+              402,
+              result.message,
+              "insufficient_quota",
+              "api_unlock_required",
+            ),
+            inferenceAccess: result.inferenceAccess,
+          },
+        };
+      }
       return {
         error: v1Error(
           503,
@@ -1431,9 +1446,7 @@ export async function runV1Generate(
       call.outcome?.settle(rateLimitVerdict(rateLimit, rateLimitError.status));
       return { ok: false, error: rateLimitError };
     }
-    const failureClass = aborted
-      ? "client_disconnect"
-      : errorClass;
+    const failureClass = aborted ? "client_disconnect" : errorClass;
     // The request that opened a provider account hold (402 balance): the
     // provider wrapper logged it; answer like every held call after it.
     const openingHeldRefusal = HELD_ACCOUNT_FAILURE_CLASSES.has(failureClass)

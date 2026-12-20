@@ -32,6 +32,7 @@ import { createElement } from "react";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
+import { spendableCryptoCredits } from "@/credits/funding";
 import { CreditUsageChannel } from "@/credits/usage-channel";
 import {
   paymentDisputes,
@@ -164,9 +165,14 @@ async function loadApiUnlockFacts(
       desc(apiUnlockVerifications.id),
     )
     .limit(1);
+  const hasPendingIdCheck =
+    !elevated &&
+    verification?.status !== ApiVerificationStatus.APPROVED &&
+    (await hasPendingVerification(userId, reader));
   const facts: ApiUnlockFacts = {
     isAdmin,
     hasElevatedPaymentRisk: elevated,
+    hasPendingIdCheck,
     firstCardPaymentAt: null,
     lastRefundOrDisputeAt: null,
     firstCardPaymentAfterRefundAt: null,
@@ -179,10 +185,17 @@ async function loadApiUnlockFacts(
     cardWaitDaysOverride: await loadCardWaitDaysOverride(userId, reader),
   };
   if (
-    elevated ||
-    isAdmin ||
-    verification?.status === ApiVerificationStatus.APPROVED
+    verification?.status !== ApiVerificationStatus.APPROVED &&
+    (elevated || hasPendingIdCheck)
   ) {
+    facts.spendableCryptoCredits = await spendableCryptoCredits(
+      reader,
+      userId,
+      now,
+    );
+    return facts;
+  }
+  if (isAdmin || verification?.status === ApiVerificationStatus.APPROVED) {
     return facts;
   }
   const [cardRow] = await reader
@@ -380,6 +393,7 @@ export async function getApiUnlockDecision(
   if (
     !elevated &&
     cached &&
+    !(await hasPendingVerification(userId, reader)) &&
     isAdmin === (cached.decision.source === ApiUnlockSource.ADMIN) &&
     now.getTime() - cached.at < UNLOCKED_CACHE_TTL_MS
   ) {
@@ -403,8 +417,11 @@ export async function getApiUnlockDecision(
 }
 
 /** An ID check or appeal of the account waits for a decision. */
-export async function hasPendingVerification(userId: string): Promise<boolean> {
-  const [pending] = await db
+export async function hasPendingVerification(
+  userId: string,
+  reader: Pick<typeof db, "select"> = db,
+): Promise<boolean> {
+  const [pending] = await reader
     .select({ id: apiUnlockVerifications.id })
     .from(apiUnlockVerifications)
     .where(

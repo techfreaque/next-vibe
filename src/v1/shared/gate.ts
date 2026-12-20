@@ -140,7 +140,11 @@ export async function gateApiKeyRequest(
     };
   }
   const unlock = await apiUnlockForRequest(request, user);
-  if (!unlock.unlocked && unlock.hold === ApiUnlockHold.PAYMENT_RISK) {
+  if (
+    !unlock.unlocked &&
+    unlock.hold === ApiUnlockHold.PAYMENT_RISK &&
+    unlock.allowanceRemaining <= 0
+  ) {
     return {
       ok: false,
       error: apiUnlockRequiredError(unlock, request, locale, t),

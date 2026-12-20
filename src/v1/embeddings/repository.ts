@@ -229,13 +229,10 @@ export class V1EmbeddingsRepository {
       (Math.max(1, reservedTokens) * model.usdPerMillionTokens) / 1_000_000,
       ApiProvider.OPENROUTER,
     );
-    const balance = await checkMediaBalance(
-      gate.user,
-      requiredCredits,
-      locale,
-      logger,
-      model.id,
-      { reserve: true },
+    const balance = await runWithApiKeyUsageChannel(gate.key.id, () =>
+      checkMediaBalance(gate.user, requiredCredits, locale, logger, model.id, {
+        reserve: true,
+      }),
     );
     if (!balance.success) {
       return openAiErrorResponse(v1ErrorFromToolFailure(balance));

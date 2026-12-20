@@ -98,9 +98,10 @@ export const translations = {
     widget: {
       paymentRiskTitle: "Verify your identity to use the API",
       paymentRiskWhy:
-        "Stolen cards have been used to buy credits, so we need to approve an ID check or appeal before you can use the API. You can keep using chat here.",
+        "While your ID check is outstanding, the API can spend only credits paid for with crypto. You can still use your other credits in chat.",
       paymentRiskError:
-        "To prevent credit purchases with stolen cards, verify your identity at {{url}}.",
+        "Your available crypto-paid credits won’t cover this API request. Pay with crypto for more API credits or verify your identity at {{url}} to use card-paid credits.",
+      cryptoCredits: "{{credits}} crypto-paid credits available for API use.",
       paymentRiskVerify: "Start an ID check",
       paymentRiskSupport: "Contact support about verification",
       lockedTitle: "Your API use is limited for now",
@@ -155,7 +156,7 @@ export const translations = {
       },
       loading: "Loading your API status...",
       remoteRiskError:
-        "To prevent credit purchases with stolen cards, the connected provider asks you to verify your identity at {{url}}.",
+        "Your available crypto-paid credits won’t cover this API request. Pay with crypto for more API credits or verify your identity at {{url}} to use card-paid credits.",
       remoteAllowanceError:
         "The connected provider limits credit use to prevent purchases with stolen cards, and the {{remaining}} credits left won’t cover this request ({{url}}).",
       remoteWaitingError:

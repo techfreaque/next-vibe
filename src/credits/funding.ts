@@ -12,15 +12,32 @@
  * runs for a charge that then fails.
  */
 
-import { and, eq, gte, isNull, not, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  exists,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  not,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import type { db } from "next-vibe/database";
+
+import { paymentTransactions } from "@/payment/db";
+import { PaymentProvider, PaymentStatus } from "@/payment/enum";
 
 import { FREE_CREDIT_ALLOWANCE } from "../products/constants";
-import { creditPacks } from "./db";
+import { creditPacks, creditTransactions, creditWallets } from "./db";
 import {
   CreditFundingType,
   type CreditFundingTypeDBValue,
   CreditPackType,
   type CreditPackTypeValue,
+  CreditTransactionType,
 } from "./enum";
 
 const NEVER = sql`FALSE`;
@@ -63,6 +80,70 @@ export function spendablePacks(now: Date | SQL): SQL {
       spendablePermanentPacks(),
     ) ?? NEVER
   );
+}
+
+/**
+ * A grant's pack ID and invoice receipt identify its funding provider.
+ * Funding types alone group all subscription purchases together.
+ */
+export function cryptoFundedPack(
+  reader: Pick<typeof db, "select">,
+  userId: string,
+): SQL {
+  const invoice = paymentTransactions.providerSessionId;
+  const session = sql`${creditPacks.metadata}->>'sessionId'`;
+  const grant = reader
+    .select({ id: creditTransactions.id })
+    .from(creditTransactions)
+    .innerJoin(paymentTransactions, eq(paymentTransactions.userId, userId))
+    .where(
+      and(
+        eq(creditTransactions.packId, creditPacks.id),
+        gt(creditTransactions.amount, 0),
+        inArray(creditTransactions.type, [
+          CreditTransactionType.PURCHASE,
+          CreditTransactionType.SUBSCRIPTION,
+        ]),
+        eq(paymentTransactions.provider, PaymentProvider.NOWPAYMENTS),
+        or(
+          and(
+            eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
+            sql`(${session} IN (${invoice}, ${paymentTransactions.providerPaymentIntentId}, ${paymentTransactions.id}::text)
+              OR ${creditTransactions.metadata}->>'grantKey' = 'subscription-invoice:nowpayments-' || ${invoice}
+              OR starts_with(${session}, 'renewal_' || ${invoice} || '_')
+              OR starts_with(${session}, 'yearly-month:' || ${invoice} || ':')
+              OR starts_with(${session}, 'yearly-backfill:' || ${invoice} || ':'))`,
+          ),
+          sql`exists (
+            select 1 from jsonb_each(coalesce(${paymentTransactions.metadata}->'nowpaymentsPartialCredits', '{}'::jsonb)) as receipt
+            where receipt.value->>'mail' = 'manual'
+              and receipt.value->>'grantTransactionId' = ${creditTransactions.id}::text
+          )`,
+        ),
+      ),
+    );
+  return exists(grant);
+}
+
+export async function spendableCryptoCredits(
+  reader: Pick<typeof db, "select">,
+  userId: string,
+  now: Date,
+): Promise<number> {
+  const [balance] = await reader
+    .select({
+      credits: sql<string>`coalesce(sum(${creditPacks.remaining}), 0)`,
+    })
+    .from(creditPacks)
+    .innerJoin(creditWallets, eq(creditPacks.walletId, creditWallets.id))
+    .where(
+      and(
+        eq(creditWallets.userId, userId),
+        spendablePacks(now),
+        cryptoFundedPack(reader, userId),
+      ),
+    );
+  return Number(balance?.credits ?? 0);
 }
 
 /** Idempotency-key prefixes of grants that are referral credits. */

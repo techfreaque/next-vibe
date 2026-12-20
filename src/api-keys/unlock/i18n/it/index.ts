@@ -103,9 +103,11 @@ export const translations: typeof enTranslations = {
     widget: {
       paymentRiskTitle: "Verifica la tua identità per usare l’API",
       paymentRiskWhy:
-        "Sono state usate carte rubate per acquistare crediti. Per usare l’API serve quindi una verifica d’identità approvata o un ricorso accolto, mentre qui puoi continuare a chattare.",
+        "In attesa della verifica dell’identità, l’API può usare solo i crediti pagati in criptovaluta. Gli altri crediti restano disponibili nella chat.",
       paymentRiskError:
-        "Per evitare acquisti di crediti con carte rubate, verifica la tua identità su {{url}}.",
+        "I crediti pagati in criptovaluta non bastano per questa richiesta API. Paga in criptovaluta o verifica la tua identità su {{url}} per usare i crediti pagati con carta.",
+      cryptoCredits:
+        "{{credits}} crediti pagati in criptovaluta disponibili per l’API.",
       paymentRiskVerify: "Avvia la verifica dell’identità",
       paymentRiskSupport: "Contatta l’assistenza per la verifica",
       lockedTitle: "Per ora il tuo uso dell’API è limitato",
@@ -161,7 +163,7 @@ export const translations: typeof enTranslations = {
       },
       loading: "Caricamento dello stato API…",
       remoteRiskError:
-        "Per evitare acquisti di crediti con carte rubate, il fornitore collegato ti chiede di verificare la tua identità su {{url}}.",
+        "I crediti pagati in criptovaluta non bastano per questa richiesta API. Paga in criptovaluta o verifica la tua identità su {{url}} per usare i crediti pagati con carta.",
       remoteAllowanceError:
         "Il fornitore collegato limita l’uso dei crediti per evitare acquisti con carte rubate e i {{remaining}} crediti che ti restano non bastano per questa richiesta ({{url}}).",
       remoteWaitingError:

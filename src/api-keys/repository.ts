@@ -94,7 +94,11 @@ async function requiresPaymentRiskVerification(
   user: JwtPrivatePayloadType,
 ): Promise<boolean> {
   const { decision } = await getApiUnlockDecision(user.id, isAdminUser(user));
-  return !decision.unlocked && decision.hold === ApiUnlockHold.PAYMENT_RISK;
+  return (
+    !decision.unlocked &&
+    decision.hold === ApiUnlockHold.PAYMENT_RISK &&
+    decision.allowanceRemaining <= 0
+  );
 }
 
 export class ApiKeysRepository {

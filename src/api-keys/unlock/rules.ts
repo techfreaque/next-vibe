@@ -12,7 +12,7 @@
  *    card payment (like a new buyer); until that payment the account stays
  *    locked;
  *  - an approved ID check or appeal: unlocked at any time;
- *  - elevated card payment risk: /v1 requires approval before any use;
+ *  - elevated card payment risk or pending ID check: API use is crypto-funded;
  *  - otherwise LOCKED: the chat app keeps working, /v1 runs on a single
  *    credit allowance plus whatever crypto-paid or granted credits the account
  *    holds ("trusted" credits are usable on the API in full).
@@ -39,6 +39,8 @@ const HOUR_MS = 3_600_000;
 export interface ApiUnlockFacts {
   isAdmin: boolean;
   hasElevatedPaymentRisk: boolean;
+  hasPendingIdCheck?: boolean;
+  spendableCryptoCredits?: number;
   /** Earliest succeeded (or later refunded) card payment; null = none. */
   firstCardPaymentAt: Date | null;
   /** Newest refund or dispute on the account's card payments; null = none. */
@@ -126,13 +128,15 @@ export function decideApiUnlock(
   config: ApiUnlockConfig,
   now: Date,
 ): ApiUnlockDecision {
-  if (facts.isAdmin && !facts.hasElevatedPaymentRisk) {
+  const cryptoOnly = facts.hasElevatedPaymentRisk || facts.hasPendingIdCheck;
+  if (facts.isAdmin && !cryptoOnly) {
     return { unlocked: true, source: ApiUnlockSource.ADMIN };
   }
   if (facts.latestVerification === ApiVerificationStatus.APPROVED) {
     return { unlocked: true, source: ApiUnlockSource.VERIFIED };
   }
-  if (facts.hasElevatedPaymentRisk) {
+  if (cryptoOnly) {
+    const credits = facts.spendableCryptoCredits ?? 0;
     return {
       unlocked: false,
       source: ApiUnlockSource.LOCKED,
@@ -140,9 +144,9 @@ export function decideApiUnlock(
       holdSince: null,
       unlocksAt: null,
       cardWaitDays: effectiveCardWaitDays(facts, config),
-      allowanceRemaining: 0,
+      allowanceRemaining: credits,
       windowCreditsLeft: 0,
-      trustedCreditsLeft: 0,
+      trustedCreditsLeft: credits,
     };
   }
   if (facts.firstCardPaymentAt === null) {

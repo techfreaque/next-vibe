@@ -100,9 +100,11 @@ export const translations: typeof enTranslations = {
     widget: {
       paymentRiskTitle: "Overte si totožnosť a získajte prístup k API",
       paymentRiskWhy:
-        "Na nákup kreditov sa použili ukradnuté karty, preto na prístup k API potrebuješ schválené overenie totožnosti alebo úspešné odvolanie. Chat môžeš ďalej používať.",
+        "Kým sa neoverí tvoja totožnosť, API môže čerpať iba kredity zaplatené kryptomenou. Ostatné kredity môžeš ďalej používať v čete.",
       paymentRiskError:
-        "Aby sme zabránili nákupom kreditov ukradnutými kartami, over si totožnosť na {{url}}.",
+        "Kredity zaplatené kryptomenou na túto požiadavku API nestačia. Zaplať kryptomenou alebo si over totožnosť na {{url}}, aby si mohol používať kredity zaplatené kartou.",
+      cryptoCredits:
+        "{{credits}} kreditov zaplatených kryptomenou je k dispozícii pre API.",
       paymentRiskVerify: "Spustiť overenie totožnosti",
       paymentRiskSupport: "Požiadať podporu o pomoc s overením",
       lockedTitle: "Používanie API máš zatiaľ obmedzené",
@@ -157,7 +159,7 @@ export const translations: typeof enTranslations = {
       },
       loading: "Načítava sa stav API...",
       remoteRiskError:
-        "Aby pripojený poskytovateľ zabránil nákupom kreditov ukradnutými kartami, žiada ťa o overenie totožnosti na {{url}}.",
+        "Kredity zaplatené kryptomenou na túto požiadavku API nestačia. Zaplať kryptomenou alebo si over totožnosť na {{url}}, aby si mohol používať kredity zaplatené kartou.",
       remoteAllowanceError:
         "Pripojený poskytovateľ obmedzuje čerpanie kreditov, aby zabránil nákupom ukradnutými kartami, a zvyšok limitu ({{remaining}} kreditov) na túto požiadavku nestačí ({{url}}).",
       remoteWaitingError:

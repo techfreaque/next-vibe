@@ -28,9 +28,15 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { creditTransactions, creditWallets } from "@/credits/db";
+import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
+import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
+import { CreditRepository } from "@/credits/repository";
 import { CreditUsageChannel } from "@/credits/usage-channel";
+import {
+  runWithApiKeyUsageChannel,
+  runWithCreditUsageChannel,
+} from "@/credits/usage-channel-context";
 import { MAIL_SINK_DIR } from "@/messenger/providers/email/mail-sink";
 import { paymentRefunds, paymentTransactions } from "@/payment/db";
 import {
@@ -45,6 +51,10 @@ import { paymentRiskIdCheckEvents } from "@/payment/risk/id-check/db";
 import idCheckEndpoints from "@/payment/risk/id-check/definition";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionPlan, SubscriptionStatus } from "@/subscription/enum";
+import {
+  nowPaymentsInvoiceGrantId,
+  subscriptionRenewalSessionKey,
+} from "@/subscription/renewal-key";
 
 import { V1ChatCompletionsRepository } from "../../v1/chat/completions/repository";
 import { scopedTranslation as v1ScopedTranslation } from "../../v1/i18n";
@@ -693,6 +703,89 @@ describe("unlock chain on the real DB", () => {
       ApiUnlockSource.NO_CARD_PAYMENT,
     );
   });
+
+  it("allows v1 inference for a crypto-only account", async () => {
+    const { key } = await createKey(crypto.user);
+    expect((await complete(key, modelId)).status).toBe(200);
+  });
+
+  it("spends only crypto packs through v1 and remote inference while a card is flagged", async () => {
+    const buyer = await createE2ECreditUser("api-unlock-mixed-funding", 0);
+    const { t: creditsT } = creditsTranslation.scopedT(defaultLocale);
+    try {
+      const now = new Date();
+      const cardId = await addPayment(buyer.user, PaymentProvider.WHOP, now);
+      const cryptoId = await addPayment(buyer.user, PaymentProvider.NOWPAYMENTS, now);
+      const invoiceId = `test-${cryptoId}`;
+      await db
+        .update(paymentTransactions)
+        .set({ providerSessionId: invoiceId })
+        .where(eq(paymentTransactions.id, cryptoId));
+      const expiry = new Date(now.getTime() + 30 * DAY);
+      const cardGrant = await CreditRepository.addUserCredits(
+        buyer.user.id, 500, "subscription", logger, creditsT, expiry, cardId,
+      );
+      const cryptoGrant = await CreditRepository.addUserCredits(
+        buyer.user.id, 120, "subscription", logger, creditsT, expiry,
+        subscriptionRenewalSessionKey(invoiceId, expiry.getTime()),
+        nowPaymentsInvoiceGrantId(invoiceId),
+      );
+      expect(cardGrant.success && cryptoGrant.success).toBe(true);
+      if (!cardGrant.success || !cryptoGrant.success || !cardGrant.data.packId) {
+        return;
+      }
+      await db.insert(paymentRiskAssessments).values({
+        paymentTransactionId: cardId,
+        level: PaymentRiskLevel.HIGH_UNCLEAR,
+        action: PaymentRiskAction.IDENTITY_REVIEW,
+        rulesVersion: 1,
+        score: 75,
+        signals: [],
+      });
+      await db.insert(apiUnlockVerifications).values({
+        userId: buyer.user.id,
+        status: ApiVerificationStatus.PENDING,
+      });
+      const { id, key } = await createKey(buyer.user);
+      expect((await getApiUnlockStatus(buyer.user)).trustedCreditsLeft).toBe(120);
+      expect((await keyGate(key, buyer.user, {})).ok).toBe(true);
+      const debit = (amount: number): ReturnType<typeof CreditRepository.deductCreditsForFeature> =>
+        CreditRepository.deductCreditsForFeature(
+          buyer.user, amount, "test-crypto-only", logger, creditsT, defaultLocale,
+        );
+      const remote = <T>(run: () => T): T => runWithCreditUsageChannel({
+        channel: CreditUsageChannel.REMOTE,
+        remoteConnectionId: globalThis.crypto.randomUUID(),
+        remoteInstanceLabel: "test-remote",
+      }, run);
+      expect((await remote(() => debit(20))).success).toBe(true);
+      const oversized = await runWithApiKeyUsageChannel(id, () => debit(101));
+      expect(oversized).toMatchObject({
+        success: false,
+        inferenceAccess: { reason: "id_check_required", remainingCredits: 100 },
+      });
+      expect((await runWithApiKeyUsageChannel(id, () => debit(100))).success).toBe(true);
+      const depleted = await keyGate(key, buyer.user, {});
+      expect(depleted).toMatchObject({
+        ok: false,
+        error: {
+          code: "api_unlock_required",
+          message: expect.stringContaining("crypto-paid credits"),
+        },
+      });
+      expect(await remote(() => debit(1))).toMatchObject({
+        success: false,
+        inferenceAccess: { reason: "id_check_required", remainingCredits: 0 },
+      });
+      const [cardPack] = await db.select({ remaining: creditPacks.remaining })
+        .from(creditPacks)
+        .where(eq(creditPacks.id, cardGrant.data.packId));
+      expect(cardPack?.remaining).toBe(500);
+      expect((await debit(1)).success).toBe(true);
+    } finally {
+      await buyer.remove();
+    }
+  }, 30_000);
 
   it("the API keys list carries the unlock status", async () => {
     const list = await sendTestRequest({

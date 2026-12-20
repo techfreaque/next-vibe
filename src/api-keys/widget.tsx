@@ -475,7 +475,9 @@ export function ApiKeysContainer(): JSX.Element {
   }
 
   const prices = getApiAccessPrices(locale);
-  const needsVerification = data.apiUnlock.hold === ApiUnlockHold.PAYMENT_RISK;
+  const needsVerification =
+    data.apiUnlock.hold === ApiUnlockHold.PAYMENT_RISK &&
+    data.apiUnlock.trustedCreditsLeft <= 0;
   const snippets = admin
     ? undefined
     : buildCodingToolSnippets({
@@ -539,7 +541,7 @@ export function ApiKeysContainer(): JSX.Element {
         </Div>
       )}
 
-      {needsVerification ||
+      {data.apiUnlock.hold === ApiUnlockHold.PAYMENT_RISK ||
       (data.isPaid && !data.apiUnlock.unlocked && !admin) ? (
         <EndpointsPage
           logger={logger}
