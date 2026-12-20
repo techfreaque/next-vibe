@@ -390,6 +390,66 @@ describe("addErrorMessageToChat", () => {
     expect(errorMsg?.parentId).toBe(failedUserId);
     expect(errorMsg?.metadata?.isLocalOnly).toBe(true);
   });
+
+  it("keeps the failed incognito user message and retryable error card when a send never left the client (offline / no reportedByTransport)", () => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const threadId = crypto.randomUUID();
+    const failedUserId = crypto.randomUUID();
+    const optimisticAssistantId = crypto.randomUUID();
+
+    upsertMessage(
+      threadId,
+      DefaultFolderId.INCOGNITO,
+      logger,
+      makeMessage({
+        id: failedUserId,
+        threadId,
+        role: ChatMessageRole.USER,
+        parentId: null,
+        createdAt: new Date("2026-12-20T00:24:00.000Z"),
+      }),
+    );
+    upsertMessage(
+      threadId,
+      DefaultFolderId.INCOGNITO,
+      logger,
+      makeMessage({
+        id: optimisticAssistantId,
+        threadId,
+        role: ChatMessageRole.ASSISTANT,
+        parentId: failedUserId,
+        createdAt: new Date("2026-12-20T00:24:00.001Z"),
+        isOptimistic: true,
+      }),
+    );
+
+    const errorId = addErrorMessageToChat(
+      threadId,
+      DefaultFolderId.INCOGNITO,
+      "Your connection dropped. Check it and try again.",
+      "HTTP_ERROR",
+      null,
+      null,
+      logger,
+      {
+        key: "errorTypes.network_error",
+        status: 500,
+      },
+      failedUserId,
+    );
+
+    const messages = getCachedMessages(
+      threadId,
+      DefaultFolderId.INCOGNITO,
+      logger,
+    );
+    expect(messages.some((m) => m.id === failedUserId)).toBe(true);
+    expect(messages.some((m) => m.id === optimisticAssistantId)).toBe(false);
+    const errorMsg = messages.find((m) => m.id === errorId);
+    expect(errorMsg?.role).toBe(ChatMessageRole.ERROR);
+    expect(errorMsg?.parentId).toBe(failedUserId);
+    expect(errorMsg?.metadata?.isLocalOnly).toBe(true);
+  });
 });
 
 describe("AI reply keeps a stale tab from reloading", () => {

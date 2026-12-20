@@ -38,6 +38,7 @@
  */
 
 import { isCancelledError } from "@tanstack/react-query";
+import { addWindowListener } from "next-vibe/ui/lib/dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { z } from "zod";
 
@@ -876,6 +877,15 @@ export function useEndpointSubscription(
         onChannelResync(userChannel, resync, canReadServerSnapshot),
       );
     }
+    // BFCache restore (pageshow with persisted=true): refetch server snapshot
+    // even if WS had no replay cursor before pagehide or reconnects later.
+    unsubscribers.push(
+      addWindowListener("pageshow", (event) => {
+        if ("persisted" in event && event.persisted) {
+          resync({ freshReadRequired: true });
+        }
+      }),
+    );
 
     return (): void => {
       stopWatchingResync?.();

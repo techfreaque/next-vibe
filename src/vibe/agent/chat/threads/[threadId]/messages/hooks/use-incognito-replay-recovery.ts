@@ -3,20 +3,194 @@
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { onChannelResync } from "next-vibe/realtime/client/client";
 import { buildUserWsChannel } from "next-vibe/realtime/core/channel";
+import {
+  addDocumentListener,
+  addWindowListener,
+  getVisibilityState,
+} from "next-vibe/ui/lib/dom";
 import { useWidgetUser } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { flushCacheWrites } from "next-vibe/unified-ui/hooks/coalesced-cache-writes";
 import { buildKey } from "next-vibe/unified-ui/hooks/query-key-builder";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEffect } from "react";
+import { z } from "zod";
 
+import resumeDefinition from "../../../../../ai-stream/resume/definition";
 import { useAIStreamStore } from "../../../../../ai-stream/stream/hooks/store";
+import { ThreadStreamingState } from "../../../../enum";
 import { useChatStore } from "../../../../hooks/store";
 import { finishIncognitoThreadIfIncognito } from "../../../../incognito/event-persist";
+import { saveMessage } from "../../../../incognito/storage";
 import definition from "../definition";
 import { ChatMessagesRepositoryClient } from "../repository-client";
+import { removeAllOptimistic, upsertMessage } from "./update-messages";
+
+/** Coalesce simultaneous resync / pageshow / visibilitychange / mount checks. */
+const inFlightRecoveries = new Map<string, Promise<boolean>>();
+
+function hasLocalIncognitoRun(threadId: string): boolean {
+  const { incognitoStreams, isAborting } = useAIStreamStore.getState();
+  return incognitoStreams.has(threadId) || isAborting(threadId);
+}
+
+/**
+ * Fetch any pending incognito turn delivery from the server mailbox, merge and
+ * persist its messages into localStorage and the query cache, and acknowledge
+ * receipt once the turn is finished so the server deletes its buffered copy.
+ *
+ * Returns true when a server delivery was applied.
+ */
+export async function recoverIncognitoThreadDelivery(params: {
+  threadId: string;
+  user: JwtPayloadType;
+  logger: EndpointLogger;
+  locale: CountryLanguage;
+  fromReplayGap: boolean;
+}): Promise<boolean> {
+  const { threadId, user, logger, locale, fromReplayGap } = params;
+  if (!z.uuid().safeParse(threadId).success) {
+    return false;
+  }
+
+  const existing = inFlightRecoveries.get(threadId);
+  if (existing) {
+    return existing;
+  }
+
+  const run = (async (): Promise<boolean> => {
+    const rootFolderId = DefaultFolderId.INCOGNITO;
+    const urlPathParams = { threadId };
+    const requestData = { rootFolderId };
+    const key = buildKey(
+      "query",
+      definition.GET,
+      urlPathParams,
+      logger,
+      requestData,
+    );
+    const hadLocalRun = hasLocalIncognitoRun(threadId);
+    let runSettledDuringFetch = false;
+    const unsubscribe = hadLocalRun
+      ? useAIStreamStore.subscribe(() => {
+          runSettledDuringFetch ||= !hasLocalIncognitoRun(threadId);
+        })
+      : undefined;
+
+    try {
+      const pending = await apiClient.fetch(
+        resumeDefinition.GET,
+        logger,
+        user,
+        { threadId },
+        undefined,
+        locale,
+      );
+
+      if (
+        pending.success &&
+        (pending.data.deliveryId !== null || pending.data.messages.length > 0)
+      ) {
+        flushCacheWrites(key);
+        const delivered = pending.data.messages;
+        for (const msg of delivered) {
+          upsertMessage(threadId, rootFolderId, logger, msg);
+          await saveMessage(msg, logger);
+        }
+
+        const nextState =
+          pending.data.streamingState ?? ThreadStreamingState.IDLE;
+        apiClient.updateEndpointData(
+          definition.GET,
+          logger,
+          (old) => {
+            if (!old?.success) {
+              return old;
+            }
+            return {
+              ...old,
+              data: {
+                ...old.data,
+                streamingState: nextState,
+              },
+            };
+          },
+          { urlPathParams, requestData },
+        );
+
+        if (nextState !== ThreadStreamingState.STREAMING) {
+          removeAllOptimistic(threadId, logger);
+          const streamState = useAIStreamStore.getState();
+          streamState.clearThread(threadId);
+          streamState.removeIncognitoStream(threadId);
+          useChatStore.getState().clearThreadPendingCreate(threadId);
+          await finishIncognitoThreadIfIncognito(
+            threadId,
+            rootFolderId,
+            logger,
+          );
+          if (pending.data.deliveryId) {
+            void apiClient.mutate(
+              resumeDefinition.POST,
+              logger,
+              user,
+              { threadId, deliveryId: pending.data.deliveryId },
+              undefined,
+              locale,
+            );
+          }
+        }
+        return true;
+      }
+
+      // No pending delivery on the server. If this was a replay gap while a
+      // local run was still marked active, reconcile from localStorage and
+      // release the local stop control without cancelling a server run.
+      if (!fromReplayGap || !hadLocalRun || runSettledDuringFetch) {
+        return false;
+      }
+      const saved = await ChatMessagesRepositoryClient.listMessages(
+        threadId,
+        {},
+        logger,
+        locale,
+        user,
+      );
+      if (runSettledDuringFetch || !saved.success) {
+        return false;
+      }
+      flushCacheWrites(key);
+      apiClient.updateEndpointData(definition.GET, logger, () => saved, {
+        urlPathParams,
+        requestData,
+      });
+      const streamState = useAIStreamStore.getState();
+      streamState.clearThread(threadId);
+      streamState.removeIncognitoStream(threadId);
+      useChatStore.getState().clearThreadPendingCreate(threadId);
+      await finishIncognitoThreadIfIncognito(threadId, rootFolderId, logger);
+      return false;
+    } catch (error) {
+      logger.error(
+        "Could not recover the local incognito thread",
+        parseError(error),
+      );
+      return false;
+    } finally {
+      unsubscribe?.();
+    }
+  })().finally(() => {
+    if (inFlightRecoveries.get(threadId) === run) {
+      inFlightRecoveries.delete(threadId);
+    }
+  });
+
+  inFlightRecoveries.set(threadId, run);
+  return run;
+}
 
 export function useIncognitoReplayRecovery(
   threadId: string | null,
@@ -26,7 +200,10 @@ export function useIncognitoReplayRecovery(
 ): void {
   const user = useWidgetUser();
   useEffect((): (() => void) | undefined => {
-    if (!threadId || !ownerId) {
+    if (!threadId || !ownerId || !user) {
+      return undefined;
+    }
+    if (!z.uuid().safeParse(threadId).success) {
       return undefined;
     }
 
@@ -40,75 +217,73 @@ export function useIncognitoReplayRecovery(
       requestData,
       logger,
     );
-    const key = buildKey(
-      "query",
-      definition.GET,
-      urlPathParams,
-      logger,
-      requestData,
-    );
-    const hasLocalRun = (): boolean => {
-      const { incognitoStreams, isAborting } = useAIStreamStore.getState();
-      return incognitoStreams.has(threadId) || isAborting(threadId);
-    };
 
-    // Incognito can replay retained socket events, but a gap in that replay
-    // has no server snapshot. Discard the interrupted tail and release the
-    // local stop control without cancelling the server's run.
-    const recover = async (): Promise<void> => {
-      if (!hasLocalRun()) {
-        return;
-      }
-      let runSettled = false;
-      const unsubscribe = useAIStreamStore.subscribe(() => {
-        runSettled ||= !hasLocalRun();
+    const recover = (fromReplayGap: boolean): void => {
+      void recoverIncognitoThreadDelivery({
+        threadId,
+        user,
+        logger,
+        locale,
+        fromReplayGap,
       });
-      try {
-        const saved = await ChatMessagesRepositoryClient.listMessages(
-          threadId,
-          {},
-          logger,
-          locale,
-          user,
-        );
-        if (runSettled || !saved.success) {
-          return;
-        }
-        flushCacheWrites(key);
-        apiClient.updateEndpointData(definition.GET, logger, () => saved, {
-          urlPathParams,
-          requestData,
-        });
-        const streamState = useAIStreamStore.getState();
-        streamState.clearThread(threadId);
-        streamState.removeIncognitoStream(threadId);
-        useChatStore.getState().clearThreadPendingCreate(threadId);
-        await finishIncognitoThreadIfIncognito(threadId, rootFolderId, logger);
-      } catch (error) {
-        logger.error(
-          "Could not recover the local incognito thread",
-          parseError(error),
-        );
-      } finally {
-        unsubscribe();
-      }
     };
 
-    const stop = onChannelResync(
+    // Check immediately on mount / thread switch (covers page reload or
+    // returning to a thread whose turn finished while away).
+    recover(false);
+
+    // 1. WS replay gap (>120 s disconnect or resume-reconcile).
+    const stopResync = onChannelResync(
       channel,
-      () => void recover(),
+      () => recover(true),
       () => false,
     );
+
+    // 2. BFCache restore (pageshow) — fetch even if WS has not reconnected yet
+    // or if no replay cursor existed when the page was hidden.
+    const stopPageShow = addWindowListener("pageshow", () => {
+      recover(false);
+    });
+
+    // 3. Tab foreground / mobile wake / React Native AppState active.
+    const stopVisibility = addDocumentListener("visibilitychange", () => {
+      if (getVisibilityState() === "visible") {
+        recover(false);
+      }
+    });
+
+    // 4. Happy-path cleanup: when a live WS stream finishes naturally (without
+    // needing recovery), clear the finished mailbox entry on the server so it
+    // does not sit until TTL.
+    let wasRunningLocally = hasLocalIncognitoRun(threadId);
+    const stopRunWatch = useAIStreamStore.subscribe(() => {
+      const isRunningNow = hasLocalIncognitoRun(threadId);
+      if (wasRunningLocally && !isRunningNow) {
+        void apiClient.mutate(
+          resumeDefinition.POST,
+          logger,
+          user,
+          { threadId },
+          undefined,
+          locale,
+        );
+      }
+      wasRunningLocally = isRunningNow;
+    });
+
     return (): void => {
+      stopPageShow();
+      stopVisibility();
+      stopRunWatch();
       // The keeper still receives the runtime events when the view changes.
       // Keep listening for a replay gap for as long as it holds this run.
-      if (!hasLocalRun()) {
-        stop();
+      if (!hasLocalIncognitoRun(threadId)) {
+        stopResync();
         return;
       }
       const unsubscribe = useAIStreamStore.subscribe(() => {
-        if (!hasLocalRun()) {
-          stop();
+        if (!hasLocalIncognitoRun(threadId)) {
+          stopResync();
           unsubscribe();
         }
       });

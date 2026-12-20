@@ -312,7 +312,8 @@ export function addErrorMessageToChat(
   const preservedIncognitoUserMessage =
     rootFolderId === DefaultFolderId.INCOGNITO &&
     failedUserMessageId !== null &&
-    clientStreamFailure?.reportedByTransport === true
+    (errorType === "HTTP_ERROR" ||
+      clientStreamFailure?.reportedByTransport === true)
       ? cached.find(
           (m) =>
             m.id === failedUserMessageId &&

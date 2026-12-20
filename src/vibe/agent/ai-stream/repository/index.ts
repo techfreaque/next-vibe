@@ -134,6 +134,7 @@ import {
   StreamErrorType,
 } from "./core/constants";
 import type { SetupCreditRefusal } from "./core/credit-validator-handler";
+import { IncognitoTurnDeliveryCollector } from "./core/incognito-delivery";
 import { ProviderFactory } from "./core/infra";
 import { LocalStreamRuns } from "./core/local-stream-runs";
 import { resolveModelSkill } from "./core/modality-resolver";
@@ -1944,6 +1945,11 @@ export class AiStreamRepository {
     // Array supports parallel wakeUp tools: each completion pushes its payload; all are processed sequentially.
     const capturedWakeUpPayloads: WakeUpPayload[] = [];
 
+    const incognitoDelivery =
+      isIncognito && !relayReceiver
+        ? new IncognitoTurnDeliveryCollector(user, threadResultThreadId)
+        : null;
+
     // Create emitter on the messages channel - events are owned by messages endpoint.
     const wsEmit: MessagesWsEmit = createMessagesEmitter(
       logger,
@@ -1955,8 +1961,10 @@ export class AiStreamRepository {
       },
       {
         relayToCaller: relayReceiver === true && isIncognito,
-        observePublish: (event, envelope) =>
-          timing.observePublish(event, envelope.responseData),
+        observePublish: (event, envelope) => {
+          incognitoDelivery?.observePublish(event, envelope);
+          return timing.observePublish(event, envelope.responseData);
+        },
       },
     );
     const emitTitle = (threadId: string, title: string): void => {
@@ -3182,6 +3190,9 @@ export class AiStreamRepository {
         );
         if (backgroundLease.claim && !clearResult.superseded) {
           await clearSettledBackgroundHeartbeat(threadResultThreadId);
+        }
+        if (incognitoDelivery && !clearResult.superseded) {
+          await incognitoDelivery.finish(clearResult.state);
         }
         // Emit STREAM_FINISHED with finalState so the client knows whether to
         // show the stop button (waiting) or go idle after the stream ends.

@@ -1,3 +1,5 @@
+import { AppState, type AppStateStatus } from "react-native";
+
 export const scrollToTop: (behavior?: ScrollBehavior) => void = (): void =>
   undefined;
 
@@ -50,10 +52,37 @@ export const querySelector: <T extends Element = Element>(
   guard?: (el: Element) => el is T,
 ) => T | null = (): null => null;
 
-export const addDocumentListener: <K extends keyof DocumentEventMap>(
+export function addDocumentListener(
+  event: "visibilitychange",
+  handler: (e: Event) => void,
+): () => void;
+export function addDocumentListener<K extends keyof DocumentEventMap>(
   event: K,
   handler: (e: DocumentEventMap[K]) => void,
-) => () => void = (): (() => void) => (): void => undefined;
+): () => void;
+export function addDocumentListener(
+  event: keyof DocumentEventMap,
+  handler: (e: Event) => void,
+): () => void {
+  if (event !== "visibilitychange") {
+    return (): void => undefined;
+  }
+  let wasActive = AppState.currentState === "active";
+  const subscription = AppState.addEventListener(
+    "change",
+    (nextState: AppStateStatus) => {
+      const isActive = nextState === "active";
+      if (isActive === wasActive) {
+        return;
+      }
+      wasActive = isActive;
+      handler(new Event("visibilitychange"));
+    },
+  );
+  return (): void => {
+    subscription.remove();
+  };
+}
 
 export const addWindowListener: <K extends keyof WindowEventMap>(
   event: K,
@@ -62,7 +91,7 @@ export const addWindowListener: <K extends keyof WindowEventMap>(
 ) => () => void = (): (() => void) => (): void => undefined;
 
 export function getVisibilityState(): DocumentVisibilityState {
-  return "visible";
+  return AppState.currentState === "active" ? "visible" : "hidden";
 }
 
 /** Whether the page has keyboard focus; null where there is no document. */

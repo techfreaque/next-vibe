@@ -358,4 +358,48 @@ describe("useEndpointSubscription resync replays missed side effects", () => {
       queryClient.removeQueries({ queryKey: [CACHE_KEY], exact: true });
     }
   });
+
+  it("refetches server thread and replays stream-finished on bfcache pageshow (persisted=true)", async () => {
+    const { useAIStreamStore } =
+      await import("../../agent/ai-stream/stream/hooks/store");
+    const { queryClient } = await import("./store");
+    const store = useAIStreamStore.getState();
+    const { unmount } = await mountSubscription();
+    const queryFn = mock(async () => ({
+      success: true,
+      data: { streamingState: "idle", backgroundTasks: [], messages: [] },
+    }));
+    const observer = new QueryObserver(queryClient, {
+      queryKey: [CACHE_KEY],
+      queryFn,
+      retry: false,
+      staleTime: Infinity,
+    });
+    queryClient.setQueryData([CACHE_KEY], {
+      success: true,
+      data: { streamingState: "streaming", backgroundTasks: [], messages: [] },
+    });
+    const stopObserving = observer.subscribe(() => undefined);
+    try {
+      store.setAborting(THREAD_ID, true);
+      store.setPending(THREAD_ID, true);
+
+      // Dispatch bfcache restore (pageshow with persisted: true) — even without
+      // a WS onChannelResync, the subscription must refetch and clear spinners.
+      const event = new dom.window.Event("pageshow");
+      Object.defineProperty(event, "persisted", { value: true });
+      dom.window.dispatchEvent(event);
+
+      for (let i = 0; i < 15; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      expect(queryFn).toHaveBeenCalledTimes(1);
+      expect(store.isAborting(THREAD_ID)).toBe(false);
+      expect(store.isPending(THREAD_ID)).toBe(false);
+    } finally {
+      stopObserving();
+      await unmount();
+      queryClient.removeQueries({ queryKey: [CACHE_KEY], exact: true });
+    }
+  });
 });
