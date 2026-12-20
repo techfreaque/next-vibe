@@ -490,16 +490,55 @@ void main().catch((error) => {
   reportFatal(error, "main");
 });
 
+const PYTHON_EXCEPTION_CLASSES = new Set([
+  "AssertionError",
+  "AttributeError",
+  "BaseException",
+  "CancelledError",
+  "EOFError",
+  "Exception",
+  "FileNotFoundError",
+  "ImportError",
+  "IndexError",
+  "JsException",
+  "KeyboardInterrupt",
+  "KeyError",
+  "MemoryError",
+  "ModuleNotFoundError",
+  "NameError",
+  "OSError",
+  "PermissionError",
+  "RecursionError",
+  "RuntimeError",
+  "StopAsyncIteration",
+  "StopIteration",
+  "SyntaxError",
+  "SystemError",
+  "SystemExit",
+  "TimeoutError",
+  "TypeError",
+  "UnicodeError",
+  "ValueError",
+  "ZeroDivisionError",
+]);
+
 /**
- * The exception class from a PythonError's traceback ("MemoryError"), never
- * its message: the message can quote submitted data.
+ * Pyodide exposes the exception class even when an async rejection has no
+ * formatted traceback. Record known classes without copying user-defined
+ * class names or exception text.
  */
 function pythonExceptionType(error: Error | undefined): string | undefined {
-  const lines = (error?.message ?? "").trimEnd().split("\n");
-  const last = lines.at(-1)?.trim() ?? "";
-  return /^([A-Za-z_][A-Za-z0-9_.]{0,79}(?:Error|Exception|Exit|Interrupt|Warning))(?::|$)/.exec(
-    last,
-  )?.[1];
+  const traceClass = error?.message
+    .trimEnd()
+    .split("\n")
+    .at(-1)
+    ?.trim()
+    .split(":", 1)[0];
+  const type =
+    error && "type" in error && typeof error.type === "string"
+      ? error.type.split(".").at(-1)
+      : traceClass;
+  return type && PYTHON_EXCEPTION_CLASSES.has(type) ? type : "other";
 }
 
 function reportFatal(
