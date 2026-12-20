@@ -508,6 +508,9 @@ describe("model tool arguments", () => {
       '{"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}',
     );
     expect(accountTools.systemPrompt).toContain(
+      "choose a model whose supportedFrameImages includes first_frame",
+    );
+    expect(accountTools.systemPrompt).toContain(
       "it snaps to the nearest ratio the model supports. Omit resolution.",
     );
     expect(accountTools.systemPrompt).toContain("endLoop (stop the turn");

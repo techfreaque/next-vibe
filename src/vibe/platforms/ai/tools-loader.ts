@@ -1226,7 +1226,7 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === VIDEO_GEN_ALIAS) {
       lines.push(
-        'For text-to-video, put the scene and motion in input.prompt. Example arguments: {"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}. For image-to-video, include frameReferences inside input as an array of objects with url and role. Use role "first" for the starting image. Set input.duration in seconds only when the user asks for a length; it snaps to the nearest length the model supports. Set input.aspectRatio (for example "9:16" for a vertical clip) only when the user asks for a shape; it snaps to the nearest ratio the model supports. Omit resolution. Video settings supply it.',
+        'Put the scene and motion in input.prompt, including when you start from an image. Example arguments: {"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}. For image-to-video, include frameReferences inside input as an array of objects with url and role. Use role "first" for the starting image. If you also set input.model, choose a model whose supportedFrameImages includes first_frame in the models tool. Set input.duration in seconds only when the user asks for a length; it snaps to the nearest length the model supports. Set input.aspectRatio (for example "9:16" for a vertical clip) only when the user asks for a shape; it snaps to the nearest ratio the model supports. Omit resolution. Video settings supply it.',
       );
     }
   }
