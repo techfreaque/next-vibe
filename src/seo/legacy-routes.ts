@@ -117,6 +117,22 @@ export function legacyRedirectPath(
 }
 
 /** Path after the locale segment, without slashes at either end. */
+/**
+ * A localized page path (`/<locale>/<rest>`) that only ever redirects, so no
+ * document is served at it and a browser never sends it as a Referer (its
+ * fetches carry the redirect target). Such a Referer was written by a script
+ * (prod Wo8Z9MD1rt73AIiK 2026-12-20: GET threads/None/messages with Referer
+ * /en-GLOBAL/chat, which 308s to /threads/incognito/new).
+ */
+export function isRedirectOnlyPagePath(pathname: string): boolean {
+  const match = /^\/[a-z]{2}-[A-Za-z]+(?:\/(.*))?$/.exec(pathname);
+  if (!match) {
+    return false;
+  }
+  const rest = (match[1] ?? "").replace(/\/+$/, "");
+  return rest !== "" && findLegacyRoute(rest) !== null;
+}
+
 export function pathAfterLocale(path: string, locale: CountryLanguage): string {
   const prefix = `/${locale}`;
   const rest = path.startsWith(prefix) ? path.slice(prefix.length) : path;

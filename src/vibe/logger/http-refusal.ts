@@ -8,6 +8,7 @@ import {
   BEARER_LEAD_ID_SEPARATOR,
   LEAD_ID_COOKIE_NAME,
 } from "@/env/constants";
+import { isRedirectOnlyPagePath } from "@/seo/legacy-routes";
 
 import { coreEnv } from "../core/env";
 import type { CountryLanguage } from "../core/i18n/core/config";
@@ -66,6 +67,11 @@ export type HttpCaller = CallerIdentity & {
     apiCredentialPresent?: boolean;
     /** The request carries an Accept-Language header (every browser sends one). */
     acceptLanguagePresent?: boolean;
+    /**
+     * The Referer is one of our pages that only redirects
+     * ({@link isRedirectOnlyPagePath}): browsers never send it.
+     */
+    redirectOnlyReferer?: boolean;
   };
 };
 export type HttpRefusalLog = {
@@ -387,8 +393,24 @@ export function describeHttpCaller(
       httpToolUserAgent: HTTP_TOOL_USER_AGENT.test(userAgent ?? ""),
       apiCredentialPresent: hasApiCredential(headers),
       acceptLanguagePresent: Boolean(headers.get("accept-language")?.trim()),
+      redirectOnlyReferer: isRedirectOnlyReferer(
+        headers.get("referer"),
+        appOrigin,
+      ),
     },
   };
+}
+
+function isRedirectOnlyReferer(
+  value: string | null,
+  appOrigin: string | undefined,
+): boolean {
+  const parsed = value ? URL.parse(value) : null;
+  return (
+    parsed !== null &&
+    parsed.origin === appOrigin &&
+    isRedirectOnlyPagePath(parsed.pathname)
+  );
 }
 
 /**
@@ -553,7 +575,7 @@ export function publicApiDocsUrl(locale: CountryLanguage): string {
  */
 export function refusalOccurrenceEvidence(
   caller: HttpCaller,
-  headers: Headers,
+  headers?: Headers,
 ): Record<string, string | boolean | null> {
   const context = caller.requestContext;
   return {
@@ -564,14 +586,18 @@ export function refusalOccurrenceEvidence(
       context?.fetchDestination ?? "-",
     ].join("/"),
     origin: context?.origin ?? null,
-    clientHints: headers.has("sec-ch-ua"),
-    acceptLanguage: headers.has("accept-language"),
+    clientHints: headers ? headers.has("sec-ch-ua") : null,
+    acceptLanguage: headers
+      ? headers.has("accept-language")
+      : (context?.acceptLanguagePresent ?? null),
     buildHeader: caller.reportedPageBuildId !== null,
     cookie: caller.cookieHeaderPresent,
     leadCookie: caller.leadCookiePresent,
     sessionCookie: caller.sessionCookiePresent,
     authorization: caller.authorizationPresent,
     httpTool: context?.httpToolUserAgent === true,
+    redirectOnlyReferer: context?.redirectOnlyReferer === true,
+    scriptShape: isScriptShapedCookieApiCaller(caller),
     ipTag: caller.ip
       ? createHash("sha256").update(caller.ip).digest("hex").slice(0, 16)
       : null,

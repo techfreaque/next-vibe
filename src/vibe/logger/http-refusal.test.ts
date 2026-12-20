@@ -128,6 +128,7 @@ it("keeps categorical browser evidence without retaining header values", () => {
     httpToolUserAgent: false,
     apiCredentialPresent: false,
     acceptLanguagePresent: false,
+    redirectOnlyReferer: false,
   });
   expect(JSON.stringify(callerEvidence)).not.toMatch(
     /fixture-extension|fixture-only|unrecognized-value/,
@@ -608,10 +609,35 @@ it("records one refusal's signals with a hashed address only", () => {
     sessionCookie: false,
     authorization: false,
     httpTool: false,
+    redirectOnlyReferer: false,
+    scriptShape: true,
     ipTag: new Bun.CryptoHasher("sha256")
       .update("203.0.113.71")
       .digest("hex")
       .slice(0, 16),
   });
   expect(JSON.stringify(evidence)).not.toContain("203.0.113.71");
+});
+
+it("flags a Referer naming one of our redirect-only pages, never a real page", () => {
+  const requestWith = (referer: string): NextRequest =>
+    new NextRequest(coreEnv.NEXT_PUBLIC_APP_URL, { headers: { referer } });
+  const app = coreEnv.NEXT_PUBLIC_APP_URL;
+  // prod Wo8Z9MD1rt73AIiK 2026-12-20: /chat only 308s to the incognito thread.
+  for (const referer of [`${app}/en-GLOBAL/chat`, `${app}/de-DE/login?x=1`]) {
+    expect(describeHttpCaller(requestWith(referer)).requestContext?.redirectOnlyReferer).toBe(true);
+  }
+  for (const referer of [
+    `${app}/en-GLOBAL/threads/incognito/new`,
+    `${app}/en-GLOBAL/user/signup`,
+    `${app}/en-GLOBAL`,
+    "https://elsewhere.example/en-GLOBAL/chat",
+  ]) {
+    expect(describeHttpCaller(requestWith(referer)).requestContext?.redirectOnlyReferer).toBe(false);
+  }
+  const evidence = refusalOccurrenceEvidence(describeHttpCaller(requestWith(`${app}/en-GLOBAL/chat`)));
+  expect(evidence.redirectOnlyReferer).toBe(true);
+  // Without headers the Accept-Language signal comes from the caller.
+  expect(evidence.acceptLanguage).toBe(false);
+  expect(evidence.clientHints).toBeNull();
 });

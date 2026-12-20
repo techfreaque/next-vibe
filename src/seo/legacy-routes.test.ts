@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { legacyRedirectPath, pathAfterLocale } from "./legacy-routes";
+import {
+  isRedirectOnlyPagePath,
+  legacyRedirectPath,
+  pathAfterLocale,
+} from "./legacy-routes";
 
 const guest = { storyHome: true };
 
@@ -108,5 +112,15 @@ describe("legacy route redirects", () => {
     expect(pathAfterLocale("/de-DE/about-us/", "de-DE")).toBe("about-us");
     expect(pathAfterLocale("/de-DE", "de-DE")).toBe("");
     expect(pathAfterLocale("/de-DE/", "de-DE")).toBe("");
+  });
+});
+
+describe("redirect-only page paths", () => {
+  it("names localized paths that only redirect", () => {
+    expect(isRedirectOnlyPagePath("/en-GLOBAL/chat")).toBe(true);
+    expect(isRedirectOnlyPagePath("/de-DE/pricing/")).toBe(true);
+    expect(isRedirectOnlyPagePath("/en-GLOBAL/threads/incognito/new")).toBe(false);
+    expect(isRedirectOnlyPagePath("/en-GLOBAL")).toBe(false);
+    expect(isRedirectOnlyPagePath("/chat")).toBe(false);
   });
 });

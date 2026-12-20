@@ -11,6 +11,7 @@ import { z } from "zod";
 import {
   emptyApiKeyBodyRejectionOutcome,
   foreignScriptRejectionOutcome,
+  refusalOccurrenceEvidence,
 } from "../../logger/http-refusal";
 import {
   httpCallerForLogger,
@@ -285,7 +286,14 @@ export function validateHandlerRequestData<
             )
           : undefined;
       refusalReported = refusal !== undefined;
-      return { ...logEvidence?.(), ...refusal };
+      return {
+        ...logEvidence?.(),
+        ...refusal,
+        // Per-occurrence signals for the error row's evidence ring.
+        ...(httpCaller && {
+          occurrenceEvidence: refusalOccurrenceEvidence(httpCaller),
+        }),
+      };
     };
     const logUrlParams = (): Record<string, LoggerMetadata> => ({
       urlParamKeys: Object.keys(context.urlParameters ?? {}),
