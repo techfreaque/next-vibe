@@ -30,6 +30,7 @@ import {
   scanToolCalls,
   stripEchoedToolResults,
 } from "./prompt-tool-call-parser";
+import { markProviderRequestFailureLogged } from "./provider-failure-receipt";
 import { sseEventData, SseEventDecoder } from "./sse-events";
 import {
   reportWireOutput,
@@ -910,6 +911,68 @@ export async function processStreamingResponseWithToolCalls(
       let retriedEmptyStream = false;
       let firstIncomplete: Record<string, LoggerMetadata> | undefined;
       let echoOnlyResend = false;
+      const buildIncompleteEvidence = ({
+        recovered = false,
+        emittedIncompleteError = false,
+        retryBlockedBy,
+        retryFailure = null,
+        retrying,
+        bufferedTailChars = 0,
+        closedAt = performance.now(),
+      }: {
+        recovered?: boolean;
+        emittedIncompleteError?: boolean;
+        retryBlockedBy: string | null;
+        retryFailure?: Record<string, LoggerMetadata> | null;
+        retrying?: boolean;
+        bufferedTailChars?: number;
+        closedAt?: number;
+      }): Record<string, LoggerMetadata> => ({
+        providerName,
+        model: requestedModel ?? model,
+        providerModel: model || undefined,
+        responseHost: URL.parse(activeResponse.url)?.hostname,
+        upstreamFailureKind: upstreamErrorReceived
+          ? "wire-error"
+          : "missing-finish",
+        upstreamErrorCode,
+        upstreamReason,
+        recovered,
+        ...(retrying !== undefined ? { retrying } : {}),
+        retryBlockedBy,
+        ...(retryFailure ? { retryFailure } : {}),
+        accumulatedChars: accumulatedContent.length,
+        forwardedChars: forwardedUpTo,
+        toolMarkupDetected: hasDetectedToolCalls,
+        usageReceived: usage !== undefined,
+        bufferedTailChars,
+        sawDoneMarker,
+        streamFailureEvidence: {
+          malformedEvents,
+          missingChoiceIndexEvents,
+          recoveredTextOnly: recovered,
+          dataAfterDone,
+          sentFinalChunks: hasSentFinalChunks,
+          finishReason,
+          upstreamErrorReceived,
+          emittedIncompleteError,
+          httpStatus: activeResponse.status,
+          providerModelReported: model !== "",
+          requestedModel,
+          responseId: readStreamTraceId(baseId),
+          proxyRequestId:
+            readStreamTraceId(activeResponse.headers.get("sb-request-id")) ??
+            readStreamTraceId(activeResponse.headers.get("x-request-id")),
+          edgeRayId: readStreamTraceId(activeResponse.headers.get("cf-ray")),
+          receivedChunks,
+          streamElapsedMs: Math.round(closedAt - openedAt),
+          firstChunkMs:
+            firstChunkAt === null ? null : Math.round(firstChunkAt - openedAt),
+          lastChunkAgoMs:
+            lastChunkAt === null ? null : Math.round(closedAt - lastChunkAt),
+          concurrentFailures: recordUpstreamStreamFailure(providerName),
+        },
+      });
       const resendEchoOnlyReply = async (): Promise<boolean> => {
         if (retryEmptyStream === undefined || retriedEmptyStream) {
           return false;
@@ -1075,8 +1138,21 @@ export async function processStreamingResponseWithToolCalls(
                 const error = streamedProviderError.safeParse(data.error).data;
                 upstreamErrorCode = error?.code;
                 upstreamReason = providerErrorTranslationKey(
-                  error?.message ?? null,
+                  [error?.code, error?.message].filter(Boolean).join(" "),
                 );
+                logger.error(
+                  providerName === "GabAI" &&
+                    upstreamErrorCode === "insufficient_credit_authorization"
+                    ? "[GabAI] Upstream refused the stream credit authorization"
+                    : `[${providerName}] Upstream stream ended before the completion event`,
+                  buildIncompleteEvidence({
+                    retryBlockedBy: "error-event-received",
+                    bufferedTailChars,
+                  }),
+                );
+                // The SDK can handle the error before the supplier sends DONE
+                // or closes its body. Mark the receipt before exposing the frame.
+                markProviderRequestFailureLogged(readStreamTraceId(baseId));
                 controller.enqueue(encoder.encode(`data: ${jsonStr}\n\n`));
                 continue;
               }
@@ -1374,7 +1450,7 @@ export async function processStreamingResponseWithToolCalls(
             ) {
               sendFinalChunks(controller);
             }
-            if (!hasFinished) {
+            if (!hasFinished && !upstreamErrorReceived) {
               // FreedomGPT can end its short refusal text with [DONE] alone.
               // Accept its clean text-only reply when every character already
               // reached the SDK. A bare EOF or held tool markup is incomplete.
@@ -1382,7 +1458,6 @@ export async function processStreamingResponseWithToolCalls(
                 missingChoiceIndexEvents > 0 &&
                 sawDoneMarker &&
                 !dataAfterDone &&
-                !upstreamErrorReceived &&
                 malformedEvents === 0 &&
                 accumulatedContent.length > 0 &&
                 forwardedUpTo === accumulatedContent.length &&
@@ -1392,7 +1467,6 @@ export async function processStreamingResponseWithToolCalls(
                 retryEmptyStream !== undefined &&
                 !retryEmptyStream.signal?.aborted &&
                 !recoveredTextOnly &&
-                !upstreamErrorReceived &&
                 !hasDetectedToolCalls;
               const outputStreamed =
                 accumulatedContent.length > 0 ||
@@ -1415,73 +1489,11 @@ export async function processStreamingResponseWithToolCalls(
                       ? "request-aborted"
                       : recoveredTextOnly
                         ? "text-recovered"
-                        : upstreamErrorReceived
-                          ? "error-event-received"
-                          : hasDetectedToolCalls
-                            ? "tool-markup-detected"
-                            : "cannot-replace-forwarded-output";
+                        : hasDetectedToolCalls
+                          ? "tool-markup-detected"
+                          : "cannot-replace-forwarded-output";
               let retryFailure: Record<string, LoggerMetadata> | null = null;
               const closedAt = performance.now();
-              const buildIncompleteEvidence = (
-                recovered: boolean,
-                emittedIncompleteError: boolean,
-                retrying?: boolean,
-              ): Record<string, LoggerMetadata> => ({
-                providerName,
-                model: requestedModel ?? model,
-                providerModel: model || undefined,
-                responseHost: URL.parse(activeResponse.url)?.hostname,
-                upstreamFailureKind: upstreamErrorReceived
-                  ? "wire-error"
-                  : "missing-finish",
-                upstreamErrorCode,
-                upstreamReason,
-                recovered,
-                ...(retrying !== undefined ? { retrying } : {}),
-                retryBlockedBy,
-                ...(retryFailure ? { retryFailure } : {}),
-                accumulatedChars: accumulatedContent.length,
-                forwardedChars: forwardedUpTo,
-                toolMarkupDetected: hasDetectedToolCalls,
-                usageReceived: usage !== undefined,
-                bufferedTailChars,
-                sawDoneMarker,
-                streamFailureEvidence: {
-                  malformedEvents,
-                  missingChoiceIndexEvents,
-                  recoveredTextOnly,
-                  dataAfterDone,
-                  sentFinalChunks: hasSentFinalChunks,
-                  finishReason,
-                  upstreamErrorReceived,
-                  emittedIncompleteError,
-                  httpStatus: activeResponse.status,
-                  providerModelReported: model !== "",
-                  requestedModel,
-                  responseId: readStreamTraceId(baseId),
-                  proxyRequestId:
-                    readStreamTraceId(
-                      activeResponse.headers.get("sb-request-id"),
-                    ) ??
-                    readStreamTraceId(
-                      activeResponse.headers.get("x-request-id"),
-                    ),
-                  edgeRayId: readStreamTraceId(
-                    activeResponse.headers.get("cf-ray"),
-                  ),
-                  receivedChunks,
-                  streamElapsedMs: Math.round(closedAt - openedAt),
-                  firstChunkMs:
-                    firstChunkAt === null
-                      ? null
-                      : Math.round(firstChunkAt - openedAt),
-                  lastChunkAgoMs:
-                    lastChunkAt === null
-                      ? null
-                      : Math.round(closedAt - lastChunkAt),
-                  concurrentFailures: recordUpstreamStreamFailure(providerName),
-                },
-              });
               if (canRetryEmpty) {
                 retriedEmptyStream = true;
                 const retryStartedAt = performance.now();
@@ -1509,7 +1521,12 @@ export async function processStreamingResponseWithToolCalls(
                   !retryEmptyStream.signal?.aborted
                 ) {
                   retryEmptyStream.onAccepted?.(retryResponse);
-                  firstIncomplete = buildIncompleteEvidence(false, false, true);
+                  firstIncomplete = buildIncompleteEvidence({
+                    retryBlockedBy,
+                    retrying: true,
+                    bufferedTailChars,
+                    closedAt,
+                  });
                   if (forwardedUpTo > 0 || forwardedReasoningChars > 0) {
                     // The consumer drops the cut attempt's text (and
                     // reasoning) before the replacement streams.
@@ -1566,8 +1583,7 @@ export async function processStreamingResponseWithToolCalls(
                   );
                 }
               }
-              const signalIncomplete =
-                !recoveredTextOnly && !upstreamErrorReceived;
+              const signalIncomplete = !recoveredTextOnly;
               if (signalIncomplete) {
                 // Preserve genuine usage frames even when the vendor never
                 // sends a finish. The SDK needs an explicit failure for EOF.
@@ -1585,16 +1601,17 @@ export async function processStreamingResponseWithToolCalls(
                   controller.enqueue(encoder.encode(`data: ${usageChunk}\n\n`));
                 }
               }
-              const evidence = buildIncompleteEvidence(
-                recoveredTextOnly,
-                signalIncomplete,
-                canRetryEmpty ? true : undefined,
-              );
+              const evidence = buildIncompleteEvidence({
+                recovered: recoveredTextOnly,
+                emittedIncompleteError: signalIncomplete,
+                retryBlockedBy,
+                retryFailure,
+                retrying: canRetryEmpty ? true : undefined,
+                bufferedTailChars,
+                closedAt,
+              });
               logger.error(
-                providerName === "GabAI" &&
-                  upstreamErrorCode === "insufficient_credit_authorization"
-                  ? "[GabAI] Upstream refused the stream credit authorization"
-                  : `[${providerName}] Upstream stream ended before the completion event`,
+                `[${providerName}] Upstream stream ended before the completion event`,
                 evidence,
               );
               if (recoveredTextOnly) {

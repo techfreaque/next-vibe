@@ -16,6 +16,7 @@ import { z } from "zod";
 import { ApiProvider } from "../../../models/models";
 import { createGabAI } from "../gab-ai";
 import { createPromptEngineeredProvider } from "./openai-compatible-provider";
+import { isProviderRequestFailureLogged } from "./provider-failure-receipt";
 import {
   indexPromptTools,
   maskedMarkupShape,
@@ -657,6 +658,52 @@ describe("processStreamingResponseWithToolCalls", () => {
         }),
       }),
     );
+  });
+
+  it("records the Gab error receipt before forwarding a frame on a still-open body", async () => {
+    const id = "fixture-gab-budget-ended";
+    const error = mock(() => undefined);
+    const cancel = mock(() => undefined);
+    const upstream = new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller): void {
+          const frames = [
+            { id, choices: [{ index: 0, delta: { content: "Partial" } }] },
+            { error: { code: "response_budget_exhausted", message: "Output budget exhausted" } },
+          ];
+          controller.enqueue(
+            new TextEncoder().encode(
+              frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join(""),
+            ),
+          );
+        },
+        cancel,
+      }),
+    );
+    const processed = await processStreamingResponseWithToolCalls(
+      upstream,
+      { ...logger, error },
+      "GabAI",
+      false,
+    );
+    const reader = processed.body?.getReader();
+    try {
+      expect(new TextDecoder().decode((await reader?.read())?.value)).toContain("Partial");
+      expect(new TextDecoder().decode((await reader?.read())?.value)).toContain("response_budget_exhausted");
+      expect(isProviderRequestFailureLogged(id)).toBe(true);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(
+        "[GabAI] Upstream stream ended before the completion event",
+        expect.objectContaining({
+          upstreamFailureKind: "wire-error",
+          upstreamReason: "errors.reasoningBudgetExhausted",
+          streamFailureEvidence: expect.objectContaining({ responseId: id }),
+        }),
+      );
+    } finally {
+      await reader?.cancel();
+    }
+    expect(cancel).toHaveBeenCalledTimes(1);
   });
 
   it("reports Gab's terminal credit authorization refusal after partial output", async () => {

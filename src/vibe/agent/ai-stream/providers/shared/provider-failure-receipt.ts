@@ -71,13 +71,9 @@ export function isProviderFailureLogged(
 }
 
 /**
- * Provider request ids whose failure a stream wrapper logged as an
- * unrecovered error row (tool-call-delta-buffer: "[NanoGPT] Upstream
- * reported an empty response after its retries", replacement failed too).
- * The turn's empty-answer line for the same request is then info (prod
- * 2026-12-17 23:03: w7mY receipt + ZkKw "Final step after tool results
- * returned no answer", one GPT-6.1 Terra request). Bounded: the newest
- * ids of this process.
+ * Provider request IDs whose failures a stream wrapper already logged. The
+ * turn and its finalizer use the same receipt to avoid creating a second error
+ * group. Keep only the newest IDs in this process.
  */
 const loggedRequestFailures = new Set<string>();
 const MAX_LOGGED_REQUEST_FAILURES = 512;
