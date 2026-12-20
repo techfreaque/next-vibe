@@ -55,7 +55,8 @@ beforeAll(async () => {
     );
   `);
   await pg.exec(
-    await Bun.file("drizzle/20261220002617_public_onslaught.sql").text(),
+    (await Bun.file("drizzle/20261220002617_public_onslaught.sql").text()) +
+      (await Bun.file("drizzle/20261220023421_powerful_magdalene.sql").text()),
   );
 });
 

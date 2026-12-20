@@ -256,7 +256,8 @@ beforeAll(async () => {
       ('guest', '66.249.66.0/24', '2026-11-27', 'lead:${id(3)}', true, '${nowTs}');
   `);
   await pg.exec(
-    await Bun.file("drizzle/20261220002617_public_onslaught.sql").text(),
+    (await Bun.file("drizzle/20261220002617_public_onslaught.sql").text()) +
+      (await Bun.file("drizzle/20261220023421_powerful_magdalene.sql").text()),
   );
 });
 

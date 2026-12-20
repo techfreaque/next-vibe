@@ -15,6 +15,10 @@ CREATE TABLE "guest_pools" (
 	"dirty_since" timestamp with time zone
 );
 --> statement-breakpoint
+-- Fail before queueing behind live writes. Keep this with the first FK/trigger
+-- migration because PostgreSQL holds these locks until the migration commits.
+LOCK TABLE leads, lead_lead_links, user_lead_links IN SHARE ROW EXCLUSIVE MODE NOWAIT;
+--> statement-breakpoint
 ALTER TABLE "guest_pool_members" ADD CONSTRAINT "guest_pool_members_lead_id_leads_id_fk" FOREIGN KEY ("lead_id") REFERENCES "public"."leads"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "guest_pool_members" ADD CONSTRAINT "guest_pool_members_pool_id_guest_pools_pool_id_fk" FOREIGN KEY ("pool_id") REFERENCES "public"."guest_pools"("pool_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "idx_guest_pool_members_pool" ON "guest_pool_members" USING btree ("pool_id","lead_id");--> statement-breakpoint

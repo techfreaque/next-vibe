@@ -5,6 +5,7 @@
 
 import { relations, sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   index,
   integer,
@@ -468,13 +469,30 @@ export const guestPoolMembers = pgTable(
   ],
 );
 
-// SQL triggers update the generation when the guest graph changes. The worker
-// uses it to publish a walk computed outside the graph writer lock.
+// The maintenance generation coordinates workers publishing and draining changes.
 export const guestPoolMaintenance = pgTable("guest_pool_maintenance", {
   id: boolean("id").primaryKey(),
   generation: uuid("generation").notNull().defaultRandom(),
   backfillComplete: boolean("backfill_complete").notNull().default(false),
 });
+
+export const guestPoolChanges = pgTable(
+  "guest_pool_changes",
+  {
+    id: bigint("id", { mode: "bigint" })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    leadId: uuid("lead_id").notNull(),
+    // Lead deletion cascades membership away before the worker can look it up.
+    deletedFromPoolId: uuid("deleted_from_pool_id"),
+  },
+  (table) => [
+    index("idx_guest_pool_changes_lead").on(table.leadId),
+    index("idx_guest_pool_changes_deleted_pool")
+      .on(table.deletedFromPoolId)
+      .where(sql`${table.deletedFromPoolId} IS NOT NULL`),
+  ],
+);
 
 /**
  * Relations

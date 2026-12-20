@@ -8,6 +8,9 @@ import { CreditPackType, CreditTransactionType } from "./enum";
 
 const pg = new PGlite();
 const db = drizzle(pg);
+const legacySeed = crypto.randomUUID();
+const legacyBridge = crypto.randomUUID();
+const legacyPeer = crypto.randomUUID();
 
 beforeAll(async () => {
   const database = { ...(await import("next-vibe/database/index")) };
@@ -42,8 +45,22 @@ beforeAll(async () => {
       amount numeric(16, 6), balance_after numeric(16, 6), pack_id uuid
     );
   `);
+  await pg.query("INSERT INTO leads (id) VALUES ($1), ($2), ($3)", [
+    legacySeed,
+    legacyBridge,
+    legacyPeer,
+  ]);
+  await pg.query(
+    "INSERT INTO lead_lead_links VALUES ($1, $2, 'ip_match'), ($2, $3, 'track_page')",
+    [legacySeed, legacyBridge, legacyPeer],
+  );
+  await pg.query(
+    "INSERT INTO credit_wallets (id, lead_id, free_credits_remaining) VALUES (gen_random_uuid(), $1, 3.25)",
+    [legacyPeer],
+  );
   await pg.exec(
-    await Bun.file("drizzle/20261220002617_public_onslaught.sql").text(),
+    (await Bun.file("drizzle/20261220002617_public_onslaught.sql").text()) +
+      (await Bun.file("drizzle/20261220023421_powerful_magdalene.sql").text()),
   );
 });
 
@@ -51,32 +68,33 @@ afterAll(async () => {
   await pg.close();
 });
 
-it("reads the materialized guest balance and drops the disconnected wallet after a split", async () => {
-  const seed = crypto.randomUUID();
-  const bridge = crypto.randomUUID();
-  const peer = crypto.randomUUID();
-  await pg.query("INSERT INTO leads (id) VALUES ($1), ($2), ($3)", [
-    seed,
-    bridge,
-    peer,
-  ]);
-  await pg.query(
-    "INSERT INTO lead_lead_links VALUES ($1, $2, 'ip_match'), ($2, $3, 'track_page')",
-    [seed, bridge, peer],
-  );
-  await pg.query(
-    "INSERT INTO credit_wallets (id, lead_id, free_credits_remaining) VALUES (gen_random_uuid(), $1, 3.25)",
-    [peer],
-  );
-
+it("reads the same guest balance before and after backfill, then drops a split wallet", async () => {
+  const { maintainGuestPools } = await import("./guest-pool/repository");
   const { getPoolBalance } = await import("./db-functions");
   const logger = createEndpointLogger(false, defaultLocale);
-  const params = { p_user_id: null, p_lead_id: seed, p_free_cap: 10 };
+  const params = { p_user_id: null, p_lead_id: legacySeed, p_free_cap: 10 };
+  const cleanMembershipSql = `
+    SELECT 1 FROM guest_pool_members JOIN guest_pools USING (pool_id)
+    WHERE lead_id = $1 AND dirty_since IS NULL
+  `;
+  expect((await pg.query(cleanMembershipSql, [legacySeed])).rows).toHaveLength(
+    0,
+  );
   expect(await getPoolBalance.call(params, logger)).toMatchObject({
     total: 3.25,
     free: 3.25,
   });
-  await pg.query("UPDATE leads SET is_bot = true WHERE id = $1", [bridge]);
+  await maintainGuestPools();
+  expect((await pg.query(cleanMembershipSql, [legacySeed])).rows).toHaveLength(
+    1,
+  );
+  expect(await getPoolBalance.call(params, logger)).toMatchObject({
+    total: 3.25,
+    free: 3.25,
+  });
+  await pg.query("UPDATE leads SET is_bot = true WHERE id = $1", [
+    legacyBridge,
+  ]);
   expect(await getPoolBalance.call(params, logger)).toMatchObject({
     total: 0,
     free: 0,

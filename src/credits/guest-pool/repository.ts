@@ -5,6 +5,7 @@ import { setTimeout } from "node:timers/promises";
 import { sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import {
+  guestPoolChanges,
   guestPoolMaintenance,
   guestPoolMembers,
   guestPools,
@@ -28,6 +29,78 @@ type RepairPlan = {
 
 const generationSql = sql`SELECT generation FROM ${guestPoolMaintenance} WHERE id`;
 
+async function drainChanges(): Promise<number> {
+  return db.transaction(async (tx) => {
+    // This lock coordinates workers only. A writer racing this batch appends
+    // a separate event that remains visible to the exact read fallback.
+    await tx.execute(sql`SELECT guest_pool_graph_lock()`);
+    const { rows } = await tx.execute<{
+      lead_ids: string[];
+      pool_ids: string[];
+      count: number;
+    }>(sql`
+      WITH consumed AS (
+        DELETE FROM ${guestPoolChanges}
+        WHERE id IN (SELECT id FROM ${guestPoolChanges} ORDER BY id LIMIT ${BATCH_SIZE})
+        RETURNING lead_id, deleted_from_pool_id
+      ), affected_pools AS (
+        SELECT deleted_from_pool_id AS pool_id FROM consumed
+        WHERE deleted_from_pool_id IS NOT NULL
+        UNION
+        SELECT member.pool_id FROM consumed
+        JOIN ${guestPoolMembers} member USING (lead_id)
+      )
+      SELECT ARRAY(SELECT DISTINCT lead_id FROM consumed) AS lead_ids,
+        ARRAY(SELECT pool_id FROM affected_pools) AS pool_ids,
+        (SELECT count(*)::int FROM consumed) AS count
+    `);
+    const batch = rows[0];
+    if (!batch?.count) {
+      return 0;
+    }
+
+    const leadIds = sql`string_to_array(${batch.lead_ids.join(",")}, ',')::uuid[]`;
+    const poolIds = sql`string_to_array(${batch.pool_ids.join(",")}, ',')::uuid[]`;
+    await tx.execute(sql`
+      WITH ineligible AS MATERIALIZED (
+        SELECT member.lead_id FROM ${guestPoolMembers} member
+        WHERE member.lead_id = ANY(${leadIds}) AND NOT guest_pool_is_guest(member.lead_id)
+      ), locked AS MATERIALIZED (
+        SELECT l.id FROM ${leads} l JOIN ineligible ON ineligible.lead_id = l.id
+        FOR KEY SHARE OF l SKIP LOCKED
+      ), removed AS (
+        DELETE FROM ${guestPoolMembers} member USING locked
+        WHERE member.lead_id = locked.id RETURNING member.lead_id
+      )
+      INSERT INTO ${guestPoolChanges} (lead_id)
+      SELECT lead_id FROM ineligible
+      WHERE NOT EXISTS (SELECT 1 FROM removed WHERE removed.lead_id = ineligible.lead_id)
+    `);
+    await tx.execute(sql`
+      UPDATE ${guestPools} pool
+      SET dirty_since = coalesce(pool.dirty_since, now()), size = (
+        SELECT count(*)::int FROM ${guestPoolMembers} member WHERE member.pool_id = pool.pool_id
+      )
+      WHERE pool.pool_id = ANY(${poolIds})
+    `);
+    await tx.execute(sql`
+      DELETE FROM ${guestPools} WHERE pool_id = ANY(${poolIds}) AND size = 0
+    `);
+    await tx.execute(sql`
+      UPDATE ${guestPoolMaintenance} SET generation = gen_random_uuid(),
+        backfill_complete = backfill_complete AND NOT EXISTS (
+          SELECT 1 FROM unnest(${leadIds}) candidate(lead_id)
+          WHERE guest_pool_is_guest(candidate.lead_id)
+            AND NOT EXISTS (
+              SELECT 1 FROM ${guestPoolMembers} member WHERE member.lead_id = candidate.lead_id
+            )
+        )
+      WHERE id
+    `);
+    return batch.count;
+  });
+}
+
 async function findSeed(): Promise<string | undefined> {
   const { rows } = await db.execute<{ lead_id: string | null }>(sql`
     SELECT coalesce(
@@ -35,7 +108,7 @@ async function findSeed(): Promise<string | undefined> {
         SELECT member.lead_id FROM ${guestPools} pool
         CROSS JOIN LATERAL (
           SELECT lead_id FROM ${guestPoolMembers}
-          WHERE pool_id = pool.pool_id LIMIT 1
+          WHERE pool_id = pool.pool_id AND guest_pool_is_guest(lead_id) LIMIT 1
         ) member
         WHERE pool.dirty_since IS NOT NULL
         ORDER BY pool.dirty_since LIMIT 1
@@ -78,9 +151,9 @@ async function planRepair(seed: string): Promise<RepairPlan | undefined> {
 
 /** Plan isolated legacy leads together, so a large sparse graph costs one
  * batch per 5,000 leads instead of one database transaction per singleton. */
-async function planSingletons(): Promise<
-  { lead_ids: string[]; generation: string } | undefined
-> {
+async function planSingletons(
+  afterLeadId: string | null,
+): Promise<{ lead_ids: string[]; generation: string } | undefined> {
   const { rows } = await db.execute<{
     lead_ids: string[];
     generation: string;
@@ -88,6 +161,7 @@ async function planSingletons(): Promise<
     SELECT state.generation, ARRAY(
       SELECT l.id FROM ${leads} l
       WHERE NOT l.is_bot AND l.converted_user_id IS NULL
+        ${afterLeadId === null ? sql`` : sql`AND l.id > ${afterLeadId}::uuid`}
         AND NOT EXISTS (SELECT 1 FROM ${guestPoolMembers} m WHERE m.lead_id = l.id)
         AND NOT EXISTS (SELECT 1 FROM ${userLeadLinks} ull WHERE ull.lead_id = l.id)
         AND NOT EXISTS (SELECT guest_pool_neighbors(l.id))
@@ -147,14 +221,16 @@ async function applyBatch({
       await tx.execute(sql`
         INSERT INTO ${guestPools} (pool_id, size, dirty_since)
         VALUES (${poolId}::uuid, ${leadIds.length}, now())
-        ON CONFLICT (pool_id) DO UPDATE SET size = ${guestPools.size} + excluded.size
+        ON CONFLICT (pool_id) DO UPDATE SET size = ${guestPools.size} + excluded.size,
+          dirty_since = coalesce(${guestPools.dirtySince}, excluded.dirty_since)
       `);
       await tx.execute(sql`
         WITH removed AS (
           SELECT pool_id, count(*)::int AS count
           FROM ${guestPoolMembers} WHERE lead_id = ANY(${ids}) GROUP BY pool_id
         )
-        UPDATE ${guestPools} pool SET size = pool.size - removed.count
+        UPDATE ${guestPools} pool SET size = pool.size - removed.count,
+          dirty_since = coalesce(pool.dirty_since, now())
         FROM removed WHERE pool.pool_id = removed.pool_id
       `);
       await tx.execute(sql`
@@ -180,17 +256,20 @@ async function applyBatch({
 }
 
 async function verifyBackfillComplete(): Promise<void> {
-  // If a concurrent graph writer gets here first, it either materializes the
-  // changed lead itself or leaves it guest and missing for this predicate.
-  await db.execute(sql`
-    UPDATE ${guestPoolMaintenance} state SET backfill_complete = true
-    WHERE state.id AND NOT state.backfill_complete AND NOT EXISTS (
-      SELECT 1 FROM ${leads} l
-      WHERE NOT l.is_bot AND l.converted_user_id IS NULL
-        AND NOT EXISTS (SELECT 1 FROM ${guestPoolMembers} m WHERE m.lead_id = l.id)
-        AND NOT EXISTS (SELECT 1 FROM ${userLeadLinks} ull WHERE ull.lead_id = l.id)
-    )
-  `);
+  await db.transaction(async (tx) => {
+    // Take the completion snapshot after any competing worker finishes draining.
+    // A restoration after this snapshot still has a durable change to drain.
+    await tx.execute(sql`SELECT guest_pool_graph_lock()`);
+    await tx.execute(sql`
+      UPDATE ${guestPoolMaintenance} state SET backfill_complete = true
+      WHERE state.id AND NOT state.backfill_complete AND NOT EXISTS (
+        SELECT 1 FROM ${leads} l
+        WHERE NOT l.is_bot AND l.converted_user_id IS NULL
+          AND NOT EXISTS (SELECT 1 FROM ${guestPoolMembers} m WHERE m.lead_id = l.id)
+          AND NOT EXISTS (SELECT 1 FROM ${userLeadLinks} ull WHERE ull.lead_id = l.id)
+      )
+    `);
+  });
 }
 
 async function repairSeed(
@@ -244,12 +323,17 @@ export async function maintainGuestPools(
   const started = Date.now();
   let updated = 0;
   let scanSingletons = true;
+  let afterLeadId: string | null = null;
   while (Date.now() - started < SWEEP_BUDGET_MS) {
     if (signal?.aborted) {
       break;
     }
+    const drained = await drainChanges();
+    if (drained === BATCH_SIZE) {
+      await setTimeout(BATCH_PAUSE_MS);
+    }
     if (scanSingletons) {
-      const singletons = await planSingletons();
+      const singletons = await planSingletons(afterLeadId);
       scanSingletons = singletons?.lead_ids.length === BATCH_SIZE;
       if (singletons && singletons.lead_ids.length > 0) {
         const { lead_ids: leadIds, generation } = singletons;
@@ -260,6 +344,7 @@ export async function maintainGuestPools(
           final: true,
         });
         if (applied) {
+          afterLeadId = leadIds.at(-1) ?? null;
           updated += leadIds.length;
           await setTimeout(BATCH_PAUSE_MS);
         }
@@ -267,9 +352,12 @@ export async function maintainGuestPools(
     }
 
     const seed = await findSeed();
-    if (!seed) {
+    if (!seed && drained < BATCH_SIZE) {
       await verifyBackfillComplete();
       break;
+    }
+    if (!seed) {
+      continue;
     }
     if (!(await repairSeed(seed, signal))) {
       break;

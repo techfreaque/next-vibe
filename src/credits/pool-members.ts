@@ -27,6 +27,7 @@ import "server-only";
 
 import { type SQL, sql } from "drizzle-orm";
 import {
+  guestPoolChanges,
   guestPoolMembers,
   guestPools,
   leadLeadLinks,
@@ -233,9 +234,8 @@ function readGuestPoolLeadIdsSql(seeds: SQL, walletsOnly: boolean): SQL {
       UNION
       SELECT neighbor.lead_id
       FROM seeds gl
-      LEFT JOIN ${guestPoolMembers} member ON member.lead_id = gl.lead_id
       CROSS JOIN LATERAL (
-        SELECT gl.lead_id WHERE member.lead_id IS NULL AND NOT ${isGuest}
+        SELECT gl.lead_id WHERE NOT ${isGuest}
         OFFSET 0
       ) blocked
       CROSS JOIN LATERAL (
@@ -247,14 +247,27 @@ function readGuestPoolLeadIdsSql(seeds: SQL, walletsOnly: boolean): SQL {
         OFFSET 0
       ) neighbor
     ), guest_entries AS MATERIALIZED (
-      SELECT gl.lead_id, pool.pool_id, pool.dirty_since
+      SELECT gl.lead_id, pool.pool_id,
+        pool.pool_id IS NOT NULL AND pool.dirty_since IS NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM ${guestPoolChanges} change
+            WHERE change.deleted_from_pool_id = pool.pool_id
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM ${guestPoolChanges} change
+            CROSS JOIN LATERAL (
+              SELECT 1 FROM ${guestPoolMembers} changed
+              WHERE changed.lead_id = change.lead_id AND changed.pool_id = pool.pool_id
+              OFFSET 0
+            ) affected
+          ) AS clean
       FROM entry_points gl
       LEFT JOIN ${guestPoolMembers} member ON member.lead_id = gl.lead_id
       LEFT JOIN ${guestPools} pool ON pool.pool_id = member.pool_id
-      WHERE member.lead_id IS NOT NULL OR ${isGuest}
+      WHERE ${isGuest}
     ), clean_pools AS (
       SELECT DISTINCT pool_id FROM guest_entries
-      WHERE pool_id IS NOT NULL AND dirty_since IS NULL
+      WHERE clean
     )
     SELECT lead_id FROM seeds ${filterWallets(sql`seeds.lead_id`)}
     UNION
@@ -263,7 +276,7 @@ function readGuestPoolLeadIdsSql(seeds: SQL, walletsOnly: boolean): SQL {
     SELECT lead_id FROM (
       ${peerGuestPoolWalkLeadIdsSql(sql`
         SELECT lead_id FROM guest_entries
-        WHERE pool_id IS NULL OR dirty_since IS NOT NULL
+        WHERE NOT clean
       `)}
     ) fallback ${filterWallets(sql`fallback.lead_id`)}
   `;

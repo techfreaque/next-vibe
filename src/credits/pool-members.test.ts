@@ -60,7 +60,8 @@ beforeAll(async () => {
       ('${id(3)}'), ('${id(4)}'), ('${id(6)}'), ('${id(9)}');
   `);
   await pg.exec(
-    await Bun.file("drizzle/20261220002617_public_onslaught.sql").text(),
+    (await Bun.file("drizzle/20261220002617_public_onslaught.sql").text()) +
+      (await Bun.file("drizzle/20261220023421_powerful_magdalene.sql").text()),
   );
 });
 
@@ -235,7 +236,12 @@ it("keeps the original membership during backfill, unions, account merges, and s
   await pg.exec(
     `INSERT INTO user_lead_links VALUES ('${id(22)}', '${id(16)}')`,
   );
-  expect((await counts()).dirty).toBeGreaterThan(0);
+  // Foreground writes only enqueue changes. Until the worker runs, the
+  // pending events must invalidate the formerly clean component.
+  expect((await counts()).dirty).toBe(0);
+  expect(await members(guestPoolLeadIdsSql(id(16)))).toEqual(
+    await members(guestPoolWalkLeadIdsSql(id(16))),
+  );
   await repair();
   await pg.exec(`DELETE FROM users WHERE id = '${id(22)}'`);
   await repair();
