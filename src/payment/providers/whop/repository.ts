@@ -517,6 +517,21 @@ export class WhopProvider implements PaymentProvider {
       },
     });
     if (!result.ok) {
+      // Dispute delivery can request immediate cancellation after Whop has
+      // already ended the membership. Only that explicit terminal response
+      // satisfies the immediate request (prod Nx_2nb, 2026-12-20).
+      if (
+        !atPeriodEnd &&
+        result.status === 400 &&
+        /"message"\s*:\s*"(?:this )?membership has already been terminated\.?"/i.test(
+          result.message,
+        )
+      ) {
+        logger.info("Whop membership was already terminated", {
+          subscriptionId,
+        });
+        return success();
+      }
       logger.error("Whop membership cancel failed", {
         subscriptionId,
         atPeriodEnd,

@@ -31,7 +31,7 @@ import {
   whopEnvelopeSchema,
   whopRelatedLookups,
 } from "./events";
-import { whopRedirectUrl } from "./repository";
+import { WhopProvider, whopRedirectUrl } from "./repository";
 import {
   decodeWhopSignatureHeaders,
   encodeWhopSignatureHeaders,
@@ -81,6 +81,80 @@ const money = (
 });
 
 const noRelated = { membership: null, payment: null };
+
+describe("Whop membership cancellation", () => {
+  it.each([
+    {
+      status: 400,
+      message: "This membership has already been terminated.",
+      atPeriodEnd: false,
+      success: true,
+    },
+    {
+      status: 400,
+      message: "This membership has already been terminated.",
+      atPeriodEnd: true,
+      success: false,
+    },
+    {
+      status: 400,
+      message: "This membership cannot be terminated.",
+      atPeriodEnd: false,
+      success: false,
+    },
+    {
+      status: 503,
+      message: "This membership has already been terminated.",
+      atPeriodEnd: false,
+      success: false,
+    },
+  ])(
+    "only treats a confirmed terminal state as immediate cancellation (HTTP $status, period end $atPeriodEnd, $message)",
+    async ({ status, message, atPeriodEnd, success }) => {
+      const configured = vi
+        .spyOn(whopConfig, "isWhopConfigured")
+        .mockReturnValue(true);
+      const credentials = vi
+        .spyOn(whopConfig, "getWhopCredentials")
+        .mockReturnValue({
+          environment: "sandbox",
+          baseUrl: "https://whop.example.test/api/v1",
+          apiKey: "fixture",
+          accountId: "biz_fixture",
+          webhookSecret: "fixture",
+        });
+      const request = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async () =>
+          Response.json({ error: { type: "bad_request", message } }, { status }),
+        );
+      const logger = createEndpointLogger(false, "en-US");
+      const error = vi
+        .spyOn(logger, "error")
+        .mockImplementation(() => undefined);
+      try {
+        const result = await new WhopProvider().cancelSubscription(
+          "mem_fixture",
+          logger,
+          "en-US",
+          atPeriodEnd,
+        );
+        expect(result.success).toBe(success);
+        expect(request).toHaveBeenCalledTimes(1);
+        expect(request).toHaveBeenCalledWith(
+          "https://whop.example.test/api/v1/memberships/mem_fixture/cancel",
+          expect.objectContaining({ method: "POST" }),
+        );
+        expect(error).toHaveBeenCalledTimes(success ? 0 : 1);
+      } finally {
+        error.mockRestore();
+        request.mockRestore();
+        credentials.mockRestore();
+        configured.mockRestore();
+      }
+    },
+  );
+});
 
 describe("Whop webhook signature", () => {
   it("matches an independently computed HMAC (literal ws_ secret bytes)", () => {
