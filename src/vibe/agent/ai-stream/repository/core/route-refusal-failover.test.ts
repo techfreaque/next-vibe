@@ -12,9 +12,19 @@
  */
 
 import { generateText, streamText, tool } from "ai";
-import { afterAll, afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { success } from "next-vibe/core/route/response.schema";
+import type { WidgetData } from "next-vibe/core/utils/json";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
@@ -22,8 +32,8 @@ import { z } from "zod";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 
-import * as envAvailabilityModule from "../../../env-availability";
 import type { AgentEnvAvailability } from "../../../env-availability";
+import * as envAvailabilityModule from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
 import {
@@ -53,7 +63,9 @@ import {
 } from "./route-refusal-failover";
 import { ToolExecutionContextImpl } from "./stream";
 
-const endsAt = new Date(Math.floor((Date.now() + 22 * 3_600_000) / 60_000) * 60_000);
+const endsAt = new Date(
+  Math.floor((Date.now() + 22 * 3_600_000) / 60_000) * 60_000,
+);
 const endStamp = endsAt.toISOString().slice(0, 16).replace("T", " ");
 const restrictionBody = JSON.stringify({
   error: {
@@ -71,25 +83,66 @@ function restricted(): Response {
   });
 }
 
+function chunk(body: WidgetData): string {
+  return `data: ${JSON.stringify(body)}\n\n`;
+}
+
 function sseCompletion(text: string): Response {
-  const chunk = (body: object): string => `data: ${JSON.stringify(body)}\n\n`;
-  const base = { id: "fixture", object: "chat.completion.chunk", created: 1, model: "fixture" };
+  const base = {
+    id: "fixture",
+    object: "chat.completion.chunk",
+    created: 1,
+    model: "fixture",
+  };
   return new Response(
-    chunk({
-      ...base,
-      choices: [{ index: 0, delta: { role: "assistant", content: text }, finish_reason: null }],
-    }) +
+    `${
+      chunk({
+        ...base,
+        choices: [
+          {
+            index: 0,
+            delta: { role: "assistant", content: text },
+            finish_reason: null,
+          },
+        ],
+      }) +
       chunk({
         ...base,
         choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
         usage: { prompt_tokens: 40, completion_tokens: 4, total_tokens: 44 },
-      }) +
-      "data: [DONE]\n\n",
+      })
+    }data: [DONE]\n\n`,
     { status: 200, headers: { "content-type": "text/event-stream" } },
   );
 }
 
-function fetchOf(answer: () => Response): ReturnType<typeof mock<() => Promise<Response>>> & {
+const overloaded = (): Response =>
+  new Response(
+    JSON.stringify({
+      error: {
+        code: "model_overloaded",
+        message:
+          "Model is temporarily overloaded. Please try again after 60 seconds.",
+      },
+    }),
+    {
+      status: 429,
+      headers: {
+        "content-type": "application/json",
+        "retry-after": "60",
+      },
+    },
+  );
+
+const rejected = (code: string, receipt: string): Response =>
+  Response.json(
+    { error: { code, message: "Model is temporarily overloaded." } },
+    { status: 429, headers: { "x-request-id": receipt } },
+  );
+
+function fetchOf(answer: () => Response): ReturnType<
+  typeof mock<() => Promise<Response>>
+> & {
   preconnect: typeof fetch.preconnect;
 } {
   return Object.assign(
@@ -98,14 +151,16 @@ function fetchOf(answer: () => Response): ReturnType<typeof mock<() => Promise<R
   );
 }
 
-function route(apiProvider: ApiProvider): (typeof chatModelOptionsPool)[number] {
+function route(
+  apiProvider: ApiProvider,
+): (typeof chatModelOptionsPool)[number] {
   const option = chatModelOptionsPool.find(
     (candidate) =>
       candidate.id === ChatModelId.CLAUDE_SONNET_5_5 &&
       candidate.apiProvider === apiProvider,
   );
   if (!option) {
-    return expect.unreachable(`Claude Sonnet 5.5 ${apiProvider} route is required`);
+    expect.unreachable(`Claude Sonnet 5.5 ${apiProvider} route is required`);
   }
   return option;
 }
@@ -184,108 +239,152 @@ afterAll(() => {
 });
 
 describe("Venice model overload", () => {
-  it.each([false, true])("uses a compatible alternate for a prompt with an image: %s", async (withImage) => {
-    availability.mockResolvedValue({
-      ...withGab,
-      veniceAI: true,
-      openUncensored: true,
-    });
-    const logger = createEndpointLogger(false, "en-US");
-    const error = spyOn(logger, "error").mockImplementation(() => undefined);
-    const primary = chatModelOptionsPool.find(
-      (option) =>
-        option.id === ChatModelId.GEMMA_4_UNCENSORED &&
-        option.apiProvider === ApiProvider.VENICE_AI,
-    );
-    if (!primary) {
-      return expect.unreachable("Venice Gemma route is required");
-    }
-    const request = fetchOf(() => Response.json({
-      error: "The model is currently overloaded. Please try again later.",
-      venice_request_id: "00000000-0000-4000-8000-000000000002",
-    }, { status: 429 }));
-    providerFactory.mockReturnValue(
-      createNanoGPT(logger, fetchOf(() => sseCompletion("Alternate answer"))),
-    );
-    const served: ApiProvider[] = [];
-    const model = withRouteRefusalFailover(
-      createVeniceAI(logger, request).chat(primary.providerModel),
-      primary,
-      {
-        user,
-        logger,
-        toolExecutionContext: rootlessToolExecutionContext(),
-        threadId: null,
-        source: "chat",
-      },
-      (next) => served.push(next.apiProvider),
-    );
-    const result = await model.doStream({
-      prompt: [{
-        role: "user",
-        content: withImage
-          ? [{ type: "file", data: { type: "data", data: new Uint8Array([0]) }, mediaType: "image/png" }]
-          : [{ type: "text", text: "Offline fixture" }],
-      }],
-    }).then((value) => ({ value }), (cause: Error) => ({ cause }));
-    if (withImage) {
-      expect(result).toHaveProperty("cause.statusCode", 429);
-      expect(served).toEqual([]);
-    } else {
-      if (!("value" in result)) {
-        return expect.unreachable(result.cause.message);
+  it.each([false, true])(
+    "uses a compatible alternate for a prompt with an image: %s",
+    async (withImage) => {
+      availability.mockResolvedValue({
+        ...withGab,
+        veniceAI: true,
+        openUncensored: true,
+      });
+      const logger = createEndpointLogger(false, "en-US");
+      const error = spyOn(logger, "error").mockImplementation(() => undefined);
+      const primary = chatModelOptionsPool.find(
+        (option) =>
+          option.id === ChatModelId.GEMMA_4_UNCENSORED &&
+          option.apiProvider === ApiProvider.VENICE_AI,
+      );
+      if (!primary) {
+        expect.unreachable("Venice Gemma route is required");
       }
-      const parts = await Array.fromAsync(result.value.stream);
-      expect(parts).toContainEqual(expect.objectContaining({
-        type: "text-delta", delta: "Alternate answer",
-      }));
-      expect(served).toEqual([ApiProvider.OPENUNCENSORED]);
-    }
-    expect(request).toHaveBeenCalledTimes(1);
-    expect(error).toHaveBeenCalledWith(
-      "[Venice.ai] API Error",
-      expect.objectContaining({ status: 429 }),
-    );
-  });
+      const request = fetchOf(() =>
+        Response.json(
+          {
+            error: "The model is currently overloaded. Please try again later.",
+            venice_request_id: "00000000-0000-4000-8000-000000000002",
+          },
+          { status: 429 },
+        ),
+      );
+      providerFactory.mockReturnValue(
+        createNanoGPT(
+          logger,
+          fetchOf(() => sseCompletion("Alternate answer")),
+        ),
+      );
+      const served: ApiProvider[] = [];
+      const model = withRouteRefusalFailover(
+        createVeniceAI(logger, request).chat(primary.providerModel),
+        primary,
+        {
+          user,
+          logger,
+          toolExecutionContext: rootlessToolExecutionContext(),
+          threadId: null,
+          source: "chat",
+        },
+        (next) => served.push(next.apiProvider),
+      );
+      const result = await model
+        .doStream({
+          prompt: [
+            {
+              role: "user",
+              content: withImage
+                ? [
+                    {
+                      type: "file",
+                      data: { type: "data", data: new Uint8Array([0]) },
+                      mediaType: "image/png",
+                    },
+                  ]
+                : [{ type: "text", text: "Offline fixture" }],
+            },
+          ],
+        })
+        .then(
+          (value) => ({ value }),
+          (cause: Error) => ({ cause }),
+        );
+      if (withImage) {
+        expect(result).toHaveProperty("cause.statusCode", 429);
+        expect(served).toEqual([]);
+      } else {
+        if (!("value" in result)) {
+          expect.unreachable(result.cause.message);
+        }
+        const parts = await Array.fromAsync(result.value.stream);
+        expect(parts).toContainEqual(
+          expect.objectContaining({
+            type: "text-delta",
+            delta: "Alternate answer",
+          }),
+        );
+        expect(served).toEqual([ApiProvider.OPENUNCENSORED]);
+      }
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(
+        "[Venice.ai] API Error",
+        expect.objectContaining({ status: 429 }),
+      );
+    },
+  );
 });
 
 describe("Gab stream authorization refusal", () => {
-  it.each([false, true])("only switches routes before partial output (%s)", async (partial) => {
-    const logger = createEndpointLogger(false, "en-US");
-    const gabRoute = route(ApiProvider.GAB_AI);
-    const request = fetchOf(() => new Response(
-      (partial
-        ? 'data: {"choices":[{"index":0,"delta":{"content":"Partial answer."}}]}\n\n'
-        : "") +
-        'data: {"error":{"code":"insufficient_credit_authorization","message":"Account authorization refused."}}\n\n' +
-        "data: [DONE]\n\n",
-      { headers: { "content-type": "text/event-stream" } },
-    ));
-    providerFactory.mockReturnValue(
-      createNanoGPT(logger, fetchOf(() => sseCompletion("Alternate answer."))),
-    );
-    const served: ApiProvider[] = [];
-    const model = withRouteRefusalFailover(
-      createGabAI(logger, request).chat(gabRoute.providerModel),
-      gabRoute,
-      {
-        user,
-        logger,
-        toolExecutionContext: rootlessToolExecutionContext(),
-        threadId: null,
-        source: "chat",
-      },
-      (next) => served.push(next.apiProvider),
-    );
-    const result = streamText({ model, prompt: "Offline fixture", onError: () => undefined });
-    const parts = await Array.fromAsync(result.fullStream);
-    expect(request).toHaveBeenCalledTimes(1);
-    expect(served).toEqual(partial ? [] : [ApiProvider.NANO_GPT]);
-    expect(parts).toContainEqual(expect.objectContaining({
-      type: "text-delta", text: partial ? "Partial answer." : "Alternate answer.",
-    }));
-    expect(parts.some((part) => part.type === "error")).toBe(partial);
-  });
+  it.each([false, true])(
+    "only switches routes before partial output (%s)",
+    async (partial) => {
+      const logger = createEndpointLogger(false, "en-US");
+      const gabRoute = route(ApiProvider.GAB_AI);
+      const request = fetchOf(
+        () =>
+          new Response(
+            `${
+              partial
+                ? 'data: {"choices":[{"index":0,"delta":{"content":"Partial answer."}}]}\n\n'
+                : ""
+            }data: {"error":{"code":"insufficient_credit_authorization","message":"Account authorization refused."}}\n\n` +
+              `data: [DONE]\n\n`,
+            { headers: { "content-type": "text/event-stream" } },
+          ),
+      );
+      providerFactory.mockReturnValue(
+        createNanoGPT(
+          logger,
+          fetchOf(() => sseCompletion("Alternate answer.")),
+        ),
+      );
+      const served: ApiProvider[] = [];
+      const model = withRouteRefusalFailover(
+        createGabAI(logger, request).chat(gabRoute.providerModel),
+        gabRoute,
+        {
+          user,
+          logger,
+          toolExecutionContext: rootlessToolExecutionContext(),
+          threadId: null,
+          source: "chat",
+        },
+        (next) => served.push(next.apiProvider),
+      );
+      const result = streamText({
+        model,
+        prompt: "Offline fixture",
+        onError: () => undefined,
+      });
+      const parts = await Array.fromAsync(result.fullStream);
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(served).toEqual(partial ? [] : [ApiProvider.NANO_GPT]);
+      expect(parts).toContainEqual(
+        expect.objectContaining({
+          type: "text-delta",
+          text: partial ? "Partial answer." : "Alternate answer.",
+        }),
+      );
+      expect(parts.some((part) => part.type === "error")).toBe(partial);
+    },
+  );
 });
 
 describe("NanoGPT paused model family", () => {
@@ -296,7 +395,10 @@ describe("NanoGPT paused model family", () => {
     });
     expect(parseModelFamilyRestriction(400, restrictionBody)).toBeNull();
     expect(
-      parseModelFamilyRestriction(403, JSON.stringify({ error: { code: "forbidden" } })),
+      parseModelFamilyRestriction(
+        403,
+        JSON.stringify({ error: { code: "forbidden" } }),
+      ),
     ).toBeNull();
   });
 
@@ -316,18 +418,29 @@ describe("NanoGPT paused model family", () => {
       "model-family-restricted",
     );
     expect(
-      activeProviderFamilyHold(ApiProvider.NANO_GPT, "anthropic/claude-opus-5.5")?.until,
+      activeProviderFamilyHold(
+        ApiProvider.NANO_GPT,
+        "anthropic/claude-opus-5.5",
+      )?.until,
     ).toBe(endsAt.getTime());
     expect(isRouteStalled(route(ApiProvider.NANO_GPT))).toBe(true);
     expect(isRouteStalled(route(ApiProvider.GAB_AI))).toBe(false);
     expect(
-      isRouteStalled({ apiProvider: ApiProvider.NANO_GPT, providerModel: "openai/gpt-6.2-sol" }),
+      isRouteStalled({
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "openai/gpt-6.2-sol",
+      }),
     ).toBe(false);
 
     // Another Claude model while held: answered locally, no request sent.
-    await expect(
-      generateText({ model: nano.chat("anthropic/claude-opus-5.5"), prompt: "Offline fixture" }),
-    ).rejects.toMatchObject({ statusCode: 403, responseBody: restrictionBody });
+    const heldRefusal = await generateText({
+      model: nano.chat("anthropic/claude-opus-5.5"),
+      prompt: "Offline fixture",
+    }).catch((caught: Error) => caught);
+    expect(heldRefusal).toMatchObject({
+      statusCode: 403,
+      responseBody: restrictionBody,
+    });
     expect(request).toHaveBeenCalledTimes(1);
     // The provider failure: one error row per family episode.
     expect(error).toHaveBeenCalledTimes(1);
@@ -349,7 +462,10 @@ describe("NanoGPT paused model family", () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     spyOn(logger, "info").mockImplementation(() => undefined);
     const nanoRoute = route(ApiProvider.NANO_GPT);
-    const next = createNanoGPT(logger, fetchOf(() => sseCompletion("Answer from the next route.")));
+    const next = createNanoGPT(
+      logger,
+      fetchOf(() => sseCompletion("Answer from the next route.")),
+    );
     providerFactory.mockReturnValue(next);
     const served: ApiProvider[] = [];
 
@@ -389,6 +505,7 @@ describe("NanoGPT paused model family", () => {
   it("fails over the same chat turn when NanoGPT answers 429 model_overloaded", async () => {
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const nanoRoute = route(ApiProvider.NANO_GPT);
     const next = createNanoGPT(
       logger,
@@ -396,22 +513,6 @@ describe("NanoGPT paused model family", () => {
     );
     providerFactory.mockReturnValue(next);
     const served: ApiProvider[] = [];
-    const overloaded = (): Response =>
-      new Response(
-        JSON.stringify({
-          error: {
-            code: "model_overloaded",
-            message: "Model is temporarily overloaded. Please try again after 60 seconds.",
-          },
-        }),
-        {
-          status: 429,
-          headers: {
-            "content-type": "application/json",
-            "retry-after": "60",
-          },
-        },
-      );
 
     const model = withRouteRefusalFailover(
       createNanoGPT(logger, fetchOf(overloaded)).chat(nanoRoute.providerModel),
@@ -431,7 +532,11 @@ describe("NanoGPT paused model family", () => {
     expect(await result.text).toBe("Answer after overload failover.");
     expect(served).toEqual([ApiProvider.GAB_AI]);
     expect(error).toHaveBeenCalledWith(
-      "[Route failover] Provider overloaded on route",
+      "[NanoGPT] API Error",
+      expect.objectContaining({ recovered: false }),
+    );
+    expect(info).toHaveBeenCalledWith(
+      "[Route failover] Recovered the recorded provider failure",
       expect.objectContaining({
         kind: "upstream-overloaded",
         source: "chat",
@@ -447,13 +552,11 @@ describe("NanoGPT paused model family", () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const nanoRoute = route(ApiProvider.NANO_GPT);
     const gabRoute = route(ApiProvider.GAB_AI);
-    const rejected = (code: string, receipt: string): Response =>
-      Response.json(
-        { error: { code, message: "Model is temporarily overloaded." } },
-        { status: 429, headers: { "x-request-id": receipt } },
-      );
     providerFactory.mockReturnValue(
-      createNanoGPT(logger, fetchOf(() => rejected("rate_limit_exceeded", "fixture-next"))),
+      createNanoGPT(
+        logger,
+        fetchOf(() => rejected("rate_limit_exceeded", "fixture-next")),
+      ),
     );
     const model = withRouteRefusalFailover(
       createNanoGPT(
@@ -470,36 +573,42 @@ describe("NanoGPT paused model family", () => {
       },
       () => undefined,
     );
-    const result = streamText({ model, prompt: "Offline fixture", maxRetries: 0 });
+    const result = streamText({
+      model,
+      prompt: "Offline fixture",
+      maxRetries: 0,
+    });
     await result.consumeStream();
-    expect(error).toHaveBeenCalledWith(
-      "[Route failover] Provider overloaded on route",
-      expect.objectContaining({
-        apiProvider: ApiProvider.NANO_GPT,
-        ending: "next-route-failed",
-        providerStepEvidence: expect.objectContaining({
-          refusedAttempt: {
-            status: 429,
-            providerRequestId: "fixture-primary",
-            code: "model_overloaded",
-          },
-          nextRoute: {
-            apiProvider: ApiProvider.GAB_AI,
-            providerModel: gabRoute.providerModel,
-          },
-          nextAttempt: {
-            status: 429,
-            providerRequestId: "fixture-next",
-            code: "rate_limit_exceeded",
-          },
-        }),
-      }),
+    const routeError = error.mock.calls.find(
+      ([message]) =>
+        message === "[Route failover] Provider overloaded on route",
     );
+    expect(routeError?.[1]).toMatchObject({
+      apiProvider: ApiProvider.NANO_GPT,
+      ending: "next-route-failed",
+      providerStepEvidence: {
+        refusedAttempt: {
+          status: 429,
+          providerRequestId: "fixture-primary",
+          code: "model_overloaded",
+        },
+        nextRoute: {
+          apiProvider: ApiProvider.GAB_AI,
+          providerModel: gabRoute.providerModel,
+        },
+        nextAttempt: {
+          status: 429,
+          providerRequestId: "fixture-next",
+          code: "rate_limit_exceeded",
+        },
+      },
+    });
   });
 
-  it("routes gpt-6.1-terra to the next equivalent route on repeated 502 empty_response instead of 3 retries and logs ERROR recovered", async () => {
+  it("routes repeated GPT-6.1 Terra empty responses to the alternate and retains the original error", async () => {
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const nanoTerra = chatModelOptionsPool.find(
       (candidate) =>
         candidate.id === ChatModelId.GPT_6_1_TERRA &&
@@ -524,7 +633,7 @@ describe("NanoGPT paused model family", () => {
       max_tokens: z.number().optional(),
     });
     const emptyFetch = Object.assign(
-      mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      mock(async (...[, init]: [RequestInfo | URL, RequestInit?]) => {
         const parsed =
           typeof init?.body === "string"
             ? maxTokensSchema.safeParse(JSON.parse(init.body)).data
@@ -604,7 +713,11 @@ describe("NanoGPT paused model family", () => {
       providerModel: gabTerra.providerModel,
     });
     expect(error).toHaveBeenCalledWith(
-      "[Route failover] Provider returned repeated empty responses",
+      "[NanoGPT] API Error",
+      expect.objectContaining({ upstreamErrorCode: "empty_response" }),
+    );
+    expect(info).toHaveBeenCalledWith(
+      "[Route failover] Recovered the recorded provider failure",
       expect.objectContaining({
         kind: "upstream-empty-response",
         source: "chat",
@@ -616,74 +729,90 @@ describe("NanoGPT paused model family", () => {
     );
   });
 
-  it.each([false, true])("fails over when NanoGPT exhausts its routes (prefer alternate: %s)", async (preferAlternate) => {
-    const logger = createEndpointLogger(false, "en-US");
-    const error = spyOn(logger, "error").mockImplementation(() => undefined);
-    const nanoRoute = route(ApiProvider.NANO_GPT);
-    const next = createNanoGPT(
-      logger,
-      fetchOf(() => sseCompletion("Answer after 503 failover.")),
-    );
-    providerFactory.mockReturnValue(next);
-    const served: ApiProvider[] = [];
-    const unavailable = mock((): Response =>
-      new Response(
-        JSON.stringify({
-          error: {
-            type: "service_unavailable",
-            code: "all_fallbacks_failed",
-            message:
-              "The requested service is temporarily unavailable. Please try again later.",
-          },
-        }),
-        {
-          status: 503,
-          headers: {
-            "content-type": "application/json",
-            "retry-after": preferAlternate ? "1" : "60",
-          },
-        },
-      ),
-    );
-
-    const model = withRouteRefusalFailover(
-      createNanoGPT(
-        logger, fetchOf(unavailable), undefined, undefined, undefined, preferAlternate,
-      ).chat(nanoRoute.providerModel),
-      nanoRoute,
-      {
-        user,
+  it.each([false, true])(
+    "fails over when NanoGPT exhausts its routes (prefer alternate: %s)",
+    async (preferAlternate) => {
+      const logger = createEndpointLogger(false, "en-US");
+      const error = spyOn(logger, "error").mockImplementation(() => undefined);
+      const info = spyOn(logger, "info").mockImplementation(() => undefined);
+      const nanoRoute = route(ApiProvider.NANO_GPT);
+      const next = createNanoGPT(
         logger,
-        toolExecutionContext: rootlessToolExecutionContext(),
-        threadId: null,
-        source: "chat",
-      },
-      (option) => {
-        served.push(option.apiProvider);
-      },
-    );
-    const result = streamText({ model, prompt: "Offline fixture" });
-    expect(await result.text).toBe("Answer after 503 failover.");
-    expect(served).toEqual([ApiProvider.GAB_AI]);
-    expect(unavailable).toHaveBeenCalledTimes(1);
-    // Held either way: with an alternate, new turns skip the exhausted
-    // route until the re-probe instead of paying a 503 round trip each.
-    expect(isRouteStalled(nanoRoute)).toBe(true);
-    expect(error).toHaveBeenCalledWith(
-      "[Route failover] Provider overloaded on route",
-      expect.objectContaining({
-        kind: "upstream-overloaded",
-        source: "chat",
-        apiProvider: ApiProvider.NANO_GPT,
-        providerModel: nanoRoute.providerModel,
-        recovered: true,
-        ending: "recovered",
-      }),
-    );
-  });
+        fetchOf(() => sseCompletion("Answer after 503 failover.")),
+      );
+      providerFactory.mockReturnValue(next);
+      const served: ApiProvider[] = [];
+      const unavailable = mock(
+        (): Response =>
+          new Response(
+            JSON.stringify({
+              error: {
+                type: "service_unavailable",
+                code: "all_fallbacks_failed",
+                message:
+                  "The requested service is temporarily unavailable. Please try again later.",
+              },
+            }),
+            {
+              status: 503,
+              headers: {
+                "content-type": "application/json",
+                "retry-after": preferAlternate ? "1" : "60",
+              },
+            },
+          ),
+      );
+
+      const model = withRouteRefusalFailover(
+        createNanoGPT(
+          logger,
+          fetchOf(unavailable),
+          undefined,
+          undefined,
+          undefined,
+          preferAlternate,
+        ).chat(nanoRoute.providerModel),
+        nanoRoute,
+        {
+          user,
+          logger,
+          toolExecutionContext: rootlessToolExecutionContext(),
+          threadId: null,
+          source: "chat",
+        },
+        (option) => {
+          served.push(option.apiProvider);
+        },
+      );
+      const result = streamText({ model, prompt: "Offline fixture" });
+      expect(await result.text).toBe("Answer after 503 failover.");
+      expect(served).toEqual([ApiProvider.GAB_AI]);
+      expect(unavailable).toHaveBeenCalledTimes(1);
+      // Held either way: with an alternate, new turns skip the exhausted
+      // route until the re-probe instead of paying a 503 round trip each.
+      expect(isRouteStalled(nanoRoute)).toBe(true);
+      expect(error).toHaveBeenCalledWith(
+        "[NanoGPT] API Error",
+        expect.objectContaining({ recovered: false }),
+      );
+      expect(info).toHaveBeenCalledWith(
+        "[Route failover] Recovered the recorded provider failure",
+        expect.objectContaining({
+          kind: "upstream-overloaded",
+          source: "chat",
+          apiProvider: ApiProvider.NANO_GPT,
+          providerModel: nanoRoute.providerModel,
+          recovered: true,
+          ending: "recovered",
+        }),
+      );
+    },
+  );
 });
 
-function compactionContext(logger: ReturnType<typeof createEndpointLogger>): ToolExecutionContextImpl {
+function compactionContext(
+  logger: ReturnType<typeof createEndpointLogger>,
+): ToolExecutionContextImpl {
   return new ToolExecutionContextImpl({
     sequenceId: crypto.randomUUID(),
     initialParentId: null,
@@ -703,42 +832,54 @@ function compactionContext(logger: ReturnType<typeof createEndpointLogger>): Too
   });
 }
 
-describe("compaction on a paused model family", () => {
-  async function compact(logger: ReturnType<typeof createEndpointLogger>, ctx: ToolExecutionContextImpl): ReturnType<typeof runCompactingLLM> {
-    const nanoRoute = route(ApiProvider.NANO_GPT);
-    return await runCompactingLLM({
-      compactingMessages: [{ role: "user", content: "Summarize this thread." }],
-      providerModel: createNanoGPT(logger, fetchOf(restricted)).chat(nanoRoute.providerModel),
-      modelConfig: nanoRoute,
-      remainingCredits: 100,
-      model: nanoRoute.id,
-      compactingMessageId: crypto.randomUUID(),
-      threadId: crypto.randomUUID(),
-      isIncognito: true,
-      messagesToCompact: [],
-      user,
-      abortSignal: new AbortController().signal,
-      ctx,
-      logger,
-      toolExecutionContext: rootlessToolExecutionContext(),
-    });
-  }
+async function compact(
+  logger: ReturnType<typeof createEndpointLogger>,
+  ctx: ToolExecutionContextImpl,
+): ReturnType<typeof runCompactingLLM> {
+  const nanoRoute = route(ApiProvider.NANO_GPT);
+  return await runCompactingLLM({
+    compactingMessages: [{ role: "user", content: "Summarize this thread." }],
+    providerModel: createNanoGPT(logger, fetchOf(restricted)).chat(
+      nanoRoute.providerModel,
+    ),
+    modelConfig: nanoRoute,
+    remainingCredits: 100,
+    model: nanoRoute.id,
+    compactingMessageId: crypto.randomUUID(),
+    threadId: crypto.randomUUID(),
+    isIncognito: true,
+    messagesToCompact: [],
+    user,
+    abortSignal: new AbortController().signal,
+    ctx,
+    logger,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+}
 
+describe("compaction on a paused model family", () => {
   it("summarizes on the next route and bills that route", async () => {
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     spyOn(logger, "info").mockImplementation(() => undefined);
     const ctx = compactionContext(logger);
-    const done = spyOn(ctx.dbWriter, "emitCompactingDone").mockResolvedValue(undefined);
+    const done = spyOn(ctx.dbWriter, "emitCompactingDone").mockResolvedValue(
+      undefined,
+    );
     providerFactory.mockReturnValue(
-      createNanoGPT(logger, fetchOf(() => sseCompletion("Compacted summary."))),
+      createNanoGPT(
+        logger,
+        fetchOf(() => sseCompletion("Compacted summary.")),
+      ),
     );
 
     expect(await compact(logger, ctx)).toEqual({
       status: "done",
       compactedSummary: "Compacted summary.",
     });
-    expect(done.mock.calls[0]?.[0]).toMatchObject({ apiProvider: ApiProvider.GAB_AI });
+    expect(done.mock.calls[0]?.[0]).toMatchObject({
+      apiProvider: ApiProvider.GAB_AI,
+    });
     expect(error).toHaveBeenCalledWith(
       "[Route failover] Provider paused the model family",
       expect.objectContaining({ source: "compaction", recovered: true }),
@@ -756,7 +897,7 @@ describe("compaction on a paused model family", () => {
     expect(providerFactory).not.toHaveBeenCalled();
     const hold = activeFamilyHoldForModel(ChatModelId.CLAUDE_SONNET_5_5);
     if (!hold) {
-      return expect.unreachable("the refusal records the family hold");
+      expect.unreachable("the refusal records the family hold");
     }
     const message: string = modelFamilyPausedMessage(
       aiStreamScopedTranslation.scopedT("en-US").t,
@@ -787,7 +928,9 @@ describe("Gab AI 402 low-balance failover", () => {
     const nanoRoute = route(ApiProvider.NANO_GPT);
     const next = createNanoGPT(
       logger,
-      fetchOf(() => sseCompletion("Answer from NanoGPT after Gab low balance.")),
+      fetchOf(() =>
+        sseCompletion("Answer from NanoGPT after Gab low balance."),
+      ),
     );
     providerFactory.mockReturnValue(next);
     const served: ApiProvider[] = [];
@@ -858,7 +1001,8 @@ describe("Gab AI 402 low-balance failover", () => {
 describe("safety filter on an uncensored route", () => {
   const safetyFilterBody = JSON.stringify({
     error: {
-      message: "Your prompt was blocked by safety filters. Please revise and try again.",
+      message:
+        "Your prompt was blocked by safety filters. Please revise and try again.",
       status: 400,
       type: "content_policy_violation",
       param: null,
@@ -872,9 +1016,15 @@ describe("safety filter on an uncensored route", () => {
       headers: { "content-type": "application/json" },
     });
 
-  async function refuse(option: (typeof chatModelOptionsPool)[number]): Promise<{
-    error: ReturnType<typeof spyOn>;
-    info: ReturnType<typeof spyOn>;
+  async function refuse(
+    option: (typeof chatModelOptionsPool)[number],
+  ): Promise<{
+    error: ReturnType<
+      typeof spyOn<ReturnType<typeof createEndpointLogger>, "error">
+    >;
+    info: ReturnType<
+      typeof spyOn<ReturnType<typeof createEndpointLogger>, "info">
+    >;
     served: ApiProvider[];
   }> {
     const logger = createEndpointLogger(false, "en-US");
@@ -895,7 +1045,9 @@ describe("safety filter on an uncensored route", () => {
         served.push(next.apiProvider);
       },
     );
-    await generateText({ model, prompt: "Offline fixture" }).catch(() => undefined);
+    await generateText({ model, prompt: "Offline fixture" }).catch(
+      () => undefined,
+    );
     return { error, info, served };
   }
 
@@ -904,7 +1056,7 @@ describe("safety filter on an uncensored route", () => {
       (option) => option.id === ChatModelId.QWEN4_DEALIGNAI,
     );
     if (!dealign) {
-      return expect.unreachable("DealignAI Qwen4 route is required");
+      expect.unreachable("DealignAI Qwen4 route is required");
     }
     expect(dealign.apiProvider).toBe(ApiProvider.NANO_GPT);
     expect(isLoggedUncensoredRouteFilter(dealign)).toBe(true);
@@ -932,7 +1084,7 @@ describe("safety filter on an uncensored route", () => {
       (option) => option.id === ChatModelId.QWEN4_DEALIGNAI,
     );
     if (!dealign) {
-      return expect.unreachable("DealignAI Qwen4 route is required");
+      expect.unreachable("DealignAI Qwen4 route is required");
     }
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -951,7 +1103,10 @@ describe("safety filter on an uncensored route", () => {
             }),
             {
               status: 503,
-              headers: { "content-type": "application/json", "retry-after-ms": "10" },
+              headers: {
+                "content-type": "application/json",
+                "retry-after-ms": "10",
+              },
             },
           )
         : sseCompletion("Answer after the retry.");
@@ -1000,7 +1155,10 @@ describe("safety filter on an uncensored route", () => {
     expect(error).not.toHaveBeenCalled();
     expect(info).toHaveBeenCalledWith(
       "[Route failover] Content-policy refusal outcome",
-      expect.objectContaining({ kind: "content-policy", ending: "no-other-route" }),
+      expect.objectContaining({
+        kind: "content-policy",
+        ending: "no-other-route",
+      }),
     );
   });
 });

@@ -233,13 +233,16 @@ export function logRouteRefusalOutcome(
     },
   };
   if (
-    outcome.ending === "no-other-route" &&
+    (outcome.ending === "no-other-route" || outcome.recovered) &&
     isProviderFailureLogged(outcome.error)
   ) {
-    // The failed request already has a provider error row. With no
-    // replacement attempt, this is the routing outcome for that same request.
+    // The failed request already has a provider error row. A successful
+    // replacement or lack of an alternate is the routing outcome for that
+    // same request. A failing replacement still needs its own failure record.
     context.logger.info(
-      "[Route failover] No other route for the recorded provider failure",
+      outcome.recovered
+        ? "[Route failover] Recovered the recorded provider failure"
+        : "[Route failover] No other route for the recorded provider failure",
       metadata,
     );
     return;

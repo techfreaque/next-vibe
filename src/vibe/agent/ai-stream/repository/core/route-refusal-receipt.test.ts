@@ -3,19 +3,25 @@ import { expect, it, spyOn } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ApiProvider } from "../../../models/models";
-import { chatModelOptionsPool } from "../../models";
+import { ChatModelId, chatModelOptionsPool } from "../../models";
 import { PROVIDER_FAILURE_LOGGED_HEADER } from "../../providers/shared/provider-failure-receipt";
 import { logRouteRefusalOutcome } from "./route-refusal-failover";
 
-it("keeps a no-alternate outcome attached to the provider's recorded failure", () => {
+it("keeps routing outcomes attached to the provider's recorded failure", () => {
   const logger = createEndpointLogger(false, "en-US");
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
-  const refused = chatModelOptionsPool.find(
+  const routes = chatModelOptionsPool.filter(
+    (model) => model.id === ChatModelId.GLM_5_3_UNCENSORED,
+  );
+  const refused = routes.find(
     (model) => model.apiProvider === ApiProvider.NANO_GPT,
   );
-  if (!refused) {
-    expect.unreachable("NanoGPT route missing");
+  const next = routes.find(
+    (model) => model.apiProvider === ApiProvider.OPENUNCENSORED,
+  );
+  if (!refused || !next) {
+    expect.unreachable("GLM routes missing");
     return;
   }
   const context = {
@@ -40,20 +46,25 @@ it("keeps a no-alternate outcome attached to the provider's recorded failure", (
   try {
     logRouteRefusalOutcome(refused, outcome, context, undefined);
     expect(error).toHaveBeenCalledTimes(1);
+    const recorded = {
+      ...outcome,
+      error: new APICallError({
+        ...refusal,
+        responseHeaders: { [PROVIDER_FAILURE_LOGGED_HEADER]: "1" },
+      }),
+    };
+    logRouteRefusalOutcome(refused, recorded, context, undefined);
     logRouteRefusalOutcome(
       refused,
-      {
-        ...outcome,
-        error: new APICallError({
-          ...refusal,
-          responseHeaders: { [PROVIDER_FAILURE_LOGGED_HEADER]: "1" },
-        }),
-      },
+      { ...recorded, ending: "recovered", recovered: true },
       context,
-      undefined,
+      next,
     );
     expect(error).toHaveBeenCalledTimes(1);
-    expect(info).toHaveBeenCalledTimes(1);
+    expect(info.mock.calls.map(([message]) => message)).toEqual([
+      "[Route failover] No other route for the recorded provider failure",
+      "[Route failover] Recovered the recorded provider failure",
+    ]);
   } finally {
     error.mockRestore();
     info.mockRestore();
