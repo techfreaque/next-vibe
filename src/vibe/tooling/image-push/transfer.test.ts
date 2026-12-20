@@ -272,7 +272,11 @@ describe("compression & pipeline builders", () => {
 
     const secondary = buildSecondaryLoadCmd("zstd -dc");
     expect(secondary).toContain("zstd -dc | docker load");
-    // Shell-side transfer processes inherit the reduced CPU priority.
+    // Shell-side transfer processes inherit the reduced CPU priority: a
+    // cgroup weight, because nice in an SSH session never reaches the app.
+    expect(REMOTE_LOW_CPU_PRIORITY).toContain(
+      'StartTransientUnit "ssa(sv)a(sa(sv))" "vibe-low-priority-$$.scope" fail 4 PIDs au 1 $$ CPUWeight t 1',
+    );
     expect(primary.startsWith(REMOTE_LOW_CPU_PRIORITY)).toBe(true);
     expect(secondary.startsWith(REMOTE_LOW_CPU_PRIORITY)).toBe(true);
     expect(secondary).not.toContain(":latest");

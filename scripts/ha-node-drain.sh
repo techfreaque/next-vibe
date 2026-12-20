@@ -670,15 +670,25 @@ cmd_app_undrain() {
 
 verb="${1:-status}"; shift || true
 # Asset staging reads and compares every release chunk (~40% of a vCPU for
-# minutes) next to the live app: run it at the lowest CPU priority so the
-# app's event loop never waits behind it.
+# minutes) next to the live app: run it at CPU weight 1 so the app's event
+# loop never waits behind it. A plain nice does nothing against the app here:
+# a deploy SSH session lives in user.slice, a cgroup sibling of system.slice
+# with the same weight, and autogroup limits nice to the session (prod
+# vF2XySrZjrjP8ifx 2026-12-20: 9.6 s renderer stall during a deploy load).
+low_priority() {
+  if command -v systemd-run >/dev/null 2>&1; then
+    systemd-run --scope --quiet --collect -p CPUWeight=1 -p IOWeight=1 --nice=19 "$@"
+  else
+    nice -n 19 "$@"
+  fi
+}
 stage_running_assets() {
-  nice -n 19 python3 scripts/ha-stage-next-assets.py "$APP" --running "$(dirname "$CADDY_DRAIN_DIR")"
+  low_priority python3 scripts/ha-stage-next-assets.py "$APP" --running "$(dirname "$CADDY_DRAIN_DIR")"
 }
 case "$verb" in
 status) cmd_status ;;
 preflight) cmd_preflight "${1:?node}" ;;
-stage-assets) nice -n 19 python3 scripts/ha-stage-next-assets.py "$APP" "${1:?release image}" "$(dirname "$CADDY_DRAIN_DIR")" ;;
+stage-assets) low_priority python3 scripts/ha-stage-next-assets.py "$APP" "${1:?release image}" "$(dirname "$CADDY_DRAIN_DIR")" ;;
 edge-on) cmd_edge_on "${1:?node}" ;;
 edge-off) cmd_edge_off "${1:?node}" "${2:-}" ;;
 swap) cmd_swap "${1:?from node}" "${2:?to node}" ;;

@@ -1047,7 +1047,7 @@ export class ImagePushRepository {
    * Transport is plain SSH over TCP between the public IPs (`docker save [|
    * delta filter] | pigz/gzip | ssh`), using Server 1's dedicated key
    * /root/.ssh/ha-image-relay, which Server 2 pins to
-   * `restrict,from="<Server 1 IPs>",command="nice -n 19 gunzip | docker load"`. Not over
+   * `restrict,from="<Server 1 IPs>",command="systemd-run --scope --quiet --collect -p CPUWeight=1 -p IOWeight=1 --nice=19 sh -c 'gunzip | docker load'"`. Not over
    * WireGuard: a multi-GB burst over WG/UDP makes the provider's DDoS filter
    * drop ALL UDP between the boxes (2026-11-13). Never use an `nc -l` listener
    * or any tunnel/relay binary (nc, socat, wstunnel, chisel, ...) here:

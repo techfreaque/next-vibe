@@ -25,8 +25,10 @@ import { constants, PerformanceObserver } from "node:perf_hooks";
 
 import {
   hostCpuStealPercent,
+  hostCpuWindow,
   parseHostCpuSample,
   parseThreadSchedstat,
+  peakVcpuStealMs,
   threadSchedulerDelta,
 } from "./start/event-loop-scheduler";
 import { rendererRequestsDuring } from "./start/renderer-requests";
@@ -65,6 +67,14 @@ interface RendererCpuSample {
   mainThreadUserCpuMs?: number;
   mainThreadSystemCpuMs?: number;
   hostCpuStealPct?: number;
+  /**
+   * Guest CPU busy share (excluding idle, iowait and steal) and the most time
+   * stolen from one vCPU in the window. A busy guest with the renderer
+   * runnable and few container vCPUs in use points at host processes (prod
+   * vF2XySrZjrjP8ifx 2026-12-20: 88% busy during a deploy image load).
+   */
+  hostGuestBusyPct?: number;
+  hostPeakVcpuStealMs?: number;
   minorFaults: number;
   majorFaults: number;
   fsReads: number;
@@ -446,6 +456,8 @@ export function startRendererStallMonitor(
             ? Math.round((threadCpu.system - threadCpuBefore.system) / 1000)
             : undefined,
         hostCpuStealPct: hostCpuStealPercent(hostBefore, host),
+        hostGuestBusyPct: hostCpuWindow(hostBefore, host)?.guestBusyPct,
+        hostPeakVcpuStealMs: peakVcpuStealMs(hostBefore, host),
         minorFaults: usage.minorPageFault - usageBefore.minorPageFault,
         majorFaults: usage.majorPageFault - usageBefore.majorPageFault,
         fsReads: usage.fsRead - usageBefore.fsRead,

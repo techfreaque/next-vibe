@@ -12,7 +12,7 @@
  *    index, Docker manifest, image config, and all changed layers intact.
  *  - Uses multi-threaded `zstd` when both ends support it (local -> S1 and
  *    direct `--primary=false` -> S2), and `pigz` -> `gunzip` for the S1 -> S2
- *    public SSH relay so S2's restricted `command="nice -n 19 gunzip | docker load"` key
+ *    public SSH relay so S2's restricted `command="<low-weight scope> gunzip | docker load"` key
  *    stays completely unchanged.
  */
 
@@ -381,7 +381,7 @@ function splitCommaList(raw: string): string[] {
 /**
  * Picks the fastest mutually supported stream compressor.
  * - `forceGzipOnly`: required when the receiver's restricted SSH key forces
- *   `command="nice -n 19 gunzip | docker load"` (S1 -> S2 public relay). Uses `pigz -1`
+ *   `command="<low-weight scope> gunzip | docker load"` (S1 -> S2 public relay). Uses `pigz -1`
  *   when the sender has `pigz` (standard gzip stream, multi-core), else `gzip -1`.
  * - Otherwise prefers `zstd -T4 -3` when both ends have `zstd` (~35-44% fewer
  *   wire bytes and ~8x faster CPU than `gzip -1`), then `pigz -1`, then `gzip -1`.
@@ -471,11 +471,25 @@ export function buildSaveProducerPipeline(params: {
 }
 
 /**
- * Decompression and relay compression run alongside the live app. Lower the
- * remote shell's CPU priority for those processes. The Docker daemon handles
- * image loading in its own service with its own CPU priority.
+ * Decompression and relay compression run alongside the live app, so the
+ * remote shell moves itself (and every child it starts) into a transient
+ * systemd scope with CPU weight 1 against the app container's 100.
+ *
+ * `renice` alone did nothing here: the SSH session lives in user.slice, a
+ * cgroup sibling of system.slice with the same weight, and autogroup scopes
+ * nice values to the session anyway. During the r1219v load on S1
+ * (2026-12-20 00:44:46-00:51:40) the guest ran 88% busy with only ~1 vCPU in
+ * containers, and the renderer waited 4.9 s runnable inside a 9.6 s stall
+ * (prod vF2XySrZjrjP8ifx). IOWeight applies where the IO scheduler supports
+ * weights. The job runs asynchronously, so the shell waits (up to 1 s) until
+ * it sits in the scope before forking the pipeline; children forked earlier
+ * would stay behind. Without busctl the renice still orders work inside the
+ * session.
+ * The Docker daemon handles image loading in its own service with its own
+ * CPU weight.
  */
-export const REMOTE_LOW_CPU_PRIORITY = "renice -n 19 -p $$ >/dev/null 2>&1;";
+export const REMOTE_LOW_CPU_PRIORITY =
+  'busctl --allow-interactive-authorization=no --timeout=5 call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager StartTransientUnit "ssa(sv)a(sa(sv))" "vibe-low-priority-$$.scope" fail 4 PIDs au 1 $$ CPUWeight t 1 IOWeight t 1 CollectMode s inactive-or-failed 0 >/dev/null 2>&1 && for _ in 1 2 3 4 5 6 7 8 9 10; do grep -q vibe-low-priority /proc/$$/cgroup 2>/dev/null && break; sleep 0.1; done; renice -n 19 -p $$ >/dev/null 2>&1;';
 
 /** Host UTC timings written beside normal transfer output, including failures. */
 function traceImageTransferPhase(
@@ -523,7 +537,7 @@ export function buildSecondaryLoadCmd(decompressCmd: string): string {
 /**
  * Builds the box-to-box S1 -> S2 public SSH relay pipeline executed on S1.
  * Targets S2's public IP/host (`relayAddr`, never WireGuard) with S1's
- * restricted `/root/.ssh/ha-image-relay` key (pinned to `nice -n 19 gunzip | docker load`
+ * restricted `/root/.ssh/ha-image-relay` key (pinned to a CPU-weight-1 `gunzip | docker load`
  * on S2) and `-T` to avoid unnecessary PTY allocation.
  */
 export function buildSecondaryRelayCmd(params: {
