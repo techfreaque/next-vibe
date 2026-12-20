@@ -18,6 +18,9 @@ import {
   describeHttpCaller,
   foreignScriptRejectionOutcome,
   httpRefusalMetadata,
+  isScriptShapedCookieApiCaller,
+  publicApiDocsUrl,
+  refusalOccurrenceEvidence,
 } from "../../logger/http-refusal";
 import {
   PAGE_BUILD_HEADER_NAME,
@@ -351,12 +354,13 @@ export function wrapErrorResponse(
       ...(source?.evidence ? { evidence: source.evidence } : {}),
     },
   };
-  const scriptedOutcome =
+  const refusedCaller =
     request && errorCode >= 400 && errorCode < 500
-      ? foreignScriptRejectionOutcome(
-          httpCallerForLogger(logger) ?? describeHttpCaller(request),
-        )
+      ? (httpCallerForLogger(logger) ?? describeHttpCaller(request))
       : null;
+  const scriptedOutcome = refusedCaller
+    ? foreignScriptRejectionOutcome(refusedCaller)
+    : null;
   const refusalDetail = {
     causeKeys,
     chain: logChain.join("\n"),
@@ -370,6 +374,14 @@ export function wrapErrorResponse(
     method: requestMeta?.method ?? null,
     auth: requestMeta?.auth ?? null,
     refusalDetail,
+    // Signals of this occurrence for the row's recent_evidence ring.
+    ...(refusedCaller &&
+      request && {
+        occurrenceEvidence: refusalOccurrenceEvidence(
+          refusedCaller,
+          request.headers,
+        ),
+      }),
   };
   if (refusalAlreadyReported || hasReportedHttpRefusal(error)) {
     logger.debug("API refusal response already reported", {
@@ -452,9 +464,24 @@ export function wrapErrorResponse(
     return wireError;
   }
 
+  // A script calling the web app's cookie API gets the reason plus a pointer
+  // to the public API (prod SUePp5Awm-r560eM: a scripted ai-stream POST).
+  const answeredError: ErrorResponseType =
+    refusedCaller && isScriptShapedCookieApiCaller(refusedCaller)
+      ? {
+          ...error,
+          message: sharedScopedTranslation
+            .scopedT(locale)
+            .t("errorTypes.script_refusal_public_api", {
+              reason: error.message.replace(/[.!?।]\s*$/, ""),
+              docsUrl: publicApiDocsUrl(locale),
+            }),
+        }
+      : error;
+
   // Validate error response format
   const validationResult = validateData(
-    error,
+    answeredError,
     errorResponseSchema,
     logger,
     Platform.NEXT_API,

@@ -14,6 +14,8 @@ import {
   errorLogs,
   MAX_MESSAGE_LENGTH,
   MAX_STACK_LENGTH,
+  type OccurrenceEvidence,
+  RECENT_EVIDENCE_LIMIT,
 } from "./error-monitor/db";
 import { openErrorSpool, type PendingLog } from "./error-spool";
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
@@ -511,6 +513,68 @@ function resolveFingerprint(
   };
 }
 
+/**
+ * Metadata key for one occurrence's classification signals. It never takes
+ * part in the fingerprint and is not kept in `metadata`; the row keeps the
+ * last RECENT_EVIDENCE_LIMIT of them in `recent_evidence`, so a class can be
+ * judged across occurrences instead of from its latest sample only (prod
+ * uY7z3JUZO2vRi-a2: 208 refusals, one caller sample).
+ */
+export const OCCURRENCE_EVIDENCE_LOG_KEY = "occurrenceEvidence";
+
+/** Split the occurrence evidence (flat primitives only) off the metadata. */
+export function takeOccurrenceEvidence(meta: readonly LoggerMetadata[]): {
+  meta: LoggerMetadata[];
+  evidence: OccurrenceEvidence | null;
+} {
+  let evidence: OccurrenceEvidence | null = null;
+  const rest = meta.map((item): LoggerMetadata => {
+    if (
+      item === null ||
+      typeof item !== "object" ||
+      Array.isArray(item) ||
+      item instanceof Error ||
+      item instanceof Date ||
+      !Object.hasOwn(item, OCCURRENCE_EVIDENCE_LOG_KEY)
+    ) {
+      return item;
+    }
+    const entries: [string, LoggerMetadata][] = Object.entries(item);
+    for (const [key, value] of entries) {
+      if (
+        key !== OCCURRENCE_EVIDENCE_LOG_KEY ||
+        value === null ||
+        typeof value !== "object" ||
+        Array.isArray(value) ||
+        value instanceof Error ||
+        value instanceof Date
+      ) {
+        continue;
+      }
+      const signals: [string, LoggerMetadata][] = Object.entries(value);
+      const flat: OccurrenceEvidence = {};
+      for (const [signal, signalValue] of signals) {
+        if (typeof signalValue === "string") {
+          flat[signal] = truncate(sanitizeLogText(signalValue), 120);
+        } else if (
+          signalValue === null ||
+          typeof signalValue === "number" ||
+          typeof signalValue === "boolean"
+        ) {
+          flat[signal] = signalValue;
+        }
+      }
+      evidence = flat;
+    }
+    // Own properties only (fromEntries never touches the prototype).
+    const copy: { [key: string]: LoggerMetadata } = Object.fromEntries(
+      entries.filter(([key]) => key !== OCCURRENCE_EVIDENCE_LOG_KEY),
+    );
+    return copy;
+  });
+  return { meta: rest, evidence };
+}
+
 /** Optional overrides for rows whose error didn't originate in this process. */
 export interface PersistErrorLogOptions {
   /** Add this many occurrences at once (client-side dedup flushes a count). */
@@ -567,7 +631,7 @@ function buildRow(
   // Collect all metadata: include the error object itself when it's a plain
   // object (not an Error instance) so structured context isn't lost.
   // Exception diagnostics are attached separately after fingerprinting.
-  const allMeta: LoggerMetadata[] = [{ locale }];
+  const collected: LoggerMetadata[] = [{ locale }];
   if (
     error !== null &&
     error !== undefined &&
@@ -576,9 +640,11 @@ function buildRow(
     !(error instanceof Date) &&
     !Array.isArray(error)
   ) {
-    allMeta.push(error);
+    collected.push(error);
   }
-  allMeta.push(...extraMeta);
+  collected.push(...extraMeta);
+  // Per-occurrence signals go to recent_evidence, never into the fingerprint.
+  const { meta: allMeta, evidence } = takeOccurrenceEvidence(collected);
 
   // Fingerprint includes stable context from metadata so the same error
   // from different code paths (e.g. different endpoints) gets separate rows.
@@ -651,6 +717,9 @@ function buildRow(
     stackTrace,
     // jsonb would store nested Errors as `{}` - keep message/stack/cause.
     metadata: allMeta.map(serializeLogValue),
+    recentEvidence: evidence
+      ? [{ at: new Date().toISOString(), ...evidence }]
+      : [],
     fingerprint,
     occurrences,
     resolved: false,
@@ -723,6 +792,16 @@ async function upsertErrorLog(
               : {}),
             stackTrace: sql`CASE WHEN excluded.created_at >= ${errorLogs.createdAt} THEN excluded.stack_trace ELSE ${errorLogs.stackTrace} END`,
             metadata: sql`CASE WHEN excluded.created_at >= ${errorLogs.createdAt} THEN excluded.metadata ELSE ${errorLogs.metadata} END`,
+            // Ring of the last occurrences' signals, oldest first.
+            recentEvidence: sql`CASE WHEN jsonb_array_length(excluded.recent_evidence) = 0 THEN ${errorLogs.recentEvidence} ELSE (
+              SELECT coalesce(jsonb_agg(entry ORDER BY position), '[]'::jsonb)
+              FROM (
+                SELECT entry, position
+                FROM jsonb_array_elements(${errorLogs.recentEvidence} || excluded.recent_evidence) WITH ORDINALITY AS ring(entry, position)
+                ORDER BY position DESC
+                LIMIT ${RECENT_EVIDENCE_LIMIT}
+              ) AS kept
+            ) END`,
             resolved: sql`CASE WHEN excluded.created_at >= ${errorLogs.createdAt} THEN false ELSE ${errorLogs.resolved} END`,
             firstSeen: sql`LEAST(${errorLogs.firstSeen}, excluded.first_seen)`,
             // The generated last_seen follows this timestamp on every recurrence.

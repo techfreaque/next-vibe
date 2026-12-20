@@ -1,0 +1,1 @@
+ALTER TABLE "error_logs" ADD COLUMN "recent_evidence" jsonb DEFAULT '[]'::jsonb NOT NULL;

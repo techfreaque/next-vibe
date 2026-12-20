@@ -5,6 +5,10 @@ export const translations: typeof enTranslations = {
     too_many_requests:
       "Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.",
     auth_error: "Error de autenticación",
+    script_use_public_api:
+      "Esta dirección es de la app web y necesita su cookie de sesión. Para scripts, usa la API con una clave de API: {{docsUrl}}",
+    script_refusal_public_api:
+      "{{reason}}. Esta dirección es de la app web. Para scripts, usa la API con una clave de API: {{docsUrl}}",
     bad_request: "Mala solicitud",
     conflict: "Conflicto",
     purchased_model_required:

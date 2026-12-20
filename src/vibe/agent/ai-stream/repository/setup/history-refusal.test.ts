@@ -89,6 +89,7 @@ it("refuses client history and missing message ids before processing the turn", 
     }
     expect(result.errorType).toEqual(ErrorResponseTypes.VALIDATION_ERROR);
 
+    const errorLog = spyOn(logger, "error");
     const missingMessageId = await setupAiStream({
       ...setupParams,
       data: { ...data, userMessageId: null, messageHistory: [] },
@@ -96,11 +97,14 @@ it("refuses client history and missing message ids before processing the turn", 
     });
     expect(missingMessageId).toMatchObject({
       success: false,
-      errorType: ErrorResponseTypes.BAD_REQUEST,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
       message: t("route.errors.invalidRequestData", {
         issue: "userMessageId is required",
       }),
     });
+    // A caller input error: no server error row (prod ixGkZN_xLnLwHnBR).
+    expect(errorLog).not.toHaveBeenCalled();
+    errorLog.mockRestore();
     expect(operation).not.toHaveBeenCalled();
   } finally {
     operation.mockRestore();

@@ -4,6 +4,10 @@ export const translations: typeof enTranslations = {
   errorTypes: {
     too_many_requests: "Zbyt wiele żądań. Odczekaj chwilę i spróbuj ponownie.",
     auth_error: "Błąd uwierzytelniania",
+    script_use_public_api:
+      "Ten adres obsługuje aplikację webową i wymaga jej ciasteczka sesji. Do skryptów używaj API z kluczem API: {{docsUrl}}",
+    script_refusal_public_api:
+      "{{reason}}. Ten adres obsługuje aplikację webową. Do skryptów używaj API z kluczem API: {{docsUrl}}",
     bad_request: "Nieprawidłowe żądanie",
     conflict: "Konflikt",
     purchased_model_required:

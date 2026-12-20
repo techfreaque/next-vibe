@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { decodeJwt } from "jose/jwt/decode";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
@@ -496,4 +498,82 @@ export function httpRefusalFingerprint(
     }
   }
   return undefined;
+}
+
+/**
+ * A caller of the web app's cookie API shaped like a script, with no page
+ * build header (our web client sends it on every same-origin call) and no
+ * Authorization (our native app, CLI and remote instances send one):
+ * - an HTTP tool user agent (curl, python-requests, ...), or
+ * - a Chromium/Firefox user agent without Sec-Fetch-Mode or without
+ *   Accept-Language (those browsers send both on every fetch), or
+ * - a Safari user agent without Accept-Language (old Safari sends no fetch
+ *   metadata, but WebKit always sends Accept-Language).
+ * Its refusal points at the public API instead of only refusing (prod
+ * uY7z3JUZO2vRi-a2 / SUePp5Awm-r560eM 2026-12-19: one address scripting
+ * signup and ai-stream). API key callers already use that API.
+ */
+export function isScriptShapedCookieApiCaller(caller: HttpCaller): boolean {
+  const context = caller.requestContext;
+  if (
+    context === undefined ||
+    caller.reportedPageBuildId !== null ||
+    caller.authorizationPresent ||
+    context.apiCredentialPresent === true ||
+    context.electronUserAgent
+  ) {
+    return false;
+  }
+  if (context.httpToolUserAgent === true) {
+    return true;
+  }
+  if (FETCH_METADATA_BROWSER_FAMILIES.has(caller.userAgentFamily)) {
+    return (
+      context.fetchMode === null || context.acceptLanguagePresent === false
+    );
+  }
+  return (
+    SAFARI_FAMILIES.has(caller.userAgentFamily) &&
+    context.acceptLanguagePresent === false
+  );
+}
+
+/** The public API docs page a script is pointed at (never a /tools page). */
+export function publicApiDocsUrl(locale: CountryLanguage): string {
+  return `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/docs/api`;
+}
+
+/**
+ * Classification signals of one refused request, for the error row's
+ * `recent_evidence` ring (OCCURRENCE_EVIDENCE_LOG_KEY in db-persist): the
+ * signals a script-or-client judgement needs across many occurrences, not
+ * only the latest sample. No raw address: `ipTag` is the first 16 hex chars
+ * of SHA-256 of the address, so a read-only check can match it against the
+ * address-keyed lead and signup rows (same address within +-10 min).
+ */
+export function refusalOccurrenceEvidence(
+  caller: HttpCaller,
+  headers: Headers,
+): Record<string, string | boolean | null> {
+  const context = caller.requestContext;
+  return {
+    ua: caller.userAgentFamily,
+    fetch: [
+      context?.fetchSite ?? "-",
+      context?.fetchMode ?? "-",
+      context?.fetchDestination ?? "-",
+    ].join("/"),
+    origin: context?.origin ?? null,
+    clientHints: headers.has("sec-ch-ua"),
+    acceptLanguage: headers.has("accept-language"),
+    buildHeader: caller.reportedPageBuildId !== null,
+    cookie: caller.cookieHeaderPresent,
+    leadCookie: caller.leadCookiePresent,
+    sessionCookie: caller.sessionCookiePresent,
+    authorization: caller.authorizationPresent,
+    httpTool: context?.httpToolUserAgent === true,
+    ipTag: caller.ip
+      ? createHash("sha256").update(caller.ip).digest("hex").slice(0, 16)
+      : null,
+  };
 }

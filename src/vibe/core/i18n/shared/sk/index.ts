@@ -5,6 +5,10 @@ export const translations: typeof enTranslations = {
     too_many_requests:
       "Príliš veľa požiadaviek. Chvíľu počkaj a skús to znova.",
     auth_error: "Chyba overenia totožnosti",
+    script_use_public_api:
+      "Táto adresa patrí webovej aplikácii a potrebuje jej cookie relácie. Pre skripty použite API s kľúčom API: {{docsUrl}}",
+    script_refusal_public_api:
+      "{{reason}}. Táto adresa patrí webovej aplikácii. Pre skripty použite API s kľúčom API: {{docsUrl}}",
     bad_request: "Chybná požiadavka",
     conflict: "Konflikt",
     purchased_model_required:

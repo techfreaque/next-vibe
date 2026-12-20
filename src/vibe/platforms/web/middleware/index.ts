@@ -91,8 +91,11 @@ import {
   describeHttpCaller,
   httpRefusalMetadata,
   isBrowserImpersonatingScript,
+  isScriptShapedCookieApiCaller,
   isThirdPartyHttpToolCaller,
+  publicApiDocsUrl,
   readSessionTokenState,
+  refusalOccurrenceEvidence,
   verifyHttpCallerSession,
 } from "../../../logger/http-refusal";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
@@ -1128,13 +1131,17 @@ export async function middleware(
           "Cache-Control": "private, no-store",
           ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
         };
+        // A script calling the web app's cookie API: point it at the public
+        // API instead of only refusing.
         const response =
           request.method === "HEAD"
             ? new NextResponseClass(null, { status: 401, headers })
             : NextResponseClass.json(
                 {
                   ...fail({
-                    message: t("errorTypes.auth_error"),
+                    message: t("errorTypes.script_use_public_api", {
+                      docsUrl: publicApiDocsUrl(locale),
+                    }),
                     errorType: ErrorResponseTypes.AUTH_ERROR,
                   }),
                   error: "invalid_identity",
@@ -1770,6 +1777,8 @@ export async function middleware(
           [reason, identityRequestContext],
         ),
         requestId,
+        // Signals of this occurrence for the row's recent_evidence ring.
+        occurrenceEvidence: refusalOccurrenceEvidence(caller, request.headers),
         path: attachmentRequest
           ? safePath.replace(/\/[^/]+\/[^/]+\/?$/, "/:id/:id")
           : safePath,
@@ -1943,10 +1952,20 @@ export async function middleware(
         void recordHttpRefusal(guardIp, route, caller, logger, requestId);
       }
       const { t } = sharedTranslation.scopedT(locale);
+      // Shaped like a script (no build header, plus an HTTP tool user agent,
+      // no Sec-Fetch-Mode or no Accept-Language, which every browser fetch
+      // sends): the answer points at the public API (prod uY7z3JUZO2vRi-a2:
+      // a signup POST scripted from one address).
+      const scriptShaped =
+        !attachmentRequest && isScriptShapedCookieApiCaller(caller);
       return NextResponseClass.json(
         {
           ...fail({
-            message: t("errorTypes.auth_error"),
+            message: scriptShaped
+              ? t("errorTypes.script_use_public_api", {
+                  docsUrl: publicApiDocsUrl(locale),
+                })
+              : t("errorTypes.auth_error"),
             errorType: ErrorResponseTypes.AUTH_ERROR,
           }),
           error: "invalid_identity",

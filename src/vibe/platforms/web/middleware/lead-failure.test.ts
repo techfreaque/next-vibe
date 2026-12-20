@@ -3155,3 +3155,70 @@ it("counts a Safari-posing read without Accept-Language as a script and keeps ol
   await middleware(read("198.51.100.233", "de-DE,de;q=0.9"), options);
   expect(scriptReads()).toBe(1);
 });
+
+it("answers a script-shaped signup refusal with the public API and records its signals", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+  });
+  // prod uY7z3JUZO2vRi-a2: Chrome UA, full Sec-Fetch and Origin, but no
+  // client hints, Accept-Language, cookie or build header.
+  const signup = (acceptLanguage: boolean): ReturnType<typeof request> => {
+    const post = apiRequestFromAddress("user/public/signup", "198.51.100.231");
+    post.headers.delete("cookie");
+    post.headers.set(
+      "user-agent",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+    );
+    post.headers.set("origin", "https://example.test");
+    post.headers.set("referer", "https://example.test/en-GLOBAL/signup");
+    post.headers.set("sec-fetch-site", "same-origin");
+    post.headers.set("sec-fetch-mode", "cors");
+    post.headers.set("sec-fetch-dest", "empty");
+    if (acceptLanguage) {
+      post.headers.set("accept-language", "en-US,en;q=0.9");
+      post.headers.set("sec-ch-ua", '"Chromium";v="141"');
+    }
+    return new NextRequest(post.url, {
+      method: "POST",
+      headers: post.headers,
+      body: "{}",
+    });
+  };
+
+  const scripted = await middleware(signup(false), options);
+  expect(scripted.status).toBe(401);
+  const scriptedBody = JSON.stringify(await scripted.json());
+  expect(scriptedBody).toContain("/docs/api");
+  expect(scriptedBody).not.toContain("/tools");
+
+  // Every browser signal present: the plain auth answer stays.
+  const browserShaped = await middleware(signup(true), options);
+  expect(browserShaped.status).toBe(401);
+  expect(JSON.stringify(await browserShaped.json())).not.toContain(
+    "/docs/api",
+  );
+
+  const evidence = warn.mock.calls
+    .filter(([message]) => message === "API identity rejected in middleware")
+    .map(([, metadata]) =>
+      metadata && typeof metadata === "object" && !Array.isArray(metadata)
+        ? Object.entries(metadata).find(
+            ([key]) => key === "occurrenceEvidence",
+          )?.[1]
+        : undefined,
+    );
+  expect(evidence).toEqual([
+    expect.objectContaining({
+      fetch: "same-origin/cors/empty",
+      acceptLanguage: false,
+      clientHints: false,
+      buildHeader: false,
+      cookie: false,
+    }),
+    expect.objectContaining({ acceptLanguage: true, clientHints: true }),
+  ]);
+  expect(JSON.stringify(evidence)).not.toContain("198.51.100.231");
+});

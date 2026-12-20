@@ -2,6 +2,10 @@ export const translations = {
   errorTypes: {
     too_many_requests: "Too many requests. Wait a moment and try again.",
     auth_error: "Authentication error",
+    script_use_public_api:
+      "This address serves the web app and needs its session cookie. For scripts, use the API with an API key: {{docsUrl}}",
+    script_refusal_public_api:
+      "{{reason}}. This address serves the web app. For scripts, use the API with an API key: {{docsUrl}}",
     bad_request: "Bad request",
     conflict: "Conflict",
     purchased_model_required:

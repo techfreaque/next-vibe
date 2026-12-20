@@ -6,7 +6,7 @@ import type * as NodeSqlite from "node:sqlite";
 import type * as BunSqlite from "bun:sqlite";
 import { z } from "zod";
 
-import type { NewErrorLog } from "./error-monitor/db";
+import { type NewErrorLog, RECENT_EVIDENCE_LIMIT } from "./error-monitor/db";
 
 interface LoadSqliteBuiltin {
   (name: "bun:sqlite"): typeof BunSqlite;
@@ -19,6 +19,14 @@ const storedRow = z.object({
   errorType: z.string().nullable().optional(),
   stackTrace: z.string().nullable().optional(),
   metadata: z.array(z.json()).nullable().optional(),
+  recentEvidence: z
+    .array(
+      z.record(
+        z.string(),
+        z.union([z.string(), z.number(), z.boolean(), z.null()]),
+      ),
+    )
+    .optional(),
   level: z.enum(["warn", "error"]).optional(),
   occurrences: z.number().int().positive(),
   resolved: z.boolean().optional(),
@@ -90,7 +98,18 @@ export function openErrorSpool(directory: string): ErrorSpool {
         at=excluded.at,
         payload=json_set(excluded.payload,
           '$.occurrences', json_extract(coalesced.payload,'$.occurrences') + json_extract(excluded.payload,'$.occurrences'),
-          '$.stackTrace', COALESCE(json_extract(excluded.payload,'$.stackTrace'),json_extract(coalesced.payload,'$.stackTrace')))
+          '$.stackTrace', COALESCE(json_extract(excluded.payload,'$.stackTrace'),json_extract(coalesced.payload,'$.stackTrace')),
+          '$.recentEvidence', json((
+            SELECT json_group_array(json(value)) FROM (
+              SELECT value FROM (
+                SELECT value, ord FROM (
+                  SELECT value, CAST(key AS INTEGER) AS ord FROM json_each(coalesced.payload,'$.recentEvidence')
+                  UNION ALL
+                  SELECT value, 1000000 + CAST(key AS INTEGER) AS ord FROM json_each(excluded.payload,'$.recentEvidence')
+                ) ORDER BY ord DESC LIMIT ${String(RECENT_EVIDENCE_LIMIT)}
+              ) ORDER BY ord
+            )
+          )))
     `);
     const append = db.prepare("INSERT INTO events(at,payload) VALUES (?,?)");
     const oldest = db.prepare(

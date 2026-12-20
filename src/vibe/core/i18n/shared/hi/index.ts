@@ -4,6 +4,10 @@ export const translations: typeof enTranslations = {
   errorTypes: {
     too_many_requests: "बहुत ज़्यादा अनुरोध। थोड़ी देर रुककर फिर कोशिश करें।",
     auth_error: "ऑथेंटिकेशन एरर",
+    script_use_public_api:
+      "यह पता वेब ऐप के लिए है और इसे ऐप की session cookie चाहिए। scripts के लिए API key के साथ API इस्तेमाल करें: {{docsUrl}}",
+    script_refusal_public_api:
+      "{{reason}}. यह पता वेब ऐप के लिए है। scripts के लिए API key के साथ API इस्तेमाल करें: {{docsUrl}}",
     bad_request: "ग़लत रिक्वेस्ट",
     conflict: "टकराव",
     purchased_model_required:

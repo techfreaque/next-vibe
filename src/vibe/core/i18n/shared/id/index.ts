@@ -5,6 +5,10 @@ export const translations: typeof enTranslations = {
     too_many_requests:
       "Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi.",
     auth_error: "Autentikasi gagal",
+    script_use_public_api:
+      "Alamat ini melayani aplikasi web dan butuh cookie sesinya. Untuk skrip, pakai API dengan kunci API: {{docsUrl}}",
+    script_refusal_public_api:
+      "{{reason}}. Alamat ini melayani aplikasi web. Untuk skrip, pakai API dengan kunci API: {{docsUrl}}",
     bad_request: "Permintaan tidak valid",
     conflict: "Konflik",
     purchased_model_required:

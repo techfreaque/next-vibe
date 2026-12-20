@@ -29,6 +29,15 @@ export const MAX_MESSAGE_LENGTH = 500;
 /** Max characters for the truncated stack trace */
 export const MAX_STACK_LENGTH = 1000;
 
+/** How many occurrences' evidence one error row keeps. */
+export const RECENT_EVIDENCE_LIMIT = 20;
+
+/** One occurrence's classification signals (flat, no personal data). */
+export type OccurrenceEvidence = Record<
+  string,
+  string | number | boolean | null
+>;
+
 /**
  * Error Logs Table
  * One row per unique error (fingerprint). Occurrences are counted, not duplicated.
@@ -51,6 +60,17 @@ export const errorLogs = pgTable(
 
     /** Raw logger metadata payload */
     metadata: jsonb("metadata").$type<LoggerMetadata[]>().default([]),
+
+    /**
+     * Classification signals of the last RECENT_EVIDENCE_LIMIT occurrences,
+     * oldest first (`metadata` keeps only the latest sample). Written from a
+     * log's `occurrenceEvidence` object: flat signals only, never raw IPs or
+     * personal data, so a class can be judged across many occurrences.
+     */
+    recentEvidence: jsonb("recent_evidence")
+      .$type<OccurrenceEvidence[]>()
+      .notNull()
+      .default([]),
 
     /** Deduplication fingerprint - hash of errorType + message prefix (unique) */
     fingerprint: text("fingerprint").notNull().unique(),

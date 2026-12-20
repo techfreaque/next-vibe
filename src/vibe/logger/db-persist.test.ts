@@ -38,6 +38,7 @@ interface UpsertedRow {
   occurrences: number;
   message: string;
   metadata: LoggerMetadata[];
+  recentEvidence?: Record<string, string | number | boolean | null>[];
   updatesMessageOnConflict?: boolean;
 }
 
@@ -277,6 +278,44 @@ describe("persistErrorLog", () => {
     // 50 distinct variants + the collapsed row
     expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(51);
     expect(occurrencesFor(message)).toBe(3000);
+  });
+
+  it("keeps occurrence evidence out of the fingerprint and metadata, ring-merged when coalesced", async () => {
+    const message = "evidence ring refusal";
+    for (let i = 0; i < 25; i++) {
+      persistErrorLog(
+        "warn",
+        message,
+        {
+          path: "/api/x",
+          occurrenceEvidence: {
+            ua: i % 2 === 0 ? "chrome" : "script",
+            ipTag: `tag-${String(i)}`,
+            acceptLanguage: false,
+            nested: "kept as text",
+          },
+        },
+        [],
+        "en-GLOBAL",
+      );
+    }
+    await settle(1300);
+    const rows = upserts.filter((r) => r.message === message);
+    expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(1);
+    expect(occurrencesFor(message)).toBe(25);
+    expect(JSON.stringify(rows.map((r) => r.metadata))).not.toContain(
+      "occurrenceEvidence",
+    );
+    // First occurrence goes straight out; the other 24 coalesce in the spool,
+    // which keeps the newest 20 in order.
+    expect(rows[0]?.recentEvidence?.map((entry) => entry["ipTag"])).toEqual([
+      "tag-0",
+    ]);
+    const coalesced = rows.at(-1)?.recentEvidence ?? [];
+    expect(coalesced.map((entry) => entry["ipTag"])).toEqual(
+      Array.from({ length: 20 }, (_, index) => `tag-${String(index + 5)}`),
+    );
+    expect(typeof coalesced[0]?.["at"]).toBe("string");
   });
 
   it("keeps distinct errors on separate rows", async () => {

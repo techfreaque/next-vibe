@@ -13,6 +13,9 @@ import {
   httpRefusalMetadata,
   isBrowserImpersonatingScript,
   isNonBrowserScriptCaller,
+  isScriptShapedCookieApiCaller,
+  publicApiDocsUrl,
+  refusalOccurrenceEvidence,
 } from "./http-refusal";
 
 function caller(ip: string, userId: string | null = null): HttpCaller {
@@ -469,4 +472,146 @@ it("counts an API key customer's empty v1 body, never a filled body, our clients
   expect(
     emptyApiKeyBodyRejectionOutcome(undefined, "v1/music/POST", true),
   ).toBeNull();
+});
+
+it("points script-shaped cookie API callers at the public API, never a browser of ours", () => {
+  const browserContext: NonNullable<HttpCaller["requestContext"]> = {
+    origin: "app",
+    referer: "app",
+    fetchSite: "same-origin",
+    fetchMode: "cors",
+    fetchDestination: "empty",
+    edgeClientHint: false,
+    electronUserAgent: false,
+    httpToolUserAgent: false,
+    apiCredentialPresent: false,
+    acceptLanguagePresent: true,
+  };
+  const page: HttpCaller = {
+    ...caller("203.0.113.70"),
+    reportedPageBuildId: "1515ede70bf1",
+    requestContext: browserContext,
+  };
+  // Our page (build header) and a browser fetch with every browser signal stay plain.
+  expect(isScriptShapedCookieApiCaller(page)).toBe(false);
+  expect(
+    isScriptShapedCookieApiCaller({ ...page, reportedPageBuildId: null }),
+  ).toBe(false);
+  // prod uY7z3JUZO2vRi-a2: full Sec-Fetch and Origin, no Accept-Language, no build header.
+  const uY7z = {
+    ...page,
+    reportedPageBuildId: null,
+    requestContext: { ...browserContext, acceptLanguagePresent: false },
+  };
+  expect(isScriptShapedCookieApiCaller(uY7z)).toBe(true);
+  // prod SUePp5Awm-r560eM: Sec-Fetch-Site without Sec-Fetch-Mode.
+  expect(
+    isScriptShapedCookieApiCaller({
+      ...page,
+      reportedPageBuildId: null,
+      requestContext: { ...browserContext, fetchMode: null },
+    }),
+  ).toBe(true);
+  // curl and friends.
+  expect(
+    isScriptShapedCookieApiCaller({
+      ...page,
+      reportedPageBuildId: null,
+      requestContext: { ...browserContext, httpToolUserAgent: true },
+    }),
+  ).toBe(true);
+  // A script shape WITH our build header, an API key or Electron: not this.
+  expect(
+    isScriptShapedCookieApiCaller({
+      ...uY7z,
+      reportedPageBuildId: "1515ede70bf1",
+    }),
+  ).toBe(false);
+  expect(
+    isScriptShapedCookieApiCaller({
+      ...uY7z,
+      requestContext: { ...uY7z.requestContext, apiCredentialPresent: true },
+    }),
+  ).toBe(false);
+  expect(
+    isScriptShapedCookieApiCaller({
+      ...uY7z,
+      requestContext: { ...uY7z.requestContext, electronUserAgent: true },
+    }),
+  ).toBe(false);
+  // Our native app / CLI: no fetch metadata, but Authorization or a
+  // non-browser user agent.
+  const nativeContext = {
+    ...browserContext,
+    origin: null,
+    referer: null,
+    fetchSite: null,
+    fetchMode: null,
+    fetchDestination: null,
+    acceptLanguagePresent: false,
+  };
+  expect(
+    isScriptShapedCookieApiCaller({
+      ...page,
+      reportedPageBuildId: null,
+      authorizationPresent: true,
+      requestContext: nativeContext,
+    }),
+  ).toBe(false);
+  expect(
+    isScriptShapedCookieApiCaller({
+      ...page,
+      reportedPageBuildId: null,
+      userAgentFamily: "other",
+      requestContext: nativeContext,
+    }),
+  ).toBe(false);
+  // Old Safari (no fetch metadata) with Accept-Language is a browser.
+  expect(
+    isScriptShapedCookieApiCaller({
+      ...page,
+      reportedPageBuildId: null,
+      userAgentFamily: "safari-mobile",
+      requestContext: { ...nativeContext, acceptLanguagePresent: true },
+    }),
+  ).toBe(false);
+  expect(publicApiDocsUrl("de-DE")).toBe(
+    `${coreEnv.NEXT_PUBLIC_APP_URL}/de-DE/docs/api`,
+  );
+});
+
+it("records one refusal's signals with a hashed address only", () => {
+  const evidence = refusalOccurrenceEvidence(
+    {
+      ...caller("203.0.113.71"),
+      requestContext: {
+        origin: "app",
+        referer: "app",
+        fetchSite: "same-origin",
+        fetchMode: null,
+        fetchDestination: null,
+        edgeClientHint: false,
+        electronUserAgent: false,
+      },
+    },
+    new Headers({ "accept-language": "en" }),
+  );
+  expect(evidence).toEqual({
+    ua: "chrome",
+    fetch: "same-origin/-/-",
+    origin: "app",
+    clientHints: false,
+    acceptLanguage: true,
+    buildHeader: false,
+    cookie: false,
+    leadCookie: false,
+    sessionCookie: false,
+    authorization: false,
+    httpTool: false,
+    ipTag: new Bun.CryptoHasher("sha256")
+      .update("203.0.113.71")
+      .digest("hex")
+      .slice(0, 16),
+  });
+  expect(JSON.stringify(evidence)).not.toContain("203.0.113.71");
 });
