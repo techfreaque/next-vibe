@@ -79,6 +79,7 @@ import { MessageAuthorInfo } from "./message-author";
 import { type MessageGroup, sumGroupCreditCost } from "./message-grouping";
 import { StepsGroup } from "./steps-group";
 import { type ToolDecision, ToolDisplay } from "./tool-display";
+import { useImageLoadRetry } from "./use-image-load-retry";
 
 type ConfirmationSender = (
   params: SendMessageParams,
@@ -374,6 +375,14 @@ function GeneratedImageWithPrompt({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const [showPrompt, setShowPrompt] = useState(false);
+  // A load that fails right after the tab resumed is read once more before
+  // the answer shows "unavailable" (prod W02o2NYy06N3aZDj).
+  const retry = useImageLoadRetry(url);
+  useEffect(() => {
+    if (retry.failed) {
+      onError();
+    }
+  }, [retry.failed, onError]);
 
   return (
     <Div className="mt-2 max-w-lg">
@@ -381,12 +390,14 @@ function GeneratedImageWithPrompt({
         <P className="text-sm text-muted-foreground italic px-1">{prompt}</P>
       ) : (
         <Image
+          key={retry.key}
           src={url}
           alt={prompt || "Generated image"}
           unoptimized
           width={1024}
           height={1024}
-          onError={onError}
+          onLoad={retry.onLoad}
+          onError={retry.onError}
           className="rounded-lg w-full h-auto"
         />
       )}

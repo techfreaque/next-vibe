@@ -18,19 +18,13 @@ import { Image } from "next-vibe/ui/components/image";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { Video } from "next-vibe/ui/components/video";
-import {
-  addDocumentListener,
-  addWindowListener,
-  getVisibilityState,
-} from "next-vibe/ui/lib/dom";
-import { isOnline } from "next-vibe/ui/lib/media";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetLocale,
   useWidgetLogger,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   inlineAttachmentMimeType,
@@ -39,11 +33,9 @@ import {
 import { withAttachmentLinkVia } from "../../../../storage/signed-file-url-params";
 import { useSignedChatFileUrl } from "../../../../storage/use-signed-file-url";
 import { scopedTranslation } from "../i18n";
-import {
-  canRetryAttachmentImageUrl,
-  isTrimmedIncognitoAttachment,
-} from "./file-attachment-state";
+import { isTrimmedIncognitoAttachment } from "./file-attachment-state";
 import { useInlineBlobUrl } from "./inline-blob-url";
+import { useImageLoadRetry } from "./use-image-load-retry";
 
 interface FileAttachment {
   id: string;
@@ -197,9 +189,6 @@ function FileAttachmentItem({
   return <GenericAttachment attachment={attachment} displayUrl={displayUrl} />;
 }
 
-const MAX_IMAGE_ATTACHMENT_RETRIES = 1;
-const IMAGE_ATTACHMENT_RETRY_DELAY_MS = 500;
-
 function ImageAttachment({
   attachment,
   displayUrl,
@@ -207,61 +196,7 @@ function ImageAttachment({
   attachment: FileAttachment;
   displayUrl: string | null;
 }): JSX.Element {
-  const [retryState, setRetryState] = useState<{
-    url: string | null;
-    attempts: number;
-    pending: boolean;
-  }>({
-    url: displayUrl,
-    attempts: 0,
-    pending: false,
-  });
-
-  const attempts = retryState.url === displayUrl ? retryState.attempts : 0;
-  const retryPending = retryState.url === displayUrl && retryState.pending;
-
-  useEffect(() => {
-    if (!retryPending || !displayUrl) {
-      return undefined;
-    }
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const scheduleRetryWhenReady = (): void => {
-      if (getVisibilityState() !== "visible" || !isOnline()) {
-        return;
-      }
-      if (timer !== null) {
-        return;
-      }
-      timer = setTimeout(() => {
-        timer = null;
-        setRetryState((prev) => {
-          if (prev.url !== displayUrl || !prev.pending) {
-            return prev;
-          }
-          return {
-            url: displayUrl,
-            attempts: prev.attempts + 1,
-            pending: false,
-          };
-        });
-      }, IMAGE_ATTACHMENT_RETRY_DELAY_MS);
-    };
-
-    scheduleRetryWhenReady();
-    const removeVisibility = addDocumentListener(
-      "visibilitychange",
-      scheduleRetryWhenReady,
-    );
-    const removeOnline = addWindowListener("online", scheduleRetryWhenReady);
-
-    return (): void => {
-      if (timer !== null) {
-        clearTimeout(timer);
-      }
-      removeVisibility();
-      removeOnline();
-    };
-  }, [retryPending, displayUrl]);
+  const retry = useImageLoadRetry(displayUrl);
   // Opening or saving the full image may leave the page's session (iOS
   // download, Quick Look): use the signed link once it is there.
   const openUrl = useSignedChatFileUrl(displayUrl);
@@ -275,28 +210,15 @@ function ImageAttachment({
         className="block"
       >
         <Image
-          key={`${displayUrl ?? ""}:${attempts}`}
+          key={retry.key}
           src={displayUrl ?? ""}
           alt={attachment.filename}
           width={800}
           height={600}
           unoptimized={true}
           className="w-full max-h-72 object-contain"
-          onLoad={(): void => {
-            if (retryPending) {
-              setRetryState({ url: displayUrl, attempts, pending: false });
-            }
-          }}
-          onError={(): void => {
-            if (
-              !canRetryAttachmentImageUrl(displayUrl) ||
-              attempts >= MAX_IMAGE_ATTACHMENT_RETRIES ||
-              retryPending
-            ) {
-              return;
-            }
-            setRetryState({ url: displayUrl, attempts, pending: true });
-          }}
+          onLoad={retry.onLoad}
+          onError={retry.onError}
         />
       </ExternalLink>
       <FileFooter attachment={attachment} displayUrl={displayUrl} />
