@@ -230,6 +230,7 @@ describe("contact submission delivery", () => {
     for (const migration of [
       "20261203014141_contact_submission_context.sql",
       "20261207192249_burly_saracen.sql",
+      "20261215190644_support_feedback_impact.sql",
     ]) {
       await pg.exec(
         await Bun.file(
