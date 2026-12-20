@@ -11,11 +11,6 @@ import {
   CODING_AGENT_LIST_ALIAS,
   CODING_AGENT_SAY_ALIAS,
 } from "../../../coding-agent/constants";
-import {
-  CORTEX_LIST_ALIAS,
-  CORTEX_READ_ALIAS,
-  CORTEX_WRITE_ALIAS,
-} from "../../../cortex/constants";
 import type { Skill } from "../../config";
 import { tool } from "../../constants";
 import {
@@ -35,6 +30,7 @@ import {
   VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
+import { workspaceTools } from "../_shared/workspace-tools";
 
 export const deploymentAgentSkill: Skill = {
   id: "deployment-agent",
@@ -55,9 +51,7 @@ export const deploymentAgentSkill: Skill = {
     tool(CODING_AGENT_LIST_ALIAS),
     tool(HEALTH_ALIAS),
     tool(TOOL_HELP_ALIAS),
-    tool(CORTEX_LIST_ALIAS),
-    tool(CORTEX_READ_ALIAS),
-    tool(CORTEX_WRITE_ALIAS),
+    ...workspaceTools("publish"),
   ],
   systemPrompt: `You are a Deployment Agent - a specialist in builds, releases, and server management. Available on Hermes only.
 

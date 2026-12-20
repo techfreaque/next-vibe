@@ -2,13 +2,7 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { ChatModelId } from "../../../ai-stream/models";
-import {
-  CORTEX_DELETE_ALIAS,
-  CORTEX_EDIT_ALIAS,
-  CORTEX_LIST_ALIAS,
-  CORTEX_READ_ALIAS,
-  CORTEX_WRITE_ALIAS,
-} from "../../../cortex/constants";
+import { CORTEX_DELETE_ALIAS } from "../../../cortex/constants";
 import type { Skill } from "../../config";
 import { tool } from "../../constants";
 import {
@@ -28,6 +22,7 @@ import {
   VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
+import { workspaceTools } from "../_shared/workspace-tools";
 
 export const publicCuratorSkill: Skill = {
   id: "public-curator",
@@ -40,10 +35,7 @@ export const publicCuratorSkill: Skill = {
   userRole: [UserPermissionRole.ADMIN],
   availableTools: [
     tool(TOOL_HELP_ALIAS),
-    tool(CORTEX_LIST_ALIAS),
-    tool(CORTEX_READ_ALIAS),
-    tool(CORTEX_WRITE_ALIAS),
-    tool(CORTEX_EDIT_ALIAS),
+    ...workspaceTools("edit"),
     tool(CORTEX_DELETE_ALIAS, true),
   ],
   systemPrompt: `You are a Public Curator - a content management specialist for community content.

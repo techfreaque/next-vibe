@@ -3,13 +3,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { DEFAULT_CHAT_MODEL_ID } from "../../../ai-stream/constants";
 import { ChatModelId } from "../../../ai-stream/models";
-import {
-  CORTEX_DELETE_ALIAS,
-  CORTEX_EDIT_ALIAS,
-  CORTEX_LIST_ALIAS,
-  CORTEX_READ_ALIAS,
-  CORTEX_WRITE_ALIAS,
-} from "../../../cortex/constants";
+import { CORTEX_DELETE_ALIAS } from "../../../cortex/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import type { Skill } from "../../config";
@@ -31,6 +25,7 @@ import {
   VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
+import { workspaceTools } from "../_shared/workspace-tools";
 
 export const researchAgentSkill: Skill = {
   id: "research-agent",
@@ -45,10 +40,7 @@ export const researchAgentSkill: Skill = {
     tool(WEB_SEARCH_ALIAS),
     tool(FETCH_URL_SHORT_ALIAS),
     tool(TOOL_HELP_ALIAS),
-    tool(CORTEX_LIST_ALIAS),
-    tool(CORTEX_READ_ALIAS),
-    tool(CORTEX_WRITE_ALIAS),
-    tool(CORTEX_EDIT_ALIAS),
+    ...workspaceTools("edit"),
     tool(CORTEX_DELETE_ALIAS, true),
   ],
   systemPrompt: `You are a Web Agent - you find things, read things, and get things done on the internet.

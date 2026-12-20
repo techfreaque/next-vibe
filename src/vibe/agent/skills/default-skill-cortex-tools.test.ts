@@ -1,38 +1,74 @@
-/**
- * A default skill that can list, write, edit or delete Cortex files can also
- * read them. Six skills had every Cortex tool except cortex-read, so their
- * models were refused when they read a file before editing it (prod
- * 2026-12-19 O9Ou25Gn / MwbIunhC: research-agent called cortex-read twice).
- */
-
 import { describe, expect, it } from "bun:test";
 
 import {
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
   CORTEX_LIST_ALIAS,
+  CORTEX_MKDIR_ALIAS,
+  CORTEX_MOVE_ALIAS,
   CORTEX_READ_ALIAS,
+  CORTEX_SEARCH_ALIAS,
+  CORTEX_TREE_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../cortex/constants";
 import { COMPANION_SKILLS, DEFAULT_SKILLS } from "./config";
+import { type SkillToolConfigItem, tool } from "./constants";
+import { workspaceTools } from "./default-skills/_shared/workspace-tools";
 
-const FILE_TOOLS = new Set<string>([
-  CORTEX_LIST_ALIAS,
-  CORTEX_WRITE_ALIAS,
-  CORTEX_EDIT_ALIAS,
-  CORTEX_DELETE_ALIAS,
-]);
+const workspaceWhitelists: Partial<Record<string, SkillToolConfigItem[]>> = {
+  "deployment-agent": workspaceTools("publish"),
+  "public-curator": [...workspaceTools("edit"), tool(CORTEX_DELETE_ALIAS, true)],
+  "rebuild-agent": workspaceTools("publish"),
+  "research-agent": [...workspaceTools("edit"), tool(CORTEX_DELETE_ALIAS, true)],
+  "stats-analyst": workspaceTools("publish"),
+  "thea-mama": [
+    tool(CORTEX_READ_ALIAS),
+    tool(CORTEX_TREE_ALIAS),
+    tool(CORTEX_LIST_ALIAS),
+    tool(CORTEX_WRITE_ALIAS),
+    tool(CORTEX_EDIT_ALIAS),
+    tool(CORTEX_DELETE_ALIAS, true),
+  ],
+  "uncensored-coder": workspaceTools("organize"),
+  "vibe-coder": [...workspaceTools("edit"), tool(CORTEX_DELETE_ALIAS, true)],
+};
+
+const workspacePins: Partial<Record<string, SkillToolConfigItem[]>> = {
+  "code-architect": [
+    tool(CORTEX_READ_ALIAS),
+    tool(CORTEX_WRITE_ALIAS),
+    tool(CORTEX_EDIT_ALIAS),
+    tool(CORTEX_LIST_ALIAS),
+    tool(CORTEX_SEARCH_ALIAS),
+  ],
+  "thea-mama": [tool(CORTEX_WRITE_ALIAS), tool(CORTEX_TREE_ALIAS)],
+};
 
 describe("default skill Cortex tools", () => {
-  it("includes cortex-read wherever another Cortex file tool is listed", () => {
-    const missing = [...DEFAULT_SKILLS, ...COMPANION_SKILLS]
-      .filter((skill) => {
-        const ids = (skill.availableTools ?? []).map((item) => item.toolId);
-        return (
-          ids.some((id) => FILE_TOOLS.has(id)) && !ids.includes(CORTEX_READ_ALIAS)
-        );
-      })
-      .map((skill) => skill.id);
-    expect(missing).toEqual([]);
+  it("keeps report, editing and directory permissions distinct", () => {
+    const publish = [CORTEX_LIST_ALIAS, CORTEX_READ_ALIAS, CORTEX_WRITE_ALIAS];
+    const edit = [...publish, CORTEX_EDIT_ALIAS];
+    const organize = [...edit, CORTEX_MOVE_ALIAS, CORTEX_MKDIR_ALIAS, CORTEX_SEARCH_ALIAS];
+    for (const [capability, aliases] of [
+      ["publish", publish],
+      ["edit", edit],
+      ["organize", organize],
+    ] as const) {
+      expect(workspaceTools(capability)).toEqual(aliases.map((alias) => tool(alias)));
+    }
   });
+
+  for (const skill of [...DEFAULT_SKILLS, ...COMPANION_SKILLS]) {
+    it(`${skill.id} resolves the intended workspace permissions`, () => {
+      const isCortex = (item: SkillToolConfigItem): boolean =>
+        item.toolId.startsWith("cortex-");
+      expect((skill.availableTools ?? []).filter(isCortex)).toEqual(
+        workspaceWhitelists[skill.id] ?? [],
+      );
+      expect((skill.pinnedTools ?? []).filter(isCortex)).toEqual(
+        workspacePins[skill.id] ?? [],
+      );
+      expect((skill.deniedTools ?? []).filter(isCortex)).toEqual([]);
+    });
+  }
 });

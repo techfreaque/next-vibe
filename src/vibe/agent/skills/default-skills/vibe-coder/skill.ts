@@ -10,13 +10,7 @@ import {
   CODING_AGENT_LIST_ALIAS,
   CODING_AGENT_SAY_ALIAS,
 } from "../../../coding-agent/constants";
-import {
-  CORTEX_DELETE_ALIAS,
-  CORTEX_EDIT_ALIAS,
-  CORTEX_LIST_ALIAS,
-  CORTEX_READ_ALIAS,
-  CORTEX_WRITE_ALIAS,
-} from "../../../cortex/constants";
+import { CORTEX_DELETE_ALIAS } from "../../../cortex/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import type { Skill } from "../../config";
@@ -38,6 +32,7 @@ import {
   VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
+import { workspaceTools } from "../_shared/workspace-tools";
 
 /**
  * The vibe-coder systemPrompt is the SINGLE SOURCE OF TRUTH for project instructions.
@@ -327,10 +322,7 @@ export const vibeCoderSkill: Skill = {
     tool(EXECUTE_TOOL_ALIAS),
     tool(TOOL_HELP_ALIAS),
     tool(HEALTH_ALIAS),
-    tool(CORTEX_LIST_ALIAS),
-    tool(CORTEX_READ_ALIAS),
-    tool(CORTEX_WRITE_ALIAS),
-    tool(CORTEX_EDIT_ALIAS),
+    ...workspaceTools("edit"),
     tool(CORTEX_DELETE_ALIAS, true),
     tool(WEB_SEARCH_ALIAS),
     tool(FETCH_URL_SHORT_ALIAS),

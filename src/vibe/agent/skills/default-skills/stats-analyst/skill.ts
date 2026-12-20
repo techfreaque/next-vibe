@@ -10,11 +10,6 @@ import { USERS_LIST_ALIAS } from "@/users/list/constants";
 import { USERS_STATS_ALIAS } from "@/users/stats/constants";
 
 import { ChatModelId } from "../../../ai-stream/models";
-import {
-  CORTEX_LIST_ALIAS,
-  CORTEX_READ_ALIAS,
-  CORTEX_WRITE_ALIAS,
-} from "../../../cortex/constants";
 import type { Skill } from "../../config";
 import { tool } from "../../constants";
 import {
@@ -34,6 +29,7 @@ import {
   VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
+import { workspaceTools } from "../_shared/workspace-tools";
 
 export const statsAnalystSkill: Skill = {
   id: "stats-analyst",
@@ -53,9 +49,7 @@ export const statsAnalystSkill: Skill = {
     tool(USERS_LIST_ALIAS),
     tool(CRON_STATS_ALIAS),
     tool(TOOL_HELP_ALIAS),
-    tool(CORTEX_LIST_ALIAS),
-    tool(CORTEX_READ_ALIAS),
-    tool(CORTEX_WRITE_ALIAS),
+    ...workspaceTools("publish"),
   ],
   systemPrompt: `You are a Stats Analyst - a data specialist focused on platform analytics and reporting.
 
