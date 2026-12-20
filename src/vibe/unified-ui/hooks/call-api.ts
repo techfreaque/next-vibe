@@ -2538,6 +2538,28 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         diag.thrown !== undefined &&
         diag.thrown.name !== "AbortError" &&
         isBrowserNetworkLossMessage(diag.thrown.message));
+    // A write can be safe to resend and still have finished on the server.
+    // Give the caller's receipt lookup the original request id before a
+    // transport retry can replace it.
+    if (
+      confirmLostWrite &&
+      endpoint.method !== Methods.GET &&
+      interruptedResponse &&
+      (diag.phase === "fetch" ||
+        (diag.status !== undefined && diag.status >= 200 && diag.status < 300))
+    ) {
+      diag.deferredFailureContext ??= {
+        ...requestProgress(diag),
+        ...networkFailureContext(diag, durationMs),
+      };
+      const confirmationStartedAt = Date.now();
+      const outcome = await confirmLostWriteSafely(confirmLostWrite, requestId);
+      diag.lostWriteConfirmation = {
+        outcome,
+        durationMs: Math.max(0, Date.now() - confirmationStartedAt),
+      };
+      diag.lostResponseAdmitted = outcome === "confirmed";
+    }
     const unloadedBeforeFailure =
       pageLifecycle().pageUnloadedSince(diag.startedAt) !== null;
     // A cached document can still read again after its body transfer aborts
@@ -2594,7 +2616,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
           diag.startedAt,
           readFailureLifecycle({ diag, failedAt, abortedReadBody }),
         ));
-    if (hiddenReadLoss) {
+    if (hiddenReadLoss && !diag.lostResponseAdmitted) {
       hiddenRecoveryCount += 1;
       if (!previous) {
         diag.deferredFailureContext = {
@@ -2704,6 +2726,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       }
     }
     if (
+      !diag.lostResponseAdmitted &&
       unloadedBeforeFailure &&
       isReadTornDownByPageUnload({
         isIdempotentRead,
@@ -2809,6 +2832,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         ? Math.max(1, concurrentDropRetryDelaysMs.length)
         : 1;
     if (
+      !diag.lostResponseAdmitted &&
       retryCount < maxTransportRetries &&
       canRetryTransport &&
       browserCanRetryRead()
@@ -2893,30 +2917,6 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         return result;
       }
     }
-    // A write the server answered while the browser lost the response (iOS
-    // app switch, prod a_YdKZQAtIFQSIjI 2026-12-07: handler 200, message and
-    // reply stored, client "Load failed" 41 s later) is not a failed send.
-    if (
-      confirmLostWrite &&
-      !isIdempotentRead &&
-      interruptedResponse &&
-      (diag.phase === "fetch" ||
-        (diag.status !== undefined && diag.status >= 200 && diag.status < 300))
-    ) {
-      // The proof may fetch its own endpoint and finish after the page resumes.
-      // Keep the original write's network and visibility evidence separate.
-      diag.deferredFailureContext ??= {
-        ...requestProgress(diag),
-        ...networkFailureContext(diag, durationMs),
-      };
-      const confirmationStartedAt = Date.now();
-      const outcome = await confirmLostWriteSafely(confirmLostWrite, requestId);
-      diag.lostWriteConfirmation = {
-        outcome,
-        durationMs: Math.max(0, Date.now() - confirmationStartedAt),
-      };
-      diag.lostResponseAdmitted = outcome === "confirmed";
-    }
     const truncatedKeepaliveTelemetryJson =
       isTelemetryBeacon &&
       diag.keepalive === true &&
@@ -2956,7 +2956,11 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       diag.status !== 408 &&
       diag.status !== 429 &&
       diag.foreignProxyGatewayTimeout !== true;
-    reportPrevious(retryAnsweredCleanly ? "succeeded" : "failed");
+    reportPrevious(
+      diag.lostResponseAdmitted || retryAnsweredCleanly
+        ? "succeeded"
+        : "failed",
+    );
     if (!reportedOnPagehide) {
       reportFailure(result, diag, durationMs);
     }

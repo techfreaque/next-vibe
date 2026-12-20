@@ -50,6 +50,7 @@ describe("E2E: Media Studio lost response", () => {
           ? "A spoken line the phone lost on the way back"
           : "A spoken line that never reached the server";
         const runs: Promise<unknown>[] = [];
+        let attempts = 0;
         // The server gets the call (here: the run is made directly with the
         // call's request id), the browser never sees the answer.
         await page.route("**/vibe/agent/text-to-speech**", async (route) => {
@@ -57,6 +58,8 @@ describe("E2E: Media Studio lost response", () => {
             return route.fallback();
           }
           const requestId = route.request().headers()[REQUEST_ID_HEADER_NAME];
+          expect(requestId).toBeTruthy();
+          attempts += 1;
           if (stored) {
             runs.push(
               MediaStudioRepository.run({
@@ -78,13 +81,22 @@ describe("E2E: Media Studio lost response", () => {
             await Promise.all(runs);
           }
           // Like iOS: the tab is in the background when the request dies.
-          await setVisibility(page, true);
+          if (attempts === 1) {
+            await setVisibility(page, true);
+          }
           await route.abort("failed");
         });
 
         await page.locator('textarea[name="text"]').fill(title);
-        await page.getByTestId("endpoint-submit").click();
-        await page.waitForTimeout(500);
+        await Promise.all([
+          page.waitForEvent(
+            "requestfailed",
+            (request) =>
+              request.method() === "POST" &&
+              request.url().endsWith("/vibe/agent/text-to-speech"),
+          ),
+          page.getByTestId("endpoint-submit").click(),
+        ]);
         await setVisibility(page, false);
 
         const notice = page.getByText(createT("responseLostRunKept"));
@@ -96,12 +108,14 @@ describe("E2E: Media Studio lost response", () => {
             .filter({ visible: true })
             .first()
             .waitFor({ timeout: 10_000 });
+          expect(attempts).toBe(1);
         } else {
           await page
             .locator('[role="alert"]')
             .first()
             .waitFor({ timeout: 15_000 });
           expect(await notice.count()).toBe(0);
+          expect(attempts).toBe(2);
         }
         await Promise.all(runs);
       },
