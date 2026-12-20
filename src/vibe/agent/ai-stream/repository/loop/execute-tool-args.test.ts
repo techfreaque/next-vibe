@@ -5,10 +5,10 @@ import {
   describeExecuteToolValidationStage,
   describeNestedExecuteToolArgs,
   describeToolArgShape,
+  describeWrappedJsonFailure,
   normalizeExecuteToolArgs,
   renameToolFieldAliases,
   unwrapSelfToolEnvelope,
-  describeWrappedJsonFailure,
 } from "./execute-tool-args";
 
 describe("describeExecuteToolInputEncoding", () => {
@@ -63,11 +63,17 @@ describe("normalizeExecuteToolArgs", () => {
     });
     // A JSON-encoded object still decodes as before.
     expect(
-      normalizeExecuteToolArgs({ toolName: "run_code", input: '{"code":"print(2)"}' }),
+      normalizeExecuteToolArgs({
+        toolName: "run_code",
+        input: '{"code":"print(2)"}',
+      }),
     ).toEqual({ toolName: "run_code", input: { code: "print(2)" } });
     // Broken JSON and other targets stay for the validation error.
     expect(
-      normalizeExecuteToolArgs({ toolName: "run_code", input: '{"code": "print(' }),
+      normalizeExecuteToolArgs({
+        toolName: "run_code",
+        input: '{"code": "print(',
+      }),
     ).toEqual({ toolName: "run_code", input: '{"code": "print(' });
     expect(
       normalizeExecuteToolArgs({ toolName: "rename-thread", input: "a title" }),
@@ -269,7 +275,11 @@ describe("normalizeExecuteToolArgs", () => {
     // A middle level with its own fields stays for validation.
     const mixed = {
       toolName: "execute-tool",
-      input: { toolName: "execute-tool", callbackMode: "detach", input: target },
+      input: {
+        toolName: "execute-tool",
+        callbackMode: "detach",
+        input: target,
+      },
     };
     expect(normalizeExecuteToolArgs(mixed).toolName).toBe("execute-tool");
   });
@@ -303,15 +313,55 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
+  it("uses a single video media URL as a guiding reference", () => {
+    const url = "https://example.com/reference.png";
+    const input = {
+      prompt: "Animate the scene",
+      duration: 8,
+      aspectRatio: "16:9",
+      inputMediaUrl: url,
+    };
+    const expected = {
+      prompt: input.prompt,
+      duration: input.duration,
+      aspectRatio: input.aspectRatio,
+      frameReferences: [{ url, role: "reference" }],
+    };
+    expect(
+      normalizeExecuteToolArgs({ toolName: "generate_video", input }),
+    ).toEqual({ toolName: "generate_video", input: expected });
+    expect(
+      renameToolFieldAliases(
+        "generate_video",
+        ["prompt", "frameReferences"],
+        input,
+      ),
+    ).toEqual(expected);
+
+    const explicit = { ...input, frameReferences: [{ url, role: "first" }] };
+    for (const original of [explicit, { ...input, inputMediaUrl: [url] }]) {
+      const call = { toolName: "generate_video", input: original };
+      expect(normalizeExecuteToolArgs(call)).toBe(call);
+    }
+    const remote = { toolName: "generate_video", input, instanceId: "remote" };
+    expect(normalizeExecuteToolArgs(remote)).toBe(remote);
+  });
+
   it("reads a media model id used as the tool name as that tool with the model picked", () => {
     expect(
-      normalizeExecuteToolArgs({ toolName: "flux-3-klein", input: { prompt: "p" } }),
+      normalizeExecuteToolArgs({
+        toolName: "flux-3-klein",
+        input: { prompt: "p" },
+      }),
     ).toEqual({
       toolName: "generate_image",
       input: { prompt: "p", model: "flux-3-klein" },
     });
     // A different model in input is never overwritten.
-    const conflict = { toolName: "flux-3-klein", input: { prompt: "p", model: "chroma" } };
+    const conflict = {
+      toolName: "flux-3-klein",
+      input: { prompt: "p", model: "chroma" },
+    };
     expect(normalizeExecuteToolArgs(conflict)).toBe(conflict);
   });
 
@@ -568,7 +618,8 @@ describe("normalizeExecuteToolArgs", () => {
       {
         toolName: "describe_image",
         input: {
-          fileUrl: "/uploads/images/356d6cec-ff16-4f61-8bb9-13c07de5af41/sample.png.md",
+          fileUrl:
+            "/uploads/images/356d6cec-ff16-4f61-8bb9-13c07de5af41/sample.png.md",
           context: "Describe the fixture image",
         },
       },
@@ -598,7 +649,11 @@ describe("normalizeExecuteToolArgs", () => {
   });
 
   it("unwraps a second local cortex-edit input without a repeated toolName", () => {
-    const input = { path: "/documents/example.md", find: "old", replace: "new" };
+    const input = {
+      path: "/documents/example.md",
+      find: "old",
+      replace: "new",
+    };
     const wrapped = { toolName: "cortex-edit", input: { input } };
     expect(normalizeExecuteToolArgs(wrapped)).toEqual({ ...wrapped, input });
     const remote = { ...wrapped, instanceId: "peer" };
@@ -670,7 +725,13 @@ describe("normalizeExecuteToolArgs", () => {
       { ...call, instanceId: "remote" },
       { ...call, callbackMode: "wait" },
       { ...call, input: { ...input, title: "Conflicting title" } },
-      { ...call, input: { ...input, input: { ...input.input, toolName: "cortex-write" } } },
+      {
+        ...call,
+        input: {
+          ...input,
+          input: { ...input.input, toolName: "cortex-write" },
+        },
+      },
     ]) {
       const result = normalizeExecuteToolArgs(invalid);
       expect(result.input).toMatchObject({ input: invalid.input.input });
@@ -689,7 +750,9 @@ describe("normalizeExecuteToolArgs", () => {
       toolName: "rename-thread",
       input: { title: "Weekend plans", description: "Trip ideas" },
     });
-    expect(normalizeExecuteToolArgs({ ...split, callbackMode: "endLoop" })).toEqual({
+    expect(
+      normalizeExecuteToolArgs({ ...split, callbackMode: "endLoop" }),
+    ).toEqual({
       callbackMode: "endLoop",
       toolName: "rename-thread",
       input: { title: "Weekend plans", description: "Trip ideas" },
@@ -698,10 +761,17 @@ describe("normalizeExecuteToolArgs", () => {
       { ...split, callbackMode: "wait" },
       { ...split, instanceId: "thea" },
       { input: { ...split.input, extra: "x" } },
-      { input: { ...split.input, input: { ...split.input.input, toolName: "cortex-write" } } },
+      {
+        input: {
+          ...split.input,
+          input: { ...split.input.input, toolName: "cortex-write" },
+        },
+      },
       { input: { ...split.input, input: { toolName: "rename-thread" } } },
     ]) {
-      expect(normalizeExecuteToolArgs(ambiguous)["toolName"]).not.toBe("rename-thread");
+      expect(normalizeExecuteToolArgs(ambiguous)["toolName"]).not.toBe(
+        "rename-thread",
+      );
     }
   });
 
@@ -830,12 +900,21 @@ describe("describeExecuteToolValidationStage", () => {
 });
 
 describe("unwrapSelfToolEnvelope", () => {
-  const cortexFields = ["path", "find", "replace", "newContent", "callbackMode"];
+  const cortexFields = [
+    "path",
+    "find",
+    "replace",
+    "newContent",
+    "callbackMode",
+  ];
 
   it("parses an input sent as JSON text before lifting it (prod MLbTaGiC)", () => {
     expect(
       unwrapSelfToolEnvelope("cortex-edit", cortexFields, {
-        input: JSON.stringify({ path: "/memories/a.md", newContent: "Example" }),
+        input: JSON.stringify({
+          path: "/memories/a.md",
+          newContent: "Example",
+        }),
         callbackMode: "endLoop",
       }),
     ).toEqual({
@@ -843,8 +922,13 @@ describe("unwrapSelfToolEnvelope", () => {
       newContent: "Example",
       callbackMode: "endLoop",
     });
-    const broken = { input: '{"path": "/memories/a.md", "newContent": ', callbackMode: "endLoop" };
-    expect(unwrapSelfToolEnvelope("cortex-edit", cortexFields, broken)).toEqual(broken);
+    const broken = {
+      input: '{"path": "/memories/a.md", "newContent": ',
+      callbackMode: "endLoop",
+    };
+    expect(unwrapSelfToolEnvelope("cortex-edit", cortexFields, broken)).toEqual(
+      broken,
+    );
   });
 
   it("lifts the input of an envelope that names the called tool (prod ShKryx5q)", () => {
@@ -858,10 +942,14 @@ describe("unwrapSelfToolEnvelope", () => {
 
   it("lifts an input-only envelope and keeps a top-level callbackMode (prod l13mPhVa)", () => {
     expect(
-      unwrapSelfToolEnvelope("rename-thread", ["title", "description", "callbackMode"], {
-        input: { title: "Plans", description: "Q1" },
-        callbackMode: "endLoop",
-      }),
+      unwrapSelfToolEnvelope(
+        "rename-thread",
+        ["title", "description", "callbackMode"],
+        {
+          input: { title: "Plans", description: "Q1" },
+          callbackMode: "endLoop",
+        },
+      ),
     ).toEqual({ title: "Plans", description: "Q1", callbackMode: "endLoop" });
   });
 
@@ -879,7 +967,10 @@ describe("unwrapSelfToolEnvelope", () => {
         input: { toolName: "cortex-edit", input: edit },
       }),
     ).toEqual(edit);
-    const other = { toolName: "cortex-write", input: { path: "/a.md", content: "x" } };
+    const other = {
+      toolName: "cortex-write",
+      input: { path: "/a.md", content: "x" },
+    };
     expect(
       unwrapSelfToolEnvelope("cortex-edit", cortexFields, {
         toolName: "execute-tool",
@@ -893,21 +984,35 @@ describe("unwrapSelfToolEnvelope", () => {
       toolName: "cortex-write",
       input: { path: "/memories/a.md", content: "x" },
     };
-    expect(unwrapSelfToolEnvelope("cortex-edit", cortexFields, args)).toBe(args);
+    expect(unwrapSelfToolEnvelope("cortex-edit", cortexFields, args)).toBe(
+      args,
+    );
   });
 
   it("never touches tools that own an input or toolName field, or ambiguous callbackMode", () => {
     const own = { input: { a: 1 } };
     expect(unwrapSelfToolEnvelope("ai-run", ["input", "skill"], own)).toBe(own);
-    const both = { input: { title: "a", callbackMode: "detach" }, callbackMode: "endLoop" };
+    const both = {
+      input: { title: "a", callbackMode: "detach" },
+      callbackMode: "endLoop",
+    };
     expect(unwrapSelfToolEnvelope("rename-thread", ["title"], both)).toBe(both);
     const extra = { input: { title: "a" }, title: "b" };
-    expect(unwrapSelfToolEnvelope("rename-thread", ["title"], extra)).toBe(extra);
+    expect(unwrapSelfToolEnvelope("rename-thread", ["title"], extra)).toBe(
+      extra,
+    );
   });
 });
 
 describe("renameToolFieldAliases", () => {
-  const editFields = ["path", "find", "replace", "startLine", "endLine", "newContent"];
+  const editFields = [
+    "path",
+    "find",
+    "replace",
+    "startLine",
+    "endLine",
+    "newContent",
+  ];
 
   it("maps old/new editor field names onto cortex-edit's find/replace", () => {
     // prod f36bb09d: glm-5.3 sent { path, find, new }.
@@ -931,7 +1036,9 @@ describe("renameToolFieldAliases", () => {
     const both = { path: "/a.md", find: "x", replace: "y", new: "z" };
     expect(renameToolFieldAliases("cortex-edit", editFields, both)).toBe(both);
     const other = { path: "/a.md", new: "z" };
-    expect(renameToolFieldAliases("cortex-write", editFields, other)).toBe(other);
+    expect(renameToolFieldAliases("cortex-write", editFields, other)).toBe(
+      other,
+    );
   });
 
   it("drops explicit null inputMediaUrl for image and music generation tools", () => {
@@ -1026,7 +1133,7 @@ describe("normalizeExecuteToolArgs: hand-written JSON around a source file (prod
     "}",
     "",
   ];
-  const body = Array.from({ length: 40 }, (_, i) =>
+  const body = Array.from(Array.from({ length: 40 }).keys(), (i) =>
     sketchLines.map((line) => line.replace("21", String(i))).join("\n"),
   ).join("\n");
   const path = "/documents/HHv2DIV/ESP32-DIV-V2-HandheldV1.ino";

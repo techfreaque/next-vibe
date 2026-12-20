@@ -940,6 +940,24 @@ export function renameToolFieldAliases(
   }
   const mediaUrl = result["inputMediaUrl"];
   if (
+    toolName === VIDEO_GEN_ALIAS &&
+    (schemaFields === null ||
+      (schemaFields.includes("frameReferences") &&
+        !schemaFields.includes("inputMediaUrl"))) &&
+    typeof mediaUrl === "string" &&
+    !Object.hasOwn(result, "frameReferences")
+  ) {
+    // Models carry the image tool's single-reference field into video calls.
+    // The video schema uses "reference" for a guiding asset. Explicit frame
+    // lists keep their role and conflicting fields go through validation.
+    result = {
+      ...without(result, "inputMediaUrl"),
+      frameReferences: [
+        { url: unwrapQuotedReference(mediaUrl), role: "reference" },
+      ],
+    };
+  }
+  if (
     isOptionalInputMediaTool(toolName) &&
     typeof mediaUrl === "string" &&
     unwrapQuotedReference(mediaUrl) !== mediaUrl
