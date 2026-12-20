@@ -532,4 +532,25 @@ describe("executeCancelStream pre-request resend", () => {
     });
     expect(sent).toEqual([{ idempotent: true }, { idempotent: true }]);
   });
+
+  it("clears stale aborting state when a new turn starts on the same thread (b0ikmdLhT2bIYYSV)", async () => {
+    const { useAIStreamStore } = await import("./store");
+    const threadId = "8a8688fd-d23a-467f-ab0a-6fab64f9d0d5";
+    useAIStreamStore.getState().reset();
+    useAIStreamStore.getState().setAborting(threadId, true);
+    expect(useAIStreamStore.getState().isAborting(threadId)).toBe(true);
+
+    useAIStreamStore.getState().addIncognitoStream(threadId);
+    expect(useAIStreamStore.getState().isAborting(threadId)).toBe(false);
+    expect(useAIStreamStore.getState().incognitoStreams.has(threadId)).toBe(
+      true,
+    );
+
+    useAIStreamStore.getState().setAborting(threadId, true);
+    expect(useAIStreamStore.getState().isAborting(threadId)).toBe(true);
+    useAIStreamStore.getState().setPending(threadId, true);
+    expect(useAIStreamStore.getState().isAborting(threadId)).toBe(false);
+    expect(useAIStreamStore.getState().isPending(threadId)).toBe(true);
+    useAIStreamStore.getState().reset();
+  });
 });

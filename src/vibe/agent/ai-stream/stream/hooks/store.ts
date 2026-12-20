@@ -107,6 +107,15 @@ export const useAIStreamStore = create<AIStreamState>((set, get) => ({
       const next = new Set(state.pendingThreads);
       if (value) {
         next.add(threadId);
+        // Starting a new turn on this thread supersedes any earlier cancel
+        // still awaiting stream-finished (prod b0ikmdLhT2bIYYSV: incognito
+        // cancel followed by a new turn kept aborting set until the 15 s
+        // safety timeout fired mid-turn).
+        if (state.abortingThreads.has(threadId)) {
+          const aborting = new Set(state.abortingThreads);
+          aborting.delete(threadId);
+          return { pendingThreads: next, abortingThreads: aborting };
+        }
       } else {
         next.delete(threadId);
       }
@@ -115,11 +124,17 @@ export const useAIStreamStore = create<AIStreamState>((set, get) => ({
 
   addIncognitoStream: (threadId: string): void =>
     set((state) => {
-      if (state.incognitoStreams.has(threadId)) {
+      const clearAborting = state.abortingThreads.has(threadId);
+      if (state.incognitoStreams.has(threadId) && !clearAborting) {
         return state;
       }
       const next = new Set(state.incognitoStreams);
       next.add(threadId);
+      if (clearAborting) {
+        const aborting = new Set(state.abortingThreads);
+        aborting.delete(threadId);
+        return { incognitoStreams: next, abortingThreads: aborting };
+      }
       return { incognitoStreams: next };
     }),
 
