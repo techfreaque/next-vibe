@@ -475,14 +475,24 @@ export class ImageGenerationRepository {
         promptLimit,
         hasReference: Boolean(data.inputMediaUrl),
       });
-      return fail({
-        message: t("post.errors.promptTooLong", {
-          model: modelConfig.name,
-          limit: formatPromptChars(promptLimit, locale),
-          length: formatPromptChars(data.prompt.length, locale),
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.promptTooLong", {
+            model: modelConfig.name,
+            limit: formatPromptChars(promptLimit, locale),
+            length: formatPromptChars(data.prompt.length, locale),
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
         }),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+        "handler-result",
+        "image-prompt-too-long-for-model",
+        {
+          model: modelConfig.id,
+          promptLength: data.prompt.length,
+          promptLimit,
+          hasReference: Boolean(data.inputMediaUrl),
+        },
+      );
     }
 
     // Explicit adult image routes need consent even when their provider filters requests.

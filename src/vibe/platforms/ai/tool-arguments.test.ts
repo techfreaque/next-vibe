@@ -468,6 +468,9 @@ describe("model tool arguments", () => {
     expect(guestTools.systemPrompt).toContain(
       "Describe the visual style in prompt.",
     );
+    expect(guestTools.systemPrompt).toContain(
+      "If the tool reports a length error, shorten the prompt below the returned limit before resubmitting.",
+    );
     expect(guestTools.systemPrompt).toContain("Omit style and nsfw fields.");
     expect(guestTools.systemPrompt).toContain(
       "A refusal result or empty imageUrl means no image was created. Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image.",

@@ -1268,6 +1268,7 @@ function buildToolCatalog(
     } else if (e.preferredName === IMAGE_GEN_ALIAS) {
       lines.push(
         "Describe the visual style in prompt. Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
+        "Keep prompt concise and within the selected image model's character limit. If the tool reports a length error, shorten the prompt below the returned limit before resubmitting. Keep the requested subject, composition, and visual details.",
         "A refusal result or empty imageUrl means no image was created. Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image.",
         "Each call submits a new generation request. Omit tryAgain and negativePrompt. Describe what to avoid in prompt.",
         "Set aspectRatio to a listed value when the user asks for a shape. Omit it to use the saved image setting.",
