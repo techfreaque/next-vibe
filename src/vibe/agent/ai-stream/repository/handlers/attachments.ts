@@ -57,6 +57,8 @@ export class FileAttachmentHandler {
     const { attachments, threadId, userMessageId, userId, logger, t } = params;
 
     const { getStorageAdapter } = await import("../../../chat/storage");
+    const { fileExtensionFromName, withDeclaredFileType } =
+      await import("../../../chat/incognito/file-type-from-name");
     const { isAllowedFileType } =
       await import("../../../chat/incognito/file-utils");
     const storage = getStorageAdapter();
@@ -73,21 +75,26 @@ export class FileAttachmentHandler {
       size: number;
     }> = [];
 
-    for (const file of attachments) {
+    for (const rawFile of attachments) {
+      const file = withDeclaredFileType(rawFile) ?? rawFile;
       // Validate file type
       if (!isAllowedFileType(file.type)) {
+        const fileExtension = fileExtensionFromName(file.name);
+        const displayFileType =
+          file.type || (fileExtension ? `.${fileExtension}` : "unknown");
         logger.error("[File Processing] File type not allowed", {
           mimeType: file.type,
           refusalDetail: {
             stage: "storage-upload",
             sizeBytes: file.size,
             declaredTypePresent: file.type.length > 0,
+            fileExtension,
           },
         });
         return fail({
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
           message: t("route.errors.fileTypeNotAllowed", {
-            fileType: file.type,
+            fileType: displayFileType,
           }),
         });
       }

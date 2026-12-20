@@ -72,7 +72,7 @@ test.each([DefaultFolderId.PRIVATE, DefaultFolderId.INCOGNITO])(
       expect(httpFailureSource(result)).toMatchObject({
         stage: "handler-result",
         denialCode: "unsupported-attachment-mime-type",
-        evidence: { mimeType: invalid.type },
+        evidence: { mimeType: invalid.type, fileExtension: "html" },
       });
     }
     expect(validRead).not.toHaveBeenCalled();
@@ -88,11 +88,87 @@ test.each([DefaultFolderId.PRIVATE, DefaultFolderId.INCOGNITO])(
           operation: "send",
           sizeBytes: invalid.size,
           declaredTypePresent: true,
+          fileExtension: "html",
         },
       },
     );
   },
 );
+
+test("infers allowlisted MIME type from extension on server intake and reports extension for unknown typeless files", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+
+  const accepted = await createUserMessageWithAttachments({
+    userMessageId: "message-typeless-ok",
+    operation: "send",
+    hasToolConfirmations: false,
+    isIncognito: true,
+    threadId: "thread-fixture",
+    rootFolderId: DefaultFolderId.INCOGNITO,
+    effectiveRole: ChatMessageRole.USER,
+    effectiveContent: "",
+    effectiveParentMessageId: null,
+    userId: undefined,
+    user: {
+      isPublic: true,
+      leadId: "lead-fixture",
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    attachments: [
+      new File(["# notes"], "notes.md", { type: "" }),
+      new File(["a,b"], "table.csv", { type: "application/octet-stream" }),
+    ],
+    logger,
+    t,
+  });
+  expect(accepted.success).toBe(true);
+  if (accepted.success) {
+    expect(accepted.data.attachmentMetadata?.map((a) => a.mimeType)).toEqual([
+      "text/markdown",
+      "text/csv",
+    ]);
+  }
+
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const rejected = await createUserMessageWithAttachments({
+    userMessageId: "message-typeless-bad",
+    operation: "send",
+    hasToolConfirmations: false,
+    isIncognito: true,
+    threadId: "thread-fixture",
+    rootFolderId: DefaultFolderId.INCOGNITO,
+    effectiveRole: ChatMessageRole.USER,
+    effectiveContent: "",
+    effectiveParentMessageId: null,
+    userId: undefined,
+    user: {
+      isPublic: true,
+      leadId: "lead-fixture",
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    attachments: [new File(["raw"], "blob.bin", { type: "" })],
+    logger,
+    t,
+  });
+  expect(rejected).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    message: t("route.errors.fileTypeNotAllowed", { fileType: ".bin" }),
+  });
+  expect(error).toHaveBeenCalledWith("[File Processing] File type not allowed", {
+    mimeType: "",
+    fileCount: 1,
+    isIncognito: true,
+    refusalDetail: {
+      stage: "message-intake",
+      operation: "send",
+      sizeBytes: 3,
+      declaredTypePresent: false,
+      fileExtension: "bin",
+    },
+  });
+});
 
 test("preserves each audio choice in inline history and the stored row", async () => {
   const logger = createEndpointLogger(false, defaultLocale);

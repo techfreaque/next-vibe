@@ -36,20 +36,28 @@ const MIME_BY_EXTENSION: Readonly<Partial<Record<string, string>>> = {
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
 
-export function mimeTypeFromFileName(name: string): string | undefined {
+export function fileExtensionFromName(name: string): string | null {
   const dot = name.lastIndexOf(".");
   if (dot < 0 || dot === name.length - 1) {
-    return undefined;
+    return null;
   }
-  return MIME_BY_EXTENSION[name.slice(dot + 1).toLowerCase()];
+  const ext = name.slice(dot + 1).toLowerCase();
+  return /^[a-z0-9]{1,16}$/.test(ext) ? ext : null;
+}
+
+export function mimeTypeFromFileName(name: string): string | undefined {
+  const ext = fileExtensionFromName(name);
+  return ext ? MIME_BY_EXTENSION[ext] : undefined;
 }
 
 /**
- * The file itself when it declares a type, a typed copy when the extension
- * names an allowlisted one, undefined when neither tells what it is.
+ * The file itself when it declares a specific type, a typed copy when a
+ * typeless or generic octet-stream file's extension names an allowlisted one,
+ * undefined when neither tells what it is.
  */
 export function withDeclaredFileType(file: File): File | undefined {
-  if (file.type) {
+  const mediaType = file.type.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  if (mediaType && mediaType !== "application/octet-stream") {
     return file;
   }
   const type = mimeTypeFromFileName(file.name);

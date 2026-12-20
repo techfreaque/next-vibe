@@ -2,16 +2,29 @@ import { describe, expect, it } from "bun:test";
 
 import { isAllowedFileType } from "./file-utils";
 import {
+  fileExtensionFromName,
   mimeTypeFromFileName,
   withDeclaredFileType,
 } from "./file-type-from-name";
 
 describe("withDeclaredFileType", () => {
-  it("names typeless files from an allowlisted extension", () => {
+  it("names typeless and generic octet-stream files from an allowlisted extension", () => {
     const typed = withDeclaredFileType(new File(["# hi"], "notes.MD"));
     expect(typed?.type).toBe("text/markdown");
     expect(typed?.name).toBe("notes.MD");
     expect(typed?.size).toBe(4);
+
+    const octet = withDeclaredFileType(
+      new File(["a,b"], "table.csv", { type: "application/octet-stream" }),
+    );
+    expect(octet?.type).toBe("text/csv");
+    expect(octet?.name).toBe("table.csv");
+  });
+
+  it("extracts safe lowercase alphanumeric extensions only", () => {
+    expect(fileExtensionFromName("notes.MD")).toBe("md");
+    expect(fileExtensionFromName("README")).toBeNull();
+    expect(fileExtensionFromName("weird.file name")).toBeNull();
   });
 
   it("keeps declared types and drops files nothing identifies", () => {

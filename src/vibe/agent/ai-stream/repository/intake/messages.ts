@@ -27,6 +27,10 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import { chatMessages } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
+import {
+  fileExtensionFromName,
+  withDeclaredFileType,
+} from "../../../chat/incognito/file-type-from-name";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
 import { messageMetadataSchema } from "../../../chat/message-schema";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
@@ -459,31 +463,38 @@ export async function createUserMessageWithAttachments(params: {
     });
   }
 
-  const unsupported = attachments?.find(
+  const normalizedAttachments = attachments?.map(
+    (file) => withDeclaredFileType(file) ?? file,
+  );
+  const unsupported = normalizedAttachments?.find(
     (file) => !isAllowedFileType(file.type),
   );
   if (unsupported) {
+    const fileExtension = fileExtensionFromName(unsupported.name);
+    const displayFileType =
+      unsupported.type || (fileExtension ? `.${fileExtension}` : "unknown");
     logger.error("[File Processing] File type not allowed", {
       mimeType: unsupported.type,
-      fileCount: attachments?.length ?? 0,
+      fileCount: normalizedAttachments?.length ?? 0,
       isIncognito,
       refusalDetail: {
         stage: "message-intake",
         operation,
         sizeBytes: unsupported.size,
         declaredTypePresent: unsupported.type.length > 0,
+        fileExtension,
       },
     });
     const refusal = withRouteFailureSource(
       fail({
         message: t("route.errors.fileTypeNotAllowed", {
-          fileType: unsupported.type,
+          fileType: displayFileType,
         }),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       }),
       "handler-result",
       "unsupported-attachment-mime-type",
-      { mimeType: unsupported.type },
+      { mimeType: unsupported.type, fileExtension },
     );
     // The error log above carries the full refusal evidence on this requestId;
     // avoid emitting a second generic HTTP 400 warning row for the same upload.
@@ -523,15 +534,15 @@ export async function createUserMessageWithAttachments(params: {
   let uploadPromise: Promise<AttachmentUploadResult> | undefined;
 
   // Process attachments (both modes)
-  if (attachments && attachments.length > 0) {
+  if (normalizedAttachments && normalizedAttachments.length > 0) {
     logger.debug("[File Processing] Processing file attachments", {
-      fileCount: attachments.length,
+      fileCount: normalizedAttachments.length,
       isIncognito,
     });
 
     // Convert to base64 immediately for AI (both modes)
     attachmentMetadata = await Promise.all(
-      attachments.map(async (file, index) => {
+      normalizedAttachments.map(async (file, index) => {
         const audioMode = file.type.startsWith("audio/")
           ? params.attachmentAudioModes?.[index]
           : undefined;
@@ -551,7 +562,7 @@ export async function createUserMessageWithAttachments(params: {
     // Server mode: Upload to storage in background
     if (!isIncognito) {
       uploadPromise = FileAttachmentHandler.processFileAttachments({
-        attachments,
+        attachments: normalizedAttachments,
         threadId,
         userMessageId,
         userId,
