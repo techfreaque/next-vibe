@@ -1355,6 +1355,35 @@ function getEvidence(
     if (typeof phase !== "string") {
       return undefined;
     }
+    if (phase === "provider-request-failed") {
+      const timing = fingerprintFields([fields.get("slowTurnTiming")]);
+      const attempts = timing.get("providerAttempts");
+      const index = timing.get("slowAttemptIndex");
+      const attempt =
+        Array.isArray(attempts) && typeof index === "number"
+          ? attempts.find(
+              (entry) => fingerprintFields([entry]).get("index") === index,
+            )
+          : undefined;
+      const receipt = fingerprintFields([attempt]);
+      const provider = receipt.get("apiProvider");
+      const transport = fingerprintFields([receipt.get("transportFailure")]);
+      if (typeof provider === "string" && transport.size > 0) {
+        // A reset on one supplier and an abort on another can both end before
+        // headers. Group by the timed attempt, which may have a replacement.
+        return [
+          phase,
+          provider,
+          transport.get("aborted") === true
+            ? (evidenceValue(transport.get("abortReason")) ??
+              evidenceValue(transport.get("abortReasonName")) ??
+              "aborted")
+            : (evidenceValue(transport.get("nativeCauseCode")) ??
+              evidenceValue(transport.get("nativeErrorCode")) ??
+              "transport-failed"),
+        ];
+      }
+    }
     // The cause splits a phase only where the phase alone mixes upstream and
     // own work (embedding wait vs our reads, which tool, which media kind).
     const cause = field("slowCause");

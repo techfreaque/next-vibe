@@ -924,6 +924,34 @@ it("groups slow turn samples by the phase that consumed the time", () => {
   ).toBe(embedWait);
 });
 
+it("groups failed header waits by their actual supplier and transport kind", () => {
+  const message = "[AI Stream] Slow turn phase";
+  const fp = (
+    apiProvider: string,
+    nativeErrorCode: string,
+    requestId: string,
+    aborted = false,
+  ): string | undefined =>
+    fingerprintFromEvidence("warn", null, message, [{
+      slowPhase: "provider-request-failed",
+      provider: "replacement",
+      slowTurnTiming: {
+        slowAttemptIndex: 1,
+        providerAttempts: [
+          { index: 1, apiProvider, requestId, transportFailure: { nativeErrorCode, aborted } },
+          { index: 2, apiProvider: "replacement", requestId: "replacement-request" },
+        ],
+      },
+    }]);
+
+  const reset = fp("openuncensored", "ECONNRESET", "fixture-1");
+  expect(reset).toBeDefined();
+  expect(fp("openuncensored", "ECONNRESET", "fixture-2")).toBe(reset);
+  expect(fp("nano-gpt", "ECONNRESET", "fixture-1")).not.toBe(reset);
+  expect(fp("openuncensored", "ETIMEDOUT", "fixture-1")).not.toBe(reset);
+  expect(fp("openuncensored", "ECONNRESET", "fixture-1", true)).not.toBe(reset);
+});
+
 it("keeps high-volume tool fingerprints stable across samples", () => {
   const scraper = "Fetch URL error";
   const local = { failureStage: "html-conversion", failureKind: "worker-failed" };
