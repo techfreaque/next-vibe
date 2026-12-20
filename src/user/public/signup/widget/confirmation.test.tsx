@@ -4,10 +4,14 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import definition from "../definition";
-import type { SignupConfirmationStep } from "./confirmation";
+import type {
+  isIdempotentSignupPatch as IsIdempotentSignupPatch,
+  SignupConfirmationStep,
+} from "./confirmation";
 import { normalizeConfirmationNewEmail } from "./confirmation-email";
 
 let ConfirmationStep: typeof SignupConfirmationStep;
+let checkIdempotentSignupPatch: typeof IsIdempotentSignupPatch;
 
 beforeAll(async () => {
   const context = {
@@ -22,8 +26,10 @@ beforeAll(async () => {
     useWidgetUser: (): { isPublic: true } => ({ isPublic: true }),
     useWidgetPlatform: (): Platform => Platform.NEXT_PAGE,
   }));
-  ({ SignupConfirmationStep: ConfirmationStep } =
-    await import("./confirmation"));
+  ({
+    SignupConfirmationStep: ConfirmationStep,
+    isIdempotentSignupPatch: checkIdempotentSignupPatch,
+  } = await import("./confirmation"));
 });
 
 it("accepts code entry before a status poll answers and keeps address actions gated", () => {
@@ -54,4 +60,26 @@ it("rejects malformed email edits client-side and trims/lowercases valid ones be
   expect(normalizeConfirmationNewEmail("user@domain")).toBeNull();
   expect(normalizeConfirmationNewEmail("user name@example.com")).toBeNull();
   expect(normalizeConfirmationNewEmail("   ")).toBeNull();
+});
+
+it("marks magic-link token confirmation idempotent even without pendingId (B6HWKh)", () => {
+  expect(checkIdempotentSignupPatch({ token: "magic-link-token" }, false)).toBe(
+    true,
+  );
+  expect(
+    checkIdempotentSignupPatch(
+      { code: "123456", pendingId: crypto.randomUUID() },
+      false,
+    ),
+  ).toBe(true);
+  expect(checkIdempotentSignupPatch({ code: "123456" }, false)).toBe(false);
+  expect(
+    checkIdempotentSignupPatch(
+      { pendingId: crypto.randomUUID(), resend: true },
+      false,
+    ),
+  ).toBe(false);
+  expect(
+    checkIdempotentSignupPatch({ pendingId: crypto.randomUUID() }, true),
+  ).toBe(true);
 });

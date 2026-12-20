@@ -93,6 +93,15 @@ export function SignupConfirmationWidget(): React.JSX.Element {
   );
 }
 
+export function isIdempotentSignupPatch(
+  data: SignupPatchRequestOutput,
+  statusPoll: boolean,
+): boolean {
+  return (
+    statusPoll || Boolean(data.token) || Boolean(data.code && data.pendingId)
+  );
+}
+
 export function SignupConfirmationStep({
   pendingId,
   magicLink,
@@ -202,9 +211,7 @@ export function SignupConfirmationStep({
             // server answers 409 alreadyConfirmed (handled as
             // confirmedElsewhere) and callApi treats clean 4xx as transport
             // recovery.
-            retryIdempotentTransport:
-              statusPoll ||
-              Boolean((data.code || data.token) && data.pendingId),
+            retryIdempotentTransport: isIdempotentSignupPatch(data, statusPoll),
             // The poll reads again every 15 s and on return to the tab: a
             // lost poll waits for that read instead of reporting at once.
             refetchesOnReconnect: statusPoll,
