@@ -485,6 +485,9 @@ describe("model tool arguments", () => {
       "put it at the top level alongside toolName and input",
     );
     expect(accountTools.systemPrompt).toContain(
+      "Send tool arguments as one complete JSON object with quoted field names.",
+    );
+    expect(accountTools.systemPrompt).toContain(
       "Use the exact skill ID returned by skills",
     );
     expect(accountTools.systemPrompt).toContain(

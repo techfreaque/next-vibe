@@ -1151,6 +1151,7 @@ function buildToolCatalog(
         ]
       : []),
     `${hasNativeTools ? "Call the remaining tools" : "Execute any tool"} via: execute-tool({ toolName, input${supportsCallbacks ? ", callbackMode?" : ""} })`,
+    "Send tool arguments as one complete JSON object with quoted field names.",
     EXECUTE_TOOL_ENVELOPE_HINT,
     remoteEntries.length > 0
       ? "Omit instanceId for local tools. For remote tools, use the full name shown with its instance prefix."

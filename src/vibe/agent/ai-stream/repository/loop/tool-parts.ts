@@ -370,10 +370,14 @@ async function logValidationFailure(
   const wire = takeToolCallWireEvidence(
     call.toolCallId.split("::dup")[0] ?? "",
   );
-  const invalidJson = wire?.repair === "unparsable";
+  const argumentsEncoding = describeExecuteToolInputEncoding(raw);
+  // Prompt-engineered tool calls can arrive with a malformed JSON string
+  // even when the SDK has no provider delta receipt for the tool call.
+  const invalidWireJson = wire?.repair === "unparsable";
+  const invalidJson = invalidWireJson || argumentsEncoding === "malformed-json";
   // The output limit cut the arguments: say so, not "invalid JSON", or the
   // model re-sends the same long call (truncated-tool-calls.ts).
-  const cutAtOutputLimit = invalidJson && wire.streamBoundary === "length";
+  const cutAtOutputLimit = invalidWireJson && wire.streamBoundary === "length";
   const detail = cutAtOutputLimit
     ? truncatedToolCallNote(truncatedCallTarget(call.toolName, raw), null)
     : invalidJson
@@ -523,7 +527,7 @@ async function logValidationFailure(
         ? {}
         : {
             argumentsShape: describeToolArgShape(raw),
-            argumentsEncoding: describeExecuteToolInputEncoding(raw),
+            argumentsEncoding,
           }),
     },
   };
