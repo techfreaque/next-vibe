@@ -612,6 +612,35 @@ export const generator: GeneratorDefinition = {
       },
     );
 
+    // — Bare /api and /api/[locale] JSON 404 shells —
+    // `[...notFound]` matches 1+ segments after `/api/[locale]`; without a
+    // sibling `route.ts` at `/api/[locale]` and `/api`, authenticated requests
+    // to `/api/en-US` or `/api` fall through to Next.js's HTML 404 page and
+    // trigger `[Proxy] Upstream returned an HTTP failure` (`html-api-not-found`).
+    const apiNotFoundSrc = join(API_DIR, "[...notFound]", "route.ts");
+    const hasApiNotFoundSrc = existsSync(apiNotFoundSrc);
+    if (hasApiNotFoundSrc) {
+      for (const outPath of [
+        join(OUT_API, "route.ts"),
+        join(OUT_ROOT, "api", "route.ts"),
+      ]) {
+        try {
+          if (
+            writeIfNotCustom(outPath, shell(apiNotFoundSrc, outPath, "route"))
+          ) {
+            created.push(relative(PROJECT_ROOT, outPath));
+          } else {
+            skipped.push(relative(PROJECT_ROOT, outPath));
+          }
+        } catch (error) {
+          errors.push({
+            file: relative(PROJECT_ROOT, apiNotFoundSrc),
+            error: parseError(error).message,
+          });
+        }
+      }
+    }
+
     // — API route index for the middleware's unregistered-route answer —
     emitApiRouteIndex(apiRouteFiles, created, skipped);
 
@@ -635,9 +664,11 @@ export const generator: GeneratorDefinition = {
       ]),
     );
     cleanupStaleShells(OUT_API, removed, (outPath) => {
-      const srcPath = apiSourceByPublicPath.get(
-        toPosixPath(relative(OUT_API, outPath)),
-      );
+      const rel = toPosixPath(relative(OUT_API, outPath));
+      if (hasApiNotFoundSrc && rel === "route.ts") {
+        return false;
+      }
+      const srcPath = apiSourceByPublicPath.get(rel);
       return !srcPath || isWebExcluded(srcPath, ctx.computed.definitionModules);
     });
 
