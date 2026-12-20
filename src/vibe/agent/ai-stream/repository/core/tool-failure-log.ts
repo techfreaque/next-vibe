@@ -18,9 +18,11 @@ import { createHash } from "node:crypto";
 import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import { TOOL_CALL_FAILED } from "next-vibe/logger/fingerprint-evidence";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
+  copyHttpFailureSource,
   httpFailureSource,
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
@@ -28,6 +30,21 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
 
 export { TOOL_CALL_FAILED };
+
+export function parseToolResultOutput(
+  output: Parameters<typeof WidgetDataSchema.safeParse>[0],
+): WidgetData | undefined {
+  const parsed = WidgetDataSchema.safeParse(output).data;
+  if (
+    output &&
+    typeof output === "object" &&
+    parsed &&
+    typeof parsed === "object"
+  ) {
+    copyHttpFailureSource(output, parsed);
+  }
+  return parsed;
+}
 
 /** Preserve in-process refusal metadata when the schema copies the result. */
 export function parseToolFailureOutput(

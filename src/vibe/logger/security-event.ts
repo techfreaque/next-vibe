@@ -139,6 +139,14 @@ export function httpFailureSource(
   return httpFailureSources.get(error);
 }
 
+/** Preserve route evidence when an in-process validator copies the result. */
+export function copyHttpFailureSource(from: WeakKey, to: WeakKey): void {
+  const source = httpFailureSources.get(from);
+  if (source && !httpFailureSources.has(to)) {
+    httpFailureSources.set(to, source);
+  }
+}
+
 export function setHttpSecurityContext(
   logger: EndpointLogger,
   headers: Headers,

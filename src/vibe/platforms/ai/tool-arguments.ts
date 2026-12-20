@@ -310,6 +310,21 @@ export function unknownToolFields(
       `input: A second tool call to ${loggedToolName(innerTarget)} was placed inside input. Choose one target in the outer toolName and put its argument fields directly in input. Use a separate execute-tool call for the other tool.`,
     ];
   }
+  if (
+    properties &&
+    ["path", "find", "replace", "startLine", "endLine", "newContent"].every(
+      (field) => Object.hasOwn(properties, field),
+    ) &&
+    typeof value["path"] === "string" &&
+    typeof value["newContent"] === "string" &&
+    ["find", "replace", "startLine", "endLine"].every(
+      (field) => !Object.hasOwn(value, field),
+    )
+  ) {
+    return [
+      `${path}: Add startLine and endLine to use newContent in a line edit, or send find and replace for a text edit. To create or replace a whole file, use a write tool listed in the tool catalog.`,
+    ];
+  }
   // One message per object, not per key: the expected-shape summary can list
   // dozens of enum values (generate_image models), and a model inventing three
   // keys got it three times (prod 2026-11-26, uncensored-lm style/resolution/nsfw).

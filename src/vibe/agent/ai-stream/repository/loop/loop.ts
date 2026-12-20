@@ -140,6 +140,7 @@ import {
   type PendingToolData,
   QueueRegistry,
 } from "../core/stream";
+import { parseToolResultOutput } from "../core/tool-failure-log";
 import { abortInterruptionMessage } from "../errors/abort-message";
 import {
   readOpenRouterGenerationId,
@@ -2589,7 +2590,7 @@ export class StreamLoop implements StreamLoopState {
           type: "tool-result",
           toolCallId: effectiveToolCallId,
           toolName: part.toolName,
-          output: WidgetDataSchema.safeParse(part.output).data,
+          output: parseToolResultOutput(part.output),
           isError: "isError" in part ? Boolean(part.isError) : false,
         },
         pending,

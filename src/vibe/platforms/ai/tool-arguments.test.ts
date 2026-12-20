@@ -450,7 +450,7 @@ describe("model tool arguments", () => {
           rootFolderId: DefaultFolderId.PRIVATE,
         },
       }),
-      loadTools({ ...options, user: account, nativeToolAliases: ["generate_video"] }),
+      loadTools({ ...options, user: account, nativeToolAliases: ["generate_video", "cortex-edit"] }),
       loadTools({
         ...options,
         user: account,
@@ -624,6 +624,28 @@ describe("model tool arguments", () => {
     expect(nativeVideoTools.systemPrompt).not.toContain(
       '"toolName":"generate_video","input"',
     );
+    const nativeEdit = nativeVideoTools.tools?.["cortex-edit"];
+    expect(nativeEdit).toBeDefined();
+    if (nativeEdit) {
+      const editSchema = asSchema(nativeEdit.inputSchema);
+      const editInput = { path: "/documents/notes/plan.md", newContent: "Final" };
+      const malformedEdit = await editSchema.validate?.(editInput);
+      expect(malformedEdit).toMatchObject({ success: false });
+      if (malformedEdit && !malformedEdit.success) {
+        expect(malformedEdit.error.message).toContain(
+          "Add startLine and endLine to use newContent in a line edit",
+        );
+      }
+      expect(await modelTargetIssues("cortex-edit", editInput, account)).toEqual([
+        expect.stringContaining("Add startLine and endLine to use newContent in a line edit"),
+      ]);
+      expect(await editSchema.validate?.({ ...editInput, startLine: 1, endLine: 1 })).toMatchObject({
+        success: true,
+      });
+      expect(await editSchema.validate?.({ ...editInput, find: "Draft" })).toMatchObject({
+        success: true,
+      });
+    }
     expect(imageOnlyVideoTools.systemPrompt).toContain(
       'The selected video model (Wan 2.2 Enhanced Uncensored) requires a first-frame image. Send input.prompt and input.frameReferences with the image URL and role "first".',
     );

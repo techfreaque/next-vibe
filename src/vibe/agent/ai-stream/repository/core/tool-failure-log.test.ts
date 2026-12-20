@@ -14,6 +14,7 @@ import {
   logToolCallFailure,
   markToolFailureLogged,
   parseToolFailureOutput,
+  parseToolResultOutput,
   TOOL_CALL_FAILED,
   type ToolFailureClass,
   toolFailureClass,
@@ -149,7 +150,11 @@ describe("logToolCallFailure", () => {
       "image-reference-unavailable",
       { referenceFailure: "not-owned", storedFilesShown: 0 },
     );
-    const parsed = parseToolFailureOutput(refusal);
+    const toolResult = parseToolResultOutput(refusal);
+    expect(toolResult).not.toBe(refusal);
+    const parsed = toolResult && typeof toolResult === "object"
+      ? parseToolFailureOutput(toolResult)
+      : undefined;
     if (!parsed) {
       expect.unreachable("fixture error must parse");
       return;
