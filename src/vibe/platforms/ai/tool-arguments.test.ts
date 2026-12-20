@@ -63,6 +63,20 @@ const rename = z.object({
 });
 
 describe("model tool arguments", () => {
+  it("explains the complete file form when Cortex Write receives newContent", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const path = "/documents/notes/plan.md";
+    expect(await modelTargetIssues("cortex-write", { path, newContent: "Draft" }, user))
+      .toContain("Send the complete file text in input.content for cortex-write. To change only part of a file, use cortex-edit with a text match or a line range.");
+    expect(await modelTargetIssues("cortex-write", { path, content: "Draft" }, user))
+      .toEqual([]);
+  });
+
   it("keeps the exception and tool alias when a definition fails to load", async () => {
     const logger = createEndpointLogger(false, defaultLocale);
     const error = new TypeError("Invalid tool definition");

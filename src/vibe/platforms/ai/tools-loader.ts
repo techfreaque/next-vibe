@@ -1286,6 +1286,18 @@ export async function modelTargetIssues(
     const { inputShape, missingRequiredFields, suppliedFields } =
       toolFieldEvidence(offeredSchema, modelInput);
     if (
+      endpoint.aliases.includes(CORTEX_WRITE_ALIAS) &&
+      missingRequiredFields.includes("content") &&
+      modelInput &&
+      typeof modelInput === "object" &&
+      !Array.isArray(modelInput) &&
+      !(modelInput instanceof Date) &&
+      Object.hasOwn(modelInput, "newContent")
+    ) {
+      issues.push(
+        "Send the complete file text in input.content for cortex-write. To change only part of a file, use cortex-edit with a text match or a line range.",
+      );
+    } else if (
       endpoint.aliases.includes(CORTEX_EDIT_ALIAS) &&
       missingRequiredFields.includes("path") &&
       Object.hasOwn(suppliedFields, "find") &&
@@ -1513,6 +1525,7 @@ function buildToolCatalog(
     } else if (e.preferredName === CORTEX_WRITE_ALIAS) {
       lines.push(
         "Use cortex-edit for a line range and cortex-write for the entire file.",
+        "Cortex Write takes the complete file text in content. The newContent field belongs to Cortex Edit.",
         e.native
           ? 'Call cortex-write with {"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}. Include the complete file text in content.'
           : 'Cortex write needs both the destination path and the complete file text as a JSON string. Use hyphens in file and folder names in place of underscores or percent signs. Example arguments: {"toolName":"cortex-write","input":{"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}}',
