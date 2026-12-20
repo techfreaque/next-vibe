@@ -79,6 +79,7 @@ import { Platform } from "../platforms";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
   loggedToolName,
+  matchEnumKeyValues,
   rawToolArgumentSchema,
   toolCallbackModes,
   toolFieldEvidence,
@@ -230,10 +231,13 @@ export function createToolFromEndpoint(
   ): Record<string, WidgetData> =>
     toolName === EXECUTE_TOOL_ALIAS
       ? normalizeExecuteToolArgs(args)
-      : renameToolFieldAliases(
-          toolName,
-          ownFields,
-          unwrapSelfToolEnvelope(toolName, ownFields, args),
+      : matchEnumKeyValues(
+          schemaObj.properties,
+          renameToolFieldAliases(
+            toolName,
+            ownFields,
+            unwrapSelfToolEnvelope(toolName, ownFields, args),
+          ),
         );
   const argumentSchema = rawToolArgumentSchema(
     schemaObj,

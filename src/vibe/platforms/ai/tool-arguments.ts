@@ -645,3 +645,38 @@ export function toolArgsForLog(value: WidgetData, key = ""): WidgetData {
   }
   return value;
 }
+
+/**
+ * Enum fields whose values are translation keys (`enums.provider.MOJEEK`)
+ * take the key's last segment, case ignored: glm-5.3 sent web-search
+ * { provider: "<name>" } and read "Invalid option: expected one of
+ * enums.provider.AUTO|..." (prod 2026-12-20 n8uVLo2C). Only an exact
+ * one-option match is renamed; anything else stays for validation.
+ */
+export function matchEnumKeyValues(
+  properties: JSONSchema7["properties"],
+  args: Record<string, WidgetData>,
+): Record<string, WidgetData> {
+  let out: Record<string, WidgetData> | undefined;
+  for (const [key, value] of Object.entries(args)) {
+    const field = properties?.[key];
+    if (typeof value !== "string" || typeof field !== "object" || !field.enum) {
+      continue;
+    }
+    const options = field.enum.filter(
+      (option): option is string =>
+        typeof option === "string" && option.startsWith("enums."),
+    );
+    if (options.length === 0 || options.includes(value)) {
+      continue;
+    }
+    const wanted = value.trim().toLowerCase();
+    const matches = options.filter(
+      (option) => option.split(".").at(-1)?.toLowerCase() === wanted,
+    );
+    if (matches.length === 1) {
+      out = { ...(out ?? args), [key]: matches[0] };
+    }
+  }
+  return out ?? args;
+}

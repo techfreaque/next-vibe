@@ -312,6 +312,8 @@ it.each([
     expect(outcome).toHaveBeenCalledWith(
       OperationalOutcome.INVALID_SKILL_LANDING_LINK,
       1,
+      // No breakdown dimension (create-logger passes one since ce53b01481).
+      undefined,
     );
     expect(persisted).not.toHaveBeenCalled();
   } else {
@@ -408,6 +410,8 @@ it.each(landingCallers)("counts a missing landing id only from $label", async ({
     expect(outcome).toHaveBeenCalledWith(
       OperationalOutcome.SCRIPTED_SKILL_LANDING_MISS,
       1,
+      // No breakdown dimension (create-logger passes one since ce53b01481).
+      undefined,
     );
     expect(persisted).not.toHaveBeenCalled();
   } else {

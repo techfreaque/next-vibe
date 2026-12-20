@@ -26,6 +26,7 @@ import * as inferenceState from "../../remote-connection/inference-state";
 import { Platform } from "../platforms";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
+  matchEnumKeyValues,
   rawToolArgumentSchema,
   safeToolIssues,
   toolArgsForLog,
@@ -926,5 +927,32 @@ describe("model tool arguments", () => {
     expect(safeToolIssues("name: rejected private text", raw)).toBe(
       "name: rejected [redacted]",
     );
+  });
+});
+
+describe("matchEnumKeyValues", () => {
+  const properties = {
+    provider: {
+      type: "string" as const,
+      enum: ["enums.provider.AUTO", "enums.provider.MOJEEK", "enums.provider.KAGI"],
+    },
+    maxResults: { type: "number" as const },
+  };
+
+  it("maps an enum key's last segment, case ignored (prod n8uVLo2C)", () => {
+    expect(
+      matchEnumKeyValues(properties, { provider: "mojeek", maxResults: 8 }),
+    ).toEqual({ provider: "enums.provider.MOJEEK", maxResults: 8 });
+  });
+
+  it("leaves exact keys, unknown names and non-key enums alone", () => {
+    const exact = { provider: "enums.provider.KAGI" };
+    const unknown = { provider: "bing" };
+    expect(matchEnumKeyValues(properties, exact)).toBe(exact);
+    expect(matchEnumKeyValues(properties, unknown)).toBe(unknown);
+    const plain = { mode: "fast" };
+    expect(
+      matchEnumKeyValues({ mode: { type: "string", enum: ["Fast", "slow"] } }, plain),
+    ).toBe(plain);
   });
 });
