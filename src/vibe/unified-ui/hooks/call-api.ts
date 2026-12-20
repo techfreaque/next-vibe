@@ -2669,6 +2669,26 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         return result;
       }
       if (
+        waitResult.outcome === "page-unloaded" &&
+        !waitResult.sawVisibleBeforeUnload &&
+        diag.visibilityAtStart === "hidden" &&
+        (isIdempotentRead || retryablePreRequestLoss) &&
+        (interruptedResponse || abortedReadBody)
+      ) {
+        // A hidden read or proven-unsent write (e.g. background ws-ticket
+        // POST, prod eXKyDMbZgcowkIs_ 12-20 11:29: 17 ms no-request-start on a
+        // hidden Android tab that froze and unloaded 87.7 s later without ever
+        // returning visible) waited for the user's return and was never seen.
+        diag.unloadedHiddenPendingRead = true;
+        if (previous) {
+          previous.diag.unloadedHiddenPendingRead = true;
+          reportPrevious("pending");
+        } else {
+          reportFailure(result, diag, durationMs);
+        }
+        return result;
+      }
+      if (
         isHiddenTelemetryUnloadedWithoutReturn({
           isTelemetryBeacon,
           isKeepaliveFetchLoss: retryableKeepaliveLoss,
@@ -2921,10 +2941,13 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     ) {
       diag.lostResponseAdmitted = true;
     }
-    // A complete 4xx answer on the retry (e.g. confirmLostWrite's 404, prod
-    // GE0uyTcfWZPsgp-Z 12-20 04:37Z) means the retry recovered the transport
-    // and our server answered cleanly. Transient 408/429 and 5xx stay failed.
+    // A complete 4xx answer on the retry after an unanswered fetch failure
+    // (e.g. confirmLostWrite's 404, prod GE0uyTcfWZPsgp-Z 12-20 04:37Z) means
+    // the retry recovered the transport and our server answered cleanly. Keep
+    // mid-body truncations (previous.diag.phase === "response-body") and
+    // transient 408/429 or 5xx retries failed.
     const retryAnsweredCleanly =
+      previous?.diag.phase === "fetch" &&
       diag.phase !== "fetch" &&
       diag.thrown === undefined &&
       diag.status !== undefined &&
