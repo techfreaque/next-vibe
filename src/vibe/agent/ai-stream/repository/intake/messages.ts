@@ -19,7 +19,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import {
   markHttpRefusalReported,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -474,8 +474,7 @@ export async function createUserMessageWithAttachments(params: {
         declaredTypePresent: unsupported.type.length > 0,
       },
     });
-    const refusal = withHttpFailureSource(
-      logger,
+    const refusal = withRouteFailureSource(
       fail({
         message: t("route.errors.fileTypeNotAllowed", {
           fileType: unsupported.type,

@@ -25,7 +25,7 @@ import {
 } from "next-vibe/logger/page-build-header";
 import {
   markHttpRefusalReported,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import {
@@ -493,8 +493,7 @@ export class MessageRepository {
             ...deletionEvidence,
           },
         });
-        return withHttpFailureSource(
-          logger,
+        return withRouteFailureSource(
           fail({
             message: t("delete.errors.threadNotFound.title"),
             errorType: ErrorResponseTypes.NOT_FOUND,
@@ -606,8 +605,7 @@ export class MessageRepository {
         });
         // This warning carries the evidence: one row per event, not a second
         // generic HTTP refusal row for the same delete.
-        const refusal = withHttpFailureSource(
-          logger,
+        const refusal = withRouteFailureSource(
           fail({
             message: t("delete.errors.messageNotFound.title"),
             errorType: ErrorResponseTypes.NOT_FOUND,

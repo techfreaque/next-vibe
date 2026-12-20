@@ -21,7 +21,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpFailureSource,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -288,8 +288,7 @@ function providerFailure(
   // reason ending in "." rendered as "moderation.. This is a refusal".
   const reason = message.replace(/[.\s]+$/u, "");
   if (kind === ImageProviderFailureKind.CONTENT_POLICY) {
-    return withHttpFailureSource(
-      logger,
+    return withRouteFailureSource(
       fail({
         message: t("post.errors.contentRejected", { error: reason }),
         errorType: ErrorResponseTypes.BAD_REQUEST,
@@ -311,8 +310,7 @@ function providerFailure(
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     });
   }
-  return withHttpFailureSource(
-    logger,
+  return withRouteFailureSource(
     fail({
       message: t(
         kind === ImageProviderFailureKind.OUTAGE
@@ -443,8 +441,7 @@ export class ImageGenerationRepository {
       ? getImageGenModelById(data.model)
       : undefined;
     if (!data.model || !modelConfig) {
-      return withHttpFailureSource(
-        logger,
+      return withRouteFailureSource(
         fail({
           message: t("post.errors.not_found.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
@@ -1165,8 +1162,7 @@ export class ImageGenerationRepository {
             })
           : null;
         if (unusable) {
-          return withHttpFailureSource(
-            logger,
+          return withRouteFailureSource(
             fail({
               message:
                 unusable.reason === "notMedia"
@@ -1643,8 +1639,7 @@ export class ImageGenerationRepository {
         expected: true,
       });
     }
-    return withHttpFailureSource(
-      logger,
+    return withRouteFailureSource(
       fail({
         message: withStoredFilesHint(
           t("post.errors.referenceUnavailable"),

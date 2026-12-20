@@ -47,7 +47,7 @@ import type { JwtPayloadType } from "../../identity/auth/types";
 import {
   httpValidationEvidence,
   logRejectedAuthorityKeys,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { isCliPlatform, Platform } from "../../platforms/platforms";
@@ -209,8 +209,7 @@ export class RouteExecutionExecutor {
         const gluedAliasHint = readAliasHint
           ? null
           : getGluedSuffixAliasHint(trimmedToolName);
-        return withHttpFailureSource(
-          params.logger,
+        return withRouteFailureSource(
           fail({
             message: readAliasHint
               ? tCatalog("errors.toolCatalogMissReadAlias", {

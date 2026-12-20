@@ -34,7 +34,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
@@ -342,8 +342,7 @@ export class RunCodeRepository {
         });
       }
       // Like every failed tool call, a stopped run costs no base price.
-      return withHttpFailureSource(
-        logger,
+      return withRouteFailureSource(
         fail({
           message: RunCodeRepository.failureMessage(
             outcome.kind,

@@ -22,7 +22,7 @@ import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
 import {
   markHttpRefusalReported,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -89,8 +89,7 @@ export class VerifyEmailRepository {
           "Verification resend deferred for blocked recipient domain",
           { domain },
         );
-        const refusal = withHttpFailureSource(
-          logger,
+        const refusal = withRouteFailureSource(
           fail({ message, errorType: ErrorResponseTypes.CONFLICT }),
           "handler-result",
           "verify-email-domain-deferred",

@@ -18,12 +18,8 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import {
-  httpCallerForLogger,
-  withHttpFailureSource,
-} from "next-vibe/logger/security-event";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -831,8 +827,7 @@ async function prepareAiStream(
         messageHistoryLength: data.messageHistory?.length ?? 0,
       },
     });
-    return withHttpFailureSource(
-      logger,
+    return withRouteFailureSource(
       fail({
         message: aiStreamT("route.errors.invalidRequestData", {
           issue: "messageHistory",
@@ -853,37 +848,15 @@ async function prepareAiStream(
     data.operation !== "wakeup-resume" &&
     !hasToolConfirmations
   ) {
-    const missingIdDetail = {
-      userMessageId: data.userMessageId,
-      operation: data.operation,
-      isRevival: params.isRevival,
-      headless: params.headless,
-      threadId: data.threadId,
-      refusalDetail: {
-        hasHttpRequest: params.request !== undefined,
-        isRelayReceiver: params.relayReceiver === true,
-        hasParentThread: params.parentThreadId !== undefined,
-        hasParentMessage: Boolean(data.parentMessageId),
-        threadSetupStarted: false,
-        confirmationCount: data.toolConfirmations?.length ?? 0,
-      },
-    };
-    const scriptedMissingId = foreignScriptRejectionOutcome(
-      httpCallerForLogger(logger),
-    );
-    if (scriptedMissingId === null) {
-      logger.error(
-        "User message ID must be provided by client",
-        missingIdDetail,
-      );
-    } else {
-      logger.info(scriptedMissingId, missingIdDetail);
-    }
+    // A caller input error: the typed validation refusal is the answer, and
+    // the HTTP layer records the refused request for every caller (prod
+    // ixGkZN_xLnLwHnBR 2026-12-19 23:52: an error-level server row for a
+    // script's ai-stream POST with userMessageId null).
     return fail({
       message: aiStreamT("route.errors.invalidRequestData", {
         issue: "userMessageId is required",
       }),
-      errorType: ErrorResponseTypes.BAD_REQUEST,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
     });
   }
   const availability = await getEnvAvailability();

@@ -22,7 +22,7 @@ import { db } from "next-vibe/database";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   markHttpRefusalReported,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -815,8 +815,7 @@ export class SystemMailboxRepository {
     const repliesToSelf =
       replyAddress?.toLowerCase() === config.address.toLowerCase();
     if (!reply || !replyAddress || repliesToSelf) {
-      return withHttpFailureSource(
-        logger,
+      return withRouteFailureSource(
         fail({
           message: t("errors.cannotReply"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,

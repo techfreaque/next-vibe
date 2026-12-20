@@ -45,7 +45,7 @@ import { userAgentFamily } from "next-vibe/logger/request-diagnostics";
 import {
   httpCallerForLogger,
   markHttpRefusalReported,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import {
@@ -1498,8 +1498,7 @@ export class MessagesRepository {
             },
           },
         );
-        return withHttpFailureSource(
-          logger,
+        return withRouteFailureSource(
           fail({
             message: t("get.errors.forbidden.incognitoNotAllowed"),
             errorType: ErrorResponseTypes.FORBIDDEN,
@@ -1577,8 +1576,7 @@ export class MessagesRepository {
             },
           });
         }
-        const failure = withHttpFailureSource(
-          logger,
+        const failure = withRouteFailureSource(
           fail({
             message: t("get.errors.notFound.title"),
             errorType: ErrorResponseTypes.NOT_FOUND,
@@ -1607,8 +1605,7 @@ export class MessagesRepository {
 
       // Reject incognito threads - they should never be accessed on server
       if (thread.rootFolderId === DefaultFolderId.INCOGNITO) {
-        return withHttpFailureSource(
-          logger,
+        return withRouteFailureSource(
           fail({
             message: t("get.errors.forbidden.title"),
             errorType: ErrorResponseTypes.FORBIDDEN,
@@ -1622,8 +1619,7 @@ export class MessagesRepository {
       if (
         !(await canReadThread(thread, user, logger, locale, "list-messages"))
       ) {
-        return withHttpFailureSource(
-          logger,
+        return withRouteFailureSource(
           fail({
             message: t("get.errors.forbidden.accessRecovery"),
             errorType: ErrorResponseTypes.FORBIDDEN,
@@ -1811,8 +1807,7 @@ export class MessagesRepository {
           refusalDetail: evidence,
         });
 
-        return withHttpFailureSource(
-          logger,
+        return withRouteFailureSource(
           fail({
             message: t("post.errors.forbidden.title"),
             errorType: ErrorResponseTypes.FORBIDDEN,

@@ -11,7 +11,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { Environment } from "next-vibe/env/env-util";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -335,8 +335,7 @@ export async function generateImageWithModelsLab(params: {
         elapsedMs: Math.round(performance.now() - startedAt),
       });
     }
-    return withHttpFailureSource(
-      logger,
+    return withRouteFailureSource(
       fail({
         message: t("post.errors.requestAborted"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

@@ -20,7 +20,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
@@ -67,8 +67,7 @@ export class CortexRevertRepository {
   }): Promise<ResponseType<CortexRevertResult>> {
     const revision = await getCortexRevision(user.id, revisionId);
     if (!revision) {
-      return withHttpFailureSource(
-        logger,
+      return withRouteFailureSource(
         fail({
           message: t("post.errors.revisionNotFound", {
             perFile: CORTEX_REVISION_LIMITS.perFile,
@@ -98,8 +97,7 @@ export class CortexRevertRepository {
 
     const changedSince = current !== revision.afterContent;
     if (changedSince && !force) {
-      return withHttpFailureSource(
-        logger,
+      return withRouteFailureSource(
         fail({
           message:
             current === null

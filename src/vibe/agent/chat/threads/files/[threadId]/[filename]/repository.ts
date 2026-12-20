@@ -26,7 +26,7 @@ import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   markHttpRefusalReported,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { ZodError } from "zod";
@@ -1036,8 +1036,7 @@ export class ChatFileRepository {
     const check = verifyChatFileSignature(data.threadId, data.filename, query);
     if (!check.ok) {
       const denialCode = `attachment-signed-link-${check.reason}`;
-      const refusal = withHttpFailureSource(
-        logger,
+      const refusal = withRouteFailureSource(
         fail({
           message: t("get.errors.forbidden.title"),
           errorType: ErrorResponseTypes.FORBIDDEN,
@@ -1213,8 +1212,7 @@ export class ChatFileRepository {
           markHttpRefusalReported(refusal);
           return refusal;
         }
-        const refusal = withHttpFailureSource(
-          logger,
+        const refusal = withRouteFailureSource(
           notFound(),
           "handler-result",
           lookup.denialCode,
@@ -1287,8 +1285,7 @@ export class ChatFileRepository {
             buildDeletedAttachmentNotFoundResponse(locale, t),
           );
         }
-        return withHttpFailureSource(
-          logger,
+        return withRouteFailureSource(
           notFound(),
           "handler-result",
           denialCode,

@@ -19,6 +19,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { UNKNOWN_HOST_REFUSAL } from "next-vibe/core/utils/ssrf-guard";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditPolicyReason } from "@/credits/anti-farming/reason";
@@ -154,16 +155,26 @@ export class DescribeImageRepository {
       }
       // Name the caller's stored files in that chat whenever the lookup
       // found any, so the next call copies a real path instead of guessing.
-      return fail({
-        message: withStoredFilesHint(
-          referenceEvidence.failure === "attachment-no-thread-or-metadata"
-            ? tAgent("media.remoteImageMissing")
-            : t("post.errors.not_found.description"),
-          referenceEvidence.ownFilePaths,
-          locale,
-        ),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      // The reason goes with the refusal into the tool failure row (prod
+      // 2026-12-19 yGOrpHON: "not found" with no cause on record).
+      return withRouteFailureSource(
+        fail({
+          message: withStoredFilesHint(
+            referenceEvidence.failure === "attachment-no-thread-or-metadata"
+              ? tAgent("media.remoteImageMissing")
+              : t("post.errors.not_found.description"),
+            referenceEvidence.ownFilePaths,
+            locale,
+          ),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "handler-result",
+        "describe-image-reference-unavailable",
+        {
+          referenceFailure: referenceEvidence.failure ?? null,
+          storedFilesShown: referenceEvidence.ownFilePaths?.length ?? 0,
+        },
+      );
     }
     const inlineFile = parseBase64DataUri(fileReference);
     if (inlineFile && isPdfMedia(inlineFile.mimeType, inlineFile.base64)) {
@@ -174,10 +185,14 @@ export class DescribeImageRepository {
       ? null
       : directShareMediaUrl(URL.parse(fileReference));
     if (!inlineFile && !remoteUrl) {
-      return fail({
-        message: t("post.errors.not_found.description"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.not_found.description"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "handler-result",
+        "describe-image-reference-not-a-url",
+      );
     }
 
     // Resolve favorite on demand from favoriteId - picks up latest DB state

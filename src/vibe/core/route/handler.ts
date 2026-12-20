@@ -32,7 +32,7 @@ import {
   httpCallerForLogger,
   markHttpRefusalReported,
   setHttpRefusalIdentity,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
@@ -421,8 +421,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           platform,
           reason: trusted.reason,
         });
-        return withHttpFailureSource(
-          logger,
+        return withRouteFailureSource(
           fail({
             message: sharedScopedTranslation
               .scopedT(locale)
@@ -446,8 +445,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       if (!authUser) {
         // `errorTypes.unauthorized` is the generic ErrorResponseTypes label and
         // renders param-free, so the specific cause gets its own key.
-        return withHttpFailureSource(
-          logger,
+        return withRouteFailureSource(
           fail({
             message: sharedScopedTranslation
               .scopedT(locale)
@@ -483,8 +481,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         userId: requestUser.isPublic ? "public" : requestUser.id,
         reason: denialCode,
       });
-      return withHttpFailureSource(
-        logger,
+      return withRouteFailureSource(
         resolveEndpointAccessDenial(accessValidation.denial, locale),
         "endpoint-access",
         denialCode,
@@ -703,7 +700,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           ),
         );
         if (!reservation.success) {
-          return withHttpFailureSource(logger, reservation, "credit-precheck");
+          return withRouteFailureSource(reservation, "credit-precheck");
         }
 
         if (!reservation.data.holdId) {
@@ -725,8 +722,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
               transport: request ? "http" : "in-process",
             },
           };
-          const refusal = withHttpFailureSource(
-            logger,
+          const refusal = withRouteFailureSource(
             fail({
               message: tCredits("errors.insufficientCredits", {
                 cost: endpointCredits,
@@ -804,7 +800,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         });
         if (!cap.success) {
           await releaseEndpointHold();
-          const refusal = withHttpFailureSource(logger, cap, "credit-precheck");
+          const refusal = withRouteFailureSource(cap, "credit-precheck");
           const { isPlannedAllowanceRefusal } =
             await import("@/credits/anti-farming/reason");
           // PublicCapRepository.recordEvent logged the planned refusal with its
@@ -857,7 +853,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           });
           return metered.success
             ? success({ messageId: undefined, feature })
-            : withHttpFailureSource(logger, metered, "credit-settlement");
+            : withRouteFailureSource(metered, "credit-settlement");
         }
         const deductResult = await runWithCreditUsageChannel(usageChannel, () =>
           CreditRepository.deductCreditsForFeature(
@@ -893,11 +889,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           } else {
             logger.warn("Credit deduction refused for endpoint", failureMeta);
           }
-          return withHttpFailureSource(
-            logger,
-            deductResult,
-            "credit-settlement",
-          );
+          return withRouteFailureSource(deductResult, "credit-settlement");
         }
         await releaseEndpointHold(true);
         return success({ messageId: deductResult.data.messageId, feature });
@@ -971,8 +963,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
               streamRunId: toolExecutionContext?.streamRunId ?? null,
             },
           });
-          return withHttpFailureSource(
-            logger,
+          return withRouteFailureSource(
             fail({
               message: sharedScopedTranslation
                 .scopedT(validationResult.data.locale)
@@ -1017,7 +1008,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
 
         // 7. Return errors without validation (errors are already validated)
         if (!result.success) {
-          return withHttpFailureSource(logger, result, "handler-result");
+          return withRouteFailureSource(result, "handler-result");
         }
 
         // 7. Validate response data using request validator
@@ -1033,8 +1024,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         );
 
         if (!responseValidation.success) {
-          return withHttpFailureSource(
-            logger,
+          return withRouteFailureSource(
             responseValidation,
             "response-validation",
           );

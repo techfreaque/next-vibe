@@ -141,13 +141,16 @@ export class DescribeVideoRepository {
     );
     const resolveMs = Math.round(performance.now() - resolveStartedAt);
     if (!fileReference) {
-      return fail({
-        message: referenceMissing.withHint(
-          t("post.errors.not_found.description"),
-          locale,
-        ),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return referenceMissing.refusal(
+        fail({
+          message: referenceMissing.withHint(
+            t("post.errors.not_found.description"),
+            locale,
+          ),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "describe-video-reference-unavailable",
+      );
     }
     const inlineFile = parseBase64DataUri(fileReference);
     const remoteUrl = inlineFile ? null : URL.parse(fileReference);

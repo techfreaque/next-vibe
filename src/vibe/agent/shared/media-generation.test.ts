@@ -532,7 +532,7 @@ describe("media credit holds", () => {
       expect(await checkMediaBalance(
         user, 1, "en-GLOBAL", logger, model.id,
         { reserve: true, speech: { insufficientCredits: formatter } },
-      )).toBe(refusal);
+      )).toEqual(refusal);
       expect(release).toHaveBeenCalledWith(["speech-hold"], logger);
       expect(formatter).not.toHaveBeenCalled();
 

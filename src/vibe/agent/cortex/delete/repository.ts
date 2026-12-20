@@ -17,7 +17,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
@@ -161,8 +161,7 @@ export class CortexDeleteRepository {
             mountPrefix,
             refusalDetail: { recursive, relayed },
           });
-          return withHttpFailureSource(
-            logger,
+          return withRouteFailureSource(
             fail({
               message: t("delete.errors.notFound.title"),
               errorType: ErrorResponseTypes.NOT_FOUND,
@@ -257,8 +256,7 @@ export class CortexDeleteRepository {
           ...nearMiss,
         },
       });
-      return withHttpFailureSource(
-        logger,
+      return withRouteFailureSource(
         fail({
           message: t("delete.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,

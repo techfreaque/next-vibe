@@ -26,7 +26,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
@@ -107,12 +107,10 @@ type CortexEditApplied =
 
 export class CortexEditRepository {
   private static notFound(
-    logger: EndpointLogger,
     message: TranslatedKeyType,
     reason: "cortex-edit-target-not-found" | "cortex-edit-text-not-found",
   ): ErrorResponseType {
-    return withHttpFailureSource(
-      logger,
+    return withRouteFailureSource(
       fail({ message, errorType: ErrorResponseTypes.NOT_FOUND }),
       "handler-result",
       reason,
@@ -126,7 +124,6 @@ export class CortexEditRepository {
    * kept guessing from memory).
    */
   private static findMissed(
-    logger: EndpointLogger,
     t: CortexEditT,
     content: string,
     find: string,
@@ -135,7 +132,6 @@ export class CortexEditRepository {
     const snippet = `${find.slice(0, 120)}${find.length > 120 ? "…" : ""}`;
     const closest = closestLines(content, find);
     return CortexEditRepository.notFound(
-      logger,
       closest
         ? t("patch.errors.findNotFoundClosest", {
             snippet,
@@ -177,13 +173,7 @@ export class CortexEditRepository {
       if (result.replacements === 0) {
         return {
           ok: false,
-          failure: CortexEditRepository.findMissed(
-            logger,
-            t,
-            current,
-            find,
-            path,
-          ),
+          failure: CortexEditRepository.findMissed(t, current, find, path),
         };
       }
       if (result.tolerant) {
@@ -383,7 +373,6 @@ export class CortexEditRepository {
         return retryByName(getMountPrefix(path, locale));
       }
       return CortexEditRepository.notFound(
-        logger,
         t("patch.errors.notFound.findPath", { listTool: CORTEX_LIST_ALIAS }),
         "cortex-edit-target-not-found",
       );
@@ -583,7 +572,6 @@ export class CortexEditRepository {
       // never created (prod 2026-12-19 AYqnfXUT, glm-5.3: four edits on
       // missing paths, each answered "use cortex-list"). Name both ways on.
       return CortexEditRepository.notFound(
-        logger,
         roots.length > 0
           ? t("patch.errors.notFound.noSuchName", {
               name,
@@ -599,7 +587,6 @@ export class CortexEditRepository {
       );
     }
     return CortexEditRepository.notFound(
-      logger,
       t("patch.errors.notFound.candidates", {
         path,
         name,
@@ -694,7 +681,6 @@ export class CortexEditRepository {
     });
     if (outcome.kind === "missing") {
       return CortexEditRepository.notFound(
-        logger,
         t("patch.errors.notFound.findPath", { listTool: CORTEX_LIST_ALIAS }),
         "cortex-edit-target-not-found",
       );

@@ -34,7 +34,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpCallerForLogger,
   markHttpRefusalReported,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
@@ -405,8 +405,7 @@ export async function issueSignupChallenge(
           logger.warn("Signup confirmation send rate limited", evidence);
         }
       }
-      const refusal = withHttpFailureSource(
-        logger,
+      const refusal = withRouteFailureSource(
         rejected,
         "handler-result",
         "signup-challenge-cooldown",
@@ -737,8 +736,7 @@ export async function consumeSignupChallenge(
         reason,
         ...challengeEvidence,
       });
-      const confirmed = withHttpFailureSource(
-        logger,
+      const confirmed = withRouteFailureSource(
         fail({
           message: t("confirmation.alreadyConfirmed"),
           errorType: ErrorResponseTypes.CONFLICT,
@@ -798,8 +796,7 @@ export async function consumeSignupChallenge(
         }),
       });
     }
-    const refusal = withHttpFailureSource(
-      logger,
+    const refusal = withRouteFailureSource(
       fail({
         message: codeChallengeUnavailable
           ? t("confirmation.expired")
@@ -875,8 +872,7 @@ export async function consumeSignupChallenge(
           )
           .limit(1);
         if (confirmed) {
-          const response = withHttpFailureSource(
-            logger,
+          const response = withRouteFailureSource(
             fail({
               message: t("confirmation.alreadyConfirmed"),
               errorType: ErrorResponseTypes.CONFLICT,

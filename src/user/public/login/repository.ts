@@ -41,7 +41,7 @@ import {
   hasReportedHttpRefusal,
   httpCallerForLogger,
   markHttpRefusalReported,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -193,8 +193,7 @@ export class LoginRepository {
     // Get leadId from user prop (JWT payload) - must be present
     const leadId = user.leadId;
     if (!leadId) {
-      return withHttpFailureSource(
-        logger,
+      return withRouteFailureSource(
         fail({
           message: t("errors.invalid_credentials"),
           errorType: ErrorResponseTypes.FORBIDDEN,
@@ -224,8 +223,7 @@ export class LoginRepository {
           false,
           true,
         );
-        const response = withHttpFailureSource(
-          logger,
+        const response = withRouteFailureSource(
           fail({
             message: t("errors.account_locked"),
             errorType: ErrorResponseTypes.FORBIDDEN,
@@ -331,8 +329,7 @@ export class LoginRepository {
                   pending.messageId,
                 )
               : null;
-          const response = withHttpFailureSource(
-            logger,
+          const response = withRouteFailureSource(
             fail({
               message: undeliverable
                 ? pendingStatus(pending, signupT, "code", suppressed).message
@@ -395,8 +392,7 @@ export class LoginRepository {
           !!issued.data.messageId &&
           !issued.data.bounced &&
           !issued.data.deliveryFailed;
-        const response = withHttpFailureSource(
-          logger,
+        const response = withRouteFailureSource(
           fail({
             message: issued.success
               ? pendingStatus(issued.data, signupT, "link").message
@@ -483,8 +479,7 @@ export class LoginRepository {
           false,
           false,
         );
-        const response = withHttpFailureSource(
-          logger,
+        const response = withRouteFailureSource(
           fail({
             message: t("errors.invalid_credentials"),
             errorType: ErrorResponseTypes.UNAUTHORIZED,
@@ -592,8 +587,7 @@ export class LoginRepository {
           false,
           false,
         );
-        const response = withHttpFailureSource(
-          logger,
+        const response = withRouteFailureSource(
           fail({
             message: t("errors.account_suspended"),
             errorType: ErrorResponseTypes.FORBIDDEN,
@@ -640,8 +634,7 @@ export class LoginRepository {
           );
           // Keep the email step open on a delivery error or cooldown so that
           // the person can retry explicitly without submitting another password.
-          return withHttpFailureSource(
-            logger,
+          return withRouteFailureSource(
             fail({
               message: issued.success
                 ? verifyTranslation
@@ -683,8 +676,7 @@ export class LoginRepository {
           verifyTranslation.scopedT(locale).t,
         );
         if (!confirmed.success) {
-          return withHttpFailureSource(
-            logger,
+          return withRouteFailureSource(
             confirmed,
             "handler-result",
             "login-email-confirmation-failed",
@@ -721,8 +713,7 @@ export class LoginRepository {
             platform,
           },
         );
-        return withHttpFailureSource(
-          logger,
+        return withRouteFailureSource(
           fail({
             message: t("errors.invalid_credentials"),
             errorType: ErrorResponseTypes.UNAUTHORIZED,
@@ -751,8 +742,7 @@ export class LoginRepository {
           userId: userRow.id,
           missing,
         });
-        return withHttpFailureSource(
-          logger,
+        return withRouteFailureSource(
           fail({
             message: missing
               ? t("errors.two_factor_required")

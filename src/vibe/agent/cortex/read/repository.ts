@@ -25,7 +25,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   markHttpRefusalReported,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -72,7 +72,6 @@ import {
 
 export class CortexReadRepository {
   private static notFound(
-    logger: EndpointLogger,
     message: TranslatedKeyType,
     reason:
       | "removed-template"
@@ -82,8 +81,7 @@ export class CortexReadRepository {
       | "virtual-target-missing",
     candidateCount?: number,
   ): ErrorResponseType {
-    return withHttpFailureSource(
-      logger,
+    return withRouteFailureSource(
       fail({ message, errorType: ErrorResponseTypes.NOT_FOUND }),
       "handler-result",
       "cortex-read-target-not-found",
@@ -360,7 +358,6 @@ export class CortexReadRepository {
       const removed = await getRemovedTemplatePaths(userId);
       if (removed.has(path)) {
         return CortexReadRepository.notFound(
-          logger,
           t("get.errors.notFound.title"),
           "removed-template",
         );
@@ -413,7 +410,6 @@ export class CortexReadRepository {
         });
       }
       return CortexReadRepository.notFound(
-        logger,
         t("get.errors.notFound.title"),
         "resolved-file-missing",
       );
@@ -495,8 +491,7 @@ export class CortexReadRepository {
       },
     );
     if (candidates === null) {
-      return withHttpFailureSource(
-        logger,
+      return withRouteFailureSource(
         fail({
           message: t("get.errors.server.title"),
           errorType: ErrorResponseTypes.DATABASE_ERROR,
@@ -542,7 +537,6 @@ export class CortexReadRepository {
       // Name the folder to list: prod 2026-12-19, models read guessed memory
       // names (/memories/context/<slug>.md) and got a bare "Not Found" back.
       return CortexReadRepository.notFound(
-        logger,
         t("get.errors.notFound.noMatch", {
           path,
           name,
@@ -553,7 +547,6 @@ export class CortexReadRepository {
       );
     }
     return CortexReadRepository.notFound(
-      logger,
       t("get.errors.notFound.candidates", {
         path,
         name,
@@ -623,7 +616,6 @@ export class CortexReadRepository {
           });
         }
         return CortexReadRepository.notFound(
-          logger,
           t("get.errors.notFound.title"),
           "virtual-target-missing",
         );

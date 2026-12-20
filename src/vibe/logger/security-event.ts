@@ -100,20 +100,6 @@ interface HttpFailureSource {
 
 const httpFailureSources = new WeakMap<ErrorResponseType, HttpFailureSource>();
 
-export function withHttpFailureSource(
-  logger: EndpointLogger,
-  error: ErrorResponseType,
-  stage: HttpFailureSource["stage"],
-  denialCode?: string,
-  evidence?: LoggerMetadata,
-): ErrorResponseType {
-  // Kept for in-process calls too: an AI tool call runs the endpoint without
-  // an HTTP request, and its failure row and loop read the denial code from
-  // here (prod 2026-12-19: every AI tool failure row had denialCode null).
-  logger; // kept in the signature: 85 call sites pass it
-  return withRouteFailureSource(error, stage, denialCode, evidence);
-}
-
 /** Preserve private failure evidence for an HTTP or in-process tool call. */
 export function withRouteFailureSource(
   error: ErrorResponseType,

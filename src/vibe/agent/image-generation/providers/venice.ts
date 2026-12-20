@@ -14,7 +14,7 @@ import {
   toolCancelledResult,
 } from "next-vibe/execute-tool/tool-cancel";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -727,8 +727,7 @@ async function editWithVenice(params: {
     let refBase64: string;
     let referenceMimeType: string;
     const refuseNonImageReference = (mimeType: string): ResponseType<never> =>
-      withHttpFailureSource(
-        logger,
+      withRouteFailureSource(
         fail({
           message: t("post.inputMediaUrl.description"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,

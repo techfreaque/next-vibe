@@ -25,7 +25,7 @@ import { UserRepository } from "next-vibe/identity/user/repository";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   markHttpRefusalReported,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -490,8 +490,7 @@ export class PasswordRepository {
       logger.debug("Processing password reset confirmation", { email });
 
       if (password !== confirmPassword) {
-        const response = withHttpFailureSource(
-          logger,
+        const response = withRouteFailureSource(
           fail({
             message: t("confirm.validation.passwords.mismatch"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -530,8 +529,7 @@ export class PasswordRepository {
           email,
           tokenEmail: resetPayload.email,
         });
-        const response = withHttpFailureSource(
-          logger,
+        const response = withRouteFailureSource(
           fail({
             message: t("errors.emailMismatch"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,

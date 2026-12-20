@@ -20,7 +20,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   markHttpRefusalReported,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -177,8 +177,7 @@ function providerFailure(
   // reason ending in "." rendered as "moderation.. This is a refusal".
   const reason = message.replace(/[.\s]+$/u, "");
   if (kind === ImageProviderFailureKind.CONTENT_POLICY) {
-    return withHttpFailureSource(
-      logger,
+    return withRouteFailureSource(
       fail({
         message: t("post.errors.contentRejected", { error: reason }),
         errorType: ErrorResponseTypes.BAD_REQUEST,
@@ -319,7 +318,6 @@ export class VideoGenerationRepository {
     model: VideoGenModelOption,
     needs: VideoFrameNeeds,
     t: VideoGenerationT,
-    logger: EndpointLogger,
   ): ResponseType<never> {
     const caps = videoGenModelCapabilities(model.id);
     const capable = videoGenModelsServing(needs)
@@ -335,8 +333,7 @@ export class VideoGenerationRepository {
             model: model.name,
             models: capable,
           });
-    return withHttpFailureSource(
-      logger,
+    return withRouteFailureSource(
       fail({
         message,
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -357,7 +354,6 @@ export class VideoGenerationRepository {
     url: string,
     model: VideoGenModelOption,
     t: VideoGenerationT,
-    logger: EndpointLogger,
   ): ResponseType<never> | undefined {
     const kind = detectMediaKind(url);
     if (kind === "image_url") {
@@ -367,8 +363,7 @@ export class VideoGenerationRepository {
     if (model.inputs.includes(input)) {
       return undefined;
     }
-    return withHttpFailureSource(
-      logger,
+    return withRouteFailureSource(
       fail({
         message: t("post.errors.imageRequiredForModel", { model: model.name }),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -508,7 +503,6 @@ export class VideoGenerationRepository {
           videoModel,
           frameNeeds,
           t,
-          logger,
         );
       }
       if (frameRoute !== videoModel) {
@@ -520,12 +514,7 @@ export class VideoGenerationRepository {
       }
     }
     for (const frame of data.frameReferences ?? []) {
-      const refusal = this.unsupportedReference(
-        frame.url,
-        videoModel,
-        t,
-        logger,
-      );
+      const refusal = this.unsupportedReference(frame.url, videoModel, t);
       if (refusal) {
         return refusal;
       }
@@ -783,8 +772,7 @@ export class VideoGenerationRepository {
           }
           const url = prepared ? prepared.url : resolvedUrl;
           if (!url) {
-            return withHttpFailureSource(
-              logger,
+            return withRouteFailureSource(
               fail({
                 message: frameMissing.withHint(
                   t("post.errors.referenceUnavailable"),
@@ -805,12 +793,7 @@ export class VideoGenerationRepository {
                 errorType: ErrorResponseTypes.BAD_REQUEST,
               });
             }
-            const refusal = this.unsupportedReference(
-              url,
-              videoModel,
-              t,
-              logger,
-            );
+            const refusal = this.unsupportedReference(url, videoModel, t);
             if (refusal) {
               return refusal;
             }
@@ -834,8 +817,7 @@ export class VideoGenerationRepository {
         }
         const url = prepared?.url;
         if (!url) {
-          return withHttpFailureSource(
-            logger,
+          return withRouteFailureSource(
             fail({
               message: seedMissing.withHint(
                 t("post.errors.referenceUnavailable"),
@@ -1000,8 +982,7 @@ export class VideoGenerationRepository {
               providerJobId: providerResult.providerJobId,
               httpStatus: providerResult.httpStatus,
             };
-            const refusal = withHttpFailureSource(
-              logger,
+            const refusal = withRouteFailureSource(
               fail({
                 message: t(
                   platform === Platform.AI ||
@@ -1135,8 +1116,7 @@ export class VideoGenerationRepository {
                   credits: formatMediaRefusalCredits(refusalCredits, locale),
                 });
             }
-            const refusal = withHttpFailureSource(
-              logger,
+            const refusal = withRouteFailureSource(
               fail({
                 message:
                   chargedMessage ??
@@ -1338,8 +1318,7 @@ export class VideoGenerationRepository {
           providerError: generationResult.message,
         });
         if (unusable) {
-          return withHttpFailureSource(
-            logger,
+          return withRouteFailureSource(
             fail({
               message:
                 unusable.reason === "notMedia"

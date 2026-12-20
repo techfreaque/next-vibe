@@ -25,7 +25,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
@@ -58,12 +58,8 @@ export class CortexRevisionsRepository {
    */
   private static readonly LIST_STATS_MAX_BYTES = 256 * 1024;
 
-  private static notFound(
-    logger: EndpointLogger,
-    t: CortexRevisionsT,
-  ): ErrorResponseType {
-    return withHttpFailureSource(
-      logger,
+  private static notFound(t: CortexRevisionsT): ErrorResponseType {
+    return withRouteFailureSource(
       fail({
         message: t("errors.revisionNotFound", {
           perFile: CORTEX_REVISION_LIMITS.perFile,
@@ -133,7 +129,6 @@ export class CortexRevisionsRepository {
     user,
     locale,
     revisionId,
-    logger,
     t,
   }: {
     user: JwtPrivatePayloadType;
@@ -144,7 +139,7 @@ export class CortexRevisionsRepository {
   }): Promise<ResponseType<CortexRevisionViewResponseOutput>> {
     const revision = await getCortexRevision(user.id, revisionId);
     if (!revision) {
-      return CortexRevisionsRepository.notFound(logger, t);
+      return CortexRevisionsRepository.notFound(t);
     }
     const current = await readCortexFileContent(user, revision.path, locale);
 
@@ -188,7 +183,7 @@ export class CortexRevisionsRepository {
   }): Promise<ResponseType<CortexRestoreResponseOutput>> {
     const revision = await getCortexRevision(user.id, revisionId);
     if (!revision) {
-      return CortexRevisionsRepository.notFound(logger, t);
+      return CortexRevisionsRepository.notFound(t);
     }
 
     const path = revision.path;

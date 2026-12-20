@@ -28,7 +28,7 @@ import {
   SECURITY_REJECTION_MESSAGE,
   setHttpRefusalIdentity,
   setHttpSecurityContext,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "../../logger/security-event";
 import * as serverLogger from "../../logger/server";
 import { Platform } from "../../platforms/platforms";
@@ -300,9 +300,7 @@ it("groups a typed validation refusal across callers and keeps other reasons dis
     );
     setHttpSecurityContext(logger, request.headers, undefined, request);
     setHttpRefusalIdentity(logger, { userId, leadId: null });
-    const error = withHttpFailureSource(
-      logger,
-      fail({
+    const error = withRouteFailureSource(fail({
         message: t("errorTypes.validation_error"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       }),
@@ -352,9 +350,7 @@ it("groups any typed handler refusal across callers, per error class", () => {
       },
     );
     setHttpSecurityContext(logger, request.headers, undefined, request);
-    const error = withHttpFailureSource(
-      logger,
-      fail({ message: t("errorTypes.not_found"), errorType }),
+    const error = withRouteFailureSource(fail({ message: t("errorTypes.not_found"), errorType }),
       "handler-result",
       denialCode,
       { isGuest: ip.endsWith("31") },
@@ -915,7 +911,7 @@ it("keeps the catalog target through HTTP failure annotation on tool errors", ()
     platform: Platform.NEXT_API,
     isPublic: false,
   });
-  const marked = withHttpFailureSource(logger, result, "handler-result");
+  const marked = withRouteFailureSource(result, "handler-result");
   const response = wrapErrorResponse(marked, logger, locale, null, request);
   expect(response.status).toBe(500);
   // Logged here and by the failing call: the Bun proxy counts this 5xx.
@@ -959,7 +955,7 @@ it("groups tool conflicts by catalog target rather than caller alone", () => {
       platform: Platform.NEXT_API,
       isPublic: false,
     });
-    const marked = withHttpFailureSource(logger, result, "handler-result");
+    const marked = withRouteFailureSource(result, "handler-result");
     const response = wrapErrorResponse(marked, logger, locale, null, request);
     expect(response.status).toBe(409);
   }
@@ -995,9 +991,7 @@ it("records the same-origin speech allowance response at info", async () => {
       { method: "POST", headers: { "sec-fetch-site": site ?? "" } },
     );
     setHttpSecurityContext(logger, request.headers, undefined, request);
-    const failure = withHttpFailureSource(
-      logger,
-      fail({
+    const failure = withRouteFailureSource(fail({
         message: t("errorTypes.payment_required"),
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
       }),

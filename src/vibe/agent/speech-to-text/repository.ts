@@ -25,7 +25,7 @@ import {
   httpCallerForLogger,
   httpFailureSource,
   markHttpRefusalReported,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -874,8 +874,7 @@ export class SpeechToTextRepository {
                 errorName,
                 elapsedMs,
               });
-              const cancelled = withHttpFailureSource(
-                logger,
+              const cancelled = withRouteFailureSource(
                 fail({
                   message: t("post.errors.transcriptionFailed", {
                     error: detail,
@@ -911,8 +910,7 @@ export class SpeechToTextRepository {
               retryable,
               elapsedMs,
             });
-            const networkFailure: SttChunkResponse = withHttpFailureSource(
-              logger,
+            const networkFailure: SttChunkResponse = withRouteFailureSource(
               fail({
                 message: t("post.errors.transcriptionFailed", {
                   error: detail,
@@ -1149,8 +1147,7 @@ export class SpeechToTextRepository {
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
           const unavailable = source
-            ? withHttpFailureSource(
-                logger,
+            ? withRouteFailureSource(
                 baseUnavailable,
                 source.stage,
                 source.denialCode,

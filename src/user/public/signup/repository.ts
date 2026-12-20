@@ -39,7 +39,7 @@ import {
   hasReportedHttpRefusal,
   httpFailureSource,
   markHttpRefusalReported,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -158,8 +158,7 @@ export class SignupRepository {
           field: "confirmPassword",
           confirmationIsPrefix: password.startsWith(confirmPassword),
         });
-        return withHttpFailureSource(
-          logger,
+        return withRouteFailureSource(
           fail({
             message: t("fields.confirmPassword.validation.mismatch"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -251,8 +250,7 @@ export class SignupRepository {
               ? urlCode === trimmedReferralCode
               : null,
           };
-          const response = withHttpFailureSource(
-            logger,
+          const response = withRouteFailureSource(
             fail({
               message: t("fields.referralCode.validation.invalid"),
               errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -418,8 +416,7 @@ export class SignupRepository {
         },
         logger,
       );
-      return withHttpFailureSource(
-        logger,
+      return withRouteFailureSource(
         fail({
           message: t("errors.disposableEmail.detail"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -443,8 +440,7 @@ export class SignupRepository {
       return emailCheckResponse;
     }
     if (emailCheckResponse.data) {
-      return withHttpFailureSource(
-        logger,
+      return withRouteFailureSource(
         fail({
           message: t("errors.conflict.detail"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -455,8 +451,7 @@ export class SignupRepository {
     }
 
     if (status === "undeliverable") {
-      return withHttpFailureSource(
-        logger,
+      return withRouteFailureSource(
         fail({
           message: t("confirmation.domain"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -590,8 +585,7 @@ export class SignupRepository {
             },
           },
         );
-        return withHttpFailureSource(
-          logger,
+        return withRouteFailureSource(
           fail({
             message: t("confirmation.expired"),
             errorType: ErrorResponseTypes.NOT_FOUND,
@@ -705,8 +699,7 @@ export class SignupRepository {
           );
         }
         if (alreadyConfirmed) {
-          return withHttpFailureSource(
-            logger,
+          return withRouteFailureSource(
             fail({
               message: t("confirmation.alreadyConfirmed"),
               errorType: ErrorResponseTypes.CONFLICT,
@@ -715,8 +708,7 @@ export class SignupRepository {
             "signup-confirmation-already-confirmed",
           );
         }
-        const response = withHttpFailureSource(
-          logger,
+        const response = withRouteFailureSource(
           fail({
             message: t("confirmation.expired"),
             errorType: ErrorResponseTypes.NOT_FOUND,

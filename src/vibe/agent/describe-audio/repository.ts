@@ -42,10 +42,10 @@ import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { downloadVisionMedia } from "../shared/fixture-download";
 import {
   blockedRemoteMediaAnswer,
+  collectMediaFailure,
   parseBase64DataUri,
   rejectPrivateRemoteMedia,
   resolveMediaReference,
-  withStoredFilesHint,
 } from "../shared/media-generation";
 import {
   type MediaProviderAttempt,
@@ -121,8 +121,7 @@ export class DescribeAudioRepository {
     // the caller's permissions and send the bytes. The provider fetching our
     // URL has no session, so a private-thread file 404s for it.
     const resolveStartedAt = performance.now();
-    let missingUpload = false;
-    let ownFilePaths: readonly string[] = [];
+    const referenceMissing = collectMediaFailure();
     const fileReference = await resolveMediaReference(
       data.fileUrl,
       user,
@@ -130,24 +129,24 @@ export class DescribeAudioRepository {
       locale,
       {
         caller: DESCRIBE_AUDIO_ALIAS,
-        onFailure: (reason, storedPaths) => {
-          missingUpload = reason === "unresolved-cortex-upload";
-          ownFilePaths = storedPaths ?? [];
-        },
+        onFailure: referenceMissing.onFailure,
       },
     );
     const resolveMs = Math.round(performance.now() - resolveStartedAt);
     if (!fileReference) {
-      return fail({
-        message: missingUpload
-          ? t("post.errors.authenticatedAudioLink")
-          : withStoredFilesHint(
-              t("post.errors.not_found.description"),
-              ownFilePaths,
-              locale,
-            ),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return referenceMissing.refusal(
+        fail({
+          message:
+            referenceMissing.reason() === "unresolved-cortex-upload"
+              ? t("post.errors.authenticatedAudioLink")
+              : referenceMissing.withHint(
+                  t("post.errors.not_found.description"),
+                  locale,
+                ),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "describe-audio-reference-unavailable",
+      );
     }
     const inlineFile = parseBase64DataUri(fileReference);
     const remoteUrl = inlineFile ? null : URL.parse(fileReference);

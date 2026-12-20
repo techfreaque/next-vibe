@@ -13,6 +13,7 @@ import {
   type TranslatedKeyType,
 } from "next-vibe/core/i18n/core/scoped-translation";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -23,7 +24,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpCallerForLogger,
   markHttpRefusalReported,
-  withHttpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -126,6 +127,11 @@ export function collectMediaFailure(): {
     message: TranslatedKeyType,
     locale: CountryLanguage,
   ) => TranslatedKeyType;
+  /**
+   * The refusal with its reason attached (denial code + reference failure),
+   * so the tool failure row names why the file was not usable.
+   */
+  refusal: (error: ErrorResponseType, denialCode: string) => ErrorResponseType;
 } {
   let failureReason: string | null = null;
   let storedPaths: readonly string[] = [];
@@ -138,6 +144,11 @@ export function collectMediaFailure(): {
     storedFilesShown: () => storedPaths.length,
     withHint: (message, locale) =>
       withStoredFilesHint(message, storedPaths, locale),
+    refusal: (error, denialCode) =>
+      withRouteFailureSource(error, "handler-result", denialCode, {
+        referenceFailure: failureReason,
+        storedFilesShown: storedPaths.length,
+      }),
   };
 }
 
@@ -513,8 +524,7 @@ export async function checkMediaBalance(
         refusalDetail,
       });
     }
-    const refusal = withHttpFailureSource(
-      logger,
+    const refusal = withRouteFailureSource(
       fail({
         message:
           options?.speech?.insufficientCredits?.(balanceResult.data.total) ??
@@ -548,8 +558,7 @@ export async function checkMediaBalance(
       locale,
     );
     if (!cap.success) {
-      const refusal = withHttpFailureSource(
-        logger,
+      const refusal = withRouteFailureSource(
         cap,
         "handler-result",
         "media-daily-allowance",
@@ -618,8 +627,7 @@ export async function checkMediaBalance(
           stage: "before-provider-request",
         },
       });
-      const refusal = withHttpFailureSource(
-        logger,
+      const refusal = withRouteFailureSource(
         fail({
           message:
             options.speech?.insufficientCredits?.(reservation.data.available) ??
@@ -684,8 +692,7 @@ export async function checkMediaBalance(
         // seven single-hit rows, all slot/highDemand scopes). PublicCap
         // already logged the planned refusal with its math, and the studio
         // form, Read Aloud and the voice input show the reason and reset.
-        const refusal = withHttpFailureSource(
-          logger,
+        const refusal = withRouteFailureSource(
           cap,
           "handler-result",
           "media-daily-allowance",
