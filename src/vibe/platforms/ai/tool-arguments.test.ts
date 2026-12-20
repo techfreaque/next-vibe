@@ -507,6 +507,26 @@ describe("model tool arguments", () => {
     expect(guestTools.systemPrompt).toContain(
       "Look up each exact name in a separate tool-help call.",
     );
+    const savedMessages = accountTools.tools?.["execute-tool"];
+    expect(savedMessages).toBeDefined();
+    if (savedMessages) {
+      const schema = asSchema(savedMessages.inputSchema);
+      const request = { toolName: "thread-messages", input: { limit: 3 } };
+      const wrongContext = await schema.validate?.(request);
+      expect(wrongContext).toMatchObject({ success: false });
+      if (wrongContext && !wrongContext.success) {
+        expect(wrongContext.error.message).toContain("Incognito history is stored locally.");
+      }
+      const threadId = crypto.randomUUID();
+      expect(await schema.validate?.({
+        ...request,
+        input: { ...request.input, rootFolderId: DefaultFolderId.INCOGNITO, threadId },
+      })).toMatchObject({ success: false });
+      expect(await schema.validate?.({
+        ...request,
+        input: { ...request.input, rootFolderId: DefaultFolderId.PRIVATE, threadId },
+      })).toMatchObject({ success: true });
+    }
     expect(privateTools.systemPrompt).toContain(
       "Put the exact taskId returned by a detach call in input.taskId.",
     );

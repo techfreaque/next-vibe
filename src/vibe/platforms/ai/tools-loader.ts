@@ -7,7 +7,10 @@
 import "server-only";
 
 import { asSchema, jsonSchema, type JSONSchema7, tool, type ToolSet } from "ai";
-import { type ToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import { z } from "zod";
 
 import { CONTACT_FORM_ALIAS } from "@/contact/constants";
@@ -31,6 +34,8 @@ import {
   FOLDER_BLOCKED_CALLBACK_MODES,
 } from "../../agent/chat/config";
 import { withMediaMarkdownLink } from "../../agent/chat/storage/storage-url";
+import { THREAD_MESSAGES_ALIAS } from "../../agent/chat/threads/[threadId]/messages/constants";
+import { scopedTranslation as threadMessagesTranslation } from "../../agent/chat/threads/[threadId]/messages/i18n";
 import { THREAD_MEDIA_LIST_ALIAS } from "../../agent/chat/threads/media/constants";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
 import {
@@ -304,6 +309,12 @@ export function createToolFromEndpoint(
           context,
         )) {
           ctx.addIssue({ code: "custom", path: [field], message });
+        }
+      }
+      if (endpoint.aliases?.includes(THREAD_MESSAGES_ALIAS)) {
+        const message = incognitoMessageListIssue(raw, context);
+        if (message) {
+          ctx.addIssue({ code: "custom", path: ["rootFolderId"], message });
         }
       }
       if (endpoint.aliases?.includes(AI_RUN_ALIAS)) {
@@ -1162,6 +1173,28 @@ function videoModelIssues(
   return issues;
 }
 
+function incognitoMessageListIssue(
+  input: WidgetData,
+  context?: Pick<ServerDefaultContext, "locale" | "toolExecutionContext">,
+): string | undefined {
+  const target = z
+    .object({
+      rootFolderId: z.string().optional(),
+      threadId: z.string().optional(),
+    })
+    .safeParse(input).data;
+  if (
+    target?.rootFolderId === DefaultFolderId.INCOGNITO ||
+    (context?.toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO &&
+      (!target?.rootFolderId || !target.threadId))
+  ) {
+    return threadMessagesTranslation
+      .scopedT(context?.locale ?? defaultLocale)
+      .t("get.errors.forbidden.incognitoNotAllowed");
+  }
+  return undefined;
+}
+
 export async function modelTargetIssues(
   toolName: string,
   input: WidgetData,
@@ -1204,6 +1237,12 @@ export async function modelTargetIssues(
           Object.hasOwn(schema.shape, key) || !Object.hasOwn(declared, key),
       ),
     );
+  }
+  if (source === "model" && endpoint.aliases?.includes(THREAD_MESSAGES_ALIAS)) {
+    const message = incognitoMessageListIssue(modelInput, trusted);
+    if (message) {
+      return [message];
+    }
   }
   const offeredSchema = toolInputToJsonSchema(schema);
   const issues = unknownToolFields(offeredSchema, modelInput, "input");
@@ -1553,6 +1592,10 @@ function buildToolCatalog(
         e.native
           ? 'Call rename-thread with {"title":"Trip plans","description":"The user is comparing train routes."}. Omit threadId.'
           : 'Rename the current thread. Omit threadId. Example arguments: {"toolName":"rename-thread","input":{"title":"Trip plans","description":"The user is comparing train routes."}}',
+      );
+    } else if (e.preferredName === THREAD_MESSAGES_ALIAS) {
+      lines.push(
+        "Read messages only from a saved chat you can access. Send its exact threadId and rootFolderId in the same call. Incognito history is stored on the device where the chat started.",
       );
     } else if (e.preferredName === THREAD_MEDIA_LIST_ALIAS) {
       lines.push(
