@@ -24,7 +24,6 @@ import {
   type CreateKind,
 } from "@/_pages/create/_shared/create-kinds";
 import { v1MediaJobs } from "@/v1/db";
-import { V1_MEDIA_JOB_STALE_MS } from "@/v1/shared/constants";
 
 import { chatMessages, chatThreads } from "../chat/db";
 import { ChatMessageRole, ThreadStatus } from "../chat/enum";
@@ -390,12 +389,6 @@ async function studioRows(
     threadId: null,
     rootFolderId: null,
     createdAt: row.createdAt.toISOString(),
-    status:
-      row.status !== "completed" &&
-      row.status !== "failed" &&
-      Date.now() - row.createdAt.getTime() > V1_MEDIA_JOB_STALE_MS
-        ? "failed"
-        : row.status,
   }));
   return sourcePage(entries, rows, limit);
 }

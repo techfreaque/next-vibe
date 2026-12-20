@@ -14,7 +14,7 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
 import { createE2EFreeGuest } from "../ai-stream/testing/e2e-credit-user";
 import { db } from "next-vibe/database";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { chatMessages, chatThreads } from "../chat/db";
 import { ChatMessageRole } from "../chat/enum";
@@ -48,6 +48,12 @@ it("persists async progress for its owner and keeps other visitors and kinds iso
       generate: async ({ progress }) => {
         // Nothing is listed before the run passes its checks.
         expect(await recentStudioHistory(user, "video")).toEqual([]);
+        await progress?.("running");
+        // A provider can still be active after the old history-only age limit.
+        await db
+          .update(studioGenerations)
+          .set({ createdAt: new Date(Date.now() - 50 * 60_000) })
+          .where(eq(studioGenerations.leadId, guest.leadId));
         for (const status of ["running", "saving"] as const) {
           await progress?.(status);
           expect((await recentStudioHistory(user, "video"))[0]?.status).toBe(
