@@ -364,17 +364,22 @@ export class SmtpRepository {
       );
       if (
         fallbackResult.success ||
-        SmtpRepository.isNonexistentMailboxFailure(fallbackResult)
+        SmtpRepository.isNonexistentMailboxFailure(fallbackResult) ||
+        SmtpRepository.isDeferredFailure(fallbackResult)
       ) {
         return fallbackResult;
       }
 
       logger.error("All SMTP accounts failed", {
-        to: data.to,
         primaryAccountId: primaryAccount.id,
         fallbackAccountId: fallbackAccount.id,
-        primaryError: primaryResult.message,
-        fallbackError: fallbackResult.message,
+        primaryErrorKey: primaryResult.errorType.errorKey,
+        fallbackErrorKey: fallbackResult.errorType.errorKey,
+        refusalDetail: {
+          to: data.to,
+          primaryError: primaryResult.message,
+          fallbackError: fallbackResult.message,
+        },
       });
 
       return fallbackResult;
@@ -862,12 +867,15 @@ export class SmtpRepository {
           logger.error(
             "Email send failed - not retryable or max retries reached",
             {
-              to: params.to,
               accountId: account.id,
               attempt,
               maxRetries,
-              error: result.message,
+              errorKey: result.errorType.errorKey,
               isRetryable,
+              refusalDetail: {
+                to: params.to,
+                error: result.message,
+              },
             },
           );
           break;
@@ -1438,15 +1446,21 @@ export class SmtpRepository {
       const canSend = remainingCapacity > 0;
 
       if (!canSend) {
-        return fail({
+        logger.warn("[SMTP] Account hourly rate limit reached, mail deferred", {
+          accountId: account.id,
+          limit: account.rateLimitPerHour,
+        });
+        const deferred = fail({
           message: t("sending.errors.rate_limit.title", {
             accountName: account.name,
             limit: account.rateLimitPerHour.toString(),
             current: emailsSentThisHour.toString(),
             remainingCapacity: "0",
           }),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
         });
+        SmtpRepository.smtpReplyFailures.add(deferred);
+        return deferred;
       }
 
       return success({

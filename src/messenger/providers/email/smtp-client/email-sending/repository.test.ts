@@ -156,6 +156,12 @@ it.each([
     errorType: ErrorResponseTypes.EMAIL_ERROR,
     logged: "Critical error in email sending",
   },
+  {
+    reply: '451 4.7.1 Ratelimit "mailcow" exceeded',
+    responseCode: 451,
+    errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
+    logged: "[SMTP] Temporary rejection, mail deferred",
+  },
 ])(
   "a $responseCode reply is one error row: 4xx defers the mail, 5xx fails it (prod 2026-12-19 15:28, 5 rows for one signup code)",
   async ({ reply, responseCode, errorType, logged }) => {

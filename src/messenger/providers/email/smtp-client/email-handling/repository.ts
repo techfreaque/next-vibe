@@ -23,6 +23,7 @@ import { createTrackingContext } from "../components/tracking_context.email";
 import { EmailMetadataRepository } from "../email-metadata/repository";
 import { EmailSendingRepository } from "../email-sending/repository";
 import { scopedTranslation } from "../i18n";
+import { SmtpRepository } from "../repository";
 import type {
   EmailHandleRequestOutput,
   EmailHandleResponseOutput,
@@ -138,11 +139,18 @@ export class EmailHandlingRepository {
                   subject,
                   messageId: emailSendResult.data.result.messageId ?? "",
                 });
-              } else {
+              } else if (
+                !emailSendResult.success &&
+                !SmtpRepository.isSmtpReplyFailure(emailSendResult) &&
+                !SmtpRepository.isDeferredFailure(emailSendResult)
+              ) {
                 logger.error("Failed to send email", {
-                  recipient: toEmail,
-                  subject,
-                  error: emailSendResult.message,
+                  errorKey: emailSendResult.errorType.errorKey,
+                  refusalDetail: {
+                    recipient: toEmail,
+                    subject,
+                    error: emailSendResult.message,
+                  },
                 });
               }
 
@@ -152,7 +160,9 @@ export class EmailHandlingRepository {
                     message: smtpT("emailHandling.email.errors.send_failed", {
                       error: emailSendResult.message,
                     }),
-                    errorType: ErrorResponseTypes.EMAIL_ERROR,
+                    errorType: SmtpRepository.isDeferredFailure(emailSendResult)
+                      ? ErrorResponseTypes.TOO_MANY_REQUESTS
+                      : ErrorResponseTypes.EMAIL_ERROR,
                   }),
                 );
               }
