@@ -41,6 +41,7 @@ import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import type { ChatModelOption } from "../../models";
 import { worstCaseInputCredits } from "../core/input-cost-gate";
+import { nativeQuotaProvider } from "../core/native-quota";
 import {
   NATIVE_OVERHEAD_INPUT_TOKENS,
   type NativeRunMeter,
@@ -640,8 +641,14 @@ export class TurnCreditHolds {
     const { modelConfig, modelCost, ctx, t } = this.state.p;
     const execution = ctx.dbWriter.toolExecutionContext;
     const ownerUsage = execution.ownerUsageRun;
+    // A native CLI on the owner's own subscription (Codex, agy, Claude Code)
+    // spends quota, not money: the per-source pacing policy limits it, so the
+    // owner turn credit cap never applies to its list value (that stopped
+    // every coding-agent turn after one request on 2026-12-20).
+    const ownSubscription =
+      nativeQuotaProvider(modelConfig.providerModel) !== null;
     const ownerTurnCap =
-      ownerUsage && params.ownerTurnCredits !== undefined
+      ownerUsage && !ownSubscription && params.ownerTurnCredits !== undefined
         ? params.ownerTurnCredits * CREDIT_VALUE_USD
         : undefined;
     if (ownerTurnCap === 0) {
