@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Jelaskan gambar",
     dynamicTitle: "Jelaskan: {{filename}}",
     description:
-      "Jelaskan isi gambar dengan model AI yang bisa membaca gambar. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
+      "Jelaskan isi gambar dengan model visi yang Anda pilih di pengaturan. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     fileUrl: {
       label: "URL gambar",
       description: "URL gambar yang ingin dijelaskan",

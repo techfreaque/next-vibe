@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Descrivere l'immagine",
     dynamicTitle: "Descrivi: {{filename}}",
     description:
-      "Descrivere il contenuto di un'immagine utilizzando un modello AI vision. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
+      "Descrivi un’immagine con il modello di visione selezionato nelle impostazioni. Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
     fileUrl: {
       label: "Immagine URL",
       description: "URL dell'immagine per descrivere",
