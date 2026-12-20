@@ -38,7 +38,11 @@ import {
   type StudioRunCallbacks,
 } from "../media-studio/repository";
 import { toStudioSettings } from "../media-studio/settings";
-import { calculateTtsCreditCost, ttsBilledCharacters } from "../models/models";
+import {
+  ApiProvider,
+  calculateTtsCreditCost,
+  ttsBilledCharacters,
+} from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import {
   checkMediaBalance,
@@ -353,6 +357,7 @@ export class TextToSpeechRepository {
     try {
       await callbacks.progress?.("running");
       const generated = await TtsSynthesis.run({
+        trackProviderAttempts: true,
         text: data.text,
         language,
         requestedLanguage,
@@ -401,6 +406,8 @@ export class TextToSpeechRepository {
         model: modelOption,
         providerCostUsd,
         providerJobId,
+        providerJobIds,
+        unpricedCharacters,
       } = generated.data;
       let { audioUrl } = generated.data;
       const characterCount = ttsBilledCharacters(modelOption, data.text);
@@ -414,10 +421,14 @@ export class TextToSpeechRepository {
         modelOption,
         characterCount,
         providerCostUsd,
+        unpricedCharacters,
       );
 
       const creditsNeeded =
-        reservation.limitCharge?.(actualCredits) ?? actualCredits;
+        modelOption.apiProvider === ApiProvider.OPENROUTER &&
+        providerCostUsd !== undefined
+          ? actualCredits
+          : (reservation.limitCharge?.(actualCredits) ?? actualCredits);
 
       logger.debug("[TTS] Billing TTS request", {
         characterCount,
@@ -438,8 +449,14 @@ export class TextToSpeechRepository {
           modelId: modelOption.id,
           apiProvider: modelOption.apiProvider,
           providerJobId,
+          providerJobIds,
         },
-        calculateTtsUpstreamCost(modelOption, characterCount, providerCostUsd),
+        calculateTtsUpstreamCost(
+          modelOption,
+          characterCount,
+          providerCostUsd,
+          unpricedCharacters,
+        ),
         reservation.holdId,
         reservation.publicCapReservationId,
       );
@@ -621,6 +638,7 @@ export class TextToSpeechRepository {
       const attempts: MediaProviderAttempt[] = [];
       await callbacks.progress?.("running");
       const generated = await TtsSynthesis.runClone({
+        trackProviderAttempts: true,
         text: data.text,
         voice,
         routes: VOICE_CLONE_ROUTES,
@@ -641,11 +659,15 @@ export class TextToSpeechRepository {
         });
         return generated;
       }
-      const { route, providerJobId } = generated.data;
+      const { route, providerJobId, providerCostUsd } = generated.data;
       if (providerJobId) {
         callbacks.recordProviderJobId?.(providerJobId);
       }
-      const creditsNeeded = calculateVoiceCloneCredits(characterCount, route);
+      const creditsNeeded = calculateTtsCharge(
+        route,
+        characterCount,
+        providerCostUsd,
+      );
       const deductResult = await CreditRepository.deductCreditsForTTS(
         user,
         creditsNeeded,
@@ -653,7 +675,7 @@ export class TextToSpeechRepository {
         locale,
         reservation.data.tCredits,
         { modelId: route.id, apiProvider: route.apiProvider, providerJobId },
-        calculateTtsUpstreamCost(route, characterCount, undefined),
+        calculateTtsUpstreamCost(route, characterCount, providerCostUsd),
         reservation.data.holdId,
         reservation.data.publicCapReservationId,
       );

@@ -128,7 +128,7 @@ export type CutOffCostResult =
 export async function reconcileCutOffStepCost(params: {
   apiProvider: ApiProvider;
   generationId: string | null;
-  fetchImpl?: typeof globalThis.fetch;
+  fetchImpl?: (url: string, init?: RequestInit) => Promise<Response>;
   sleep?: (ms: number) => Promise<void>;
   production?: boolean;
   apiKey?: string | undefined;

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, gte, isNotNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import { creditTransactions } from "@/credits/db";
@@ -108,12 +108,13 @@ export async function loadOpenRouterLedgerCosts(
   const upstream = sql`${creditTransactions.metadata}->'upstreamCostUsd'`;
   const fallback = sql`${creditTransactions.metadata}->'fallbackCostUsd'`;
   const cost = sql`case
-    when ${creditTransactions.metadata}->>'billingBasis' = 'token_price'
+    when ${creditTransactions.metadata}->>'billingBasis' in ('token_price', 'mixed')
       and jsonb_typeof(${fallback}) = 'number'
-      then (${fallback})::numeric
+      then (case when jsonb_typeof(${upstream}) = 'number'
+        then (${upstream})::numeric else 0 end) + (${fallback})::numeric
     when jsonb_typeof(${upstream}) = 'number' then (${upstream})::numeric
   end`;
-  return db
+  const ledger = db
     .select({
       day: sql<string>`${creditTransactions.createdAt}::date::text`,
       modelId: creditTransactions.modelId,
@@ -131,4 +132,60 @@ export async function loadOpenRouterLedgerCosts(
       ),
     )
     .groupBy(sql`1, 2`);
+  const [debits, absorbed] = await Promise.all([
+    ledger,
+    loadOpenRouterAbsorbedCosts(from, to),
+  ]);
+  return [...debits, ...absorbed];
+}
+
+/** Verified provider receipts for generations the settlement task found unbilled. */
+async function loadOpenRouterAbsorbedCosts(
+  from: Date,
+  to: Date,
+): Promise<OpenRouterLedgerCost[]> {
+  const attempts = providerGenerationAttempts;
+  const receipts = db
+    .select({
+      day: sql<string>`min(${attempts.startedAt})::date::text`.as(
+        "receipt_day",
+      ),
+      modelId:
+        sql<string>`min(coalesce(${attempts.modelId}, ${attempts.providerModel}))`.as(
+          "receipt_model",
+        ),
+      cost: sql<number>`max(${attempts.providerCostUsd})`.as("receipt_cost"),
+    })
+    .from(attempts)
+    .where(
+      and(
+        eq(attempts.apiProvider, ApiProvider.OPENROUTER),
+        eq(attempts.lookupState, "settled"),
+        eq(attempts.ledgered, false),
+        inArray(attempts.costSource, [
+          "stream-usage",
+          "generation-lookup",
+          "provider-reported",
+        ]),
+        isNotNull(attempts.generationId),
+        gte(attempts.createdAt, from),
+        lt(attempts.createdAt, to),
+        gte(attempts.startedAt, from),
+        lt(attempts.startedAt, to),
+      ),
+    )
+    .groupBy(attempts.generationId)
+    .having(
+      sql`min(${attempts.providerCostUsd}) = max(${attempts.providerCostUsd})`,
+    )
+    .as("unbilled_receipts");
+  return db
+    .select({
+      day: receipts.day,
+      modelId: receipts.modelId,
+      ledgerUsd: sql<number>`0`.mapWith(Number),
+      absorbedUsd: sql<number>`sum(${receipts.cost})`.mapWith(Number),
+    })
+    .from(receipts)
+    .groupBy(receipts.day, receipts.modelId);
 }

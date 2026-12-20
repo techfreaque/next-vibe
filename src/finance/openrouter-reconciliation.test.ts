@@ -95,6 +95,32 @@ describe("OpenRouter billing reconciliation", () => {
     });
   });
 
+  it("explains refusals by UTC day without treating their cost as a user debit", async () => {
+    const day = "2025-08-25";
+    const result = await reconcileOpenRouterActivity(
+      async ({ url }) =>
+        url === keyUrl
+          ? keyResponse
+          : { status: 200, json: { data: [{ date: day, model, usage: 0.901217, requests: 42 }] } },
+      "fixture-key",
+      inferenceKey,
+      now,
+      1,
+      async () => [
+        { day, modelId: model, ledgerUsd: 0.851217 },
+        { day, modelId: model, ledgerUsd: 0, absorbedUsd: 0.05 },
+      ],
+      modelSlugs,
+    );
+    expect(result).toMatchObject({
+      status: "ok",
+      rows: [{ ledgerUsd: 0.851217, absorbedUsd: 0.05, outsideTolerance: false }],
+    });
+    if (result.status === "ok") {
+      expect(result.rows[0]?.deltaUsd).toBeCloseTo(0, 9);
+    }
+  });
+
   it("sums endpoints, joins ledger aliases and keeps both sides of missing evidence by UTC day", async () => {
     const calls: HttpRequest[] = [];
     const http: FinanceHttp = async (request) => {

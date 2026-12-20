@@ -17,7 +17,11 @@ import {
   listedCostToCredits,
 } from "next-vibe/agent/models/models";
 import { checkMediaBalance } from "next-vibe/agent/shared/media-generation";
-import { normalizeProviderJobId } from "next-vibe/agent/shared/provider-job-id";
+import { resolveOpenRouterUsageCost } from "next-vibe/agent/shared/openrouter-usage-cost";
+import {
+  extractHeaderRequestId,
+  normalizeProviderJobId,
+} from "next-vibe/agent/shared/provider-job-id";
 import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -337,11 +341,22 @@ export class V1EmbeddingsRepository {
       );
     }
 
-    const { costUsd, reported } = embeddingUpstreamCostUsd(
-      body,
-      model,
-      estimatedTokens,
-    );
+    const providerJobId =
+      extractHeaderRequestId(response.headers, ["x-generation-id"]) ??
+      normalizeProviderJobId(body.id);
+    const receiptCost = await resolveOpenRouterUsageCost({
+      reportedCostUsd: body.usage?.cost,
+      response,
+      generationId: providerJobId,
+      apiKey,
+      fetchImpl,
+      logger,
+      providerModel: model.id,
+    });
+    const { costUsd, reported } =
+      receiptCost !== undefined
+        ? { costUsd: receiptCost, reported: true }
+        : embeddingUpstreamCostUsd(body, model, estimatedTokens);
     const credits = listedCostToCredits(costUsd, ApiProvider.OPENROUTER);
     const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
     const charged = await runWithApiKeyUsageChannel(gate.key.id, () =>
@@ -356,7 +371,7 @@ export class V1EmbeddingsRepository {
           modelId: model.id,
           apiProvider: ApiProvider.OPENROUTER,
           // Marks the recorded generation attempt as charged (provider-costs).
-          providerJobId: normalizeProviderJobId(body.id),
+          providerJobId,
         },
         {
           upstreamCostUsd: reported ? costUsd : 0,

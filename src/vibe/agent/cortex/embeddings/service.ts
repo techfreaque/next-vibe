@@ -1,10 +1,5 @@
 import "server-only";
 
-/**
- * Cortex Embedding Service
- * Generates text embeddings via OpenRouter (baai/bge-m3, 1024 dims, 8192-token input limit).
- * Used for semantic search across cortex nodes and chat messages.
- */
 import { createHash } from "node:crypto";
 
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
@@ -20,6 +15,12 @@ import { readGenerationId } from "../../ai-stream/providers/openrouter/generatio
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
 import { ApiProvider, listedCostToCredits } from "../../models/models";
+/**
+ * Cortex Embedding Service
+ * Generates text embeddings via OpenRouter (baai/bge-m3, 1024 dims, 8192-token input limit).
+ * Used for semantic search across cortex nodes and chat messages.
+ */
+import { resolveOpenRouterUsageCost } from "../../shared/openrouter-usage-cost";
 import {
   chunkTextForEmbedding,
   EMBEDDING_MIN_SPLIT_CHARS,
@@ -526,7 +527,22 @@ async function callEmbeddingApi(
 
   const raw = data.data[0].embedding;
 
-  const cost = responseCostUsd(data, text);
+  const providerJobId =
+    readGenerationId(response.headers.get("x-generation-id")) ??
+    readGenerationId(data.id);
+  const receiptCost = await resolveOpenRouterUsageCost({
+    reportedCostUsd: data.usage?.cost,
+    response,
+    generationId: providerJobId ?? undefined,
+    apiKey,
+    fetchImpl,
+    logger: embeddingAttemptLogger,
+    providerModel: EMBEDDING_MODEL,
+  });
+  const cost =
+    receiptCost === undefined
+      ? responseCostUsd(data, text)
+      : { costUsd: receiptCost, reported: true };
   // Truncate to EMBEDDING_DIMENSIONS via Matryoshka Representation Learning (MRL)
   return {
     kind: "ok",
@@ -536,8 +552,6 @@ async function callEmbeddingApi(
         : raw,
     costUsd: cost.costUsd,
     reported: cost.reported,
-    providerJobId:
-      readGenerationId(response.headers.get("x-generation-id")) ??
-      readGenerationId(data.id),
+    providerJobId,
   };
 }

@@ -45,6 +45,7 @@ export interface OpenRouterLedgerCost {
   day: string;
   modelId: string | null;
   ledgerUsd: number;
+  absorbedUsd?: number;
 }
 
 export const openRouterComparisonSchema = z.object({
@@ -52,6 +53,7 @@ export const openRouterComparisonSchema = z.object({
   model: z.string(),
   providerUsd: z.number(),
   ledgerUsd: z.number(),
+  absorbedUsd: z.number(),
   deltaUsd: z.number(),
   requests: z.number(),
   outsideTolerance: z.boolean(),
@@ -134,7 +136,14 @@ export async function reconcileOpenRouterActivity(
     if (existing) {
       return existing;
     }
-    const row = { day, model, providerUsd: 0, ledgerUsd: 0, requests: 0 };
+    const row = {
+      day,
+      model,
+      providerUsd: 0,
+      ledgerUsd: 0,
+      absorbedUsd: 0,
+      requests: 0,
+    };
     rows.set(key, row);
     return row;
   };
@@ -192,7 +201,10 @@ export async function reconcileOpenRouterActivity(
   }
 
   for (const row of await loadLedger(start, end)) {
-    if (row.ledgerUsd > 0 && !daysWithActivity.has(row.day)) {
+    if (
+      row.ledgerUsd + (row.absorbedUsd ?? 0) > 0 &&
+      !daysWithActivity.has(row.day)
+    ) {
       return {
         status: "failed",
         httpStatus: null,
@@ -217,7 +229,9 @@ export async function reconcileOpenRouterActivity(
       !modelKeys.has(key) && aliases?.size === 1
         ? (aliases.values().next().value ?? model)
         : model;
-    getRow(row.day, canonical).ledgerUsd += row.ledgerUsd;
+    const totals = getRow(row.day, canonical);
+    totals.ledgerUsd += row.ledgerUsd;
+    totals.absorbedUsd += row.absorbedUsd ?? 0;
   }
 
   return {
@@ -229,7 +243,7 @@ export async function reconcileOpenRouterActivity(
         (a, b) => a.day.localeCompare(b.day) || a.model.localeCompare(b.model),
       )
       .map((row) => {
-        const deltaUsd = row.providerUsd - row.ledgerUsd;
+        const deltaUsd = row.providerUsd - row.ledgerUsd - row.absorbedUsd;
         const tolerance = Math.max(
           MINIMUM_TOLERANCE_USD,
           Math.abs(row.providerUsd) * RELATIVE_TOLERANCE,

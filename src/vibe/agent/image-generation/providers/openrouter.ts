@@ -13,6 +13,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
+import { resolveOpenRouterUsageCost } from "../../shared/openrouter-usage-cost";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
@@ -464,14 +465,24 @@ export async function generateWithOpenRouter(params: {
       onProviderJobId?.(providerJobId);
     }
 
+    const upstreamCostUsd = await resolveOpenRouterUsageCost({
+      reportedCostUsd: data.usage?.cost,
+      response,
+      generationId: providerJobId,
+      apiKey: agentEnv.OPENROUTER_API_KEY,
+      fetchImpl,
+      logger,
+      providerModel,
+    });
+
     logger.debug("[OpenRouter Image] Image generated successfully", {
       providerJobId: providerJobId ?? null,
-      upstreamCostUsd: data.usage?.cost ?? null,
+      upstreamCostUsd: upstreamCostUsd ?? null,
     });
     // The real charge (usage.cost) is billed x markup by the repository.
     return success({
       imageUrl,
-      upstreamCostUsd: data.usage?.cost,
+      upstreamCostUsd,
       providerJobId,
     });
   } catch (error) {

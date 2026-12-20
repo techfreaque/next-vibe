@@ -33,6 +33,7 @@ import { z } from "zod";
 import { CreditRepository } from "@/credits/repository";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
+import { trackOpenRouterFetch } from "../ai-stream/provider-costs/recorder";
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { readSpeechLanguagePreference } from "../chat/settings/speech-language";
 import { agentEnv } from "../env";
@@ -66,6 +67,7 @@ import {
   keepsExplicitMediaModel,
   type MediaBalanceCheckResult,
 } from "../shared/media-generation";
+import { resolveOpenRouterUsageCost } from "../shared/openrouter-usage-cost";
 import { pollDelay } from "../shared/poll-delay";
 import {
   extractHeaderRequestId,
@@ -462,7 +464,12 @@ export class SpeechToTextRepository {
           language,
           logger,
           t,
-          fetchImpl,
+          modelOption.apiProvider === ApiProvider.OPENROUTER
+            ? trackOpenRouterFetch(fetchImpl, {
+                logger,
+                modelId: modelOption.id,
+              })
+            : fetchImpl,
           modelOption.apiProvider === ApiProvider.OPENROUTER
             ? "openRouter"
             : "nanoGPT",
@@ -1450,7 +1457,18 @@ export class SpeechToTextRepository {
       text,
       confidence,
       duration,
-      providerCostUsd,
+      providerCostUsd:
+        target === "openRouter"
+          ? await resolveOpenRouterUsageCost({
+              reportedCostUsd: providerCostUsd,
+              response,
+              generationId: providerJobId,
+              apiKey,
+              fetchImpl,
+              logger,
+              providerModel,
+            })
+          : providerCostUsd,
       providerJobId,
       segments,
     });

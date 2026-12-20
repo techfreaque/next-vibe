@@ -237,7 +237,8 @@ function requestUrl(input: RequestInfo | URL): string {
 }
 
 /** OpenRouter endpoints billed per call that answer with one JSON body. */
-const MEDIA_PATH = /^\/api\/v1\/(?:images|videos|embeddings)\/?$/;
+const MEDIA_PATH =
+  /^\/api\/v1\/(?:images|videos|embeddings|audio\/(?:speech|transcriptions))\/?$/;
 /** Video job status poll (not its `/content` download). */
 const VIDEO_POLL_PATH = /^\/api\/v1\/videos\/([^/]{1,200})$/;
 /** Video job states after which OpenRouter reports no further change. */
@@ -469,6 +470,12 @@ export class OpenRouterGenerationAttempts {
     const attempt = this.track(response, init, attemptNumber, startedAtMs);
     if (!response.ok || !response.body) {
       this.finish(attempt, response.ok ? "body" : "http-error");
+      return response;
+    }
+    if (response.headers.get("content-type")?.startsWith("audio/")) {
+      // Speech carries its receipt id in headers and streams binary audio.
+      // The settlement task can recover the invoice without copying the audio.
+      this.finish(attempt, "body");
       return response;
     }
     const copy = response.clone();

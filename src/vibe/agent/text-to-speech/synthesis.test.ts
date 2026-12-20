@@ -154,6 +154,12 @@ describe("shared TTS synthesis: same-voice failover", () => {
       });
       const result = await run(
         async (url, init) => {
+          if (url === "https://openrouter.ai/api/v1/generation?id=gen-tts-1") {
+            return Response.json({ data: { total_cost: 0.003 } });
+          }
+          if (url === "https://openrouter.ai/api/v1/generation?id=gen-tts-2") {
+            return Response.json({ data: { total_cost: 0.002 } });
+          }
           expect(url).toBe(openRouterSpeech);
           const parsed = requestSchema.parse(JSON.parse(String(init?.body)));
           received.push(parsed.input);
@@ -167,7 +173,7 @@ describe("shared TTS synthesis: same-voice failover", () => {
           return new Response(encoded, {
             headers: {
               "content-type": format === "pcm" ? "audio/pcm" : "audio/mpeg",
-              "x-request-id": `tts_fixture_${received.length}`,
+              "x-generation-id": `gen-tts-${received.length}`,
             },
           });
         },
@@ -184,7 +190,9 @@ describe("shared TTS synthesis: same-voice failover", () => {
       if (!result.success) {
         return;
       }
-      expect(result.data.providerJobId).toBe("tts_fixture_1");
+      expect(result.data.providerJobId).toBe("gen-tts-1");
+      expect(result.data.providerJobIds).toEqual(["gen-tts-1", "gen-tts-2"]);
+      expect(result.data.providerCostUsd).toBeCloseTo(0.005, 9);
       const encoded = result.data.audioUrl.split(",")[1] ?? "";
       const bytes = Buffer.from(encoded, "base64");
       if (format === "pcm") {

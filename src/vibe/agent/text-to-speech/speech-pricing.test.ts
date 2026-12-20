@@ -230,6 +230,18 @@ describe("no double charge", () => {
 });
 
 describe("TTS and STT upstream cost recording", () => {
+  it("bills a verified OpenRouter receipt and prices only the unverified chunks", () => {
+    const voice = { apiProvider: ApiProvider.OPENROUTER, creditCostPerCharacter: 0.0022 };
+    const meter = new TtsChargeMeter();
+    expect(calculateTtsCharge(voice, 1000, 0)).toBe(0);
+    expect(calculateTtsCharge(voice, 1000, 0.015, 100)).toBe(3.3);
+    expect(meter.addChunk(voice, 1000, 0.015, 100)).toBe(3.3);
+    const cost = meter.consumePendingCost(voice.apiProvider);
+    expect(cost?.upstreamCostUsd).toBe(0.015);
+    expect(cost?.fallbackCostUsd).toBeCloseTo(0.0022, 9);
+    expect(cost?.billingBasis).toBe("mixed");
+  });
+
   it("records provider-reported cost as upstream_cost and list-rate TTS as token_price fallback", () => {
     const edenCost = calculateTtsUpstreamCost(
       { creditCostPerCharacter: 0.0016, apiProvider: ApiProvider.EDEN_AI_TTS },

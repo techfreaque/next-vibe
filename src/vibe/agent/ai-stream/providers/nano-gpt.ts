@@ -1240,6 +1240,31 @@ export function createNanoGPT(
           ? spendCapResetAt(spendCap.value, response.headers)
           : NaN;
         if (
+          insufficientBalance?.success &&
+          (insufficientBalance.value.availableBalance ?? 0) > 0
+        ) {
+          // A funded wallet may still accept smaller requests. A reservation
+          // refusal only belongs to this request, so let its normal failover run.
+          const { availableBalance, requiredBalance } =
+            insufficientBalance.value;
+          logger.warn(
+            "[NanoGPT] Provider balance could not cover request reservation",
+            {
+              model: requestEvidence.model,
+              status: response.status,
+              providerRequestId: response.headers.get("x-request-id"),
+              accountEvidence: {
+                availableUsd: availableBalance,
+                requiredUsd: requiredBalance,
+              },
+              requestShape: requestEvidence.requestShape,
+            },
+          );
+          return markResponseFailureLogged(
+            upstreamErrorResponse(response, upstreamError),
+          );
+        }
+        if (
           (spendCap?.success && Number.isFinite(capResetAt)) ||
           insufficientBalance?.success
         ) {

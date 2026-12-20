@@ -80,9 +80,6 @@ const ledgerRowSchema = z.object({
 });
 export type VoiceSampleLedgerRow = z.infer<typeof ledgerRowSchema>;
 
-const openRouterGenerationSchema = z.object({
-  data: z.object({ total_cost: z.number() }),
-});
 const nanoBalanceSchema = z.object({
   usd_balance: z.union([z.number(), z.string()]),
 });
@@ -140,32 +137,6 @@ const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
-
-async function openRouterGenerationCost(
-  generationId: string,
-): Promise<number | null> {
-  for (let attempt = 0; attempt < 12; attempt++) {
-    // oxlint-disable-next-line restricted/no-raw-fetch -- external API
-    const response = await fetch(
-      `https://openrouter.ai/api/v1/generation?id=${encodeURIComponent(generationId)}`,
-      {
-        headers: {
-          // eslint-disable-next-line i18next/no-literal-string
-          Authorization: `Bearer ${process.env["OPENROUTER_API_KEY"] ?? ""}`,
-        },
-      },
-    );
-    if (response.ok) {
-      const parsed = openRouterGenerationSchema.safeParse(
-        await response.json(),
-      );
-      return parsed.success ? parsed.data.data.total_cost : null;
-    }
-    await response.body?.cancel();
-    await sleep(2500);
-  }
-  return null;
-}
 
 async function nanoBalanceUsd(): Promise<number | null> {
   // oxlint-disable-next-line restricted/no-raw-fetch -- external API
@@ -382,8 +353,11 @@ async function main(): Promise<number> {
       const fetchImpl: TtsFetchImpl = async (url, init) => {
         // oxlint-disable-next-line restricted/no-raw-fetch -- external API
         const response = await fetch(url, init);
-        lastStatus = response.status;
-        generationId = response.headers.get("x-generation-id") ?? generationId;
+        if (init?.method === "POST") {
+          lastStatus = response.status;
+          generationId =
+            response.headers.get("x-generation-id") ?? generationId;
+        }
         return response;
       };
       const result = await TtsSynthesis.run({
@@ -466,6 +440,10 @@ async function main(): Promise<number> {
       );
       const listUsd = listCostUsd(used, job.chars);
       const reported = result.data.providerCostUsd;
+      const unpricedUsd = listCostUsd(
+        used,
+        result.data.unpricedCharacters ?? 0,
+      );
       return {
         row: {
           ...base,
@@ -473,8 +451,15 @@ async function main(): Promise<number> {
           provider: used.apiProvider,
           providerModel: used.providerModel,
           listUsd,
-          actualUsd: reported ?? listUsd,
-          costSource: reported !== undefined ? "provider-reported" : "list",
+          actualUsd: reported === undefined ? listUsd : reported + unpricedUsd,
+          costSource:
+            reported === undefined
+              ? "list"
+              : unpricedUsd > 0
+                ? "provider-reported-and-list"
+                : used.apiProvider === ApiProvider.OPENROUTER
+                  ? "openrouter-generation"
+                  : "provider-reported",
           generationId,
           bytes: bytes.length,
           at: new Date().toISOString(),
@@ -524,20 +509,6 @@ async function main(): Promise<number> {
       }
     }
 
-    // Real cost: the OpenRouter invoice per generation.
-    for (const { row } of results) {
-      if (
-        row.ok &&
-        row.provider === ApiProvider.OPENROUTER &&
-        row.generationId
-      ) {
-        const cost = await openRouterGenerationCost(row.generationId);
-        if (cost !== null) {
-          row.actualUsd = cost;
-          row.costSource = "openrouter-generation";
-        }
-      }
-    }
     for (const { row } of results) {
       await appendLedger(row);
     }

@@ -32,6 +32,7 @@ import { getStorageAdapter } from "../../../chat/storage/index";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
 import type { AgentEnvAvailability } from "../../../env-availability";
 import {
+  ApiProvider,
   calculateTtsCreditCost,
   ttsBilledCharacters,
 } from "../../../models/models";
@@ -369,20 +370,24 @@ export class StreamingTTSHandler {
         return;
       }
       if (generated && audioDataUrl) {
-        // Real upstream cost when the provider reported one (Eden AI),
-        // otherwise the selected voice's own per-character rate.
+        // Use the receipt and price any unverified text at the voice's rate.
         const actualCredits = this.chargeMeter.addChunk(
           generated.model,
           ttsBilledCharacters(generated.model, cleanText),
           generated.providerCostUsd,
+          generated.unpricedCharacters,
         );
         const creditsNeeded =
-          reservation.current?.limitCharge?.(actualCredits) ?? actualCredits;
+          generated.model.apiProvider === ApiProvider.OPENROUTER &&
+          generated.providerCostUsd !== undefined
+            ? actualCredits
+            : (reservation.current?.limitCharge?.(actualCredits) ??
+              actualCredits);
         if (creditsNeeded > 0 || isOwnerMetered(this.user)) {
           const creditsT =
             reservation.current?.tCredits ??
             creditsScopedTranslation.scopedT(this.locale).t;
-          const { model, providerJobId } = generated;
+          const { model, providerJobId, providerJobIds } = generated;
           const deductResult = await CreditRepository.deductCreditsForTTS(
             this.user,
             creditsNeeded,
@@ -393,6 +398,7 @@ export class StreamingTTSHandler {
               modelId: model.id,
               apiProvider: model.apiProvider,
               providerJobId,
+              providerJobIds,
             },
             this.chargeMeter.consumePendingCost(model.apiProvider),
             reservation.current?.holdId,
@@ -631,6 +637,7 @@ export class StreamingTTSHandler {
     }
     const { t } = ttsTranslation.scopedT(this.locale);
     const generated = await TtsSynthesis.run({
+      trackProviderAttempts: true,
       text,
       language: this.requestedLanguage ?? getLanguageFromLocale(this.locale),
       requestedLanguage: this.requestedLanguage,
@@ -693,6 +700,7 @@ export class StreamingTTSHandler {
     }
     const { t } = ttsTranslation.scopedT(this.locale);
     const generated = await TtsSynthesis.runClone({
+      trackProviderAttempts: true,
       text,
       voice,
       routes: VOICE_CLONE_ROUTES,

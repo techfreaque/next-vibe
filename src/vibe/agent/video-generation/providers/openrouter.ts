@@ -21,6 +21,7 @@ import {
   isRetryablePollStatus,
   MediaJobPoll,
 } from "../../shared/media-job-poll";
+import { resolveOpenRouterUsageCost } from "../../shared/openrouter-usage-cost";
 import { pollDelay } from "../../shared/poll-delay";
 import {
   extractHeaderRequestId,
@@ -689,10 +690,18 @@ export async function generateVideoWithOpenRouter(params: {
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
         }
-        const upstreamCostUsd = statusData.usage?.cost;
         const finalJobId =
           normalizeProviderJobId(statusData.generation_id ?? statusData.id) ??
           submittedJobId;
+        const upstreamCostUsd = await resolveOpenRouterUsageCost({
+          reportedCostUsd: statusData.usage?.cost,
+          response: statusRes,
+          generationId: finalJobId,
+          apiKey: accountKey,
+          fetchImpl,
+          logger,
+          providerModel,
+        });
         if (finalJobId && finalJobId !== submittedJobId) {
           onProviderJobId?.(finalJobId);
         }

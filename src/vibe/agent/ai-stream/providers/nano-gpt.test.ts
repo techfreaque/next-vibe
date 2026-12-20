@@ -1254,7 +1254,7 @@ describe("NanoGPT provider account hold", () => {
   const balanceBody = JSON.stringify({
     error: "Insufficient balance",
     code: "insufficient_balance",
-    availableBalance: 2.809,
+    availableBalance: 0,
     requiredBalance: 2.826,
     status: 402,
   });
@@ -1320,6 +1320,42 @@ describe("NanoGPT provider account hold", () => {
     clearRouteStalls();
   });
 
+  it("keeps smaller requests eligible after a funded wallet refuses a reservation", async () => {
+    clearRouteStalls();
+    const reporter = createEndpointLogger(false, "en-US");
+    const warn = spyOn(reporter, "warn").mockImplementation(() => undefined);
+    const request = mock(async () => completion()).mockImplementationOnce(async () =>
+      Response.json({
+        error: "Insufficient balance",
+        code: "insufficient_balance",
+        availableBalance: 1.37576852,
+        requiredBalance: 1.4418002,
+      }, { status: 402 }),
+    );
+    const provider = createNanoGPT(
+      reporter,
+      Object.assign(request, { preconnect: fetch.preconnect }),
+    );
+    await expect(generateText({
+      model: provider.chat("google/gemini-4-argon"),
+      prompt: "Offline fixture",
+    })).rejects.toMatchObject({ statusCode: 402 });
+    expect(activeProviderAccountHold(ApiProvider.NANO_GPT)).toBeUndefined();
+    const result = await generateText({
+      model: provider.chat("deepseek-v4.1-flash-1017-abliterated-csf"),
+      prompt: "Smaller offline fixture",
+    });
+    expect(result.text).toBe("Complete");
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledWith(
+      "[NanoGPT] Provider balance could not cover request reservation",
+      expect.objectContaining({
+        accountEvidence: { availableUsd: 1.37576852, requiredUsd: 1.4418002 },
+      }),
+    );
+    clearRouteStalls();
+  });
+
   it("holds the provider briefly on a balance refusal, then re-probes", async () => {
     clearRouteStalls();
     const reporter = createEndpointLogger(false, "en-US");
@@ -1348,7 +1384,7 @@ describe("NanoGPT provider account hold", () => {
     expect(warn).toHaveBeenCalledWith(
       "[NanoGPT] Our provider account refused requests: provider held",
       expect.objectContaining({
-        accountEvidence: { availableUsd: 2.809, requiredUsd: 2.826 },
+        accountEvidence: { availableUsd: 0, requiredUsd: 2.826 },
       }),
     );
     // While held: answered locally.

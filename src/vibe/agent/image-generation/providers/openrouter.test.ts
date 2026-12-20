@@ -79,6 +79,9 @@ describe("reference redirects (prod 7h1ml7KtzCostxw4)", () => {
       if (!String(input).startsWith("https://openrouter.ai/")) {
         return pageFetch(input);
       }
+      if (String(input) === "https://openrouter.ai/api/v1/generation?id=gen-1") {
+        return Promise.resolve(Response.json({ data: { total_cost: 0.02 } }));
+      }
       const body = z
         .object({
           input_references: z.array(
@@ -119,7 +122,7 @@ describe("reference redirects (prod 7h1ml7KtzCostxw4)", () => {
         fetchImpl: Object.assign(dispatch, { preconnect: fetch.preconnect }),
       });
       expect(sentReferences).toEqual([original, target]);
-      expect(result.success).toBe(true);
+      expect(result).toMatchObject({ success: true, data: { upstreamCostUsd: 0.02 } });
     } finally {
       agentEnv.OPENROUTER_API_KEY = previousKey;
     }

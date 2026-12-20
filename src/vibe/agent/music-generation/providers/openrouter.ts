@@ -12,6 +12,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
+import { resolveOpenRouterUsageCost } from "../../shared/openrouter-usage-cost";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
@@ -180,6 +181,16 @@ export async function generateMusicWithOpenRouter(params: {
     if (providerJobId) {
       onProviderJobId?.(providerJobId);
     }
+
+    upstreamCostUsd = await resolveOpenRouterUsageCost({
+      reportedCostUsd: upstreamCostUsd,
+      response,
+      generationId: providerJobId,
+      apiKey: agentEnv.OPENROUTER_API_KEY,
+      fetchImpl,
+      logger,
+      providerModel,
+    });
 
     logger.debug("[OpenRouter Music] Clip generated", {
       bytes: Math.floor((audioBase64.length * 3) / 4),

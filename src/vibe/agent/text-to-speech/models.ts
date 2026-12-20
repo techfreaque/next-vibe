@@ -17,11 +17,12 @@ import {
   chargeForProviderCredits,
   defaultFeatures,
   filterRoleModels,
-  getProviderFundingFactor,
   getProviderPrice,
   isProviderSellable,
   type ModelDefinition,
   type ModelOptionTtsBased,
+  providerUsdToCredits,
+  roundMediaCost,
   ttsBilledCharacters,
 } from "../models/models";
 import type { FiltersModelSelection } from "../models/selection";
@@ -16352,20 +16353,27 @@ export function getTtsModelById(
 
 /**
  * Credits for one TTS request: the provider's real cost when it reported one
- * (Eden AI does), else the voice route's own per-character rate. Standard
+ * or the voice route's own per-character rate for unpriced text. Standard
  * markup, rounded up to 0.1 credit.
  */
 export function calculateTtsCharge(
   option: Pick<ModelOptionTtsBased, "apiProvider" | "creditCostPerCharacter">,
   characterCount: number,
   providerCostUsd: number | undefined,
+  unpricedCharacters = 0,
 ): number {
-  return providerCostUsd !== undefined && providerCostUsd > 0
-    ? chargeForProviderCredits(
-        providerCostUsd / CREDIT_VALUE_USD,
+  const cost = calculateTtsUpstreamCost(
+    option,
+    characterCount,
+    providerCostUsd,
+    unpricedCharacters,
+  );
+  return cost === undefined
+    ? calculateTtsCreditCost(option, characterCount)
+    : chargeForProviderCredits(
+        (cost.upstreamCostUsd + cost.fallbackCostUsd) / CREDIT_VALUE_USD,
         option.apiProvider,
-      )
-    : calculateTtsCreditCost(option, characterCount);
+      );
 }
 
 /** Provider cost metadata for a single TTS call (invoice when reported, else list rate). */
@@ -16373,34 +16381,33 @@ export function calculateTtsUpstreamCost(
   option: Pick<ModelOptionTtsBased, "creditCostPerCharacter" | "apiProvider">,
   characterCount: number,
   providerCostUsd: number | undefined,
+  unpricedCharacters = 0,
 ): UsageUpstreamCost | undefined {
   if (option.apiProvider === ApiProvider.UNBOTTLED) {
     return undefined;
   }
-  if (
+  const hasReceipt =
     providerCostUsd !== undefined &&
     Number.isFinite(providerCostUsd) &&
-    providerCostUsd > 0
-  ) {
-    return {
-      upstreamCostUsd: providerCostUsd,
-      fallbackCostUsd: 0,
-      upstreamProvider: null,
-      billingBasis: "upstream_cost",
-    };
-  }
+    (providerCostUsd > 0 ||
+      (providerCostUsd === 0 && option.apiProvider === ApiProvider.OPENROUTER));
+  const upstreamCostUsd = hasReceipt ? providerCostUsd : 0;
   const fallbackCostUsd =
     option.creditCostPerCharacter *
-    Math.max(0, characterCount) *
+    Math.max(0, hasReceipt ? unpricedCharacters : characterCount) *
     CREDIT_VALUE_USD;
-  if (!(fallbackCostUsd > 0)) {
+  if (!hasReceipt && fallbackCostUsd === 0) {
     return undefined;
   }
   return {
-    upstreamCostUsd: 0,
+    upstreamCostUsd,
     fallbackCostUsd,
     upstreamProvider: null,
-    billingBasis: "token_price",
+    billingBasis: hasReceipt
+      ? fallbackCostUsd > 0
+        ? "mixed"
+        : "upstream_cost"
+      : "token_price",
   };
 }
 
@@ -16411,7 +16418,7 @@ export function calculateTtsUpstreamCost(
  * of the same length instead of 20 separate 0.1-credit round-ups.
  */
 export class TtsChargeMeter {
-  private fundedProviderCredits = 0;
+  private unroundedCredits = 0;
   private billed = 0;
   private pendingUpstreamCostUsd = 0;
   private pendingFallbackCostUsd = 0;
@@ -16421,23 +16428,27 @@ export class TtsChargeMeter {
     option: Pick<ModelOptionTtsBased, "apiProvider" | "creditCostPerCharacter">,
     characterCount: number,
     providerCostUsd: number | undefined,
+    unpricedCharacters = 0,
   ): number {
-    const fundingFactor = getProviderFundingFactor(option.apiProvider);
-    if (
-      providerCostUsd !== undefined &&
-      Number.isFinite(providerCostUsd) &&
-      providerCostUsd > 0
-    ) {
-      this.fundedProviderCredits +=
-        (providerCostUsd / CREDIT_VALUE_USD) * fundingFactor;
-      this.pendingUpstreamCostUsd += providerCostUsd;
-    } else {
-      const listedProviderCredits =
-        option.creditCostPerCharacter * Math.max(0, characterCount);
-      this.fundedProviderCredits += listedProviderCredits * fundingFactor;
-      this.pendingFallbackCostUsd += listedProviderCredits * CREDIT_VALUE_USD;
-    }
-    const target = chargeForProviderCredits(this.fundedProviderCredits);
+    const cost = calculateTtsUpstreamCost(
+      option,
+      characterCount,
+      providerCostUsd,
+      unpricedCharacters,
+    );
+    const upstreamUsd = cost?.upstreamCostUsd ?? 0;
+    const fallbackUsd =
+      cost?.fallbackCostUsd ??
+      option.creditCostPerCharacter *
+        Math.max(0, characterCount) *
+        CREDIT_VALUE_USD;
+    this.unroundedCredits += providerUsdToCredits(
+      upstreamUsd + fallbackUsd,
+      option.apiProvider,
+    );
+    this.pendingUpstreamCostUsd += cost?.upstreamCostUsd ?? 0;
+    this.pendingFallbackCostUsd += cost?.fallbackCostUsd ?? 0;
+    const target = roundMediaCost(this.unroundedCredits);
     const due = Math.round((target - this.billed) * 10) / 10;
     this.billed = target;
     return Math.max(0, due);

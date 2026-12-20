@@ -12,6 +12,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { trackOpenRouterFetch } from "../ai-stream/provider-costs/recorder";
 import { concatMp3, parseMp3 } from "../audio-concat/mp3";
 import { agentEnv } from "../env";
 import {
@@ -29,6 +30,7 @@ import { ApiProvider, filterRoleModels } from "../models/models";
 import { isDeliveredMediaUrl } from "../shared/delivered-media";
 import { parseBase64DataUri } from "../shared/media-generation";
 import type { MediaProviderAttempt } from "../shared/media-tool-timing";
+import { resolveOpenRouterUsageCost } from "../shared/openrouter-usage-cost";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
@@ -116,7 +118,9 @@ const ELEVENLABS_OUTPUT_FORMAT: Partial<Record<TtsOutputFormat, string>> = {
 interface TtsProviderAudio {
   audioUrl: string;
   providerJobId?: string;
+  providerJobIds?: string[];
   providerCostUsd?: number;
+  unpricedCharacters?: number;
 }
 
 type SynthesisCaller =
@@ -149,6 +153,7 @@ interface SynthesisParams {
   requireMatchingVoice?: boolean;
   onAttempt?: (attempt: MediaProviderAttempt) => void;
   /** Check consent and affordability before a substitute receives the text. */
+  trackProviderAttempts?: boolean;
   authorizeFallback: (
     model: TtsModelOption,
   ) => Promise<ErrorResponseType | undefined>;
@@ -396,7 +401,21 @@ export class TtsSynthesis {
         lastResponseLastBodyAtMs: null,
         providerRequestId: null,
       };
+      const fetchProvider =
+        model.apiProvider === ApiProvider.OPENROUTER &&
+        params.trackProviderAttempts
+          ? trackOpenRouterFetch(
+              TtsSynthesis.asProviderFetch(params.fetchImpl),
+              {
+                logger,
+                modelId: model.id,
+              },
+            )
+          : params.fetchImpl;
       const fetchImpl: TtsFetchImpl = async (url, init) => {
+        if (init?.method !== "POST") {
+          return params.fetchImpl(url, { ...init, signal });
+        }
         transport.requestCount++;
         transport.lastResponseStatus = null;
         transport.lastResponseAtMs = null;
@@ -404,7 +423,7 @@ export class TtsSynthesis {
         transport.lastResponseFirstBodyAtMs = null;
         transport.lastResponseLastBodyAtMs = null;
         transport.providerRequestId = null;
-        const response = await params.fetchImpl(url, { ...init, signal });
+        const response = await fetchProvider(url, { ...init, signal });
         transport.lastResponseStatus = response.status;
         transport.lastResponseAtMs = Math.round(performance.now() - startedAt);
         const requestId = extractHeaderRequestId(response.headers);
@@ -615,6 +634,23 @@ export class TtsSynthesis {
     );
   }
 
+  private static asProviderFetch(
+    fetchImpl: TtsFetchImpl,
+  ): typeof globalThis.fetch {
+    return Object.assign(
+      (input: RequestInfo | URL, init?: RequestInit) =>
+        fetchImpl(
+          typeof input === "string"
+            ? input
+            : input instanceof URL
+              ? input.href
+              : input.url,
+          init,
+        ),
+      { preconnect: globalThis.fetch.preconnect },
+    );
+  }
+
   /**
    * Speak `text` in a cloned voice: each clone route in order (OpenRouter,
    * reference clip per request); the next route only after an availability
@@ -630,6 +666,7 @@ export class TtsSynthesis {
     output: TtsOutputOptions;
     signal: AbortSignal;
     onAttempt?: (attempt: MediaProviderAttempt) => void;
+    trackProviderAttempts?: boolean;
   }): Promise<
     TtsProviderResult<TtsProviderAudio & { route: VoiceCloneRoute }>
   > {
@@ -644,6 +681,12 @@ export class TtsSynthesis {
       }
       const startedAt = performance.now();
       let result: TtsProviderResult<TtsProviderAudio>;
+      const fetchRoute = params.trackProviderAttempts
+        ? trackOpenRouterFetch(TtsSynthesis.asProviderFetch(fetchImpl), {
+            logger,
+            modelId: route.id,
+          })
+        : fetchImpl;
       try {
         result = await TtsSynthesis.callGatewayTTS(
           text,
@@ -651,7 +694,7 @@ export class TtsSynthesis {
           undefined,
           logger,
           t,
-          fetchImpl,
+          fetchRoute,
           output,
           "openRouter",
           signal,
@@ -798,7 +841,10 @@ export class TtsSynthesis {
     const chunks = chunkTextForTTS(text, ORPHEUS_OPENROUTER_MAX_CHARS);
     const pcm = output.format === "pcm";
     const clips: Buffer[] = [];
-    let providerJobId: string | undefined;
+    const providerJobIds: string[] = [];
+    let providerCostUsd = 0;
+    let unpricedCharacters = 0;
+    let hasReportedCost = false;
     const invalidAudio = (reason: string): ErrorResponseType => {
       logger.error("[TTS] Could not join Orpheus speech chunks", {
         provider: ApiProvider.OPENROUTER,
@@ -831,7 +877,15 @@ export class TtsSynthesis {
         return invalidAudio("invalid-audio-bytes");
       }
       clips.push(bytes);
-      providerJobId ??= result.data.providerJobId;
+      if (result.data.providerJobId) {
+        providerJobIds.push(result.data.providerJobId);
+      }
+      if (result.data.providerCostUsd === undefined) {
+        unpricedCharacters += chunk.length;
+      } else {
+        hasReportedCost = true;
+        providerCostUsd += result.data.providerCostUsd;
+      }
     }
 
     if (clips.length === 0) {
@@ -854,7 +908,10 @@ export class TtsSynthesis {
     return success({
       // eslint-disable-next-line i18next/no-literal-string
       audioUrl: `data:${pcm ? "audio/pcm" : "audio/mpeg"};base64,${bytes.toString("base64")}`,
-      providerJobId,
+      providerJobId: providerJobIds[0],
+      providerJobIds,
+      providerCostUsd: hasReportedCost ? providerCostUsd : undefined,
+      unpricedCharacters,
     });
   }
 
@@ -1230,10 +1287,22 @@ export class TtsSynthesis {
       "x-request-id",
       "request-id",
     ]);
+    const providerCostUsd =
+      target === "openRouter" && audioBuffer.byteLength > 0
+        ? await resolveOpenRouterUsageCost({
+            response,
+            generationId: providerJobId,
+            apiKey,
+            fetchImpl,
+            logger,
+            providerModel,
+          })
+        : undefined;
     // eslint-disable-next-line i18next/no-literal-string
     return success({
       audioUrl: `data:${contentType};base64,${base64Audio}`,
       providerJobId,
+      providerCostUsd,
     });
   }
 
