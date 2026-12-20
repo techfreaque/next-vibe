@@ -52414,7 +52414,7 @@ const chunk5: EndpointMeta[] = [
     title: "Editar arquivo",
     titleShort: "Editar arquivo",
     description:
-      "Edite um trecho do arquivo. Sempre informe path. Para trocar um texto, use find e replace juntos. Para substituir um intervalo de linhas, use startLine, endLine e newContent juntos. O arquivo já precisa existir; para criar um, use cortex-write.",
+      "Edite parte de um arquivo existente. Informe sempre path. Para substituir um trecho, envie find e replace juntos. Para substituir um intervalo de linhas, envie startLine, endLine e newContent. Use cortex-write para criar um arquivo ou substituir todo o seu conteúdo.",
     icon: "pencil",
     category: "cortex",
     subCategory: "",

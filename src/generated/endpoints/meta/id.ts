@@ -52345,7 +52345,7 @@ const chunk5: EndpointMeta[] = [
     title: "Edit berkas",
     titleShort: "Edit berkas",
     description:
-      "Edit sebagian isi berkas. Selalu sertakan path. Untuk mengganti teks yang cocok, gunakan find bersama replace. Untuk mengganti rentang baris, gunakan startLine, endLine, dan newContent bersamaan. Berkas harus sudah ada; untuk membuat berkas baru, panggil cortex-write.",
+      "Edit sebagian berkas yang sudah ada. Selalu sertakan path. Untuk mengganti teks, kirim find dan replace bersama-sama. Untuk mengganti rentang baris, kirim startLine, endLine, dan newContent. Gunakan cortex-write untuk membuat berkas atau mengganti seluruh isinya.",
     icon: "pencil",
     category: "cortex",
     subCategory: "",

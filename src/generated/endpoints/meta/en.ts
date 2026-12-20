@@ -52301,7 +52301,7 @@ const chunk5: EndpointMeta[] = [
     title: "Edit File",
     titleShort: "Edit File",
     description:
-      "Edit part of a file. Always provide path. To replace matching text, use find and replace together. To replace a range of lines, use startLine, endLine, and newContent together. The file must already exist; to create a file, call cortex-write.",
+      "Edit part of an existing file. Always give its path. Send find and replace together for a text change, or startLine, endLine, and newContent together for a line range. Use cortex-write to create a file or replace the whole file.",
     icon: "pencil",
     category: "cortex",
     subCategory: "",
