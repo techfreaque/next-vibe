@@ -2,6 +2,27 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("keeps explicit provider terms and content moderation in separate groups", () => {
+  const message = "[AI Stream] Provider emitted error part";
+  const sample = {
+    apiProvider: "openrouter",
+    upstreamReason: "errors.contentFiltered",
+  };
+  const terms = fingerprintFromEvidence("error", null, message, [
+    {
+      ...sample,
+      error:
+        "Request prohibited due to a violation of provider terms of service",
+    },
+  ]);
+  const moderation = fingerprintFromEvidence("error", null, message, [
+    { ...sample, error: "This content was blocked by the model's filter" },
+  ]);
+  expect(terms).toBeDefined();
+  expect(moderation).toBeDefined();
+  expect(terms).not.toBe(moderation);
+});
+
 it("groups failed stream retries by provider and response status", () => {
   const primary = fingerprintFromEvidence(
     "error",

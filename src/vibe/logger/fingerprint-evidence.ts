@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import {
   explicitUpstreamHttpStatus,
+  isProviderTermsRefusalText,
   providerErrorTranslationKey,
   upstreamHttpFailureClass,
 } from "../agent/ai-stream/repository/errors/provider-error-key";
@@ -750,11 +751,18 @@ function getEvidence(
     if (typeof cause !== "string") {
       return undefined;
     }
+    // Both reasons can use the same localized error in chat. Keep explicit
+    // provider terms rejections separate from model moderation in the log.
+    const reportCause =
+      cause === "errors.contentFiltered" &&
+      isProviderTermsRefusalText(detailText)
+        ? "provider-terms-refusal"
+        : cause;
     return finish
-      ? [provider, cause]
+      ? [provider, reportCause]
       : [
           provider,
-          cause,
+          reportCause,
           cause === "errors.providerBusy" && typeof status === "number"
             ? upstreamHttpFailureClass(status)
             : null,
