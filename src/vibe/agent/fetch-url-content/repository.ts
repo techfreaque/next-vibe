@@ -36,6 +36,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpCallerForLogger,
   markHttpRefusalReported,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { CLI_BYPASS_USER_ID } from "next-vibe/platforms/cli/auth/cli-bypass-user";
@@ -3722,10 +3723,16 @@ export class FetchUrlContentRepository {
       }
 
       if (result.isCallerError) {
-        return fail({
-          message: t("get.errors.internal.detail", { message: result.error }),
-          errorType: ErrorResponseTypes.BAD_REQUEST,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("get.errors.internal.detail", { message: result.error }),
+            errorType: ErrorResponseTypes.BAD_REQUEST,
+          }),
+          "handler-result",
+          result.urlRejection
+            ? `fetch-target-${result.urlRejection}`
+            : "fetch-caller-error",
+        );
       }
 
       // The "Fetch URL error" row above is this failure's record, with every

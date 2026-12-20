@@ -30,6 +30,7 @@ import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
 } from "next-vibe/identity/auth/types";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { CLI_BYPASS_USER_ID } from "next-vibe/platforms/cli/auth/cli-bypass-user";
 
@@ -496,17 +497,22 @@ export class FetchUrlSaveRepository {
           detail: t("get.errors.saveTo.failed"),
         });
       }
-      return fail({
-        message:
-          direct.evidence.outcome === "robots-disallowed"
-            ? t("get.errors.saveTo.robots")
-            : direct.evidence.status
-              ? t("get.errors.saveTo.httpStatus", {
-                  status: direct.evidence.status,
-                })
-              : t("get.errors.saveTo.failed"),
-        errorType: ErrorResponseTypes.BAD_REQUEST,
-      });
+      return withRouteFailureSource(
+        fail({
+          message:
+            direct.evidence.outcome === "robots-disallowed"
+              ? t("get.errors.saveTo.robots")
+              : direct.evidence.status
+                ? t("get.errors.saveTo.httpStatus", {
+                    status: direct.evidence.status,
+                  })
+                : t("get.errors.saveTo.failed"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        }),
+        "handler-result",
+        `fetch-save-${direct.evidence.outcome}`,
+        { status: direct.evidence.status ?? null },
+      );
     }
 
     return FetchUrlSaveRepository.storeDownload(saveParams, {

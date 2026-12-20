@@ -10,6 +10,7 @@ import {
   rootlessToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { createCliBypassUser } from "next-vibe/platforms/cli/auth/cli-bypass-user";
 
@@ -46,9 +47,9 @@ function slowSite(): typeof globalThis.fetch {
   );
 }
 
-function incognitoCall(toolCallId: string): ReturnType<
-  typeof rootlessToolExecutionContext
-> {
+function incognitoCall(
+  toolCallId: string,
+): ReturnType<typeof rootlessToolExecutionContext> {
   return {
     ...rootlessToolExecutionContext(),
     callerToolCallId: toolCallId,
@@ -59,7 +60,7 @@ function incognitoCall(toolCallId: string): ReturnType<
 
 it("records the direct download lane of an incognito saveTo for the slow-turn warning", async () => {
   const upload = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(
-    async (_file, metadata) => ({
+    async (file, metadata) => ({
       url: `/api/en-GLOBAL/agent/chat/files/${metadata.threadId}/clip.mp4`,
       fileId: "clip",
       metadata: {
@@ -67,7 +68,7 @@ it("records the direct download lane of an incognito saveTo for the slow-turn wa
         filename: metadata.filename,
         originalFilename: metadata.filename,
         mimeType: metadata.mimeType,
-        size: 8,
+        size: file instanceof File ? file.size : file.byteLength,
         uploadedAt: new Date(),
         threadId: metadata.threadId,
       },
@@ -142,4 +143,29 @@ it("records the fetch time when no scraper or direct lane ran", async () => {
   expect(lanes?.fetchMs).toBeGreaterThanOrEqual(40);
   expect(lanes?.ownMs).toBe(lanes?.fetchMs);
   expect(lanes?.directLaneMs).toBeUndefined();
+});
+
+it("preserves the robots refusal as a separate saveTo failure class", async () => {
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const callId = `call_${crypto.randomUUID()}`;
+  const result = await FetchUrlSaveRepository.saveToFile({
+    url: "https://example.org/private/clip.mp4",
+    saveTo: "/documents/",
+    user: createCliBypassUser(),
+    locale: defaultLocale,
+    logger: createEndpointLogger(false, defaultLocale),
+    t,
+    toolExecutionContext: incognitoCall(callId),
+    fetchImpl: Object.assign(
+      async () => new Response("User-agent: *\nDisallow: /private/"),
+      { preconnect: globalThis.fetch.preconnect },
+    ),
+  });
+  takeFetchUrlTurnTiming(callId);
+  expect(result.success).toBe(false);
+  if (!result.success) {
+    expect(httpFailureSource(result)).toMatchObject({
+      denialCode: "fetch-save-robots-disallowed",
+    });
+  }
 });
