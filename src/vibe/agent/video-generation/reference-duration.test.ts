@@ -5,14 +5,43 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
+import { getRouteHandler } from "@/generated/routes/handlers";
+
 import { ApiProvider, chargeForRouteCredits } from "../models/models";
 import * as media from "../shared/media-generation";
+import { VIDEO_GEN_ALIAS } from "./constants";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import * as models from "./models";
 import { VideoGenerationRepository } from "./repository";
 
 afterEach(() => mock.restore());
+
+it("leaves an incomplete frame reference for route validation before applying defaults", async () => {
+  const handler = await getRouteHandler(VIDEO_GEN_ALIAS);
+  if (!handler?.requestDefaults) {
+    expect.unreachable("expected video request defaults");
+  }
+  const requestData = {
+    prompt: "Animate the attached image",
+    frameReferences: [{ role: "first" }],
+  };
+  const patch = await handler.requestDefaults(
+    {
+      user: {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      locale: "en-US",
+      platform: Platform.AI,
+      toolExecutionContext: rootlessToolExecutionContext(),
+    },
+    { requestData, urlPathParams: {} },
+  );
+  expect(patch).toEqual({});
+  expect(definition.POST.requestSchema.safeParse(requestData).success).toBe(false);
+});
 
 it("quotes Grok Lite with the requested duration, resolution and first frame", () => {
   const model = models.getVideoGenModelById(

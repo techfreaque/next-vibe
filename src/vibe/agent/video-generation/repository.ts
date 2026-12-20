@@ -94,7 +94,7 @@ import {
   DEFAULT_VIDEO_GEN_MODEL_SELECTION,
   VIDEO_GEN_ALIAS,
 } from "./constants";
-import {
+import definitions, {
   type VideoGenerationPostRequestInput,
   type VideoGenerationPostRequestOutput,
   type VideoGenerationPostResponseOutput,
@@ -1707,14 +1707,22 @@ export class VideoGenerationRepository {
     },
     requestData: Partial<VideoGenerationPostRequestInput>,
   ): Promise<Partial<VideoGenerationPostRequestInput>> {
+    // The AI loop also asks for defaults before the route validates its input.
+    // Leave malformed frame references for that validation before inspecting
+    // their URLs to choose a model.
+    const frames =
+      definitions.POST.requestSchema.shape.frameReferences.safeParse(
+        requestData.frameReferences,
+      );
+    if (!frames.success) {
+      return {};
+    }
     const studio = await StudioDefaultsRepository.forUser(ctx.user, ctx.locale);
     const model = await VideoGenerationRepository.resolveRequestModel(
       ctx,
       requestData.model,
       studio.video.model,
-      requestData.frameReferences?.length
-        ? videoFrameNeeds(requestData.frameReferences)
-        : "text",
+      frames.data?.length ? videoFrameNeeds(frames.data) : "text",
     );
     const patch: Partial<VideoGenerationPostRequestInput> = model
       ? { model }
@@ -1723,7 +1731,7 @@ export class VideoGenerationRepository {
       studio.video,
       videoRouteSupport(
         model ?? requestData.model,
-        Boolean(requestData.frameReferences?.length),
+        Boolean(frames.data?.length),
       ),
     );
     if (requestData.aspectRatio === undefined && fitted.aspectRatio) {
