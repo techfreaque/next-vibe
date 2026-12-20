@@ -484,6 +484,16 @@ export function unknownToolFields(
           Object.hasOwn(properties, "inputMediaUrl")
         ) {
           hints.push("Use inputMediaUrl with one image URL as a string");
+        } else if (
+          path === "arguments" &&
+          key === "input" &&
+          isRecord(entry) &&
+          Object.hasOwn(properties, "frameReferences") &&
+          Object.hasOwn(properties, "duration")
+        ) {
+          hints.push(
+            "Send prompt and any frameReferences at the top level of the generate_video call. Omit input. Use duration in seconds when specifying a length",
+          );
         } else if (key === "aspect_ratio" || key === "ratio") {
           hints.push(
             Object.hasOwn(value, "aspectRatio")

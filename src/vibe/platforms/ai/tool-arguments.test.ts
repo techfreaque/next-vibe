@@ -435,7 +435,7 @@ describe("model tool arguments", () => {
       inferenceState,
       "getInstanceInferenceState",
     ).mockResolvedValue({ hasSystem: false, forceSystem: false });
-    const [guestTools, accountTools, privateTools] = await Promise.all([
+    const [guestTools, accountTools, privateTools, nativeVideoTools] = await Promise.all([
       loadTools({ ...options, user: guest }),
       loadTools({ ...options, user: account }),
       loadTools({
@@ -446,6 +446,7 @@ describe("model tool arguments", () => {
           rootFolderId: DefaultFolderId.PRIVATE,
         },
       }),
+      loadTools({ ...options, user: account, nativeToolAliases: ["generate_video"] }),
     ]).finally(() => readInferenceState.mockRestore());
 
     expect(guestTools.systemPrompt).toContain("Omit callbackMode.");
@@ -570,6 +571,38 @@ describe("model tool arguments", () => {
     expect(accountTools.systemPrompt).toContain(
       '{"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}',
     );
+    expect(nativeVideoTools.systemPrompt).toContain(
+      'Call generate_video directly with {"prompt":"A goldfinch takes off from a garden fence."}. Send its fields at the top level and omit input.',
+    );
+    expect(nativeVideoTools.systemPrompt).toContain(
+      "Send duration as a JSON number in seconds",
+    );
+    expect(nativeVideoTools.systemPrompt).not.toContain(
+      '"toolName":"generate_video","input"',
+    );
+    const nativeVideo = nativeVideoTools.tools?.["generate_video"];
+    expect(nativeVideo).toBeDefined();
+    if (nativeVideo) {
+      const videoSchema = asSchema(nativeVideo.inputSchema);
+      const request = { prompt: "Offline video fixture" };
+      const malformed = await videoSchema.validate?.({
+        input: request,
+        model: "wan-3-0-uncensored",
+        durationSeconds: 5,
+        resolution: "720p",
+        aspectRatio: "9:16",
+      });
+      expect(malformed).toMatchObject({ success: false });
+      if (malformed && !malformed.success) {
+        expect(malformed.error.message).toContain(
+          "Send prompt and any frameReferences at the top level of the generate_video call. Omit input",
+        );
+        expect(malformed.error.message).toContain("Use duration in seconds");
+      }
+      expect(await videoSchema.validate?.({ ...request, duration: 5 })).toMatchObject({
+        success: true,
+      });
+    }
     expect(accountTools.systemPrompt).toContain(
       "choose a model whose supportedFrameImages includes first_frame",
     );
