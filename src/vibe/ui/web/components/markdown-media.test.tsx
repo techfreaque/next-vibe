@@ -1,6 +1,9 @@
 /// <reference path="../../../unified-ui/hooks/jsdom.d.ts" />
 
 import { describe, expect, it } from "bun:test";
+import { JSDOM } from "jsdom";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { LoggerProvider } from "../hooks/logger-provider";
@@ -377,5 +380,84 @@ describe("Markdown code blocks on the server", () => {
     const html = renderToStaticMarkup(<Markdown content={content} />);
     expect(html).not.toContain(">x</strong>");
     expect(html).toContain("- **x** item");
+  });
+
+  it("retries a failed same-origin storage image once when visible before showing unavailable (prod q-kQTvQms1zSwVHO)", async () => {
+    const dom = new JSDOM("<!doctype html><body></body>", {
+      url: "https://unbottled.ai/en-GLOBAL/threads/private/test",
+    });
+    let visibility: DocumentVisibilityState = "hidden";
+    Object.defineProperty(dom.window.document, "visibilityState", {
+      configurable: true,
+      get: () => visibility,
+    });
+    const globals = ["window", "document", "navigator", "IS_REACT_ACT_ENVIRONMENT"];
+    const previous = globals.map(
+      (key): [string, PropertyDescriptor | undefined] => [
+        key,
+        Object.getOwnPropertyDescriptor(globalThis, key),
+      ],
+    );
+    const container = dom.window.document.createElement("div");
+    dom.window.document.body.append(container);
+    let root: ReturnType<typeof createRoot> | undefined;
+    const wait = (ms: number): Promise<void> =>
+      new Promise((resolve) => {
+        setTimeout(resolve, ms);
+      });
+    try {
+      Object.assign(globalThis, {
+        window: dom.window,
+        document: dom.window.document,
+        navigator: dom.window.navigator,
+        IS_REACT_ACT_ENVIRONMENT: true,
+      });
+      const imgUrl =
+        "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/generated.png";
+      await act(async () => {
+        root = createRoot(container);
+        root.render(
+          <LoggerProvider locale="en-GLOBAL">
+            <Markdown content={`![Generated](${imgUrl})`} />
+          </LoggerProvider>,
+        );
+      });
+      const firstImg = container.querySelector("img");
+      expect(firstImg).not.toBeNull();
+
+      // First failure while tab is hidden: stays mounted waiting for visibility.
+      await act(async () => {
+        firstImg?.dispatchEvent(new dom.window.Event("error"));
+      });
+      expect(container.querySelector("img")).not.toBeNull();
+
+      // Tab becomes visible: remounts the image for one retry.
+      visibility = "visible";
+      await act(async () => {
+        dom.window.document.dispatchEvent(
+          new dom.window.Event("visibilitychange"),
+        );
+      });
+      await act(async () => wait(600));
+      const retriedImg = container.querySelector("img");
+      expect(retriedImg).not.toBeNull();
+      expect(retriedImg).not.toBe(firstImg);
+
+      // Second failure: now shows the unavailable fallback.
+      await act(async () => {
+        retriedImg?.dispatchEvent(new dom.window.Event("error"));
+      });
+      expect(container.querySelector("img")).toBeNull();
+    } finally {
+      await act(async () => root?.unmount());
+      for (const [key, descriptor] of previous) {
+        if (descriptor) {
+          Object.defineProperty(globalThis, key, descriptor);
+        } else {
+          Reflect.deleteProperty(globalThis, key);
+        }
+      }
+      dom.window.close();
+    }
   });
 });

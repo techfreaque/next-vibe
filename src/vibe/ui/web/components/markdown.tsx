@@ -7,6 +7,7 @@ import {
   parseStorageFileRef,
 } from "next-vibe/agent/chat/storage/storage-url";
 import { SignedChatFileLink } from "next-vibe/agent/chat/storage/use-signed-file-url";
+import { useImageLoadRetry } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/use-image-load-retry";
 import { scopedTranslation as mediaHistoryTranslation } from "next-vibe/agent/media-studio/history/i18n";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { recordMarkdownImageFallback } from "next-vibe/logger/client-context";
@@ -1298,6 +1299,15 @@ const MarkdownImage = memo(function MarkdownImage({
   const incompleteUploadPath = isIncompleteMarkdownUploadPath(trimmedSrc);
   const invalidAttachment =
     invalidStorageThreadLength !== null || incompleteUploadPath;
+  // Retry same-origin storage images once when the tab is visible and online
+  // (prod q-kQTvQms1zSwVHO: images that fail while the tab is hidden otherwise
+  // stay stuck on "media unavailable" after the user switches back).
+  const storageRetry = useImageLoadRetry(
+    isLocalStorageUrl && !isVideoSrc && !invalidAttachment ? trimmedSrc : null,
+  );
+  const hasFailed = isLocalStorageUrl
+    ? storageRetry.failed
+    : failedSrc === trimmedSrc;
   useEffect(() => {
     if (!invalidAttachment) {
       reportedInvalidSrc.current = null;
@@ -1335,7 +1345,7 @@ const MarkdownImage = memo(function MarkdownImage({
   if (
     invalidAttachment ||
     !isRenderableMarkdownMediaSrc(trimmedSrc) ||
-    failedSrc === trimmedSrc
+    hasFailed
   ) {
     const confirmFallback = (placeholder: HTMLSpanElement | null): void => {
       if (
@@ -1351,8 +1361,7 @@ const MarkdownImage = memo(function MarkdownImage({
       pendingFallback.current = null;
     };
     const label =
-      invalidAttachment ||
-      (failedSrc === trimmedSrc && isStorageUrl(trimmedSrc))
+      invalidAttachment || (hasFailed && isStorageUrl(trimmedSrc))
         ? mediaHistoryTranslation.scopedT(locale).t("delete.unavailable")
         : alt?.trim() || trimmedSrc;
     return label ? (
@@ -1402,13 +1411,16 @@ const MarkdownImage = memo(function MarkdownImage({
     // Only same-origin storage URLs are our own files; cross-origin URLs that
     // mimic our storage path (e.g. a model writing https://example.com/api/.../files/...,
     // prod L2oIwuaIcj__qxJj) are external failures handled by the fallback placeholder.
-    if (!isLocalStorageUrl) {
-      recordMarkdownImageFallback(event.nativeEvent, null);
-      if (pendingFallback.current?.src !== trimmedSrc) {
-        pendingFallback.current = { src: trimmedSrc, failures: [] };
-      }
-      pendingFallback.current.failures.push(event.nativeEvent);
+    if (isLocalStorageUrl) {
+      storageRetry.onError();
+      setIsOpen(false);
+      return;
     }
+    recordMarkdownImageFallback(event.nativeEvent, null);
+    if (pendingFallback.current?.src !== trimmedSrc) {
+      pendingFallback.current = { src: trimmedSrc, failures: [] };
+    }
+    pendingFallback.current.failures.push(event.nativeEvent);
     setFailedSrc(trimmedSrc);
     setIsOpen(false);
   };
@@ -1433,8 +1445,10 @@ const MarkdownImage = memo(function MarkdownImage({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            key={isLocalStorageUrl ? storageRetry.key : undefined}
             src={trimmedSrc}
             alt={alt}
+            onLoad={isLocalStorageUrl ? storageRetry.onLoad : undefined}
             onError={handleImageError}
             className="max-w-full h-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg cursor-pointer hover:shadow-xl hover:scale-[1.02] transition-all duration-300"
           />
