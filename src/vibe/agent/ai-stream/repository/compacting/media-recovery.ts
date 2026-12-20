@@ -1,6 +1,10 @@
 import type { ModelMessage } from "ai";
 
 import type { ChatMessage } from "../../../chat/db";
+import {
+  buildStorageFilePath,
+  parseStorageFileRef,
+} from "../../../chat/storage/storage-url";
 import { readStoredChatMediaResult } from "../../../chat/storage/tool-media-result";
 import { THREAD_MEDIA_LIST_ALIAS } from "../../../chat/threads/media/constants";
 import { readThreadMediaItem } from "../../../chat/threads/media/items";
@@ -84,7 +88,34 @@ export function compactedSummaryWithMedia(params: {
 }
 
 /** Most file references one summary carries forward. */
-const MAX_COMPACTED_ATTACHMENTS = 50;
+export const MAX_COMPACTED_ATTACHMENTS = 50;
+const ATTACHMENT_PROMPT_BYTES = 2_000;
+
+/** Immediate continuation uses the summary string before it reloads stored metadata. */
+export function compactedAttachmentPrompt(
+  files: readonly CompactedAttachment[],
+): string {
+  const lines: string[] = [];
+  let remaining = ATTACHMENT_PROMPT_BYTES;
+  for (const file of files.toReversed()) {
+    const ref = parseStorageFileRef(file.url);
+    const path = ref
+      ? buildStorageFilePath(ref.threadId, ref.filename)
+      : file.url;
+    const line = `- ${JSON.stringify(file.filename)}: ${path}`;
+    const bytes = Buffer.byteLength(line) + 1;
+    if (bytes <= remaining) {
+      lines.push(line);
+      remaining -= bytes;
+    }
+  }
+  return lines.length > 0
+    ? [
+        "Files retained from earlier messages (use these exact paths with a file tool):",
+        ...lines.toReversed(),
+      ].join("\n")
+    : "";
+}
 
 export interface CompactedAttachment {
   id: string;
@@ -92,6 +123,50 @@ export interface CompactedAttachment {
   filename: string;
   mimeType: string;
   size: number;
+}
+
+/**
+ * Incognito has no server transcript. Preserve the existing same-thread paths
+ * visible in the SDK's attachment labels and in our prior compaction footer.
+ */
+export function compactedIncognitoAttachmentRefs(
+  messages: readonly ModelMessage[],
+  threadId: string,
+): CompactedAttachment[] {
+  const files = new Map<string, CompactedAttachment>();
+  for (const message of messages) {
+    const labels =
+      message.role === "user" && Array.isArray(message.content)
+        ? message.content.flatMap((part) =>
+            part.type === "text"
+              ? [
+                  ...part.text.matchAll(
+                    /^\[Attached (?:image|audio|video)[^\r\n]*? fileUrl: (\S+?)\]/gm,
+                  ),
+                ].map((match) => match[1])
+              : [],
+          )
+        : message.role === "system"
+          ? [...message.content.matchAll(/^- "[^\r\n]*": (\S+)$/gm)].map(
+              (match) => match[1],
+            )
+          : [];
+    for (const label of labels) {
+      const ref = label ? parseStorageFileRef(label) : null;
+      const id = ref?.filename.split(".")[0];
+      if (ref?.threadId === threadId && id) {
+        const url = buildStorageFilePath(threadId, ref.filename);
+        files.set(url, {
+          id,
+          url,
+          filename: ref.filename,
+          mimeType: "application/octet-stream",
+          size: 0,
+        });
+      }
+    }
+  }
+  return [...files.values()].slice(-MAX_COMPACTED_ATTACHMENTS);
 }
 
 /**

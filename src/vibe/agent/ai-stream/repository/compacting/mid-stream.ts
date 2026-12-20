@@ -26,6 +26,10 @@ import type { ChatModelId, ChatModelOption } from "../../models";
 import { isProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
 import {
+  minimumOutputTokens,
+  promptFitsContextWindow,
+} from "../context/token-budget";
+import {
   AbortReason,
   isStreamAbort,
   StreamAbortError,
@@ -33,6 +37,7 @@ import {
 import { modelFamilyPausedMessage } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { estimateModelMessageTokens } from "../core/token-estimator";
+import { fetchAncestorBranch } from "../core/tree-walk";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
 import { buildCompactingInstructions, runCompactingLLM } from "./core";
 import {
@@ -73,7 +78,7 @@ export class MidStreamCompactingHandler {
     threshold: number;
     /** Size of the next step's full prompt (system prompt, tools, messages). */
     promptTokens: number;
-    /** The model's hard ceiling (context-window share or route cap). */
+    /** The route cap for compaction admission, before the actual context limit. */
     hardCapTokens: number;
     ctx: ToolExecutionContextImpl;
     model: ChatModelId;
@@ -282,6 +287,12 @@ export class MidStreamCompactingHandler {
       buildCompactingInstructions(),
     );
 
+    // Only the active branch can supply provenance for the uploads. The
+    // SDK messages may hold extracted document text without a storage path.
+    const attachmentMessages = params.isIncognito
+      ? []
+      : await fetchAncestorBranch(threadId, ctx.currentParentId, logger);
+
     const outcome = await runCompactingLLM({
       compactingMessages,
       providerModel,
@@ -292,6 +303,8 @@ export class MidStreamCompactingHandler {
       threadId,
       isIncognito: params.isIncognito,
       messagesToCompact: [],
+      artifactMessages: [...earlierHistory, ...priorSummaries, ...middleTurns],
+      attachmentMessages,
       user,
       abortSignal,
       ctx,
@@ -309,16 +322,23 @@ export class MidStreamCompactingHandler {
       },
     });
 
-    // The summary is an optimisation while the prompt is under the model's
-    // hard cap: the next step can still run on the original context. A
-    // provider failure of the summary request (prod 2026-12-18 05:44
-    // oR_Oja7877vSGev7: NanoGPT reset the socket 936 ms into the summary
-    // body, after 1,078 summary chars) must not end the user's turn then.
-    // Over the cap the prompt does not fit without the summary.
-    const originalContextFits = params.promptTokens < params.hardCapTokens;
+    // NanoGPT reset 936 ms into a summary in Q755. After the provider's
+    // recovery policy is exhausted, keep the original messages whenever a
+    // chat request still fits. The compaction trigger cap deliberately fires
+    // earlier than the route's actual context window.
+    const reservedOutputTokens = minimumOutputTokens(
+      modelConfig.maxOutputTokens,
+    );
+    const originalContextFits = promptFitsContextWindow(
+      params.promptTokens,
+      modelConfig.contextWindow,
+      reservedOutputTokens,
+    );
     const contextFitEvidence = {
       promptTokens: params.promptTokens,
       hardCapTokens: params.hardCapTokens,
+      contextWindow: modelConfig.contextWindow,
+      reservedOutputTokens,
       originalContextFits,
     };
 

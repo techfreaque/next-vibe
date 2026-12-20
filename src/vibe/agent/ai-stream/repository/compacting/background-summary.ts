@@ -97,6 +97,7 @@ export interface PreparedSummary {
   messagesToCompact: ChatMessage[];
   /** What emitCompactingDone writes when a turn uses it. */
   done: CompactingDoneParams;
+  codeBlocks?: string[];
   /** Its debits, billed by the using turn. */
   charges: DeductAndEmitCreditsParams[];
 }
@@ -499,7 +500,8 @@ async function prepareBackgroundSummary(
   });
   const charges: DeductAndEmitCreditsParams[] = [];
   ctx.dbWriter.deferredCharges = charges;
-  const captured: { done: CompactingDoneParams | null } = { done: null };
+  const captured: { done: CompactingDoneParams | null; codeBlocks?: string[] } =
+    { done: null };
   const startedAt = performance.now();
   const outcome = await runCompactingLLM({
     compactingMessages,
@@ -511,14 +513,18 @@ async function prepareBackgroundSummary(
     threadId,
     isIncognito: false,
     messagesToCompact: check.messagesToCompact,
+    attachmentMessages: check.branchMessages.filter(
+      (message) => !message.metadata?.compactingFailed,
+    ),
     user,
     abortSignal: new AbortController().signal,
     ctx,
     logger,
     toolExecutionContext,
     background: {
-      onDone: (done): void => {
+      onDone: (done, codeBlocks): void => {
         captured.done = done;
+        captured.codeBlocks = codeBlocks;
       },
     },
   });
@@ -567,6 +573,7 @@ async function prepareBackgroundSummary(
     baselineCompactingId: check.lastCompactingMessage?.id ?? null,
     messagesToCompact: check.messagesToCompact,
     done,
+    codeBlocks: captured.codeBlocks,
     charges,
   };
 }

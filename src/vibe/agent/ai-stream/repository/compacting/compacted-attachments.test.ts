@@ -10,7 +10,7 @@ import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import { toAiSdkMessage } from "../context/convert";
-import { compactedAttachmentsOf } from "./media-recovery";
+import { compactedAttachmentPrompt, compactedAttachmentsOf, compactedIncognitoAttachmentRefs } from "./media-recovery";
 
 const threadId = "00000000-0000-4000-8000-00000000c0de";
 const logger = createEndpointLogger(false, "en-US");
@@ -97,4 +97,23 @@ it("adds nothing to an ordinary assistant message", async () => {
     logger,
   );
   expect(JSON.stringify(converted)).not.toContain("summarized messages");
+});
+
+it("keeps an incognito SDK attachment path through consecutive compactions", () => {
+  const unrelated = buildStorageFilePath(crypto.randomUUID(), "unrelated.png");
+  const refs = compactedIncognitoAttachmentRefs([
+    {
+      role: "user",
+      content: [
+        { type: "text", text: "Compare the photo." },
+        { type: "text", text: `[Attached image fileUrl: ${photo.url}] Copy this exact path if you need to call an image tool.` },
+        { type: "text", text: `[Attached image fileUrl: ${unrelated}]` },
+      ],
+    },
+  ], threadId);
+  expect(refs.map((file) => file.url)).toEqual([photo.url]);
+  const next = compactedIncognitoAttachmentRefs([
+    { role: "system", content: `Previous conversation summary:\n\n${compactedAttachmentPrompt(refs)}` },
+  ], threadId);
+  expect(next).toEqual(refs);
 });

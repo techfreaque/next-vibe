@@ -28,6 +28,7 @@ import { isStreamAbort } from "../core/constants";
 import { modelFamilyPausedMessage } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
+import { compactedPrompt, publishCompactedCode } from "./artifacts";
 import type { PreparedSummary } from "./background-summary";
 import { buildCompactingInstructions, runCompactingLLM } from "./core";
 
@@ -163,6 +164,11 @@ export class CompactingHandler {
       threadId,
       isIncognito: params.isIncognito,
       messagesToCompact,
+      attachmentMessages: branchMessages.filter(
+        (message) =>
+          message.id !== params.currentUserMessage?.id &&
+          !message.metadata?.compactingFailed,
+      ),
       user,
       abortSignal,
       ctx,
@@ -561,8 +567,15 @@ export class CompactingHandler {
       createdAt: params.compactingMessageCreatedAt,
       logger: params.logger,
     });
+    const published = await publishCompactedCode(
+      prepared.done,
+      prepared.codeBlocks ?? [],
+      params.isIncognito,
+      user,
+      params.logger,
+    );
     await ctx.dbWriter.emitCompactingDone({
-      ...prepared.done,
+      ...published,
       threadId: params.threadId,
       user,
       creditsAlreadyDeducted: true,
@@ -573,7 +586,7 @@ export class CompactingHandler {
     }
     return {
       success: true,
-      compactedSummary: prepared.done.content,
+      compactedSummary: compactedPrompt(published, prepared.codeBlocks),
       compactingMessageId: prepared.id,
     };
   }

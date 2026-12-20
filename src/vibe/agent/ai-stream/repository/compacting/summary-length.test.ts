@@ -24,7 +24,7 @@ describe("summary length limit", () => {
       `at most ${String(summaryWordLimit(39_440))} words`,
     );
     expect(typeof last?.content === "string" && last.content).toContain(
-      "39440 tokens",
+      "Reasoning shares the output budget.",
     );
     // the input is not mutated
     expect(history[2]?.content).toBe(buildCompactingInstructions());

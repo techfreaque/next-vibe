@@ -17,6 +17,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { ceilLedgerCredits } from "@/credits/precision";
 import { CreditRepository } from "@/credits/repository";
 
 import { ApiProvider } from "../../../models/models";
@@ -24,6 +25,8 @@ import { ChatModelId, chatModelOptionsPool } from "../../models";
 import { createOpenUncensored } from "../../providers/openuncensored";
 import { AbortReason, StreamAbortError } from "../core/constants";
 import { worstCaseInputCredits } from "../core/input-cost-gate";
+import { worstCaseOutputCredits } from "../core/output-cost-cap";
+import { estimateRequestMessageTokens } from "../core/request-input";
 import { ToolExecutionContextImpl } from "../core/stream";
 import { estimateInputTokens } from "../core/token-estimator";
 import { TurnTiming } from "../core/turn-timing";
@@ -32,6 +35,7 @@ import {
   SUMMARY_BUDGET_FLOOR_TOKENS,
   summaryOutputBudget,
   threadMediaListCallable,
+  withSummaryLengthLimit,
 } from "./core";
 import { compactedSummaryWithMedia } from "./media-recovery";
 
@@ -263,7 +267,7 @@ it.each([
                 { length: 10 },
                 (): ModelMessage => ({
                   role: "user",
-                  content: "fixture ".repeat(2_450),
+                  content: "fixture ".repeat(2_300),
                 }),
               )
             : []),
@@ -1642,6 +1646,64 @@ function kimiRoute(): (typeof chatModelOptionsPool)[number] {
   }
   return modelConfig;
 }
+
+it("prices and holds the finalized summary input, including a bounded code marker", async () => {
+  const { ctx, logger } = holdTestContext();
+  const modelConfig = kimiRoute();
+  const closing = "Summarize this thread.";
+  const code = `\`\`\`ts\n${"// large source\n".repeat(1_000)}\`\`\``;
+  const providerModel = new MockLanguageModelV4({
+    doStream: async (): Promise<LanguageModelV4StreamResult> =>
+      expect.unreachable("a refused hold must prevent stream dispatch"),
+  });
+
+  reserveHold.mockResolvedValue(success({
+    holdId: null,
+    granted: 0,
+    available: 0,
+    spendable: 0,
+    reserved: 0,
+  }));
+  const outcome = await runCompactingLLM({
+    compactingMessages: [
+      { role: "assistant", content: code },
+      { role: "user", content: closing },
+    ],
+    providerModel,
+    modelConfig,
+    remainingCredits: 1_000,
+    model: modelConfig.id,
+    compactingMessageId: crypto.randomUUID(),
+    threadId: crypto.randomUUID(),
+    isIncognito: true,
+    messagesToCompact: [],
+    user: budgetRunUser,
+    abortSignal: new AbortController().signal,
+    ctx,
+    logger,
+  });
+
+  const base: ModelMessage[] = [
+    { role: "assistant", content: '[Source code block "```ts" in the original message. Summarize the surrounding context.]' },
+    { role: "user", content: closing },
+  ];
+  const tokens = estimateRequestMessageTokens(
+    withSummaryLengthLimit(base, SUMMARY_BUDGET_FLOOR_TOKENS, estimateRequestMessageTokens(base, modelConfig)),
+    modelConfig,
+  );
+  expect(outcome).toEqual({ status: "input-unaffordable" });
+  expect(reserveHold).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      desired: ceilLedgerCredits(
+        worstCaseInputCredits(modelConfig, tokens) +
+        worstCaseOutputCredits(modelConfig, SUMMARY_BUDGET_FLOOR_TOKENS, tokens),
+      ),
+    }),
+    expect.anything(),
+    expect.anything(),
+    expect.anything(),
+  );
+});
 
 it("refuses a summary when other requests of the pool hold the credits it needs", async () => {
   // U72o8f8E: compaction held nothing, so a parallel request of the same

@@ -104,11 +104,12 @@ afterEach(() => mock.restore());
 // the socket 936 ms into the summary body; the summary was only an
 // optimisation (the prompt fit the model), yet the user's turn ended.
 it.each([
-  ["fits", 200_000],
-  ["over the hard cap", 1_000],
+  ["fits", 200_000, true],
+  ["fits above the compaction cap", THRESHOLD, true],
+  ["over the model window", THRESHOLD, false],
 ] as const)(
   "a summary the provider cut: original context %s",
-  async (_label, hardCapTokens) => {
+  async (label, hardCapTokens, fits) => {
     const { ctx, logger, emitFailed } = setup();
     const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
@@ -130,16 +131,21 @@ it.each([
       error: failure,
     });
     const stepMessages = toolTurn();
+    const promptTokens = estimateModelMessageTokens(stepMessages);
+    if (label === "fits above the compaction cap") {
+      expect(promptTokens).toBeGreaterThan(hardCapTokens);
+    }
+    const modelConfig = getChatModelById(ChatModelId.META_MUSE_EMBER_1_1);
     const streamAbortController = new AbortController();
 
     const result = await MidStreamCompactingHandler.compact({
       stepMessages,
       threshold: THRESHOLD,
-      promptTokens: estimateModelMessageTokens(stepMessages),
+      promptTokens,
       hardCapTokens,
       ctx,
       model: ChatModelId.META_MUSE_EMBER_1_1,
-      modelConfig: getChatModelById(ChatModelId.META_MUSE_EMBER_1_1),
+      modelConfig: fits ? modelConfig : { ...modelConfig, contextWindow: 1_000 },
       remainingCredits: 1_000,
       skill: "",
       threadId: crypto.randomUUID(),
@@ -160,7 +166,7 @@ it.each([
     expect(run).toHaveBeenCalledTimes(1);
     expect(result).toBeNull();
     expect(emitFailed).toHaveBeenCalledTimes(1);
-    if (hardCapTokens > THRESHOLD) {
+    if (fits) {
       // The step runs on the original messages; the provider's body-read
       // receipt stays the event's only error row.
       expect(streamAbortController.signal.aborted).toBe(false);
@@ -212,6 +218,9 @@ it.each([
     spyOn(logger, "warn").mockImplementation(() => undefined);
     spyOn(logger, "error").mockImplementation(() => undefined);
     const modelConfig = getChatModelById(ChatModelId.META_MUSE_EMBER_1_1);
+    const servingModelConfig = hardCapTokens <= THRESHOLD
+      ? { ...modelConfig, contextWindow: 1_000 }
+      : modelConfig;
     spyOn(core, "runCompactingLLM").mockResolvedValue(
       kind === "no text output"
         ? {
@@ -256,7 +265,7 @@ it.each([
       hardCapTokens,
       ctx,
       model: ChatModelId.META_MUSE_EMBER_1_1,
-      modelConfig,
+      modelConfig: servingModelConfig,
       remainingCredits: 1_000,
       skill: "",
       threadId: crypto.randomUUID(),
@@ -280,3 +289,47 @@ it.each([
     );
   },
 );
+
+it("provides only the replaced turns for artifact retention", async () => {
+  const { ctx, logger } = setup();
+  const modelConfig = getChatModelById(ChatModelId.META_MUSE_EMBER_1_1);
+  const oldCode: ModelMessage = { role: "assistant", content: "```ts\nconst revision = 1;\n```" };
+  const request: ModelMessage = { role: "user", content: "Update the earlier source." };
+  const recentCode: ModelMessage = { role: "assistant", content: "```ts\nconst revision = 2;\n```" };
+  const stepMessages = [oldCode, request, ...toolTurn().slice(2), recentCode];
+  const run = spyOn(core, "runCompactingLLM").mockResolvedValue({
+    status: "done",
+    compactedSummary: "Recovered artifact reference.",
+  });
+  const streamAbortController = new AbortController();
+  const result = await MidStreamCompactingHandler.compact({
+    stepMessages,
+    threshold: THRESHOLD,
+    promptTokens: estimateModelMessageTokens(stepMessages),
+    hardCapTokens: 200_000,
+    ctx,
+    model: modelConfig.id,
+    modelConfig,
+    remainingCredits: 1_000,
+    skill: "",
+    threadId: crypto.randomUUID(),
+    isIncognito: true,
+    userId: undefined,
+    user: {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    providerModel: new MockLanguageModelV4(),
+    abortSignal: streamAbortController.signal,
+    streamAbortController,
+    logger,
+    t: aiStreamScopedTranslation.scopedT(locale).t,
+  });
+  const artifacts = run.mock.calls[0]?.[0].artifactMessages;
+  expect(artifacts).toContain(oldCode);
+  expect(artifacts).not.toContain(request);
+  expect(artifacts).not.toContain(recentCode);
+  expect(result?.messages).toContain(request);
+  expect(result?.messages).toContain(recentCode);
+});

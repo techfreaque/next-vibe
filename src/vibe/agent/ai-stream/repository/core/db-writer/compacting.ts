@@ -266,6 +266,11 @@ export async function emitCompactingDone(
 
   // DB: update content + token metadata
   if (!w.deps.isIncognito) {
+    // The archive is owned by this message. Older references do not own
+    // their files. The normal message deletion path purges owned attachments.
+    const archive = params.compactedAttachments?.find(
+      (file) => file.id === messageId,
+    );
     await MessagesRepository.updateMessageContent({
       messageId,
       content,
@@ -296,6 +301,7 @@ export async function emitCompactingDone(
             ...(params.compactedAttachments?.length && {
               compactedAttachments: params.compactedAttachments,
             }),
+            ...(archive && { attachments: [archive] }),
           },
         )}::jsonb`,
       })
@@ -340,6 +346,9 @@ export async function emitCompactingDone(
           metadata: {
             isCompacting: true,
             compactedMessageCount: messagesToCompact.length,
+            ...(params.compactedAttachments?.length && {
+              compactedAttachments: params.compactedAttachments,
+            }),
             isStreaming: false,
           },
         },

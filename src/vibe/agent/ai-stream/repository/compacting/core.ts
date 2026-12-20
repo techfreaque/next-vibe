@@ -51,7 +51,6 @@ import {
 } from "../../providers/openuncensored";
 import type { ProviderFamilyHold } from "../../providers/route-stall-breaker";
 import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
-import { RESERVED_OUTPUT_TOKENS } from "../context/token-budget";
 import {
   compactingDoneCharge,
   type CompactingDoneParams,
@@ -67,15 +66,13 @@ import {
   worstCaseOutputCredits,
 } from "../core/output-cost-cap";
 import { estimatedContextOutputRoom } from "../core/output-token-limit";
+import { estimateRequestMessageTokens } from "../core/request-input";
 import {
   activeFamilyHoldForModel,
   withRouteRefusalFailover,
 } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
-import {
-  estimateInputTokens,
-  estimateModelMessageTokens,
-} from "../core/token-estimator";
+import { estimateModelMessageTokens } from "../core/token-estimator";
 import type { CompactionProviderTiming } from "../core/turn-timing";
 import {
   upstreamConnectionCodes,
@@ -83,21 +80,21 @@ import {
   upstreamHttpAttempt,
 } from "../errors/error-utils";
 import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
+import {
+  boundCompactingCode,
+  compactedCodeBlocks,
+  compactedPrompt,
+  compactedStoredCodeBlocks,
+  publishCompactedCode,
+} from "./artifacts";
 import { compactedFileActions } from "./file-actions";
 import {
   compactedAttachmentsOf,
+  compactedIncognitoAttachmentRefs,
   compactedSummaryWithMedia,
 } from "./media-recovery";
 import { planCompactingStages, stagedSummaryMessage } from "./staged-summary";
 import { describeSummaryShape, type SummaryShape } from "./summary-shape";
-
-// Account for both serialized tool history and scripts with denser tokenization.
-function estimateSummaryInput(messages: ModelMessage[]): number {
-  return Math.max(
-    estimateInputTokens(messages, "", undefined),
-    estimateModelMessageTokens(messages),
-  );
-}
 
 /** Upper bound for one text kept whole in a summarizer input that is over budget. */
 const COMPACTING_TEXT_CHAR_CAP = 80_000;
@@ -257,7 +254,7 @@ export function withSummaryLengthLimit(
       ...last,
       content: `${last.content}
 
-**Length:** at most ${String(words)} words. The output stops at ${String(outputLimitTokens)} tokens, reasoning included; a summary cut there loses the most recent part of the conversation, so stay inside the limit and spend the words on what the next turn needs.`,
+**Length:** at most ${String(words)} words. Reasoning shares the output budget. Spend the words on what the next turn needs, with the most recent work first if space is tight.`,
     },
   ];
 }
@@ -449,6 +446,10 @@ export async function runCompactingLLM(params: {
   isIncognito: boolean;
   /** Forwarded verbatim into emitCompactingDone (mid-stream passes []). */
   messagesToCompact: ChatMessage[];
+  /** A mid-turn partition excludes the current request and verbatim tail. */
+  artifactMessages?: ModelMessage[];
+  /** Attachment provenance from the active branch, separate from archived rows. */
+  attachmentMessages?: ChatMessage[];
   user: JwtPayloadType;
   abortSignal: AbortSignal;
   ctx: ToolExecutionContextImpl;
@@ -475,7 +476,9 @@ export async function runCompactingLLM(params: {
    * onDone; its debit (and every stage's) lands in the writer's deferred
    * charges and is billed only by the turn that uses it.
    */
-  background?: { onDone: (done: CompactingDoneParams) => void };
+  background?: {
+    onDone: (done: CompactingDoneParams, codeBlocks: string[]) => void;
+  };
 }): Promise<CompactingLLMOutcome> {
   const {
     compactingMessages: sourceMessages,
@@ -493,13 +496,43 @@ export async function runCompactingLLM(params: {
   const preparationStartedAt = performance.now();
   const stage = params.stage;
   const background = params.background;
+  const modelCodeBlocks = stage
+    ? []
+    : compactedCodeBlocks(
+        params.artifactMessages ?? sourceMessages.slice(0, -1),
+      );
+  const codeBlocks =
+    !stage && messagesToCompact.length > 0
+      ? compactedStoredCodeBlocks(
+          params.attachmentMessages ?? messagesToCompact,
+        )
+      : modelCodeBlocks;
+  const compactedAttachments = stage
+    ? []
+    : compactedAttachmentsOf([
+        ...(params.attachmentMessages ?? messagesToCompact),
+        {
+          metadata: {
+            compactedAttachments:
+              params.isIncognito && params.artifactMessages
+                ? compactedIncognitoAttachmentRefs(
+                    params.artifactMessages,
+                    threadId,
+                  )
+                : [],
+          },
+        },
+      ]);
   const fileActions = stage
     ? ""
     : compactedFileActions(sourceMessages, messagesToCompact);
   // MiniMax can imitate tool calls in the history and return another call
   // instead of a summary, even without tool definitions in the request.
   const useToolTranscript = model === ChatModelId.MINIMAX_M3_1_FLASH;
-  let compactingMessages = sourceMessages.flatMap((message): ModelMessage[] => {
+  const summarySources = stage
+    ? sourceMessages
+    : boundCompactingCode(sourceMessages, modelCodeBlocks);
+  let compactingMessages = summarySources.flatMap((message): ModelMessage[] => {
     if (useToolTranscript && message.role === "tool") {
       return [
         {
@@ -534,13 +567,34 @@ export async function runCompactingLLM(params: {
     compactingMessages.splice(-1, 0, { role: "user", content: fileActions });
   }
 
-  let estimatedInputTokens = estimateSummaryInput(compactingMessages);
   const minimumSummaryTokens = Math.max(
     minAffordableOutputTokens(modelConfig),
     modelConfig.utilities.includes(ModelUtility.REASONING)
       ? COMPACTING_MIN_REASONING_SUMMARY_TOKENS
       : COMPACTING_MIN_SUMMARY_TOKENS,
   );
+  const prepareSummaryInput = (
+    messages: ModelMessage[],
+  ): {
+    finalizedMessages: ModelMessage[];
+    inputTokens: number;
+  } => {
+    const historyTokens = estimateRequestMessageTokens(messages, modelConfig);
+    const targetOutput = Math.min(
+      Math.max(minimumSummaryTokens, summaryOutputBudget(historyTokens)),
+      modelConfig.maxOutputTokens || modelConfig.contextWindow,
+      stage?.maxOutputTokens ?? Number.POSITIVE_INFINITY,
+    );
+    const finalizedMessages = withSdkImageFileParts(
+      withSummaryLengthLimit(messages, targetOutput, historyTokens),
+    );
+    return {
+      finalizedMessages,
+      inputTokens: estimateRequestMessageTokens(finalizedMessages, modelConfig),
+    };
+  };
+  let preparedInput = prepareSummaryInput(compactingMessages);
+  let estimatedInputTokens = preparedInput.inputTokens;
   let contextOutputRoom = estimatedContextOutputRoom(
     modelConfig.contextWindow,
     estimatedInputTokens,
@@ -558,7 +612,8 @@ export async function runCompactingLLM(params: {
     if (capped.cappedTexts > 0) {
       const uncappedInputTokens = estimatedInputTokens;
       compactingMessages = capped.messages;
-      estimatedInputTokens = estimateSummaryInput(compactingMessages);
+      preparedInput = prepareSummaryInput(compactingMessages);
+      estimatedInputTokens = preparedInput.inputTokens;
       contextOutputRoom = estimatedContextOutputRoom(
         modelConfig.contextWindow,
         estimatedInputTokens,
@@ -584,12 +639,15 @@ export async function runCompactingLLM(params: {
       messages: compactingMessages,
       inputTokens: estimatedInputTokens,
       minimumSummaryTokens,
+      estimateSummaryInput: (messages) =>
+        prepareSummaryInput(messages).inputTokens,
     });
     if (staged.status !== "staged") {
       return staged;
     }
     compactingMessages = staged.messages;
-    estimatedInputTokens = estimateSummaryInput(compactingMessages);
+    preparedInput = prepareSummaryInput(compactingMessages);
+    estimatedInputTokens = preparedInput.inputTokens;
     contextOutputRoom = estimatedContextOutputRoom(
       modelConfig.contextWindow,
       estimatedInputTokens,
@@ -659,31 +717,13 @@ export async function runCompactingLLM(params: {
     return { status: "input-unaffordable" };
   }
 
-  const routeOutputLimit = modelConfig.maxOutputTokens;
-  const knownRouteLimit =
-    routeOutputLimit !== undefined && routeOutputLimit > 0;
-  // Near the window, send the available output explicitly so the provider's
-  // default (Parasail: 4096) cannot push a fitting prompt over the limit.
-  let compactingOutputLimit =
-    knownRouteLimit ||
-    contextOutputRoom < RESERVED_OUTPUT_TOKENS ||
-    affordableSummaryTokens < modelConfig.contextWindow
-      ? Math.min(
-          knownRouteLimit ? routeOutputLimit : contextOutputRoom,
-          contextOutputRoom,
-          affordableSummaryTokens,
-        )
-      : undefined;
-  // Never more than the summary budget; never below the smallest summary.
-  const summaryBudget = Math.max(
-    minimumSummaryTokens,
-    summaryOutputBudget(estimatedInputTokens),
-  );
-  compactingOutputLimit = Math.min(
-    compactingOutputLimit ?? contextOutputRoom,
-    summaryBudget,
-    // A stage summary is carried into the next stage: it never grows past
-    // the size its plan reserved.
+  // The actual output limit can still shrink to the granted hold. The
+  // closing instruction is already finalized and counted in admission.
+  let compactingOutputLimit = Math.min(
+    modelConfig.maxOutputTokens || contextOutputRoom,
+    contextOutputRoom,
+    affordableSummaryTokens,
+    Math.max(minimumSummaryTokens, summaryOutputBudget(estimatedInputTokens)),
     stage?.maxOutputTokens ?? Number.POSITIVE_INFINITY,
   );
 
@@ -695,7 +735,7 @@ export async function runCompactingLLM(params: {
     inputCredits +
       worstCaseOutputCredits(
         budgetModel,
-        compactingOutputLimit ?? contextOutputRoom,
+        compactingOutputLimit,
         estimatedInputTokens,
       ),
   );
@@ -772,7 +812,7 @@ export async function runCompactingLLM(params: {
       compactingOutputLimit = Math.max(
         minimumSummaryTokens,
         Math.min(
-          compactingOutputLimit ?? contextOutputRoom,
+          compactingOutputLimit,
           affordableOutputTokens(
             budgetModel,
             granted - inputCredits,
@@ -782,15 +822,6 @@ export async function runCompactingLLM(params: {
       );
     }
   }
-  // The summarizer learns its budget: without it a verbose model writes until
-  // the cap cuts it off, and the cut takes the newest history, the part the
-  // next turn needs most (prod bDB20jla 2026-12-19: DeepSeek V4.1 Flash wrote
-  // 112,482 chars into its 39,440-token budget for 500 s and was cut).
-  compactingMessages = withSummaryLengthLimit(
-    compactingMessages,
-    compactingOutputLimit,
-    estimatedInputTokens,
-  );
   const summaryHolds: readonly string[] = summaryHoldId ? [summaryHoldId] : [];
   // A summary may stream longer than a hold's TTL; keep it alive meanwhile.
   const holdKeepAlive = summaryHoldId
@@ -894,19 +925,28 @@ export async function runCompactingLLM(params: {
    * A finished summary: the compacting message is written and billed, or a
    * stage is billed alone (its text goes into the next stage).
    */
+  let publishedPrompt: string | undefined;
   const finishSummary = async (
     done: Parameters<typeof ctx.dbWriter.emitCompactingDone>[0],
   ): Promise<void> => {
     if (background && !stage) {
       // No message yet: the turn that uses the summary writes it.
-      background.onDone(done);
+      background.onDone(done, codeBlocks);
       if (!done.creditsAlreadyDeducted) {
         await ctx.dbWriter.deductAndEmitCredits(compactingDoneCharge(done));
       }
       return;
     }
     if (!stage) {
-      await ctx.dbWriter.emitCompactingDone(done);
+      const published = await publishCompactedCode(
+        done,
+        codeBlocks,
+        params.isIncognito,
+        user,
+        logger,
+      );
+      await ctx.dbWriter.emitCompactingDone(published);
+      publishedPrompt = compactedPrompt(published, codeBlocks);
       return;
     }
     if (done.creditsAlreadyDeducted) {
@@ -1030,9 +1070,12 @@ export async function runCompactingLLM(params: {
       user,
       creditCost: 0,
       settlesHoldIds: summaryHolds,
-      compactedAttachments: compactedAttachmentsOf(messagesToCompact),
+      compactedAttachments,
     });
-    return { status: "done", compactedSummary: completedSummary() };
+    return {
+      status: "done",
+      compactedSummary: publishedPrompt ?? completedSummary(),
+    };
   };
 
   // The route that serves the summary: the setup route, or the model's next
@@ -1163,7 +1206,7 @@ export async function runCompactingLLM(params: {
       // Do NOT pass system prompt or tools - compacting is a pure summarization
       // task that should not be influenced by skill personas, tool definitions,
       // or other system-level instructions that would bloat the context.
-      messages: withSdkImageFileParts(compactingMessages),
+      messages: preparedInput.finalizedMessages,
       allowSystemInMessages: true,
       ...temperatureParam,
       // The summary budget within the route's own output limit, never the
@@ -1483,7 +1526,7 @@ export async function runCompactingLLM(params: {
           providerJob,
           creditsAlreadyDeducted: wireCharge !== null,
           settlesHoldIds: summaryHolds,
-          compactedAttachments: compactedAttachmentsOf(messagesToCompact),
+          compactedAttachments,
         });
         providerTiming.persistenceMs = Math.round(
           performance.now() - persistenceStartedAt,
@@ -1572,9 +1615,34 @@ export async function runCompactingLLM(params: {
     return await finishLoopCutSummary();
   }
   if (!finishHandled) {
-    return withoutFinish();
+    const incomplete = withoutFinish();
+    if (
+      incomplete.status !== "no-finish" ||
+      incomplete.interruption !== null ||
+      !incomplete.compactedSummary.trim() ||
+      stage
+    ) {
+      return incomplete;
+    }
+    await finishSummary({
+      messageId: compactingMessageId,
+      threadId,
+      content: incomplete.compactedSummary,
+      inputTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      uncachedInputTokens: 0,
+      model,
+      messagesToCompact,
+      user,
+      creditCost: 0,
+      compactedAttachments,
+    });
   }
-  return { status: "done", compactedSummary: completedSummary() };
+  return {
+    status: "done",
+    compactedSummary: publishedPrompt ?? completedSummary(),
+  };
 }
 
 /**
@@ -1588,6 +1656,7 @@ async function runCompactingStages(args: {
   messages: ModelMessage[];
   inputTokens: number;
   minimumSummaryTokens: number;
+  estimateSummaryInput: (messages: ModelMessage[]) => number;
 }): Promise<
   | { status: "staged"; messages: ModelMessage[] }
   | Exclude<CompactingLLMOutcome, { status: "done" }>
@@ -1609,7 +1678,7 @@ async function runCompactingStages(args: {
   };
   const plan = planCompactingStages({
     messages,
-    estimate: estimateSummaryInput,
+    estimate: args.estimateSummaryInput,
     fits: (inputTokens, outputTokens) =>
       estimatedContextOutputRoom(modelConfig.contextWindow, inputTokens) >=
       outputTokens,
