@@ -52,7 +52,10 @@ import {
   lessFilteredModelNames,
   resolveMediaReference,
 } from "../shared/media-generation";
-import { isMediaFailureLogged } from "../shared/media-tool-timing";
+import {
+  isMediaFailureLogged,
+  recordMediaToolTiming,
+} from "../shared/media-tool-timing";
 import { ModelSelectionType } from "../skills/enum";
 import { MUSIC_GEN_ALIAS } from "./constants";
 import {
@@ -300,6 +303,7 @@ export class MusicGenerationRepository {
         providerJobId?: string;
       }> & { failureKind?: MusicProviderFailureKind };
       await onProgress?.("running");
+      const providerStartedAt = performance.now();
       switch (audioModel.apiProvider) {
         case ApiProvider.REPLICATE:
           generationResult = await generateMusicWithReplicate({
@@ -394,6 +398,25 @@ export class MusicGenerationRepository {
             errorType: ErrorResponseTypes.BAD_REQUEST,
           });
       }
+
+      // The tool may spend most of its time rendering upstream. Charge and
+      // delivery run afterwards, outside this provider wait.
+      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+        tool: "generate_music",
+        attempts: [
+          {
+            provider: audioModel.apiProvider,
+            model: audioModel.providerModel,
+            elapsedMs: Math.round(performance.now() - providerStartedAt),
+            requestId: generationResult.success
+              ? generationResult.data.providerJobId?.match(
+                  /^[a-z0-9._:-]{1,160}$/i,
+                )?.[0]
+              : undefined,
+            ...(generationResult.success ? {} : { outcome: "failed" }),
+          },
+        ],
+      });
 
       if (!generationResult.success) {
         // A connected instance already answered in the caller's locale.

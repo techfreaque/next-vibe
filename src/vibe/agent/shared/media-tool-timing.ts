@@ -135,6 +135,10 @@ export type MediaToolTiming =
       durationSeconds: number;
     }
   | {
+      tool: "generate_music";
+      attempts: MediaProviderAttempt[];
+    }
+  | {
       tool: "text-to-speech";
       storeMs: number;
       attempts: MediaProviderAttempt[];
