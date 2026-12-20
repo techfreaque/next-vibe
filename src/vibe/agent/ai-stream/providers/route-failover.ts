@@ -417,6 +417,23 @@ export class RouteFailoverAttempts {
     });
   }
 
+  /**
+   * Credits of the failover requests finished so far, priced as `take()`
+   * will bill them, without settling or logging them. The turn meter adds
+   * these, so the live turn credit limit counts what the user is charged
+   * (prod 2026-12-19 XBhT6seS: a 1.0-credit OpenUncensored failover request
+   * the meter never saw, meter 0.1 vs charge 1.1).
+   */
+  finishedCredits(operation: UsageRequestType): number {
+    let credits = 0;
+    for (const attempt of this.attempts) {
+      if (attempt.endedAt !== null) {
+        credits += this.price(attempt, operation, false)?.credits ?? 0;
+      }
+    }
+    return Math.round(credits * 100) / 100;
+  }
+
   /** One charge row per failover request with charge evidence; clears them. */
   take(operation: UsageRequestType): RouteFailoverCharge[] {
     const attempts = this.attempts;
@@ -431,9 +448,11 @@ export class RouteFailoverAttempts {
     return charges;
   }
 
+  /** `settle` false: price only, no logs and no absorbed-cost rows. */
   private price(
     attempt: FailoverAttempt,
     operation: UsageRequestType,
+    settle = true,
   ): RouteFailoverCharge | null {
     const { route } = this;
     const totals = receiptTotals(attempt);
@@ -459,10 +478,12 @@ export class RouteFailoverAttempts {
       attempt.outputChars === 0
     ) {
       // Nothing streamed and nothing reported: no basis for a debit.
-      this.logger.info(
-        "[Route failover] Failover request has no charge evidence",
-        evidence,
-      );
+      if (settle) {
+        this.logger.info(
+          "[Route failover] Failover request has no charge evidence",
+          evidence,
+        );
+      }
       return null;
     }
     const estimatedInput = totals.promptTokens === null;
@@ -547,6 +568,9 @@ export class RouteFailoverAttempts {
       incompleteOpenUncensored ||
       emptyStop
     ) {
+      if (!settle) {
+        return null;
+      }
       this.logger.info(
         "[Route failover] Failover request cut by the provider - not billed, absorbed",
         {
@@ -577,17 +601,19 @@ export class RouteFailoverAttempts {
       }
       return null;
     }
-    this.logger.info("[Route failover] Failover request settled", {
-      ...evidence,
-      inputTokens,
-      outputTokens,
-      cachedInputTokens,
-      estimatedInput,
-      estimatedOutput,
-      billingBasis: receipt.billingBasis,
-      upstreamCostUsd: receipt.usd,
-      credits,
-    });
+    if (settle) {
+      this.logger.info("[Route failover] Failover request settled", {
+        ...evidence,
+        inputTokens,
+        outputTokens,
+        cachedInputTokens,
+        estimatedInput,
+        estimatedOutput,
+        billingBasis: receipt.billingBasis,
+        upstreamCostUsd: receipt.usd,
+        credits,
+      });
+    }
     return {
       apiProvider: route.apiProvider,
       providerModel: route.providerModel,

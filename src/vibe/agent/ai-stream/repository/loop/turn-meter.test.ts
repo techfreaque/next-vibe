@@ -31,6 +31,7 @@ function counters(): Parameters<typeof turnCreditsUsed>[0] {
 function settle(
   chargedModelCredits: number,
   ctx = counters(),
+  meterFailoverCredits = 0,
 ): ReturnType<typeof settleTurnMeter> {
   if (!ROUTE) {
     expect.unreachable("missing OpenUncensored GLM 5.3 route");
@@ -44,6 +45,7 @@ function settle(
     threadId: "thread-1",
     settlement: "completed-turn",
     chargedModelCredits,
+    meterFailoverCredits,
     pricedRequests: 2,
     chargeRows: 1,
     billingBasis: "upstream_cost",
@@ -65,7 +67,7 @@ describe("settleTurnMeter", () => {
     expect(model).toBeGreaterThan(0);
     const reading = settle(model, ctx);
     expect(reading).toEqual({
-      turnCreditsUsed: Math.round(turnCreditsUsed(ctx, ROUTE) * 100) / 100,
+      turnCreditsUsed: Math.round(turnCreditsUsed(ctx, ROUTE, 0) * 100) / 100,
       turnCreditsCharged: Math.round((1 + model) * 100) / 100,
       turnCreditLimit: 50,
     });
@@ -84,6 +86,21 @@ describe("settleTurnMeter", () => {
     const model = TokenAccumulator.spentCredits(counters(), ROUTE);
     settle(model - 0.2);
     expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("counts finished route-failover requests in the meter (prod 2026-12-19 XBhT6seS)", () => {
+    if (!ROUTE) {
+      expect.unreachable("missing OpenUncensored GLM 5.3 route");
+    }
+    const ctx = counters();
+    const model = TokenAccumulator.spentCredits(ctx, ROUTE);
+    // Own row + one 1.0-credit failover row: charged and metered alike.
+    const reading = settle(model + 1, ctx, 1);
+    expect(errors).not.toHaveBeenCalled();
+    expect(reading.turnCreditsUsed).toBe(
+      Math.round(turnCreditsUsed(ctx, ROUTE, 1) * 100) / 100,
+    );
+    expect(turnCreditsUsed(ctx, ROUTE, 1) - turnCreditsUsed(ctx, ROUTE, 0)).toBeCloseTo(1, 10);
   });
 
   it("logs an error with both values and the route when the meter drifts (prod T-159)", () => {

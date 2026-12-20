@@ -1079,10 +1079,18 @@ describe("RouteFailoverAttempts receipts", () => {
     const response = await attempts.start(JSON.stringify({ model: "x", stream: true }), undefined);
     await response.text();
 
+    // The turn meter reads the same credits before the turn settles, with
+    // no settle log and nothing taken (prod 2026-12-19 XBhT6seS).
+    const info = spyOn(logger, "info");
+    const finished = attempts.finishedCredits("chat-turn");
+    expect(info).not.toHaveBeenCalled();
+    expect(attempts.finishedCredits("chat-turn")).toBe(finished);
     const [charge] = attempts.take("chat-turn");
     expect(charge?.upstreamCost.upstreamCostUsd).toBeCloseTo(0.003, 10);
     expect(charge?.tokens).toEqual({ inputTokens: 80, outputTokens: 17 });
     expect(charge?.credits).toBe(upstreamCostToCredits(0.003, NANO_ROUTE));
+    expect(finished).toBe(charge?.credits ?? -1);
+    expect(attempts.finishedCredits("chat-turn")).toBe(0);
   });
 
   // Owner decision 2026-12-15: a failover request the next route cut is no

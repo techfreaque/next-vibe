@@ -45,16 +45,20 @@ function round2(value: number): number {
 
 /**
  * Credits this turn has spent so far: tools and compacting (deducted as they
- * run) plus the model steps' charge (billed at turn end). The one formula the
- * turn credit limit and the settlement check both read.
+ * run) plus the model steps' charge and the finished mid-stream route
+ * failover requests (both billed at turn end). The one formula the turn
+ * credit limit and the settlement check both read.
  */
 export function turnCreditsUsed(
   ctx: TurnMeterCounters,
   modelConfig: ChatModelOption,
+  /** Finished route-failover requests, billed as their own rows. */
+  failoverCredits: number,
 ): number {
   return (
     ctx.dbWriter.totalCreditsDeducted +
-    TokenAccumulator.spentCredits(ctx, modelConfig) -
+    TokenAccumulator.spentCredits(ctx, modelConfig) +
+    failoverCredits -
     ctx.turnCreditOffset
   );
 }
@@ -76,6 +80,11 @@ export function settleTurnMeter(params: {
   settlement: "completed-turn" | "ended-early";
   /** Model credits of every charge row of the turn (own row + other routes). */
   chargedModelCredits: number;
+  /**
+   * Mid-stream route failover requests of the turn: billed as their own rows
+   * and counted by the live meter, outside the step counters.
+   */
+  meterFailoverCredits: number;
   /** Provider requests priced into those rows. */
   pricedRequests: number;
   /** Charge rows the model credits are split into. */
@@ -86,7 +95,9 @@ export function settleTurnMeter(params: {
   nativeMeter: boolean;
 }): TurnMeterMetadata {
   const { ctx, modelConfig } = params;
-  const meterModelCredits = TokenAccumulator.spentCredits(ctx, modelConfig);
+  const meterModelCredits =
+    TokenAccumulator.spentCredits(ctx, modelConfig) +
+    params.meterFailoverCredits;
   const before = ctx.dbWriter.totalCreditsDeducted - ctx.turnCreditOffset;
   const reading: TurnMeterMetadata = {
     turnCreditsUsed: round2(before + meterModelCredits),

@@ -664,6 +664,25 @@ class NanoGptChatModel extends OpenAICompatibleChatLanguageModel {
   get routeFailoversStarted(): number {
     return this.failover?.started ?? 0;
   }
+
+  /** Credits of the failover requests finished so far, not yet settled. */
+  routeFailoverCredits(operation: UsageRequestType): number {
+    return this.failover?.finishedCredits(operation) ?? 0;
+  }
+}
+
+/**
+ * Credits of the requests a NanoGPT model failed over to its next route that
+ * have finished but are not settled yet (0 for any other model): the turn
+ * meter counts them like the model steps.
+ */
+export function nanoGptRouteFailoverCredits(
+  model: string | { provider: string } | undefined,
+  operation: UsageRequestType,
+): number {
+  return model instanceof NanoGptChatModel
+    ? model.routeFailoverCredits(operation)
+    : 0;
 }
 
 /** Failover requests a NanoGPT model started so far (0 for any other model). */

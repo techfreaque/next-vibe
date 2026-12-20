@@ -70,6 +70,7 @@ import { findTrailingRepetitionLoop } from "../../../chat/threads/[threadId]/mes
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { type ChatModelOption, settlesOnWireReceipt } from "../../models";
 import {
+  nanoGptRouteFailoverCredits,
   nanoGptRouteFailoversStarted,
   takeNanoGptRouteFailoverCharges,
 } from "../../providers/nano-gpt";
@@ -86,6 +87,7 @@ import {
 import {
   getOpenUncensoredBudgetModel,
   type OpenUncensoredCharge,
+  openUncensoredRouteFailoverCredits,
   takeOpenUncensoredCharge,
 } from "../../providers/openuncensored";
 import type { RouteFailoverCharge } from "../../providers/route-failover";
@@ -568,14 +570,28 @@ export class StreamLoop implements StreamLoopState {
     return (
       creditBalance -
       ctx.dbWriter.totalCreditsDeducted -
-      TokenAccumulator.spentCredits(ctx, modelConfig)
+      TokenAccumulator.spentCredits(ctx, modelConfig) -
+      this.finishedFailoverCredits()
     );
   }
 
   /** Credits this turn has spent so far: tools + compacting (deducted as
    *  they run) plus the model steps' charge (billed at turn end). */
   private turnCreditsUsed(): number {
-    return turnCreditsUsed(this.p.ctx, this.p.modelConfig);
+    return turnCreditsUsed(
+      this.p.ctx,
+      this.p.modelConfig,
+      this.finishedFailoverCredits(),
+    );
+  }
+
+  /** Mid-stream route failover requests finished so far, not yet settled. */
+  private finishedFailoverCredits(): number {
+    const operation = this.turnRequestType();
+    return (
+      nanoGptRouteFailoverCredits(this.failoverBillingModel, operation) +
+      openUncensoredRouteFailoverCredits(this.wireBillingModel, operation)
+    );
   }
 
   private async taskDispatchRefusal(

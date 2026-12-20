@@ -346,9 +346,10 @@ export async function billCompletedSteps(
   }
   const wireCharge = (await state.takeWireCharge?.()) ?? null;
   const servedSplit = wireCharge ? null : splitServedRoutes(state);
+  const failoverRequests = await routeFailoverCharges(state, wireCharge);
   const failoverCharges: RouteChargeRow[] = [
     ...(servedSplit?.charges ?? []),
-    ...(await routeFailoverCharges(state, wireCharge)),
+    ...failoverRequests,
   ];
   const failoverCredits = routeFailoverCredits(failoverCharges);
   const steps = TokenAccumulator.unbilledCompletedSteps(ctx);
@@ -395,6 +396,7 @@ export async function billCompletedSteps(
     threadId: state.p.threadId,
     settlement: "ended-early",
     chargedModelCredits: creditCost + failoverCredits,
+    meterFailoverCredits: routeFailoverCredits(failoverRequests),
     pricedRequests:
       (wireCharge?.requestCount ?? ctx.tokenStepCount) + failoverCharges.length,
     chargeRows: 1 + failoverCharges.length,
@@ -806,9 +808,10 @@ export async function complete(
   // steps: those steps are the earlier route's own rows.
   const servedSplit =
     wireCharge || !stepTracked ? null : splitServedRoutes(state);
+  const failoverRequests = await routeFailoverCharges(state, wireCharge);
   const routeCharges: RouteChargeRow[] = [
     ...(servedSplit?.charges ?? []),
-    ...(await routeFailoverCharges(state, wireCharge)),
+    ...failoverRequests,
   ];
   const resolvedCharge =
     wireCharge ??
@@ -880,6 +883,7 @@ export async function complete(
     threadId,
     settlement: "completed-turn",
     chargedModelCredits: fullCreditCost + routeFailoverCredits(routeCharges),
+    meterFailoverCredits: routeFailoverCredits(failoverRequests),
     pricedRequests:
       (wireCharge?.requestCount ?? state.p.ctx.tokenStepCount) +
       routeCharges.length,

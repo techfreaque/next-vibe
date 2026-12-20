@@ -161,6 +161,20 @@ export interface OpenUncensoredCharge {
   failoverCharges?: RouteFailoverCharge[];
 }
 
+/**
+ * Credits of the requests an OpenUncensored model failed over to its next
+ * route that have finished but are not settled yet (0 for any other model):
+ * the turn meter counts them like the model steps.
+ */
+export function openUncensoredRouteFailoverCredits(
+  model: string | { provider: string } | undefined,
+  operation: UsageRequestType,
+): number {
+  return model instanceof OpenUncensoredChatModel
+    ? model.routeFailoverCredits(operation)
+    : 0;
+}
+
 /** Returns null for a different provider and a zero charge for an unused OU model. */
 export async function takeOpenUncensoredCharge(
   model: string | { provider: string },
@@ -413,6 +427,11 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     private readonly recordAbsorbedCharge?: AbsorbedChargeRecorder,
   ) {
     super(modelId, config);
+  }
+
+  /** Credits of the failover requests finished so far, not yet settled. */
+  routeFailoverCredits(operation: UsageRequestType): number {
+    return this.failover?.finishedCredits(operation) ?? 0;
   }
 
   async takeCharge(operation: UsageRequestType): Promise<OpenUncensoredCharge> {
