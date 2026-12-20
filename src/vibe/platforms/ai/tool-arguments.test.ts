@@ -640,6 +640,9 @@ describe("model tool arguments", () => {
       "Use startLine for the first line and maxLines to limit how many lines are returned.",
     );
     expect(accountTools.systemPrompt).toContain(
+      "send the smaller line number as startLine and the larger line number as endLine",
+    );
+    expect(accountTools.systemPrompt).toContain(
       "To replace text, call cortex-edit with path, find and replace.",
     );
     expect(accountTools.systemPrompt).toContain(

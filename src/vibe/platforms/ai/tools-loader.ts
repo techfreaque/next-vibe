@@ -1424,6 +1424,7 @@ function buildToolCatalog(
     } else if (e.preferredName === CORTEX_READ_ALIAS) {
       lines.push(
         "Use the returned downloadUrl when sharing a download link. Omit download from the tool arguments.",
+        "When reading an inclusive range, send the smaller line number as startLine and the larger line number as endLine. To read a fixed number of lines, send startLine and maxLines.",
       );
       if (
         localEntries.some(
