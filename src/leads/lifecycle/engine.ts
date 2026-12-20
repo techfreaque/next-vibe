@@ -51,6 +51,7 @@ import {
   type CheckLifecycleDomain,
   checkLifecycleDomain,
   DOMAIN_RECHECK_MS,
+  lifecycleDeliveryStatus,
 } from "./deliverability";
 import type { ContactSnapshot, HeldReasonValue } from "./eligibility";
 import {
@@ -286,7 +287,12 @@ export async function planContacts(opts: {
   for (let offset = 0; offset < candidates.length; offset += 8) {
     const batch = candidates.slice(offset, offset + 8);
     const statuses = await Promise.all(
-      batch.map(({ item }) => checkDomain(item.snapshot.email)),
+      batch.map(async ({ item }) =>
+        lifecycleDeliveryStatus(
+          await checkDomain(item.snapshot.email),
+          item.snapshot.user?.emailVerified === true,
+        ),
+      ),
     );
     for (const [index, { item, insideWindow, counts }] of batch.entries()) {
       if (statuses[index] !== "reachable") {
@@ -859,8 +865,9 @@ async function processEnrollment(
       .where(eq(lifecycleEnrollments.id, enrollment.id));
     return "deferred";
   }
-  const domainStatus = await (opts.checkDomain ?? checkLifecycleDomain)(
-    enrollment.email,
+  const domainStatus = lifecycleDeliveryStatus(
+    await (opts.checkDomain ?? checkLifecycleDomain)(enrollment.email),
+    snapshot.user?.emailVerified === true,
   );
   if (domainStatus === "disposable") {
     await exitEnrollment(enrollment.id, LifecycleExitReason.SUPPRESSED);

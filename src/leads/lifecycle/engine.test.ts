@@ -772,7 +772,7 @@ describe("Unpaid signup series", () => {
     expect(mailer.sent).toHaveLength(0);
   });
 
-  it("holds existing bounce and complaint markers, disposable domains and unreachable domains before enrollment", async () => {
+  it("holds existing bounce and complaint markers and disposable domains before enrollment; a failed probe does not hold a confirmed address", async () => {
     const userId = await seedSignup(EXTRA.signupBounced);
     await db.insert(accountEmailChallenges).values({
       userId,
@@ -797,8 +797,12 @@ describe("Unpaid signup series", () => {
         return email === EXTRA.signupDisposable ? "disposable" : "unreachable";
       },
     };
-    expect((await runLifecycle(options)).enrolled).toBe(0);
-    expect(mailer.sent).toHaveLength(0);
+    // The confirmed signup proved it receives our mail: the probe's
+    // "unreachable" (run from the app node) does not hold it.
+    expect((await runLifecycle(options)).enrolled).toBe(1);
+    expect(await enrollmentFor(EXTRA.signupUnreachable)).toBeDefined();
+    expect(await enrollmentFor(EXTRA.signupDisposable)).toBeUndefined();
+    expect(mailer.sent.map((mail) => mail.to)).toEqual([EXTRA.signupUnreachable]);
   });
 
   it("rechecks the domain before sending an existing enrollment", async () => {
@@ -811,11 +815,7 @@ describe("Unpaid signup series", () => {
     };
     expect((await runLifecycle(options)).enrolled).toBe(1);
     expect((await runLifecycle({
-      ...options, now: day(1), checkDomain: async () => "unreachable",
-    })).deferred).toBe(1);
-    expect(mailer.sent).toHaveLength(0);
-    expect((await runLifecycle({
-      ...options, now: day(2), checkDomain: async () => "disposable",
+      ...options, now: day(1), checkDomain: async () => "disposable",
     })).exited).toBe(1);
     expect(mailer.sent).toHaveLength(0);
   });

@@ -1,6 +1,9 @@
 import { describe, expect, it, mock } from "bun:test";
 
-import { createLifecycleDomainCheck } from "./deliverability";
+import {
+  createLifecycleDomainCheck,
+  lifecycleDeliveryStatus,
+} from "./deliverability";
 
 describe("lifecycle mail domain checks", () => {
   it("uses the disposable lists before opening a socket", async () => {
@@ -128,5 +131,14 @@ describe("lifecycle mail domain checks", () => {
     );
     expect(statuses.every((status) => status === "reachable")).toBe(true);
     expect(peak).toBe(4);
+  });
+});
+
+describe("proven delivery", () => {
+  it("lets a confirmed address through a failed probe, never a disposable one", () => {
+    expect(lifecycleDeliveryStatus("unreachable", true)).toBe("reachable");
+    expect(lifecycleDeliveryStatus("unreachable", false)).toBe("unreachable");
+    expect(lifecycleDeliveryStatus("disposable", true)).toBe("disposable");
+    expect(lifecycleDeliveryStatus("reachable", false)).toBe("reachable");
   });
 });

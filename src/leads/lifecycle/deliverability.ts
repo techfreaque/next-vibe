@@ -200,3 +200,19 @@ export function createLifecycleDomainCheck({
 }
 
 export const checkLifecycleDomain = createLifecycleDomainCheck();
+
+/**
+ * An address that confirmed a code we mailed to it has proven it receives our
+ * mail, so a failed reachability check does not hold it. The port-25 probe
+ * runs on the app node, not on the mail server that delivers, and fails where
+ * the node's network filters port 25 (prod 2026-12-20: three confirmed
+ * signups on self-run mail servers held for hours as unreachable, which kept
+ * the overdue alert open). A later bounce still suppresses the address
+ * (recipient-delivery.ts). Disposable stays disposable.
+ */
+export function lifecycleDeliveryStatus(
+  status: LifecycleDomainStatus,
+  provenDeliverable: boolean,
+): LifecycleDomainStatus {
+  return status === "unreachable" && provenDeliverable ? "reachable" : status;
+}
