@@ -19,6 +19,7 @@ import {
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
+  httpFailureSource,
   markHttpRefusalReported,
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
@@ -123,7 +124,10 @@ import {
   generateVideoWithOpenRouter,
 } from "./providers/openrouter";
 import { generateVideoWithUnbottled } from "./providers/unbottled";
-import { generateVideoWithVenice } from "./providers/venice";
+import {
+  generateVideoWithVenice,
+  VENICE_VIDEO_POLICY_REFUSAL,
+} from "./providers/venice";
 
 /**
  * What a provider hands back: a URL to download (OpenRouter, ModelsLab,
@@ -1295,14 +1299,16 @@ export class VideoGenerationRepository {
           return generationResult;
         }
         if (
-          videoModel.apiProvider === ApiProvider.AIMLAPI &&
-          generationResult.errorType?.errorKey ===
-            ErrorResponseTypes.BAD_REQUEST.errorKey &&
-          classifyImageProviderError(generationResult.message) ===
-            ImageProviderFailureKind.CONTENT_POLICY
+          httpFailureSource(generationResult)?.denialCode ===
+            VENICE_VIDEO_POLICY_REFUSAL ||
+          (videoModel.apiProvider === ApiProvider.AIMLAPI &&
+            generationResult.errorType?.errorKey ===
+              ErrorResponseTypes.BAD_REQUEST.errorKey &&
+            classifyImageProviderError(generationResult.message) ===
+              ImageProviderFailureKind.CONTENT_POLICY)
         ) {
-          // AI/ML API returned an explicit policy decision. A fresh probe of
-          // an expiring source link can otherwise overwrite that decision.
+          // A fresh probe of an expiring source link can overwrite the
+          // explicit policy decision the provider already made.
           return providerFailure(
             generationResult.message,
             t,

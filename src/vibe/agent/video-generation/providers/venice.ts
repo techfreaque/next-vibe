@@ -8,6 +8,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -40,6 +41,7 @@ import { scopedTranslation, type VideoGenerationT } from "../i18n";
 const VENICE_VIDEO_BASE_URL = "https://api.venice.ai/api/v1/video";
 const T2V_MARKER = "text-to-video";
 const I2V_MARKER = "image-to-video";
+export const VENICE_VIDEO_POLICY_REFUSAL = "venice-video-content-policy";
 /** Text-to-video needs an aspect ratio; every Venice t2v model lists 16:9. */
 const VENICE_DEFAULT_ASPECT_RATIO = "16:9";
 
@@ -184,13 +186,17 @@ function veniceHttpFailure(
 ): ResponseType<never> {
   const detail = veniceErrorText(rawText, status);
   if (status === 422) {
-    return fail({
-      message: t("post.errors.providerError", {
-        // eslint-disable-next-line i18next/no-literal-string
-        error: `content policy rejection: ${detail}`,
+    return withRouteFailureSource(
+      fail({
+        message: t("post.errors.providerError", {
+          // eslint-disable-next-line i18next/no-literal-string
+          error: `content policy rejection: ${detail}`,
+        }),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
       }),
-      errorType: ErrorResponseTypes.BAD_REQUEST,
-    });
+      "handler-result",
+      VENICE_VIDEO_POLICY_REFUSAL,
+    );
   }
   if (status === 409) {
     return fail({
@@ -419,6 +425,9 @@ export async function generateVideoWithVenice(params: {
         logger.error("[Venice Video] Retrieve failed", {
           status: retrieveRes.status,
           error: retrieveText.slice(0, 300),
+          providerModel: queueData.model ?? model,
+          providerJobId,
+          ...pollEvidence,
         });
         return veniceHttpFailure(retrieveText, retrieveRes.status, t);
       }
