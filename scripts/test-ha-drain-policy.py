@@ -254,7 +254,7 @@ class DecideSoftTest(unittest.TestCase):
 class DrainShellFixture(unittest.TestCase):
     """Dry-run `ha-node-drain.sh <verb>` with a fixture docker that serves status files."""
 
-    def run_wait(self, scenario, extra_env=None, verb="app-wait", inspect=None):
+    def run_wait(self, scenario, extra_env=None, verb="app-wait", inspect=None, setup=None, args=()):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "bin").mkdir()
@@ -310,7 +310,10 @@ print(json.dumps(nxt)); print(json.dumps(srv))
                    "HA_DRAIN_STABLE": "1", "HA_DRAIN_WS_GRACE": "3", "HA_DRAIN_POLL": "0.2",
                    **(extra_env or {})}
             env.setdefault("HA_CADDY_DRAIN_DIR", str(root / "caddy-drain"))
-            proc = subprocess.run(["bash", str(script), verb], cwd=root, env=env, timeout=60,
+            env.setdefault("HA_ZONE_DIR", str(root / "zones"))
+            if setup:
+                setup(root)
+            proc = subprocess.run(["bash", str(script), verb, *args], cwd=root, env=env, timeout=60,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             if inspect:
                 inspect(root)
@@ -341,6 +344,110 @@ class SoftDrainShellTest(DrainShellFixture):
     """Dry-run `ha-node-drain.sh soft-drain` against the same fixture docker."""
 
     SOFT_ENV = {"HA_AI_DRAIN_SUPPORTED": "1", "HA_DRAIN_SKIP_PEER_CHECK": "1"}
+
+    @staticmethod
+    def prepare_existing_drain(root, shed=True):
+        drain = root / "caddy-drain"
+        drain.mkdir()
+        (drain / "s2").write_text("full drain")
+        (drain / "ai-drain.s2").write_text("soft drain")
+        if shed:
+            (drain / "shed.s2").write_text("CPU steal")
+        (root / "zones").mkdir()
+        (root / "zones" / "drain.s2").write_text("DNS drain")
+
+    def assert_existing_drain(self, root):
+        self.assertEqual((root / "polls").read_text(), "0")
+        for marker, content in (
+            ("caddy-drain/s2", "full drain"),
+            ("caddy-drain/ai-drain.s2", "soft drain"),
+            ("caddy-drain/shed.s2", "CPU steal"),
+            ("zones/drain.s2", "DNS drain"),
+        ):
+            self.assertEqual((root / marker).read_text(), content)
+
+    def test_existing_full_drain_under_shed_skips_soft_drain(self):
+        proc = self.run_wait(
+            "leak", self.SOFT_ENV, verb="soft-drain",
+            setup=self.prepare_existing_drain, inspect=self.assert_existing_drain,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("already fully drained and held by CPU steal shedding", proc.stdout)
+
+    def test_full_drain_without_shed_still_refuses_soft_drain(self):
+        proc = self.run_wait(
+            "leak", self.SOFT_ENV, verb="soft-drain",
+            setup=lambda root: self.prepare_existing_drain(root, shed=False),
+        )
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        self.assertIn("soft drain needs s2 serving", proc.stdout)
+
+    def test_reapplying_full_drain_keeps_existing_markers(self):
+        proc = self.run_wait(
+            "leak", self.SOFT_ENV, verb="edge-on", args=("s2",),
+            setup=self.prepare_existing_drain, inspect=self.assert_existing_drain,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+
+    def test_shed_prevents_both_full_and_soft_undrain(self):
+        for verb, args in (("edge-off", ("s2", "--wait")), ("soft-undrain", ()), ("app-undrain", ())):
+            with self.subTest(verb=verb):
+                proc = self.run_wait(
+                    "leak", self.SOFT_ENV, verb=verb, args=args,
+                    setup=self.prepare_existing_drain, inspect=self.assert_existing_drain,
+                )
+                self.assertEqual(proc.returncode, 1, proc.stdout)
+                self.assertIn("held by CPU steal shedding", proc.stdout)
+
+    def test_peer_shed_header_preserves_the_dns_drain(self):
+        def setup(root):
+            (root / "zones").mkdir()
+            (root / "zones" / "drain.s1").write_text("DNS drain")
+            curl = root / "bin" / "curl"
+            curl.write_text("#!/bin/sh\nprintf 'HTTP/2 503\\r\\nX-HA-Shed: host-cpu-steal\\r\\n'\n")
+            curl.chmod(0o700)
+
+        def inspect(root):
+            self.assertEqual((root / "zones" / "drain.s1").read_text(), "DNS drain")
+
+        proc = self.run_wait("leak", verb="edge-off", args=("s1",), setup=setup, inspect=inspect)
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        self.assertIn("held by CPU steal shedding", proc.stdout)
+
+    def test_swap_waits_for_the_shed_controller(self):
+        def setup(root):
+            self.prepare_existing_drain(root)
+            (root / "scripts" / "ha-edge-canary.sh").write_text("exit 0\n")
+            for name, body in (
+                ("curl", "printf 'ready\\n200'"),
+                ("systemd-run", "exit 0"),
+                ("sleep", "mv caddy-drain/shed.s2 controller-cleared"),
+            ):
+                path = root / "bin" / name
+                path.write_text(f"#!/bin/sh\n{body}\n")
+                path.chmod(0o700)
+
+        swap_env = {
+            "HA_SWAP_QUIET_BEFORE": "0", "HA_SWAP_QUIET_AFTER": "0",
+            "HA_SWAP_PULSE_BEFORE": "0", "HA_SWAP_PULSE_AFTER": "0",
+            "HA_SWAP_MAX_STEAL_PCT": "100",
+        }
+        for budget in ("0", "1"):
+            with self.subTest(budget=budget):
+                def inspect(root):
+                    if budget == "0":
+                        self.assert_existing_drain(root)
+                    else:
+                        self.assertEqual((root / "controller-cleared").read_text(), "CPU steal")
+                        self.assertFalse((root / "caddy-drain" / "s2").exists())
+                        self.assertFalse((root / "zones" / "drain.s2").exists())
+
+                proc = self.run_wait(
+                    "leak", {**swap_env, "HA_DRAIN_MAX_WAIT": budget},
+                    verb="soft-swap", args=("s2", "s1"), setup=setup, inspect=inspect,
+                )
+                self.assertEqual(proc.returncode, int(budget == "0"), proc.stdout)
+                self.assertIn("waiting for the CPU steal controller", proc.stdout)
 
     def test_soft_drain_waits_for_the_old_run_and_keeps_the_marker(self):
         seen = {}

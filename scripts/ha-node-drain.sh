@@ -114,6 +114,7 @@ FALLBACK_MIN="${HA_DRAIN_FALLBACK_MIN:-60}"
 WS_GRACE="${HA_DRAIN_WS_GRACE:-15}"
 APP_DRAIN_DIR=/app/.tmp/drain
 AI_DRAIN_MARKER="$CADDY_DRAIN_DIR/ai-drain.$NODE"
+STEAL_SHED_MARKER="$CADDY_DRAIN_DIR/shed.$NODE"
 SOFT_PEER_CHECK_EVERY="${HA_SOFT_PEER_CHECK_EVERY:-30}"
 
 log() { printf '%s [ha-drain %s] %s\n' "$(date -u +%H:%M:%S)" "$NODE" "$*"; }
@@ -142,6 +143,22 @@ probe() {
 # which forwards a drained node's requests to the peer).
 local_probe() {
   readiness_probe "${APP_URL}/_ha/ready"
+}
+
+# The shed controller owns its marker. On the other box, use the same
+# readiness header as DNS health, including when a deploy drain returns 503.
+# An unreachable peer cannot vouch for removing its DNS drain.
+require_unshed() {
+  local target="$1" headers
+  if [ "$target" = "$NODE" ]; then
+    [ ! -f "$STEAL_SHED_MARKER" ] || die "$target is held by CPU steal shedding; keeping the drain"
+    return 0
+  fi
+  headers="$(curl -sS --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 +    -D - -o /dev/null --resolve "${PROBE_HOST}:443:$(node_ip "$target")" +    "https://${PROBE_HOST}/_ha/ready")" ||
+    die "$target shed state unavailable; keeping the DNS drain"
+  if grep -qi '^X-HA-Shed:[[:space:]]*host-cpu-steal' <<< "$headers"; then
+    die "$target is held by CPU steal shedding; keeping the DNS drain"
+  fi
 }
 
 # Warm a freshly started app before it takes traffic again: the first render
@@ -232,6 +249,7 @@ cmd_status() {
   log "edge: dns-drain files: $(cd "$ZONE_DIR" 2>/dev/null && ls drain.* 2>/dev/null | tr '\n' ' ' || true)"
   log "edge: caddy drain flag for $NODE: $([ -f "$CADDY_DRAIN_DIR/$NODE" ] && echo ON || echo off)"
   log "edge: ai-drain (soft) flag for $NODE: $([ -f "$AI_DRAIN_MARKER" ] && echo ON || echo off)"
+  log "edge: CPU steal shed for $NODE: $([ -f "$STEAL_SHED_MARKER" ] && echo ON || echo off)"
   log "edge: zone apex A: $(grep -E '^@[[:space:]]+[0-9]+[[:space:]]+IN[[:space:]]+A' "$ZONE_FILE" 2>/dev/null | awk '{print $NF}' | tr '\n' ' ')"
   for f in request ws-close status-next.json status-server.json; do
     printf '  %-20s %s\n' "$f" "$(app_exec "cat $APP_DRAIN_DIR/$f 2>/dev/null" 2>/dev/null || echo '-')"
@@ -299,10 +317,11 @@ cmd_edge_on() {
   if [ "$target" = "$NODE" ]; then
     peer_edge_serves_own_retry || die "refusing to drain $NODE: $PEER is not serving its own traffic; $NODE keeps serving"
   fi
-  touch "$ZONE_DIR/drain.$target"
+  [ -f "$ZONE_DIR/drain.$target" ] || touch "$ZONE_DIR/drain.$target" || die "cannot write the DNS drain for $target"
   if [ "$target" = "$NODE" ]; then
     mkdir -p "$CADDY_DRAIN_DIR"
-    date -u +%FT%TZ > "$CADDY_DRAIN_DIR/$NODE"
+    [ -f "$CADDY_DRAIN_DIR/$NODE" ] ||
+      date -u +%FT%TZ > "$CADDY_DRAIN_DIR/$NODE" || die "cannot write the Caddy drain for $NODE"
     log "caddy: new requests for $NODE now go to $PEER"
   fi
   # The health daemon re-renders within one CHECK_INTERVAL (2 s default; 30 s cap covers legacy 10 s daemons).
@@ -316,6 +335,7 @@ cmd_edge_on() {
 cmd_edge_off() {
   local target="$1" wait="${2:-}"
   check_node "$target"
+  require_unshed "$target"
   if [ "$target" = "$NODE" ]; then
     if [ -f "$CADDY_DRAIN_DIR/$NODE" ]; then
       warm_up || die "required warm-up page failed; keeping $NODE drained"
@@ -323,6 +343,7 @@ cmd_edge_off() {
       local_probe || die "this box's app fails the DB-backed probe after warm-up; keeping $NODE drained"
     fi
     bash scripts/ha-edge-canary.sh || die "edge canary failed; keeping $NODE drained"
+    require_unshed "$target"
     rm -f "$CADDY_DRAIN_DIR/$NODE" "$AI_DRAIN_MARKER"
     log "caddy: $NODE serves its own traffic again"
   fi
@@ -415,14 +436,25 @@ cmd_swap() {
     bash scripts/ha-edge-canary.sh || die "edge canary failed; refusing the swap"
     warm_up || die "required warm-up page failed; refusing the swap"
     stage_running_assets || die "running release assets could not be staged; refusing the swap"
+    if [ -f "$STEAL_SHED_MARKER" ]; then
+      log "swap: waiting for the CPU steal controller to release $NODE; $to keeps serving"
+      local deadline=$((SECONDS + DRAIN_MAX_WAIT))
+      while [ -f "$STEAL_SHED_MARKER" ]; do
+        [ "$SECONDS" -lt "$deadline" ] ||
+          die "$NODE is still held by CPU steal shedding after ${DRAIN_MAX_WAIT}s; $to keeps serving"
+        sleep "$DRAIN_POLL"
+      done
+    fi
     wait_past_hourly_steal
     local_probe || die "this box's app fails the DB-backed probe after warm-up; refusing the swap"
+    require_unshed "$from"
     rm -f "$CADDY_DRAIN_DIR/$NODE" "$AI_DRAIN_MARKER"
     log "caddy: $NODE serves its own traffic again"
   fi
   if [ "$NODE" = "$to" ]; then
     # $from's box ran its half first and must already serve its own traffic.
     peer_edge_serves_own_retry || die "refusing to drain $NODE: $from is still drained or not serving; $NODE keeps serving"
+    require_unshed "$from"
     mkdir -p "$CADDY_DRAIN_DIR"
     if [ "$soft" = --soft ]; then
       date -u +%FT%TZ > "$AI_DRAIN_MARKER"
@@ -593,6 +625,7 @@ app_soft_busy() {
 }
 
 cmd_soft_undrain() {
+  require_unshed "$NODE"
   rm -f "$AI_DRAIN_MARKER"
   cmd_app_undrain
   log "soft drain: $NODE starts its own AI runs again"
@@ -607,6 +640,12 @@ soft_abort() {
 cmd_soft_drain() {
   docker inspect "$APP" >/dev/null 2>&1 || { log "no $APP container: nothing to soft-drain"; return 0; }
   [ -f "$DRAIN_POLICY" ] || die "missing $DRAIN_POLICY (sync it with this script)"
+  if [ -f "$STEAL_SHED_MARKER" ] && [ -f "$CADDY_DRAIN_DIR/$NODE" ] &&
+    [ -f "$ZONE_DIR/drain.$NODE" ]; then
+    peer_edge_serves_own_retry || die "cannot reuse the existing drain: $PEER is not serving its own traffic"
+    log "soft drain skipped: $NODE is already fully drained and held by CPU steal shedding; the full drain waits for existing work"
+    return 0
+  fi
   if ! ai_drain_supported; then
     log "soft drain skipped: this edge's active config has no ai-drain route (install edge-lb/routing/ingress.caddy); the full drain waits for the AI work"
     return 0
@@ -664,6 +703,7 @@ cmd_soft_drain() {
 }
 
 cmd_app_undrain() {
+  require_unshed "$NODE"
   app_exec "rm -f $APP_DRAIN_DIR/request $APP_DRAIN_DIR/ws-close" 2>/dev/null || true
   log "app: drain request removed"
 }
