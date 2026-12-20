@@ -63,11 +63,8 @@ export class OwnerUsageRun {
     return this.budgetCredits;
   }
 
-  noteBudgetCharge(
-    measurement: Omit<UsageMeterEntry, "id">,
-    quotedCredits: number,
-  ): number {
-    const credits = meteredBudgetCredits(measurement, quotedCredits);
+  noteBudgetCharge(measurement: Omit<UsageMeterEntry, "id">): number {
+    const credits = meteredBudgetCredits(measurement);
     this.addBudgetCredits(credits);
     return credits;
   }

@@ -8,6 +8,9 @@ import { setTimeout as delay } from "node:timers/promises";
 
 import { describe, expect, it } from "vitest";
 
+import { CREDIT_VALUE_USD } from "@/products/constants";
+
+import { meteredBudgetCredits } from "../usage-meter/budget";
 import {
   aggregateVerdicts,
   categoryQuotas,
@@ -167,7 +170,7 @@ describe("budget cap", () => {
     expect(createBudgetTracker(5, 5).exceeded()).toBe(true);
   });
 
-  it("aborts cleanly: no new pair starts after the cap, in-flight finish", async () => {
+  it("stops scheduling pairs at the provider cash cap and lets in-flight pairs finish", async () => {
     const pairs: Pair[] = planPairs(
       ["m1", "m2", "m3"],
       ["q1", "q2", "q3", "q4"],
@@ -181,7 +184,12 @@ describe("budget cap", () => {
       worker: async (pair) => {
         started.push(`${pair.questionId}:${pair.modelId}`);
         await delay(2);
-        budget.add(1);
+        budget.add(
+          meteredBudgetCredits({
+            source: { kind: "api-key", provider: "nano-gpt" },
+            cashCost: { basis: "reported", usd: CREDIT_VALUE_USD },
+          }),
+        );
       },
     });
     expect(outcome.stopped).toBe(true);

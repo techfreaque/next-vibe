@@ -227,7 +227,7 @@ async function meterOwnerCharge(
     });
   }
   if (result.inserted) {
-    const budgetCredits = run.noteBudgetCharge(measured, params.amount);
+    const budgetCredits = run.noteBudgetCharge(measured);
     await guardTaskStep(w, params, budgetCredits);
   }
 }

@@ -113,10 +113,7 @@ export async function recordOwnerRemoteUsage(params: {
     return success({
       metadata: result.metadata,
       inserted: result.inserted,
-      budgetCreditsUsed: meteredBudgetCredits(
-        measurement,
-        params.remoteCredits ?? 0,
-      ),
+      budgetCreditsUsed: meteredBudgetCredits(measurement),
     });
   } catch (error) {
     params.logger.error("[Relay] Could not persist owner remote usage", {

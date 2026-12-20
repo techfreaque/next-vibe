@@ -104,7 +104,7 @@ export async function settleOwnerNestedUsage(params: {
       measurement,
     });
     if (result.inserted) {
-      const amount = ownerUsageRun.noteBudgetCharge(measurement, params.amount);
+      const amount = ownerUsageRun.noteBudgetCharge(measurement);
       if (cronTaskId) {
         const { TaskGuard } = await import("next-vibe/tasks/watchdog/guard");
         const { SpendKind } = await import("next-vibe/tasks/watchdog/enum");
