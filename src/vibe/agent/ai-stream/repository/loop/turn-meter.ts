@@ -48,6 +48,7 @@ function round2(value: number): number {
  * Credits this turn has spent so far: tools and compacting (deducted as they
  * run) plus the model steps' charge and the finished mid-stream route
  * failover requests (both billed at turn end). The one formula the turn
+  stepCredits = TokenAccumulator.spentCredits(ctx, modelConfig),
  * credit limit and the settlement check both read.
  */
 export function turnCreditsUsed(
@@ -58,7 +59,7 @@ export function turnCreditsUsed(
 ): number {
   return (
     settledBudgetCredits(ctx.dbWriter) +
-    TokenAccumulator.spentCredits(ctx, modelConfig) +
+    stepCredits +
     failoverCredits -
     ctx.turnCreditOffset
   );
@@ -81,6 +82,8 @@ export function settleTurnMeter(params: {
   settlement: "completed-turn" | "ended-early";
   /** Model credits of every charge row of the turn (own row + other routes). */
   chargedModelCredits: number;
+  /** Finished steps priced on the routes that actually served them. */
+  meterStepCredits?: number;
   /** A user stop may settle the current request without a metered step. */
   userStoppedCredits?: number;
   /**
@@ -99,7 +102,8 @@ export function settleTurnMeter(params: {
 }): TurnMeterMetadata {
   const { ctx, modelConfig } = params;
   const meterModelCredits =
-    TokenAccumulator.spentCredits(ctx, modelConfig) +
+    (params.meterStepCredits ??
+      TokenAccumulator.spentCredits(ctx, modelConfig)) +
     params.meterFailoverCredits;
   const before = settledBudgetCredits(ctx.dbWriter) - ctx.turnCreditOffset;
   const reading: TurnMeterMetadata = {

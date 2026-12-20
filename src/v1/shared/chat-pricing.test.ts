@@ -10,6 +10,7 @@ import {
   ApiProvider,
   calculateCreditCost,
   getProviderFundingFactor,
+  listedTokenRateToCredits,
   upstreamCostToCredits,
 } from "next-vibe/agent/models/models";
 
@@ -69,14 +70,17 @@ describe("fee-adjusted chat rates", () => {
     expect(upstreamCostToCredits(1, option.apiProvider)).toBe(160.4);
   });
 
-  it("publishes the sibling tariff a servesFirstPricedAs route bills (Q84)", () => {
+  it("publishes the tariff of each serving route", () => {
     const glm = chatModelOptionsPool.filter((o) => o.id === ChatModelId.GLM_5_3_UNCENSORED);
     const servedFirst = glm.find((o) => o.apiProvider === ApiProvider.OPENUNCENSORED);
     const nano = glm.find((o) => o.apiProvider === ApiProvider.NANO_GPT);
     expect(servedFirst).toBeDefined();
     expect(nano).toBeDefined();
     if (servedFirst && nano) {
-      expect(chatTokenPricing(servedFirst)).toEqual(chatTokenPricing(nano));
+      expect(chatTokenPricing(servedFirst)).not.toEqual(chatTokenPricing(nano));
+      expect(chatTokenPricing(servedFirst).input_credits_per_million_tokens).toBe(
+        listedTokenRateToCredits(servedFirst.inputTokenCost ?? 0, servedFirst),
+      );
     }
   });
 });

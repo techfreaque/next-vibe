@@ -429,15 +429,6 @@ export interface ModelProviderConfigTokenBased {
    */
   preferred?: true;
   /**
-   * A decided route that serves this model first (like `preferred`) while
-   * the user pays what the named sibling route of the same model charges for
-   * the same tokens: the turn charge uses that sibling's tariff, the real
-   * cost of this route stays in the ledger, the difference is ours. Never the
-   * listed price (the sibling stays the static primary). Max 2026-12-18
-   * (Q84): GLM 5.3 Uncensored on OpenUncensored at the NanoGPT price.
-   */
-  servesFirstPricedAs?: ApiProvider;
-  /**
    * A flat-rate plan route (Gab Plus: monthly credits that expire unused):
    * it serves this model first while its provider's plan quota is above the
    * reserve (providers/quota-routes.ts), and otherwise ranks by price like

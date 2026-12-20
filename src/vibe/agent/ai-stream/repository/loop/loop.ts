@@ -570,11 +570,11 @@ export class StreamLoop implements StreamLoopState {
    *  already spent (tools + compacting are deducted as they run; model steps
    *  are billed at turn end, so their charge so far is added here). */
   private remainingCredits(): number {
-    const { ctx, creditBalance, modelConfig } = this.p;
+    const { ctx, creditBalance } = this.p;
     return (
       creditBalance -
       ctx.dbWriter.totalCreditsDeducted -
-      TokenAccumulator.spentCredits(ctx, modelConfig) -
+      accruedModelCreditsForTask(this) -
       this.finishedFailoverCredits()
     );
   }
@@ -586,6 +586,7 @@ export class StreamLoop implements StreamLoopState {
       this.p.ctx,
       this.p.modelConfig,
       this.finishedFailoverCredits(),
+      accruedModelCreditsForTask(this),
     );
   }
 

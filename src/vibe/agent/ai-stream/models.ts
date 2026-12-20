@@ -116,14 +116,6 @@ function isPreferredRoute(p: ChatProviderConfig): boolean {
   return "preferred" in p && p.preferred === true;
 }
 
-/** True for a route that serves before cheaper routes (`preferred` or `servesFirstPricedAs`). */
-function servesFirst(p: ChatProviderConfig): boolean {
-  return (
-    isPreferredRoute(p) ||
-    ("servesFirstPricedAs" in p && p.servesFirstPricedAs !== undefined)
-  );
-}
-
 /**
  * Routes whose requests settle on the provider's own wire receipt
  * (takeOpenUncensoredCharge: reported USD per attempt, provider-cut attempts
@@ -135,39 +127,6 @@ export function settlesOnWireReceipt(route: {
   apiProvider: ApiProvider;
 }): boolean {
   return route.apiProvider === ApiProvider.OPENUNCENSORED;
-}
-
-/**
- * The route whose tariff the user pays when `option` serves: the sibling
- * route named by its `servesFirstPricedAs` (the first of that provider in
- * routing order), or null when the route charges its own price.
- */
-export function customerTariffRoute(option: {
-  id: string;
-  apiProvider: ApiProvider;
-  providerModel: string;
-}): ChatModelOption | null {
-  // The index is keyed by plain id strings: it types the id for the lookups.
-  const modelId = chatModelOptionsIndex[option.id]?.id;
-  const def = modelId ? chatModelDefinitions[modelId] : undefined;
-  const route = def?.providers.find(
-    (p) =>
-      p.apiProvider === option.apiProvider &&
-      p.providerModel === option.providerModel,
-  );
-  const pricedAs =
-    route && "servesFirstPricedAs" in route
-      ? route.servesFirstPricedAs
-      : undefined;
-  if (pricedAs === undefined) {
-    return null;
-  }
-  return (
-    chatModelOptionsPool.find(
-      (candidate) =>
-        candidate.id === modelId && candidate.apiProvider === pricedAs,
-    ) ?? null
-  );
 }
 
 /**
@@ -186,7 +145,7 @@ export function isQuotaFirstRoute(p: ChatProviderConfig): boolean {
  * the primary because it is what a configured instance charges; an instance
  * without its key serves a cheaper failover, never a dearer one. A
  * quota-first route is never the primary: it serves only while a plan
- * balance lasts, so the listed price stays the route it is priced as.
+ * balance lasts, so it does not determine the public list price.
  */
 export function compareStaticPrimaryRoutes(
   a: ChatProviderConfig,
@@ -280,7 +239,7 @@ export function compareRoutesForModel(
   return (a, b) =>
     Number(hasReducedOutputLimit(def, a)) -
       Number(hasReducedOutputLimit(def, b)) ||
-    Number(servesFirst(b)) - Number(servesFirst(a)) ||
+    Number(isPreferredRoute(b)) - Number(isPreferredRoute(a)) ||
     compareRoutesByPrice(a, b);
 }
 

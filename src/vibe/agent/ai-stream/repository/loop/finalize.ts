@@ -227,13 +227,17 @@ interface ServedRouteSplit {
 }
 
 /**
+type ServedRouteState = Pick<StreamLoopState, "servedRouteSwitches"> & {
+  p: Pick<StreamLoopState["p"], "ctx" | "modelConfig">;
+};
+
  * A refusal failover (route-refusal-failover.ts) moves the rest of a turn to
  * the model's next route. The steps finished before each switch were served
  * and priced by the route the turn left: they become that route's own charge
  * row, and the turn's own row keeps only what its current route served.
  * null when no switch happened after a finished step (one row, as before).
  */
-function splitServedRoutes(state: StreamLoopState): ServedRouteSplit | null {
+function splitServedRoutes(state: ServedRouteState): ServedRouteSplit | null {
   const switches = state.servedRouteSwitches ?? [];
   const { ctx } = state.p;
   const charges: RouteChargeRow[] = [];
@@ -275,7 +279,7 @@ function splitServedRoutes(state: StreamLoopState): ServedRouteSplit | null {
 }
 
 /** Price admitted work with the same route split used by settlement. */
-export function accruedModelCreditsForTask(state: StreamLoopState): number {
+export function accruedModelCreditsForTask(state: ServedRouteState): number {
   const { ctx, modelConfig } = state.p;
   if (ctx.tokensBilled) {
     return 0;
@@ -401,6 +405,7 @@ export async function billCompletedSteps(
     userStoppedCredits: wireCharge?.userStoppedCredits,
     meterFailoverCredits: routeFailoverCredits(failoverRequests),
     pricedRequests:
+    meterStepCredits: accruedModelCreditsForTask(state),
       (wireCharge?.requestCount ?? ctx.tokenStepCount) + failoverCharges.length,
     chargeRows: 1 + failoverCharges.length,
     billingBasis: upstreamCost?.billingBasis ?? null,
@@ -888,6 +893,7 @@ export async function complete(
     chargedModelCredits: fullCreditCost + routeFailoverCredits(routeCharges),
     meterFailoverCredits: routeFailoverCredits(failoverRequests),
     pricedRequests:
+    meterStepCredits: accruedModelCreditsForTask(state),
       (wireCharge?.requestCount ?? state.p.ctx.tokenStepCount) +
       routeCharges.length,
     chargeRows: 1 + routeCharges.length,

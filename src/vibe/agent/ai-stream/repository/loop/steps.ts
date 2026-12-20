@@ -33,6 +33,7 @@ import { canFundCompaction } from "../core/output-cost-cap";
 import { QueueRegistry } from "../core/stream";
 import { estimateInputTokens } from "../core/token-estimator";
 import { injectPendingWakeUpResults } from "../revival/revival";
+import { accruedModelCreditsForTask } from "./finalize";
 import {
   ANSWER_STEP_INSTRUCTIONS,
   emptyStepAfterTools,
@@ -450,7 +451,7 @@ export async function prepareStep(
     // The new turn's credit limit counts from here.
     state.p.ctx.turnCreditOffset =
       settledBudgetCredits(state.p.ctx.dbWriter) +
-      TokenAccumulator.spentCredits(state.p.ctx, state.p.modelConfig);
+      accruedModelCreditsForTask(state);
     state.p.ctx.toolCallRepeats.clear();
     state.p.ctx.searchProgress.reset();
     state.truncatedToolCalls.resetTurn();
@@ -539,7 +540,7 @@ async function performMidStreamCompacting(
   const remaining =
     creditBalance -
     ctx.dbWriter.totalCreditsDeducted -
-    TokenAccumulator.spentCredits(ctx, modelConfig);
+    accruedModelCreditsForTask(state);
   if (!canFundCompaction(modelConfig, modelCost, remaining)) {
     return truncateToContextWindow(
       stepMessages,

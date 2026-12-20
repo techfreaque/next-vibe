@@ -55,6 +55,7 @@ import {
 } from "../core/output-cost-cap";
 import { stepOutputTokenLimit } from "../core/output-token-limit";
 import { finishNativePacingReservation } from "./native-admission";
+import { accruedModelCreditsForTask } from "./finalize";
 import type { StreamLoopState } from "./state";
 import { TokenAccumulator } from "./token-accumulator";
 
@@ -492,7 +493,7 @@ export class TurnCreditHolds {
   private nativeHoldIds: string[] = [];
 
   constructor(
-    private readonly state: {
+    private readonly state: Pick<StreamLoopState, "servedRouteSwitches"> & {
       p: Pick<
         StreamLoopState["p"],
         | "ctx"
@@ -520,8 +521,7 @@ export class TurnCreditHolds {
     cap: AffordableCap;
     budgetModel: ChatModelOption;
   }): Promise<RequestHoldOutcome> {
-    const { ctx, modelConfig, modelCost, model, user, locale, logger } =
-      this.state.p;
+    const { ctx, modelCost, model, user, locale, logger } = this.state.p;
     const { budgetModel, inputTokens } = params;
     const { desired, minimum } = requestHoldCredits({
       model: budgetModel,
@@ -536,7 +536,7 @@ export class TurnCreditHolds {
     await this.pendingShrink;
     this.pendingShrink = null;
     const holds = ctx.dbWriter.creditHoldIds;
-    const spentNow = TokenAccumulator.spentCredits(ctx, modelConfig);
+    const spentNow = accruedModelCreditsForTask(this.state);
     const previous = this.current;
     const result = await CreditRepository.reserveModelRequest(
       {
