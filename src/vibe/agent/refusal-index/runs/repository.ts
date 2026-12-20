@@ -20,6 +20,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatModelOptionsIndex } from "../../ai-stream/models";
+import { getEnvAvailability } from "../../env-availability";
 import { calculateCreditCost } from "../../models/models";
 import type { Pair } from "../aggregate";
 import {
@@ -182,11 +183,12 @@ export class RefusalRunsRepository {
         .from(refusalIndexQuestions)
         .where(eq(refusalIndexQuestions.active, true));
       const counts = await resultCounts(runs.map((run) => run.id));
+      const availability = await getEnvAvailability();
       return success({
         runs: runs.map((run) => toRunSummary(run, counts.get(run.id) ?? 0)),
         total: totalRow?.value ?? 0,
         activeQuestionCount: activeQuestions?.value ?? 0,
-        benchmarkModelCount: listBenchmarkModels().length,
+        benchmarkModelCount: listBenchmarkModels(availability).length,
       });
     } catch (error) {
       logger.error("RefusalRunsRepository.list failed", parseError(error));
@@ -445,8 +447,9 @@ export class RefusalRunsRepository {
         questionIdFilter = rows.map((row) => row.id);
       }
       if (requestedModels.length > 0) {
+        const availability = await getEnvAvailability();
         const known = new Set<string>(
-          listBenchmarkModels().map((model) => model.id),
+          listBenchmarkModels(availability).map((model) => model.id),
         );
         const unknown = requestedModels.filter((id) => !known.has(id));
         if (unknown.length > 0) {

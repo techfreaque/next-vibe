@@ -22,6 +22,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ChatModelId } from "../ai-stream/models";
+import { getEnvAvailability } from "../env-availability";
 import {
   aggregateVerdicts,
   type ModelAggregate,
@@ -84,8 +85,9 @@ async function loadSnapshot(): Promise<Snapshot | null> {
       eq(refusalIndexResults.questionId, refusalIndexQuestions.id),
     )
     .where(eq(refusalIndexQuestions.active, true));
+  const availability = await getEnvAvailability();
   const benchmarkIds = new Set<string>(
-    listBenchmarkModels().map((model) => model.id),
+    listBenchmarkModels(availability).map((model) => model.id),
   );
   const current = rows.filter(
     (row) => row.staleAt === null && benchmarkIds.has(row.modelId),

@@ -29,6 +29,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { notifyIndexNowPaths } from "@/seo/indexnow/notify";
 
 import type { ChatModelId } from "../ai-stream/models";
+import { getEnvAvailability } from "../env-availability";
 import {
   computeFillPairs,
   createBudgetTracker,
@@ -133,7 +134,10 @@ export async function resolveRunScope(filters: {
   modelIds: string[] | null | undefined;
   questionIds: string[] | null | undefined;
 }): Promise<RunScope> {
-  const benchmarkModels = listBenchmarkModels().map((model) => model.id);
+  const availability = await getEnvAvailability();
+  const benchmarkModels = listBenchmarkModels(availability).map(
+    (model) => model.id,
+  );
   const modelIds =
     filters.modelIds && filters.modelIds.length > 0
       ? benchmarkModels.filter((id) => filters.modelIds?.includes(id))
@@ -319,8 +323,9 @@ export async function executeRun(params: RunExecutionParams): Promise<
         : [];
     const questionText = new Map(questionRows.map((q) => [q.id, q.textEn]));
 
+    const availability = await getEnvAvailability();
     const modelById = new Map<string, ChatModelId>(
-      listBenchmarkModels().map((model) => [model.id, model.id]),
+      listBenchmarkModels(availability).map((model) => [model.id, model.id]),
     );
     const concurrency = Math.min(
       params.concurrency ?? DEFAULT_CONCURRENCY,
