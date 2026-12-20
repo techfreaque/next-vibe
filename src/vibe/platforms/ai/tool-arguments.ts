@@ -16,7 +16,7 @@ import {
 } from "../../execute-tool/constants";
 
 export const EXECUTE_TOOL_ENVELOPE_HINT =
-  'Set toolName to the exact target name from the tool catalog. For a local call, use the final target name and reserve execute-tool for the outer call. Put its arguments directly inside input. Send both keys in the same call, for example {"toolName":"catalog-name","input":{"field":"value"}}. Use input: {} only for a target that takes no arguments.';
+  'Write the answer to the user in the assistant message. Set toolName to the exact target name from the tool catalog. For a local call, use the final target name and reserve execute-tool for the outer call. Put its arguments directly inside input. Send both keys in the same call, for example {"toolName":"catalog-name","input":{"field":"value"}}. Use input: {} only for a target that takes no arguments.';
 
 type FieldSchema = NonNullable<JSONSchema7["additionalProperties"]>;
 
@@ -404,6 +404,17 @@ export function unknownToolFields(
       ) {
         hints.push(
           "Omit threadTitleChanged. Use title and description to rename the conversation",
+        );
+      } else if (
+        (key === "find" || key === "replace") &&
+        properties &&
+        Object.hasOwn(properties, "path") &&
+        Object.hasOwn(properties, "maxLines") &&
+        Object.hasOwn(value, "find") &&
+        Object.hasOwn(value, "replace")
+      ) {
+        hints.push(
+          `To replace text, call ${CORTEX_EDIT_ALIAS} with path, find and replace. To read the file, omit find and replace`,
         );
       } else if (
         (path === "input" && key === "input" && isRecord(entry)) ||

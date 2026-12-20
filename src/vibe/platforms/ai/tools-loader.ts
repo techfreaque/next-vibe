@@ -1233,7 +1233,16 @@ function buildToolCatalog(
       );
       if (!e.native) {
         lines.push(
-          "Send the complete file path in input.path. Use maxLines to limit the number of lines returned. Omit startLine.",
+          "Send the complete file path in input.path. Use startLine for the first line and maxLines to limit how many lines are returned.",
+        );
+      }
+      if (
+        localEntries.some(
+          ({ preferredName }) => preferredName === CORTEX_EDIT_ALIAS,
+        )
+      ) {
+        lines.push(
+          "To replace text, call cortex-edit with path, find and replace. To read the file, omit find and replace.",
         );
       }
       if (

@@ -539,7 +539,15 @@ describe("model tool arguments", () => {
     expect(accountTools.systemPrompt).toContain(
       '{"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
     );
-    expect(accountTools.systemPrompt).toContain("Omit startLine.");
+    expect(accountTools.systemPrompt).toContain(
+      "Use startLine for the first line and maxLines to limit how many lines are returned.",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "To replace text, call cortex-edit with path, find and replace.",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "Write the answer to the user in the assistant message.",
+    );
     expect(guestTools.systemPrompt).toContain(
       "Rename the current thread. Omit threadId.",
     );
@@ -1055,6 +1063,19 @@ describe("model tool arguments", () => {
     expect(validator.safeParse({ ...input, threadTitleChanged: true }).error?.message)
       .toContain("Omit threadTitleChanged. Use title and description to rename the conversation");
     expect(validator.safeParse({ ...input, userRequested: true }).success).toBe(true);
+  });
+
+  it("explains how to correct edit fields sent to a read tool", () => {
+    const schema = z.object({
+      path: z.string(),
+      startLine: z.number().optional(),
+      maxLines: z.number().optional(),
+    });
+    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const path = "/documents/notes/plan.md";
+    expect(validator.safeParse({ path, find: "draft", replace: "final" }).error?.message)
+      .toContain("To replace text, call cortex-edit with path, find and replace.");
+    expect(validator.safeParse({ path, startLine: 3, maxLines: 5 }).success).toBe(true);
   });
 
   it("points malformed video reference fields to the supported duration and frame roles", () => {
