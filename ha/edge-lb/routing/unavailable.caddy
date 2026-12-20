@@ -31,6 +31,13 @@ route {
 		expression `{http.error.status_code} in [502, 504] && {http.error.message}.matches("^readfrom tcp [^ ]+->[^ ]+: (client disconnected|unexpected EOF|http2: stream closed|stream error:|timeout: no recent network activity|Application error)")`
 	}
 	vars @client_body_aborted edge_error_class client-body-aborted
+	# HTTP/1.1 client TCP reset or read timeout mid-upload surfaces as
+	# `readfrom tcp <upstream>: read tcp <client>: ...` (or `i/o timeout`)
+	# without `write tcp`. Already proven client-body-read above: keep its
+	# `client-body-read` class in the access log and answer 499 instead of 503.
+	@client_body_read_aborted {
+		expression `{http.error.status_code} in [502, 504] && ({http.error.message}.startsWith("readfrom tcp ") && ({http.error.message}.contains(": read tcp ") || {http.error.message}.contains("i/o timeout")) && !{http.error.message}.contains("write tcp "))`
+	}
 	header @proxy_error X-HA-Error-Class {http.vars.edge_error_class}
 	# A failed TCP dial never opened a connection for this request. The
 	# browser can retry the original body. Keep resets, EOF and later write
@@ -38,6 +45,9 @@ route {
 	@dial_before_dispatch expression `{http.error.status_code} == 502 && {http.error.message}.startsWith("dial tcp ")`
 	header @dial_before_dispatch X-HA-Request-Outcome pre-dispatch
 	handle @client_body_aborted {
+		respond 499
+	}
+	handle @client_body_read_aborted {
 		respond 499
 	}
 	header Retry-After 1

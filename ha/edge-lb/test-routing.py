@@ -1049,6 +1049,29 @@ https://:{h2_ingress} {{
             raw.close()
             time.sleep(0.25)
 
+            # Abrupt HTTP/1.1 client TCP reset mid-upload produces
+            # `readfrom tcp ...: read tcp ...: connection reset by peer`
+            # (`client-body-read`), which must also answer 499 (never 503).
+            for _ in range(4):
+                h1_raw = socket.create_connection(("127.0.0.1", h2_ingress), timeout=5)
+                h1_raw.setsockopt(
+                    socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0)
+                )
+                h1_ctx = ssl._create_unverified_context()
+                h1_ctx.set_alpn_protocols(["http/1.1"])
+                h1_tls = h1_ctx.wrap_socket(h1_raw, server_hostname="localhost")
+                h1_tls.sendall(
+                    b"POST /api/en-US/stalled-h1-body HTTP/1.1\r\n"
+                    b"Host: localhost\r\n"
+                    b"Content-Type: application/json\r\n"
+                    b"Content-Length: 1048576\r\n\r\n"
+                    + (b"x" * 16384)
+                )
+                time.sleep(0.05)
+                h1_tls.close()
+                h1_raw.close()
+            time.sleep(0.25)
+
             # A real upstream TCP reset mid-upload must still return 503 with
             # edge_error_status 502.
             raw, tls = h2_connect()
@@ -1228,6 +1251,21 @@ https://:{h2_ingress} {{
                     assert event["bytes_read"] < 1029, event
                 else:
                     assert event.get("edge_error_class") == "client-body-aborted", event
+            stalled_h1_events = [
+                (event.get("status"), event.get("level"), event.get("edge_error_class"))
+                for event in access
+                if event.get("request", {}).get("uri") == "/api/en-US/stalled-h1-body"
+            ]
+            assert len(stalled_h1_events) == 4, stalled_h1_events
+            assert all(status in (0, 499) and level != "error" for status, level, _ in stalled_h1_events), stalled_h1_events
+            for event in access:
+                if (
+                    event.get("request", {}).get("uri") != "/api/en-US/stalled-h1-body"
+                    or event.get("status") != 499
+                    or event.get("edge_error_status") is None
+                ):
+                    continue
+                assert event.get("edge_error_class") in ("client-body-read", "client-body-aborted"), event
             upstream_rst_events = [
                 (event.get("status"), event.get("level"), str(event.get("edge_error_status")),
                  event.get("edge_error_class"), event.get("edge_error_elapsed_ms"))
