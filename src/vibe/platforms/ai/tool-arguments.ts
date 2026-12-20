@@ -433,6 +433,8 @@ export function unknownToolFields(
         Object.hasOwn(properties, "toolName")
       ) {
         hints.push("Use toolName with one exact tool name per call");
+      } else if (key === "result") {
+        hints.push("Omit result. The tool returns its result after the call");
       } else if (
         key === "startLine" &&
         properties &&

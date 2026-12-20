@@ -962,9 +962,13 @@ describe("model tool arguments", () => {
       prompt: "A paper kite",
       tryAgain: true,
       negativePrompt: "Clouds",
+      result: {},
     });
     expect(result.error?.issues[0]?.message).toContain(
       "Omit tryAgain. A generate_image call submits the prompt as a new request",
+    );
+    expect(result.error?.issues[0]?.message).toContain(
+      "Omit result. The tool returns its result after the call",
     );
     expect(result.error?.issues[0]?.message).toContain(
       "Omit negativePrompt. Describe what to avoid in prompt",
