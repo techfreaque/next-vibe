@@ -214,7 +214,10 @@ export async function forwardingMailNetworkKey(
   if (!family) {
     return null;
   }
-  const key = forwardingFamilyPoolKey(family, (await cachedMx(normalized)) ?? []);
+  const key = forwardingFamilyPoolKey(
+    family,
+    (await cachedMx(normalized)) ?? [],
+  );
   return key === "mx-fwd:cloudflare" ? key : null;
 }
 
