@@ -79,6 +79,8 @@ export type BackgroundSummaryUnusedReason =
   | "blocking-path"
   /** A newer reply prepared a newer summary. */
   | "replaced"
+  /** The turn waiting for the summary stopped before using it. */
+  | "cancelled"
   /** The summarizer failed; whatever it billed is absorbed. */
   | "failed";
 
@@ -276,14 +278,27 @@ export class BackgroundSummaryStore {
     threadId: string,
     request: PreparedSummaryRequest,
     logger: EndpointLogger,
+    signal: AbortSignal,
   ): Promise<PreparedSummary | null> {
     const entry = this.entries.get(threadId);
-    if (!entry) {
+    if (!entry || signal.aborted) {
       return null;
     }
     this.entries.delete(threadId);
     clearTimeout(entry.expiry);
-    const prepared = await entry.result;
+    // The summary started outside this turn. Stop waiting on the turn's
+    // signal, then account for the unused summary if it eventually finishes.
+    const cancelled = Promise.withResolvers<null>();
+    const onAbort = (): void => cancelled.resolve(null);
+    signal.addEventListener("abort", onAbort, { once: true });
+    const prepared = await Promise.race([
+      entry.result,
+      cancelled.promise,
+    ]).finally(() => signal.removeEventListener("abort", onAbort));
+    if (signal.aborted) {
+      void this.absorbWhenDone(entry.result, "cancelled", logger);
+      return null;
+    }
     if (!prepared) {
       return null;
     }

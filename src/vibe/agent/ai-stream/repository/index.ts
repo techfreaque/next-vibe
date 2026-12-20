@@ -106,6 +106,7 @@ import type {
 import type { AiStreamT } from "../stream/i18n";
 import { buildSystemPrompt } from "../system-prompt/builder";
 import {
+  absorbUnusedSummary,
   backgroundSummaries,
   scheduleBackgroundSummary,
 } from "./compacting/background-summary";
@@ -2372,8 +2373,18 @@ export class AiStreamRepository {
                         ),
                     },
                     logger,
+                    streamAbortController.signal,
                   )
                 : null;
+            if (streamAbortController.signal.aborted) {
+              // Stop can land after take resolved but before this run resumes.
+              // A summary that never gets applied must never reach the ledger.
+              if (preparedSummary) {
+                void absorbUnusedSummary(preparedSummary, "cancelled", logger);
+              }
+              ctx.cleanup();
+              return;
+            }
 
             // Pre-gap-fill the branch messages so the compacting LLM gets text variants
             // for any images/audio that the compacting model can't handle natively.

@@ -138,12 +138,36 @@ function store(): {
 }
 
 describe("background summary use", () => {
+  it("releases a cancelled turn before the summary finishes and absorbs the later result", async () => {
+    const { store: summaries, absorbed } = store();
+    const summary = prepared();
+    const pending = Promise.withResolvers<PreparedSummary>();
+    const turn = new AbortController();
+    summaries.put(threadId, userId, pending.promise, logger);
+
+    const taking = summaries.take(threadId, sameHistory, logger, turn.signal);
+    turn.abort();
+
+    expect(await taking).toBeNull();
+    expect(absorbed).toEqual([]);
+    expect(summaries.has(threadId)).toBe(false);
+
+    pending.resolve(summary);
+    await pending.promise;
+    expect(absorbed).toEqual([{ id: summary.id, reason: "cancelled" }]);
+  });
+
   it("is used for the exact history it covers and billed by the using turn", async () => {
     const { store: summaries, absorbed } = store();
     const summary = prepared();
     summaries.put(threadId, userId, Promise.resolve(summary), logger);
 
-    const taken = await summaries.take(threadId, sameHistory, logger);
+    const taken = await summaries.take(
+      threadId,
+      sameHistory,
+      logger,
+      new AbortController().signal,
+    );
     expect(taken?.id).toBe(summary.id);
     expect(absorbed).toEqual([]);
     expect(summaries.has(threadId)).toBe(false);
@@ -216,6 +240,7 @@ describe("background summary use", () => {
         messagesToCompactIds: [...sameHistory.messagesToCompactIds, later.id],
       },
       logger,
+      new AbortController().signal,
     );
     expect(taken).toBeNull();
     expect(absorbed).toEqual([{ id: summary.id, reason: "stale-anchor" }]);
@@ -242,6 +267,7 @@ describe("background summary use", () => {
       threadId,
       { ...sameHistory, messagesToCompactIds: ids },
       logger,
+      new AbortController().signal,
     );
     expect(taken).toBeNull();
     expect(absorbed).toEqual([{ id: summary.id, reason: "branch-changed" }]);
@@ -261,7 +287,14 @@ describe("background summary use", () => {
     summaries.discard(threadId, "not-needed", logger);
     await Bun.sleep(0);
     expect(absorbed).toEqual([{ id: summary.id, reason: "not-needed" }]);
-    expect(await summaries.take(threadId, sameHistory, logger)).toBeNull();
+    expect(
+      await summaries.take(
+        threadId,
+        sameHistory,
+        logger,
+        new AbortController().signal,
+      ),
+    ).toBeNull();
 
     // A newer reply replaces it; the older one is unused.
     const first = prepared();
