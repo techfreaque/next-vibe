@@ -422,6 +422,7 @@ describe("model tool arguments", () => {
         "generate_video",
         "tool-help",
         "await-task",
+        "thread-media-list",
       ],
       locale: defaultLocale,
       logger: createEndpointLogger(false, defaultLocale),
@@ -456,6 +457,9 @@ describe("model tool arguments", () => {
     );
     expect(privateTools.systemPrompt).toContain(
       "Put the exact taskId returned by a detach call in input.taskId.",
+    );
+    expect(privateTools.systemPrompt).toContain(
+      "Omit threadId to list media in the current saved chat.",
     );
     expect(guestTools.systemPrompt).toContain(
       "Describe the visual style in prompt.",

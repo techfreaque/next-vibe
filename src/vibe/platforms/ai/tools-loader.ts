@@ -30,6 +30,7 @@ import {
   FOLDER_BLOCKED_CALLBACK_MODES,
 } from "../../agent/chat/config";
 import { withMediaMarkdownLink } from "../../agent/chat/storage/storage-url";
+import { THREAD_MEDIA_LIST_ALIAS } from "../../agent/chat/threads/media/constants";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
 import {
   CORTEX_EDIT_ALIAS,
@@ -1249,6 +1250,10 @@ function buildToolCatalog(
         e.native
           ? 'Call rename-thread with {"title":"Trip plans","description":"The user is comparing train routes."}. Omit threadId.'
           : 'Rename the current thread. Omit threadId. Example arguments: {"toolName":"rename-thread","input":{"title":"Trip plans","description":"The user is comparing train routes."}}',
+      );
+    } else if (e.preferredName === THREAD_MEDIA_LIST_ALIAS) {
+      lines.push(
+        "Omit threadId to list media in the current saved chat. Only use an explicit threadId for another chat the caller can read. Incognito media is stored in the browser and cannot be listed by this server tool.",
       );
     } else if (e.preferredName === IMAGE_GEN_ALIAS) {
       lines.push(

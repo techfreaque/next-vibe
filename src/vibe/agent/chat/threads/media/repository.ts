@@ -12,6 +12,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatMessages, chatThreads } from "../../db";
@@ -44,10 +45,14 @@ export class ThreadMediaRepository {
       });
     }
     if (data.rootFolderId === DefaultFolderId.INCOGNITO) {
-      return fail({
-        message: t("forbidden"),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("forbidden"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "handler-result",
+        "thread-media-incognito",
+      );
     }
 
     try {
@@ -73,14 +78,16 @@ export class ThreadMediaRepository {
         return publicAccess;
       }
 
-      if (
-        thread.rootFolderId === DefaultFolderId.INCOGNITO ||
-        !(await canReadThread(thread, user, logger, locale))
-      ) {
-        return fail({
-          message: t("forbidden"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+      const isIncognito = thread.rootFolderId === DefaultFolderId.INCOGNITO;
+      if (isIncognito || !(await canReadThread(thread, user, logger, locale))) {
+        return withRouteFailureSource(
+          fail({
+            message: t("forbidden"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "handler-result",
+          isIncognito ? "thread-media-incognito" : "thread-media-access-denied",
+        );
       }
 
       // Old rows may contain partial, failed or deleted results. Scan only
