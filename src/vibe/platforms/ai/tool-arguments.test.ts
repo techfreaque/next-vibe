@@ -392,6 +392,16 @@ describe("model tool arguments", () => {
     );
   });
 
+  it("shows string limits from the target schema", () => {
+    const schema = z.object({
+      description: z.string().min(10).max(500),
+      title: z.string().max(100).optional(),
+    });
+    expect(toolSchemaSummary(toolInputToJsonSchema(schema), { showTextBounds: true })).toBe(
+      "{ description: string (10–500 characters), title?: string (up to 100 characters) }",
+    );
+  });
+
   it("shows how to remove a duplicate dispatch input envelope", () => {
     const schema = toolInputToJsonSchema(rename);
     expect(
@@ -446,6 +456,7 @@ describe("model tool arguments", () => {
         "generate_video",
         "tool-help",
         "await-task",
+        "skill-create",
         "thread-media-list",
       ],
       locale: defaultLocale,
@@ -623,6 +634,12 @@ describe("model tool arguments", () => {
     );
     expect(accountTools.systemPrompt).toContain(
       "To replace text, call cortex-edit with path, find and replace.",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "description: string (10–500 characters)",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "Put detailed instructions in systemPrompt.",
     );
     expect(accountTools.systemPrompt).toContain(
       "Write the answer to the user in the assistant message.",

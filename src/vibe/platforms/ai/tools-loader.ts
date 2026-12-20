@@ -57,6 +57,7 @@ import {
 } from "../../agent/image-generation/models";
 import { getUnavailableModelIds } from "../../agent/models/all-models";
 import { isModelOptionImageBased } from "../../agent/models/models";
+import { SKILL_CREATE_ALIAS } from "../../agent/skills/constants";
 import { ModelSelectionType } from "../../agent/skills/enum";
 import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
 import {
@@ -1224,7 +1225,7 @@ function buildSchemaSummary(
     const jsonSchemaObj = toolInputToJsonSchema(zodSchema);
     // Model / voice ids no configured provider can serve are not offered.
     dropEnumValues(jsonSchemaObj, unavailableModelIds);
-    return toolSchemaSummary(jsonSchemaObj);
+    return toolSchemaSummary(jsonSchemaObj, { showTextBounds: true });
   } catch {
     return "{}";
   }
@@ -1312,6 +1313,10 @@ function buildToolCatalog(
         e.native
           ? "Pass the exact taskId returned by a detach call. If no taskId was returned, omit this call."
           : "Put the exact taskId returned by a detach call in input.taskId. If no taskId was returned, omit this call.",
+      );
+    } else if (e.preferredName === SKILL_CREATE_ALIAS) {
+      lines.push(
+        "Keep the description within the listed character range. Put detailed instructions in systemPrompt.",
       );
     } else if (e.preferredName === WEB_SEARCH_ALIAS) {
       lines.push(

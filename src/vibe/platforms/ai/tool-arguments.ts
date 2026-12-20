@@ -20,14 +20,19 @@ export const EXECUTE_TOOL_ENVELOPE_HINT =
 
 type FieldSchema = NonNullable<JSONSchema7["additionalProperties"]>;
 
+interface SchemaSummaryOptions {
+  compactEnums?: boolean;
+  showTextBounds?: boolean;
+}
+
 function summarizeObject(
   schema: JSONSchema7,
   depth: number,
-  compactEnums = false,
+  options: SchemaSummaryOptions,
 ): string {
   const fields = Object.entries(schema.properties ?? {}).map(
     ([name, field]) =>
-      `${name}${schema.required?.includes(name) ? "" : "?"}: ${summarizeField(field, depth, compactEnums)}`,
+      `${name}${schema.required?.includes(name) ? "" : "?"}: ${summarizeField(field, depth, options)}`,
   );
   return fields.length ? `{ ${fields.join(", ")} }` : "{}";
 }
@@ -35,19 +40,19 @@ function summarizeObject(
 function summarizeField(
   field: FieldSchema,
   depth: number,
-  compactEnums: boolean,
+  options: SchemaSummaryOptions,
 ): string {
   if (typeof field === "boolean") {
     return field ? "any" : "never";
   }
   if (field.enum) {
-    const options = field.enum.map((v) =>
+    const enumValues = field.enum.map((v) =>
       typeof v === "string" ? v : JSON.stringify(v),
     );
-    if (compactEnums && options.length > 8) {
-      return `one of ${options.length} values (e.g. ${options.slice(0, 3).join("|")})`;
+    if (options.compactEnums && enumValues.length > 8) {
+      return `one of ${enumValues.length} values (e.g. ${enumValues.slice(0, 3).join("|")})`;
     }
-    return options.join("|");
+    return enumValues.join("|");
   }
   if (depth > 0) {
     const variants = field.anyOf;
@@ -58,18 +63,18 @@ function summarizeField(
       )
     ) {
       return variants
-        .map((variant) => summarizeField(variant, depth - 1, compactEnums))
+        .map((variant) => summarizeField(variant, depth - 1, options))
         .join("|");
     }
     if (field.properties) {
-      return summarizeObject(field, depth - 1, compactEnums);
+      return summarizeObject(field, depth - 1, options);
     }
     if (
       field.type === "array" &&
       field.items !== undefined &&
       !Array.isArray(field.items)
     ) {
-      return `Array<${summarizeField(field.items, depth - 1, compactEnums)}>`;
+      return `Array<${summarizeField(field.items, depth - 1, options)}>`;
     }
   }
   if (field.type === "integer" || field.type === "number") {
@@ -81,15 +86,29 @@ function summarizeField(
       return `${field.type} (${bounds.join(", ")})`;
     }
   }
+  if (
+    options.showTextBounds &&
+    field.type === "string" &&
+    field.maxLength !== undefined
+  ) {
+    const length =
+      field.minLength === undefined
+        ? `up to ${field.maxLength}`
+        : `${field.minLength}–${field.maxLength}`;
+    return `string (${length} characters)`;
+  }
   return Array.isArray(field.type)
     ? field.type.join("|")
     : (field.type ?? "any");
 }
 
-export function toolSchemaSummary(schema: JSONSchema7): string {
+export function toolSchemaSummary(
+  schema: JSONSchema7,
+  options: SchemaSummaryOptions = {},
+): string {
   // Show nullable arrays of structured entries while keeping recursive
   // arguments and larger nested schemas compact in the model's context.
-  return summarizeObject(schema, 3);
+  return summarizeObject(schema, 3, options);
 }
 
 /** Dispatch modes the caller's actual tool schema offers. */
@@ -640,7 +659,7 @@ export function unknownToolFields(
   }
   const label = unknown.length === 1 ? "Unknown key" : "Unknown keys";
   return [
-    `${label} ${unknown.join(", ")} in ${path}. Expected ${summarizeObject(schema, 3, true)}${hints.map((hint) => `. ${hint}`).join("")}`,
+    `${label} ${unknown.join(", ")} in ${path}. Expected ${summarizeObject(schema, 3, { compactEnums: true })}${hints.map((hint) => `. ${hint}`).join("")}`,
     ...nestedIssues,
   ];
 }
