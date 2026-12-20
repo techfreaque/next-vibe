@@ -842,6 +842,53 @@ function isDocumentOnlyWebKitInjectedStack(
   return true;
 }
 
+/**
+ * Android WebView `evaluateJavascript(...)` injects a 1-line script that
+ * reports the page document URL at `line: 1` with zero stack frames. When a
+ * trusted `SyntaxError: Unexpected token 'else'` arrives from an Android
+ * WebView (`; wv`) on the document URL with zero stack frames AND none of the
+ * document's own inline `<script>` tags contain `else` at that column (prod
+ * `rXuPg70JJ-UzWpc-` 12-20 10:29: Android 16 SM-X216B WebView on /story,
+ * line 1 col 219, 59 inline scripts, 0 with `else` at col 219), the syntax
+ * error is provably from the host app's injected script rather than ours.
+ */
+export function isAndroidWebViewInjectedElseSyntaxError(params: {
+  isTrusted: boolean;
+  fromDocument: boolean;
+  errorName: string;
+  errorMessage: string;
+  lineno: number;
+  colno: number;
+  userAgent: string;
+  stack: string | null | undefined;
+  pageOrigin?: string;
+  inlineElse: {
+    inlineScriptCount: number;
+    inlineScriptsWithElseAtColumn: number;
+  } | null;
+}): boolean {
+  if (
+    !params.isTrusted ||
+    !params.fromDocument ||
+    params.errorName !== "SyntaxError" ||
+    !/Unexpected token ['"]?else\b/.test(params.errorMessage) ||
+    params.lineno !== 1 ||
+    params.colno <= 0 ||
+    !/;\s*wv\b/i.test(params.userAgent) ||
+    params.inlineElse === null ||
+    params.inlineElse.inlineScriptCount <= 0 ||
+    params.inlineElse.inlineScriptsWithElseAtColumn !== 0
+  ) {
+    return false;
+  }
+  const stackShape = exceptionStackShape(
+    params.stack,
+    params.pageOrigin ??
+      (typeof window === "undefined" ? "" : getCurrentOrigin()),
+  );
+  return stackShape.frameCount === 0;
+}
+
 export function isHostWebViewBridgeException(params: {
   isTrusted: boolean;
   fromDocument: boolean;
@@ -3900,6 +3947,29 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       (fromPageDocument || fromNavigationDocument)
         ? inlineElseScriptEvidence(event.colno)
         : null;
+    if (
+      isAndroidWebViewInjectedElseSyntaxError({
+        isTrusted: event.isTrusted,
+        fromDocument: fromPageDocument || fromNavigationDocument,
+        errorName: error.name,
+        errorMessage: error.message,
+        lineno: event.lineno,
+        colno: event.colno,
+        userAgent: getUserAgent(),
+        stack: error.stack,
+        inlineElse,
+      })
+    ) {
+      logger.info(OperationalOutcome.WEBVIEW_BRIDGE_EXCEPTION, {
+        source: "window.onerror",
+        injectedGlobal: null,
+        injectedBy: "android-webview-evaluate-javascript",
+        line: event.lineno,
+        column: event.colno,
+        ...(inlineElse ?? {}),
+      });
+      return;
+    }
     logger.error(report.text, error, {
       ...context,
       ...report.meta,

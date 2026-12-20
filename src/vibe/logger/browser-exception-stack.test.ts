@@ -12,6 +12,7 @@ import {
   isForeignBrowserLanguage,
   isTranslatedPageHydrationMismatch,
   isTranslatorInjectedRejection,
+  isAndroidWebViewInjectedElseSyntaxError,
   isHostWebViewBridgeException,
 } from "./global-error-listeners";
 
@@ -844,6 +845,47 @@ describe("Friendly Social Browser injected media script", () => {
     ).toBe(false);
     expect(
       isHostWebViewBridgeException({ ...params, errorName: "RangeError" }),
+    ).toBe(false);
+  });
+
+  it("classifies Android WebView evaluateJavascript 'Unexpected token else' when no inline script has else at that column", () => {
+    const base = {
+      isTrusted: true,
+      fromDocument: true,
+      errorName: "SyntaxError",
+      errorMessage: "Unexpected token 'else'",
+      lineno: 1,
+      colno: 219,
+      userAgent:
+        "Mozilla/5.0 (Linux; Android 16; SM-X216B Build/BP2A.250605.031.A3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/159.0.8154.107 Safari/537.36",
+      stack: "SyntaxError: Unexpected token 'else'",
+      inlineElse: {
+        inlineScriptCount: 59,
+        inlineScriptsWithElseAtColumn: 0,
+      },
+    };
+    expect(isAndroidWebViewInjectedElseSyntaxError(base)).toBe(true);
+    // Reject if any inline script actually has `else` at that column.
+    expect(
+      isAndroidWebViewInjectedElseSyntaxError({
+        ...base,
+        inlineElse: { inlineScriptCount: 59, inlineScriptsWithElseAtColumn: 1 },
+      }),
+    ).toBe(false);
+    // Reject outside Android WebView.
+    expect(
+      isAndroidWebViewInjectedElseSyntaxError({
+        ...base,
+        userAgent:
+          "Mozilla/5.0 (Linux; Android 16; SM-X216B) AppleWebKit/537.36 Chrome/159.0.0.0 Safari/537.36",
+      }),
+    ).toBe(false);
+    // Reject if stack carries any frame.
+    expect(
+      isAndroidWebViewInjectedElseSyntaxError({
+        ...base,
+        stack: `SyntaxError: Unexpected token 'else'\n    at ${origin}${asset}:1:219`,
+      }),
     ).toBe(false);
   });
 });
