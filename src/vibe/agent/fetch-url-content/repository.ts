@@ -3554,6 +3554,7 @@ export class FetchUrlContentRepository {
       }
 
       if (targetMessage) {
+        let scrappeyDeadlineRecorded = false;
         const siteRefusal = {
           statusCode: presentedStatusCode,
           networkFailure,
@@ -3603,6 +3604,13 @@ export class FetchUrlContentRepository {
             isTimeout: timedOut,
             failureKind: scraperFailureKind(firstAttempt, timedOut),
           });
+          // A verified site status can come from the fallback before the
+          // browser lane's deadline. Keep the primary supplier error, and
+          // tell turn timing that this fetch already recorded that wait.
+          scrappeyDeadlineRecorded =
+            requestEvidence.provider === "scrappey" &&
+            firstAttempt.failureStage === "proxy-headers" &&
+            timedOut;
         }
         if (targetNoContent) {
           logger.info(OperationalOutcome.FETCH_NO_CONTENT, requestEvidence);
@@ -3636,6 +3644,7 @@ export class FetchUrlContentRepository {
                 ? "direct"
                 : undefined),
             presentedStatusCode,
+            scrappeyDeadlineRecorded,
           );
         }
         if (

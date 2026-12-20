@@ -2422,6 +2422,7 @@ describe("Scrappey proxy failures", () => {
   ])(
     "returns a verified fallback $statusCode and still reports the browser failure",
     async ({ detail, statusCode, proxyAuth }) => {
+      const toolCallId = `call-${crypto.randomUUID()}`;
       const apiKey = agentEnv.SCRAPPEY_API_KEY;
       agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
       const service = FetchUrlContentRepository.getFetchUrlService();
@@ -2470,7 +2471,7 @@ describe("Scrappey proxy failures", () => {
           undefined,
           logger,
           t,
-          rootlessToolExecutionContext(),
+          { ...rootlessToolExecutionContext(), callerToolCallId: toolCallId },
         );
         expect(result).toMatchObject({
           success: true,
@@ -2498,6 +2499,9 @@ describe("Scrappey proxy failures", () => {
           }),
         );
         expect(error).toHaveBeenCalledTimes(1);
+        const lanes = takeFetchUrlTurnTiming(toolCallId);
+        expect(lanes).toMatchObject({ winningLane: "request", siteRefusalStatus: statusCode });
+        expect(lanes?.scrappeyDeadlineRecorded).toBe(proxyAuth ? undefined : true);
         expect(error).toHaveBeenCalledWith(
           "Fetch URL error",
           expect.objectContaining({
