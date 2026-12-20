@@ -1252,6 +1252,7 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === FETCH_URL_ALIAS) {
       lines.push(
+        "Omit raw. Send url to read the page text, and add query only to filter it.",
         "For a file stored in this chat, copy the complete URL returned for the file, including its file ID. Use the stored URL exactly as returned.",
       );
       if (

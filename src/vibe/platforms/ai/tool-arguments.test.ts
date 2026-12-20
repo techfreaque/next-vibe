@@ -239,6 +239,18 @@ describe("model tool arguments", () => {
         `To search the web, call ${WEB_SEARCH_ALIAS} with {"query":...}`,
       ),
     ]);
+    expect(await modelTargetIssues(
+      FETCH_URL_ALIAS,
+      { url: "https://example.test/article", raw: true },
+      signed,
+    )).toEqual([
+      expect.stringContaining("Omit raw. Send url to read the page text, and add query only to filter it"),
+    ]);
+    expect(await modelTargetIssues(
+      FETCH_URL_ALIAS,
+      { url: "https://example.test/article" },
+      signed,
+    )).toEqual([]);
     // prod EIiTXHAd: glm-5.3 named generate_image and sent none of its fields.
     expect(await modelTargetIssues("generate_image", {}, signed)).toEqual([
       expect.stringContaining(

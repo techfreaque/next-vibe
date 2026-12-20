@@ -463,6 +463,16 @@ export function unknownToolFields(
       } else if (key === "result") {
         hints.push("Omit result. The tool returns its result after the call");
       } else if (
+        key === "raw" &&
+        properties &&
+        ["url", "query", "saveTo"].every((fieldName) =>
+          Object.hasOwn(properties, fieldName),
+        )
+      ) {
+        hints.push(
+          "Omit raw. Send url to read the page text, and add query only to filter it",
+        );
+      } else if (
         key === "startLine" &&
         properties &&
         Object.hasOwn(properties, "maxLines")
