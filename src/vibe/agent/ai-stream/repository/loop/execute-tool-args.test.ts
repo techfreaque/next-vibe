@@ -540,6 +540,26 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("lifts a local wrapped web search with one arguments object", () => {
+    const toolName = "web-search";
+    const input = { query: "fixture", provider: "auto", maxResults: 4 };
+    const nested = { toolName, arguments: input };
+    expect(normalizeExecuteToolArgs({ input: nested })).toEqual({ toolName, input });
+    expect(normalizeExecuteToolArgs({ toolName: "execute-tool", input: nested })).toEqual({
+      toolName,
+      input,
+    });
+    expect(normalizeExecuteToolArgs({ input: { ...nested, instanceId: "peer" } })).toEqual({
+      toolName,
+      input: { arguments: input },
+      instanceId: "peer",
+    });
+    expect(normalizeExecuteToolArgs({ input: { ...nested, input: { query: "other" } } })).toEqual({
+      toolName,
+      input: { arguments: input, query: "other" },
+    });
+  });
+
   it("retains direct target fields in a nested envelope without an input field", () => {
     expect(
       normalizeExecuteToolArgs({

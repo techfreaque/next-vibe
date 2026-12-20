@@ -58,6 +58,7 @@ import {
 import { FAVORITE_UPDATE_ALIAS } from "next-vibe/agent/skills/favorites/constants";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
 import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
+import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import {
   CallbackMode,
@@ -526,11 +527,24 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
       input: rawInner,
       callbackMode,
       instanceId,
-      ...fields
+      ...directFields
     } = nested;
+    // A wrapped local web search sometimes uses the provider's "arguments"
+    // key for its whole input. Only lift it when no other fields can conflict.
+    const searchArguments =
+      toolName === WEB_SEARCH_ALIAS &&
+      instanceId === undefined &&
+      out["instanceId"] === undefined &&
+      !Object.hasOwn(nested, "input") &&
+      Object.keys(directFields).length === 1 &&
+      isRecord(directFields["arguments"])
+        ? directFields["arguments"]
+        : undefined;
+    const fields = searchArguments ? {} : directFields;
     // Both mistakes at once (minimax-m3.1-flash, prod 2026-11-19): nested
     // one level too deep AND the inner input JSON-encoded.
-    const innerInput = parseWrappedInput(rawInner) ?? rawInner;
+    const innerInput =
+      searchArguments ?? parseWrappedInput(rawInner) ?? rawInner;
     const targetFields = Object.keys(fields);
     // A repair must account for every field. Ambiguous envelopes need a retry.
     if (
