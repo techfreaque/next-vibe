@@ -475,6 +475,16 @@ export async function describeWithVisionFallback<
         exhausted,
       );
     }
+  } else if (
+    failedAttempts.length === 1 &&
+    failedAttempts[0]?.outcome === "moderation"
+  ) {
+    // The moderation receipt above already describes this one failed call.
+    // Keep the terminal outcome without counting the same refusal again.
+    logger.info(
+      `${logTag} Vision description ended after provider moderation`,
+      exhausted,
+    );
   } else {
     logger.error(`${logTag} No vision model produced a description`, exhausted);
   }
