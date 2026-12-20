@@ -33,6 +33,7 @@ import type { FavoriteConfig } from "../skills/favorites/db";
 import { usageMeterMetadataSchema } from "../usage-meter/schema";
 import type { ChatMessage, MessageMetadata, ToolCall } from "./db";
 import { ChatMessageRole } from "./enum";
+import { QUEUE_DELIVERIES } from "./queue-delivery";
 import { removedAttachmentSchema } from "./threads/[threadId]/messages/attachment-moderation";
 
 /**
@@ -274,6 +275,7 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
 
   // Queue
   isQueued: tolerant(z.boolean()),
+  queueDelivery: tolerant(z.enum(QUEUE_DELIVERIES)),
   queuedSettings: tolerant(queuedSettingsSchema),
 });
 

@@ -95,6 +95,7 @@ import {
   ThreadStreamingState,
   ThreadStreamingStateDB,
 } from "./enum";
+import type { QueueDelivery } from "./queue-delivery";
 
 // Use these expressions in both the GIN indexes and their search queries.
 export function threadSearchVector(table: {
@@ -387,6 +388,14 @@ export type MessageMetadata = {
 
   // Queue metadata (for USER messages waiting to be processed while AI is streaming)
   isQueued?: boolean;
+  /**
+   * How a message sent during a reply reaches the model, set by the server
+   * as it happens: "next-step" = waiting in the running turn's queue, read at
+   * its next step; "after-reply" = runs as its own turn after the reply
+   * (files, recordings, or the turn ended first); "added-to-reply" = the
+   * running turn read it at a step.
+   */
+  queueDelivery?: QueueDelivery;
   /** Settings snapshot for queued messages - used when auto-processing from queue */
   queuedSettings?: {
     model: ChatModelId;

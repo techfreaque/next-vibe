@@ -7,6 +7,7 @@ import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Clock } from "next-vibe/ui/components/icons/Clock";
+import { CornerDownRight } from "next-vibe/ui/components/icons/CornerDownRight";
 import { Film } from "next-vibe/ui/components/icons/Film";
 import { Image as ImageIcon } from "next-vibe/ui/components/icons/Image";
 import { Music } from "next-vibe/ui/components/icons/Music";
@@ -65,6 +66,8 @@ function UserMessageBubbleInner({
   const { t } = scopedTranslation.scopedT(locale);
   const { group } = useMessageGroupName();
   const isQueued = message.metadata?.isQueued === true;
+  // Set by the server as it happens (chat/queue-delivery.ts).
+  const queueDelivery = message.metadata?.queueDelivery;
 
   const handleCancelQueued = useCallback(() => {
     onCancelQueued?.(message.id, message.content ?? "");
@@ -147,11 +150,25 @@ function UserMessageBubbleInner({
             )}
         </Div>
 
+        {!isQueued && queueDelivery === "added-to-reply" && (
+          <Div className="mt-1 flex items-center justify-end gap-1 text-xs text-muted-foreground">
+            <CornerDownRight className="h-3 w-3" />
+            <Span>{t("widget.queue.addedToReply")}</Span>
+          </Div>
+        )}
         {isQueued ? (
           <Div className="h-10 sm:h-8 flex items-center justify-end gap-2">
             <Div className="flex items-center gap-1 text-xs text-muted-foreground">
               <Clock className="h-3 w-3" />
-              <Span>{t("widget.queue.badge")}</Span>
+              <Span>
+                {t(
+                  queueDelivery === "after-reply"
+                    ? "widget.queue.afterReply"
+                    : queueDelivery === "next-step"
+                      ? "widget.queue.nextStep"
+                      : "widget.queue.badge",
+                )}
+              </Span>
             </Div>
             {onCancelQueued && (
               <Button

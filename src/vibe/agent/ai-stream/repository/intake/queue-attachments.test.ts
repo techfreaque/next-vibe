@@ -118,6 +118,8 @@ describe("runAutoQueueBranch keeps the whole send while a reply runs", () => {
 
     const stored = await storedMetadata(messageId);
     expect(stored?.metadata.isQueued).toBe(true);
+    // Files never join the running turn: the bubble says it runs after.
+    expect(stored?.metadata.queueDelivery).toBe("after-reply");
     const attachments = stored?.metadata.attachments ?? [];
     expect(attachments).toHaveLength(1);
     expect(attachments[0]?.mimeType).toBe("image/png");
@@ -141,6 +143,7 @@ describe("runAutoQueueBranch keeps the whole send while a reply runs", () => {
 
     const stored = await storedMetadata(messageId);
     expect(stored?.metadata.isQueued).toBe(true);
+    expect(stored?.metadata.queueDelivery).toBe("after-reply");
     // The recording is not an attachment: the dequeued run transcribes it.
     expect(stored?.metadata.attachments ?? []).toHaveLength(0);
     const recording = stored?.metadata.queuedSettings?.recording;
@@ -290,6 +293,14 @@ describe("the dequeued run gets the queued send's files", () => {
     expect(filled?.content).toBe("hello from my voice note");
   });
 
+  const deliveryOf = async (messageId: string) => {
+    const [row] = await db
+      .select({ metadata: chatMessages.metadata })
+      .from(chatMessages)
+      .where(eq(chatMessages.id, messageId));
+    return messageMetadataSchema.parse(row?.metadata ?? {}).queueDelivery;
+  };
+
   it("joins a text send queued behind a file send to the queue, not the running turn", async () => {
     const fileId = crypto.randomUUID();
     const textId = crypto.randomUUID();
@@ -304,5 +315,23 @@ describe("the dequeued run gets the queued send's files", () => {
     }
     expect(injected).not.toContain(fileId);
     expect(injected).not.toContain(textId);
+    expect((await deliveryOf(textId))).toBe(
+      "after-reply",
+    );
+  });
+
+  it("marks a lone text send for the running turn's next step (T-165)", async () => {
+    await db.delete(chatMessages).where(eq(chatMessages.threadId, threadId));
+    while (QueueRegistry.shift(threadId)) {
+      // drop entries of earlier tests
+    }
+    const textId = crypto.randomUUID();
+    await queue(textId, { content: "one more thing" });
+    expect((await deliveryOf(textId))).toBe(
+      "next-step",
+    );
+    const entry = QueueRegistry.shift(threadId);
+    expect(entry?.id).toBe(textId);
+    expect(entry?.metadata.queueDelivery).toBe("next-step");
   });
 });

@@ -632,6 +632,9 @@ export const translations: typeof enTranslations = {
     queue: {
       badge: "Dalam antrean",
       cancelTooltip: "Hapus dari antrean dan kembalikan ke kolom input",
+      nextStep: "Model membacanya di langkah berikutnya",
+      afterReply: "Dijalankan setelah balasan ini",
+      addedToReply: "Masuk ke balasan ini",
     },
   },
   flatView: {

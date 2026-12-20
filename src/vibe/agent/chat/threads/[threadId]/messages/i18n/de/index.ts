@@ -636,6 +636,9 @@ export const translations: typeof enTranslations = {
       badge: "Warteschlange",
       cancelTooltip:
         "Aus der Warteschlange entfernen und in Eingabe zurückholen",
+      nextStep: "Das Modell liest das beim nächsten Schritt",
+      afterReply: "Läuft nach dieser Antwort",
+      addedToReply: "In die Antwort aufgenommen",
     },
   },
   flatView: {

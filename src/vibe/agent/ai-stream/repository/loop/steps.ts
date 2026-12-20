@@ -260,6 +260,23 @@ export async function onFinishStep(
 
 // ─── prepareStep pipeline ───────────────────────────────────────────────────
 
+/**
+ * Whether this step is the forced text-only answer step (an unanswered
+ * endLoop or repeated rejected renames). A message the user sent during the
+ * reply takes the step instead ("yield-to-queue"): it is a new user turn that
+ * answers for itself, and the forced answer would leave it waiting.
+ */
+export function takeForcedAnswerStep(
+  ctx: { forceAnswerNextStep: boolean },
+  queuedMessageWaiting: boolean,
+): "answer" | "yield-to-queue" | "none" {
+  if (!ctx.forceAnswerNextStep) {
+    return "none";
+  }
+  ctx.forceAnswerNextStep = false;
+  return queuedMessageWaiting ? "yield-to-queue" : "answer";
+}
+
 export async function prepareStep(
   state: StreamLoopState,
   rawStepMessages: ModelMessage[],
@@ -328,8 +345,11 @@ export async function prepareStep(
 
   // An unanswered endLoop or repeated rejected renames need one text-only
   // answer step so the interactive turn can still deliver a reply.
-  if (state.p.ctx.forceAnswerNextStep) {
-    state.p.ctx.forceAnswerNextStep = false;
+  // A message the user sent during the reply takes this step instead: it is
+  // a new user turn (injected below) that answers for itself.
+  const answerStep = (
+    messages: ModelMessage[],
+  ): { messages: ModelMessage[]; toolChoice: "none" } => {
     state.p.ctx.forcedAnswerStepUsed = true;
     state.p.logger.info(
       "[prepareStep] Forcing a text-only answer step after tool calls",
@@ -339,11 +359,20 @@ export async function prepareStep(
         model: state.p.model,
       },
     );
-    const answerMessages = sanitizeStepMessages([
-      ...stepMessages,
-      { role: "system", content: ANSWER_STEP_INSTRUCTIONS },
-    ]);
-    return { messages: answerMessages, toolChoice: "none" };
+    return {
+      messages: sanitizeStepMessages([
+        ...messages,
+        { role: "system", content: ANSWER_STEP_INSTRUCTIONS },
+      ]),
+      toolChoice: "none",
+    };
+  };
+  const forcedAnswer = takeForcedAnswerStep(
+    state.p.ctx,
+    QueueRegistry.hasQueued(state.p.threadId),
+  );
+  if (forcedAnswer === "answer") {
+    return answerStep(stepMessages);
   }
 
   // Runs before cortex refresh so the refreshed context is applied
@@ -396,6 +425,14 @@ export async function prepareStep(
     activeMessages,
     stepNumber,
   ).finally(() => queueDone?.());
+  if (
+    forcedAnswer === "yield-to-queue" &&
+    (injected === null || injected === "skip-cortex")
+  ) {
+    // The queued message was deleted, or could not be taken, before this
+    // step: the turn still owes its answer.
+    return answerStep(activeMessages);
+  }
   if (injected === "skip-cortex") {
     // DB failure writing dequeue — entry re-queued; return compacted messages.
     return {
@@ -653,9 +690,10 @@ export async function injectQueuedMessage(
         .update(dequeueMessages)
         .set({
           parentId: dequeueParentId,
-          // Merge only isQueued: false into existing metadata JSON
-          // so queuedSettings and other fields are preserved.
-          metadata: dequeuesSql`${dequeueMessages.metadata} || '{"isQueued":false}'::jsonb`,
+          // Merge only the queue state into existing metadata JSON so
+          // queuedSettings and other fields are preserved; the bubble marks
+          // it "added to the reply".
+          metadata: dequeuesSql`${dequeueMessages.metadata} || '{"isQueued":false,"queueDelivery":"added-to-reply"}'::jsonb`,
           // Update createdAt to now so the UI sorts this message AFTER
           // the tool result, not before the assistant messages it was
           // created ahead of (queued message is created before stream 1
@@ -737,6 +775,7 @@ export async function injectQueuedMessage(
           metadata: {
             ...queuedEntry.metadata,
             isQueued: false,
+            queueDelivery: "added-to-reply",
           },
           createdAt: dequeueNow,
           updatedAt: dequeueNow,

@@ -158,10 +158,31 @@ describe("QueueRegistry.remove and injectQueuedMessage", () => {
       messages: [{ role: "user", content: "edited live text" }],
     });
     expect(wsEmit).toHaveBeenCalledTimes(1);
+    // The bubble turns into "Added to the reply" (T-165).
+    const emitted = wsEmit.mock.calls[0]?.[1]?.responseData?.messages?.[0];
+    expect(emitted?.metadata?.isQueued).toBe(false);
+    expect(emitted?.metadata?.queueDelivery).toBe("added-to-reply");
     expect(state.p.ctx.currentParentId).toBe(liveId);
     expect(state.p.ctx.lastParentId).toBe(liveId);
     expect(state.p.ctx.pendingQueueParentId).toBe(liveId);
     expect(state.p.ctx.sequenceId).not.toBe(originalSequence);
     expect(state.p.ctx.queueInjectedInStream).toBe(true);
+  });
+});
+
+describe("takeForcedAnswerStep", () => {
+  it("forces the answer step once when nobody waits", async () => {
+    const { takeForcedAnswerStep } = await import("./steps");
+    const ctx = { forceAnswerNextStep: true };
+    expect(takeForcedAnswerStep(ctx, false)).toBe("answer");
+    expect(ctx.forceAnswerNextStep).toBe(false);
+    expect(takeForcedAnswerStep(ctx, false)).toBe("none");
+  });
+
+  it("gives the step to a message sent during the reply (T-165)", async () => {
+    const { takeForcedAnswerStep } = await import("./steps");
+    const ctx = { forceAnswerNextStep: true };
+    expect(takeForcedAnswerStep(ctx, true)).toBe("yield-to-queue");
+    expect(ctx.forceAnswerNextStep).toBe(false);
   });
 });

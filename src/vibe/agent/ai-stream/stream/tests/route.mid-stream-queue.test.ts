@@ -223,6 +223,31 @@ async function assertNotQueued(
   ).not.toBe(true);
 }
 
+/**
+ * The bubble's delivery state is the server's record of what happened: the
+ * message was read at a step of the running turn ("added-to-reply") or ran as
+ * its own turn after it ("after-reply"). It never stays "next-step".
+ */
+async function assertQueueDelivery(
+  threadId: string,
+  messageId: string,
+  user: JwtPrivatePayloadType,
+  label: string,
+): Promise<void> {
+  const messages = await fetchThreadMessages(threadId, user);
+  const row = messages.find((m) => m.id === messageId);
+  const ownTurn = messages.some(
+    (m) => m.parentId === messageId && m.role === ChatMessageRole.ASSISTANT,
+  );
+  expect(
+    ["added-to-reply", "after-reply"],
+    `[${label}] queueDelivery after processing`,
+  ).toContain(row?.queueDelivery);
+  if (row?.queueDelivery === "after-reply") {
+    expect(ownTurn, `[${label}] after-reply without its own turn`).toBe(true);
+  }
+}
+
 /** Assert the thread is idle via the messages endpoint. */
 async function assertThreadIdle(
   threadId: string,
@@ -460,6 +485,7 @@ describe("Mid-Stream Queue - chain integrity", () => {
 
       await assertThreadIdle(thread1Id, testUser, "MQ1");
       await assertNotQueued(thread1Id, queued2MsgId, testUser, "MQ1");
+      await assertQueueDelivery(thread1Id, queued2MsgId, testUser, "MQ1");
 
       // 1. assistant ai1 has parentId = user1MsgId
       const ai1Row = messages.find((m) => m.parentId === user1MsgId);
@@ -626,6 +652,7 @@ describe("Mid-Stream Queue - chain integrity", () => {
 
       await assertThreadIdle(thread2Id, testUser, "MQ2");
       await assertNotQueued(thread2Id, queued2MsgId, testUser, "MQ2");
+      await assertQueueDelivery(thread2Id, queued2MsgId, testUser, "MQ2");
 
       // 1. user1 exists with no parent (root)
       const user1Row = messages.find((m) => m.id === user1MsgId);

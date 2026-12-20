@@ -635,6 +635,9 @@ export const translations: typeof enTranslations = {
     queue: {
       badge: "Vo fronte",
       cancelTooltip: "Odobrať z frontu a vrátiť do poľa správy",
+      nextStep: "Model si to prečíta v ďalšom kroku",
+      afterReply: "Spustí sa po tejto odpovedi",
+      addedToReply: "Zahrnuté do odpovede",
     },
   },
   flatView: {

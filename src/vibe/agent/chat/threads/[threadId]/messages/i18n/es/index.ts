@@ -636,6 +636,9 @@ export const translations: typeof enTranslations = {
     queue: {
       badge: "En cola",
       cancelTooltip: "Eliminar de la cola y restaurar a la entrada",
+      nextStep: "El modelo lo leerá en su siguiente paso",
+      afterReply: "Se envía después de esta respuesta",
+      addedToReply: "Incluido en la respuesta",
     },
   },
   flatView: {

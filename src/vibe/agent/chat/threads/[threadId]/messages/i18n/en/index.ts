@@ -630,6 +630,9 @@ export const translations = {
     queue: {
       badge: "Queued",
       cancelTooltip: "Remove from queue and restore to input",
+      nextStep: "The model reads this at its next step",
+      afterReply: "Runs after this reply",
+      addedToReply: "Added to the reply",
     },
   },
   flatView: {

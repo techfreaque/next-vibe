@@ -25,6 +25,7 @@ import {
 } from "../../../core/execution-context";
 import type { MessageMetadata } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
+import type { QueueDelivery } from "../../chat/queue-delivery";
 import { NO_SKILL_ID } from "../../skills/constants";
 import type { FavoriteConfig } from "../../skills/favorites/db";
 import type { ChatModelId } from "../models";
@@ -269,6 +270,8 @@ export interface SlimMessage {
   finishReason: string | null;
   /** True when this user message is queued waiting for an active stream to finish */
   isQueued: boolean;
+  /** How a message sent during a reply reached the model (chat/queue-delivery.ts) */
+  queueDelivery: QueueDelivery | null;
 }
 
 export interface TestStreamResult {
@@ -360,6 +363,7 @@ function slimMessages(
     creditCost: r.metadata?.creditCost ?? null,
     finishReason: r.metadata?.finishReason ?? null,
     isQueued: r.metadata?.isQueued === true,
+    queueDelivery: r.metadata?.queueDelivery ?? null,
   }));
 }
 

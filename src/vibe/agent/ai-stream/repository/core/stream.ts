@@ -578,11 +578,11 @@ export function claimResultToolCallId(
 // stream-cancel-pubsub plan.
 
 // ─── Queue Registry ───────────────────────────────────────────────────────────
-// In-memory list of queued messages per thread. When a user message is queued
-// while a stream is active, it's registered here so the running stream's
-// stopWhen predicate can keep the loop alive and prepareStep can inject the
-// queued message as the next user turn — instead of the stream ending and
-// restarting via the finally-block queue processor.
+// In-memory list of queued text messages per thread. When a user message is
+// queued while a stream is active, it's registered here so the running
+// stream's prepareStep injects it as the next user turn at its next step (a
+// step after tool calls; a text-only step ends the turn). A message no step
+// took runs as its own turn via the finally-block queue processor.
 interface QueuedMessageEntry {
   id: string;
   content: string;

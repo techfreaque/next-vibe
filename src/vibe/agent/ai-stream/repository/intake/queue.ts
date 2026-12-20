@@ -30,6 +30,7 @@ import {
 } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { canGuestPostInThread } from "../../../chat/permissions/permissions";
+import type { QueueDelivery } from "../../../chat/queue-delivery";
 import { parseSkillId } from "../../../chat/slugify";
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
@@ -206,7 +207,15 @@ export async function readQueuedRecording(params: {
  * starts its own run once the current one ends, so its files reach the model
  * and its recording is transcribed.
  */
-function carriesFiles(metadata: MessageMetadata | null | undefined): boolean {
+function carriesFiles(
+  metadata:
+    | {
+        attachments?: MessageMetadata["attachments"];
+        queuedSettings?: { recording?: QueuedRecording };
+      }
+    | null
+    | undefined,
+): boolean {
   return (
     (metadata?.attachments?.length ?? 0) > 0 ||
     metadata?.queuedSettings?.recording !== undefined
@@ -434,8 +443,23 @@ export async function runAutoQueueBranch(params: {
     ? parseSkillId(data.favoriteConfig.skillId)
     : null;
 
+  // The running turn's prepareStep reads a queued send at its next step. That
+  // injection is text only: a send with files waits for its own run, and a
+  // text send queued behind one waits too, so replies keep send order.
+  const injectable =
+    !params.backgroundMain &&
+    !expectedNativeClaim &&
+    !carriesFiles({
+      attachments: queuedFiles.data.attachments,
+      ...(queuedFiles.data.recording && {
+        queuedSettings: { recording: queuedFiles.data.recording },
+      }),
+    }) &&
+    !(await hasQueuedFiles(data.threadId, data.userMessageId));
+  const queueDelivery: QueueDelivery = injectable ? "next-step" : "after-reply";
   const extraMetadata: MessageMetadata = {
     isQueued: true,
+    queueDelivery,
     queuedSettings: {
       model: data.model,
       skill: data.skill,
@@ -555,7 +579,7 @@ export async function runAutoQueueBranch(params: {
           role: ChatMessageRole.USER,
           content: data.content,
           parentId,
-          metadata: { isQueued: true },
+          metadata: { isQueued: true, queueDelivery },
           authorName,
           authorId: userId ?? null,
         }),
@@ -584,18 +608,11 @@ export async function runAutoQueueBranch(params: {
 
   // Register in-memory so the running stream's prepareStep can inject this
   // message as the next user turn without ending and restarting the stream.
-  // That injection is text only: a send with files waits for its own run,
-  // and a text send queued behind one waits too, so replies keep send order.
-  if (
-    !params.backgroundMain &&
-    !expectedNativeClaim &&
-    !carriesFiles(extraMetadata) &&
-    !(await hasQueuedFiles(data.threadId, data.userMessageId))
-  ) {
+  if (injectable) {
     QueueRegistry.push(data.threadId, {
       id: data.userMessageId,
       content: data.content,
-      metadata: { isQueued: true },
+      metadata: { isQueued: true, queueDelivery },
       createdAt: new Date(),
     });
   }
@@ -702,7 +719,11 @@ export async function processNextQueuedMessage(
   // Remove queue-specific fields from metadata before re-saving
   const metadata = queuedMessage.metadata;
   const queuedSettings = metadata?.queuedSettings;
-  const cleanMetadata = { ...metadata };
+  const cleanMetadata: MessageMetadata = {
+    ...metadata,
+    // The reply ended before a next step read it: it runs as its own turn.
+    queueDelivery: "after-reply",
+  };
   delete cleanMetadata.isQueued;
   delete cleanMetadata.queuedSettings;
 

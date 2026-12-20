@@ -630,6 +630,9 @@ export const translations: typeof enTranslations = {
     queue: {
       badge: "कतार में",
       cancelTooltip: "कतार से हटाकर इनपुट में वापस लाएँ",
+      nextStep: "मॉडल इसे अपने अगले चरण में पढ़ेगा",
+      afterReply: "इस जवाब के बाद चलेगा",
+      addedToReply: "जवाब में शामिल किया गया",
     },
   },
   flatView: {
