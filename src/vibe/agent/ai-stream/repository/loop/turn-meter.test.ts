@@ -72,6 +72,7 @@ describe("settleTurnMeter", () => {
       turnCreditsUsed: Number((turnCreditsUsed(ctx, ROUTE, 0)).toFixed(6)),
       turnCreditsCharged: Number(((1 + model)).toFixed(6)),
       turnCreditLimit: 50,
+      includesEarlierTurns: true,
     });
     expect(errors).not.toHaveBeenCalled();
   });

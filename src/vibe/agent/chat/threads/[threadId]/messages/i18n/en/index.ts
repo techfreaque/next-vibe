@@ -417,6 +417,7 @@ export const translations = {
         playAudio: "Play audio ({{cost}} credits)",
         actualCostUsed: "Actual cost used",
         credits: "Credits",
+        creditsAcrossTurns: "credits across turns",
         tokens: "Tokens",
         tokensUsed: "Tokens used",
         inputTokens: "Input",

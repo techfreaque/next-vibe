@@ -35,6 +35,8 @@ export interface TurnMeterMetadata {
   turnCreditsCharged: number;
   /** The turn's credit limit; null when none was set. */
   turnCreditLimit: number | null;
+  /** The debit includes work before a queued message reset the live limit. */
+  includesEarlierTurns?: true;
 }
 
 /**
@@ -102,6 +104,7 @@ export function settleTurnMeter(params: {
   const reading: TurnMeterMetadata = {
     turnCreditsUsed: toLedgerCredits(before + meterModelCredits),
     turnCreditsCharged: toLedgerCredits(before + params.chargedModelCredits),
+    ...(ctx.turnCreditOffset > 0 && { includesEarlierTurns: true }),
     turnCreditLimit:
       params.turnCreditLimit !== undefined && params.turnCreditLimit > 0
         ? params.turnCreditLimit

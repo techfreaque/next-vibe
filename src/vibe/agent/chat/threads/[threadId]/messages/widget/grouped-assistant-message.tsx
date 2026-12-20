@@ -861,6 +861,8 @@ const MessagesList = memo(function MessagesList({
         isStreaming={isStreaming}
         isFailed={isFailed}
         compactedMessageCount={metadata?.compactedMessageCount}
+        completionTokens={metadata?.completionTokens}
+        creditCost={metadata?.creditCost}
         locale={locale}
       />
     );
@@ -1163,6 +1165,9 @@ const MessageActionsWrapper = memo(function MessageActionsWrapper({
       timeToFirstToken={timeToFirstToken}
       streamingTime={streamingTime}
       creditCost={creditCost}
+      includesEarlierTurns={allMessages.some(
+        (message) => message.metadata?.turnMeter?.includesEarlierTurns,
+      )}
       ownerUsage={ownerUsage}
       usageChannel={
         allMessages.findLast((message) => message.metadata?.usageChannel)

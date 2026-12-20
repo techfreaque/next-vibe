@@ -176,6 +176,7 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
       turnCreditsUsed: z.number(),
       turnCreditsCharged: z.number(),
       turnCreditLimit: z.number().nullable(),
+      includesEarlierTurns: tolerant(z.literal(true)),
     }),
   ),
   creditCost: tolerant(z.number()),

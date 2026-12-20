@@ -421,6 +421,7 @@ export const translations: typeof enTranslations = {
         playAudio: "Prehrať zvuk ({{cost}} kred.)",
         actualCostUsed: "Skutočná cena",
         credits: "Kredity",
+        creditsAcrossTurns: "kreditov za viacero správ",
         tokens: "Tokeny",
         tokensUsed: "Použité tokeny",
         inputTokens: "Vstup",

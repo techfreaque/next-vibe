@@ -57,6 +57,40 @@ describe("deductAndEmitCredits — fail closed", () => {
     vi.restoreAllMocks();
   });
 
+  it("publishes the settled wallet charge on the compaction message", async () => {
+    const debit = vi.spyOn(CreditRepository, "deductCreditsForModelUsage")
+      .mockResolvedValue(success({ deducted: 2 }));
+    const writer = makeWriter(true);
+    const emit = vi.spyOn(writer.deps, "wsEmit");
+    const messageId = crypto.randomUUID();
+    await writer.emitCompactingDone({
+      messageId,
+      threadId: THREAD_ID,
+      content: "Summary",
+      inputTokens: 100,
+      outputTokens: 10,
+      totalTokens: 110,
+      uncachedInputTokens: 100,
+      model: ChatModelId.GLM_5_3_UNCENSORED,
+      messagesToCompact: [],
+      user,
+      creditCost: 3,
+    });
+
+    expect(debit).toHaveBeenCalledTimes(1);
+    expect(emit).toHaveBeenCalledWith(
+      "tokens-updated",
+      expect.objectContaining({
+        responseData: {
+          messages: [expect.objectContaining({
+            id: messageId,
+            metadata: expect.objectContaining({ creditCost: 2 }),
+          })],
+        },
+      }),
+    );
+  });
+
   it("retries once, then marks billingFailed and stops the stream", async () => {
     const spy = vi
       .spyOn(CreditRepository, "deductCreditsForFeature")

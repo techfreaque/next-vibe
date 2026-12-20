@@ -578,12 +578,9 @@ export class CompactingHandler {
       ...published,
       threadId: params.threadId,
       user,
-      creditsAlreadyDeducted: true,
+      deferredCharges: prepared.charges,
       settlesHoldIds: undefined,
     });
-    for (const charge of prepared.charges) {
-      await ctx.dbWriter.deductAndEmitCredits({ ...charge, user });
-    }
     return {
       success: true,
       compactedSummary: compactedPrompt(published, prepared.codeBlocks),

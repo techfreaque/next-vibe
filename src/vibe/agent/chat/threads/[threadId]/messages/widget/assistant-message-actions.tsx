@@ -72,6 +72,7 @@ interface AssistantMessageActionsProps {
   timeToFirstToken: number | null;
   streamingTime: number | null;
   creditCost: number | null;
+  includesEarlierTurns?: boolean;
   ownerUsage?: boolean;
   usageChannel?: typeof CreditUsageChannelValue;
   /** Hide TTS and interactive buttons. Used for read-only demos. */
@@ -117,6 +118,7 @@ export function AssistantMessageActions({
   timeToFirstToken,
   streamingTime,
   creditCost,
+  includesEarlierTurns,
   ownerUsage,
   usageChannel,
   readOnly,
@@ -342,6 +344,7 @@ export function AssistantMessageActions({
         <StatsBar
           locale={locale}
           creditCost={creditCost ?? null}
+          includesEarlierTurns={includesEarlierTurns}
           ownerUsage={ownerUsage}
           usageChannel={usageChannel}
           promptTokens={promptTokens ?? null}
@@ -361,6 +364,7 @@ export function AssistantMessageActions({
 function StatsBar({
   locale,
   creditCost,
+  includesEarlierTurns,
   ownerUsage,
   usageChannel,
   promptTokens,
@@ -374,6 +378,7 @@ function StatsBar({
 }: {
   locale: CountryLanguage;
   creditCost: number | null;
+  includesEarlierTurns?: boolean;
   ownerUsage?: boolean;
   usageChannel?: typeof CreditUsageChannelValue;
   promptTokens: number | null;
@@ -406,7 +411,9 @@ function StatsBar({
       {creditCost !== null && (
         <Span>
           {formatCreditAmount(creditCost, locale)}{" "}
-          {t("widget.common.assistantMessageActions.credits")}
+          {includesEarlierTurns
+            ? t("widget.common.assistantMessageActions.creditsAcrossTurns")
+            : t("widget.common.assistantMessageActions.credits")}
           <Span className="ms-1.5">
             {creditsTranslation
               .scopedT(locale)

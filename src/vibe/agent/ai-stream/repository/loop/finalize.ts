@@ -475,6 +475,7 @@ export async function billCompletedSteps(
     });
     ctx.dbWriter.emitTokensUpdated({
       ...metadata,
+      turnMeter,
       messageId,
       totalTokens: tokens.inputTokens + tokens.outputTokens,
       timeToFirstToken: null,
@@ -1327,6 +1328,7 @@ export async function complete(
 
     ctx.dbWriter.emitTokensUpdated({
       messageId: messageIdForTokens,
+      turnMeter,
       promptTokens: usage.inputTokens,
       completionTokens: usage.outputTokens,
       totalTokens: usage.totalTokens,

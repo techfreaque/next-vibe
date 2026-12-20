@@ -226,6 +226,7 @@ export interface UsageUpstreamCost {
     turnCreditsUsed: number;
     turnCreditsCharged: number;
     turnCreditLimit: number | null;
+    includesEarlierTurns?: true;
   };
 }
 

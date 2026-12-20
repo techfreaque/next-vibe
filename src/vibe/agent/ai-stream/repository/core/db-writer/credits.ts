@@ -239,7 +239,7 @@ async function meterOwnerCharge(
 export async function deductAndEmitCredits(
   w: DbWriterState,
   params: DeductAndEmitCreditsParams,
-): Promise<void> {
+): Promise<number | null> {
   // Taken once: the retry below settles the same holds (already deleted
   // holds are a no-op), and a later charge never re-settles them.
   const holdIds =
@@ -261,7 +261,7 @@ export async function deductAndEmitCredits(
         ? { ...params, settlesTurnHolds: false, settlesHoldIds: undefined }
         : params,
     );
-    return;
+    return null;
   }
 
   const execution = w.toolExecutionContext;
@@ -279,6 +279,7 @@ export async function deductAndEmitCredits(
   ) {
     try {
       await meterOwnerCharge(w, run, params);
+      return 0;
     } catch (error) {
       w.billingFailed = true;
       w.deps.logger.error("[MessageDbWriter] Could not persist owner usage", {
@@ -287,10 +288,10 @@ export async function deductAndEmitCredits(
         error: parseError(error),
       });
       w.onBillingFailed?.();
+      return null;
     } finally {
       await CreditRepository.releaseCreditHolds(holdIds, w.deps.logger);
     }
-    return;
   }
 
   const nativeRun =
@@ -306,7 +307,7 @@ export async function deductAndEmitCredits(
     await CreditRepository.releaseCreditHolds(holdIds, w.deps.logger);
     // Free steps still count toward a task's turn / tool-call ceilings.
     await guardTaskStep(w, params);
-    return;
+    return 0;
   }
 
   const deduct = (): ReturnType<
@@ -369,7 +370,7 @@ export async function deductAndEmitCredits(
       if (retriedDeduction) {
         w.totalCreditsDeducted += deducted;
       }
-      return;
+      return deducted;
     }
     if (params.type === "model" && deducted + 1e-9 < params.amount) {
       // Provider usage is already incurred. Output is never capped by the
@@ -434,7 +435,7 @@ export async function deductAndEmitCredits(
     }
     w.totalCreditsDeducted += deducted;
     await guardTaskStep(w, params);
-    return;
+    return deducted;
   }
 
   // The failed debit did not delete the holds it was to settle, and they
@@ -470,4 +471,5 @@ export async function deductAndEmitCredits(
     },
   );
   w.onBillingFailed?.();
+  return null;
 }

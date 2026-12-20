@@ -419,6 +419,7 @@ export const translations: typeof enTranslations = {
         playAudio: "Putar audio ({{cost}} kredit)",
         actualCostUsed: "Biaya aktual yang terpakai",
         credits: "Kredit",
+        creditsAcrossTurns: "kredit untuk beberapa giliran",
         tokens: "Token",
         tokensUsed: "Token terpakai",
         inputTokens: "Input",

@@ -246,6 +246,7 @@ export type MessageMetadata = {
     turnCreditsUsed: number;
     turnCreditsCharged: number;
     turnCreditLimit: number | null;
+    includesEarlierTurns?: true;
   };
   creditCost?: number;
   usageChannel?: typeof CreditUsageChannelValue;

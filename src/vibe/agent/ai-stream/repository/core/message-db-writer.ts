@@ -25,11 +25,6 @@ import type { WidgetData } from "next-vibe/core/utils/json";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type {
-  UsageAttribution,
-  UsageCacheTokens,
-  UsageUpstreamCost,
-} from "@/credits/db";
 import type { CreditsT as ModuleT } from "@/credits/i18n";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
@@ -223,6 +218,7 @@ export class MessageDbWriter {
     finishReason: string | null;
     creditCost?: number;
     stepCreditCost?: number;
+    turnMeter?: MessageMetadata["turnMeter"];
   }): void {
     textWrites.emitTokensUpdated(
       this,
@@ -501,35 +497,9 @@ export class MessageDbWriter {
   /**
    * Finalize compacting: update DB, emit TOKENS_UPDATED, deduct + emit credits, emit COMPACTING_DONE.
    */
-  emitCompactingDone(params: {
-    messageId: string;
-    threadId: string;
-    content: string;
-    inputTokens: number;
-    outputTokens: number;
-    totalTokens: number;
-    uncachedInputTokens: number;
-    tokenUsage?: UsageCacheTokens;
-    model: ChatModelId;
-    apiProvider?: UsageAttribution["apiProvider"];
-    messagesToCompact: Array<{ createdAt: Date; id: string }>;
-    user: JwtPayloadType;
-    creditCost: number;
-    creditsAlreadyDeducted?: boolean;
-    settlesHoldIds?: readonly string[];
-    compactedAttachments?: Array<{
-      id: string;
-      url: string;
-      filename: string;
-      mimeType: string;
-      size: number;
-    }>;
-    upstreamCost?: UsageUpstreamCost;
-    providerJob?: {
-      providerJobId?: string;
-      providerJobIds?: string[];
-    };
-  }): Promise<void> {
+  emitCompactingDone(
+    params: compactingWrites.CompactingDoneParams,
+  ): Promise<void> {
     return compactingWrites.emitCompactingDone(this, params);
   }
 
@@ -537,10 +507,12 @@ export class MessageDbWriter {
 
   /**
    * Deduct credits in DB then emit CREDITS_DEDUCTED SSE.
-   * Returns whether deduction succeeded.
+   * Billing errors stop the stream through the writer's billing failure handler.
    */
-  deductAndEmitCredits(params: DeductAndEmitCreditsParams): Promise<void> {
-    return deductAndEmitCredits(this, params);
+  async deductAndEmitCredits(
+    params: DeductAndEmitCreditsParams,
+  ): Promise<void> {
+    await deductAndEmitCredits(this, params);
   }
 
   // ─── notifications ─────────────────────────────────────────────────────────

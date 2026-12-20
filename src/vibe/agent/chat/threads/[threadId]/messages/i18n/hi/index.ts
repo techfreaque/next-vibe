@@ -417,6 +417,7 @@ export const translations: typeof enTranslations = {
         playAudio: "ऑडियो चलाएँ ({{cost}} क्रेडिट)",
         actualCostUsed: "असल में लगा खर्च",
         credits: "क्रेडिट",
+        creditsAcrossTurns: "क्रेडिट, कई संदेशों का कुल",
         tokens: "टोकन",
         tokensUsed: "इस्तेमाल हुए टोकन",
         inputTokens: "इनपुट",

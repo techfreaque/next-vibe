@@ -189,12 +189,6 @@ describe("background summary use", () => {
       streamRunId: undefined,
       toolExecutionContext: rootlessToolExecutionContext(),
     });
-    const billed: DeductAndEmitCreditsParams[] = [];
-    spyOn(ctx.dbWriter, "deductAndEmitCredits").mockImplementation(
-      async (params) => {
-        billed.push(params);
-      },
-    );
     const done = spyOn(ctx.dbWriter, "emitCompactingDone").mockResolvedValue(
       undefined,
     );
@@ -218,11 +212,11 @@ describe("background summary use", () => {
     });
     expect(result.compactingMessageId).toBe(summary.id);
     expect(result.compactedSummary).toBe(summary.done.content);
-    // The message write never charges; the stored debit is billed once.
-    expect(done.mock.calls[0]?.[0].creditsAlreadyDeducted).toBe(true);
-    expect(billed).toHaveLength(1);
-    expect(billed[0]?.amount).toBe(2.5);
-    expect(billed[0]?.meterMessageId).toBe(summary.id);
+    // The shared writer settles the stored charge for the summary once.
+    const charges = done.mock.calls[0]?.[0].deferredCharges;
+    expect(charges).toHaveLength(1);
+    expect(charges?.[0]?.amount).toBe(2.5);
+    expect(charges?.[0]?.meterMessageId).toBe(summary.id);
   });
 
   it("is unused when the history moved past its anchor", async () => {

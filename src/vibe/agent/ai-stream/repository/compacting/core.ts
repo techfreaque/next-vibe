@@ -55,6 +55,7 @@ import {
   compactingDoneCharge,
   type CompactingDoneParams,
 } from "../core/db-writer/compacting";
+import { deductAndEmitCredits } from "../core/db-writer/credits";
 import {
   type InlineThinkEvent,
   InlineThinkSplitter,
@@ -932,7 +933,7 @@ export async function runCompactingLLM(params: {
     if (background && !stage) {
       // No message yet: the turn that uses the summary writes it.
       background.onDone(done, codeBlocks);
-      if (!done.creditsAlreadyDeducted) {
+      if (done.settledCreditCost === undefined) {
         await ctx.dbWriter.deductAndEmitCredits(compactingDoneCharge(done));
       }
       return;
@@ -949,7 +950,7 @@ export async function runCompactingLLM(params: {
       publishedPrompt = compactedPrompt(published, codeBlocks);
       return;
     }
-    if (done.creditsAlreadyDeducted) {
+    if (done.settledCreditCost !== undefined) {
       return;
     }
     await ctx.dbWriter.deductAndEmitCredits({
@@ -973,6 +974,7 @@ export async function runCompactingLLM(params: {
       },
     });
   };
+  let settledWireCredits: number | null = 0;
   let wireSettlement: Promise<OpenUncensoredCharge | null> | undefined;
   const settleWireCharge = (): Promise<OpenUncensoredCharge | null> => {
     wireSettlement ??= (async (): Promise<OpenUncensoredCharge | null> => {
@@ -984,7 +986,7 @@ export async function runCompactingLLM(params: {
       // A summary the loop guard stopped is a model fault: absorbed, like a
       // chat step stopped while still looping (loop/repetition-billing.ts).
       if (charge && charge.credits > 0 && !loopStopped()) {
-        await ctx.dbWriter.deductAndEmitCredits({
+        settledWireCredits = await deductAndEmitCredits(ctx.dbWriter, {
           user,
           amount: charge.credits,
           feature: `compacting-${model}`,
@@ -1524,7 +1526,7 @@ export async function runCompactingLLM(params: {
           creditCost,
           upstreamCost,
           providerJob,
-          creditsAlreadyDeducted: wireCharge !== null,
+          settledCreditCost: wireCharge ? settledWireCredits : undefined,
           settlesHoldIds: summaryHolds,
           compactedAttachments,
         });

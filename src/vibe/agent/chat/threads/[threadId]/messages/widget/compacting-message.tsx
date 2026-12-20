@@ -20,6 +20,8 @@ import { Markdown } from "next-vibe/ui/components/markdown";
 import { Span } from "next-vibe/ui/components/span";
 import { type JSX, useState } from "react";
 
+import { formatCreditAmount } from "@/products/credit-money";
+
 import type { ChatMessage } from "../../../../db";
 import { scopedTranslation } from "../i18n";
 
@@ -28,6 +30,8 @@ interface CompactingMessageProps {
   isStreaming: boolean;
   isFailed?: boolean;
   compactedMessageCount?: number;
+  completionTokens?: number;
+  creditCost?: number;
   locale: CountryLanguage;
 }
 
@@ -36,12 +40,14 @@ export function CompactingMessage({
   isStreaming,
   isFailed,
   compactedMessageCount,
+  completionTokens,
+  creditCost,
   locale,
 }: CompactingMessageProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const contentTokens = Math.ceil(content.length / 4);
+  const contentTokens = completionTokens ?? Math.ceil(content.length / 4);
   const numberFormat = new Intl.NumberFormat(stableIntlLocale(locale));
   const messageCountLabel =
     compactedMessageCount !== undefined && compactedMessageCount > 0
@@ -110,6 +116,13 @@ export function CompactingMessage({
               </Span>
             )}
 
+            {!isStreaming && creditCost !== undefined && (
+              <Span className="text-xs text-muted-foreground font-medium">
+                {formatCreditAmount(creditCost, locale)}{" "}
+                {t("widget.common.assistantMessageActions.credits")}
+              </Span>
+            )}
+
             {isExpanded ? (
               <ChevronUp className="h-4 w-4 text-muted-foreground" />
             ) : (
@@ -157,6 +170,8 @@ export function CompactingMessageRow({
       isStreaming={!isFailed && (metadata?.isStreaming ?? !content)}
       isFailed={isFailed}
       compactedMessageCount={metadata?.compactedMessageCount}
+      completionTokens={metadata?.completionTokens}
+      creditCost={metadata?.creditCost}
       locale={locale}
     />
   );

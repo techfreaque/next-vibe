@@ -423,6 +423,7 @@ export const translations: typeof enTranslations = {
         playAudio: "Écouter ({{cost}} crédits)",
         actualCostUsed: "Coût réel",
         credits: "Crédits",
+        creditsAcrossTurns: "crédits pour plusieurs messages",
         tokens: "Tokens",
         tokensUsed: "Tokens utilisés",
         inputTokens: "Entrée",

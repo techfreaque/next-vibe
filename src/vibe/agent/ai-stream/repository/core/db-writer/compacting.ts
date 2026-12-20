@@ -14,6 +14,8 @@ import type {
   UsageCacheTokens,
   UsageUpstreamCost,
 } from "@/credits/db";
+import { toLedgerCredits } from "@/credits/precision";
+import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
 
 import { chatMessages } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
@@ -198,7 +200,10 @@ export interface CompactingDoneParams {
   messagesToCompact: Array<{ createdAt: Date; id: string }>;
   user: JwtPayloadType;
   creditCost: number;
-  creditsAlreadyDeducted?: boolean;
+  /** Wallet settlement already attempted when the wire stream finished. */
+  settledCreditCost?: number | null;
+  /** The prepared summary's charges, billed when this turn uses the summary. */
+  deferredCharges?: readonly DeductAndEmitCreditsParams[];
   /** The summary's own credit hold, deleted inside its debit. */
   settlesHoldIds?: readonly string[];
   /** Stored files of the summarized messages (media-recovery.ts). */
@@ -261,22 +266,50 @@ export async function emitCompactingDone(
     outputTokens,
     totalTokens,
     messagesToCompact,
-    creditCost,
   } = params;
 
-  // DB: update content + token metadata
+  if (!w.deps.isIncognito) {
+    await MessagesRepository.updateMessageContent({
+      messageId,
+      content,
+      logger: w.deps.logger,
+    });
+  }
+
+  const pendingCharges =
+    params.deferredCharges ??
+    (params.settledCreditCost === undefined
+      ? [compactingDoneCharge(params)]
+      : []);
+  let credits = params.deferredCharges ? 0 : (params.settledCreditCost ?? 0);
+  let settled =
+    Boolean(params.deferredCharges) || params.settledCreditCost !== null;
+  for (const charge of pendingCharges) {
+    const deducted = await deductAndEmitCredits(w, {
+      ...charge,
+      user: params.user,
+    });
+    if (deducted === null) {
+      settled = false;
+    } else {
+      credits += deducted;
+    }
+  }
+  const creditCost = settled ? toLedgerCredits(credits) : undefined;
+  const usageChannel = currentCreditUsageChannel()?.channel;
+  const usageMetadata = {
+    promptTokens: inputTokens,
+    completionTokens: outputTokens,
+    ...(creditCost !== undefined && { creditCost }),
+    ...(usageChannel !== undefined && { usageChannel }),
+  };
+
   if (!w.deps.isIncognito) {
     // The archive is owned by this message. Older references do not own
     // their files. The normal message deletion path purges owned attachments.
     const archive = params.compactedAttachments?.find(
       (file) => file.id === messageId,
     );
-    await MessagesRepository.updateMessageContent({
-      messageId,
-      content,
-      logger: w.deps.logger,
-    });
-
     await db
       .update(chatMessages)
       .set({
@@ -286,8 +319,7 @@ export async function emitCompactingDone(
             isStreaming: false,
             ...params.tokenUsage,
             compactedMessageCount: messagesToCompact.length,
-            promptTokens: inputTokens,
-            completionTokens: outputTokens,
+            ...usageMetadata,
             ...(messagesToCompact.length > 0 && {
               compactedTimeRange: {
                 start: messagesToCompact[0]?.createdAt.toISOString() ?? "",
@@ -316,24 +348,17 @@ export async function emitCompactingDone(
         {
           id: messageId,
           metadata: {
-            promptTokens: inputTokens,
-            completionTokens: outputTokens,
+            ...usageMetadata,
             totalTokens,
             cachedInputTokens: params.tokenUsage?.cachedInputTokens ?? 0,
             cacheWriteTokens: params.tokenUsage?.cacheWriteTokens,
             timeToFirstToken: undefined,
-            creditCost: w.toolExecutionContext.ownerUsageRun ? 0 : creditCost,
             finishReason: "stop",
           },
         },
       ],
     },
   });
-
-  // DB + SSE: CREDITS_DEDUCTED
-  if (!params.creditsAlreadyDeducted) {
-    await deductAndEmitCredits(w, compactingDoneCharge(params));
-  }
 
   // SSE: COMPACTING_DONE
   w.deps.wsEmit("compacting-done", {
