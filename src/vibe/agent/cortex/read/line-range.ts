@@ -53,7 +53,10 @@ export function readLineRange(
   }
   const end = Math.min(totalLines, startLine - 1 + (maxLines ?? totalLines));
   const selected = Buffer.from(lines.slice(startLine - 1, end).join("\n"));
-  const from = utf8Boundary(selected, startByte);
+  if (utf8Boundary(selected, startByte) !== startByte) {
+    return { content: "", truncated: true, totalLines };
+  }
+  const from = startByte;
   const bounded = selected.length - from > maxBytes;
   const lastNewline = bounded
     ? selected.lastIndexOf(0x0a, from + maxBytes)

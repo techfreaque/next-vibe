@@ -446,6 +446,10 @@ describe("Cortex Read E2E", () => {
     const second = readLineRange(source, { ...first.page?.next, maxBytes: 9 });
     expect(second.content).toBe("🦉\nlast");
     expect(second.page?.next).toBeUndefined();
+
+    const unaligned = readLineRange(source, { startByte: 1 });
+    expect(unaligned.content).toBe("");
+    expect(unaligned.page).toBeUndefined();
   });
 
 });
