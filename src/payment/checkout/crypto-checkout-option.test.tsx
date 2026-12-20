@@ -21,13 +21,13 @@ function render(amountUsd: number, acceptsCards: boolean): string {
 }
 
 describe("CryptoCheckoutOption email prefill box", () => {
-  it("shows the ChangeNOW email box, ticked by default", () => {
+  it("keeps the ChangeNOW email box hidden until crypto is selected", () => {
     const { t } = scopedTranslation.scopedT(defaultLocale);
     const html = render(20, false);
-    expect(html).toContain('data-testid="crypto-prefill-email"');
-    expect(html).toContain('data-checked="true"');
-    expect(html).toContain(t("availability.prefillEmail"));
-    expect(t("availability.prefillEmail")).toContain("ChangeNOW");
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain('data-testid="crypto-prefill-email"');
+    expect(html).not.toContain(t("availability.prefillEmail"));
+    expect(html).not.toContain(t("availability.continueToPayment"));
   });
 
   it("hides the box when no coin accepts the amount", () => {

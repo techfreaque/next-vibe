@@ -213,6 +213,7 @@ export const translations = {
       "Card payments are turned off on this account to protect against stolen-card fraud.",
     cardBlockedAppeal: "Appeal this decision",
     prefillEmail: "Fill in my email on the payment page (sent to ChangeNOW)",
+    continueToPayment: "Continue to payment",
     nowpaymentsCardLabel: "Card or crypto (NOWPayments)",
     nowpaymentsCardDescription:
       "Visa, Mastercard, Apple Pay, Google Pay, or Bitcoin, Ethereum and more",

@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
     },
     provider: {
       label: "Scegli come pagare",
-      description: "Scegli come pagare il pacchetto di crediti",
+      description: "Scegli come pagare il pacchetto di crediti.",
       placeholder: "Seleziona il servizio di pagamento",
       stripe: "Carta, PayPal e wallet",
       stripeDescription: "Carta, PayPal, Apple Pay e Google Pay tramite Stripe",

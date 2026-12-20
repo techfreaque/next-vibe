@@ -205,6 +205,7 @@ export const translations: typeof enTranslations = {
       "चोरी हुए कार्ड से होने वाली धोखाधड़ी से बचाव के लिए इस खाते पर कार्ड पेमेंट बंद है।",
     cardBlockedAppeal: "इस निर्णय के खिलाफ अपील करें",
     prefillEmail: "पेमेंट पेज पर मेरा ईमेल भर दें (ChangeNOW को भेजा जाएगा)",
+    continueToPayment: "पेमेंट के लिए आगे बढ़ें",
     nowpaymentsCardLabel: "कार्ड या क्रिप्टो (NOWPayments)",
     nowpaymentsCardDescription:
       "Visa, Mastercard, Apple Pay, Google Pay या Bitcoin, Ethereum और दूसरे",

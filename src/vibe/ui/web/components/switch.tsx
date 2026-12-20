@@ -56,7 +56,7 @@ export function Switch({
     >
       <SwitchPrimitives.Thumb
         className={cn(
-          "pointer-events-none block h-4 w-4 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-2 sm:data-[state=checked]:translate-x-2 data-[state=unchecked]:translate-x-0",
+          "pointer-events-none relative left-0 block h-4 w-4 shrink-0 rounded-full bg-background shadow-lg ring-0 translate-x-0 transition-[left,translate] data-[state=checked]:left-full data-[state=checked]:-translate-x-full",
         )}
       />
       {children}

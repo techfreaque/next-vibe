@@ -592,7 +592,7 @@ export function SubscriptionCreateContainer(): JSX.Element {
         open={isPackProviderModalOpen}
         onOpenChange={setIsPackProviderModalOpen}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{tPurchase("post.provider.label")}</DialogTitle>
             <DialogDescription>

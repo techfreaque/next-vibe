@@ -1,7 +1,7 @@
 /**
  * Crypto option of the buy dialogs (plans and credit packs).
  *
- * One button to the NOWPayments invoice page, where the buyer picks any coin.
+ * Selecting this option reveals email prefill before continuing to NOWPayments.
  * Switched off with a notice only when the amount is below what every coin
  * accepts (same floor as the server guard). With NOWPayments card payments on
  * no coin floor applies.
@@ -53,6 +53,7 @@ export function CryptoCheckoutOption({
 }: CryptoCheckoutOptionProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const blocked = !acceptsCards && !cryptoAcceptsAmount(minimumUsd, amountUsd);
+  const [expanded, setExpanded] = useState(false);
   const [prefillEmail, setPrefillEmail] = useState(true);
   const prefillId = useId();
 
@@ -62,7 +63,8 @@ export function CryptoCheckoutOption({
         type="button"
         variant="outline"
         className="h-auto p-4 justify-start whitespace-normal"
-        onClick={() => onSelect(prefillEmail)}
+        aria-expanded={expanded && !blocked}
+        onClick={() => setExpanded(!expanded)}
         disabled={blocked}
       >
         <Bitcoin className="h-6 w-6 shrink-0 text-orange-500 mr-3" />
@@ -71,24 +73,28 @@ export function CryptoCheckoutOption({
           <Div className="text-sm text-muted-foreground">{description}</Div>
         </Div>
       </Button>
-      {!blocked && (
-        <Div
-          className="flex items-start gap-2 px-1"
-          data-testid="crypto-prefill-email"
-          data-checked={prefillEmail ? "true" : "false"}
-        >
-          <Checkbox
-            id={prefillId}
-            checked={prefillEmail}
-            onCheckedChange={setPrefillEmail}
-            className="mt-0.5"
-          />
-          <Label
-            htmlFor={prefillId}
-            className="text-sm font-normal leading-5 text-muted-foreground"
+      {expanded && !blocked && (
+        <Div className="grid gap-3">
+          <Div
+            className="flex items-start gap-2 px-1"
+            data-testid="crypto-prefill-email"
           >
-            {t("availability.prefillEmail")}
-          </Label>
+            <Checkbox
+              id={prefillId}
+              checked={prefillEmail}
+              onCheckedChange={setPrefillEmail}
+              className="mt-0.5"
+            />
+            <Label
+              htmlFor={prefillId}
+              className="text-sm font-normal leading-5 text-muted-foreground"
+            >
+              {t("availability.prefillEmail")}
+            </Label>
+          </Div>
+          <Button type="button" onClick={() => onSelect(prefillEmail)}>
+            {t("availability.continueToPayment")}
+          </Button>
         </Div>
       )}
       {blocked && (

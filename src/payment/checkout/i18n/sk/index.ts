@@ -217,6 +217,7 @@ export const translations: typeof enTranslations = {
     cardBlockedAppeal: "Odvolať sa proti tomuto rozhodnutiu",
     prefillEmail:
       "Vyplniť môj e-mail na platobnej stránke (dostane ho ChangeNOW)",
+    continueToPayment: "Prejsť na platbu",
     nowpaymentsCardLabel: "Karta alebo kryptomeny (NOWPayments)",
     nowpaymentsCardDescription:
       "Visa, Mastercard, Apple Pay, Google Pay alebo bitcoin, ether a ďalšie",

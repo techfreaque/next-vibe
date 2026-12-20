@@ -173,7 +173,7 @@ export function CreditsPurchaseContainer({
     <>
       {/* Payment Provider Selection Modal */}
       <Dialog open={isProviderModalOpen} onOpenChange={setIsProviderModalOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t("post.provider.label")}</DialogTitle>
             <DialogDescription>

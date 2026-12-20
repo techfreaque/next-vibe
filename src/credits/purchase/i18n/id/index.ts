@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     },
     provider: {
       label: "Pilih metode pembayaran",
-      description: "Pilih cara membayar paket kredit Anda",
+      description: "Pilih cara membayar paket kredit Anda.",
       placeholder: "Pilih penyedia pembayaran",
       stripe: "Kartu, PayPal, dan dompet digital",
       stripeDescription:

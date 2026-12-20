@@ -217,6 +217,7 @@ export const translations: typeof enTranslations = {
       "Płatności kartą na tym koncie są wyłączone dla ochrony przed oszustwami z użyciem skradzionych kart.",
     cardBlockedAppeal: "Odwołaj się od tej decyzji",
     prefillEmail: "Wpisz mój e-mail na stronie płatności (trafi do ChangeNOW)",
+    continueToPayment: "Przejdź do płatności",
     nowpaymentsCardLabel: "Karta lub krypto (NOWPayments)",
     nowpaymentsCardDescription:
       "Visa, Mastercard, Apple Pay, Google Pay albo Bitcoin, Ethereum i inne",

@@ -218,6 +218,7 @@ export const translations: typeof enTranslations = {
     cardBlockedAppeal: "Einspruch einlegen",
     prefillEmail:
       "Meine E-Mail auf der Zahlungsseite eintragen (geht an ChangeNOW)",
+    continueToPayment: "Weiter zur Zahlung",
     nowpaymentsCardLabel: "Karte oder Krypto (NOWPayments)",
     nowpaymentsCardDescription:
       "Visa, Mastercard, Apple Pay, Google Pay oder Bitcoin, Ethereum u.v.m.",

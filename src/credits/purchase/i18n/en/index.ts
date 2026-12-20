@@ -31,7 +31,7 @@ export const translations = {
     },
     provider: {
       label: "Choose Payment Method",
-      description: "Select how you want to pay for your credit pack",
+      description: "Select how you want to pay for your credit pack.",
       placeholder: "Select payment provider",
       stripe: "Card, PayPal & wallets",
       stripeDescription: "Card, PayPal, Apple Pay, Google Pay via Stripe",
