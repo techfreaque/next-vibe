@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lte, or, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type Stripe from "stripe";
 import { z } from "zod";
@@ -21,11 +21,17 @@ import { stripeChargeIntent, webhookPayload } from "./provider-payload";
 import { avsCheckSchema } from "./rules";
 
 export const WHOP_PAYMENT_PREFIX = "whop_payment_";
+export const WHOP_PAID_EVIDENCE_EVENTS = [
+  "checkout.session.completed",
+  "invoice.paid",
+];
+export const CARD_PAYMENT_METHODS = ["card", "apple_pay", "google_pay"];
 export const whopPaymentData = sql`${webhookPayload(paymentWebhooks.data)}->'data'`;
 export const whopCard = sql`(${whopPaymentData}->'payment_instrument'->'card')`;
 export const whopIin = sql`(${whopCard}->>'issuer_identification_number')`;
 export const whopLastFour = sql`(${whopCard}->>'last4')`;
 export const whopBillingAddress = sql`(${whopPaymentData}->'billing_address')`;
+export const whopPaymentMethod = sql<string>`${whopPaymentData}->>'payment_method_type'`;
 const whopChecks = sql`(${whopPaymentData}->'verification_checks')`;
 const stripeChargeData = sql`${webhookPayload(paymentWebhooks.data)}->'data'->'object'`;
 const stripeChargeEvent = sql`${paymentWebhooks.eventType} in ('charge.succeeded', 'charge.updated')`;
@@ -92,7 +98,7 @@ const whopEvidenceFields = {
   state: sql`${whopBillingAddress}->>'state'`,
   postal_code: sql`${whopBillingAddress}->>'postal_code'`,
   paidAt: sql`${whopPaymentData}->>'paid_at'`,
-  method: sql`${whopPaymentData}->>'payment_method_type'`,
+  method: whopPaymentMethod,
   // Only used to count distinct instruments and profiles for this account.
   whopCard: sql`${whopCard}`,
   providerAccount: sql`${whopPaymentData}->'user'->>'id'`,
@@ -104,7 +110,7 @@ const whopEvidenceFields = {
 
 export async function loadWhopEvidence(
   paymentIds: readonly string[],
-  options?: { includeAllEvents?: boolean },
+  options?: { includeAllEvents?: boolean; through?: Date },
 ): Promise<Map<string, CardPaymentEvidence>> {
   const evidence = new Map<string, CardPaymentEvidence>();
   if (paymentIds.length === 0) {
@@ -119,12 +125,12 @@ export async function loadWhopEvidence(
           paymentWebhooks.providerEventId,
           paymentIds.map((id) => `${WHOP_PAYMENT_PREFIX}${id}`),
         ),
+        options?.through
+          ? lte(paymentWebhooks.createdAt, options.through)
+          : undefined,
         options?.includeAllEvents
           ? undefined
-          : inArray(paymentWebhooks.eventType, [
-              "checkout.session.completed",
-              "invoice.paid",
-            ]),
+          : inArray(paymentWebhooks.eventType, WHOP_PAID_EVIDENCE_EVENTS),
       ),
     );
   // The signed body is recorded before fulfillment, which includes sending the mail.
@@ -396,5 +402,5 @@ export function paymentEvidenceDate(
 export function isCardPaymentMethod(
   method: string | null | undefined,
 ): boolean {
-  return method === "card" || method === "apple_pay" || method === "google_pay";
+  return typeof method === "string" && CARD_PAYMENT_METHODS.includes(method);
 }

@@ -41,7 +41,10 @@ import { decimalToMinor } from "../money";
 import type { WebhookEvent } from "../providers/types";
 import { attemptActivityDate, loadPaymentAttemptActivity } from "./activity";
 import { paymentAttemptActivitySchema } from "./attempt-activity";
-import { ATTEMPT_REVIEW_WINDOW_MINUTES } from "./attempt-rules";
+import {
+  ATTEMPT_REVIEW_WINDOW_MINUTES,
+  type PaymentAttemptActivity,
+} from "./attempt-rules";
 import { resolveRelatedCardPaymentAnchors } from "./card-identity/resolver";
 import { cardIdentityKey } from "./card-identity/whop";
 import { paymentRiskAssessments } from "./db";
@@ -53,10 +56,8 @@ import {
 import {
   type CardPaymentEvidence,
   isCardPaymentMethod,
-  loadStripeEvidence,
   loadWhopEvidence,
   paymentEvidenceDate,
-  stripeCardEvidence,
 } from "./provider-evidence";
 import {
   loadBillingCountries,
@@ -70,6 +71,7 @@ import {
   knownCountry,
   PAYMENT_RISK_RULES_VERSION,
   type PaymentRiskAssessment,
+  type PaymentRiskFacts,
   scorePaymentRisk,
 } from "./rules";
 import { usAddressMismatch, usAddressStates } from "./us-address";
@@ -265,47 +267,116 @@ async function firstSeenEmailDomainDays(
     : null;
 }
 
-async function assessPayment(
+interface ScoringOptions {
+  observedAt?: Date;
+  historical?: boolean;
+}
+
+interface CollectedPaymentRiskFacts {
+  facts: PaymentRiskFacts;
+  attemptActivity?: PaymentAttemptActivity;
+  paidAt: Date;
+  observedAt: Date;
+  accountKnown: boolean;
+}
+
+function providerFacts(
+  evidence: CardPaymentEvidence,
+  checkoutIpCountry: string | null,
+): Pick<
+  PaymentRiskFacts,
+  | "processorScore"
+  | "processorRiskLevel"
+  | "threeDsVerified"
+  | "cardCountry"
+  | "billingCountry"
+  | "checkoutIpCountry"
+  | "addressStates"
+  | "billingAddressMismatch"
+  | "avsAddressFailed"
+  | "avsZipFailed"
+  | "avsCheck"
+  | "billingNameIssue"
+> {
+  const billingCountry = knownCountry(evidence.country);
+  return {
+    processorScore: evidence.riskScore ?? null,
+    processorRiskLevel: evidence.riskLevel ?? null,
+    threeDsVerified: evidence.threeDsVerified ?? null,
+    cardCountry: knownCountry(evidence.cardCountry),
+    billingCountry,
+    checkoutIpCountry,
+    addressStates:
+      billingCountry === "US" ? usAddressStates(evidence) : undefined,
+    billingAddressMismatch:
+      billingCountry === "US" && usAddressMismatch(evidence),
+    avsAddressFailed: evidence.avsAddressFailed,
+    avsZipFailed: evidence.avsZipFailed,
+    avsCheck: evidence.avsCheck,
+    billingNameIssue: evidence.billingNameIssue,
+  };
+}
+
+/** Read the scoring inputs without writing an assessment or running policy. */
+export async function collectPaymentRiskFacts(
   payment: Payment,
   evidence: CardPaymentEvidence,
   logger: EndpointLogger,
-  reassessedAt?: Date,
-): Promise<PaymentRiskAssessment | null> {
-  if (!payment.userId) {
+  options: ScoringOptions = {},
+): Promise<CollectedPaymentRiskFacts | null> {
+  if (
+    payment.provider !== PaymentProvider.WHOP ||
+    (evidence.method && !isCardPaymentMethod(evidence.method))
+  ) {
     return null;
   }
+  const checkoutCountry = resolveCheckoutCountry(evidence, logger);
   const userId = payment.userId;
-  const [user] = await db
-    .select({
-      email: users.email,
-      locale: users.locale,
-      createdAt: users.createdAt,
-      priorObservation: paymentRiskAssessments.attemptActivity,
-    })
-    .from(users)
-    .leftJoin(
-      paymentRiskAssessments,
-      eq(paymentRiskAssessments.paymentTransactionId, payment.id),
-    )
-    .where(eq(users.id, userId))
-    .limit(1);
-  if (!user) {
-    return null;
+  const [user] = userId
+    ? await db
+        .select({
+          email: users.email,
+          locale: users.locale,
+          createdAt: users.createdAt,
+        })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1)
+    : [];
+  const paidAt =
+    paymentEvidenceDate(evidence.paidAt) ??
+    (options.historical && payment.status === PaymentStatus.REFUNDED
+      ? payment.createdAt
+      : payment.updatedAt);
+  const observedAt = options.observedAt ?? paidAt;
+  const provider = providerFacts(evidence, await checkoutCountry);
+  if (!user || !userId) {
+    const facts: PaymentRiskFacts = {
+      ...provider,
+      accountIpCountry: null,
+      accountLocaleCountry: null,
+      emailDisposable: false,
+      emailDomainFirstSeenDays: null,
+      emailCountry: null,
+      earlyRisingAttempts: 0,
+      usageCredits: null,
+      relatedAccounts: 0,
+      priorRefunds: 0,
+      priorDisputes: 0,
+      priorLostFraudDisputes: 0,
+    };
+    return {
+      facts,
+      attemptActivity: undefined,
+      paidAt,
+      observedAt,
+      accountKnown: false,
+    };
   }
-  const paidAt = paymentEvidenceDate(evidence.paidAt) ?? payment.updatedAt;
-  // A redelivery or a delayed failure can add evidence to an existing review.
-  // Use its latest observation window so an older event cannot erase counts.
-  const observedAt = new Date(
-    Math.max(
-      (reassessedAt ?? paidAt).getTime(),
-      user.priorObservation?.observedAt ?? 0,
-    ),
-  );
   const domain = emailDomain(user.email);
   const amountMinor = decimalToMinor(payment.amount);
   const [
     countries,
-    checkoutIpCountry,
     emailDomainFirstSeenDays,
     hadCredits,
     observedUsageCredits,
@@ -314,7 +385,6 @@ async function assessPayment(
     firstPeriodSubscription,
   ] = await Promise.all([
     loadBillingCountries(userId, logger),
-    resolveCheckoutCountry(evidence, logger),
     firstSeenEmailDomainDays(domain, paidAt),
     hasExistingCreditsPurchase(payment, userId, paidAt),
     loadCreditUsageBefore(userId, paidAt),
@@ -332,17 +402,12 @@ async function assessPayment(
   const activity = await loadPaymentAttemptActivity({
     userId,
     relatedUserIds: related.userIds,
-    provider:
-      payment.provider === PaymentProvider.WHOP
-        ? PaymentProvider.WHOP
-        : PaymentProvider.STRIPE,
+    provider: payment.provider,
     observedAt,
     currentEvidence: evidence,
     currentPaymentId: payment.id,
     earlyWindow: { signedUpAt: user.createdAt, currentPaidAt: paidAt },
   });
-  const { recentPaidCount, earlyAvsFailedPayments, recoveredAttemptIds } =
-    activity;
   const parsedActivity = paymentAttemptActivitySchema.safeParse(activity);
   const attemptActivity = parsedActivity.success
     ? parsedActivity.data
@@ -359,33 +424,18 @@ async function assessPayment(
           paidAt,
         }
       : undefined,
-    recoveredAttemptIds,
+    activity.recoveredAttemptIds,
   );
-  const billingCountry = knownCountry(evidence.country);
-  const addressStates =
-    billingCountry === "US" ? usAddressStates(evidence) : undefined;
-  const assessment = scorePaymentRisk({
-    processorScore: evidence.riskScore ?? null,
-    processorRiskLevel: evidence.riskLevel ?? null,
-    threeDsVerified: evidence.threeDsVerified ?? null,
-    cardCountry: knownCountry(evidence.cardCountry),
-    billingCountry,
-    checkoutIpCountry,
+  const facts: PaymentRiskFacts = {
+    ...provider,
     accountIpCountry:
       countries.map(knownCountry).find((code) => code !== null) ?? null,
     accountLocaleCountry: knownCountry(user.locale.split("-")[1]),
     emailDisposable: domain !== null && isDisposableEmailDomain(domain),
     emailDomainFirstSeenDays,
     emailCountry: domain ? emailDomainCountry(domain) : null,
-    addressStates,
-    billingAddressMismatch:
-      billingCountry === "US" && usAddressMismatch(evidence),
-    avsAddressFailed: evidence.avsAddressFailed,
-    avsZipFailed: evidence.avsZipFailed,
-    avsCheck: evidence.avsCheck,
-    billingNameIssue: evidence.billingNameIssue,
     ...earlyPurchases,
-    earlyAvsFailedPayments,
+    earlyAvsFailedPayments: activity.earlyAvsFailedPayments,
     usageCredits: hadCredits ? observedUsageCredits : null,
     observedUsageCredits,
     paymentDelayMinutes: Math.max(
@@ -395,9 +445,43 @@ async function assessPayment(
     relatedAccounts,
     ...history,
     ...attemptActivity,
-    recentPaidCount,
+    recentPaidCount: activity.recentPaidCount,
     firstPeriodSubscription,
+  };
+  return { facts, attemptActivity, paidAt, observedAt, accountKnown: true };
+}
+
+async function assessPayment(
+  payment: Payment,
+  evidence: CardPaymentEvidence,
+  logger: EndpointLogger,
+  reassessedAt?: Date,
+): Promise<PaymentRiskAssessment | null> {
+  const userId = payment.userId;
+  if (!userId) {
+    return null;
+  }
+  const [prior] = await db
+    .select({ activity: paymentRiskAssessments.attemptActivity })
+    .from(paymentRiskAssessments)
+    .where(eq(paymentRiskAssessments.paymentTransactionId, payment.id))
+    .limit(1);
+  // A redelivery or a delayed failure cannot erase previously observed attempts.
+  const paidAt = paymentEvidenceDate(evidence.paidAt) ?? payment.updatedAt;
+  const observedAt = new Date(
+    Math.max(
+      (reassessedAt ?? paidAt).getTime(),
+      prior?.activity?.observedAt ?? 0,
+    ),
+  );
+  const collected = await collectPaymentRiskFacts(payment, evidence, logger, {
+    observedAt,
   });
+  if (!collected?.accountKnown) {
+    return null;
+  }
+  const { facts, attemptActivity } = collected;
+  const assessment = scorePaymentRisk(facts);
   const values = {
     ...assessment,
     attemptActivity,
@@ -482,43 +566,22 @@ export function assessHeldCardPayment(
   );
 }
 
-async function stripeEvidenceForIntent(
-  intentId: string,
-): Promise<CardPaymentEvidence | undefined> {
-  const stored = await loadStripeEvidence(intentId);
-  if (stored) {
-    return stored;
-  }
-  // Checkout/invoice can reach us first. Retrieve only this verified Stripe
-  // payment's charge to distinguish card from the other checkout methods.
-  const { StripeProvider } = await import("../providers/stripe/repository");
-  const stripe = StripeProvider.getStripe();
-  if (!stripe) {
-    return undefined;
-  }
-  const intent = await stripe.paymentIntents.retrieve(intentId, {
-    expand: ["latest_charge"],
-  });
-  return intent.latest_charge && typeof intent.latest_charge !== "string"
-    ? stripeCardEvidence(intent.latest_charge)
-    : undefined;
-}
-
-/** Call after fulfillment or when a later Stripe charge links to a recorded payment. */
+/** Score a Whop card payment after fulfillment or a related late decline. */
 export async function assessCardPaymentEvent(
   provider: CardProvider,
   event: WebhookEvent,
   logger: EndpointLogger,
 ): Promise<void> {
+  if (provider !== PaymentProvider.WHOP) {
+    return;
+  }
   try {
     const data = event.data;
     if (
       event.type === "payment_intent.payment_failed" ||
       event.type === "invoice.payment_failed"
     ) {
-      if (provider === PaymentProvider.WHOP) {
-        await reassessAfterWhopAttempt(data.id, logger);
-      }
+      await reassessAfterWhopAttempt(data.id, logger);
       return;
     }
     const intentId =
@@ -554,15 +617,11 @@ export async function assessCardPaymentEvent(
       if (!id || !payment.userId) {
         continue;
       }
-      const evidence =
-        provider === PaymentProvider.WHOP
-          ? (await loadWhopEvidence([id])).get(id)
-          : await stripeEvidenceForIntent(id);
+      const evidence = (await loadWhopEvidence([id])).get(id);
       if (
         evidence &&
         (isCardPaymentMethod(evidence.method) ||
-          (provider === PaymentProvider.WHOP &&
-            (evidence.method ?? null) === null))
+          (evidence.method ?? null) === null)
       ) {
         await assessPayment(payment, evidence, logger);
       }
