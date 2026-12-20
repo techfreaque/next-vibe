@@ -1158,6 +1158,7 @@ describe("model tool arguments", () => {
   it("explains unsupported image generation arguments", () => {
     const schema = z.object({
       prompt: z.string(),
+      model: z.string().optional(),
       aspectRatio: z.string().optional(),
       inputMediaUrl: z.string().optional(),
     });
@@ -1180,6 +1181,10 @@ describe("model tool arguments", () => {
     expect(result.error?.issues[0]?.message).toContain(
       "Omit negativePrompt. Describe what to avoid in prompt",
     );
+    expect(
+      validator.safeParse({ prompt: "Offline fixture", nsfw: true }).error?.message,
+    ).toContain("Omit nsfw. The selected image model and the user's consent");
+
   });
 
   it.each(["input", "toolParams"])(

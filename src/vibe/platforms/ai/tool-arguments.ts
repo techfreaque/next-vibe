@@ -579,6 +579,15 @@ export function unknownToolFields(
           );
         } else if (key === "resolution") {
           hints.push("Omit resolution. Use aspectRatio to set the shape");
+        } else if (
+          key === "nsfw" &&
+          ["model", "prompt", "inputMediaUrl"].every((fieldName) =>
+            Object.hasOwn(properties, fieldName),
+          )
+        ) {
+          hints.push(
+            "Omit nsfw. The selected image model and the user's consent determine the content controls",
+          );
         } else if (key === "style" && Object.hasOwn(properties, "prompt")) {
           hints.push("Describe the style in prompt");
         } else if (
