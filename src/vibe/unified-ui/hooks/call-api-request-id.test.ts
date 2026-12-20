@@ -7118,6 +7118,93 @@ describe("request id propagation", () => {
     }
   });
 
+  it("holds a 2xx read whose body the network cut until the next read settles (prod M6plewqfU0IMk4s5)", async () => {
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        visibilityState: "visible",
+        addEventListener: (): void => {},
+        removeEventListener: (): void => {},
+      },
+    });
+    globalThis.__vibeLostReadReports = undefined;
+    try {
+      const { callApi } = await import("./call-api");
+      const { OperationalOutcome } =
+        await import("../../logger/operational-outcomes");
+      const rows: LogRow[] = [];
+      const user = {
+        isPublic: true as const,
+        leadId: "00000000-0000-4000-8000-000000000002",
+        roles: [],
+      };
+      const cutBody = (): Response =>
+        new Response(
+          new ReadableStream({
+            start(controller): void {
+              controller.error(new TypeError("Failed to fetch"));
+            },
+          }),
+          { headers: { "content-type": "application/json" } },
+        );
+      queuedResponses.push(cutBody(), cutBody());
+      const lost = await callApi<CreateApiEndpointAny>(
+        helpDefinition.GET,
+        recordingLogger(rows),
+        user,
+        "en-GLOBAL",
+        {},
+        undefined,
+        undefined,
+        { refetchesOnReconnect: true },
+      );
+      expect(lost.success).toBe(false);
+      expect(lost.success === false && lost.interruptedReadResponse).toBe(true);
+      expect(
+        rows.filter((row) => row.message === "Endpoint transport failed: GET request"),
+      ).toHaveLength(0);
+
+      queuedResponses.push(
+        Response.json({
+          success: true,
+          data: helpDefinition.GET.examples.responses?.default,
+        }),
+      );
+      const again = await callApi<CreateApiEndpointAny>(
+        helpDefinition.GET,
+        recordingLogger(rows),
+        user,
+        "en-GLOBAL",
+        {},
+        undefined,
+        undefined,
+        { refetchesOnReconnect: true },
+      );
+      expect(again.success).toBe(true);
+      expect(
+        rows.filter((row) => row.message === "Endpoint transport failed: GET request"),
+      ).toHaveLength(0);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "info",
+          message: OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS,
+        }),
+      );
+    } finally {
+      queuedResponses.length = 0;
+      globalThis.__vibeLostReadReports = undefined;
+      if (documentDescriptor) {
+        Object.defineProperty(globalThis, "document", documentDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+    }
+  });
+
   it.each([
     { scenario: "recovered", recovered: true, instanceId: undefined },
     { scenario: "default instance", recovered: false, instanceId: undefined },

@@ -1940,10 +1940,19 @@ function reportApiFailure(
   // status PATCH lost right after a resume, the next poll 15 s later): report
   // it once that read settled (lost-read-report.ts). Recovered = counted;
   // failed or page hidden first = the error row below, with how it ended.
+  // A 2xx read whose body the network cut is read again by the same hook
+  // (isInterruptedRead in use-api-query.ts), so its report waits the same way
+  // (prod M6plewqfU0IMk4s5: body lost on a hidden in-app WebView, pagehide
+  // 236 ms later, reported at once as an error).
   const lostThrown = diag.thrown;
+  const lostReadBody =
+    diag.phase === "response-body" &&
+    status !== null &&
+    status >= 200 &&
+    status < 300;
   if (
     readKey !== null &&
-    noHttpResponse &&
+    (noHttpResponse || lostReadBody) &&
     lostThrown !== undefined &&
     !isAbort &&
     isBrowserNetworkLossMessage(lostThrown.message) &&
@@ -2930,9 +2939,10 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       diag.status !== undefined &&
       diag.status >= 200 &&
       diag.status < 300;
-    // Lost again: the held report keeps waiting (its streak grew). Any other
-    // failure ends the wait and reports the held loss.
-    if (readKey !== null && !lostBeforeResponse) {
+    // Lost again (before the response or mid-body): the held report keeps
+    // waiting (its streak grew). Any other failure ends the wait and reports
+    // the held loss.
+    if (readKey !== null && !lostBeforeResponse && !lostReadBody) {
       settleLostRead(readKey, { recovered: false, requestId });
     }
     // The caller proved the server stored this write (confirmLostWrite).
