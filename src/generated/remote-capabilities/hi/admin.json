@@ -736124,6 +736124,26 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "downloadUrl": {
+          "type": "text",
+          "label": "डाउनलोड लिंक",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         }
       },
       "type": "custom-widget",
