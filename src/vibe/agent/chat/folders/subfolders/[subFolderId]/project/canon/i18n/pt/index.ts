@@ -1,0 +1,91 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  get: {
+    title: "Cânone da história",
+    description:
+      "Consulte o cânone atual, as histórias encerradas e as alterações do projeto.",
+  },
+  post: {
+    title: "Propor encerramento da história",
+    description:
+      "Salva um resumo vinculado à origem e envia as alterações para revisão.",
+  },
+  patch: {
+    title: "Revisar alterações no cânone",
+    description:
+      "Aplica as alterações selecionadas ou desfaz um conjunto pelo histórico.",
+  },
+  fields: {
+    folder: "Pasta do projeto",
+    page: "Página",
+    thread: "História original",
+    message: "Mensagem de origem",
+    detail: "Nível de detalhe",
+    retention: "Retenção do resumo",
+    summary: "Resumo da história",
+    changes: "Alterações propostas",
+    decision: "Decisão da revisão",
+    story: "Registro da história",
+    events: "Histórico do cânone",
+    entries: "Cânone atual",
+    sources: "Histórias originais",
+  },
+  ui: {
+    labelWithDetail: "{{label}} · {{detail}}",
+    next: "Próxima página",
+    previous: "Página anterior",
+    close: "Encerrar uma história",
+    source: "Abrir história original",
+    selectSource: "Escolha uma história",
+    key: "Entrada do cânone",
+    afterInput: "Novo texto do cânone",
+    remove: "Remover do cânone",
+    add: "Adicionar alteração",
+    discard: "Descartar alteração",
+    save: "Salvar proposta",
+    apply: "Aplicar alterações selecionadas",
+    finish: "Concluir revisão",
+    undo: "Desfazer estas alterações",
+    confirmUndo: "Confirmar reversão",
+    back: "Voltar",
+    pending: "Revisão pendente",
+    reviewed: "Revisado",
+    reversal: "Reversão",
+    emptyStories: "Nenhuma história foi encerrada.",
+    emptyEntries: "Ainda não há entradas no cânone.",
+    emptyEvents: "Ainda não há alterações no cânone.",
+    before: "Antes",
+    after: "Depois",
+    none: "Sem entrada",
+    summaryDiscarded: "Resumo excluído após a revisão.",
+    loading: "Carregando o cânone…",
+    selectChanges: "Selecione as alterações que deseja aplicar.",
+    publish: "As alterações ficarão visíveis para quem tem acesso ao projeto.",
+    stories: "Histórias encerradas",
+    saved: "Cânone atualizado.",
+  },
+  kind: {
+    character: "Personagem",
+    relationship: "Relacionamento",
+    world: "Universo",
+    timeline: "Linha do tempo",
+  },
+  detail: {
+    brief: "Breve",
+    detailed: "Detalhado",
+  },
+  retention: {
+    keep: "Manter o resumo",
+    reviewOnly: "Excluir o resumo após a revisão",
+  },
+  errors: {
+    missing: "Projeto ou registro não encontrado.",
+    source:
+      "Escolha uma história sua no projeto que tenha uma resposta escrita.",
+    denied: "Apenas quem gerencia o projeto pode alterar o cânone.",
+    invalid: "Confira o tamanho do resumo, os nomes e a seleção.",
+    conflict: "O cânone ou a revisão mudou. Reabra o registro.",
+    failed: "Não foi possível salvar ou carregar o cânone.",
+  },
+};

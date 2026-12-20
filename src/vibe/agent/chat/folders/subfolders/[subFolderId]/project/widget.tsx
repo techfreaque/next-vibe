@@ -5,6 +5,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
 import {
   useWidgetForm,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
@@ -16,7 +17,9 @@ import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/n
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { scopedTranslation as canonTranslation } from "./canon/i18n";
 import type definition from "./definition";
+import { StoryImportKnowledgeAction } from "./import/knowledge-action";
 
 type PatchDefinition = (typeof definition)["PATCH"];
 
@@ -30,6 +33,7 @@ interface EditWidgetProps {
  */
 export function FolderProjectContainer(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
+  const { t: tCanon } = canonTranslation.scopedT(useWidgetLocale());
   const navigation = useWidgetNavigation();
   const logger = useWidgetLogger();
   const form = useWidgetForm<typeof definition.GET>();
@@ -90,6 +94,15 @@ export function FolderProjectContainer(): JSX.Element {
     });
   };
 
+  const openCanon = async (): Promise<void> => {
+    const subFolderId = getSubFolderId();
+    if (!subFolderId) {
+      return;
+    }
+    const { default: canon } = await import("./canon/definition");
+    navigation.push(canon.GET, { urlPathParams: { subFolderId } });
+  };
+
   const hasInstructions = !!value.instructions && value.instructions.length > 0;
 
   return (
@@ -102,6 +115,15 @@ export function FolderProjectContainer(): JSX.Element {
           {t("get.subheading")}
         </Span>
       </Div>
+
+      <Button
+        variant="outline"
+        className="self-start"
+        onClick={() => void openCanon()}
+      >
+        <Icon icon="book-open" className="h-4 w-4" />
+        {tCanon("get.title")}
+      </Button>
 
       {/* Instructions */}
       <Div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
@@ -140,6 +162,7 @@ export function FolderProjectContainer(): JSX.Element {
           <Span className="flex-1 text-sm font-semibold">
             {t("get.knowledgeTitle")}
           </Span>
+          <StoryImportKnowledgeAction />
           {value.canManage && (
             <Button variant="outline" size="sm" onClick={() => void addFile()}>
               {t("get.addFile")}
