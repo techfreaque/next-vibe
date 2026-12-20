@@ -31,6 +31,27 @@ export const IMAGE_OUTPUT_MIME: Readonly<Record<ImageOutputFormat, string>> = {
 export const IMAGE_BACKGROUND_PATTERN =
   /^(?:transparent|#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8})$/;
 
+/** Retain the shape of an image background without recording its value. */
+export function imageBackgroundStringFormat(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return "empty";
+  }
+  if (IMAGE_BACKGROUND_PATTERN.test(trimmed)) {
+    return trimmed === value ? "supported" : "surrounding-whitespace";
+  }
+  if (/^%23[\da-f]+$/i.test(trimmed)) {
+    return "encoded-hex-prefix";
+  }
+  if (/^(?:rgb|hsl)a?\(/i.test(trimmed)) {
+    return "css-function";
+  }
+  if (/^(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(trimmed)) {
+    return "hex-without-prefix";
+  }
+  return /^[a-z-]+$/i.test(trimmed) ? "color-keyword" : "other-text";
+}
+
 export interface RgbaColor {
   r: number;
   g: number;

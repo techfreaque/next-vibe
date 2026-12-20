@@ -44,8 +44,11 @@ import {
   withMediaMarkdownLink,
 } from "../../../chat/storage/storage-url";
 import { DESCRIBE_IMAGE_ALIAS } from "../../../describe-image/constants";
+import { IMAGE_CONCAT_ALIAS } from "../../../image-concat/constants";
+import { IMAGE_CROP_ALIAS } from "../../../image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { ApiProvider } from "../../../models/models";
+import { imageBackgroundStringFormat } from "../../../shared/image-format";
 import { parseNativeToolName } from "../../providers/native-agent/tool-name";
 import { takeToolCallWireEvidence } from "../../providers/shared/tool-call-delta-buffer";
 import { liveExecuteToolOutput } from "../context/tool-output";
@@ -251,6 +254,17 @@ function mediaReferenceFormat(
   return URL.canParse(trimmed) ? "absolute-url" : "other-text";
 }
 
+/** Retain the shape of a rejected color without recording its value. */
+function imageBackgroundFormat(input: WidgetData): string | undefined {
+  if (!isPlainRecord(input) || !Object.hasOwn(input, "background")) {
+    return undefined;
+  }
+  const value = input["background"];
+  return typeof value === "string"
+    ? imageBackgroundStringFormat(value)
+    : describeToolArgShape(value);
+}
+
 /** Issue kinds where the target's own fields were rejected. */
 const FIELD_LEVEL_ISSUE_KINDS: ReadonlySet<string> = new Set([
   "target-input-rejected",
@@ -448,6 +462,10 @@ async function logValidationFailure(
             targetInput,
             schemaTarget === DESCRIBE_IMAGE_ALIAS ? "fileUrl" : "inputMediaUrl",
           ),
+      imageBackgroundFormat:
+        schemaTarget === IMAGE_CONCAT_ALIAS || schemaTarget === IMAGE_CROP_ALIAS
+          ? imageBackgroundFormat(targetInput)
+          : undefined,
       targetFields,
       wrapperInputEncoding,
       wrapperInputShape: isExecuteWrapper
