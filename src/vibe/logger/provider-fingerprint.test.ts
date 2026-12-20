@@ -2,6 +2,52 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("groups failed stream retries by provider and response status", () => {
+  const primary = fingerprintFromEvidence(
+    "error",
+    null,
+    "[NanoGPT] Mid-stream retry could not start",
+    [
+      {
+        status: 503,
+        model: "fixture-a",
+        streamFailureEvidence: { retryRequestId: "first" },
+      },
+    ],
+  );
+  expect(primary).toBeDefined();
+  expect(
+    fingerprintFromEvidence(
+      "error",
+      null,
+      "[NanoGPT] Mid-stream retry could not start",
+      [
+        {
+          status: 503,
+          model: "fixture-b",
+          streamFailureEvidence: { retryRequestId: "second" },
+        },
+      ],
+    ),
+  ).toBe(primary);
+  expect(
+    fingerprintFromEvidence(
+      "error",
+      null,
+      "[NanoGPT] Mid-stream retry could not start",
+      [{ status: 502, model: "fixture-b" }],
+    ),
+  ).not.toBe(primary);
+  expect(
+    fingerprintFromEvidence(
+      "error",
+      null,
+      "[OpenUncensored] Mid-stream retry could not start",
+      [{ status: 503, model: "fixture-a" }],
+    ),
+  ).not.toBe(primary);
+});
+
 const edgeDenialFingerprint = (
   label: string,
   model: string,

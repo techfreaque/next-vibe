@@ -163,6 +163,8 @@ const UPSTREAM_INTERRUPTED =
   /^\[(OpenUncensored|OpenRouter|NanoGPT|Uncensored AI)\] Upstream reported an interrupted stream$/;
 const UPSTREAM_STREAM_ATTEMPT_FAILURE =
   /^\[[\w. -]+\] Upstream (?:response body read failed|reported an interrupted stream|reported busy mid-stream|reported a malformed tool call|reported an empty response after its retries|returned no answer to tool results|rejected the route's context window|stream ended before the completion event)$/;
+const UPSTREAM_RETRY_OPEN_FAILURE =
+  /^\[[\w. -]+\] Mid-stream retry could not start$/;
 const OPENUNCENSORED_BUSY =
   "[OpenUncensored] Upstream reported busy mid-stream";
 const OPENUNCENSORED_INTERRUPTED =
@@ -757,6 +759,25 @@ function getEvidence(
             ? upstreamHttpFailureClass(status)
             : null,
         ];
+  }
+
+  if (UPSTREAM_RETRY_OPEN_FAILURE.test(message)) {
+    const status = field("status");
+    if (typeof status === "number") {
+      // The response's HTTP status describes this retry failure. The first
+      // request, model, and the retry request ID vary per occurrence.
+      return [status];
+    }
+    const detail = fields.get("streamFailureEvidence");
+    if (isEvidenceRecord(detail)) {
+      const bodyFailure = fingerprintFields([detail]);
+      const code =
+        evidenceValue(bodyFailure.get("nativeCauseCode")) ??
+        evidenceValue(bodyFailure.get("nativeErrorCode"));
+      if (typeof code === "string") {
+        return [code];
+      }
+    }
   }
 
   const attemptFailure = field("upstreamFailureKind");
@@ -1954,6 +1975,7 @@ export function fingerprintFromEvidence(
     message !== PROVIDER_CONTENT_FILTER &&
     !CHAT_PARENT_REPORTS.has(message) &&
     message !== PROXY_BODY_READ_FAILURE &&
+    !UPSTREAM_RETRY_OPEN_FAILURE.test(message) &&
     !UPSTREAM_STREAM_ATTEMPT_FAILURE.test(message) &&
     message !== TURN_WITHOUT_ANSWER &&
     message !== CHAT_DELETE_CACHE_MISS &&

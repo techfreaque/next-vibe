@@ -998,17 +998,27 @@ async function* transformEvents(
     startedAt: number,
   ): void {
     const httpResponse = response instanceof Response ? response : null;
+    const retryRequestId = httpResponse
+      ? (readResponseRequestId(httpResponse) ?? null)
+      : null;
     opts.logger.error(`[${opts.provider}] Mid-stream retry could not start`, {
       model,
       status: httpResponse?.status ?? null,
       error: response instanceof Error ? response.message : null,
       firstFailure,
       recovered: false,
+      occurrenceEvidence: {
+        model,
+        firstRequestId:
+          firstFailure?.providerRequestId?.match(
+            /^[a-z0-9._:-]{1,120}$/i,
+          )?.[0] ?? null,
+        retryRequestId:
+          retryRequestId?.match(/^[a-z0-9._:-]{1,120}$/i)?.[0] ?? null,
+      },
       streamFailureEvidence: {
         retryOpenMs: Math.round(performance.now() - startedAt),
-        retryRequestId: httpResponse
-          ? (readResponseRequestId(httpResponse) ?? null)
-          : null,
+        retryRequestId,
         retryEdgeId: httpResponse ? readResponseEdgeId(httpResponse) : null,
         retryResponseHasBody: Boolean(httpResponse?.body),
         ...(response instanceof Error &&
