@@ -394,6 +394,22 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     out = { ...rest, input: duplicatedInput };
   }
 
+  // An extra dispatcher level used the provider's `arguments` label
+  // around one complete local call. The inner tool and input are explicit.
+  const argumentsEnvelope = out["arguments"];
+  if (
+    out["toolName"] === EXECUTE_TOOL_ALIAS &&
+    Object.keys(out).length === 2 &&
+    isRecord(argumentsEnvelope) &&
+    Object.keys(argumentsEnvelope).length === 2 &&
+    typeof argumentsEnvelope["toolName"] === "string" &&
+    argumentsEnvelope["toolName"] !== EXECUTE_TOOL_ALIAS &&
+    !argumentsEnvelope["toolName"].includes("__") &&
+    isRecord(argumentsEnvelope["input"])
+  ) {
+    out = { toolName: EXECUTE_TOOL_ALIAS, input: argumentsEnvelope };
+  }
+
   const encodedInput = out["input"];
   if (typeof encodedInput === "string" || Array.isArray(encodedInput)) {
     const decoded = parseWrappedInput(encodedInput);

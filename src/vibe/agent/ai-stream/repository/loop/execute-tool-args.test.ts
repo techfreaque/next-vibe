@@ -80,6 +80,21 @@ describe("normalizeExecuteToolArgs", () => {
     ).toEqual({ toolName: "rename-thread", input: "a title" });
   });
 
+  it("unwraps a complete local call sent inside dispatcher arguments", () => {
+    const inner = { toolName: "generate_image", input: { prompt: "A paper kite" } };
+    const wrapped = { toolName: "execute-tool", arguments: inner };
+    expect(normalizeExecuteToolArgs(wrapped)).toEqual(inner);
+
+    const remote = { ...wrapped, arguments: { ...inner, toolName: "peer__generate_image" } };
+    const conflict = { ...wrapped, input: { toolName: "rename-thread" } };
+    const remoteControl = { ...wrapped, instanceId: "peer" };
+    const nestedControl = { ...wrapped, arguments: { ...inner, callbackMode: "endLoop" } };
+    for (const ambiguous of [remote, conflict, remoteControl, nestedControl]) {
+      const normalized = normalizeExecuteToolArgs(ambiguous);
+      expect(normalized["toolName"]).not.toBe("generate_image");
+    }
+  });
+
   it("repairs a duplicated inputinput wrapper key when unambiguous", () => {
     expect(
       normalizeExecuteToolArgs({
