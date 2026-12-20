@@ -6,6 +6,8 @@ import {
   providerErrorTranslationKey,
   upstreamHttpFailureClass,
 } from "../agent/ai-stream/repository/errors/provider-error-key";
+import { CORTEX_EDIT_ALIAS } from "../agent/cortex/constants";
+import { EXECUTE_TOOL_ALIAS } from "../execute-tool/constants";
 import { classifyHubWsFailure } from "../realtime/core/hub-ws-failure";
 import {
   BRAVE_IOS_READER_INJECTOR,
@@ -1137,13 +1139,20 @@ function getEvidence(
     if (typeof errorKey !== "string") {
       return undefined;
     }
-    return [
-      field("targetToolName") ?? field("toolName"),
-      field("toolName"),
-      errorKey,
-      field("field"),
-      field("denialCode"),
-    ];
+    const tool = field("toolName");
+    const target = field("targetToolName") ?? tool;
+    const denial = field("denialCode");
+    // These refusals come from the same Cortex Edit handler after dispatch.
+    // Use the native fingerprint for both call forms and keep the original
+    // call form in the sample. Envelope and permission failures stay distinct.
+    const canonicalTool =
+      target === CORTEX_EDIT_ALIAS &&
+      tool === EXECUTE_TOOL_ALIAS &&
+      (denial === "cortex-edit-target-not-found" ||
+        denial === "cortex-edit-text-not-found")
+        ? target
+        : tool;
+    return [target, canonicalTool, errorKey, field("field"), denial];
   }
 
   if (message === INVALID_MODEL_TOOL_ARGS) {

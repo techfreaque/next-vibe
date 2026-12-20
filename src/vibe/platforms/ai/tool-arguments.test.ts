@@ -643,6 +643,9 @@ describe("model tool arguments", () => {
       "To replace text, call cortex-edit with path, find and replace.",
     );
     expect(accountTools.systemPrompt).toContain(
+      "If find misses, read the current file before choosing new text or line numbers.",
+    );
+    expect(accountTools.systemPrompt).toContain(
       "description: string (10–500 characters)",
     );
     expect(accountTools.systemPrompt).toContain(

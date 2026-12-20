@@ -219,6 +219,24 @@ describe("logToolCallFailure", () => {
     expect(error).not.toHaveBeenCalled();
   });
 
+  it("uses the native Cortex Edit group for the same wrapped handler refusal", () => {
+    const native = {
+      toolName: "cortex-edit",
+      targetToolName: null,
+      errorKey: ErrorResponseTypes.NOT_FOUND.errorKey,
+      field: null,
+      denialCode: "cortex-edit-text-not-found",
+    };
+    const wrapped = { ...native, toolName: "execute-tool", targetToolName: "cortex-edit" };
+    const primary = fingerprint(native);
+    expect(primary).toBeDefined();
+    expect(fingerprint(wrapped)).toBe(primary);
+    const missingFile = { ...native, denialCode: "cortex-edit-target-not-found" };
+    expect(fingerprint({ ...wrapped, denialCode: missingFile.denialCode })).toBe(fingerprint(missingFile));
+    expect(fingerprint(missingFile)).not.toBe(primary);
+    expect(fingerprint({ ...wrapped, denialCode: null })).not.toBe(fingerprint({ ...native, denialCode: null }));
+  });
+
   it("groups by tool and error class, not by model or message", () => {
     const sample = {
       toolName: "generate_image",
