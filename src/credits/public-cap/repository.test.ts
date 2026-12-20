@@ -1309,8 +1309,9 @@ describe("PublicCapRepository", () => {
   it("pauses free use until the next release step once the released part of the hour is used up", async () => {
     const slotStart = slotStartOf(new Date());
     const stepMs = (60 / SLOT_RELEASE_STEPS) * 60_000;
-    // The first step's share is used up; the hour itself has plenty left.
-    await setSlotPressure(24_000, 1 / SLOT_RELEASE_STEPS);
+    // Use whole credits per step so ledger precision preserves exact saturation.
+    const capAmount = HOURLY_SLOTS * SLOT_RELEASE_STEPS * 100;
+    await setSlotPressure(capAmount, 1 / SLOT_RELEASE_STEPS);
     setSystemTime(new Date(slotStart.getTime() + 1000));
     const id = lead("step-full");
     const gate = (): ReturnType<typeof PublicCapRepository.gate> =>
