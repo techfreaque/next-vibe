@@ -19,10 +19,10 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { executeMutation } from "next-vibe/unified-ui/hooks/mutation-executor";
 
-import trackingEndpoints from "./definition";
+import engagementEndpoints from "../events/definition";
 
 type EngagementRequest =
-  (typeof trackingEndpoints.POST)["types"]["RequestOutput"];
+  (typeof engagementEndpoints.POST)["types"]["RequestOutput"];
 
 export interface EngagementNotRecorded {
   message: string;
@@ -39,7 +39,7 @@ export async function sendEngagement(params: {
   let requestId: string | undefined;
   let reportedTransportRequestId: string | undefined;
   const result = await executeMutation({
-    endpoint: trackingEndpoints.POST,
+    endpoint: engagementEndpoints.POST,
     logger,
     user,
     requestData: {

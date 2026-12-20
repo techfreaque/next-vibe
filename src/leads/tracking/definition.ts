@@ -81,13 +81,12 @@ const engagementMetadataSchema = z
  * Record Lead Engagement Endpoint (POST)
  * Records a new engagement event for a lead
  */
-const { POST } = createEndpoint({
+export const engagementPostConfig = {
   scopedTranslation,
   method: Methods.POST,
   // Own guard: engagements are deduplicated by their client engagement id,
   // and this beacon is the highest-volume write (no claim row per event).
   idempotencyKey: false,
-  path: ["leads", "tracking"],
   title: "post.title",
   titleShort: "post.titleShort",
   description: "post.description",
@@ -101,7 +100,6 @@ const { POST } = createEndpoint({
     UserRole.ADMIN,
     UserRole.AI_TOOL_OFF,
   ] as const,
-  aliases: ["record-engagement", "track-engagement"] as const,
 
   cli: {
     firstCliArgKey: "engagementType",
@@ -334,6 +332,12 @@ const { POST } = createEndpoint({
       },
     },
   },
+} as const;
+
+const { POST } = createEndpoint({
+  ...engagementPostConfig,
+  path: ["leads", "tracking"],
+  aliases: ["record-engagement", "track-engagement"],
 });
 
 /**

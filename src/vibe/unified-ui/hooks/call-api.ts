@@ -71,6 +71,7 @@ import {
   DOCUMENT_LEAD_HEADER,
   GUEST_DOCUMENT_PROOF_HEADER,
   GUEST_LEAD_RECOVERED_TIMING_METRIC,
+  isEngagementEndpointPath,
 } from "../../logger/document-lead-timing";
 import { CLIENT_LOG_PATH } from "../../logger/error-monitor/client-log/constants";
 import { KNOWN_BROWSER_EXTENSIONS } from "../../logger/error-source";
@@ -1585,7 +1586,7 @@ function reportApiFailure(
     diag,
   );
   const unconfirmedTracking =
-    endpointPath === "leads/tracking" &&
+    isEngagementEndpointPath(endpointPath) &&
     endpoint.method === Methods.POST &&
     isUnattributedEmptyJsonResponse(receiptEvidence);
   // A browser can omit request-start timing for a send the edge received.
@@ -2512,7 +2513,8 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       endpoint.method === Methods.POST &&
       endpointPath === "analytics/web-vitals";
     const isTrackingPost =
-      endpoint.method === Methods.POST && endpointPath === "leads/tracking";
+      endpoint.method === Methods.POST &&
+      isEngagementEndpointPath(endpointPath);
     const isTelemetryBeacon = isWebVitalsPost || isTrackingPost;
     const isIdempotentRead =
       endpoint.method === Methods.GET || retryIdempotentTransport;
@@ -2760,7 +2762,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     // Also retry visible telemetry POSTs on transient fetch drops when safe:
     // analytics/web-vitals is an append-only field sample (prod alnFnL96Uy0GKg56:
     // 10s no-request-start stall on network change with 0 retries), and
-    // leads/tracking retries only when ResourceTiming proves no-request-start
+    // Engagement writes retry only when ResourceTiming proves no-request-start
     // so engagements are never double-counted.
     // When a concurrent WebSocket transport drop indicates a multi-stream
     // H2/TCP reset (prod `_YWar9kTzQ1n649w`), back off briefly (1 s / 2 s,
@@ -3135,7 +3137,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     endpoint.method === Methods.GET ? null : describeRequestBody(postBody);
   const isTrackingPost =
     endpoint.method === Methods.POST &&
-    endpoint.path.join("/") === "leads/tracking";
+    isEngagementEndpointPath(endpoint.path.join("/"));
   const isWebVitalsPost =
     endpoint.method === Methods.POST &&
     endpoint.path.join("/") === "analytics/web-vitals";

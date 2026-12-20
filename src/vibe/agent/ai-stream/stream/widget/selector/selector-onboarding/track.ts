@@ -14,7 +14,7 @@ import { getCurrentUrl } from "next-vibe/ui/lib/location";
 import { isOnline } from "next-vibe/ui/lib/media";
 import { executeMutation } from "next-vibe/unified-ui/hooks/mutation-executor";
 
-import trackingEndpoints from "@/leads/tracking/definition";
+import engagementEndpoints from "@/leads/events/definition";
 
 /** Funnel events of the first-run selector onboarding, one engagement row each. */
 export type OnboardingEvent =
@@ -56,7 +56,7 @@ export function trackOnboarding(
     return;
   }
   const startedAt = Date.now();
-  const endpoint = trackingEndpoints.POST.path.join("/");
+  const endpoint = engagementEndpoints.POST.path.join("/");
   let firstRequestId: string | undefined;
   let requestId: string | undefined;
   let reportedTransportRequestId: string | undefined;
@@ -77,7 +77,7 @@ export function trackOnboarding(
     customData["arrivalSkillId"] = data.arrivalSkillId;
   }
   void executeMutation({
-    endpoint: trackingEndpoints.POST,
+    endpoint: engagementEndpoints.POST,
     logger: withLogContext(logger, {
       onboardingEvent: event,
       onboardingMode: data.mode,

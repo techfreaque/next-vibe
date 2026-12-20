@@ -1,4 +1,5 @@
 import { ErrorResponseTypes } from "../../core/route/response.schema";
+import { isEngagementEndpointPath } from "../../logger/document-lead-timing";
 import type { LifecycleCause } from "../../logger/page-lifecycle";
 
 /**
@@ -135,7 +136,7 @@ export function isContentBlockedTrackingResponse(
   },
 ): boolean {
   return (
-    params.endpointPath === "leads/tracking" &&
+    isEngagementEndpointPath(params.endpointPath) &&
     params.method === "POST" &&
     isUnattributedEmptyJsonResponse(params) &&
     params.retryStatus === 200 &&
@@ -169,8 +170,8 @@ export function isReadTornDownByPageUnload(params: {
 }
 
 /**
- * Hidden keepalive telemetry beacons (`analytics/web-vitals/POST`,
- * `leads/tracking/POST`) are deferred until the tab returns visible + online
+ * Hidden keepalive telemetry beacons (web vitals and engagement POSTs)
+ * are deferred until the tab returns visible + online
  * whenever the browser suspends background networking (`eXKyDMbZgcowkIs_`).
  * If the user closes that hidden tab (`pagehide`, `persisted: false`) without
  * ever returning to it, no visible retry opportunity existed and no user action

@@ -26,6 +26,7 @@ import {
 } from "@/env/constants";
 
 import { isGoogleUserTriggeredFetcher } from "../../identity/middleware/lead-id/crawler-ranges";
+import { isEngagementEndpointPath } from "../../logger/document-lead-timing";
 import { foreignScriptRejectionOutcome } from "../../logger/http-refusal";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import {
@@ -115,7 +116,6 @@ const TRANSPORT_TRACE_ENDPOINTS = new Set([
   "credits",
   "user/public/login",
   "user/public/signup",
-  "leads/tracking",
   "vibe/agent/ai-stream/stream",
   "vibe/agent/ai-stream/cancel",
   "vibe/agent/skills/[id]",
@@ -172,6 +172,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
 > {
   const { endpoint } = options;
   const endpointPath = endpoint.path.join("/");
+  const isEngagementEndpoint = isEngagementEndpointPath(endpointPath);
 
   // Create the shared generic handler (handles auth, permissions, validation, business logic, email)
   const genericHandler = createGenericHandler(options);
@@ -211,9 +212,10 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       () => describeRequestForLog(request),
       request,
     );
-    const traceStartedAt = TRANSPORT_TRACE_ENDPOINTS.has(endpointPath)
-      ? Date.now()
-      : null;
+    const traceStartedAt =
+      isEngagementEndpoint || TRANSPORT_TRACE_ENDPOINTS.has(endpointPath)
+        ? Date.now()
+        : null;
     const traceContext = {
       requestId,
       endpoint: endpointPath,
@@ -271,7 +273,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         request,
         endpoint.method,
         coreEnv.NEXT_PUBLIC_APP_URL,
-        endpointPath === "leads/tracking",
+        isEngagementEndpoint,
       );
       const csrfRetry = request.headers.get(CSRF_RETRY_HEADER_NAME) === "1";
       if (!csrfCheck.valid) {
@@ -332,7 +334,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
                   ? "same-origin"
                   : "different-origin",
           hasCsrfHeader: request.headers.has(CSRF_TOKEN_HEADER_NAME),
-          ...(endpointPath === "leads/tracking"
+          ...(isEngagementEndpoint
             ? {
                 csrfClientReportedCookieReadable:
                   cookieReadClaim === "1"

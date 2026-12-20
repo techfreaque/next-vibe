@@ -4,6 +4,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 interface MutationCall {
+  endpoint: { path: readonly string[] };
   requestData: {
     engagementType: string;
     metadata?: { customData?: Record<string, string | number | boolean> };
@@ -59,6 +60,7 @@ describe("sendEngagement (prod rfFJ34gJCiF60BGP)", () => {
     expect(await sendEngagement({ requestData, user, locale: "en-GLOBAL", logger })).toBeNull();
     expect(await sendEngagement({ requestData, user, locale: "en-GLOBAL", logger })).toBeNull();
     const [first, second] = calls;
+    expect(first?.endpoint.path).toEqual(["leads", "events"]);
     expect(first?.options?.retryIdempotentTransport).toBe(true);
     expect(first?.requestData.metadata?.customData?.["endpoint"]).toBe("user/public/signup/POST");
     const firstId = first?.requestData.metadata?.customData?.["clientRequestId"];

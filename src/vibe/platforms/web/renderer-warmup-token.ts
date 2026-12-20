@@ -15,6 +15,7 @@ const API_MODULE_WARMUP_PATHS = [
   "/api/en-US/vibe/agent/models/uncensored-consent",
   "/api/en-US/vibe/agent/skills/favorites",
   "/api/en-US/leads/tracking",
+  "/api/en-US/leads/events",
   "/api/en-GLOBAL/analytics/web-vitals",
 ] as const;
 /**

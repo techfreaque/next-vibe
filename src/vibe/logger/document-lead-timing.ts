@@ -13,10 +13,16 @@ export const CHAT_SETTINGS_IDENTITY_MISSING_METRIC =
   "vibe-chat-settings-identity-missing";
 export const TELEMETRY_PROXY_COOKIE_HEADER = "x-vibe-telemetry-proxy-cookie";
 
+const engagementEndpointPaths = ["leads/tracking", "leads/events"] as const;
+
+export function isEngagementEndpointPath(endpointPath: string): boolean {
+  return engagementEndpointPaths.some((path) => path === endpointPath);
+}
+
 const visitorTelemetryEndpoints = [
   "analytics/web-vitals",
   "vibe/logger/error-monitor/client-log",
-  "leads/tracking",
+  ...engagementEndpointPaths,
 ] as const;
 
 export function getVisitorTelemetryEndpoint(
