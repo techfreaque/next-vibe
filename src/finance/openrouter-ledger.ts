@@ -21,6 +21,39 @@ export const openRouterModelSlugs: ReadonlyMap<string, string> = new Map(
   ),
 );
 
+/** A submitted attempt can prove ownership before its customer debit exists. */
+export async function loadRecordedOpenRouterGenerationIds(
+  generationIds: string[],
+  before: Date,
+): Promise<Set<string>> {
+  const [attempts, debits] = await Promise.all([
+    db
+      .selectDistinct({ id: providerGenerationAttempts.generationId })
+      .from(providerGenerationAttempts)
+      .where(
+        and(
+          eq(providerGenerationAttempts.apiProvider, ApiProvider.OPENROUTER),
+          inArray(providerGenerationAttempts.generationId, generationIds),
+          lt(providerGenerationAttempts.createdAt, before),
+        ),
+      ),
+    db
+      .selectDistinct({ id: creditTransactions.providerJobId })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.type, CreditTransactionType.USAGE),
+          inArray(creditTransactions.providerJobId, generationIds),
+          sql`${creditTransactions.metadata}->>'apiProvider' = ${ApiProvider.OPENROUTER}`,
+          lt(creditTransactions.createdAt, before),
+        ),
+      ),
+  ]);
+  return new Set(
+    [...attempts, ...debits].flatMap(({ id }) => (id ? [id] : [])),
+  );
+}
+
 /** Known costs from OpenRouter generations finished inside the counter window. */
 export async function loadOpenRouterReceiptCost(
   from: Date,

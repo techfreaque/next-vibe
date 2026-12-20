@@ -129,9 +129,13 @@ import {
 import {
   loadOpenRouterLedgerCosts,
   loadOpenRouterReceiptCost,
+  loadRecordedOpenRouterGenerationIds,
   openRouterModelSlugs,
 } from "./openrouter-ledger";
-import { reconcileOpenRouterActivity } from "./openrouter-reconciliation";
+import {
+  reconcileOpenRouterActivity,
+  reconcileOpenRouterGenerationSpend,
+} from "./openrouter-reconciliation";
 import {
   openUncensoredBalanceWindow,
   parseOpenUncensoredFundingEvidence,
@@ -1119,6 +1123,39 @@ export class FinanceRepository {
           logger.warn("[Finance] OpenRouter spend receipt read failed", {
             error: parseError(error).message,
           });
+        }
+        const managementKey = deps.openRouterActivityKey?.();
+        if (
+          managementKey &&
+          apiKey &&
+          round2(providerReceiptCostUsd ?? 0) !== round2(delta.spendUsd)
+        ) {
+          try {
+            const activity = await reconcileOpenRouterGenerationSpend(
+              deps.http,
+              managementKey,
+              apiKey,
+              previous.capturedAt,
+              now,
+              loadRecordedOpenRouterGenerationIds,
+            );
+            if (activity.status === "failed") {
+              logger.warn(
+                "[Finance] OpenRouter generation activity read failed",
+                {
+                  httpStatus: activity.httpStatus,
+                },
+              );
+            } else if (
+              activity.status === "matched" &&
+              round2(activity.costUsd) === round2(delta.spendUsd)
+            ) {
+              // The two receipt sources can include the same generation.
+              providerReceiptCostUsd = activity.costUsd;
+            }
+          } catch {
+            logger.warn("[Finance] OpenRouter generation activity read failed");
+          }
         }
       }
 

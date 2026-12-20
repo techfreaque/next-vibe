@@ -14,6 +14,7 @@ import { dayKey, startOfUtcDay } from "./logic";
 import type { FinanceHttp } from "./sources/http";
 
 const ACTIVITY_URL = "https://openrouter.ai/api/v1/activity";
+const ANALYTICS_URL = "https://openrouter.ai/api/v1/analytics/query";
 const KEYS_URL = "https://openrouter.ai/api/v1/keys";
 const MINIMUM_TOLERANCE_USD = 0.01;
 const RELATIVE_TOLERANCE = 0.05;
@@ -40,6 +41,85 @@ const activitySchema = z.object({
   ),
 });
 const keySchema = z.object({ data: z.object({ hash: z.string() }) });
+const generationActivitySchema = z.object({
+  data: z.object({
+    data: z.array(
+      z.object({
+        generation_id: z.string().nullable(),
+        credits_usage: z.number(),
+      }),
+    ),
+    metadata: z.object({ truncated: z.boolean() }),
+  }),
+});
+
+/**
+ * OpenRouter can debit the key while a request still has an open local attempt
+ * (a $4.50 HappyWan job in the 2026-12-20 spike). Match the provider's paid
+ * generations to local IDs without waiting for the customer debit.
+ */
+export async function reconcileOpenRouterGenerationSpend(
+  http: FinanceHttp,
+  managementKey: string,
+  inferenceKey: string,
+  from: Date,
+  to: Date,
+  loadRecordedIds: (ids: string[], before: Date) => Promise<Set<string>>,
+): Promise<
+  | { status: "matched"; costUsd: number }
+  | { status: "unmatched" }
+  | { status: "failed"; httpStatus: number }
+> {
+  const response = await http({
+    url: ANALYTICS_URL,
+    method: "POST",
+    headers: { Authorization: `Bearer ${managementKey}` },
+    rejectRedirects: true,
+    body: {
+      metrics: ["credits_usage"],
+      dimensions: ["generation_id"],
+      filters: [
+        {
+          field: "api_key_id",
+          operator: "eq",
+          value: createHash("sha256").update(inferenceKey.trim()).digest("hex"),
+        },
+      ],
+      time_range: { start: from.toISOString(), end: to.toISOString() },
+    },
+  });
+  const activity = generationActivitySchema.safeParse(response.json);
+  if (
+    response.status !== 200 ||
+    !activity.success ||
+    activity.data.data.metadata.truncated
+  ) {
+    return { status: "failed", httpStatus: response.status };
+  }
+  const costs = new Map<string, number>();
+  for (const { generation_id: id, credits_usage: cost } of activity.data.data
+    .data) {
+    if (cost === 0) {
+      continue;
+    }
+    if (!id || cost < 0 || costs.has(id)) {
+      return { status: "unmatched" };
+    }
+    costs.set(id, cost);
+  }
+  if (costs.size === 0) {
+    return { status: "unmatched" };
+  }
+  const ids = [...costs.keys()];
+  const recorded = await loadRecordedIds(ids, to);
+  if (ids.some((id) => !recorded.has(id))) {
+    return { status: "unmatched" };
+  }
+  return {
+    status: "matched",
+    costUsd: [...costs.values()].reduce((total, cost) => total + cost, 0),
+  };
+}
 
 export interface OpenRouterLedgerCost {
   day: string;

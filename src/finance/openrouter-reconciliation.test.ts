@@ -9,6 +9,7 @@ import { PRIMARY_VOICE_CLONE_ROUTE } from "@/vibe/agent/text-to-speech/voices/cl
 import {
   type OpenRouterLedgerCost,
   reconcileOpenRouterActivity,
+  reconcileOpenRouterGenerationSpend,
 } from "./openrouter-reconciliation";
 import openRouterActivity from "./sources/fixtures/openrouter-activity.json";
 import type { FinanceHttp, HttpRequest } from "./sources/http";
@@ -26,6 +27,80 @@ const unexpectedLedgerRead = async (): Promise<OpenRouterLedgerCost[]> => {
   expect.unreachable("A failed activity response must not be compared");
   return [];
 };
+
+describe("OpenRouter generation spend", () => {
+  const from = new Date("2026-12-20T13:23:16.149Z");
+  const to = new Date("2026-12-20T14:13:30.137Z");
+
+  it("counts a paid generation recorded locally before its customer debit", async () => {
+    const result = await reconcileOpenRouterGenerationSpend(
+      async ({ body, method, url }) => {
+        expect(method).toBe("POST");
+        expect(url).toBe("https://openrouter.ai/api/v1/analytics/query");
+        expect(body).toMatchObject({
+          dimensions: ["generation_id"],
+          filters: [
+            { field: "api_key_id", operator: "eq", value: inferenceHash },
+          ],
+          time_range: { start: from.toISOString(), end: to.toISOString() },
+        });
+        return {
+          status: 200,
+          json: {
+            data: {
+              data: [
+                { generation_id: "gen-video-pending", credits_usage: 4.5 },
+                { generation_id: "gen-chat-completed", credits_usage: 0.0779 },
+              ],
+              metadata: { truncated: false },
+            },
+          },
+        };
+      },
+      "fixture-management-key",
+      inferenceKey,
+      from,
+      to,
+      async (ids, before) => {
+        expect(ids).toEqual(["gen-video-pending", "gen-chat-completed"]);
+        expect(before).toEqual(to);
+        return new Set(ids);
+      },
+    );
+    expect(result).toEqual({ status: "matched", costUsd: 4.5779 });
+  });
+
+  it.each([false, true])(
+    "keeps spend unexplained for a foreign generation (truncated=%s)",
+    async (truncated) => {
+      const result = await reconcileOpenRouterGenerationSpend(
+        async () => ({
+          status: 200,
+          json: {
+            data: {
+              data: [
+                { generation_id: "gen-local", credits_usage: 4.5 },
+                { generation_id: "gen-foreign", credits_usage: 0.001 },
+              ],
+              metadata: { truncated },
+            },
+          },
+        }),
+        "fixture-management-key",
+        inferenceKey,
+        from,
+        to,
+        async () => {
+          expect(truncated).toBe(false);
+          return new Set(["gen-local"]);
+        },
+      );
+      expect(result).toEqual(
+        truncated ? { status: "failed", httpStatus: 200 } : { status: "unmatched" },
+      );
+    },
+  );
+});
 
 describe("OpenRouter billing reconciliation", () => {
   it("joins speech voices and clone debits to the models reported by activity", async () => {

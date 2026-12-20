@@ -2833,6 +2833,59 @@ describe("finance ingest (mocked externals)", () => {
     ).toHaveLength(1);
   });
 
+  it("explains early OpenRouter debits only for locally recorded generations", async () => {
+    await seedPreviousReading(100);
+    openRouterUsage = 104.57787;
+    const id = crypto.randomUUID();
+    const generationId = `gen-vid-${id}`;
+    const startedAt = new Date(Date.UTC(2031, 2, 4, 11, 45));
+    let activityId = generationId;
+    FinanceRepository.deps = {
+      ...testDeps,
+      openRouterActivityKey: () => "fixture-management-key",
+      async http(request) {
+        if (request.url !== "https://openrouter.ai/api/v1/analytics/query") {
+          return await mockHttp(request);
+        }
+        return {
+          status: 200,
+          json: {
+            data: {
+              data: [{ generation_id: activityId, credits_usage: 4.577866942 }],
+              metadata: { truncated: false },
+            },
+          },
+        };
+      },
+    };
+    try {
+      await db.insert(providerGenerationAttempts).values({
+        id,
+        apiProvider: ApiProvider.OPENROUTER,
+        generationId,
+        startedAt,
+        createdAt: startedAt,
+      });
+      const readDrain = async () =>
+        (await ingest(IngestScope.BALANCES, true)).alerts.find(
+          ({ type, subject }) =>
+            type === FinanceAlertType.BALANCE_DRAIN &&
+            subject === FinanceSource.OPENROUTER,
+        );
+      expect((await readDrain())?.message).toContain(
+        "Provider receipts total $4.58",
+      );
+      activityId = "gen-unknown";
+      expect((await readDrain())?.message).toContain(
+        "Possible key compromise: OpenRouter",
+      );
+    } finally {
+      await db.delete(providerGenerationAttempts).where(
+        eq(providerGenerationAttempts.id, id),
+      );
+    }
+  });
+
   it("reconciles only the covered share of a partial debit against the provider wallet", async () => {
     const walletId = crypto.randomUUID();
     const messageId = crypto.randomUUID();
