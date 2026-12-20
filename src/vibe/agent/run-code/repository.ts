@@ -277,6 +277,12 @@ export class RunCodeRepository {
     );
 
     const sandboxElapsedMs = Math.round(performance.now() - sandboxStartedAt);
+    const overhead = {
+      mountMs,
+      sandboxElapsedMs,
+      initialQueuePosition,
+      ...outcome.timing,
+    };
     if (!outcome.ok) {
       // A caller that left is an outcome, not a sandbox problem.
       const log =
@@ -326,6 +332,7 @@ export class RunCodeRepository {
         recordRunCodeTurnTiming(toolExecutionContext.callerToolCallId, {
           codeWallMs: outcome.wallMs,
           outcome: outcome.kind,
+          overhead,
         });
       }
       if (outcome.kind === "cancelled") {
@@ -422,6 +429,7 @@ export class RunCodeRepository {
     recordRunCodeTurnTiming(toolExecutionContext.callerToolCallId, {
       codeWallMs: outcome.wallMs,
       outcome: "finished",
+      overhead: { ...overhead, persistenceMs, overtimeMs },
     });
     logger.info(`${LOG_TAG} Run finished`, {
       ok: result.ok,

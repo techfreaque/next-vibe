@@ -18,6 +18,16 @@ export interface RunCodeTurnTiming {
     | "memory-limit"
     | "wall-limit"
     | "output-limit";
+  overhead?: {
+    mountMs: number;
+    sandboxElapsedMs: number;
+    assetsMs?: number;
+    slotWaitMs?: number;
+    bootMs?: number;
+    persistenceMs?: number;
+    overtimeMs?: number;
+    initialQueuePosition: number | null;
+  };
 }
 
 const MAX_ENTRIES = 256;

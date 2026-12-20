@@ -151,6 +151,18 @@ export const turnTimingSchema = z.object({
           "output-limit",
         ])
         .optional(),
+      longestToolCodeOverhead: z
+        .object({
+          mountMs: ms,
+          sandboxElapsedMs: ms,
+          assetsMs: optionalMs,
+          slotWaitMs: optionalMs,
+          bootMs: optionalMs,
+          persistenceMs: optionalMs,
+          overtimeMs: optionalMs,
+          initialQueuePosition: z.number().int().positive().nullable(),
+        })
+        .optional(),
       longestToolFetchUrl: z
         .object({
           successfulAttemptMs: optionalMs,

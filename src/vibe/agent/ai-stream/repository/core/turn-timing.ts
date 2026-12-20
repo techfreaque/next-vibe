@@ -1167,6 +1167,7 @@ export class TurnTiming {
                         ?.result ?? runCodeTiming.safeParse(outcome.output).data
                     )?.wallMs);
               step.longestToolCodeOutcome = observed?.outcome;
+              step.longestToolCodeOverhead = observed?.overhead;
             }
           }
         }
