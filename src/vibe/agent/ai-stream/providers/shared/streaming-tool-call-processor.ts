@@ -731,6 +731,7 @@ export async function processStreamingResponseWithToolCalls(
       logger.error(held.parseFailure.message, held.parseFailure.evidence, {
         provider: providerName,
         model,
+        providerRequestId: readStreamTraceId(baseId),
         parsedToolCalls: parsedToolCalls.length,
         toolMarkupDetected: hasDetectedToolCalls,
         finishReason,

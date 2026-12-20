@@ -835,6 +835,29 @@ describe("processStreamingResponseWithToolCalls", () => {
     expect(result.finishReason).toBe("tool_calls");
   });
 
+  it("records the provider receipt for a malformed block beside a valid call", async () => {
+    const error = mock(() => undefined);
+    const result = await run(
+      upstream([
+        '<tool_calls>[{"arguments":{"q":"fixture"},"dangling"}]</tool_calls>',
+        '<tool_calls>[{"name":"lookup","arguments":{"q":"valid"}}]</tool_calls>',
+      ], "stop"),
+      true,
+      { ...logger, error },
+    );
+    expect(result.toolCalls).toEqual(["lookup"]);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "Failed to parse tool calls JSON",
+      expect.objectContaining({ parserStage: "structural-repair" }),
+      expect.objectContaining({
+        provider: "test",
+        providerRequestId: "x",
+        parsedToolCalls: 1,
+      }),
+    );
+  });
+
   it("joins adjacent tool-call arrays in the same block", async () => {
     const first = [{ name: "lookup", arguments: { text: 'Keep "] [" here' } }];
     const second = [{ name: "summarize", arguments: { text: "second call" } }];

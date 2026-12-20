@@ -1164,8 +1164,15 @@ function getEvidence(
   if (message === TOOL_CALLS_JSON_FAILURE) {
     const stage = field("parserStage");
     const kind = field("parserFailureKind");
+    const provider = field("provider");
     return typeof stage === "string" && typeof kind === "string"
-      ? [stage, kind, field("startsWithArray"), field("endsWithArray")]
+      ? [
+          stage,
+          kind,
+          field("startsWithArray"),
+          field("endsWithArray"),
+          ...(typeof provider === "string" ? [provider] : []),
+        ]
       : undefined;
   }
 

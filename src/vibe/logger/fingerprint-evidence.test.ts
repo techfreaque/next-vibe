@@ -1038,6 +1038,19 @@ it("groups tool-call JSON parse failures by parser stage, not by offset or marku
       { ...failure, parserFailureKind: "unterminated-string" },
     ]),
   ).not.toBe(hash);
+  const venice = fingerprintFromEvidence("error", null, message, [
+    failure,
+    { provider: "Venice.ai", providerRequestId: "fixture-request-1" },
+  ]);
+  expect(venice).toBeDefined();
+  expect(fingerprintFromEvidence("error", null, message, [
+    failure,
+    { provider: "Venice.ai", providerRequestId: "fixture-request-2" },
+  ])).toBe(venice);
+  expect(fingerprintFromEvidence("error", null, message, [
+    failure,
+    { provider: "UncensoredAI", providerRequestId: "fixture-request-1" },
+  ])).not.toBe(venice);
 });
 
 it("groups unparsed tool-call markup by shape, not by model or size", () => {
