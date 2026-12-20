@@ -8,7 +8,12 @@ import {
   AccountSubtype,
   AccountType,
   JournalEntryStatus,
+  JournalSourceType,
 } from "@/chart-of-accounts/enum";
+import {
+  BankMatchKind,
+  UploadOutcome,
+} from "@/finance/supplier-evidence/upload/enum";
 
 import { BillStatus } from "../enum";
 import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
@@ -17,6 +22,15 @@ const pg = new PGlite();
 const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
 mock.module("server-only", () => ({}));
+mock.module("@/finance/document-company-scope", () => ({
+  getDocumentAccess: async () => ({ canManage: true }),
+}));
+mock.module("@/messenger/system-mailbox/bills/pdf-text-worker", () => ({
+  parseBillPdf: async (bytes: Buffer) => ({
+    text: bytes.toString("utf8").slice("%PDF-1.4\n".length),
+    incomplete: false,
+  }),
+}));
 // Exact-duplicate detection has its own tests and tables.
 mock.module("./duplicates", () => ({
   hasPostedBillDuplicate: async (): Promise<boolean> => false,
@@ -33,6 +47,10 @@ const vendors = {
   two: crypto.randomUUID(),
   taken: crypto.randomUUID(),
   pending: crypto.randomUUID(),
+  late: crypto.randomUUID(),
+  ambiguous: crypto.randomUUID(),
+  ordinary: crypto.randomUUID(),
+  bankDraft: crypto.randomUUID(),
 };
 const bills = {
   one: crypto.randomUUID(),
@@ -41,6 +59,10 @@ const bills = {
   taken: crypto.randomUUID(),
   pending: crypto.randomUUID(),
   owner: crypto.randomUUID(),
+  late: crypto.randomUUID(),
+  ambiguous: crypto.randomUUID(),
+  ordinary: crypto.randomUUID(),
+  bankDraft: crypto.randomUUID(),
 };
 const lines = {
   one: crypto.randomUUID(),
@@ -48,6 +70,11 @@ const lines = {
   twoB: crypto.randomUUID(),
   taken: crypto.randomUUID(),
   pending: crypto.randomUUID(),
+  late: crypto.randomUUID(),
+  ambiguousEarly: crypto.randomUUID(),
+  ambiguousNear: crypto.randomUUID(),
+  ordinary: crypto.randomUUID(),
+  bankDraft: crypto.randomUUID(),
 };
 
 async function bookedLine(
@@ -70,14 +97,7 @@ async function bookedLine(
     `INSERT INTO bank_statement_line_splits
        (id, bank_statement_line_id, company_id, target_type, account_id, amount, created_journal_entry_id)
      VALUES ($1, $2, $3, 'account', $4, $5, $6)`,
-    [
-      crypto.randomUUID(),
-      id,
-      companyId,
-      expenseId,
-      String(amount),
-      entryId,
-    ],
+    [crypto.randomUUID(), id, companyId, expenseId, String(amount), entryId],
   );
 }
 
@@ -102,6 +122,34 @@ async function bill(
   );
 }
 
+function receiptPdf(reference: string, gross: number, paid: boolean): Buffer {
+  return Buffer.from(
+    [
+      "%PDF-1.4",
+      `Invoice number: ${reference}`,
+      "Date: March 4, 2026",
+      `Total: EUR ${gross}.00`,
+      ...(paid ? ["Payment status: Paid"] : []),
+    ].join("\n"),
+  );
+}
+
+async function recordReceipt(
+  billId: string,
+  reference: string,
+  contents: Buffer,
+): Promise<void> {
+  await pg.query("UPDATE payment_bills SET bill_number = $2 WHERE id = $1", [
+    billId,
+    reference,
+  ]);
+  await pg.query(
+    `INSERT INTO accounting_originals (company_id, bill_id, mime_type, contents)
+     VALUES ($1, $2, 'application/pdf', $3)`,
+    [companyId, billId, contents],
+  );
+}
+
 beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE companies (id uuid PRIMARY KEY, currency text, country text);
@@ -109,12 +157,15 @@ beforeAll(async () => {
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid NOT NULL, type text NOT NULL, subtype text NOT NULL);
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, entry_number text NOT NULL,
-      status text NOT NULL, reversal_of_id uuid, reversed_by_id uuid
+      status text NOT NULL, reversal_of_id uuid, reversed_by_id uuid,
+      source_type text, source_id uuid
     );
+    CREATE TABLE journal_entry_lines (id uuid PRIMARY KEY, journal_entry_id uuid NOT NULL);
     CREATE TABLE bank_statement_lines (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, booked_date date NOT NULL,
       amount numeric(14, 4) NOT NULL, currency text NOT NULL, native_amount numeric(14, 4),
-      native_currency text, counterparty text, description text, supplier_bill_id uuid
+      native_currency text, counterparty text, description text, supplier_bill_id uuid,
+      matched_journal_line_id uuid
     );
     CREATE TABLE bank_statement_line_splits (
       id uuid PRIMARY KEY, bank_statement_line_id uuid NOT NULL, company_id uuid NOT NULL,
@@ -128,6 +179,14 @@ beforeAll(async () => {
       status text NOT NULL, subtotal numeric NOT NULL DEFAULT 0, tax_amount numeric NOT NULL DEFAULT 0,
       total numeric NOT NULL DEFAULT 0, notes text, journal_entry_id uuid, paid_at timestamp,
       metadata jsonb, created_at timestamp NOT NULL DEFAULT now(), updated_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE TABLE accounting_originals (
+      id uuid, company_id uuid, bill_id uuid, mime_type text, contents bytea,
+      sha256 text, sequence integer
+    );
+    CREATE TABLE bill_mailbox_review (
+      namespace text, uid_validity text, uid text, issue text, evidence text,
+      company_id uuid, vendor_id uuid, bill_id uuid, status text
     );
   `);
   await pg.query(
@@ -155,7 +214,7 @@ beforeAll(async () => {
   await bookedLine(lines.twoB, "2026-03-05", -40, "VENDOR TWO");
   await bill(bills.two, vendors.two, 40, { mailboxReviewId: actorId });
   // The only payment already carries another bill.
-  await bookedLine(lines.taken, "2026-03-05", -50, "VENDOR TAKEN");
+  await bookedLine(lines.taken, "2026-02-01", -50, "VENDOR TAKEN");
   await bill(
     bills.owner,
     vendors.taken,
@@ -164,7 +223,7 @@ beforeAll(async () => {
       settledByExistingBooking: {
         bankStatementLineId: lines.taken,
         journalEntryIds: [crypto.randomUUID()],
-        bookedDate: "2026-03-05",
+        bookedDate: "2026-02-01",
         amount: "-50.0000",
         currency: "EUR",
         linkedAt: "2026-03-10T00:00:00.000Z",
@@ -174,11 +233,95 @@ beforeAll(async () => {
     BillStatus.PAID,
   );
   await bill(bills.taken, vendors.taken, 50, { mailboxReviewId: actorId });
+  await recordReceipt(
+    bills.taken,
+    "INV-TAKEN",
+    receiptPdf("INV-TAKEN", 50, true),
+  );
   // Tax still unconfirmed: left for a person even with a matching payment.
   await bookedLine(lines.pending, "2026-03-05", -60, "VENDOR PENDING");
   await bill(bills.pending, vendors.pending, 60, {
     mailboxTaxPending: { debitAccountId: expenseId, reviewId: actorId },
   });
+
+  await bookedLine(lines.late, "2025-11-10", -70, "VENDOR LATE");
+  await bookedLine(crypto.randomUUID(), "2025-11-11", -71, "VENDOR LATE");
+  await bookedLine(crypto.randomUUID(), "2025-11-11", -70, "SOMEONE ELSE");
+  await bookedLine(crypto.randomUUID(), "2026-06-11", -70, "VENDOR LATE");
+  await bill(bills.late, vendors.late, 70, { supplierEvidenceId: actorId });
+  await recordReceipt(bills.late, "INV-LATE", receiptPdf("INV-LATE", 70, true));
+
+  await bookedLine(lines.ambiguousEarly, "2026-02-01", -80, "VENDOR AMBIGUOUS");
+  await bookedLine(lines.ambiguousNear, "2026-03-02", -80, "VENDOR AMBIGUOUS");
+  await bill(bills.ambiguous, vendors.ambiguous, 80, {
+    mailboxReviewId: actorId,
+  });
+  const { encryptEvidence } =
+    await import("@/messenger/system-mailbox/bills/attachments");
+  const encrypted = encryptEvidence(
+    [
+      {
+        kind: "pdf",
+        data: receiptPdf("INV-AMBIGUOUS", 80, true).toString("base64"),
+      },
+    ],
+    JSON.stringify(["test", "1", "1", companyId]),
+  );
+  await pg.query(
+    "UPDATE payment_bills SET bill_number = 'INV-AMBIGUOUS' WHERE id = $1",
+    [bills.ambiguous],
+  );
+  await pg.query(
+    `INSERT INTO bill_mailbox_review
+       (namespace, uid_validity, uid, evidence, company_id, vendor_id, bill_id, status)
+     VALUES ('test', '1', '1', $1, $2, $3, $4, 'posted')`,
+    [encrypted, companyId, vendors.ambiguous, bills.ambiguous],
+  );
+
+  await bookedLine(lines.ordinary, "2026-02-01", -90, "VENDOR ORDINARY");
+  await bill(bills.ordinary, vendors.ordinary, 90, {
+    supplierEvidenceId: actorId,
+  });
+  await recordReceipt(
+    bills.ordinary,
+    "INV-ORDINARY",
+    receiptPdf("INV-ORDINARY", 90, false),
+  );
+
+  await bill(
+    bills.bankDraft,
+    vendors.bankDraft,
+    65,
+    {
+      originalSupplierInvoicePending: true,
+      bankStatementLineId: lines.bankDraft,
+      expenseAccountId: expenseId,
+    },
+    BillStatus.PAID,
+  );
+  const paymentId = crypto.randomUUID();
+  const paymentLineId = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO journal_entries (id, company_id, entry_number, status, source_type, source_id)
+     VALUES ($1, $2, 'JE-PAYMENT', $3, $4, $5)`,
+    [
+      paymentId,
+      companyId,
+      JournalEntryStatus.POSTED,
+      JournalSourceType.AP_PAYMENT,
+      bills.bankDraft,
+    ],
+  );
+  await pg.query("INSERT INTO journal_entry_lines VALUES ($1, $2)", [
+    paymentLineId,
+    paymentId,
+  ]);
+  await pg.query(
+    `INSERT INTO bank_statement_lines
+       (id, company_id, booked_date, amount, currency, counterparty, supplier_bill_id, matched_journal_line_id)
+     VALUES ($1, $2, '2026-02-01', -65, 'EUR', 'VENDOR BANKDRAFT', $3, $4)`,
+    [lines.bankDraft, companyId, bills.bankDraft, paymentLineId],
+  );
 });
 
 const status = async (
@@ -202,6 +345,57 @@ const status = async (
 };
 
 describe("linkEvidenceBillsToBankBookings", () => {
+  it("previews the earlier booked payment only for an explicitly paid upload", async () => {
+    const { SupplierInvoiceUploadRepository } =
+      await import("@/finance/supplier-evidence/upload/repository");
+    const upload = (vendorId: string, gross: number, paid: boolean) =>
+      SupplierInvoiceUploadRepository.upload(
+        {
+          companyId,
+          vendorId,
+          debitAccountId: expenseId,
+          file: receiptPdf("INV-LATE", gross, paid).toString("base64"),
+          taxAmount: "0",
+          dryRun: true,
+        },
+        { userId: actorId, platform: "cli", locale: defaultLocale, logger },
+      );
+    expect(await upload(vendors.late, 70, true)).toMatchObject({
+      success: true,
+      data: {
+        outcome: UploadOutcome.PREVIEW,
+        bankMatches: [
+          {
+            lineId: lines.late,
+            kind: BankMatchKind.EXACT,
+            bookedDate: "2025-11-10",
+          },
+        ],
+      },
+    });
+    expect(await upload(vendors.late, 70, false)).toMatchObject({
+      success: true,
+      data: { outcome: UploadOutcome.PREVIEW, bankMatches: [] },
+    });
+    expect(await upload(vendors.bankDraft, 65, true)).toMatchObject({
+      success: true,
+      data: {
+        outcome: UploadOutcome.PREVIEW,
+        bankMatches: [
+          {
+            lineId: lines.bankDraft,
+            kind: BankMatchKind.BANK_DRAFT,
+            billId: bills.bankDraft,
+          },
+        ],
+      },
+    });
+    expect(await upload(vendors.bankDraft, 65, false)).toMatchObject({
+      success: true,
+      data: { outcome: UploadOutcome.PREVIEW, bankMatches: [] },
+    });
+  });
+
   it("links only unique booked payments and posts nothing", async () => {
     const { linkEvidenceBillsToBankBookings } =
       await import("./existing-booking-link");
@@ -217,7 +411,7 @@ describe("linkEvidenceBillsToBankBookings", () => {
       logger,
     });
 
-    expect(run).toEqual({ checked: 4, linked: 1, ambiguous: 1, unmatched: 2 });
+    expect(run).toEqual({ checked: 7, linked: 2, ambiguous: 2, unmatched: 3 });
     expect(await status(bills.one)).toEqual({
       status: BillStatus.PAID,
       line: lines.one,
@@ -235,6 +429,29 @@ describe("linkEvidenceBillsToBankBookings", () => {
       paid: null,
     });
     expect((await status(bills.pending)).status).toBe(BillStatus.DRAFT);
+    expect(await status(bills.late)).toEqual({
+      status: BillStatus.PAID,
+      line: lines.late,
+      paid: "2025-11-10",
+    });
+    expect(
+      (
+        await pg.query<{ issued: string }>(
+          "SELECT to_char(bill_date, 'YYYY-MM-DD') AS issued FROM payment_bills WHERE id = $1",
+          [bills.late],
+        )
+      ).rows[0]?.issued,
+    ).toBe("2026-03-04");
+    expect(await status(bills.ambiguous)).toEqual({
+      status: BillStatus.DRAFT,
+      line: null,
+      paid: null,
+    });
+    expect(await status(bills.ordinary)).toEqual({
+      status: BillStatus.DRAFT,
+      line: null,
+      paid: null,
+    });
     expect(
       (
         await pg.query<{ n: number }>(
@@ -246,6 +463,6 @@ describe("linkEvidenceBillsToBankBookings", () => {
     // A second run changes nothing.
     expect(
       await linkEvidenceBillsToBankBookings({ companyId, actorId, logger }),
-    ).toEqual({ checked: 3, linked: 0, ambiguous: 1, unmatched: 2 });
+    ).toEqual({ checked: 5, linked: 0, ambiguous: 2, unmatched: 3 });
   });
 });

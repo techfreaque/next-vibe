@@ -38,6 +38,8 @@ export interface InvoiceFacts {
   currency: string;
   /** Gross amount in currency units, e.g. 119.5. */
   gross: number;
+  /** The original document explicitly confirms full payment. */
+  paidReceipt?: boolean;
 }
 
 export interface BankMatch {
@@ -59,6 +61,16 @@ export function dayDistance(from: string, to: string): number {
     (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
       86_400_000,
   );
+}
+
+export function isEarlyBankMatch(days: number): boolean {
+  return days < -DAYS_BEFORE_INVOICE;
+}
+
+export function shiftBankMatchDate(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
 }
 
 export function matchesCounterparty(
@@ -84,7 +96,10 @@ export function classifyBankLine(
   rate: number | null,
 ): { kind: typeof BankMatchKindValue; dayDistance: number } | null {
   const days = dayDistance(invoice.date, line.bookedDate);
-  if (days < -DAYS_BEFORE_INVOICE || days > DAYS_AFTER_INVOICE) {
+  if (
+    (!invoice.paidReceipt && isEarlyBankMatch(days)) ||
+    days > DAYS_AFTER_INVOICE
+  ) {
     return null;
   }
   const paid = -Number(line.amount);
@@ -160,6 +175,5 @@ export function rankBankMatches(
       (left, right) =>
         kindOrder[left.kind] - kindOrder[right.kind] ||
         Math.abs(left.dayDistance) - Math.abs(right.dayDistance),
-    )
-    .slice(0, MAX_BANK_MATCHES);
+    );
 }

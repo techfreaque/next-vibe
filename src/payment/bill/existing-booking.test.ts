@@ -24,8 +24,7 @@ mock.module("server-only", () => ({}));
 
 // Loaded after the database mock is in place.
 const loadExistingBooking = () => import("./existing-booking");
-const loadReverseCharge = () =>
-  import("@/tax/vat-return/bank-reverse-charge");
+const loadReverseCharge = () => import("@/tax/vat-return/bank-reverse-charge");
 const findExistingBankBookings: Awaited<
   ReturnType<typeof loadExistingBooking>
 >["findExistingBankBookings"] = async (...args) =>
@@ -112,6 +111,7 @@ const bill = {
   metadata: { vendorId },
   currency: "EUR" as const,
   total: 20,
+  billNumber: null,
   billDate: new Date("2026-03-04T00:00:00.000Z"),
 };
 

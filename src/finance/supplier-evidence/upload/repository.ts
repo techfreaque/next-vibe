@@ -1,6 +1,18 @@
 import "server-only";
 
-import { and, asc, desc, eq, gte, isNull, lt, lte, ne, or } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -15,9 +27,16 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { accountNodes } from "@/chart-of-accounts/db";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
+import {
+  type LedgerTransaction,
+  lockLedgerCompany,
+} from "@/chart-of-accounts/shared/ledger-write";
 import { contactPartners } from "@/contacts/db";
 import { bankStatementLines } from "@/finance/bank/db";
-import { readBankBillOrigin } from "@/finance/bank/followup/bill-provenance";
+import {
+  findBankBillStatement,
+  readBankBillOrigin,
+} from "@/finance/bank/followup/bill-provenance";
 import { readOriginal } from "@/finance/document-archive/bytes";
 import { accountingOriginals } from "@/finance/document-archive/db";
 import { ArchiveRepository } from "@/finance/document-archive/repository";
@@ -26,6 +45,7 @@ import { scopedTranslation as financeTranslation } from "@/finance/i18n";
 import { readPdfText } from "@/messenger/system-mailbox/bills/attachments";
 import { extractSupplierDocument } from "@/messenger/system-mailbox/bills/parser";
 import { supplierChargesNoTax } from "@/messenger/system-mailbox/bills/zero-tax";
+import { findCostBankBookings } from "@/payment/bill/existing-booking";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 import { purchasingVendorMailBindings } from "@/purchasing/db";
@@ -35,9 +55,13 @@ import { evidenceCurrencies, evidenceDay, parseEvidenceAmount } from "../rules";
 import {
   type BankLineCandidate,
   type BankMatch,
+  dayDistance,
   DAYS_AFTER_INVOICE,
   DAYS_BEFORE_INVOICE,
+  isEarlyBankMatch,
+  MAX_BANK_MATCHES,
   rankBankMatches,
+  shiftBankMatchDate,
 } from "./bank-match";
 import type {
   SupplierInvoiceUploadInput,
@@ -55,6 +79,7 @@ import {
   UploadOutcome,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { confirmsPaidReceipt } from "./paid-receipt";
 
 interface Context {
   userId: string;
@@ -64,11 +89,7 @@ interface Context {
 }
 
 type Extracted = SupplierInvoiceUploadOutput["extracted"];
-
-const shiftDays = (day: string, days: number): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
+type Vendor = { id: string; name: string; bankCounterpartyNames: string[] };
 
 export class SupplierInvoiceUploadRepository {
   static async upload(
@@ -164,11 +185,27 @@ export class SupplierInvoiceUploadRepository {
         debitAccountId,
       };
       const missing = SupplierInvoiceUploadRepository.missing(extracted);
+      const gross = extracted.grossAmount
+        ? parseEvidenceAmount(extracted.grossAmount)
+        : null;
+      const paidReceipt = Boolean(
+        extracted.date &&
+        extracted.currency &&
+        gross !== null &&
+        confirmsPaidReceipt(pdf, {
+          date: extracted.date,
+          currency: extracted.currency,
+          gross: gross / 10_000,
+          reference: extracted.reference,
+        }),
+      );
 
       const bankMatches = await SupplierInvoiceUploadRepository.bankMatches(
+        db,
         data.companyId,
         vendor,
         extracted,
+        paidReceipt,
       );
       const base = {
         extracted,
@@ -176,7 +213,7 @@ export class SupplierInvoiceUploadRepository {
         missing,
         billId: null,
         archivedOriginalId: null,
-        bankMatches,
+        bankMatches: bankMatches.slice(0, MAX_BANK_MATCHES),
       };
       const existingOriginal =
         await SupplierInvoiceUploadRepository.findArchivedBySha256(
@@ -199,8 +236,11 @@ export class SupplierInvoiceUploadRepository {
       }
       return await SupplierInvoiceUploadRepository.book(
         data,
+        vendor,
         extracted,
         { ...base, filename },
+        bankMatches,
+        paidReceipt,
         ctx,
       );
     } catch (error) {
@@ -286,19 +326,24 @@ export class SupplierInvoiceUploadRepository {
   }
 
   private static async bankMatches(
+    reader: Pick<typeof db, "select"> | LedgerTransaction,
     companyId: string,
-    vendor: { name: string; bankCounterpartyNames: string[] },
+    vendor: Vendor,
     extracted: Extracted,
+    paidReceipt: boolean,
   ): Promise<BankMatch[]> {
     const gross = extracted.grossAmount
       ? parseEvidenceAmount(extracted.grossAmount)
       : null;
     const date =
       extracted.date && evidenceDay(extracted.date) ? extracted.date : null;
-    if (!date || !extracted.currency || gross === null || gross <= 0) {
+    const currency = evidenceCurrencies.safeParse(extracted.currency);
+    if (!date || !currency.success || gross === null || gross <= 0) {
       return [];
     }
-    const rows = await db
+    const invoice = { date, currency: currency.data, gross: gross / 10_000 };
+    const firstInvoiceDay = shiftBankMatchDate(date, -DAYS_BEFORE_INVOICE);
+    const query = reader
       .select({
         id: bankStatementLines.id,
         bookedDate: bankStatementLines.bookedDate,
@@ -312,6 +357,8 @@ export class SupplierInvoiceUploadRepository {
         billId: paymentBills.id,
         billNumber: paymentBills.billNumber,
         billMetadata: paymentBills.metadata,
+        billCurrency: paymentBills.currency,
+        billTotal: paymentBills.total,
       })
       .from(bankStatementLines)
       .leftJoin(
@@ -325,13 +372,21 @@ export class SupplierInvoiceUploadRepository {
         and(
           eq(bankStatementLines.companyId, companyId),
           lt(bankStatementLines.amount, "0"),
-          gte(
-            bankStatementLines.bookedDate,
-            shiftDays(date, -DAYS_BEFORE_INVOICE),
+          or(
+            gte(bankStatementLines.bookedDate, firstInvoiceDay),
+            paidReceipt
+              ? and(
+                  isNotNull(bankStatementLines.matchedJournalLineId),
+                  isNotNull(paymentBills.id),
+                  isNull(paymentBills.billNumber),
+                  eq(paymentBills.currency, invoice.currency),
+                  eq(paymentBills.total, invoice.gross),
+                )
+              : undefined,
           ),
           lte(
             bankStatementLines.bookedDate,
-            shiftDays(date, DAYS_AFTER_INVOICE),
+            shiftBankMatchDate(date, DAYS_AFTER_INVOICE),
           ),
           or(
             isNull(bankStatementLines.matchedJournalLineId),
@@ -339,9 +394,10 @@ export class SupplierInvoiceUploadRepository {
           ),
         ),
       )
-      .orderBy(asc(bankStatementLines.bookedDate))
-      .limit(500);
-    const lines: BankLineCandidate[] = rows.flatMap((row) => {
+      .orderBy(asc(bankStatementLines.bookedDate));
+    const rows = paidReceipt ? await query : await query.limit(500);
+    const lines: BankLineCandidate[] = [];
+    for (const row of rows) {
       const origin = row.billId
         ? readBankBillOrigin({ metadata: row.billMetadata })
         : null;
@@ -351,53 +407,100 @@ export class SupplierInvoiceUploadRepository {
           : null;
       // Matched lines are only offered when they wait for this invoice.
       if (row.matchedJournalLineId && !pendingBillId) {
-        return [];
+        continue;
       }
-      return [
-        {
-          id: row.id,
-          bookedDate: row.bookedDate,
-          amount: row.amount,
-          currency: row.currency,
-          nativeAmount: row.nativeAmount,
-          nativeCurrency: row.nativeCurrency,
-          counterparty: row.counterparty,
-          description: row.description,
-          pendingBillId,
-        },
-      ];
-    });
+      if (isEarlyBankMatch(dayDistance(date, row.bookedDate))) {
+        if (
+          !pendingBillId ||
+          !origin ||
+          origin.vendorId !== vendor.id ||
+          !row.billCurrency ||
+          row.billTotal === null ||
+          (
+            await findBankBillStatement(
+              reader,
+              {
+                id: pendingBillId,
+                companyId,
+                currency: row.billCurrency,
+                total: row.billTotal,
+              },
+              origin,
+            )
+          )?.id !== row.id
+        ) {
+          continue;
+        }
+      }
+      lines.push({
+        id: row.id,
+        bookedDate: row.bookedDate,
+        amount: row.amount,
+        currency: row.currency,
+        nativeAmount: row.nativeAmount,
+        nativeCurrency: row.nativeCurrency,
+        counterparty: row.counterparty,
+        description: row.description,
+        pendingBillId,
+      });
+    }
     const rates = new Map<string, number>();
-    for (const currency of new Set(lines.map((line) => line.currency))) {
-      if (currency === extracted.currency) {
+    for (const bankCurrency of new Set(lines.map((line) => line.currency))) {
+      if (bankCurrency === invoice.currency) {
         continue;
       }
       const rate = await lookupExchangeRate(
-        db,
-        extracted.currency,
-        currency,
+        reader,
+        invoice.currency,
+        bankCurrency,
         date,
         companyId,
       );
       if (rate) {
-        rates.set(currency, rate.rate);
+        rates.set(bankCurrency, rate.rate);
       }
     }
     const names = vendor.bankCounterpartyNames.length
       ? vendor.bankCounterpartyNames
       : [vendor.name];
-    return rankBankMatches(
+    const matches = rankBankMatches(
       lines,
-      { date, currency: extracted.currency, gross: gross / 10_000 },
+      { ...invoice, paidReceipt },
       names,
       rates,
     );
+    if (!paidReceipt) {
+      return matches;
+    }
+    const earlyBookings = await findCostBankBookings(reader, {
+      companyId,
+      invoice: { ...invoice, paidReceipt },
+      names,
+      earlyOnly: true,
+    });
+    return [
+      ...earlyBookings.map((booking): BankMatch => ({
+        lineId: booking.lineId,
+        billId: null,
+        kind: booking.rank === 0 ? BankMatchKind.EXACT : BankMatchKind.FX,
+        bookedDate: booking.bookedDate,
+        amount: booking.amount,
+        currency: booking.currency,
+        counterparty: booking.counterparty,
+        description: null,
+        dayDistance: booking.dayDistance,
+      })),
+      ...matches,
+    ];
   }
 
   private static async book(
     data: SupplierInvoiceUploadInput,
+    vendor: Vendor,
     extracted: Extracted,
     base: Omit<SupplierInvoiceUploadOutput, "outcome"> & { filename: string },
+    bankMatches: readonly BankMatch[],
+    paidReceipt: boolean,
     ctx: Context,
   ): Promise<ResponseType<SupplierInvoiceUploadOutput>> {
     const { t } = scopedTranslation.scopedT(ctx.locale);
@@ -443,14 +546,32 @@ export class SupplierInvoiceUploadRepository {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
-    const drafts = base.bankMatches.filter(
-      (match) => match.kind === BankMatchKind.BANK_DRAFT && match.billId,
-    );
-    const bankDraftBillId =
-      data.bankDraftBillId ??
-      (drafts.length === 1 ? (drafts[0]?.billId ?? undefined) : undefined);
-    const recorded = await db.transaction((tx) =>
-      SupplierEvidenceRepository.recordInTransaction(
+    const recorded = await db.transaction(async (tx) => {
+      // Recheck the expanded search under the same company lock as the write.
+      if (paidReceipt) {
+        await lockLedgerCompany(tx, data.companyId);
+      }
+      const matches = paidReceipt
+        ? await SupplierInvoiceUploadRepository.bankMatches(
+            tx,
+            data.companyId,
+            vendor,
+            extracted,
+            paidReceipt,
+          )
+        : bankMatches.slice(0, MAX_BANK_MATCHES);
+      const drafts = matches.filter(
+        (match) => match.kind === BankMatchKind.BANK_DRAFT && match.billId,
+      );
+      const hasEarlyMatch = matches.some((match) =>
+        isEarlyBankMatch(match.dayDistance),
+      );
+      const bankDraftBillId =
+        data.bankDraftBillId ??
+        (drafts.length === 1 && (!hasEarlyMatch || matches.length === 1)
+          ? (drafts[0]?.billId ?? undefined)
+          : undefined);
+      return SupplierEvidenceRepository.recordInTransaction(
         tx,
         {
           operation: prepaid ? "fundBill" : "bill",
@@ -469,8 +590,8 @@ export class SupplierInvoiceUploadRepository {
         ctx.userId,
         financeT,
         ctx.logger,
-      ),
-    );
+      );
+    });
     if (!recorded.success) {
       return recorded;
     }

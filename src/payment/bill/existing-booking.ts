@@ -18,7 +18,9 @@ import {
   classifyBankLine,
   DAYS_AFTER_INVOICE,
   DAYS_BEFORE_INVOICE,
+  type InvoiceFacts,
   matchesCounterparty,
+  shiftBankMatchDate,
 } from "@/finance/supplier-evidence/upload/bank-match";
 import { BankMatchKind } from "@/finance/supplier-evidence/upload/enum";
 
@@ -28,23 +30,19 @@ import {
   costBookingEntries,
   type ExistingBookingCandidate,
 } from "./existing-booking-match";
+import { hasPaidReceiptEvidence } from "./paid-receipt-evidence";
 
 type Reader = Pick<typeof db, "select"> | LedgerTransaction;
 
 const billVendor = z.object({ vendorId: z.uuid() });
 
-function shiftDays(day: string, days: number): string {
-  const date = new Date(`${day}T00:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
 /**
  * Bank payments of this bill's supplier that are already booked straight to
  * an expense or prepaid account (posted, not reversed) and still carry no
  * invoice: same amount (or converted within tolerance), booked from ten days
- * before to sixty days after the bill date. Lines settled against a bill or
- * already holding another invoice as evidence are left out.
+ * before to sixty days after the bill date. Explicit paid receipts can
+ * match earlier bookings. Lines settled against a bill or already holding
+ * another invoice as evidence are left out.
  */
 export async function findExistingBankBookings(
   tx: Reader,
@@ -58,6 +56,7 @@ export async function findExistingBankBookings(
     | "currency"
     | "total"
     | "billDate"
+    | "billNumber"
   >,
   bankLineId?: string,
 ): Promise<ExistingBookingCandidate[]> {
@@ -84,8 +83,42 @@ export async function findExistingBankBookings(
   const names = vendor?.names.length
     ? vendor.names
     : [vendor?.name ?? bill.supplierName];
-  const date = bill.billDate.toISOString().slice(0, 10);
-  const rows = await tx
+  const invoice = {
+    date: bill.billDate.toISOString().slice(0, 10),
+    currency: bill.currency,
+    gross: bill.total,
+  };
+  const paidReceipt = await hasPaidReceiptEvidence(tx, bill, vendorId, invoice);
+  return findCostBankBookings(
+    tx,
+    {
+      companyId: bill.companyId,
+      billId: bill.id,
+      invoice: { ...invoice, paidReceipt },
+      names,
+    },
+    bankLineId,
+  );
+}
+
+/** Search only bookings that already carry the full cost in live journals. */
+export async function findCostBankBookings(
+  tx: Reader,
+  input: {
+    companyId: string;
+    billId?: string;
+    invoice: InvoiceFacts;
+    names: readonly string[];
+    earlyOnly?: boolean;
+  },
+  bankLineId?: string,
+): Promise<ExistingBookingCandidate[]> {
+  const { companyId, billId, invoice, names, earlyOnly } = input;
+  const firstInvoiceDay = shiftBankMatchDate(
+    invoice.date,
+    -DAYS_BEFORE_INVOICE,
+  );
+  const query = tx
     .select({
       lineId: bankStatementLines.id,
       bookedDate: bankStatementLines.bookedDate,
@@ -110,38 +143,44 @@ export async function findExistingBankBookings(
       bankStatementLineSplits,
       and(
         eq(bankStatementLineSplits.bankStatementLineId, bankStatementLines.id),
-        eq(bankStatementLineSplits.companyId, bill.companyId),
+        eq(bankStatementLineSplits.companyId, companyId),
       ),
     )
     .leftJoin(
       journalEntries,
       and(
         eq(journalEntries.id, bankStatementLineSplits.createdJournalEntryId),
-        eq(journalEntries.companyId, bill.companyId),
+        eq(journalEntries.companyId, companyId),
       ),
     )
     .leftJoin(
       accountNodes,
       and(
         eq(accountNodes.id, bankStatementLineSplits.accountId),
-        eq(accountNodes.companyId, bill.companyId),
+        eq(accountNodes.companyId, companyId),
       ),
     )
     .where(
       and(
-        eq(bankStatementLines.companyId, bill.companyId),
+        eq(bankStatementLines.companyId, companyId),
         bankLineId ? eq(bankStatementLines.id, bankLineId) : undefined,
         lt(bankStatementLines.amount, "0"),
         isNull(bankStatementLines.supplierBillId),
-        gte(
+        earlyOnly
+          ? lt(bankStatementLines.bookedDate, firstInvoiceDay)
+          : undefined,
+        invoice.paidReceipt
+          ? undefined
+          : gte(bankStatementLines.bookedDate, firstInvoiceDay),
+        lte(
           bankStatementLines.bookedDate,
-          shiftDays(date, -DAYS_BEFORE_INVOICE),
+          shiftBankMatchDate(invoice.date, DAYS_AFTER_INVOICE),
         ),
-        lte(bankStatementLines.bookedDate, shiftDays(date, DAYS_AFTER_INVOICE)),
       ),
     )
-    .orderBy(bankStatementLines.bookedDate, bankStatementLines.id)
-    .limit(2_000);
+    .orderBy(bankStatementLines.bookedDate, bankStatementLines.id);
+  // Truncating the expanded search can hide a competing payment or a split.
+  const rows = invoice.paidReceipt ? await query : await query.limit(2_000);
 
   const lines = new Map<
     string,
@@ -175,16 +214,16 @@ export async function findExistingBankBookings(
     if (!entries) {
       continue;
     }
-    if (row.currency !== bill.currency && !rates.has(row.currency)) {
+    if (row.currency !== invoice.currency && !rates.has(row.currency)) {
       rates.set(
         row.currency,
         (
           await lookupExchangeRate(
             tx,
-            bill.currency,
+            invoice.currency,
             row.currency,
-            date,
-            bill.companyId,
+            invoice.date,
+            companyId,
           )
         )?.rate ?? null,
       );
@@ -201,7 +240,7 @@ export async function findExistingBankBookings(
         description: row.description,
         pendingBillId: null,
       },
-      { date, currency: bill.currency, gross: bill.total },
+      invoice,
       rates.get(row.currency) ?? null,
     );
     if (!match) {
@@ -228,8 +267,8 @@ export async function findExistingBankBookings(
     .from(paymentBills)
     .where(
       and(
-        eq(paymentBills.companyId, bill.companyId),
-        ne(paymentBills.id, bill.id),
+        eq(paymentBills.companyId, companyId),
+        billId ? ne(paymentBills.id, billId) : undefined,
         inArray(
           sql<string>`${paymentBills.metadata}->'settledByExistingBooking'->>'bankStatementLineId'`,
           candidates.map(({ lineId }) => lineId),

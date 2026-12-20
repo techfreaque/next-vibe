@@ -6,6 +6,8 @@
 
 import { z } from "zod";
 
+import { isEarlyBankMatch } from "@/finance/supplier-evidence/upload/bank-match";
+
 import type { paymentBills } from "../db";
 
 /** Stored on the bill (metadata.settledByExistingBooking) once linked. */
@@ -107,8 +109,8 @@ export type ExistingBookingPick =
 
 /**
  * The booking this invoice belongs to: the chosen line, else the single best
- * candidate. Two equally good candidates need a choice, so a payment is never
- * guessed.
+ * candidate. Two equally good candidates need a choice. When a paid receipt
+ * opens the historical search, proximity cannot resolve competing payments.
  */
 export function pickExistingBooking(
   candidates: readonly ExistingBookingCandidate[],
@@ -131,8 +133,9 @@ export function pickExistingBooking(
   }
   if (
     next &&
-    next.rank === best.rank &&
-    Math.abs(next.dayDistance) === Math.abs(best.dayDistance)
+    (sorted.some(({ dayDistance }) => isEarlyBankMatch(dayDistance)) ||
+      (next.rank === best.rank &&
+        Math.abs(next.dayDistance) === Math.abs(best.dayDistance)))
   ) {
     return { kind: "choose", candidates: sorted };
   }

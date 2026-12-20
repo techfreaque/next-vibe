@@ -10,6 +10,7 @@ import {
   rankBankMatches,
 } from "./bank-match";
 import { BankMatchKind } from "./enum";
+import { confirmsPaidReceipt } from "./paid-receipt";
 
 const invoice = { date: "2026-11-30", currency: "EUR", gross: 119 };
 
@@ -105,13 +106,34 @@ describe("supplier invoice bank match", () => {
     ).toBe(BankMatchKind.EXACT);
   });
 
+  it("allows earlier payments for confirmed receipts and keeps the later limit", () => {
+    const paidReceipt = { ...invoice, paidReceipt: true };
+    expect(
+      classifyBankLine(line({ bookedDate: "2026-01-01" }), paidReceipt, null),
+    ).toEqual({ kind: BankMatchKind.EXACT, dayDistance: -333 });
+    expect(
+      classifyBankLine(line({ bookedDate: "2027-02-15" }), paidReceipt, null),
+    ).toBeNull();
+    expect(
+      classifyBankLine(
+        line({ bookedDate: "2026-01-01", amount: "-118.99" }),
+        paidReceipt,
+        null,
+      ),
+    ).toBeNull();
+  });
+
   it("accepts another currency within the FX tolerance only", () => {
     const usd = { ...invoice, currency: "USD" };
     expect(
       classifyBankLine(line({ amount: "-110.0000" }), usd, 0.92)?.kind,
     ).toBe(BankMatchKind.FX);
-    expect(classifyBankLine(line({ amount: "-100.0000" }), usd, 0.92)).toBeNull();
-    expect(classifyBankLine(line({ amount: "-110.0000" }), usd, null)).toBeNull();
+    expect(
+      classifyBankLine(line({ amount: "-100.0000" }), usd, 0.92),
+    ).toBeNull();
+    expect(
+      classifyBankLine(line({ amount: "-110.0000" }), usd, null),
+    ).toBeNull();
   });
 
   it("accepts a PayPal conversion spread of almost 5 %", () => {
@@ -178,5 +200,61 @@ describe("supplier invoice PDF reading", () => {
 
   it("rejects files that are not PDFs", async () => {
     expect(await readPdfText(Buffer.from("hello"))).toBeNull();
+  });
+
+  it("uses a full paid status only when the original agrees with the bill", async () => {
+    const facts = { ...invoice, reference: "INV-2026-104" };
+    const receipt = await readPdfText(
+      pdf([
+        "Invoice number: INV-2026-104",
+        "Date: November 30, 2026",
+        "Total: EUR 119.00",
+        "Payment status: Paid",
+        "Balance due: EUR 0.00",
+      ]),
+    );
+    expect(confirmsPaidReceipt(receipt, facts)).toBe(true);
+    expect(confirmsPaidReceipt(receipt, { ...facts, gross: 118 })).toBe(false);
+    expect(
+      confirmsPaidReceipt(receipt, { ...facts, reference: "INV-2026-105" }),
+    ).toBe(false);
+    expect(confirmsPaidReceipt(receipt, { ...facts, date: "2026-11-29" })).toBe(
+      false,
+    );
+    expect(confirmsPaidReceipt(receipt, { ...facts, currency: "USD" })).toBe(
+      false,
+    );
+    expect(
+      confirmsPaidReceipt(
+        { text: receipt?.text ?? "", incomplete: true },
+        facts,
+      ),
+    ).toBe(false);
+    expect(
+      confirmsPaidReceipt(
+        {
+          text:
+            receipt?.text.replace(
+              "Balance due: EUR 0.00",
+              "Balance due: EUR 20.00",
+            ) ?? "",
+          incomplete: false,
+        },
+        facts,
+      ),
+    ).toBe(false);
+    expect(
+      confirmsPaidReceipt(
+        {
+          text:
+            receipt?.text.replace(
+              "Payment status: Paid",
+              "Payment status: Unpaid",
+            ) ?? "",
+          incomplete: false,
+        },
+        facts,
+      ),
+    ).toBe(false);
   });
 });
