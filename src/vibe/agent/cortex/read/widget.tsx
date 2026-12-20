@@ -56,6 +56,8 @@ export function CortexReadWidget({
   field,
 }: CustomWidgetProps): React.JSX.Element {
   const value = useWidgetValue<typeof definition.GET>();
+  const responsePath =
+    typeof value?.responsePath === "string" ? value.responsePath : "";
   const parsed = splitFrontmatter(value?.content ?? "");
   const children = field.children;
   const next = value?.page?.next;
@@ -90,20 +92,20 @@ export function CortexReadWidget({
   // Whole file loaded: save it as is. A cut-short view downloads through the
   // read endpoint's ?download=true link (the whole file, owner-only).
   const handleDownload = (): void => {
-    if (!value) {
+    if (!value || !responsePath) {
       return;
     }
-    const filename = cortexDocumentFilename(value.responsePath);
+    const filename = cortexDocumentFilename(responsePath);
     // A stored file (xlsx, pdf...) behind a pointer note downloads as the
     // file itself through the read endpoint, never as its note text.
     const storedFile =
-      !/\.md$/i.test(value.responsePath) &&
+      !/\.md$/i.test(responsePath) &&
       parsed.meta.some((entry) => entry.key === "mediaUrl");
     if (!value.truncated && !storedFile) {
       downloadFile(
         filename,
         value.content,
-        cortexDocumentMimeType(value.responsePath),
+        cortexDocumentMimeType(responsePath),
       );
     } else if (value.downloadUrl) {
       downloadFromUrl(filename, value.downloadUrl);
@@ -217,10 +219,10 @@ export function CortexReadWidget({
                 </Badge>
               )}
               {!value.readonly &&
-                (value.responsePath.startsWith("/memories/") ||
-                  value.responsePath.startsWith("/documents/")) && (
+                (responsePath.startsWith("/memories/") ||
+                  responsePath.startsWith("/documents/")) && (
                   <CortexProtectionToggle
-                    path={value.responsePath}
+                    path={responsePath}
                     initialMode={value.protectionMode}
                   />
                 )}
@@ -229,14 +231,14 @@ export function CortexReadWidget({
                   {t("get.response.truncated.text")}
                 </Badge>
               )}
-              {next && (
+              {next && responsePath && (
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={async () => {
                     const { default: endpoints } = await import("./definition");
                     navigation.push(endpoints.GET, {
-                      data: { path: value.responsePath, ...next },
+                      data: { path: responsePath, ...next },
                     });
                   }}
                 >
@@ -295,14 +297,16 @@ export function CortexReadWidget({
           </Div>
 
           {/* Footer */}
-          <Div className="flex justify-end">
-            <Span className="text-xs text-muted-foreground">
-              {new Date(value.updatedAt).toLocaleString()}
-            </Span>
-          </Div>
+          {value.updatedAt && (
+            <Div className="flex justify-end">
+              <Span className="text-xs text-muted-foreground">
+                {new Date(value.updatedAt).toLocaleString()}
+              </Span>
+            </Div>
+          )}
 
           {/* Domain enrichment */}
-          <DomainEnrichment responsePath={value.responsePath} />
+          {responsePath && <DomainEnrichment responsePath={responsePath} />}
         </Div>
       )}
     </Div>

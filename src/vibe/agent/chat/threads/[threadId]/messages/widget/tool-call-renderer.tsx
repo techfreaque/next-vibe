@@ -90,6 +90,7 @@ import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-place
 import { readStoredChatMediaResult } from "../../../../storage/tool-media-result";
 import { readImageToolRefusal } from "./image-tool-refusal";
 import { ToolCallErrorKeyContext } from "./tool-call-outcome-context";
+import { unwrapDirectToolResult } from "./tool-call-result";
 import { toolNeedsUncensoredConsent } from "./tool-consent";
 import { getDefinitionOpenState } from "./tool-open-state";
 
@@ -848,6 +849,16 @@ export function ToolCallRenderer({
     }
   };
 
+  const parsedStoredResult =
+    typeof toolCall.result === "string"
+      ? parseStoredToolResult(toolCall.result)
+      : toolCall.result;
+  const unwrappedDirectResult = unwrapDirectToolResult(
+    parsedStoredResult,
+    definition,
+    { isExecuteTool, isAwaitTaskOuter },
+  );
+
   const innerDisplayData = {
     request: innerToolRequest ?? undefined,
     response: innerToolResponse ?? undefined,
@@ -896,9 +907,10 @@ export function ToolCallRenderer({
           ? toolCall.args
           : undefined,
       response:
-        toolCall.result && typeof toolCall.result === "object"
+        unwrappedDirectResult ??
+        (toolCall.result && typeof toolCall.result === "object"
           ? toolCall.result
-          : undefined,
+          : undefined),
     };
     const dynamicResult = definition?.dynamicTitle?.(displayData);
     const resolvedIcon =
@@ -920,7 +932,7 @@ export function ToolCallRenderer({
     innerToolDefinition?.dynamicCredits?.(innerDisplayData) ??
     definition?.dynamicCredits?.({
       request: toolCall.args ?? undefined,
-      response: toolCall.result ?? undefined,
+      response: unwrappedDirectResult ?? toolCall.result ?? undefined,
     });
   const isVideoTool =
     wrappedVideoDefinition !== null ||
@@ -1460,14 +1472,7 @@ export function ToolCallRenderer({
                     !hasError) &&
                 (() => {
                   const argsObj = toolArgs ?? {};
-                  const storedResult = toolCall.result;
-                  const resultObj = {
-                    ...readResourceRecord(
-                      typeof storedResult === "string"
-                        ? parseStoredToolResult(storedResult)
-                        : storedResult,
-                    ),
-                  };
+                  const resultObj = { ...unwrappedDirectResult };
                   if (imageRefusal && resultObj?.refusal) {
                     delete resultObj.refusal;
                   }
@@ -1663,7 +1668,9 @@ export function ToolCallRenderer({
                                 : undefined
                             }
                             response={
-                              resultObj && Object.keys(resultObj).length > 0
+                              !hasError &&
+                              resultObj &&
+                              Object.keys(resultObj).length > 0
                                 ? { success: true, data: resultObj }
                                 : undefined
                             }
