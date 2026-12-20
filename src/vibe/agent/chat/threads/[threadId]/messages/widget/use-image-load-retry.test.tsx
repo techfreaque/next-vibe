@@ -15,8 +15,10 @@ function Probe({ url }: { url: string | null }): JSX.Element {
 }
 
 it("reads a failed chat image once more before it counts as unavailable (prod W02o2NYy06N3aZDj)", async () => {
-  const dom = new JSDOM("<!doctype html><body></body>", {
-    pretendToBeVisual: true,
+  const dom = new JSDOM("<!doctype html><body></body>");
+  Object.defineProperty(dom.window.document, "visibilityState", {
+    configurable: true,
+    value: "visible",
   });
   const globals = ["window", "document", "IS_REACT_ACT_ENVIRONMENT"];
   const previous = globals.map(
