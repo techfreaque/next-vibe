@@ -145,6 +145,8 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    intakeRateLimited:
+      "Terlalu banyak permintaan kontak. Coba lagi dalam {{seconds}} detik.",
     createFailed: {
       title: "Pesan gagal dikirim",
       description: "Formulir kontak belum bisa diproses. Coba lagi nanti.",

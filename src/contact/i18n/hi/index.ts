@@ -141,6 +141,8 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    intakeRateLimited:
+      "बहुत कम समय में कई संपर्क अनुरोध भेजे गए हैं। {{seconds}} सेकंड बाद फिर कोशिश करें।",
     createFailed: {
       title: "मैसेज नहीं भेजा जा सका",
       description:

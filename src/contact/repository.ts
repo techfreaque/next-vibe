@@ -34,6 +34,7 @@ import type {
 } from "./definition";
 import { ContactStatus, ContactSubject, ContactSubjectDB } from "./enum";
 import type { ContactT } from "./i18n";
+import { consumePublicContactQuota } from "./intake-rate-limit";
 import { isContactMessageEmpty } from "./message";
 import { sendContactNotifications } from "./notifications";
 import { withCurrentChatThread } from "./shared-thread";
@@ -164,6 +165,25 @@ export class ContactRepository {
     }
     try {
       const { id: userId, leadId } = user;
+      if (user.isPublic) {
+        const retryAfterSeconds = await consumePublicContactQuota(
+          leadId,
+          request?.headers,
+        );
+        if (retryAfterSeconds > 0) {
+          return withRouteFailureSource(
+            fail({
+              message: t("errors.intakeRateLimited", {
+                seconds: retryAfterSeconds,
+              }),
+              errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
+            }),
+            "handler-result",
+            "contact-intake-rate-limit",
+            { retryAfterSeconds },
+          );
+        }
+      }
       let email = data.email || undefined;
       if (!user.isPublic) {
         // The JWT identifies the account. Look up its active address once.

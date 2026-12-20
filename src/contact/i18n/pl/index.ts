@@ -136,6 +136,8 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    intakeRateLimited:
+      "Wysłano zbyt wiele zgłoszeń. Spróbuj ponownie za {{seconds}} s.",
     createFailed: {
       title: "Przesłanie kontaktu nie powiodło się",
       description:

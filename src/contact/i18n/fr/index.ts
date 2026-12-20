@@ -140,6 +140,8 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    intakeRateLimited:
+      "Trop de demandes de contact envoyées. Réessaie dans {{seconds}} secondes.",
     createFailed: {
       title: "Échec de l'envoi",
       description:

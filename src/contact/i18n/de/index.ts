@@ -136,6 +136,8 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    intakeRateLimited:
+      "Zu viele Kontaktanfragen. Versuche es in {{seconds}} Sekunden erneut.",
     createFailed: {
       title: "Kontakteinreichung fehlgeschlagen",
       description:

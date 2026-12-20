@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { render } from "@react-email/render";
 import { desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -14,7 +15,9 @@ import type {
   JWTPublicPayloadType,
 } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { HTTP_CALLER_ADDRESS_HEADER } from "next-vibe/logger/http-client-address";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { serverSystemEnv } from "next-vibe/platforms/web/env";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import {
   afterAll,
@@ -37,8 +40,10 @@ import definition, { type ContactRequest } from "./definition";
 import { adminContactFormEmailTemplate } from "./email";
 import { ContactPriority, ContactSubject } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { consumePublicContactQuota } from "./intake-rate-limit";
 import { ContactRepository } from "./repository";
 import { POST } from "./route";
+import { ContactThreadAttachmentRepository } from "./thread-attachment/repository";
 
 const pg = new PGlite();
 const fixtureDb = drizzle(pg);
@@ -367,7 +372,9 @@ describe("contact submission delivery", () => {
         [...opsRecipients].toSorted(),
       );
       for (const [params] of smtp.mock.calls) {
-        expect(params.html).toContain(t("email.admin_notification.reviewBeforeReply"));
+        expect(params.html).toContain(
+          t("email.admin_notification.reviewBeforeReply"),
+        );
       }
     },
   );
@@ -401,6 +408,67 @@ describe("contact submission delivery", () => {
       locale,
       page: null,
     });
+  });
+
+  it("refuses over-quota guests before attachment preparation or ticket writes", async () => {
+    const smtp = stubSmtp();
+    const prepare = vi.spyOn(ContactThreadAttachmentRepository, "prepare");
+    const guest = { ...user, leadId: crypto.randomUUID() };
+    const snapshotFields = {
+      threadId: crypto.randomUUID(),
+      threadRootFolderId: DefaultFolderId.INCOGNITO,
+      threadExport: "synthetic snapshot",
+    };
+    for (let count = 0; count < 5; count++) {
+      const admitted = await submit(
+        { ...requestData, ...snapshotFields, email: "", shareThread: false },
+        guest,
+      );
+      expect(admitted.status).toBe(200);
+    }
+    const refused = await submit(
+      { ...requestData, ...snapshotFields, message: "", shareThread: true },
+      guest,
+    );
+    expect(refused.status).toBe(429);
+    expect(await refused.text()).toContain("Too many contact submissions");
+    expect(prepare).not.toHaveBeenCalled();
+    expect(smtp).toHaveBeenCalledTimes(10);
+    const saved = await fixtureDb
+      .select({ email: contacts.email })
+      .from(contacts)
+      .where(eq(contacts.leadId, guest.leadId));
+    expect(saved).toEqual(Array.from({ length: 5 }, () => ({ email: null })));
+  });
+
+  it("shares the verified source quota and releases it after the window", async () => {
+    const originalEnv = { ...serverSystemEnv };
+    serverSystemEnv.HA_DB_ADMISSION = true;
+    serverSystemEnv.VIBE_DISABLE_PROXY = false;
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    try {
+      const headers = new Headers({
+        [HTTP_CALLER_ADDRESS_HEADER]: "ha-edge:2001:db8:1::1",
+      });
+      const reservations = await Promise.all(
+        Array.from({ length: 30 }, () =>
+          consumePublicContactQuota(crypto.randomUUID(), headers),
+        ),
+      );
+      expect(reservations).toEqual(Array.from({ length: 30 }, () => 0));
+      const guest = crypto.randomUUID();
+      headers.set(HTTP_CALLER_ADDRESS_HEADER, "ha-edge:2001:db8:1::2");
+      expect(await consumePublicContactQuota(guest, headers)).toBe(600);
+      const otherSource = new Headers({
+        [HTTP_CALLER_ADDRESS_HEADER]: "ha-edge:2001:db8:2::1",
+      });
+      expect(await consumePublicContactQuota(guest, otherSource)).toBe(0);
+      clock.mockReturnValue(now + 600_000);
+      expect(await consumePublicContactQuota(guest, headers)).toBe(0);
+    } finally {
+      Object.assign(serverSystemEnv, originalEnv);
+    }
   });
 
   it("attempts both admin deliveries and preserves the submission when one fails", async () => {

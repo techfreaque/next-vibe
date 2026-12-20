@@ -146,6 +146,8 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    intakeRateLimited:
+      "Você enviou solicitações demais. Tente novamente em {{seconds}} segundos.",
     createFailed: {
       title: "Falha ao enviar a mensagem",
       description:

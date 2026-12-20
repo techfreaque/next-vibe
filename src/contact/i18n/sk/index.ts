@@ -145,6 +145,8 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    intakeRateLimited:
+      "Odoslalo sa príliš veľa žiadostí o kontakt. Skús to znova o {{seconds}} s.",
     createFailed: {
       title: "Kontaktný formulár sa nepodarilo odoslať",
       description: "Formulár momentálne nevieme spracovať. Skúste neskôr.",

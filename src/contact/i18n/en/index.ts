@@ -141,6 +141,8 @@ export const translations = {
   },
 
   errors: {
+    intakeRateLimited:
+      "Too many contact submissions. Try again in {{seconds}} seconds.",
     createFailed: {
       title: "Contact submission failed",
       description:
