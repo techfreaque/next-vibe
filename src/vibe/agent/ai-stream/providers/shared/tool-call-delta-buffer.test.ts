@@ -1346,14 +1346,34 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       }),
     );
 
+    const lateError = mock<typeof logger.error>(() => undefined);
     const lateResend = mock(async () => sse([text("Do not replay"), finish("stop")]));
+    const alternate = mock(async () => sse([text("Do not replace"), finish("stop")]));
+    const partial = sse([text("A visible answer."), malformedFinish]);
+    partial.headers.set("x-request-id", "visible-malformed-finish");
     const visibleBody = await withBufferedToolCalls(
-      sse([text("A visible answer."), malformedFinish]),
-      { provider: "NanoGPT", logger, retry: { resend: lateResend, replaceVisible: true } },
+      partial,
+      {
+        provider: "NanoGPT",
+        logger: { ...logger, error: lateError },
+        retry: { resend: lateResend, replaceVisible: true },
+        failover: { route: "openuncensored:deepseek-flash", start: alternate },
+      },
     ).text();
     expect(lateResend).not.toHaveBeenCalled();
+    expect(alternate).not.toHaveBeenCalled();
     expect(visibleBody).toContain("A visible answer.");
     expect(visibleBody).toContain("malformed_tool_call");
+    expect(lateError).toHaveBeenCalledWith(
+      "[NanoGPT] Upstream reported a malformed tool call",
+      expect.objectContaining({
+        providerRequestId: "visible-malformed-finish",
+        upstreamFailureKind: "malformed-tool-call",
+        retryBlockedBy: "provider-error-finish",
+        visibleForwarded: true,
+        recovered: false,
+      }),
+    );
   });
 
   it("fails over when the re-send after a socket reset cannot start", async () => {
