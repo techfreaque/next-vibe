@@ -3485,6 +3485,44 @@ export class FetchUrlContentRepository {
           scraperFailureKind(result, result.isTimeout === true),
       };
 
+      const verifiedChallenge =
+        phases.length > 0 &&
+        phases.every(
+          (attempt) => attempt.solutionVerified && attempt.challengeMarker,
+        );
+      const direct = result.directLane;
+      const targetBodyDeadline =
+        direct?.outcome === "deadline" &&
+        direct.phase === "target-body" &&
+        (direct.targetHeadersReceived ?? 0) > 0 &&
+        scraperFailuresExplainedBySiteOutage(phases);
+      if (verifiedChallenge || targetBodyDeadline) {
+        // A successful scraper envelope can contain a verification page.
+        // A direct response with headers can still stall while sending bytes.
+        // Preserve the failed lanes and tell the caller where the fetch stopped.
+        logger.error("Fetch URL error", {
+          ...evidence,
+          failureStage: verifiedChallenge
+            ? "target-verification"
+            : "target-network",
+          failureKind: verifiedChallenge
+            ? "browser-verification"
+            : "body-deadline",
+        });
+        recordLaneTiming(lastCompletedLane, undefined);
+        return success(
+          {
+            message: verifiedChallenge
+              ? t("get.errors.target.browserVerification")
+              : t("get.errors.target.network.timeout"),
+            content: "",
+            fetchedUrl: url,
+            timeElapsed: Date.now() - startedAt,
+          },
+          { isErrorResponse: true },
+        );
+      }
+
       if (targetMessage) {
         const siteRefusal = {
           statusCode: presentedStatusCode,
