@@ -18,6 +18,8 @@ export interface FetchUrlTurnTiming {
   waitBeforeWinningLaneMs: number;
   /** Processing time the scraping supplier reported for that call. */
   supplierMs?: number;
+  /** The fetch already recorded its terminal Scrappey deadline. */
+  scrappeyDeadlineRecorded?: boolean;
   /** That call's round trip beyond the supplier's own processing time. */
   supplierTransitMs?: number;
   /** Anti-bot vendor the supplier detected in front of the target. */
@@ -111,6 +113,7 @@ export function recordFetchLaneTiming(params: {
   directLane: DirectLaneEvidence | undefined;
   scrapingBeeMs?: number;
   siteRefusalStatus?: number;
+  scrappeyDeadlineRecorded?: boolean;
 }): void {
   const {
     toolCallId,
@@ -123,6 +126,7 @@ export function recordFetchLaneTiming(params: {
     directLane,
     scrapingBeeMs = 0,
     siteRefusalStatus,
+    scrappeyDeadlineRecorded,
   } = params;
   if (!toolCallId) {
     return;
@@ -192,6 +196,7 @@ export function recordFetchLaneTiming(params: {
         ? undefined
         : Math.max(0, lane.elapsedMs - lane.proxyReportedElapsedMs),
     supplierAntibotProvider: lane.supplierAntibotProvider,
+    ...(scrappeyDeadlineRecorded && { scrappeyDeadlineRecorded }),
     siteRefusalStatus,
     directLaneMs,
     directLane: directLaneTiming,

@@ -3289,6 +3289,7 @@ export class FetchUrlContentRepository {
       lane: ScrapeAttempt | undefined,
       winningLane: FetchUrlTurnTiming["winningLane"],
       siteRefusalStatus?: number,
+      scrappeyDeadlineRecorded?: boolean,
     ): void => {
       recordFetchLaneTiming({
         toolCallId: toolExecutionContext.callerToolCallId,
@@ -3301,6 +3302,7 @@ export class FetchUrlContentRepository {
         directLane: result.directLane,
         scrapingBeeMs: result.ok ? result.scrapingBeeMs : undefined,
         siteRefusalStatus,
+        scrappeyDeadlineRecorded,
       });
     };
     const lastCompletedLane = phases.reduce<ScrapeAttempt | undefined>(
@@ -3790,7 +3792,16 @@ export class FetchUrlContentRepository {
         (result.failureStage !== undefined &&
           result.failureStage !== "target-status");
       if (lastCompletedLane || result.directLane) {
-        recordLaneTiming(lastCompletedLane, undefined);
+        recordLaneTiming(
+          lastCompletedLane,
+          undefined,
+          undefined,
+          logMessage === "Fetch URL error" &&
+            requestEvidence.provider === "scrappey" &&
+            result.failureStage === "proxy-headers" &&
+            result.deadlineFired === true &&
+            lastCompletedLane?.deadlineFired === true,
+        );
       }
       const directOutcome = result.directOnlyReason
         ? result.directLane?.outcome

@@ -1954,8 +1954,13 @@ export class TurnTiming {
           SLOW_PHASE_MS,
         )) {
           // A supplier wait inside its normal time is not a stall, even when
-          // it fills most of the tool call.
-          if (vendor === "scrappey" && waitMs < SCRAPPEY_FETCH_P99_MS) {
+          // it fills most of the tool call. A terminal proxy deadline already
+          // has the Fetch URL error row for that same wait.
+          if (
+            vendor === "scrappey" &&
+            (waitMs < SCRAPPEY_FETCH_P99_MS ||
+              fetchLanes.scrappeyDeadlineRecorded)
+          ) {
             continue;
           }
           // Our direct lane ran into its own deadline: the site never

@@ -185,6 +185,7 @@ export const turnTimingSchema = z.object({
               ownMs: ms,
               waitBeforeWinningLaneMs: ms,
               supplierMs: optionalMs,
+              scrappeyDeadlineRecorded: z.boolean().optional(),
               supplierTransitMs: optionalMs,
               supplierAntibotProvider: z.string().optional(),
               siteRefusalStatus: z.number().int().optional(),
