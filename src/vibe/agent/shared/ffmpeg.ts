@@ -494,3 +494,58 @@ export function withFfmpegWorkspace<T>(
     }
   });
 }
+
+/**
+ * Transcode an audio file to 16 kHz mono PCM WAV for STT providers (such as
+ * NanoGPT Qwen3 ASR) that only accept MP3, WAV, FLAC, or OGG and reject
+ * browser WebM and Safari M4A/AAC recordings.
+ */
+export async function transcodeAudioToWav(
+  file: File,
+  logger: EndpointLogger,
+): Promise<File | null> {
+  return withFfmpegWorkspace(logger, async (ws) => {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const input = await ws.writeInput("input.media", Buffer.from(bytes));
+    const output = ws.file("output.wav");
+    const run = await ws.ffmpeg([
+      "-v",
+      "error",
+      "-protocol_whitelist",
+      "file",
+      "-format_whitelist",
+      "aac,aiff,amr,ape,asf,flac,matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,mp3,ogg,wav",
+      "-i",
+      input,
+      "-map",
+      "0:a:0",
+      "-vn",
+      "-ac",
+      "1",
+      "-ar",
+      "16000",
+      "-c:a",
+      "pcm_s16le",
+      output,
+    ]);
+    if (!run.ok) {
+      const containerEvidence = describeAudioContainer(bytes);
+      const detail = run.stderrTail
+        .replaceAll(ws.dir, "<tmp>")
+        .replace(/\b0x[0-9a-f]{6,}\b/gi, "<ptr>");
+      logger.warn("[STT] Could not transcode audio to WAV", {
+        reason: run.reason,
+        detail,
+        mimeType: file.type || null,
+        sizeBytes: bytes.length,
+        container: containerEvidence.container,
+        mp4Brand: containerEvidence.mp4Brand,
+      });
+      return null;
+    }
+    const wavBytes = await ws.readOutput("output.wav");
+    return new File([new Uint8Array(wavBytes)], "audio.wav", {
+      type: "audio/wav",
+    });
+  });
+}

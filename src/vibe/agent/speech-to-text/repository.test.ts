@@ -1087,6 +1087,91 @@ describe("STT request cost", () => {
     expect(detail).not.toMatch(/\b0x[0-9a-f]{6,}\b/i);
   });
 
+  it("transcodes WebM audio to WAV before calling NanoGPT Qwen3 ASR", async () => {
+    const uploaded: Array<{
+      name: string;
+      type: string;
+      bytes: number;
+      model: string | null;
+    }> = [];
+    const fixture = setup();
+    const customFetch = async (
+      _input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      if (init?.body instanceof FormData) {
+        const part = init.body.get("file");
+        const modelField = init.body.get("model");
+        if (part instanceof File) {
+          uploaded.push({
+            name: part.name,
+            type: part.type,
+            bytes: part.size,
+            model: typeof modelField === "string" ? modelField : null,
+          });
+        }
+      }
+      return Response.json({ text: "hello from qwen" });
+    };
+    spyOn(fixtures, "createFixtureFetch").mockReturnValue(
+      Object.assign(customFetch, { preconnect: globalThis.fetch.preconnect }),
+    );
+    const wavBytes = new Uint8Array(
+      await Bun.file(
+        "src/generated/ai-fixtures/media/test-voice.wav",
+      ).arrayBuffer(),
+    );
+    const transcode = spyOn(ffmpeg, "transcodeAudioToWav").mockResolvedValue(
+      new File([wavBytes], "audio.wav", { type: "audio/wav" }),
+    );
+    const webmFile = new File([wavBytes], "voice.webm", {
+      type: "video/webm",
+    });
+    const logger: EndpointLogger = {
+      error: fixture.error,
+      info: fixture.info,
+      warn: fixture.warn,
+      vibe: () => undefined,
+      debug: () => undefined,
+      isDebugEnabled: false,
+    };
+    const result = await SpeechToTextRepository.transcribeAudio(
+      [webmFile],
+      user,
+      locale,
+      logger,
+      SttModelId.QWEN3_ASR_0_6B,
+      rootlessToolExecutionContext(),
+    );
+    expect(result).toMatchObject({
+      success: true,
+      data: { response: { text: "hello from qwen" } },
+    });
+    expect(transcode).toHaveBeenCalledTimes(1);
+    expect(uploaded).toEqual([
+      {
+        name: "audio.wav",
+        type: "audio/wav",
+        bytes: wavBytes.length,
+        model: "qwen/qwen3-asr-0.6b",
+      },
+    ]);
+
+    // Also verify real ffmpeg transcodeAudioToWav produces a valid RIFF/WAVE file
+    transcode.mockRestore();
+    const realWav = await ffmpeg.transcodeAudioToWav(
+      new File([wavBytes], "voice.wav", { type: "audio/wav" }),
+      logger,
+    );
+    expect(realWav).not.toBeNull();
+    expect(realWav?.type).toBe("audio/wav");
+    expect(realWav?.name).toBe("audio.wav");
+    const header = new TextDecoder().decode(
+      new Uint8Array(await realWav!.arrayBuffer()).slice(0, 4),
+    );
+    expect(header).toBe("RIFF");
+  });
+
   it("refuses a concurrent request when its full estimate cannot be held", async () => {
     const fixture = setup();
     const reserve = spyOn(CreditRepository, "reserveModelRequest").mockResolvedValue(

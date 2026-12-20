@@ -61,7 +61,7 @@ import {
   providerUsdToCredits,
   servableModelNames,
 } from "../models/models";
-import { scanAudioDuration } from "../shared/ffmpeg";
+import { scanAudioDuration, transcodeAudioToWav } from "../shared/ffmpeg";
 import {
   checkMediaBalance,
   keepsExplicitMediaModel,
@@ -1266,23 +1266,53 @@ export class SpeechToTextRepository {
           : baseType === "video/mp4"
             ? "audio/mp4"
             : baseType;
-    // Audio-only MP4 recordings use the same container as M4A. NanoGPT's
-    // upload allowlist rejects .mp4 but accepts .m4a. Bun may label the
-    // incoming multipart part video/mp4 based on the original extension.
-    const useM4a =
+    // Qwen3 ASR on NanoGPT accepts only MP3, WAV, FLAC, or OGG (rejecting
+    // browser WebM and Safari M4A/AAC with HTTP 400 invalid_request).
+    const qwen3AcceptedMimes = new Set([
+      "audio/mpeg",
+      "audio/mp3",
+      "audio/wav",
+      "audio/x-wav",
+      "audio/flac",
+      "audio/ogg",
+    ]);
+    const needsWavTranscode =
       target === "nanoGPT" &&
-      (normalizedMime === "audio/mp4" ||
-        normalizedMime === "audio/m4a" ||
-        normalizedMime === "audio/x-m4a");
-    const uploadMime = useM4a ? "audio/x-m4a" : normalizedMime;
-    const uploadName = useM4a ? "audio.m4a" : file.name;
-    // Give Bun a new byte source so the multipart part uses the new name.
-    const upload =
-      uploadMime === file.type && uploadName === file.name
-        ? file
-        : new File([await file.arrayBuffer()], uploadName, {
-            type: uploadMime,
-          });
+      providerModel.startsWith("qwen/qwen3-asr") &&
+      !qwen3AcceptedMimes.has(normalizedMime);
+
+    let upload: File;
+    let uploadMime: string;
+    let useM4a = false;
+    if (needsWavTranscode) {
+      const transcoded = await transcodeAudioToWav(file, logger);
+      if (!transcoded) {
+        return fail({
+          message: t("post.errors.durationUnavailable"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
+      upload = transcoded;
+      uploadMime = "audio/wav";
+    } else {
+      // Audio-only MP4 recordings use the same container as M4A. NanoGPT's
+      // upload allowlist rejects .mp4 but accepts .m4a. Bun may label the
+      // incoming multipart part video/mp4 based on the original extension.
+      useM4a =
+        target === "nanoGPT" &&
+        (normalizedMime === "audio/mp4" ||
+          normalizedMime === "audio/m4a" ||
+          normalizedMime === "audio/x-m4a");
+      uploadMime = useM4a ? "audio/x-m4a" : normalizedMime;
+      const uploadName = useM4a ? "audio.m4a" : file.name;
+      // Give Bun a new byte source so the multipart part uses the new name.
+      upload =
+        uploadMime === file.type && uploadName === file.name
+          ? file
+          : new File([await file.arrayBuffer()], uploadName, {
+              type: uploadMime,
+            });
+    }
 
     const formData = new FormData();
     formData.append("file", upload);
