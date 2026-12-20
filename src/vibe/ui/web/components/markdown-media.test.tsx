@@ -11,6 +11,26 @@ import { isRenderableMarkdownMediaSrc } from "../lib/markdown-media";
 import { Markdown, ServerRenderBudget } from "./markdown";
 
 describe("Markdown media", () => {
+  it("omits an empty XML fence without losing literal code", () => {
+    const empty = renderToStaticMarkup(
+      <LoggerProvider locale="en-US">
+        <Markdown content={"Before\n\n```xml\n```\n\nAfter"} />
+      </LoggerProvider>,
+    );
+    expect(empty).not.toContain("undefined");
+    expect(empty).not.toContain("<pre");
+    expect(empty).toContain("Before");
+    expect(empty).toContain("After");
+
+    const literal = renderToStaticMarkup(
+      <LoggerProvider locale="en-US">
+        <Markdown content={"```xml\nundefined\n```"} />
+      </LoggerProvider>,
+    );
+    expect(literal).toContain("<pre");
+    expect(literal).toContain("undefined");
+  });
+
   const fileRoot = "/api/en-GLOBAL/vibe/agent/chat/threads/files";
   const fileThread = "7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70";
   const chatVideo = `${fileRoot}/${fileThread}/clip.mp4`;

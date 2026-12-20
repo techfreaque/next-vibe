@@ -680,11 +680,15 @@ export const Markdown = memo(function Markdown({
           "data-cortex-linked"?: string;
         }) => {
           const match = /language-(\w+)/.exec(codeClassName || "");
-          // eslint-disable-next-line @typescript-eslint/no-base-to-string
-          const codeString = String(children).replace(/\n$/, "");
+          const codeString =
+            typeof children === "string" ? children.replace(/\n$/, "") : "";
 
           // Check if this is a code block (has newlines or is in a pre tag)
           const isCodeBlock = codeString.includes("\n") || codeClassName;
+
+          if (isCodeBlock && !codeString.trim()) {
+            return null;
+          }
 
           if (match) {
             return <CodeBlock code={codeString} language={match[1]} />;
