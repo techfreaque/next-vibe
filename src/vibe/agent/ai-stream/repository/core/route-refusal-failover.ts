@@ -61,6 +61,8 @@ import {
 } from "../../providers/route-stall-breaker";
 import {
   isProviderFailureLogged,
+  isProviderRequestFailureLogged,
+  markProviderRequestFailureLogged,
   PROVIDER_FAILURE_PENDING_HEADER,
 } from "../../providers/shared/provider-failure-receipt";
 import type { AiStreamT } from "../../stream/i18n";
@@ -235,13 +237,46 @@ export function logRouteRefusalOutcome(
         : null,
     },
   };
-  if (
-    outcome.recovered &&
+  const providerReceiptPending =
     outcome.kind === "upstream-overloaded" &&
     refused.apiProvider === ApiProvider.NANO_GPT &&
     APICallError.isInstance(outcome.error) &&
-    outcome.error.responseHeaders?.[PROVIDER_FAILURE_PENDING_HEADER] === "1"
+    outcome.error.responseHeaders?.[PROVIDER_FAILURE_PENDING_HEADER] === "1";
+  const refusedFailureLogged = isProviderFailureLogged(outcome.error);
+  const replacement = outcome.replacementStream;
+  if (
+    !promptOwedNoAnswer &&
+    outcome.ending === "next-route-empty" &&
+    next &&
+    replacement &&
+    (refusedFailureLogged || providerReceiptPending)
   ) {
+    // The first provider records its own failure. Attribute the empty reply
+    // to the provider that served it, and give the finalizer the same receipt.
+    if (
+      isProviderRequestFailureLogged(replacement.responseId) ||
+      isProviderRequestFailureLogged(replacement.requestId)
+    ) {
+      context.logger.info(
+        "[Route failover] Both provider failures already recorded",
+        metadata,
+      );
+      return;
+    }
+    context.logger.error(
+      "[Route failover] Replacement provider returned no answer",
+      {
+        ...metadata,
+        kind: "upstream-empty-response",
+        apiProvider: next.apiProvider,
+        providerModel: next.providerModel,
+      },
+    );
+    markProviderRequestFailureLogged(replacement.responseId);
+    markProviderRequestFailureLogged(replacement.requestId);
+    return;
+  }
+  if (outcome.recovered && providerReceiptPending) {
     // The failed request still belongs to the provider's retry receipt.
     context.logger.info(
       "[Route failover] Recovered a provider failure with a pending receipt",
@@ -252,7 +287,7 @@ export function logRouteRefusalOutcome(
   if (
     outcome.kind === "insufficient-balance" &&
     outcome.ending === "next-route-failed" &&
-    isProviderFailureLogged(outcome.error) &&
+    refusedFailureLogged &&
     isProviderFailureLogged(outcome.nextError)
   ) {
     // Both provider adapters already logged an error for their own request.
@@ -265,7 +300,7 @@ export function logRouteRefusalOutcome(
   }
   if (
     (outcome.ending === "no-other-route" || outcome.recovered) &&
-    isProviderFailureLogged(outcome.error)
+    refusedFailureLogged
   ) {
     // The failed request already has a provider error row. A successful
     // replacement or lack of an alternate is the routing outcome for that

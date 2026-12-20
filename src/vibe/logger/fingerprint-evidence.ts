@@ -250,6 +250,7 @@ const ROUTE_FAILOVER_REPORTS = new Set([
   "[Route failover] Provider overloaded on route",
   "[Route failover] Provider paused the model family",
   "[Route failover] Provider returned repeated empty responses",
+  "[Route failover] Replacement provider returned no answer",
   "[Route failover] Provider account balance too low",
 ]);
 const WS_DROPS = new Set([

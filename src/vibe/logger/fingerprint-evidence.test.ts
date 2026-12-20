@@ -1924,6 +1924,22 @@ it("groups context overflow prompt size breakdowns by route and output phase", (
   expect(fp("nano-gpt", "z-ai/glm-5.3-uncensored", 71181, false)).not.toBe(a);
 });
 
+it("groups empty replacements by the serving provider, independent of receipt IDs", () => {
+  const fp = (apiProvider: string, responseId: string): string | undefined =>
+    fingerprintFromEvidence("error", null, "[Route failover] Replacement provider returned no answer", [{
+      apiProvider,
+      providerModel: "fixture-model",
+      kind: "upstream-empty-response",
+      recovered: false,
+      ending: "next-route-empty",
+      providerStepEvidence: { replacementStream: { responseId } },
+    }]);
+  const venice = fp("venice-ai", "fixture-receipt-1");
+  expect(venice).toBeDefined();
+  expect(fp("venice-ai", "fixture-receipt-2")).toBe(venice);
+  expect(fp("aimlapi", "fixture-receipt-1")).not.toBe(venice);
+});
+
 it("groups route failover provider errors by provider, route, kind, and recovery", () => {
   const message = "[Route failover] Provider overloaded on route";
   const fp = (
