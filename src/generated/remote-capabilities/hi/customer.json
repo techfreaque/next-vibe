@@ -373141,6 +373141,297 @@
     "credits": 0
   },
   {
+    "toolName": "cortex-exists",
+    "title": "Cortex फ़ाइलें जाँचें",
+    "titleShort": "Cortex फ़ाइलें जाँचें",
+    "description": "जाँचें कि दिए गए Cortex पाथ से कौन-सी फ़ाइलें खोली जा सकती हैं।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "paths": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "फ़ाइल पाथ",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              },
+              "checks": [{}, {}]
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "checks": [{}, {}]
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "results": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "path": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "exists": {
+                            "def": {
+                              "type": "literal",
+                              "values": [false]
+                            },
+                            "type": "literal",
+                            "values": {}
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "path": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "exists": {
+                            "def": {
+                              "type": "literal",
+                              "values": [true]
+                            },
+                            "type": "literal",
+                            "values": {}
+                          },
+                          "resolvedPath": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ],
+                  "discriminator": "exists",
+                  "inclusive": false
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "path": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "exists": {
+                          "def": {
+                            "type": "literal",
+                            "values": [false]
+                          },
+                          "type": "literal",
+                          "values": {}
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "path": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "exists": {
+                          "def": {
+                            "type": "literal",
+                            "values": [true]
+                          },
+                          "type": "literal",
+                          "values": {}
+                        },
+                        "resolvedPath": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                ]
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "path": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "exists": {
+                          "def": {
+                            "type": "literal",
+                            "values": [false]
+                          },
+                          "type": "literal",
+                          "values": {}
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "path": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "exists": {
+                          "def": {
+                            "type": "literal",
+                            "values": [true]
+                          },
+                          "type": "literal",
+                          "values": {}
+                        },
+                        "resolvedPath": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                ],
+                "discriminator": "exists",
+                "inclusive": false
+              },
+              "type": "union",
+              "options": [
+                {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "path": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "exists": {
+                        "def": {
+                          "type": "literal",
+                          "values": [false]
+                        },
+                        "type": "literal",
+                        "values": {}
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "path": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "exists": {
+                        "def": {
+                          "type": "literal",
+                          "values": [true]
+                        },
+                        "type": "literal",
+                        "values": {}
+                      },
+                      "resolvedPath": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              ]
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "cortex",
+    "tags": ["Cortex"],
+    "aliases": ["cortex-exists"],
+    "credits": 0
+  },
+  {
     "toolName": "cortex-list",
     "title": "फ़ोल्डर देखें",
     "titleShort": "फ़ाइलें देखें",
