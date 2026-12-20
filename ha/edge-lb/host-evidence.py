@@ -2028,7 +2028,7 @@ DOCKER_DNS_QUESTION = re.compile(r'\bquestion="([^"]{1,300})"')
 HOST_RESOLV_CONFS = ("/run/systemd/resolve/resolv.conf", "/etc/resolv.conf")
 
 
-def docker_dns_upstream_count():
+def docker_dns_upstreams():
     """Upstream servers dockerd's embedded resolver forwards to, in order."""
     for path in HOST_RESOLV_CONFS:
         try:
@@ -2041,8 +2041,53 @@ def docker_dns_upstream_count():
         except OSError:
             continue
         if servers:
-            return len(servers)
-    return None
+            return servers
+    return []
+
+
+def docker_dns_upstream_count():
+    servers = docker_dns_upstreams()
+    return len(servers) if servers else None
+
+
+DNS_DEAD_DOMAIN_STATUSES = frozenset(("SERVFAIL", "NXDOMAIN"))
+DNS_RECHECK_LIMIT = 3
+
+
+def docker_dns_question_parts(question):
+    """(name, type) from dockerd's question=";example.com.\tIN\t MX"."""
+    parts = [part for part in re.split(r"\\t|\s+", question.lstrip(";")) if part]
+    if len(parts) < 3 or parts[-2] != "IN":
+        return None
+    return parts[0], parts[-1]
+
+
+def dns_domain_is_dead(name, qtype, servers, run=subprocess.run):
+    """True when every upstream answers SERVFAIL or NXDOMAIN for the query.
+
+    A domain whose own nameservers are dead or missing fails at every
+    recursive resolver; dockerd then logs an upstream timeout although the
+    upstreams work (prod tI0ILIAZIL 2026-12-20 01:43 S2: MX of a signup
+    address at bukanrst.my.id, SERVFAIL from 1.1.1.1, 8.8.4.4 and the
+    provider resolver on recheck). A timeout or an answer on recheck keeps
+    the row: then the upstream path itself is in question.
+    """
+    if not servers:
+        return False
+    for server in servers:
+        try:
+            out = run(
+                ["dig", "+tries=1", "+time=3", f"@{server}", name, qtype],
+                capture_output=True,
+                text=True,
+                timeout=8,
+            ).stdout
+        except (OSError, subprocess.SubprocessError):
+            return False
+        status = re.search(r"status: ([A-Z]+)", out or "")
+        if not status or status.group(1) not in DNS_DEAD_DOMAIN_STATUSES:
+            return False
+    return True
 
 
 def docker_dns_failed_upstreams(raw):
@@ -2137,6 +2182,7 @@ def collect_journald(db, private, env, cfg, start, end):
     dns_failures = docker_dns_failed_upstreams(raw)
     dns_upstreams = docker_dns_upstream_count() if dns_failures else None
     dns_reported = set()
+    dns_rechecked = {}
     for line in raw.decode("utf-8", errors="replace").splitlines():
         if not line.strip():
             continue
@@ -2175,6 +2221,22 @@ def collect_journald(db, private, env, cfg, start, end):
             continue
         if message == "Docker DNS resolver query failed":
             query = docker_dns_query_key(entry)
+            parts = docker_dns_question_parts(query[1]) if query else None
+            if parts and parts[1] == "MX":
+                # MX lookups come from the app's signup address check, i.e. a
+                # domain a visitor typed. A dead domain is that visitor's
+                # input, not our resolver path; one dig per upstream proves it.
+                if parts not in dns_rechecked and len(dns_rechecked) < DNS_RECHECK_LIMIT:
+                    dns_rechecked[parts] = dns_domain_is_dead(
+                        parts[0], parts[1], docker_dns_upstreams()
+                    )
+                if dns_rechecked.get(parts):
+                    print(
+                        f"docker dns: {parts[1]} {parts[0]} fails on every upstream "
+                        "(SERVFAIL/NXDOMAIN): the domain's own DNS, not reported",
+                        flush=True,
+                    )
+                    continue
             failed = len(dns_failures.get(query, ())) if query else 0
             if query and dns_upstreams and failed >= dns_upstreams:
                 # Every upstream failed this query: the container's lookup

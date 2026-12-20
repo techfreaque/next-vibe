@@ -2220,6 +2220,64 @@ class Evidence(unittest.TestCase):
         for private in ("203.0.113.7", "example.com", "example.net", "192.0.2.53"):
             self.assertNotIn(private, serialized)
 
+    def test_docker_dns_mx_timeout_for_a_dead_domain_is_not_reported(self):
+        def dns_line(ts, port, name, qtype):
+            return {
+                "_SYSTEMD_UNIT": "docker.service",
+                "SYSLOG_IDENTIFIER": "dockerd",
+                "__REALTIME_TIMESTAMP": str(ts * 1_000_000),
+                "MESSAGE": (
+                    'time="2026-12-20T01:43:20Z" level=error msg="[resolver] failed to query external DNS server" '
+                    f'client-addr="udp:203.0.113.7:{port}" dns-server="udp:192.0.2.53:53" '
+                    f'error="read udp 203.0.113.7:{port}->192.0.2.53:53: i/o timeout" question=";{name}.\\tIN\\t {qtype}"'
+                ),
+            }
+
+        self.assertEqual(
+            host.docker_dns_question_parts(";dead.example.\\tIN\\t MX"), ("dead.example.", "MX")
+        )
+        entries = [
+            dns_line(101, 40000, "dead.example", "MX"),
+            dns_line(102, 40001, "alive.example", "MX"),
+            dns_line(103, 40002, "dead.example", "A"),
+        ]
+        raw = "\n".join(json.dumps(e) for e in entries).encode()
+        checked = []
+
+        def dead(name, qtype, servers, run=None):
+            checked.append((name, qtype))
+            return name == "dead.example."
+
+        with closing(sqlite3.connect(":memory:")) as db, patch.object(
+            host, "command", side_effect=lambda *args: b"" if "-k" in args else raw
+        ), patch.object(host, "docker_dns_upstream_count", return_value=3), patch.object(
+            host, "dns_domain_is_dead", side_effect=dead
+        ):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_journald(db, db, {"HA_APP_CONTAINER": "next-vibe-app"}, {"node": "s1"}, 100, 120)
+            reports = [json.loads(r[0]) for r in db.execute("SELECT payload FROM reports ORDER BY id").fetchall()]
+        # Only MX queries are rechecked; the live MX domain and the A query stay.
+        self.assertEqual(checked, [("dead.example.", "MX"), ("alive.example.", "MX")])
+        self.assertEqual(sum(r["metadata"][0]["occurrences"] for r in reports), 2)
+
+    def test_dns_domain_is_dead_needs_servfail_or_nxdomain_from_every_upstream(self):
+        class Result:
+            def __init__(self, stdout):
+                self.stdout = stdout
+
+        def runner(statuses):
+            answers = iter(statuses)
+            return lambda *a, **k: Result(f";; ->>HEADER<<- opcode: QUERY, status: {next(answers)}, id: 1")
+
+        servers = ["192.0.2.1", "192.0.2.2"]
+        self.assertTrue(host.dns_domain_is_dead("x.example.", "MX", servers, runner(["SERVFAIL", "NXDOMAIN"])))
+        self.assertFalse(host.dns_domain_is_dead("x.example.", "MX", servers, runner(["SERVFAIL", "NOERROR"])))
+        self.assertFalse(
+            host.dns_domain_is_dead("x.example.", "MX", servers, lambda *a, **k: Result(";; connection timed out"))
+        )
+        self.assertFalse(host.dns_domain_is_dead("x.example.", "MX", [], runner([])))
+
     def test_journald_collection_reports_ha_services_docker_and_kernel_oom_with_window_bounds(self):
         entries = [
             # At exact start boundary -> excluded so adjacent windows never double-count
