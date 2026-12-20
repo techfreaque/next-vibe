@@ -5,6 +5,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation } from "./i18n";
 import { FetchUrlContentRepository, type ScrapeAttempt } from "./repository";
+import { takeFetchUrlTurnTiming } from "./turn-timing-evidence";
 
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const service = FetchUrlContentRepository.getFetchUrlService();
@@ -33,7 +34,7 @@ const deadline: ScrapeAttempt = {
   deadlineFired: true,
 };
 
-const outcomes: [Outcome, string, string][] = [
+const outcomes: [Outcome, string, string, true | undefined][] = [
   [
     {
       ok: false,
@@ -45,6 +46,7 @@ const outcomes: [Outcome, string, string][] = [
     },
     "browser-verification",
     t("get.errors.target.browserVerification"),
+    undefined,
   ],
   [
     {
@@ -64,6 +66,7 @@ const outcomes: [Outcome, string, string][] = [
     },
     "body-deadline",
     t("get.errors.target.network.timeout"),
+    undefined,
   ],
   [
     {
@@ -86,12 +89,38 @@ const outcomes: [Outcome, string, string][] = [
     },
     "http-500-CODE-0002",
     t("get.errors.robotsDisallowed"),
+    undefined,
+  ],
+  [
+    {
+      ok: false,
+      error: "Scraper failed",
+      failureStage: "proxy-status",
+      upstreamStatus: 500,
+      proxyErrorCode: "CODE-0031",
+      scraperAttempts: [
+        { ...deadline, elapsedMs: 50_001 },
+        { ...browser, mode: "request", failureStage: "proxy-status", upstreamStatus: 500 },
+      ],
+      directLane: {
+        outcome: "robots-disallowed",
+        phase: "robots-body",
+        robotsStatus: 200,
+        robotsPolicy: { scope: "wildcard", decision: "disallow-pattern" },
+        deadlineMs: 100,
+        elapsedMs: 100,
+      },
+    },
+    "http-500-CODE-0031",
+    t("get.errors.robotsDisallowed"),
+    true,
   ],
 ];
 
 it.each(outcomes)(
   "reports the evidenced target failure",
-  async (outcome, kind, message) => {
+  async (outcome, kind, message, deadlineRecorded) => {
+    const toolCallId = `call-${crypto.randomUUID()}`;
     const fetchUrl = spyOn(service, "fetchUrl").mockResolvedValue(outcome);
     const logger = createEndpointLogger(false, defaultLocale);
     const log = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -101,7 +130,7 @@ it.each(outcomes)(
         undefined,
         logger,
         t,
-        rootlessToolExecutionContext(),
+        { ...rootlessToolExecutionContext(), callerToolCallId: toolCallId },
       );
       expect(result).toMatchObject({
         success: true,
@@ -111,6 +140,9 @@ it.each(outcomes)(
       expect(log).toHaveBeenCalledWith(
         "Fetch URL error",
         expect.objectContaining({ failureKind: kind }),
+      );
+      expect(takeFetchUrlTurnTiming(toolCallId)?.scrappeyDeadlineRecorded).toBe(
+        deadlineRecorded,
       );
     } finally {
       fetchUrl.mockRestore();

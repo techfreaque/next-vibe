@@ -3503,7 +3503,21 @@ export class FetchUrlContentRepository {
           logger.error("Fetch URL error", robotsEvidence);
         }
         logger.info(OperationalOutcome.FETCH_ROBOTS_DISALLOWED, robotsEvidence);
-        recordLaneTiming(lastCompletedLane, undefined);
+        // The supplier error above includes the timed-out lane even when
+        // another scraper produced the final failure.
+        recordLaneTiming(
+          lastCompletedLane,
+          undefined,
+          undefined,
+          requestEvidence.provider === "scrappey" &&
+            phases.some(
+              (attempt) =>
+                !attempt.ok &&
+                !attempt.cancelledByHedge &&
+                attempt.failureStage === "proxy-headers" &&
+                attempt.deadlineFired,
+            ),
+        );
         return success(
           {
             message: t("get.errors.robotsDisallowed"),
