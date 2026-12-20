@@ -712361,7 +712361,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Nama alat",
-          "description": "Nama alat atau alias terdaftar yang akan dijalankan (mis. 'vibe_agent_skills_GET'). Gunakan tool-help untuk melihat daftar alat yang tersedia.",
+          "description": "Nama alat atau alias terdaftar yang akan dijalankan (mis. 'vibe_agent_skills_GET'). Gunakan tool-help untuk melihat daftar alat yang tersedia. Jangan 'execute-tool' itu sendiri: sebutkan alat pemilik input tersebut.",
           "placeholder": "vibe_agent_skills_GET",
           "columns": 12,
           "schema": {

@@ -105160,7 +105160,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Názov nástroja",
-          "description": "Názov alebo alias registrovaného nástroja, napríklad vibe_agent_skills_GET. Dostupné nástroje zobrazíte pomocou tool-help.",
+          "description": "Názov alebo alias registrovaného nástroja, napríklad vibe_agent_skills_GET. Dostupné nástroje zobrazíte pomocou tool-help. Nikdy nie samotný execute-tool: uveďte nástroj, ku ktorému patrí input.",
           "placeholder": "vibe_agent_skills_GET",
           "columns": 12,
           "schema": {

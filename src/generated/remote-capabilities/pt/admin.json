@@ -1077825,18 +1077825,53 @@
         },
         "source": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "select",
           "label": "Fonte",
           "description": "Filtro opcional de fonte.",
+          "options": [
+            {
+              "value": "claude-code",
+              "label": "sources.claude-code"
+            },
+            {
+              "value": "codex",
+              "label": "sources.codex"
+            },
+            {
+              "value": "antigravity-google",
+              "label": "sources.antigravity-google"
+            },
+            {
+              "value": "antigravity-claude",
+              "label": "sources.antigravity-claude"
+            }
+          ],
           "schema": {
             "def": {
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "string",
-                  "checks": [{}, {}, {}]
+                  "type": "enum",
+                  "entries": {
+                    "claude-code": "claude-code",
+                    "codex": "codex",
+                    "antigravity-google": "antigravity-google",
+                    "antigravity-claude": "antigravity-claude"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "claude-code": "claude-code",
+                  "codex": "codex",
+                  "antigravity-google": "antigravity-google",
+                  "antigravity-claude": "antigravity-claude"
+                },
+                "options": [
+                  "claude-code",
+                  "codex",
+                  "antigravity-google",
+                  "antigravity-claude"
+                ]
               }
             },
             "type": "optional"
@@ -1077876,10 +1077911,27 @@
                     },
                     "source": {
                       "def": {
-                        "type": "string",
-                        "checks": [{}, {}, {}]
+                        "type": "enum",
+                        "entries": {
+                          "claude-code": "claude-code",
+                          "codex": "codex",
+                          "antigravity-google": "antigravity-google",
+                          "antigravity-claude": "antigravity-claude"
+                        }
                       },
-                      "type": "string"
+                      "type": "enum",
+                      "enum": {
+                        "claude-code": "claude-code",
+                        "codex": "codex",
+                        "antigravity-google": "antigravity-google",
+                        "antigravity-claude": "antigravity-claude"
+                      },
+                      "options": [
+                        "claude-code",
+                        "codex",
+                        "antigravity-google",
+                        "antigravity-claude"
+                      ]
                     },
                     "allowed": {
                       "def": {
@@ -1077937,10 +1077989,27 @@
                   },
                   "source": {
                     "def": {
-                      "type": "string",
-                      "checks": [{}, {}, {}]
+                      "type": "enum",
+                      "entries": {
+                        "claude-code": "claude-code",
+                        "codex": "codex",
+                        "antigravity-google": "antigravity-google",
+                        "antigravity-claude": "antigravity-claude"
+                      }
                     },
-                    "type": "string"
+                    "type": "enum",
+                    "enum": {
+                      "claude-code": "claude-code",
+                      "codex": "codex",
+                      "antigravity-google": "antigravity-google",
+                      "antigravity-claude": "antigravity-claude"
+                    },
+                    "options": [
+                      "claude-code",
+                      "codex",
+                      "antigravity-google",
+                      "antigravity-claude"
+                    ]
                   },
                   "allowed": {
                     "def": {
@@ -1078031,15 +1078100,50 @@
         },
         "source": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "select",
           "label": "Fonte",
           "description": "Identificador da fonte (ex.: claude-code ou codex).",
+          "options": [
+            {
+              "value": "claude-code",
+              "label": "sources.claude-code"
+            },
+            {
+              "value": "codex",
+              "label": "sources.codex"
+            },
+            {
+              "value": "antigravity-google",
+              "label": "sources.antigravity-google"
+            },
+            {
+              "value": "antigravity-claude",
+              "label": "sources.antigravity-claude"
+            }
+          ],
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
+              "type": "enum",
+              "entries": {
+                "claude-code": "claude-code",
+                "codex": "codex",
+                "antigravity-google": "antigravity-google",
+                "antigravity-claude": "antigravity-claude"
+              }
             },
-            "type": "string"
+            "type": "enum",
+            "enum": {
+              "claude-code": "claude-code",
+              "codex": "codex",
+              "antigravity-google": "antigravity-google",
+              "antigravity-claude": "antigravity-claude"
+            },
+            "options": [
+              "claude-code",
+              "codex",
+              "antigravity-google",
+              "antigravity-claude"
+            ]
           },
           "usage": {
             "request": "data"
@@ -1078119,10 +1078223,27 @@
                 },
                 "source": {
                   "def": {
-                    "type": "string",
-                    "checks": [{}, {}, {}]
+                    "type": "enum",
+                    "entries": {
+                      "claude-code": "claude-code",
+                      "codex": "codex",
+                      "antigravity-google": "antigravity-google",
+                      "antigravity-claude": "antigravity-claude"
+                    }
                   },
-                  "type": "string"
+                  "type": "enum",
+                  "enum": {
+                    "claude-code": "claude-code",
+                    "codex": "codex",
+                    "antigravity-google": "antigravity-google",
+                    "antigravity-claude": "antigravity-claude"
+                  },
+                  "options": [
+                    "claude-code",
+                    "codex",
+                    "antigravity-google",
+                    "antigravity-claude"
+                  ]
                 },
                 "allowed": {
                   "def": {
@@ -1078212,15 +1078333,50 @@
         },
         "source": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "select",
           "label": "Fonte",
           "description": "Identificador da fonte.",
+          "options": [
+            {
+              "value": "claude-code",
+              "label": "sources.claude-code"
+            },
+            {
+              "value": "codex",
+              "label": "sources.codex"
+            },
+            {
+              "value": "antigravity-google",
+              "label": "sources.antigravity-google"
+            },
+            {
+              "value": "antigravity-claude",
+              "label": "sources.antigravity-claude"
+            }
+          ],
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
+              "type": "enum",
+              "entries": {
+                "claude-code": "claude-code",
+                "codex": "codex",
+                "antigravity-google": "antigravity-google",
+                "antigravity-claude": "antigravity-claude"
+              }
             },
-            "type": "string"
+            "type": "enum",
+            "enum": {
+              "claude-code": "claude-code",
+              "codex": "codex",
+              "antigravity-google": "antigravity-google",
+              "antigravity-claude": "antigravity-claude"
+            },
+            "options": [
+              "claude-code",
+              "codex",
+              "antigravity-google",
+              "antigravity-claude"
+            ]
           },
           "usage": {
             "request": "data"
@@ -1078266,15 +1078422,50 @@
       "children": {
         "source": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "select",
           "label": "Fonte",
           "description": "Fonte para aplicar ou remover a substituição.",
+          "options": [
+            {
+              "value": "claude-code",
+              "label": "sources.claude-code"
+            },
+            {
+              "value": "codex",
+              "label": "sources.codex"
+            },
+            {
+              "value": "antigravity-google",
+              "label": "sources.antigravity-google"
+            },
+            {
+              "value": "antigravity-claude",
+              "label": "sources.antigravity-claude"
+            }
+          ],
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
+              "type": "enum",
+              "entries": {
+                "claude-code": "claude-code",
+                "codex": "codex",
+                "antigravity-google": "antigravity-google",
+                "antigravity-claude": "antigravity-claude"
+              }
             },
-            "type": "string"
+            "type": "enum",
+            "enum": {
+              "claude-code": "claude-code",
+              "codex": "codex",
+              "antigravity-google": "antigravity-google",
+              "antigravity-claude": "antigravity-claude"
+            },
+            "options": [
+              "claude-code",
+              "codex",
+              "antigravity-google",
+              "antigravity-claude"
+            ]
           },
           "usage": {
             "request": "data"
@@ -1078401,10 +1078592,27 @@
           "label": "Fonte",
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
+              "type": "enum",
+              "entries": {
+                "claude-code": "claude-code",
+                "codex": "codex",
+                "antigravity-google": "antigravity-google",
+                "antigravity-claude": "antigravity-claude"
+              }
             },
-            "type": "string"
+            "type": "enum",
+            "enum": {
+              "claude-code": "claude-code",
+              "codex": "codex",
+              "antigravity-google": "antigravity-google",
+              "antigravity-claude": "antigravity-claude"
+            },
+            "options": [
+              "claude-code",
+              "codex",
+              "antigravity-google",
+              "antigravity-claude"
+            ]
           },
           "usage": {
             "response": true
@@ -1078469,10 +1078677,27 @@
                   "shape": {
                     "source": {
                       "def": {
-                        "type": "string",
-                        "checks": [{}, {}, {}]
+                        "type": "enum",
+                        "entries": {
+                          "claude-code": "claude-code",
+                          "codex": "codex",
+                          "antigravity-google": "antigravity-google",
+                          "antigravity-claude": "antigravity-claude"
+                        }
                       },
-                      "type": "string"
+                      "type": "enum",
+                      "enum": {
+                        "claude-code": "claude-code",
+                        "codex": "codex",
+                        "antigravity-google": "antigravity-google",
+                        "antigravity-claude": "antigravity-claude"
+                      },
+                      "options": [
+                        "claude-code",
+                        "codex",
+                        "antigravity-google",
+                        "antigravity-claude"
+                      ]
                     },
                     "isSubscription": {
                       "def": {
@@ -1078966,10 +1079191,27 @@
                 "shape": {
                   "source": {
                     "def": {
-                      "type": "string",
-                      "checks": [{}, {}, {}]
+                      "type": "enum",
+                      "entries": {
+                        "claude-code": "claude-code",
+                        "codex": "codex",
+                        "antigravity-google": "antigravity-google",
+                        "antigravity-claude": "antigravity-claude"
+                      }
                     },
-                    "type": "string"
+                    "type": "enum",
+                    "enum": {
+                      "claude-code": "claude-code",
+                      "codex": "codex",
+                      "antigravity-google": "antigravity-google",
+                      "antigravity-claude": "antigravity-claude"
+                    },
+                    "options": [
+                      "claude-code",
+                      "codex",
+                      "antigravity-google",
+                      "antigravity-claude"
+                    ]
                   },
                   "isSubscription": {
                     "def": {
@@ -1079491,10 +1079733,27 @@
                     },
                     "source": {
                       "def": {
-                        "type": "string",
-                        "checks": [{}, {}, {}]
+                        "type": "enum",
+                        "entries": {
+                          "claude-code": "claude-code",
+                          "codex": "codex",
+                          "antigravity-google": "antigravity-google",
+                          "antigravity-claude": "antigravity-claude"
+                        }
                       },
-                      "type": "string"
+                      "type": "enum",
+                      "enum": {
+                        "claude-code": "claude-code",
+                        "codex": "codex",
+                        "antigravity-google": "antigravity-google",
+                        "antigravity-claude": "antigravity-claude"
+                      },
+                      "options": [
+                        "claude-code",
+                        "codex",
+                        "antigravity-google",
+                        "antigravity-claude"
+                      ]
                     },
                     "allowed": {
                       "def": {
@@ -1079552,10 +1079811,27 @@
                   },
                   "source": {
                     "def": {
-                      "type": "string",
-                      "checks": [{}, {}, {}]
+                      "type": "enum",
+                      "entries": {
+                        "claude-code": "claude-code",
+                        "codex": "codex",
+                        "antigravity-google": "antigravity-google",
+                        "antigravity-claude": "antigravity-claude"
+                      }
                     },
-                    "type": "string"
+                    "type": "enum",
+                    "enum": {
+                      "claude-code": "claude-code",
+                      "codex": "codex",
+                      "antigravity-google": "antigravity-google",
+                      "antigravity-claude": "antigravity-claude"
+                    },
+                    "options": [
+                      "claude-code",
+                      "codex",
+                      "antigravity-google",
+                      "antigravity-claude"
+                    ]
                   },
                   "allowed": {
                     "def": {
@@ -1079601,10 +1079877,27 @@
               "type": "nullable",
               "innerType": {
                 "def": {
-                  "type": "string",
-                  "checks": [{}, {}, {}]
+                  "type": "enum",
+                  "entries": {
+                    "claude-code": "claude-code",
+                    "codex": "codex",
+                    "antigravity-google": "antigravity-google",
+                    "antigravity-claude": "antigravity-claude"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "claude-code": "claude-code",
+                  "codex": "codex",
+                  "antigravity-google": "antigravity-google",
+                  "antigravity-claude": "antigravity-claude"
+                },
+                "options": [
+                  "claude-code",
+                  "codex",
+                  "antigravity-google",
+                  "antigravity-claude"
+                ]
               }
             },
             "type": "nullable"
@@ -1079622,10 +1079915,27 @@
               "type": "nullable",
               "innerType": {
                 "def": {
-                  "type": "string",
-                  "checks": [{}, {}, {}]
+                  "type": "enum",
+                  "entries": {
+                    "claude-code": "claude-code",
+                    "codex": "codex",
+                    "antigravity-google": "antigravity-google",
+                    "antigravity-claude": "antigravity-claude"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "claude-code": "claude-code",
+                  "codex": "codex",
+                  "antigravity-google": "antigravity-google",
+                  "antigravity-claude": "antigravity-claude"
+                },
+                "options": [
+                  "claude-code",
+                  "codex",
+                  "antigravity-google",
+                  "antigravity-claude"
+                ]
               }
             },
             "type": "nullable"
@@ -1079674,15 +1079984,50 @@
       "children": {
         "source": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "select",
           "label": "Fonte",
           "description": "Identificador da fonte (ex.: claude-code, codex, antigravity-google, antigravity-claude).",
+          "options": [
+            {
+              "value": "claude-code",
+              "label": "sources.claude-code"
+            },
+            {
+              "value": "codex",
+              "label": "sources.codex"
+            },
+            {
+              "value": "antigravity-google",
+              "label": "sources.antigravity-google"
+            },
+            {
+              "value": "antigravity-claude",
+              "label": "sources.antigravity-claude"
+            }
+          ],
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
+              "type": "enum",
+              "entries": {
+                "claude-code": "claude-code",
+                "codex": "codex",
+                "antigravity-google": "antigravity-google",
+                "antigravity-claude": "antigravity-claude"
+              }
             },
-            "type": "string"
+            "type": "enum",
+            "enum": {
+              "claude-code": "claude-code",
+              "codex": "codex",
+              "antigravity-google": "antigravity-google",
+              "antigravity-claude": "antigravity-claude"
+            },
+            "options": [
+              "claude-code",
+              "codex",
+              "antigravity-google",
+              "antigravity-claude"
+            ]
           },
           "usage": {
             "request": "data"
@@ -1079885,10 +1080230,27 @@
           "label": "Fonte",
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
+              "type": "enum",
+              "entries": {
+                "claude-code": "claude-code",
+                "codex": "codex",
+                "antigravity-google": "antigravity-google",
+                "antigravity-claude": "antigravity-claude"
+              }
             },
-            "type": "string"
+            "type": "enum",
+            "enum": {
+              "claude-code": "claude-code",
+              "codex": "codex",
+              "antigravity-google": "antigravity-google",
+              "antigravity-claude": "antigravity-claude"
+            },
+            "options": [
+              "claude-code",
+              "codex",
+              "antigravity-google",
+              "antigravity-claude"
+            ]
           },
           "usage": {
             "response": true
@@ -1101050,7 +1101412,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Nome da ferramenta",
-          "description": "Nome registrado ou alias da ferramenta a executar (ex.: 'vibe_agent_skills_GET'). Use tool-help para descobrir as ferramentas disponíveis.",
+          "description": "Nome registrado ou alias da ferramenta a executar (ex.: 'vibe_agent_skills_GET'). Use tool-help para descobrir as ferramentas disponíveis. Nunca o próprio 'execute-tool': indique a ferramenta a que o input pertence.",
           "placeholder": "vibe_agent_skills_GET",
           "columns": 12,
           "schema": {

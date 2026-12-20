@@ -105168,7 +105168,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Nom de l'outil",
-          "description": "Nom ou alias de l'outil enregistré à exécuter (ex. 'vibe_agent_skills_GET'). Utilisez tool-help pour découvrir les outils disponibles.",
+          "description": "Nom ou alias de l'outil enregistré à exécuter (ex. 'vibe_agent_skills_GET'). Utilisez tool-help pour découvrir les outils disponibles. Jamais 'execute-tool' lui-même : indiquez l'outil auquel appartient l'input.",
           "placeholder": "vibe_agent_skills_GET",
           "columns": 12,
           "schema": {
