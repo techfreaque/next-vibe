@@ -133,6 +133,7 @@ const WS_IDENTITY_MISSING =
   "[WS] Rejected upgrade - no lead id (cookie or query)";
 const NANO_GPT_API_ERROR = "[NanoGPT] API Error";
 const OPENUNCENSORED_API_ERROR = "[OpenUncensored] API Error";
+const AIML_API_ERROR = "[AI/ML API] API Error";
 const PROVIDER_API_ERROR = /^\[[\w. -]+\] API Error$/;
 
 /** The `code` an OpenAI-style error body names (`{"error":{"code":"..."}}`). */
@@ -1234,6 +1235,13 @@ function getEvidence(
     return typeof failure === "string" ? [failure] : undefined;
   }
 
+  if (message === AIML_API_ERROR && field("status") === 403) {
+    const reason = field("accessDenialDigest");
+    return typeof reason === "string"
+      ? [403, "access-denied", reason]
+      : undefined;
+  }
+
   if (
     PROVIDER_API_ERROR.test(message) &&
     field("status") === 403 &&
@@ -1986,6 +1994,7 @@ export function fingerprintFromEvidence(
     message !== HUB_WS_ERROR &&
     message !== WS_UPGRADE_FAILED &&
     message !== WS_IDENTITY_MISSING &&
+    message !== AIML_API_ERROR &&
     !PROVIDER_API_ERROR.test(message) &&
     message !== SLOW_TURN_PHASE &&
     !SLOW_UPSTREAM_WAIT.test(message) &&

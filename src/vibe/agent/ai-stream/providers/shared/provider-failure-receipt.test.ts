@@ -4,13 +4,132 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ApiProvider } from "../../../models/models";
+import { createAimlApi } from "../aiml-api";
+import { createNanoGPT } from "../nano-gpt";
 import { createOpenUncensored } from "../openuncensored";
-import { isRouteStalled } from "../route-stall-breaker";
+import {
+  clearRouteStalls,
+  isRouteStalled,
+  recordProviderAccountHold,
+} from "../route-stall-breaker";
 import { createPromptEngineeredProvider } from "./openai-compatible-provider";
 import { isProviderFailureLogged } from "./provider-failure-receipt";
 import { withBufferedToolCalls } from "./tool-call-delta-buffer";
 
 const logger = createEndpointLogger(false, defaultLocale);
+
+it("keeps the AI/ML API access decision and request receipt on the SDK failure", async () => {
+  const send = mock(async () =>
+    Response.json(
+      {
+        error: {
+          name: "ForbiddenException",
+          message: "Access to this service is unavailable.",
+        },
+      },
+      { status: 403, headers: { "x-request-id": "aiml-forbidden-fixture" } },
+    ),
+  );
+  const error = mock<typeof logger.error>(() => undefined);
+  const provider = createAimlApi(
+    { ...logger, error },
+    Object.assign(send, { preconnect: fetch.preconnect }),
+  );
+  const result = streamText({
+    model: provider.chat("fixture/model"),
+    prompt: "offline fixture",
+  });
+  const parts = await Array.fromAsync(result.fullStream);
+  const failure = parts.find((part) => part.type === "error");
+  expect(
+    failure?.error instanceof Error && isProviderFailureLogged(failure.error),
+  ).toBe(true);
+  expect(error.mock.calls[0]?.[1]).toMatchObject({
+    status: 403,
+    occurrenceEvidence: {
+      model: "fixture/model",
+      providerRequestId: "aiml-forbidden-fixture",
+    },
+  });
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+it("links a locally replayed NanoGPT account refusal to its existing receipt", async () => {
+  recordProviderAccountHold(ApiProvider.NANO_GPT, {
+    reason: "insufficient-balance",
+    until: Date.now() + 60_000,
+    refusal: {
+      status: 402,
+      statusText: "Payment Required",
+      body: JSON.stringify({ error: { message: "Insufficient balance" } }),
+      contentType: "application/json",
+    },
+  });
+  const send = mock(async () => new Response(null, { status: 500 }));
+  try {
+    const provider = createNanoGPT(
+      logger,
+      Object.assign(send, { preconnect: fetch.preconnect }),
+    );
+    const result = streamText({
+      model: provider.chat("fixture"),
+      prompt: "offline fixture",
+    });
+    const parts = await Array.fromAsync(result.fullStream);
+    const failure = parts.find((part) => part.type === "error");
+    expect(failure?.error).toBeInstanceOf(Error);
+    expect(
+      failure?.error instanceof Error && isProviderFailureLogged(failure.error),
+    ).toBe(true);
+    expect(send).not.toHaveBeenCalled();
+  } finally {
+    clearRouteStalls();
+  }
+});
+
+it("preserves the NanoGPT model-down receipt on the original and held responses", async () => {
+  const send = mock(async () =>
+    Response.json(
+      {
+        error: {
+          type: "service_unavailable",
+          code: "tee_verification_unavailable",
+          message: "Model temporarily unavailable.",
+        },
+      },
+      { status: 503, headers: { "x-request-id": "nano-model-hold-fixture" } },
+    ),
+  );
+  const report = mock<typeof logger.error>(() => undefined);
+  try {
+    const provider = createNanoGPT(
+      { ...logger, error: report },
+      Object.assign(send, { preconnect: fetch.preconnect }),
+    );
+    for (const prompt of ["offline fixture", "offline hold replay"]) {
+      const result = streamText({
+        model: provider.chat("fixture-tee"),
+        prompt,
+      });
+      const parts = await Array.fromAsync(result.fullStream);
+      const failure = parts.find((part) => part.type === "error");
+      expect(
+        failure?.error instanceof Error &&
+          isProviderFailureLogged(failure.error),
+      ).toBe(true);
+    }
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledWith(
+      "[NanoGPT] Provider reported the model down: route held",
+      expect.objectContaining({
+        upstreamErrorCode: "tee_verification_unavailable",
+      }),
+    );
+  } finally {
+    clearRouteStalls();
+  }
+});
 
 it("keeps the provider edge receipt on the SDK error", async () => {
   const send = mock(

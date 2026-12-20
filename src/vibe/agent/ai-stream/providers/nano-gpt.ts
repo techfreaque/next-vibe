@@ -90,6 +90,7 @@ import {
   surfaceRefusalField,
   surfaceStreamRefusal,
 } from "./shared/refusal-field";
+import { forwardWireObserver } from "./shared/stream-transport";
 import {
   requestAnswersToolResults,
   requestOwesNoAnswer,
@@ -315,15 +316,17 @@ const nanoGptModelDownSchema = z.object({
   }),
 });
 
-/** The provider's refusal with the model-held marker (no SDK retry). */
+/** The provider's refusal with its existing incident receipt and model hold. */
 function withModelHeldMarker(response: Response): Response {
   const headers = new Headers(response.headers);
   headers.set(PROVIDER_MODEL_HELD_HEADER, "1");
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
+  return markResponseFailureLogged(
+    new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    }),
+  );
 }
 
 const nanoGptModelUnavailableSchema = z.object({
@@ -332,6 +335,36 @@ const nanoGptModelUnavailableSchema = z.object({
     code: z.enum(["model_temporarily_unavailable", "all_fallbacks_failed"]),
   }),
 });
+
+async function normalizeModelUnavailable(
+  response: Response,
+): Promise<Response> {
+  if (
+    response.status !== 200 ||
+    !response.body ||
+    !response.headers.get("content-type")?.includes("application/json")
+  ) {
+    return response;
+  }
+  // The upstream can return a JSON 503 error envelope with HTTP 200. If
+  // passed to the streaming SDK, it reads no SSE events and reports EOF.
+  const text = await response.text();
+  const unavailable = await safeParseJSON({
+    text,
+    schema: nanoGptModelUnavailableSchema,
+  });
+  const normalized = new Response(text, {
+    status: unavailable.success ? 503 : response.status,
+    statusText: unavailable.success
+      ? "Service Unavailable"
+      : response.statusText,
+    headers: response.headers,
+  });
+  if (normalized.body) {
+    forwardWireObserver(response.body, normalized.body);
+  }
+  return normalized;
+}
 
 /**
  * NanoGPT's upstream refused the prompt under its content rules
@@ -948,7 +981,9 @@ export function createNanoGPT(
           holdReason: accountHold.reason,
           retryAfterSeconds: providerAccountHoldRetryAfterSeconds(accountHold),
         });
-        return heldRefusalResponse(accountHold);
+        // The account hold already has a provider incident row. This local
+        // response represents that same refusal regardless of the model.
+        return markResponseFailureLogged(heldRefusalResponse(accountHold));
       }
       // The provider paused this model's family for our account until a
       // stated time: answer from the recorded refusal (the chat and
@@ -1006,7 +1041,8 @@ export function createNanoGPT(
           logFailedRequest(last, "retry-without-response");
         }
       });
-      const response = await pending;
+      const upstreamResponse = await pending;
+      const response = await normalizeModelUnavailable(upstreamResponse);
       if (!response.ok) {
         const attemptElapsedMs = Math.round(
           performance.now() - attemptStartedAt,
@@ -1157,6 +1193,9 @@ export function createNanoGPT(
               },
               metadata: {
                 status: response.status,
+                ...(response.status !== upstreamResponse.status && {
+                  upstreamHttpStatus: upstreamResponse.status,
+                }),
                 upstreamResponseKind: "api",
                 upstreamErrorCode: modelUnavailable.value.error.code,
                 model: requestEvidence.model,

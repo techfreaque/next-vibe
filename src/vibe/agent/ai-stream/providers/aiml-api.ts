@@ -28,6 +28,8 @@
 
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import {
   OpenAICompatibleChatLanguageModel,
   type ProviderErrorStructure,
@@ -49,6 +51,7 @@ import {
 } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { withGeminiThoughtSignatures } from "./shared/gemini-thought-signature";
+import { markResponseFailureLogged } from "./shared/provider-failure-receipt";
 import { surfaceRefusalField } from "./shared/refusal-field";
 import {
   aimlApiCostExtractor,
@@ -216,6 +219,14 @@ export function createAimlApi(
       cfRay: upstreamError.cfRay,
       model,
       requestChars: body?.length ?? 0,
+      ...(shape.accessDenialDigest && {
+        accessDenialDigest: shape.accessDenialDigest,
+        occurrenceEvidence: {
+          model,
+          providerRequestId:
+            shape.requestId?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ?? null,
+        },
+      }),
       ...(firstOccurrence ? { errorShape: shape } : {}),
     });
     const kind = aimlApiUnavailableKind(response.status);
@@ -278,7 +289,10 @@ export function createAimlApi(
     } else if (kind !== null) {
       holdRoute(model, kind, response.headers.get("x-request-id"));
     }
-    return upstreamErrorResponse(response, upstreamError);
+    const failureResponse = upstreamErrorResponse(response, upstreamError);
+    return shape.accessDenialDigest
+      ? markResponseFailureLogged(failureResponse)
+      : failureResponse;
   };
 
   /** New turns skip the route while it cannot serve (route-stall-breaker). */
@@ -402,12 +416,14 @@ export type AimlApiErrorShape = {
   readonly errorName: string | null;
   readonly errorType: string | null;
   readonly errorCode: string | null;
+  readonly accessDenialDigest?: string;
 };
 
 const errorShapeBodySchema = z.record(z.string(), z.json());
 
 const errorFieldSchema = z.object({
   name: z.string().nullish().catch(null),
+  message: z.string().nullish().catch(null),
   type: z.string().nullish().catch(null),
   code: z.union([z.string(), z.number()]).nullish().catch(null),
 });
@@ -437,6 +453,17 @@ export function httpErrorShape(
     ? errorFieldSchema.safeParse(errorRecord).data
     : undefined;
   const code = errorFields?.code;
+  // The same access decision can refuse several served models. The envelope
+  // carries unique timestamps and receipt ids, so use the provider's reason.
+  const accessDenialDigest =
+    status === 403 &&
+    errorFields?.name === "ForbiddenException" &&
+    errorFields.message
+      ? createHash("sha256")
+          .update(errorFields.message)
+          .digest("hex")
+          .slice(0, 16)
+      : undefined;
   return {
     status,
     contentType: headers.get("content-type"),
@@ -452,6 +479,7 @@ export function httpErrorShape(
       errorFields?.type ??
       (typeof errorValue === "string" ? "string-error" : null),
     errorCode: code === null || code === undefined ? null : String(code),
+    ...(accessDenialDigest && { accessDenialDigest }),
   };
 }
 
