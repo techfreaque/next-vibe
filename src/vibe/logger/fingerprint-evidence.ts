@@ -6,7 +6,10 @@ import {
   providerErrorTranslationKey,
   upstreamHttpFailureClass,
 } from "../agent/ai-stream/repository/errors/provider-error-key";
-import { CORTEX_EDIT_ALIAS } from "../agent/cortex/constants";
+import {
+  CORTEX_EDIT_ALIAS,
+  CORTEX_READ_ALIAS,
+} from "../agent/cortex/constants";
 import { IMAGE_GEN_ALIAS } from "../agent/image-generation/constants";
 import { EXECUTE_TOOL_ALIAS } from "../execute-tool/constants";
 import { classifyHubWsFailure } from "../realtime/core/hub-ws-failure";
@@ -1172,14 +1175,21 @@ function getEvidence(
     const tool = field("toolName");
     const target = field("targetToolName") ?? tool;
     const denial = field("denialCode");
+    const detail = fields.get("denialEvidence");
+    const missingCortexFilename =
+      target === CORTEX_READ_ALIAS &&
+      denial === "cortex-read-target-not-found" &&
+      isEvidenceRecord(detail) &&
+      fingerprintFields([detail]).get("reason") === "no-filename-match";
     // These typed refusals have the same cause across native and wrapped
     // calls. Keep the call form in the sample and give envelope or permission
     // failures their own fingerprints.
     const canonicalTool =
       tool === EXECUTE_TOOL_ALIAS &&
-      ((target === CORTEX_EDIT_ALIAS &&
-        (denial === "cortex-edit-target-not-found" ||
-          denial === "cortex-edit-text-not-found")) ||
+      (missingCortexFilename ||
+        (target === CORTEX_EDIT_ALIAS &&
+          (denial === "cortex-edit-target-not-found" ||
+            denial === "cortex-edit-text-not-found")) ||
         (target === IMAGE_GEN_ALIAS &&
           denial === "image-model-does-not-accept-reference"))
         ? target

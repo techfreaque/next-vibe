@@ -2,6 +2,28 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("keeps wrapped and native Cortex filename misses in one group", () => {
+  const message = "[AI Tool] Tool call failed";
+  const refusal = {
+    errorKey: "errorTypes.not_found",
+    denialCode: "cortex-read-target-not-found",
+    denialEvidence: { reason: "no-filename-match", candidateCount: 0 },
+  };
+  const native = { ...refusal, toolName: "cortex-read" };
+  const wrapped = {
+    ...refusal,
+    toolName: "execute-tool",
+    targetToolName: "cortex-read",
+  };
+  const nativeKey = fingerprintFromEvidence("error", null, message, [native]);
+  expect(nativeKey).toBeDefined();
+  expect(fingerprintFromEvidence("error", null, message, [wrapped])).toBe(nativeKey);
+  expect(fingerprintFromEvidence("error", null, message, [{
+    ...wrapped,
+    denialEvidence: { reason: "candidate-paths", candidateCount: 2 },
+  }])).not.toBe(nativeKey);
+});
+
 it("groups the same reference compatibility refusal across image call forms", () => {
   const message = "[AI Tool] Tool call failed";
   const refusal = {
