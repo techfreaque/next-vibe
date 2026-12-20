@@ -52,6 +52,8 @@ export const translations: typeof enTranslations = {
         title: "Nenašlo sa",
         description: "Obrázok sa nenašiel.",
       },
+      remoteDownloadTimedOut:
+        "Čas na stiahnutie obrázka vypršal. Nahraj obrázok alebo pošli iný priamy odkaz na pôvodný súbor.",
       server_error: {
         title: "Chyba servera",
         description: "Pri vytváraní opisu obrázka nastala neočakávaná chyba.",

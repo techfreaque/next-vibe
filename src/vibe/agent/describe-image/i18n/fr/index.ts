@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
         title: "Introuvable",
         description: "L'image est introuvable",
       },
+      remoteDownloadTimedOut:
+        "Le téléchargement de l’image a dépassé le délai imparti. Téléverse l’image ou envoie un autre lien direct vers le fichier d’origine.",
       server_error: {
         title: "Erreur serveur",
         description:

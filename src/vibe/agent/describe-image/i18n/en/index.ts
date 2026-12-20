@@ -50,6 +50,8 @@ export const translations = {
         title: "Not Found",
         description: "The image was not found",
       },
+      remoteDownloadTimedOut:
+        "The image download timed out. Upload the image or provide another direct link to the original file.",
       server_error: {
         title: "Server Error",
         description: "An unexpected error occurred during image description",

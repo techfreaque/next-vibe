@@ -23,6 +23,7 @@ import {
 } from "../ai-stream/providers/nano-gpt";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
+import { logToolCallFailure } from "../ai-stream/repository/core/tool-failure-log";
 import {
   ImageVisionModelId,
   imageVisionModelOptions,
@@ -68,6 +69,79 @@ it("asks for the original image when the saved attachment is missing", async () 
     message: expect.stringContaining("Upload the image"),
   });
   expect(dispatch).not.toHaveBeenCalled();
+});
+
+it("reports a timed out image download without claiming the file is absent", async () => {
+  const locale = "en-US";
+  const { t } = scopedTranslation.scopedT(locale);
+  const logger = createEndpointLogger(false, locale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const dispatch = spyOn(ProviderFactory, "getProviderForModel");
+  const deduct = spyOn(CreditRepository, "deductCreditsForModelUsage");
+  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+    hasSystem: false,
+    forceSystem: false,
+  });
+  spyOn(ModalityResolver, "resolveImageVisionModel").mockReturnValue(
+    imageVisionModelOptions[0] ?? null,
+  );
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 100,
+      expiring: 0,
+      permanent: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+    ok: false,
+    evidence: {
+      disposition: "transport-failure",
+      transportStage: "headers",
+      deadlineFired: true,
+      callerAborted: false,
+    },
+  });
+  const user: JWTPublicPayloadType = {
+    isPublic: true,
+    leadId: crypto.randomUUID(),
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  const toolCallId = "fixture-describe-image-header-deadline";
+  const result = await DescribeImageRepository.describeImage(
+    { fileUrl: "https://example.test/original.png" },
+    user,
+    locale,
+    logger,
+    t,
+    undefined,
+    { ...rootlessToolExecutionContext(), callerToolCallId: toolCallId },
+  );
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    message: t("post.errors.remoteDownloadTimedOut"),
+  });
+  expect(error).toHaveBeenCalledWith(
+    "[DescribeImage] Remote media could not be loaded",
+    expect.objectContaining({ mediaDownload: expect.objectContaining({ deadlineFired: true }) }),
+  );
+  if (!result.success) {
+    logToolCallFailure({
+      logger,
+      toolCallId,
+      toolName: "execute-tool",
+      targetToolName: "describe_image",
+      error: result,
+      model: "fixture-model",
+    });
+  }
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(dispatch).not.toHaveBeenCalled();
+  expect(deduct).not.toHaveBeenCalled();
 });
 
 it.each(["inline", "truncated", "remote"])(

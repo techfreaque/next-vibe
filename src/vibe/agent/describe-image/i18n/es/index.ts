@@ -52,6 +52,8 @@ export const translations: typeof enTranslations = {
         title: "No encontrado",
         description: "La imagen no fue encontrada",
       },
+      remoteDownloadTimedOut:
+        "Se agotó el tiempo de descarga de la imagen. Sube la imagen o comparte otro enlace directo al archivo original.",
       server_error: {
         title: "Error del servidor",
         description:

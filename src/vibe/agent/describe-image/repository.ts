@@ -39,6 +39,7 @@ import {
 } from "../ai-stream/repository/context/image-media-type";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
+import { markToolFailureLogged } from "../ai-stream/repository/core/tool-failure-log";
 import { describeWithVisionFallback } from "../ai-stream/repository/handlers/vision-describe";
 import { TokenAccumulator } from "../ai-stream/repository/loop/token-accumulator";
 import { scopedTranslation as aiStreamTranslation } from "../ai-stream/stream/i18n";
@@ -353,13 +354,35 @@ export class DescribeImageRepository {
           /(?:^|\.)example\.(?:com|org|net)$|(?:\.example|\.invalid)$/i.test(
             remoteUrl.hostname,
           );
-        logger.warn("[DescribeImage] Remote media could not be loaded", {
+        const downloadTimedOut =
+          evidence.disposition === "transport-failure" &&
+          evidence.deadlineFired === true &&
+          evidence.callerAborted !== true;
+        const logDownloadFailure = downloadTimedOut
+          ? logger.error.bind(logger)
+          : logger.warn.bind(logger);
+        logDownloadFailure("[DescribeImage] Remote media could not be loaded", {
           mediaDownload: evidence,
           ...ownPath,
           ...(placeholderHost && { placeholderHost: true }),
         });
         if (evidence.botChallenge) {
           return blockedRemoteMediaAnswer(locale);
+        }
+        if (downloadTimedOut) {
+          // The download error already records the actual transport failure.
+          if (toolExecutionContext.callerToolCallId) {
+            markToolFailureLogged(toolExecutionContext.callerToolCallId);
+          }
+          return withRouteFailureSource(
+            fail({
+              message: t("post.errors.remoteDownloadTimedOut"),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            }),
+            "handler-result",
+            "describe-image-download-timeout",
+            { transportStage: evidence.transportStage ?? null },
+          );
         }
         if (unresolvedHost || rejectedPublicLink) {
           const { t: tAgent } = agentScopedTranslation.scopedT(locale);

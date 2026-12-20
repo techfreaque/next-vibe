@@ -51,6 +51,8 @@ export const translations: typeof enTranslations = {
         title: "नहीं मिला",
         description: "इमेज नहीं मिला",
       },
+      remoteDownloadTimedOut:
+        "चित्र डाउनलोड होने में तय समय से ज़्यादा लग गया। चित्र अपलोड करें या मूल फ़ाइल का कोई दूसरा सीधा लिंक दें।",
       server_error: {
         title: "सर्वर एरर",
         description: "इमेज का वर्णन करते समय अनपेक्षित एरर आया",

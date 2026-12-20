@@ -52,6 +52,8 @@ export const translations: typeof enTranslations = {
         title: "Tidak ditemukan",
         description: "Gambar tidak ditemukan",
       },
+      remoteDownloadTimedOut:
+        "Waktu untuk mengunduh gambar habis. Unggah gambarnya atau kirim tautan langsung lain ke berkas aslinya.",
       server_error: {
         title: "Kesalahan server",
         description: "Terjadi kesalahan tak terduga saat menjelaskan gambar",
