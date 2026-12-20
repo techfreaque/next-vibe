@@ -309,20 +309,30 @@ export async function register(): Promise<void> {
       });
     });
     // Renderer event-loop stalls: the proxy's lag watchdog sees only its own
-    // process. Once the renderer listens, a stall that held requests is an
-    // error row naming the work in flight (./renderer-stalls.ts).
+    // process. Report admitted stalls with the work in flight and attribute
+    // those explained by hypervisor steal to the hosting vendor.
     const [
-      { startRendererStallMonitor, RENDERER_STALL_ERROR_MS },
+      {
+        startRendererStallMonitor,
+        RENDERER_STALL_ERROR_MS,
+        rendererStallHostSteal,
+      },
       inFlight,
       { isRendererAdmitted },
       { rendererWarmupDuring },
       { PhaseProfiler, describeStallProfile },
+      { HOST_CPU_STEAL_VENDOR_WARNING },
+      { loggerEnv },
+      { hostname },
     ] = await Promise.all([
       import("@/vibe/platforms/web/renderer-stalls"),
       import("@/vibe/platforms/web/in-flight-requests"),
       import("@/vibe/platforms/web/renderer-admission"),
       import("@/vibe/platforms/web/start/renderer-listeners"),
       import("@/vibe/tasks/watchdog/phase-profiler"),
+      import("@/vibe/logger/host-cpu-steal"),
+      import("@/vibe/logger/env"),
+      import("node:os"),
     ]);
     // Sample the renderer's JS thread in back-to-back windows (Bun only), so
     // a pause row names the frames that held the loop. Prod 2026-12-18 23:06
@@ -367,6 +377,18 @@ export async function register(): Promise<void> {
           // Only a stall after `vibe start` opened the public proxy held user
           // requests. Before that (boot, warm-up) the node was not admitted.
           if (admitted) {
+            const hostSteal = rendererStallHostSteal(stall.stallMs, cpu);
+            if (hostSteal) {
+              logger.warn(HOST_CPU_STEAL_VENDOR_WARNING, {
+                ...profiled,
+                ...hostSteal,
+                vendor: loggerEnv.HOST_VENDOR ?? "unknown",
+                box: loggerEnv.HOST_BOX_LABEL ?? hostname(),
+                dayUtc: details.stallStartedAt.slice(0, 10),
+                lagMs: stall.stallMs,
+              });
+              return;
+            }
             logger.error(
               "[Renderer] Event loop stalled while taking traffic",
               profiled,

@@ -45,6 +45,7 @@ export const RENDERER_STALL_ERROR_MS = 2000;
  */
 export const RENDERER_STALL_OBSERVE_MS = 700;
 const MAX_RECORDED_STALLS = 8;
+const RENDERER_STEAL_MIN_PCT = 30;
 
 export interface RendererStall {
   /** Estimated wall clock (ms) when the delayed tick was due. */
@@ -117,6 +118,47 @@ interface RendererCpuSample {
    * pause; a rise points at synchronous allocation (parse, serialize).
    */
   heapDeltaMb?: number;
+}
+
+/**
+ * On guest kernels without paravirtual time accounting, CPU counters can
+ * include time stolen by the hypervisor. Attribute a stall to host steal
+ * only when the estimated stolen time accounts for at least as much as the
+ * remaining renderer CPU.
+ */
+export function rendererStallHostSteal(
+  stallMs: number,
+  cpu: Pick<
+    RendererCpuSample,
+    "hostCpuStealPct" | "mainThreadCpuMs" | "cpuUserMs" | "cpuSystemMs"
+  >,
+):
+  | {
+      stallHostCpuStealPct: number;
+      stolenEstimateMs: number;
+      ownCpuEstimateMs: number;
+    }
+  | undefined {
+  const { hostCpuStealPct, mainThreadCpuMs, cpuUserMs, cpuSystemMs } = cpu;
+  if (
+    hostCpuStealPct === undefined ||
+    hostCpuStealPct < RENDERER_STEAL_MIN_PCT
+  ) {
+    return undefined;
+  }
+  const stolenEstimateMs = Math.round((stallMs * hostCpuStealPct) / 100);
+  const ownCpuEstimateMs = Math.max(
+    0,
+    (mainThreadCpuMs ?? cpuUserMs + cpuSystemMs) - stolenEstimateMs,
+  );
+  if (stolenEstimateMs < ownCpuEstimateMs) {
+    return undefined;
+  }
+  return {
+    stallHostCpuStealPct: hostCpuStealPct,
+    stolenEstimateMs,
+    ownCpuEstimateMs,
+  };
 }
 
 interface GcEvent {

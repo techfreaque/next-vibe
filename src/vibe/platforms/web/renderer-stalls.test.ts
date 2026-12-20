@@ -5,6 +5,7 @@ import {
   observeShortRendererTick,
   parseHostReclaim,
   recordRendererTick,
+  rendererStallHostSteal,
   rendererStallsBetween,
   resetRendererStallsForTests,
   startRendererStallMonitor,
@@ -14,6 +15,52 @@ import {
 describe("renderer stalls", () => {
   afterEach(() => {
     resetRendererStallsForTests();
+  });
+
+  it("attributes a stall to the host when estimated steal outweighs renderer CPU", () => {
+    expect(
+      rendererStallHostSteal(2268, {
+        hostCpuStealPct: 40,
+        mainThreadCpuMs: 1528,
+        cpuUserMs: 2353,
+        cpuSystemMs: 409,
+      }),
+    ).toEqual({
+      stallHostCpuStealPct: 40,
+      stolenEstimateMs: 907,
+      ownCpuEstimateMs: 621,
+    });
+  });
+
+  it("requires strong steal evidence even when the renderer used little CPU", () => {
+    const cpu = { mainThreadCpuMs: 550, cpuUserMs: 800, cpuSystemMs: 100 };
+    expect(rendererStallHostSteal(2300, cpu)).toBeUndefined();
+    expect(
+      rendererStallHostSteal(2300, { ...cpu, hostCpuStealPct: 13 }),
+    ).toBeUndefined();
+  });
+
+  it("keeps the deploy contention stall as an error", () => {
+    expect(
+      rendererStallHostSteal(9574, {
+        hostCpuStealPct: 13,
+        mainThreadCpuMs: 4820,
+        cpuUserMs: 1,
+        cpuSystemMs: 4824,
+      }),
+    ).toBeUndefined();
+  });
+
+  it("uses process CPU without schedstat and keeps CPU-heavy stalls as errors", () => {
+    const cpu = { hostCpuStealPct: 30, cpuUserMs: 1000, cpuSystemMs: 200 };
+    expect(rendererStallHostSteal(2000, cpu)).toEqual({
+      stallHostCpuStealPct: 30,
+      stolenEstimateMs: 600,
+      ownCpuEstimateMs: 600,
+    });
+    expect(
+      rendererStallHostSteal(2000, { ...cpu, cpuSystemMs: 201 }),
+    ).toBeUndefined();
   });
 
   it("reads host direct reclaim around a stall from /proc/vmstat", () => {
