@@ -137,12 +137,13 @@ export function isBrowserImpersonatingScript(caller: HttpCaller): boolean {
     context !== undefined &&
     FETCH_METADATA_BROWSER_FAMILIES.has(caller.userAgentFamily) &&
     caller.reportedPageBuildId === null &&
-    // Chromium and Firefox send Sec-Fetch-Site with every Sec-Fetch-Mode and
-    // Sec-Fetch-Dest. A lone mode header is a script's own: Node/undici
-    // fetch adds `sec-fetch-mode: cors` by itself (prod j2vjoA_KH5zLqFn9
-    // 2026-12-19 17:48: uncensored-consent POST, Chrome UA, mode cors, no
-    // Sec-Fetch-Site, no client hints, no cookies, forged app Origin).
-    context.fetchSite === null &&
+    // Chromium and Firefox send the full Sec-Fetch-{Site,Mode,Dest} triple on
+    // every HTTPS request. A missing or partial subset (lone sec-fetch-mode
+    // from Node/undici, prod j2vjoA_KH5zLqFn9 2026-12-19, or lone
+    // sec-fetch-site without mode/dest from a script, prod X_kM..NvO3
+    // 2026-12-20) is never a real browser.
+    (context.fetchSite === null ||
+      (context.fetchMode === null && context.fetchDestination === null)) &&
     !context.electronUserAgent
   );
 }

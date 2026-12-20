@@ -177,8 +177,25 @@ it("recognizes a script reusing a browser user agent and never our own clients",
       },
     }),
   ).toBe(true);
-  // With Sec-Fetch-Site it is browser-shaped (isForgedBrowserScriptRequest
-  // decides about the missing build header).
+  // Prod 2026-12-20 X_kM..NvO3: farming script with a Chrome user agent sends
+  // `sec-fetch-site: same-origin` alone without Sec-Fetch-Mode or
+  // Sec-Fetch-Dest; no browser sends a partial Sec-Fetch-* triple.
+  expect(
+    isBrowserImpersonatingScript({
+      ...scripted,
+      sessionCookiePresent: true,
+      requestContext: {
+        ...context,
+        origin: "app",
+        referer: "app",
+        fetchSite: "same-origin",
+        fetchMode: null,
+        fetchDestination: null,
+      },
+    }),
+  ).toBe(true);
+  // With the full Sec-Fetch-{Site,Mode,Dest} triple it is browser-shaped
+  // (isForgedBrowserScriptRequest decides about the missing build header).
   expect(
     isBrowserImpersonatingScript({
       ...scripted,
