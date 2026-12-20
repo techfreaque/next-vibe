@@ -1,5 +1,5 @@
 /** Run with a migrated test database and Unix-socket access. The only CLI is the ACP replay. */
-import { afterAll, beforeAll, expect, it, spyOn } from "bun:test";
+import { afterAll, afterEach, beforeAll, expect, it, spyOn } from "bun:test";
 import {
   chmodSync,
   mkdirSync,
@@ -98,11 +98,13 @@ import {
 } from "./gateway-wallet.fixture";
 import { isolateNativeIndexing,
   isolateNativeQuota } from "./replay-user";
+import { trackNativeTestWorkers } from "./worker-lifetime.fixture";
 
 const rootFolderId = DefaultFolderId.PRIVATE;
 const model = ChatModelId.NATIVE_AGY_NEON;
 const fixture = join(import.meta.dir, "fake-agy-gateway.fixture.mjs");
 const temp = mkdtempSync(join(tmpdir(), "vgr-"));
+const stopWorkers = trackNativeTestWorkers(temp);
 const previousWorkspace = agentEnv.NATIVE_AGENT_WORKSPACE_ROOT;
 const previousEmbeddingKey = agentEnv.OPENROUTER_API_KEY;
 const previousMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
@@ -173,7 +175,9 @@ beforeAll(async (): Promise<void> => {
   }
   if (capture || recording || testDatabase) {
     expect(testDatabase).toMatch(/^\/tmp\/vgr-db-[a-zA-Z0-9]+$/);
-    expect(process.env["DATABASE_URL"]).toBe(`file:${testDatabase}/db`);
+    expect(new URL(process.env["DATABASE_URL"] ?? "").href).toBe(
+      new URL(`file:${testDatabase}/db`).href,
+    );
     const migrated = await DatabaseMigrationRepository.runMigrations(
       migrationTranslation.scopedT(defaultLocale).t,
       logger,
@@ -264,7 +268,9 @@ beforeAll(async (): Promise<void> => {
   });
 });
 
+afterEach(stopWorkers);
 afterAll(async () => {
+  await stopWorkers();
   clearLocalBroadcast();
   adapter.mockRestore();
   replayParts.mockRestore();

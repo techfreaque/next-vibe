@@ -1,4 +1,4 @@
-import { afterAll, expect, it } from "bun:test";
+import { afterAll, afterEach, expect, it } from "bun:test";
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -12,6 +12,7 @@ import { DefaultFolderId } from "../../../../../core/execution-context";
 import { chatMessages, chatThreads } from "../../../../chat/db";
 import { ChatMessageRole } from "../../../../chat/enum";
 import { NO_SKILL_ID } from "../../../../skills/constants";
+import { agentEnv } from "../../../../env";
 import { createNativeTestAdmin, isolateNativeIndexing,
   isolateNativeQuota } from "./replay-user";
 import { ChatModelId } from "../../../models";
@@ -22,6 +23,7 @@ import { seedFixtureThread } from "../../../testing/fixture-seed";
 import { fixtures } from "../../../testing/fixtures.db";
 import { nativeAgentSessions } from "../db";
 import { nativeReplayPrefix, type NativeReplayName } from "./replay-samples";
+import { trackNativeTestWorkers } from "./worker-lifetime.fixture";
 
 isolateNativeIndexing();
 isolateNativeQuota();
@@ -29,6 +31,10 @@ isolateNativeQuota();
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const cleanups: (() => Promise<void>)[] = [];
+let stopFakeWorkers: (() => Promise<void>) | undefined;
+afterEach(async () => {
+  await stopFakeWorkers?.();
+});
 afterAll(async () => {
   for (const cleanup of cleanups.toReversed()) {
     await cleanup();
@@ -123,6 +129,17 @@ it.skipIf(process.env["VIBE_FIXTURE_REPLAY_ONLY"] === "1")(
   "resumes Claude with only new input, keeps the session across Claude models, and seeds branch turns structurally",
   async () => {
     const dir = mkdtempSync(join(tmpdir(), "vibe-claude-continuation-"));
+    const stopWorkers = trackNativeTestWorkers(dir);
+    stopFakeWorkers = stopWorkers;
+    const previousWorkspace = agentEnv.NATIVE_AGENT_WORKSPACE_ROOT;
+    cleanups.push(async () => {
+      try {
+        await stopWorkers();
+      } finally {
+        agentEnv.NATIVE_AGENT_WORKSPACE_ROOT = previousWorkspace;
+        await Bun.spawn(["find", dir, "-depth", "-delete"]).exited;
+      }
+    });
     const fake = join(import.meta.dir, "fake-claude-native.fixture.mjs");
     const bin = join(dir, "claude");
     const output = join(dir, "call.json");
@@ -138,6 +155,7 @@ it.skipIf(process.env["VIBE_FIXTURE_REPLAY_ONLY"] === "1")(
     process.env["CLAUDE_CONFIG_DIR"] = dir;
     process.env["FAKE_CLAUDE_ARGS_OUT"] = output;
     process.env["FAKE_CLAUDE_RECORD_SESSION"] = "1";
+    agentEnv.NATIVE_AGENT_WORKSPACE_ROOT = dir;
     const seen = () =>
       callSchema.parse(JSON.parse(readFileSync(output, "utf8")));
     try {
@@ -211,6 +229,7 @@ it.skipIf(process.env["VIBE_FIXTURE_REPLAY_ONLY"] === "1")(
         "Second user input",
       );
     } finally {
+      agentEnv.NATIVE_AGENT_WORKSPACE_ROOT = previousWorkspace;
       for (const [key, value] of Object.entries(previousEnv)) {
         if (value === undefined) {
           delete process.env[key];

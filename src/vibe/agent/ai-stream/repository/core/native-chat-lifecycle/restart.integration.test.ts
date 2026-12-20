@@ -1,6 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { expect, it, mock, spyOn } from "bun:test";
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { spawn } from "node:child_process";
 import {
   appendFileSync,
   existsSync,
@@ -61,6 +61,14 @@ import {
   nativeChatRunSchema,
   nativeRunKeySchema,
 } from "../../../providers/native-agent/supervision/protocol";
+import {
+  NATIVE_TEST_LIFETIME_FD,
+  registerNativeTestLifetime,
+} from "../../../providers/native-agent/supervision/test-lifetime";
+import {
+  assertNativeTestWorkersExited,
+  holdNativeTestLifetime,
+} from "../../../providers/native-agent/tests/worker-lifetime.fixture";
 
 const fixtureSchema = z.object({
   key: nativeRunKeySchema,
@@ -1214,6 +1222,7 @@ async function runPhase(
   phase: string,
   method: string,
   stop: boolean,
+  workerLifetimes?: Array<() => void>,
 ): Promise<void> {
   const env: NodeJS.ProcessEnv = {
     PATH: `${join(root, "bin")}:${process.env.PATH ?? ""}`,
@@ -1226,21 +1235,22 @@ async function runPhase(
     NATIVE_CHAT_RECOVERY_ROOT: root,
     NATIVE_CHAT_RECOVERY_METHOD: method,
   };
-  const proc: ChildProcessWithoutNullStreams = spawn(
+  const proc = spawn(
     process.execPath,
     ["--no-env-file", "test", "--isolate", import.meta.path],
-    { env, stdio: "pipe" },
+    { env, stdio: ["ignore", "pipe", "pipe", workerLifetimes ? "pipe" : "ignore"] },
   );
+  workerLifetimes?.push(holdNativeTestLifetime(proc));
   let diagnostics = "";
-  proc.stderr.on("data", (chunk: Buffer) => {
+  proc.stderr?.on("data", (chunk: Buffer) => {
     diagnostics += chunk.toString();
   });
-  proc.stdout.on("data", (chunk: Buffer) => {
+  proc.stdout?.on("data", (chunk: Buffer) => {
     diagnostics += chunk.toString();
   });
   const result = Promise.withResolvers<number | null>();
   let exited = false;
-  proc.once("close", (code) => {
+  proc.once("exit", (code) => {
     exited = true;
     result.resolve(code);
   });
@@ -1281,6 +1291,7 @@ async function restartCase(
     | "wallet-live",
 ): Promise<void> {
   const root = mkdtempSync(join(tmpdir(), "vibe-native-chat-restart-"));
+  const workerLifetimes: Array<() => void> = [];
   try {
     mkdirSync(join(root, "bin"));
     const stub = join(
@@ -1292,9 +1303,9 @@ async function restartCase(
       `#!/bin/sh\nexec "${process.execPath}" --no-env-file "${stub}" "$@"\n`,
       { mode: 0o700 },
     );
-    await runPhase(root, "launch", method, true);
+    await runPhase(root, "launch", method, true, workerLifetimes);
     if (method === "wallet-live") {
-      await runPhase(root, "debit", method, true);
+      await runPhase(root, "debit", method, true, workerLifetimes);
     } else if (
       method === "cursor" ||
       method === "steer" ||
@@ -1302,7 +1313,7 @@ async function restartCase(
       method === "route-gateway" ||
       method === "cancel"
     ) {
-      await runPhase(root, "attach", method, true);
+      await runPhase(root, "attach", method, true, workerLifetimes);
     }
     if (method === "cursor") {
       const { key, chat, steerId } = fixtureSchema.parse(
@@ -1327,10 +1338,17 @@ async function restartCase(
         journal.close();
       }
     }
-    await runPhase(root, "finish", method, false);
-    await runPhase(root, "verify", method, false);
+    await runPhase(root, "finish", method, false, workerLifetimes);
+    await runPhase(root, "verify", method, false, workerLifetimes);
   } finally {
-    await Bun.spawn(["find", root, "-depth", "-delete"]).exited;
+    for (const close of workerLifetimes) {
+      close();
+    }
+    try {
+      await assertNativeTestWorkersExited(join(root, "workspace"));
+    } finally {
+      await Bun.spawn(["find", root, "-depth", "-delete"]).exited;
+    }
   }
 }
 
@@ -1356,6 +1374,12 @@ if (childPhase) {
     expect(root.startsWith(join(tmpdir(), "vibe-native-chat-restart-"))).toBe(
       true,
     );
+    if (process.env["NATIVE_CHAT_RECOVERY_METHOD"] !== "remote-receipt") {
+      registerNativeTestLifetime(join(root, "workspace"), {
+        stdin: NATIVE_TEST_LIFETIME_FD,
+        track: () => undefined,
+      });
+    }
     await child(
       root,
       childPhase,

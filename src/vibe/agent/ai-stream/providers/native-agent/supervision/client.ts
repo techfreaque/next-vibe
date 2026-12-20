@@ -30,6 +30,7 @@ import {
   type NativeRunRecord,
   type NativeSteerIntent,
 } from "./protocol";
+import { NATIVE_TEST_LIFETIME_ARG, nativeTestLifetime } from "./test-lifetime";
 
 export interface NativeWorkerTarget {
   workspaceRoot: string;
@@ -133,6 +134,7 @@ export async function startNativeWorker(
       mode: 0o600,
       flag: "wx",
     });
+    const lifetime = nativeTestLifetime(workspaceRoot);
     const child = spawn(
       process.versions.bun ? process.execPath : "bun",
       [
@@ -140,23 +142,29 @@ export async function startNativeWorker(
         resolvePath(WORKER),
         resolvePath(workspaceRoot),
         JSON.stringify(key),
+        ...(lifetime ? [NATIVE_TEST_LIFETIME_ARG] : []),
       ],
-      { detached: true, stdio: ["ignore", "pipe", "ignore"], env: workerEnv() },
+      {
+        detached: true,
+        stdio: [lifetime?.stdin ?? "ignore", "pipe", "ignore"],
+        env: workerEnv(),
+      },
     );
+    lifetime?.track(child);
     child.unref();
     const startup = Promise.withResolvers<boolean>();
     child.once("error", () => startup.resolve(false));
     let response = "";
-    child.stdout.on("data", (chunk: Buffer) => {
+    child.stdout?.on("data", (chunk: Buffer) => {
       response += chunk.toString("utf8");
       if (response.includes("\n") || response.length > 6) {
         startup.resolve(response === "ready\n");
       }
     });
-    child.stdout.once("error", () => startup.resolve(false));
-    child.stdout.once("close", () => startup.resolve(false));
-    const ready = await startup.promise;
-    child.stdout.destroy();
+    child.stdout?.once("error", () => startup.resolve(false));
+    child.stdout?.once("close", () => startup.resolve(false));
+    const ready = child.stdout && (await startup.promise);
+    child.stdout?.destroy();
     if (ready) {
       return "ready";
     }

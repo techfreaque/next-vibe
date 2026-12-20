@@ -3,14 +3,13 @@
  * parts, usage, cost metadata, failure and cancel.
  */
 
-import { afterAll, describe, expect, it } from "bun:test";
+import { afterAll, afterEach, describe, expect, it } from "bun:test";
 import {
   chmodSync,
   existsSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
-  rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,13 +24,17 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { rootlessToolExecutionContext } from "../../../../../core/execution-context";
 import { createNativeAgent, parseNativeModel } from "../provider";
+import { trackNativeTestWorkers } from "./worker-lifetime.fixture";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const FAKE = join(import.meta.dir, "fake-claude-native.fixture.mjs");
 const base = mkdtempSync(join(tmpdir(), "vibe-native-agent-test-"));
+const stopWorkers = trackNativeTestWorkers(base);
 
-afterAll(() => {
-  rmSync(base, { recursive: true, force: true });
+afterEach(stopWorkers);
+afterAll(async () => {
+  await stopWorkers();
+  await Bun.spawn(["find", base, "-depth", "-delete"]).exited;
 });
 
 function fakeBin(): string {

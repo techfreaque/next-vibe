@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
 import { spawn, spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -21,12 +21,18 @@ import {
 } from "./client";
 import { NativeRunJournal } from "./journal";
 import { nativeSupervisionPaths } from "./paths";
+import { isProcessLive } from "./process-identity";
 import type { NativeControl, NativeLaunch, NativeRunRecord } from "./protocol";
+import {
+  assertNativeTestWorkersExited,
+  holdNativeTestLifetime,
+} from "../tests/worker-lifetime.fixture";
 
 const root = mkdtempSync(join(tmpdir(), "vibe-native-supervision-test-"));
 const bin = join(root, "bin");
 const originalPath = process.env.PATH;
 const testPaths: string[] = [];
+const launchers = new Set<() => Promise<void>>();
 const launcherFile = join(import.meta.dirname, "launcher.fixture.ts");
 
 beforeAll(() => {
@@ -42,6 +48,13 @@ beforeAll(() => {
     { mode: 0o700 },
   );
   process.env.PATH = `${bin}:${originalPath ?? ""}`;
+});
+
+afterEach(async () => {
+  const owned = [...launchers];
+  launchers.clear();
+  await Promise.all(owned.map((close) => close()));
+  await assertNativeTestWorkersExited(root);
 });
 
 afterAll(() => {
@@ -104,22 +117,38 @@ async function startDetachedLauncher(
       JSON.stringify(target.key),
       JSON.stringify(launch),
     ],
-    { stdio: ["ignore", "pipe", "inherit"] },
+    { stdio: ["ignore", "pipe", "inherit", "pipe"] },
   );
   const first = Promise.withResolvers<number>();
   const closed = Promise.withResolvers<void>();
-  launchProcess.once("close", () => {
+  launchProcess.once("exit", () => {
     first.resolve(0);
     closed.resolve();
   });
-  const stdout = createInterface({ input: launchProcess.stdout });
-  stdout.once("line", (line) => first.resolve(Number(line)));
+  launchProcess.once("error", () => {
+    first.resolve(0);
+    closed.resolve();
+  });
+  const closeLifetime = holdNativeTestLifetime(launchProcess);
+  const stop = async (): Promise<void> => {
+    if (launchProcess.exitCode === null && launchProcess.signalCode === null) {
+      launchProcess.kill("SIGKILL");
+    }
+    await closed.promise;
+  };
+  launchers.add(async () => {
+    closeLifetime();
+    await stop();
+  });
+  if (launchProcess.stdout) {
+    const stdout = createInterface({ input: launchProcess.stdout });
+    stdout.once("line", (line) => first.resolve(Number(line)));
+  } else {
+    first.resolve(0);
+  }
   return {
     cursor: await first.promise,
-    stop: async (): Promise<void> => {
-      launchProcess.kill("SIGKILL");
-      await closed.promise;
-    },
+    stop,
   };
 }
 
@@ -140,6 +169,19 @@ function collect(
 }
 
 describe("detached native supervisor", () => {
+  it("stops a holding worker that the test leaves behind after launcher exit", async () => {
+    const { target, launch } = setup();
+    const owner = await startDetachedLauncher(target, launch);
+    await owner.stop();
+    expect(owner.cursor).toBeGreaterThan(0);
+    const paths = nativeSupervisionPaths(root, target.key);
+    const journal = paths && NativeRunJournal.open(paths);
+    const identity = journal?.workerProcess();
+    journal?.close();
+    expect(identity && isProcessLive(identity)).toBe(true);
+    // The test teardown closes the only remaining lifetime handle.
+  });
+
   it("reattaches after owner process SIGKILL, deduplicates steer and replays after finalization", async () => {
     const { target, launch } = setup();
     const owner = await startDetachedLauncher(target, launch);
@@ -184,7 +226,7 @@ describe("detached native supervisor", () => {
     expect(await collect(target, owner.cursor)).toEqual(tail);
     const replay = await collect(target);
     expect(replay.map(({ sequence }) => sequence)).toEqual(
-      replay.map((_, index) => index + 1),
+      [...replay.keys()].map((index) => index + 1),
     );
     expect(
       replay.filter(({ entry }) => entry.type === "turn-end"),

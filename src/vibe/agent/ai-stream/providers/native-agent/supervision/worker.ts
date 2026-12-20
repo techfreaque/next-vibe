@@ -25,6 +25,7 @@ import {
   type NativeTerminal,
   type SupervisedNativeRunner,
 } from "./protocol";
+import { NATIVE_TEST_LIFETIME_ARG } from "./test-lifetime";
 
 const MAX_CLIENTS = 32;
 
@@ -221,6 +222,16 @@ async function supervise(root: string, key: NativeRunKey): Promise<void> {
   });
   const fatal = Promise.withResolvers<Error>();
   server.on("error", fatal.resolve);
+  const testStdin =
+    process.argv[4] === NATIVE_TEST_LIFETIME_ARG ? process.stdin : undefined;
+  let testEnded = false;
+  const endTest = (): void => {
+    testEnded = true;
+    fatal.resolve(new Error("Native test closed its worker lifetime pipe."));
+  };
+  testStdin?.once("end", endTest);
+  testStdin?.once("error", endTest);
+  testStdin?.resume();
 
   let claimed = false;
   try {
@@ -257,6 +268,9 @@ async function supervise(root: string, key: NativeRunKey): Promise<void> {
       });
     }
 
+    if (testEnded) {
+      return;
+    }
     if (!createPrivateDirectory(dirname(paths.socket))) {
       terminal.error = "Native worker could not secure its control directory.";
       return;
@@ -312,6 +326,7 @@ async function supervise(root: string, key: NativeRunKey): Promise<void> {
     }
   } finally {
     ending = true;
+    testStdin?.destroy();
     try {
       await runner?.close();
       await Promise.allSettled(commands.values());
