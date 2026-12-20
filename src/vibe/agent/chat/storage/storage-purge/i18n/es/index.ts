@@ -14,11 +14,6 @@ export const translations: typeof enTranslations = {
       description: "Previsualiza o ejecuta la cola de purga",
     },
     fields: {
-      auditOwnerIndex: {
-        label: "Auditar el índice de propietarios",
-        description:
-          "Buscar archivos que el índice de propietarios haya omitido en las eliminaciones en cola",
-      },
       dryRun: {
         label: "Simulación",
         description: "Cuenta los archivos afectados sin borrarlos",
@@ -49,9 +44,6 @@ export const translations: typeof enTranslations = {
     },
   },
   task: {
-    auditName: "Auditoría de eliminación de archivos",
-    auditDescription:
-      "Revisar las eliminaciones en cola para detectar archivos omitidos por el índice de propietarios",
     name: "Purga de almacenamiento",
     description:
       "Borrado cada 15 minutos de archivos guardados de cuentas eliminadas e invitados caducados",

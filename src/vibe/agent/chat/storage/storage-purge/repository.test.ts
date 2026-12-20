@@ -9,7 +9,6 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { FileMetadata } from "../index";
-import { STORAGE_PURGE_OWNER_AUDIT_TASK_ID } from "./constants";
 import { storagePurgeJobs } from "./db";
 import { enqueueStoragePurge } from "./enqueue";
 
@@ -68,14 +67,16 @@ let namespaceListings = 0;
 mock.module("next-vibe/database", () => ({ db: fixtureDb }));
 mock.module("../index", () => ({
   getStorageAdapter: () => ({
-    listThreadIds: async () => [studioNamespace, otherNamespace],
+    listThreadIds: async () => {
+      namespaceListings++;
+      return [studioNamespace, otherNamespace];
+    },
     listFilesByThread: async (threadId: string) =>
       [...stored.values()].filter((f) => f.threadId === threadId),
     getFileMetadata: async (fileId: string, threadId: string) => {
       const file = stored.get(fileId);
       return file?.threadId === threadId ? file : null;
     },
-    // The audit lists one namespace and one file per page.
     iterateThreadIds: async function* () {
       namespaceListings++;
       for (const namespace of [ownThread, studioNamespace, otherNamespace]) {
@@ -134,18 +135,18 @@ beforeAll(async () => {
       PRIMARY KEY (thread_id, file_id)
     );
   `);
-  // The deleted account's lead file predates the index. The other lead's
-  // file has a row under the wrong owner. Only the audit finds either file.
   for (const file of [uploadedElsewhere, flaky]) {
     await pg.query(
       "INSERT INTO stored_file_owners (thread_id, file_id, filename, user_id) VALUES ($1, $2, $3, $4)",
       [file.threadId, file.id, file.filename, file.uploadedBy],
     );
   }
-  await pg.query(
-    "INSERT INTO stored_file_owners (thread_id, file_id, filename, lead_id) VALUES ($1, $2, $3, $4)",
-    [expiredLeadFile.threadId, expiredLeadFile.id, expiredLeadFile.filename, randomUUID()],
-  );
+  for (const file of [leadFile, expiredLeadFile]) {
+    await pg.query(
+      "INSERT INTO stored_file_owners (thread_id, file_id, filename, lead_id) VALUES ($1, $2, $3, $4)",
+      [file.threadId, file.id, file.filename, file.leadId],
+    );
+  }
   jobId =
     (await enqueueStoragePurge(appDb, {
       reason: "accountDeletion",
@@ -185,7 +186,7 @@ test("routine dry run previews the index and known threads without listing stora
     return;
   }
   expect(result.data.pendingJobs).toBe(1);
-  expect(result.data.filesMatched).toBe(3);
+  expect(result.data.filesMatched).toBe(4);
   expect(result.data.namespacesScanned).toBe(1);
   expect(result.data.filesDeleted).toBe(0);
   expect(stored.size).toBe(8);
@@ -200,7 +201,7 @@ test("a failed delete keeps the job pending with its owners", async () => {
   if (!result.success) {
     return;
   }
-  expect(result.data.filesDeleted).toBe(2);
+  expect(result.data.filesDeleted).toBe(3);
   expect(result.data.failed).toBe(1);
   expect(result.data.completedJobs).toBe(0);
   expect(stored.has(flaky.id)).toBe(true);
@@ -215,82 +216,16 @@ test("a failed delete keeps the job pending with its owners", async () => {
   expect(row?.lastError).toContain("fixture storage unavailable");
 });
 
-test("routine purges queue two batches of owners for one daily scan", async () => {
+test("the next routine run completes an indexed owner purge after retry", async () => {
   flakyFails = false;
   const result = await run({ dryRun: false }, undefined, logger, defaultLocale);
-  expect(result.success && result.data.filesDeleted).toBe(1);
-  expect(result.success && result.data.completedJobs).toBe(0);
-  expect(namespaceListings).toBe(0);
-  expect(await job()).toMatchObject({
-    status: "pendingOwnerAudit",
-    userId: user,
-    leadIds: [lead],
-    filesDeleted: 3,
-    completedAt: null,
-  });
-
-  await enqueueStoragePurge(appDb, {
-    reason: "leadRetention",
-    userId: null,
-    leadIds: [expiredLead],
-    threadIds: [],
-  });
-  const next = await run({ dryRun: false }, undefined, logger, defaultLocale);
-  expect(next.success && next.data.pendingJobs).toBe(1);
-  expect(namespaceListings).toBe(0);
-  expect(stored.has(leadFile.id)).toBe(true);
-  expect(stored.has(expiredLeadFile.id)).toBe(true);
-  const idle = await run({ dryRun: false }, undefined, logger, defaultLocale);
-  expect(idle.success && idle.data.pendingJobs).toBe(0);
-
-  const catchUp = await run(
-    { dryRun: false, auditOwnerIndex: true },
-    undefined,
-    logger,
-    defaultLocale,
-    {
-      id: STORAGE_PURGE_OWNER_AUDIT_TASK_ID,
-      startedAt: new Date("2026-12-20T03:15:59Z"),
-    },
-  );
-  expect(catchUp.success && catchUp.data.scanComplete).toBe(false);
-  expect(namespaceListings).toBe(0);
-  expect((await job())?.status).toBe("pendingOwnerAudit");
-
-  const stopped = await run(
-    { dryRun: false, auditOwnerIndex: true },
-    AbortSignal.abort(),
-    logger,
-    defaultLocale,
-  );
-  expect(stopped.success && stopped.data.scanComplete).toBe(false);
-  expect((await job())?.status).toBe("pendingOwnerAudit");
-
-  namespaceListings = 0;
-  loggedErrors.length = 0;
-  const audit = await run(
-    { dryRun: false, auditOwnerIndex: true },
-    undefined,
-    logger,
-    defaultLocale,
-    {
-      id: STORAGE_PURGE_OWNER_AUDIT_TASK_ID,
-      startedAt: new Date("2026-12-20T03:16:30Z"),
-    },
-  );
-  expect(audit.success && audit.data).toMatchObject({
-    pendingJobs: 2,
-    completedJobs: 2,
-    namespacesScanned: 3,
-    filesDeleted: 2,
+  expect(result.success && result.data).toMatchObject({
+    filesDeleted: 1,
+    completedJobs: 1,
     scanComplete: true,
   });
-  expect(namespaceListings).toBe(1);
-  expect(loggedErrors).toEqual([
-    "[StoragePurge] Owner index missed a stored file",
-    "[StoragePurge] Owner index missed a stored file",
-  ]);
-  expect([...stored.values()]).toEqual(strangers);
+  expect(namespaceListings).toBe(0);
+  expect(stored.has(leadFile.id)).toBe(false);
   expect(await job()).toMatchObject({
     status: "completed",
     userId: null,
@@ -300,13 +235,38 @@ test("routine purges queue two batches of owners for one daily scan", async () =
     bytesDeleted: 400,
     completedAt: expect.any(Date),
   });
+});
 
-  const emptyAudit = await run(
-    { dryRun: false, auditOwnerIndex: true },
-    undefined,
+test("routine runs drain the legacy audit backlog through the index", async () => {
+  const legacyJob = await enqueueStoragePurge(appDb, {
+    reason: "leadRetention",
+    userId: null,
+    leadIds: [expiredLead],
+    threadIds: [],
+  });
+  expect(legacyJob).toBeTruthy();
+  await fixtureDb
+    .update(storagePurgeJobs)
+    .set({ status: "pendingOwnerAudit" })
+    .where(eq(storagePurgeJobs.id, legacyJob ?? ""));
+
+  const stopped = await run(
+    { dryRun: false },
+    AbortSignal.abort(),
     logger,
     defaultLocale,
   );
-  expect(emptyAudit.success && emptyAudit.data.pendingJobs).toBe(0);
-  expect(namespaceListings).toBe(1);
+  expect(stopped.success && stopped.data.scanComplete).toBe(false);
+  expect(stored.has(expiredLeadFile.id)).toBe(true);
+
+  const result = await run({ dryRun: false }, undefined, logger, defaultLocale);
+  expect(result.success && result.data).toMatchObject({
+    pendingJobs: 1,
+    completedJobs: 1,
+    namespacesScanned: 0,
+    filesDeleted: 1,
+    scanComplete: true,
+  });
+  expect(namespaceListings).toBe(0);
+  expect([...stored.values()]).toEqual(strangers);
 });

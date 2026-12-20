@@ -18,6 +18,10 @@ import {
   LEGACY_MAMA_DEFAULT_SCHEDULE,
   MAMA_DEFAULT_SCHEDULE,
 } from "../agent/chat/settings/pulse/constants";
+import {
+  STORAGE_PURGE_OWNER_AUDIT_TASK_ID,
+  STORAGE_PURGE_TASK_ID,
+} from "../agent/chat/storage/storage-purge/constants";
 import { getPreferredToolName } from "../core/core-utils/path";
 import type { WidgetData } from "../core/utils/json";
 import { db } from "../database";
@@ -143,6 +147,20 @@ async function upsertTaskDefinitions(logger: EndpointLogger): Promise<void> {
       });
     }
   }
+
+  // The regular storage purge now drains the audit backlog from the owner index.
+  // Keep the retired task's execution history.
+  await db
+    .update(cronTasks)
+    .set({ enabled: false, nextExecutionAt: null, updatedAt: new Date() })
+    .where(
+      and(
+        eq(cronTasks.id, STORAGE_PURGE_OWNER_AUDIT_TASK_ID),
+        eq(cronTasks.routeId, STORAGE_PURGE_TASK_ID),
+        eq(cronTasks.enabled, true),
+        isNull(cronTasks.userId),
+      ),
+    );
 
   logger.debug(
     `Successfully upserted ${taskRows.length} cron task definitions`,

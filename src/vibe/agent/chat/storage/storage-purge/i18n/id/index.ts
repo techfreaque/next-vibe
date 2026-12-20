@@ -14,11 +14,6 @@ export const translations: typeof enTranslations = {
       description: "Pratinjau atau jalankan pembersihan sesuai antrean",
     },
     fields: {
-      auditOwnerIndex: {
-        label: "Periksa indeks pemilik",
-        description:
-          "Cari file di penyimpanan yang terlewat oleh indeks pemilik dalam antrean penghapusan",
-      },
       dryRun: {
         label: "Simulasi",
         description: "Hitung file yang cocok tanpa menghapusnya",
@@ -49,9 +44,6 @@ export const translations: typeof enTranslations = {
     },
   },
   task: {
-    auditName: "Pemeriksaan penghapusan file",
-    auditDescription:
-      "Periksa apakah indeks pemilik melewatkan file dalam antrean penghapusan",
     name: "Pembersihan penyimpanan",
     description:
       "Setiap 15 menit, hapus file tersimpan milik akun yang sudah dihapus dan tamu yang sesinya telah berakhir",

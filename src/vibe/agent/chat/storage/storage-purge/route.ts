@@ -21,9 +21,6 @@ export const { POST, tools } = endpointsHandler({
         toolExecutionContext.abortSignal,
         logger,
         locale,
-        toolExecutionContext.cronTaskId
-          ? { id: toolExecutionContext.cronTaskId, startedAt: new Date() }
-          : undefined,
       ),
   },
 });

@@ -14,11 +14,6 @@ export const translations: typeof enTranslations = {
       description: "Náhľad alebo spustenie fronty mazania",
     },
     fields: {
-      auditOwnerIndex: {
-        label: "Skontrolovať index vlastníkov",
-        description:
-          "Vyhľadať v úložisku súbory, ktoré index vlastníkov vynechal pri mazaní vo fronte",
-      },
       dryRun: {
         label: "Skúšobný beh",
         description: "Spočítať zodpovedajúce súbory bez mazania",
@@ -49,9 +44,6 @@ export const translations: typeof enTranslations = {
     },
   },
   task: {
-    auditName: "Kontrola mazania súborov",
-    auditDescription:
-      "Overiť, či index vlastníkov vynechal súbory pri mazaní vo fronte",
     name: "Čistenie úložiska",
     description:
       "Každých 15 minút maže uložené súbory zrušených účtov a návštevníkov s vypršanou lehotou",

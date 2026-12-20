@@ -1,7 +1,5 @@
 export const STORAGE_PURGE_TASK_ID = "storage-purge";
 export const STORAGE_PURGE_OWNER_AUDIT_TASK_ID = "storage-purge-owner-audit";
-export const STORAGE_PURGE_OWNER_AUDIT_HOUR_UTC = 3;
-export const STORAGE_PURGE_OWNER_AUDIT_MINUTE = 16;
 
 export const StoragePurgeReasonDB = [
   "accountDeletion",

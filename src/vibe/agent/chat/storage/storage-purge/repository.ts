@@ -1,10 +1,8 @@
 /**
  * Storage purge worker.
  *
- * Routine runs purge the queued thread namespaces and indexed owner files.
- * Owner jobs then wait for the daily audit, which scans storage once for all
- * of them and deletes any missed files. Only then are their owner ids cleared.
- * Thread-only jobs can complete immediately. Deletes are idempotent.
+ * Purge queued thread namespaces and files named by the owner index.
+ * Deletes are idempotent.
  */
 
 import "server-only";
@@ -26,22 +24,14 @@ import {
   getStorageAdapter,
   type StorageAdapter,
 } from "../index";
-import { storedFileOwners } from "../owner-index/db";
 import {
   forgetStoredFileOwner,
   listStoredFilesByOwner,
 } from "../owner-index/index-store";
-import {
-  storageFilePages,
-  storageNamespacePages,
-  yieldToEventLoop,
-} from "../scan-pages";
+import { storageFilePages, yieldToEventLoop } from "../scan-pages";
 import {
   STORAGE_PURGE_DELETE_CHUNK,
   STORAGE_PURGE_JOB_BATCH,
-  STORAGE_PURGE_OWNER_AUDIT_HOUR_UTC,
-  STORAGE_PURGE_OWNER_AUDIT_MINUTE,
-  STORAGE_PURGE_OWNER_AUDIT_TASK_ID,
   STORAGE_PURGE_PAUSE_MS,
 } from "./constants";
 import { type StoragePurgeJob, storagePurgeJobs } from "./db";
@@ -88,36 +78,20 @@ export class StoragePurgeRepository {
     abortSignal: AbortSignal | undefined,
     logger: EndpointLogger,
     locale: CountryLanguage,
-    cron?: { id: string; startedAt: Date },
   ): Promise<ResponseType<StoragePurgePostResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     const start = Date.now();
     try {
-      const audit = data.auditOwnerIndex === true;
-      // Recurring cron jobs catch up after startup. Leave the audit backlog
-      // queued if the off-peak window has already closed or has yet to open.
-      const auditOutsideWindow =
-        audit &&
-        cron?.id === STORAGE_PURGE_OWNER_AUDIT_TASK_ID &&
-        (cron.startedAt.getUTCHours() !== STORAGE_PURGE_OWNER_AUDIT_HOUR_UTC ||
-          cron.startedAt.getUTCMinutes() < STORAGE_PURGE_OWNER_AUDIT_MINUTE);
-      const jobs = auditOutsideWindow
-        ? []
-        : await StoragePurgeRepository.loadJobs(audit);
+      const jobs = await StoragePurgeRepository.loadJobs();
       const result = await StoragePurgeRepository.processJobs(
         jobs,
-        audit,
         data.dryRun,
         abortSignal,
         logger,
       );
-      if (auditOutsideWindow) {
-        result.scanComplete = false;
-      }
       result.executionTimeMs = Date.now() - start;
       logger.info("[StoragePurge] Finished", {
         dryRun: data.dryRun,
-        auditOwnerIndex: audit,
         ...result,
       });
       return success(result);
@@ -131,19 +105,15 @@ export class StoragePurgeRepository {
     }
   }
 
-  private static async loadJobs(audit: boolean): Promise<StoragePurgeJob[]> {
-    const queuedJobs = db
+  private static async loadJobs(): Promise<StoragePurgeJob[]> {
+    // Drain jobs that were waiting for the retired bucket audit with the
+    // regular queue. Their owner ids are still available for index lookups.
+    return await db
       .select()
       .from(storagePurgeJobs)
-      .where(
-        eq(storagePurgeJobs.status, audit ? "pendingOwnerAudit" : "pending"),
-      )
-      .orderBy(asc(storagePurgeJobs.createdAt));
-    // Take the whole audit backlog in one pass. Jobs queued during the scan
-    // remain available for the next one.
-    return audit
-      ? await queuedJobs
-      : await queuedJobs.limit(STORAGE_PURGE_JOB_BATCH);
+      .where(inArray(storagePurgeJobs.status, ["pending", "pendingOwnerAudit"]))
+      .orderBy(asc(storagePurgeJobs.createdAt))
+      .limit(STORAGE_PURGE_JOB_BATCH);
   }
 
   /**
@@ -171,7 +141,6 @@ export class StoragePurgeRepository {
       const result = await StoragePurgeRepository.processJobs(
         jobs,
         false,
-        false,
         undefined,
         logger,
       );
@@ -193,7 +162,6 @@ export class StoragePurgeRepository {
 
   private static async processJobs(
     jobs: StoragePurgeJob[],
-    audit: boolean,
     dryRun: boolean,
     abortSignal: AbortSignal | undefined,
     logger: EndpointLogger,
@@ -232,12 +200,12 @@ export class StoragePurgeRepository {
         jobId: job.id,
         userId: job.userId,
         leadIds: job.leadIds,
-        threadIds: audit ? [] : job.threadIds,
+        threadIds: job.threadIds,
       })),
     );
     const adapter = getStorageAdapter();
 
-    if (!audit && (index.byUser.size > 0 || index.byLead.size > 0)) {
+    if (index.byUser.size > 0 || index.byLead.size > 0) {
       await StoragePurgeRepository.purgeIndexedFiles(
         adapter,
         index,
@@ -247,29 +215,23 @@ export class StoragePurgeRepository {
         logger,
       );
     }
-    const namespacePages = audit
-      ? storageNamespacePages(adapter, abortSignal)
-      : [[...index.byThread.keys()]];
-    scan: for await (const page of namespacePages) {
-      for (const namespace of page) {
-        if (abortSignal?.aborted) {
-          break scan;
-        }
-        if (result.namespacesScanned > 0) {
-          await yieldToEventLoop();
-        }
-        result.namespacesScanned++;
-        await StoragePurgeRepository.purgeNamespace(
-          adapter,
-          namespace,
-          index,
-          state,
-          audit,
-          dryRun,
-          abortSignal,
-          logger,
-        );
+    for (const namespace of index.byThread.keys()) {
+      if (abortSignal?.aborted) {
+        break;
       }
+      if (result.namespacesScanned > 0) {
+        await yieldToEventLoop();
+      }
+      result.namespacesScanned++;
+      await StoragePurgeRepository.purgeNamespace(
+        adapter,
+        namespace,
+        index,
+        state,
+        dryRun,
+        abortSignal,
+        logger,
+      );
     }
     result.scanComplete = !abortSignal?.aborted;
     result.filesMatched = state.matched;
@@ -287,11 +249,7 @@ export class StoragePurgeRepository {
         continue;
       }
       const status =
-        result.scanComplete && progress.failed === 0
-          ? audit || (job.userId === null && job.leadIds.length === 0)
-            ? "completed"
-            : "pendingOwnerAudit"
-          : job.status;
+        result.scanComplete && progress.failed === 0 ? "completed" : job.status;
       await StoragePurgeRepository.saveProgress(job, progress, status);
       if (status === "completed") {
         result.completedJobs++;
@@ -315,7 +273,6 @@ export class StoragePurgeRepository {
     namespace: string,
     index: PurgeIndex,
     state: ScanState,
-    audit: boolean,
     dryRun: boolean,
     abortSignal: AbortSignal | undefined,
     logger: EndpointLogger,
@@ -334,7 +291,6 @@ export class StoragePurgeRepository {
         dryRun,
         abortSignal,
         logger,
-        audit,
       );
       if (abortSignal?.aborted) {
         return;
@@ -388,44 +344,6 @@ export class StoragePurgeRepository {
     }
   }
 
-  /**
-   * A file the audit matched by owner but the index did not name. A matching
-   * index row can also represent an upload made after the routine purge.
-   */
-  private static async reportIndexMiss(
-    file: FileMetadata,
-    jobId: string,
-    index: PurgeIndex,
-    logger: EndpointLogger,
-  ): Promise<void> {
-    const [row] = await db
-      .select({
-        userId: storedFileOwners.userId,
-        leadId: storedFileOwners.leadId,
-      })
-      .from(storedFileOwners)
-      .where(
-        and(
-          eq(storedFileOwners.threadId, file.threadId),
-          eq(storedFileOwners.fileId, file.id),
-        ),
-      )
-      .limit(1);
-    if (
-      row &&
-      ((row.userId && index.byUser.has(row.userId.toLowerCase())) ||
-        (row.leadId && index.byLead.has(row.leadId.toLowerCase())))
-    ) {
-      return;
-    }
-    logger.error("[StoragePurge] Owner index missed a stored file", {
-      jobId,
-      threadId: file.threadId,
-      fileId: file.id,
-      owner: file.uploadedBy ? "user" : "lead",
-    });
-  }
-
   private static async purgeFiles(
     adapter: StorageAdapter,
     files: readonly FileMetadata[],
@@ -435,7 +353,6 @@ export class StoragePurgeRepository {
     dryRun: boolean,
     abortSignal: AbortSignal | undefined,
     logger: EndpointLogger,
-    audit = false,
   ): Promise<void> {
     for (const file of files) {
       if (abortSignal?.aborted) {
@@ -448,14 +365,6 @@ export class StoragePurgeRepository {
       const progress = jobId ? state.progress.get(jobId) : undefined;
       if (!jobId || !progress || !isSafeStoredFile(file, namespace)) {
         continue;
-      }
-      if (audit) {
-        await StoragePurgeRepository.reportIndexMiss(
-          file,
-          jobId,
-          index,
-          logger,
-        );
       }
       state.matched++;
       state.matchedBytes += Number.isSafeInteger(file.size) ? file.size : 0;

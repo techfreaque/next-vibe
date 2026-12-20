@@ -14,11 +14,6 @@ export const translations: typeof enTranslations = {
       description: "Löschwarteschlange prüfen oder ausführen",
     },
     fields: {
-      auditOwnerIndex: {
-        label: "Eigentümerindex prüfen",
-        description:
-          "Speicher nach Dateien durchsuchen, die der Eigentümerindex bei vorgemerkten Löschungen übersehen hat",
-      },
       dryRun: {
         label: "Probelauf",
         description: "Passende Dateien zählen, ohne sie zu löschen",
@@ -49,9 +44,6 @@ export const translations: typeof enTranslations = {
     },
   },
   task: {
-    auditName: "Prüfung der Dateilöschung",
-    auditDescription:
-      "Vorgemerkte Löschungen auf Dateien prüfen, die der Eigentümerindex übersehen hat",
     name: "Speicherbereinigung",
     description:
       "Löscht alle 15 Minuten gespeicherte Dateien gelöschter Konten und abgelaufener Gäste",

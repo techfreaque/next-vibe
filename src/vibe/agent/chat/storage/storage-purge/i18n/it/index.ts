@@ -14,11 +14,6 @@ export const translations: typeof enTranslations = {
       description: "Anteprima o esecuzione della coda di pulizia",
     },
     fields: {
-      auditOwnerIndex: {
-        label: "Verifica l’indice dei proprietari",
-        description:
-          "Cerca nello spazio di archiviazione i file ignorati dall’indice dei proprietari nelle eliminazioni in coda",
-      },
       dryRun: {
         label: "Prova",
         description: "Conta i file interessati senza eliminarli",
@@ -49,9 +44,6 @@ export const translations: typeof enTranslations = {
     },
   },
   task: {
-    auditName: "Verifica delle eliminazioni dei file",
-    auditDescription:
-      "Controlla se l’indice dei proprietari ha tralasciato dei file nelle eliminazioni in coda",
     name: "Pulizia archivio",
     description:
       "Eliminazione oraria dei file salvati di account cancellati e ospiti scaduti",
