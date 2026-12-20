@@ -15,6 +15,11 @@ import { z } from "zod";
 import { agentEnv, resolveWalletProviderApiKey } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { readDeliveredMedia } from "../../shared/delivered-media";
+import {
+  aimlapiVideoUrl,
+  isAimlapiVideoRunning,
+  parseAimlapiVideoResponse,
+} from "../../video-generation/providers/aimlapi";
 
 export type RetrievedJob =
   | { state: "ready"; bytes: Buffer; mimeType: string }
@@ -131,14 +136,27 @@ async function retrieveVenice(
     };
   }
   if (contentType === "application/json") {
+    const payload = await response.text();
     const state = z
-      .object({ status: z.string().optional() })
-      .loose()
-      .safeParse(safeJson(await response.text()));
-    return {
-      state: "running",
-      detail: state.success ? (state.data.status ?? null) : null,
-    };
+      .object({
+        status: z.string().optional(),
+        credits_refunded: z.boolean().optional(),
+      })
+      .safeParse(safeJson(payload)).data;
+    if (kind === "video") {
+      if (state?.credits_refunded !== undefined) {
+        return { state: "failed", detail: errorText(payload, response.status) };
+      }
+      if (state?.status === "COMPLETED") {
+        // Venice may use a private URL from the original submit reply. This
+        // status lookup has only the job id and returned no video bytes.
+        return {
+          state: "failed",
+          detail: "completed without a retrievable video",
+        };
+      }
+    }
+    return { state: "running", detail: state?.status ?? null };
   }
   const bytes = Buffer.from(await response.arrayBuffer());
   if (bytes.length === 0) {
@@ -192,13 +210,6 @@ async function retrieveModelsLab(
   return last;
 }
 
-const aimlapiSchema = z
-  .object({
-    status: z.string().optional(),
-    video: z.object({ url: z.string().optional() }).loose().optional(),
-  })
-  .loose();
-
 async function retrieveAimlapi(
   generationId: string,
   fetchImpl: FetchImpl,
@@ -208,23 +219,20 @@ async function retrieveAimlapi(
     { headers: { Authorization: `Bearer ${agentEnv.AIMLAPI_API_KEY}` } },
   );
   const body = await response.text();
-  const parsed = aimlapiSchema.safeParse(safeJson(body));
-  if (!response.ok || !parsed.success) {
+  const parsed = parseAimlapiVideoResponse(body);
+  if (!response.ok || !parsed) {
     return { state: "failed", detail: errorText(body, response.status) };
   }
-  const videoUrl = parsed.data.video?.url;
-  if (parsed.data.status === "completed" && videoUrl) {
-    return await download(videoUrl, fetchImpl, "video/mp4");
+  if (parsed.status === "completed") {
+    const videoUrl = aimlapiVideoUrl(parsed);
+    return videoUrl
+      ? await download(videoUrl, fetchImpl, "video/mp4")
+      : { state: "failed", detail: "completed without a retrievable video" };
   }
-  if (
-    parsed.data.status === "queued" ||
-    parsed.data.status === "generating" ||
-    parsed.data.status === "waiting" ||
-    parsed.data.status === "active"
-  ) {
-    return { state: "running", detail: parsed.data.status };
+  if (isAimlapiVideoRunning(parsed.status)) {
+    return { state: "running", detail: parsed.status ?? null };
   }
-  return { state: "failed", detail: parsed.data.status ?? "unknown" };
+  return { state: "failed", detail: parsed.status ?? "unknown" };
 }
 
 const openRouterSchema = z

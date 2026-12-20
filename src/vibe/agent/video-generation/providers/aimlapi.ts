@@ -50,7 +50,6 @@ const AIMLAPI_VIDEO_URL = "https://api.aimlapi.com/v2/video/generations";
 
 // Real interval always; pollDelay() collapses to 10ms on REPLAY.
 // Trial 2026-12-06: median 155 s, 494 s under load for a 5 s 480p clip.
-// 10 s x 90 = 15 min, the same dead-job ceiling as ModelsLab.
 const POLL_INTERVAL_MS = 10_000;
 
 const RUNNING_STATUSES: ReadonlySet<string> = new Set([
@@ -60,6 +59,10 @@ const RUNNING_STATUSES: ReadonlySet<string> = new Set([
   "waiting",
   "active",
 ]);
+
+export function isAimlapiVideoRunning(status: string | undefined): boolean {
+  return status !== undefined && RUNNING_STATUSES.has(status);
+}
 
 const COPYRIGHT_REFUSAL = /copyright restriction/i;
 const RESPONSIBLE_AI_POLICY = /\bresponsible ai\b/i;
@@ -234,7 +237,9 @@ const aimlapiVideoResponseSchema: z.ZodType<AimlapiVideoResponse> = z.object({
     .optional(),
 });
 
-function parseBody(text: string): AimlapiVideoResponse | null {
+export function parseAimlapiVideoResponse(
+  text: string,
+): AimlapiVideoResponse | null {
   try {
     const parsed = aimlapiVideoResponseSchema.safeParse(JSON.parse(text));
     return parsed.success ? parsed.data : null;
@@ -283,7 +288,9 @@ function aimlapiFailure(
   });
 }
 
-function videoUrlOf(body: AimlapiVideoResponse): string | undefined {
+export function aimlapiVideoUrl(
+  body: AimlapiVideoResponse,
+): string | undefined {
   const file = Array.isArray(body.video) ? body.video[0] : body.video;
   const url = file?.url;
   return typeof url === "string" && url.length > 0 ? url : undefined;
@@ -477,7 +484,7 @@ export async function generateVideoWithAimlapi(params: {
     });
     const submitText = await submitRes.text();
     jobTiming.submitMs = Math.round(performance.now() - submitStartedAt);
-    const submitData = parseBody(submitText);
+    const submitData = parseAimlapiVideoResponse(submitText);
     if (!submitRes.ok) {
       const detail = aimlapiErrorText(submitData, submitText);
       // Rejected submissions have no job ID. Retain the gateway receipt so
@@ -553,7 +560,7 @@ export async function generateVideoWithAimlapi(params: {
       ])?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
       const pollText = await pollRes.text();
       jobTiming.pollRequestMs += Math.round(performance.now() - pollStartedAt);
-      const pollData = parseBody(pollText);
+      const pollData = parseAimlapiVideoResponse(pollText);
 
       if (!pollRes.ok) {
         // Capacity or gateway hiccup mid-job: the job keeps running upstream.
@@ -588,7 +595,7 @@ export async function generateVideoWithAimlapi(params: {
       const status = pollData.status ?? "";
       lastJobStatus = pollData.status ?? null;
       if (status === "completed") {
-        const videoUrl = videoUrlOf(pollData);
+        const videoUrl = aimlapiVideoUrl(pollData);
         if (!videoUrl) {
           logger.error("[AIMLAPI Video] Completed without a video URL", {
             providerJobId,
@@ -605,7 +612,7 @@ export async function generateVideoWithAimlapi(params: {
         });
         return success({ videoUrl, upstreamCostUsd, providerJobId, jobTiming });
       }
-      if (RUNNING_STATUSES.has(status)) {
+      if (isAimlapiVideoRunning(status)) {
         continue;
       }
       // "error" / "failed" / anything unknown is final.
