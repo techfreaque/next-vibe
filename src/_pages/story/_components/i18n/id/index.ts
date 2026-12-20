@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
     getStarted: "Mulai gratis",
     signIn: "Masuk",
     goToApp: "Buka aplikasi",
+    admin: "Admin",
     unbottledHome: "Cerita",
     subscription: "Langganan",
     referral: "Referral",

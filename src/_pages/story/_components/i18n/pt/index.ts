@@ -46,6 +46,7 @@ export const translations: typeof enTranslations = {
     getStarted: "Comece grátis",
     signIn: "Entrar",
     goToApp: "Abrir app",
+    admin: "Administração",
     unbottledHome: "Histórias",
     subscription: "Assinatura",
     referral: "Indicações",

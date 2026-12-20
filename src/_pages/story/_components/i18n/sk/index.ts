@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
     getStarted: "Začať zdarma",
     signIn: "Prihlásiť sa",
     goToApp: "Otvoriť aplikáciu",
+    admin: "Správa",
     unbottledHome: "Príbehy",
     subscription: "Predplatné",
     referral: "Odporúčania",

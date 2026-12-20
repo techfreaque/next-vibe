@@ -2,6 +2,7 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { Avatar, AvatarFallback } from "next-vibe/ui/components/avatar";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -17,6 +18,8 @@ import { HelpCircle } from "next-vibe/ui/components/icons/HelpCircle";
 import { LogOut } from "next-vibe/ui/components/icons/LogOut";
 import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
 import { Settings } from "next-vibe/ui/components/icons/Settings";
+import { Shield } from "next-vibe/ui/components/icons/Shield";
+import { Tag } from "next-vibe/ui/components/icons/Tag";
 import { User } from "next-vibe/ui/components/icons/User";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
@@ -79,9 +82,17 @@ export function UserMenu({
             <Span>{t("nav.goToApp")}</Span>
           </Link>
         </DropdownMenuItem>
+        {!user.isPublic && user.roles.includes(UserRole.ADMIN) && (
+          <DropdownMenuItem asChild className="cursor-pointer">
+            <Link href={`/${locale}/tools`}>
+              <Shield className="mr-2 h-4 w-4" />
+              <Span>{t("nav.admin")}</Span>
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild className="cursor-pointer">
           <Link href={`/${locale}/subscription/overview`}>
-            <Settings className="mr-2 h-4 w-4" />
+            <Tag className="mr-2 h-4 w-4" />
             <Span>{t("nav.pricing")}</Span>
           </Link>
         </DropdownMenuItem>

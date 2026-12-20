@@ -45,6 +45,7 @@ export const translations = {
     getStarted: "Get Started Free",
     signIn: "Sign In",
     goToApp: "Open App",
+    admin: "Admin",
     unbottledHome: "Stories",
     subscription: "Subscription",
     referral: "Referral",
