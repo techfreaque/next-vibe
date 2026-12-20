@@ -53205,7 +53205,7 @@ const chunk5: EndpointMeta[] = [
     title: "Descrever imagem",
     titleShort: "Descrever imagem",
     description:
-      "Use um modelo de IA com visão para descrever o que aparece em uma imagem. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
+      "Descreva uma imagem com o modelo de visão selecionado nas suas configurações. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     icon: "eye",
     category: "ai",
     subCategory: "Tools",
@@ -53234,7 +53234,7 @@ const chunk5: EndpointMeta[] = [
     title: "Descrever vídeo",
     titleShort: "Descrever vídeo",
     description:
-      "Use um modelo de IA com visão para descrever o que aparece em um vídeo. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
+      "Descreva um vídeo com o modelo de visão selecionado nas suas configurações. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     icon: "video",
     category: "ai",
     subCategory: "Tools",

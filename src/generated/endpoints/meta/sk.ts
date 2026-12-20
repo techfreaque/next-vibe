@@ -53138,7 +53138,7 @@ const chunk5: EndpointMeta[] = [
     title: "Opísať obrázok",
     titleShort: "Opísať obrázok",
     description:
-      "Model AI rozpozná a opíše, čo je na obrázku. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+      "Opíš obrázok pomocou modelu na analýzu obrazu zvoleného v nastaveniach. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "eye",
     category: "ai",
     subCategory: "Tools",
@@ -53167,7 +53167,7 @@ const chunk5: EndpointMeta[] = [
     title: "Opísať video",
     titleShort: "Opísať video",
     description:
-      "Model AI rozpozná a opíše, čo sa deje vo videu. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+      "Opíš video pomocou modelu na analýzu obrazu zvoleného v nastaveniach. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     icon: "video",
     category: "ai",
     subCategory: "Tools",

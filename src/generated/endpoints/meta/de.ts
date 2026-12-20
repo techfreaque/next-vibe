@@ -53175,7 +53175,7 @@ const chunk5: EndpointMeta[] = [
     title: "Bild beschreiben",
     titleShort: "Bild beschreiben",
     description:
-      "Beschreibe den Inhalt eines Bildes mit einem KI-Modell. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
+      "Beschreibe ein Bild mit dem Vision-Modell aus deinen Einstellungen. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     icon: "eye",
     category: "ai",
     subCategory: "Tools",
@@ -53204,7 +53204,7 @@ const chunk5: EndpointMeta[] = [
     title: "Video beschreiben",
     titleShort: "Video beschreiben",
     description:
-      "Beschreibe den Inhalt eines Videos mit einem KI-Modell. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
+      "Beschreibe ein Video mit dem Vision-Modell aus deinen Einstellungen. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     icon: "video",
     category: "ai",
     subCategory: "Tools",

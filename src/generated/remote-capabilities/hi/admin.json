@@ -736278,7 +736278,7 @@
     "toolName": "describe_image",
     "title": "इमेज का वर्णन करें",
     "titleShort": "इमेज का वर्णन करें",
-    "description": "विज़न AI मॉडल से इमेज की सामग्री का वर्णन करवाएँ। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
+    "description": "अपनी सेटिंग में चुने गए विज़न मॉडल से इमेज का वर्णन करवाएँ। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
     "fields": {
       "usage": {
         "request": "data",
@@ -736395,7 +736395,7 @@
     "toolName": "describe_video",
     "title": "वीडियो का वर्णन करें",
     "titleShort": "वीडियो का वर्णन करें",
-    "description": "विज़न AI मॉडल से वीडियो की सामग्री का वर्णन करवाएँ। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
+    "description": "अपनी सेटिंग में चुने गए विज़न मॉडल से वीडियो का वर्णन करवाएँ। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
     "fields": {
       "usage": {
         "request": "data",

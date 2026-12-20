@@ -53220,7 +53220,7 @@ const chunk5: EndpointMeta[] = [
     title: "Describir imagen",
     titleShort: "Describir imagen",
     description:
-      "Describir el contenido de una imagen usando un modelo AI de visión. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
+      "Describe una imagen con el modelo de visión que elegiste en los ajustes. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
     icon: "eye",
     category: "ai",
     subCategory: "Tools",
@@ -53249,7 +53249,7 @@ const chunk5: EndpointMeta[] = [
     title: "Describe Video",
     titleShort: "Describe Video",
     description:
-      "Describir el contenido de un vídeo usando un modelo de visión AI. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
+      "Describe un vídeo con el modelo de visión que elegiste en los ajustes. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
     icon: "video",
     category: "ai",
     subCategory: "Tools",

@@ -736287,7 +736287,7 @@
     "toolName": "describe_image",
     "title": "Describe Image",
     "titleShort": "Describe Image",
-    "description": "Describe the contents of an image using a vision AI model. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
+    "description": "Describe an image with the vision model selected in your settings. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     "fields": {
       "usage": {
         "request": "data",
@@ -736404,7 +736404,7 @@
     "toolName": "describe_video",
     "title": "Describe Video",
     "titleShort": "Describe Video",
-    "description": "Describe the contents of a video using a vision AI model. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
+    "description": "Describe a video with the vision model selected in your settings. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     "fields": {
       "usage": {
         "request": "data",

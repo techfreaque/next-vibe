@@ -736328,7 +736328,7 @@
     "toolName": "describe_image",
     "title": "Décrire une image",
     "titleShort": "Décrire l'image",
-    "description": "Décrit le contenu d'une image avec un modèle IA de vision. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
+    "description": "Décrivez une image avec le modèle de vision sélectionné dans vos paramètres. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     "fields": {
       "usage": {
         "request": "data",
@@ -736445,7 +736445,7 @@
     "toolName": "describe_video",
     "title": "Décrire une vidéo",
     "titleShort": "Décrire la vidéo",
-    "description": "Décrit le contenu d'une vidéo avec un modèle IA de vision. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
+    "description": "Décrivez une vidéo avec le modèle de vision sélectionné dans vos paramètres. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     "fields": {
       "usage": {
         "request": "data",

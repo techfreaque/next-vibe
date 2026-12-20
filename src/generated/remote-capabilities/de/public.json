@@ -42136,7 +42136,7 @@
     "toolName": "describe_image",
     "title": "Bild beschreiben",
     "titleShort": "Bild beschreiben",
-    "description": "Beschreibe den Inhalt eines Bildes mit einem KI-Modell. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
+    "description": "Beschreibe ein Bild mit dem Vision-Modell aus deinen Einstellungen. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     "fields": {
       "usage": {
         "request": "data",
@@ -42253,7 +42253,7 @@
     "toolName": "describe_video",
     "title": "Video beschreiben",
     "titleShort": "Video beschreiben",
-    "description": "Beschreibe den Inhalt eines Videos mit einem KI-Modell. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
+    "description": "Beschreibe ein Video mit dem Vision-Modell aus deinen Einstellungen. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     "fields": {
       "usage": {
         "request": "data",
