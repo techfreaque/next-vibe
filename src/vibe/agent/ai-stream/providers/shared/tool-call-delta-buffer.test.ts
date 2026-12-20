@@ -2538,6 +2538,13 @@ describe("socket closed on the first request and its re-send", () => {
             nativeCauseCode: "ECONNRESET",
           }),
           recovered: true,
+          occurrenceEvidence: {
+            model: "openuncensored/deepseek-v4.1-flash-1214-uncensored",
+            providerRequestId,
+            replacementRequestId: "alternate-complete",
+            replacementFinish: "stop",
+            recovered: true,
+          },
           replacementReceipt: expect.objectContaining({
             attempt: 3,
             providerRequestId: "alternate-complete",
@@ -2549,16 +2556,29 @@ describe("socket closed on the first request and its re-send", () => {
   });
 
   it("keeps a visible chat answer on its route without the replace opt-in", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
     const resend = mock(async () => brokenAfter("Second half"));
     const start = mock(async () => sse([text("Replacement."), finish("stop")]));
     const read = withBufferedToolCalls(brokenAfter("First half"), {
       provider: "NanoGPT",
       providerModel: "openuncensored/deepseek-v4.1-flash-1214-uncensored",
-      logger,
+      logger: { ...logger, error },
       retry: { resend, replaceVisible: false },
       failover: { route: "openuncensored:deepseek-v4.1-flash-1214-uncensored", start },
     }).text();
     expect(await read.then(() => "read", () => "failed")).toBe("failed");
     expect(start).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] Upstream response body read failed",
+      expect.objectContaining({
+        occurrenceEvidence: {
+          model: "openuncensored/deepseek-v4.1-flash-1214-uncensored",
+          providerRequestId: "initial-reset",
+          replacementRequestId: null,
+          replacementFinish: null,
+          recovered: false,
+        },
+      }),
+    );
   });
 });

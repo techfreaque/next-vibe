@@ -942,34 +942,37 @@ async function* transformEvents(
         // for the same request is info (finalize.ts).
         markProviderRequestFailureLogged(evidence["providerRequestId"]);
       }
+      const replacement =
+        readProgress === failedProgress ? null : streamOutcome(recovered);
+      const keepOccurrence =
+        evidence["occurrenceEvidence"] !== undefined ||
+        (opts.provider === "NanoGPT" &&
+          evidence["upstreamFailureKind"] === "upstream-busy" &&
+          evidence["upstreamReason"] === "errors.providerBusy" &&
+          evidence["upstreamStatus"] === undefined &&
+          evidence["upstreamErrorCode"] === undefined &&
+          !evidence["host"] &&
+          !evidence["responseHost"]);
       opts.logger.error(message, {
         ...evidence,
         providerAttempt: failedProgress.attempt,
         ...(failedTerminal && { terminal: failedTerminal }),
         recovered,
-        ...(opts.provider === "NanoGPT" &&
-        evidence["upstreamFailureKind"] === "upstream-busy" &&
-        evidence["upstreamReason"] === "errors.providerBusy" &&
-        evidence["upstreamStatus"] === undefined &&
-        evidence["upstreamErrorCode"] === undefined &&
-        !evidence["host"] &&
-        !evidence["responseHost"]
-          ? {
-              occurrenceEvidence: {
-                model,
-                providerRequestId: evidence["providerRequestId"],
-                replacementRequestId:
-                  readProgress !== failedProgress ? providerRequestId : null,
-                recovered,
-              },
-            }
-          : {}),
-        ...(readProgress !== failedProgress && {
-          // The failure that ended the replacement attempt, when it failed
-          // too (prod 2026-12-14 Ah2P-LkrcU_uoIFJ: a GLM 5.3 replacement
-          // ran 288 s and ended unrecovered with no reason on this row).
+        ...(keepOccurrence && {
+          // A grouped outage can contain both successful and failed retries.
+          // Keep the outcome tied to each original request beyond the last sample.
+          occurrenceEvidence: {
+            model: evidence["model"] ?? model,
+            providerRequestId: evidence["providerRequestId"],
+            replacementRequestId: replacement?.providerRequestId ?? null,
+            replacementFinish: replacement?.finishBoundary ?? null,
+            recovered,
+          },
+        }),
+        ...(replacement && {
+          // Keep the replacement's terminal cause when the recovery fails.
           replacementReceipt: {
-            ...streamOutcome(recovered),
+            ...replacement,
             ...(endedBy !== undefined && { endedBy }),
           },
         }),
