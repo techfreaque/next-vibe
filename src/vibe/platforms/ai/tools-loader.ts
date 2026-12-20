@@ -41,7 +41,10 @@ import {
   CORTEX_WRITE_ALIAS,
 } from "../../agent/cortex/constants";
 import { getEnvAvailability } from "../../agent/env-availability";
-import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
+import {
+  FETCH_URL_ALIAS,
+  FETCH_URL_SHORT_ALIAS,
+} from "../../agent/fetch-url-content/constants";
 import { publicFetchUrlSchema } from "../../agent/fetch-url-content/public-url";
 import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
@@ -861,6 +864,12 @@ function emptyInputIssue(
   missingRequiredFields: readonly string[],
 ): string {
   const name = loggedToolName(toolName);
+  if (
+    (name === FETCH_URL_ALIAS || name === FETCH_URL_SHORT_ALIAS) &&
+    missingRequiredFields.includes("url")
+  ) {
+    return `input is empty. ${name} needs url. Copy the full HTTP or HTTPS address into input.url. Send {"toolName":"${name}","input":{"url":"<exact page URL>"}}`;
+  }
   return `input is empty. ${name} needs ${missingRequiredFields.join(", ")}. Send {"toolName":"${name}","input":{${missingRequiredFields.map((field) => `"${field}":...`).join(",")}}}`;
 }
 

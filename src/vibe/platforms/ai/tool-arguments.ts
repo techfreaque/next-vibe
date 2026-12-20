@@ -354,7 +354,7 @@ export function unknownToolFields(
           `This tool only describes tools. To run ${loggedToolName(value["toolName"])}, call ${EXECUTE_TOOL_ALIAS} with this toolName and input`,
         );
       } else if (
-        /^toolName\d+$/.test(key) &&
+        /^toolname\d*$/i.test(key) &&
         typeof value["toolName"] === "string" &&
         properties &&
         Object.hasOwn(properties, "toolName") &&
@@ -619,7 +619,10 @@ export function rawToolArgumentSchema(
         for (const issue of parsed.error.issues) {
           let hint = "";
           if (normalize && issue.path[0] === "toolName") {
-            hint = ` ${EXECUTE_TOOL_ENVELOPE_HINT}`;
+            hint =
+              isRecord(input) && Object.hasOwn(input, "url")
+                ? ' Keep url inside input and put the exact tool name from the catalog in the outer toolName. Send them in one call: {"toolName":"catalog-name","input":{"url":"<exact page URL>"}}.'
+                : ` ${EXECUTE_TOOL_ENVELOPE_HINT}`;
           } else if (normalize && issue.path[0] === "input") {
             hint =
               " Use a JSON object for input. Put text inside the named field from the target tool schema. Use {} for a tool with no arguments.";

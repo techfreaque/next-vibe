@@ -200,7 +200,7 @@ describe("model tool arguments", () => {
     // An empty input gets the full envelope (prod 2026-12-19: glm-5.3 sent
     // { input: { toolName: "fetch-url" } } 8 times in one chat).
     expect(await modelTargetIssues(FETCH_URL_ALIAS, {}, signed)).toEqual([
-      `input is empty. ${FETCH_URL_ALIAS} needs url. Send {"toolName":"${FETCH_URL_ALIAS}","input":{"url":...}}`,
+      `input is empty. ${FETCH_URL_ALIAS} needs url. Copy the full HTTP or HTTPS address into input.url. Send {"toolName":"${FETCH_URL_ALIAS}","input":{"url":"<exact page URL>"}}`,
     ]);
     // prod v-KOdkXn: qwen4 sent favorite-update with a skillId but no id.
     expect(
@@ -1002,7 +1002,7 @@ describe("model tool arguments", () => {
     },
   );
 
-  it("explains how to look up two exact tool names separately", async () => {
+  it.each(["toolName2", "toolname"])("keeps lookup names separate when the model uses %s", async (extraName) => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
       id: crypto.randomUUID(),
@@ -1012,7 +1012,7 @@ describe("model tool arguments", () => {
     expect(
       await modelTargetIssues(
         "tool-help",
-        { toolName: "cortex-read", toolName2: "cortex-list" },
+        { toolName: "cortex-read", [extraName]: "cortex-list" },
         user,
       ),
     ).toEqual([
@@ -1020,6 +1020,13 @@ describe("model tool arguments", () => {
         "Send one toolName per lookup. Call tool-help separately for each exact name",
       ),
     ]);
+  });
+
+  it("points a URL-only dispatch to the missing target without guessing it", () => {
+    expect(
+      argumentsSchema.safeParse({ input: { url: "https://example.test/" } }).error
+        ?.message,
+    ).toContain("Keep url inside input and put the exact tool name from the catalog in the outer toolName");
   });
 
   it("tells a model to omit a model field the tool does not take", () => {
