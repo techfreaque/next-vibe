@@ -35,6 +35,7 @@ import {
   CORTEX_EDIT_ALIAS,
   CORTEX_LIST_ALIAS,
   CORTEX_READ_ALIAS,
+  CORTEX_SAVE_MEDIA_ALIAS,
   CORTEX_SEARCH_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../agent/cortex/constants";
@@ -1232,6 +1233,10 @@ function buildToolCatalog(
           "For a keyword search, call cortex-search with query and optional path. Omit query from cortex-read.",
         );
       }
+    } else if (e.preferredName === CORTEX_SAVE_MEDIA_ALIAS) {
+      lines.push(
+        "Set source to the exact file path returned by cortex-list, or to the exact nonempty file URL returned by a successful upload or generation.",
+      );
     } else if (e.preferredName === CREDITS_HISTORY_ALIAS) {
       lines.push(
         e.native
@@ -1247,6 +1252,7 @@ function buildToolCatalog(
     } else if (e.preferredName === IMAGE_GEN_ALIAS) {
       lines.push(
         "Describe the visual style in prompt. Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
+        "A refusal result or empty imageUrl means no image was created. Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image.",
       );
       lines.push(
         e.native

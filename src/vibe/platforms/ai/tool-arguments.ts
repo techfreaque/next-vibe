@@ -404,6 +404,13 @@ export function unknownToolFields(
         Object.hasOwn(properties, "maxLines")
       ) {
         hints.push("Use maxLines to limit the result. Omit startLine");
+      } else if (
+        key === "maxLines" &&
+        properties &&
+        Object.hasOwn(properties, "query") &&
+        Object.hasOwn(properties, "maxResults")
+      ) {
+        hints.push("Use maxResults to limit the number of search matches");
       } else if (speechFields && key === "voice") {
         hints.push(
           "Use voiceId for a catalog voice or omit it to use the default",

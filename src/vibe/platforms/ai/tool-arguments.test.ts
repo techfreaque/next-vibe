@@ -416,6 +416,7 @@ describe("model tool arguments", () => {
         "cortex-edit",
         "cortex-list",
         "cortex-read",
+        "cortex-save-media",
         "cortex-search",
         "credits-history",
         "generate_video",
@@ -460,6 +461,9 @@ describe("model tool arguments", () => {
       "Describe the visual style in prompt.",
     );
     expect(guestTools.systemPrompt).toContain("Omit style and nsfw fields.");
+    expect(guestTools.systemPrompt).toContain(
+      "A refusal result or empty imageUrl means no image was created. Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image.",
+    );
     expect(guestTools.tools?.["execute-tool"]?.description).toContain(
       EXECUTE_TOOL_ENVELOPE_HINT,
     );
@@ -510,6 +514,9 @@ describe("model tool arguments", () => {
     );
     expect(accountTools.systemPrompt).toContain(
       "For a keyword search, call cortex-search with query and optional path. Omit query from cortex-read.",
+    );
+    expect(privateTools.systemPrompt).toContain(
+      "Set source to the exact file path returned by cortex-list, or to the exact nonempty file URL returned by a successful upload or generation.",
     );
     expect(accountTools.systemPrompt).toContain(
       "To change the page or number of transactions, set input.paginationInfo.page or input.paginationInfo.limit. Omit input.limit.",
@@ -906,6 +913,26 @@ describe("model tool arguments", () => {
     ).toContain(
       "Omit model. This tool uses the model set in the user's settings",
     );
+  });
+
+  it("distinguishes a Cortex Search match limit from a read line limit", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    expect(
+      await modelTargetIssues(
+        "cortex-search",
+        { query: "example", path: "/documents", maxLines: 5 },
+        user,
+      ),
+    ).toEqual([
+      expect.stringContaining(
+        "Use maxResults to limit the number of search matches",
+      ),
+    ]);
   });
 
   it("tells a model the tool has no sort option", () => {
