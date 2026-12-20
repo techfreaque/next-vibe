@@ -177,6 +177,47 @@ const executeTool = tool({
 });
 
 describe("OpenUncensored structured stream interruption", () => {
+  it("keeps an error finish terminal without issuing its buffered tool call", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const resend = mock(async () => sse([text("replacement"), finish("stop")]));
+    const response = withBufferedToolCalls(
+      sse([
+        toolDelta(0, "{}", { id: "call-cut", name: "execute-tool" }),
+        data({
+          ou: { request_id: "fixture-terminal-attempt" },
+          choices: [{ index: 0, delta: {}, finish_reason: "error" }],
+          usage: { prompt_tokens: 10, completion_tokens: 5 },
+        }),
+        text("late answer"),
+        finish("stop"),
+      ]),
+      {
+        provider: "OpenUncensored",
+        logger: { ...logger, error },
+        requiresTerminalEvent: true,
+        retry: { resend, replaceVisible: true },
+      },
+    );
+
+    const result = await response.text();
+    expect(result).toContain('"usage":{"prompt_tokens":10,"completion_tokens":5}');
+    expect(result).toContain('"error":{"message":"Upstream returned finish_reason=error"}');
+    expect(result).not.toContain('"tool_calls"');
+    expect(result).not.toContain("late answer");
+    expect(result).not.toContain('"finish_reason":"stop"');
+    expect(resend).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[OpenUncensored] Upstream ended the stream with an error finish",
+      expect.objectContaining({
+        providerRequestId: "fixture-terminal-attempt",
+        upstreamFailureKind: "error-finish",
+        recovered: false,
+        heldToolCalls: 1,
+      }),
+    );
+  });
+
   const interrupted = data({
     error: { message: "Model stopped responding" },
   });

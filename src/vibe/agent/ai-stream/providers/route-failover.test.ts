@@ -1095,7 +1095,10 @@ describe("RouteFailoverAttempts receipts", () => {
 
   // Owner decision 2026-12-15: a failover request the next route cut is no
   // charge row; it is stored once as absorbed provider cost.
-  it("a failover request cut by the next route is absorbed, not billed", async () => {
+  it.each([
+    'data: {"error":\r\ndata: {"message":"Upstream busy","code":"busy"}}\r\n\r\n',
+    sse({ choices: [{ index: 0, delta: {}, finish_reason: "error" }] }),
+  ])("absorbs a failover request with terminal failure %j", async (failure) => {
     if (!OU_ROUTE) {
       expect.unreachable("GLM 5.3 Uncensored needs an OpenUncensored route");
     }
@@ -1103,7 +1106,7 @@ describe("RouteFailoverAttempts receipts", () => {
     spyOn(logger, "info").mockImplementation(() => undefined);
     const body = `${sse(
       { choices: [{ index: 0, delta: { content: "Partial" } }] },
-    )}data: {"error":\r\ndata: {"message":"Upstream busy","code":"busy"}}\r\n\r\ndata: [DONE]\r\n\r\n`;
+    )}${failure}data: [DONE]\r\n\r\n`;
     const absorbed: Parameters<AbsorbedChargeRecorder>[0][] = [];
     const attempts = new RouteFailoverAttempts(
       OU_ROUTE,
@@ -1122,6 +1125,8 @@ describe("RouteFailoverAttempts receipts", () => {
     const response = await attempts.start(JSON.stringify({ model: "x", stream: true }), undefined);
     await response.text();
 
+    expect(attempts.finishedCredits("chat-turn")).toBe(0);
+    expect(attempts.take("chat-turn")).toEqual([]);
     expect(attempts.take("chat-turn")).toEqual([]);
     expect(absorbed).toHaveLength(1);
     expect(absorbed[0]).toMatchObject({

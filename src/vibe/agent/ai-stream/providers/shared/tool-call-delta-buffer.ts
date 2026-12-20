@@ -1846,6 +1846,7 @@ async function* transformEvents(
 
       const code = chunk.error?.code;
       const choice = chunk.choices?.[0];
+      const failedFinish = choice?.finish_reason === "error";
       // Gab confirmed that this exact in-band denial after visible output
       // is an output filter. HTTP auth failures still pass through unchanged.
       const gabContentRefusal =
@@ -1886,17 +1887,24 @@ async function* transformEvents(
         (code === "router_restarting" || code === "upstream_unavailable")
           ? code
           : null;
-      if (opts.provider === "OpenUncensored" && chunk.error) {
+      if (
+        opts.provider === "OpenUncensored" ||
+        responseHost?.startsWith("openuncensored:")
+      ) {
         providerRequestId ??=
           chunk.ou?.request_id ?? chunk.request_id ?? undefined;
       }
       const knownErrorCode = codedMalformedToolCall ? code : ouGatewayCode;
-      const errorMessage = chunk.error?.message ?? knownErrorCode;
+      const errorMessage =
+        chunk.error?.message ??
+        knownErrorCode ??
+        (failedFinish ? "Upstream returned finish_reason=error" : null);
       if (errorMessage !== null) {
         const errorKey = providerErrorTranslationKey(
           knownErrorCode ?? errorMessage,
         );
         if (
+          !failedFinish &&
           opts.provider === "NanoGPT" &&
           errorKey === "errors.noResponse" &&
           !reportedError &&
@@ -2028,6 +2036,7 @@ async function* transformEvents(
         }
         const retryBlockedBy = noRetryReason();
         const canRetry =
+          !failedFinish &&
           (malformed || busy || hostOverflow || interrupted) &&
           retryBlockedBy === null;
         // The supplier timed out after the stream opened. If another route
@@ -2115,8 +2124,9 @@ async function* transformEvents(
               malformedFailover || busyOnRetry || timeoutFailover,
             )
           : null;
-        const canFailOver = failoverEligible && failoverBlocked === null;
-        if (malformed || busy || interrupted || hostOverflow) {
+        const canFailOver =
+          !failedFinish && failoverEligible && failoverBlocked === null;
+        if (failedFinish || malformed || busy || interrupted || hostOverflow) {
           reportWirePrelude(activeBody, "terminal-error");
           const upstreamStatus =
             explicitUpstreamHttpStatus(errorMessage) ??
@@ -2126,23 +2136,27 @@ async function* transformEvents(
             code < 600
               ? code
               : undefined);
-          const upstreamFailureKind = malformed
-            ? "malformed-tool-call"
-            : interrupted
-              ? "interrupted"
-              : hostOverflow
-                ? "context-overflow"
-                : upstreamTimedOut
-                  ? "upstream-timeout"
-                  : (upstreamHttpFailureClass(upstreamStatus) ??
-                    "upstream-busy");
-          const failureMessage = malformed
-            ? `[${opts.provider}] Upstream reported a malformed tool call`
-            : busy
-              ? `[${opts.provider}] Upstream reported busy mid-stream`
+          const upstreamFailureKind = failedFinish
+            ? "error-finish"
+            : malformed
+              ? "malformed-tool-call"
               : interrupted
-                ? `[${opts.provider}] Upstream reported an interrupted stream`
-                : `[${opts.provider}] Upstream rejected the route's context window`;
+                ? "interrupted"
+                : hostOverflow
+                  ? "context-overflow"
+                  : upstreamTimedOut
+                    ? "upstream-timeout"
+                    : (upstreamHttpFailureClass(upstreamStatus) ??
+                      "upstream-busy");
+          const failureMessage = failedFinish
+            ? `[${opts.provider}] Upstream ended the stream with an error finish`
+            : malformed
+              ? `[${opts.provider}] Upstream reported a malformed tool call`
+              : busy
+                ? `[${opts.provider}] Upstream reported busy mid-stream`
+                : interrupted
+                  ? `[${opts.provider}] Upstream reported an interrupted stream`
+                  : `[${opts.provider}] Upstream rejected the route's context window`;
           const failureEvidence = {
             model,
             host,
@@ -2154,7 +2168,9 @@ async function* transformEvents(
             visibleForwarded,
             retrying: canRetry && !canFailOver,
             alreadyRetried: retried,
-            retryBlockedBy,
+            retryBlockedBy: failedFinish
+              ? "provider-error-finish"
+              : retryBlockedBy,
             ...(failoverEligible && {
               failingOver: canFailOver,
               failoverBlockedBy: failoverBlocked,
@@ -2328,11 +2344,13 @@ async function* transformEvents(
           yield sseData({ ...chunk, error: undefined, choices: [] });
         }
         if (
+          failedFinish ||
           ouGatewayCode !== null ||
           (codedMalformedToolCall && !chunk.error?.message)
         ) {
           yield sseData({
             ...chunk,
+            ...(failedFinish && { choices: [] }),
             error: {
               ...chunk.error,
               message:

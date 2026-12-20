@@ -213,11 +213,15 @@ function observeChunk(
   }
   attempt.outputChars += deltaChars(chunk);
   if (isJsonRecord(chunk) && isJsonArray(chunk.choices)) {
+    attempt.sawErrorEvent ||= chunk.choices.some(
+      (choice) => isJsonRecord(choice) && choice.finish_reason === "error",
+    );
     attempt.sawFinishReason ||= chunk.choices.some(
       (choice) =>
         isJsonRecord(choice) &&
         typeof choice.finish_reason === "string" &&
-        choice.finish_reason.length > 0,
+        choice.finish_reason.length > 0 &&
+        choice.finish_reason !== "error",
     );
     attempt.sawStop ||= chunk.choices.some(
       (choice) => isJsonRecord(choice) && choice.finish_reason === "stop",
