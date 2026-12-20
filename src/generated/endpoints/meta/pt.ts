@@ -53595,7 +53595,7 @@ const chunk5: EndpointMeta[] = [
     title: "Extrair conteúdo de uma URL",
     titleShort: "Ler URL",
     description:
-      "Busque o conteúdo de qualquer URL e converta-o em Markdown para facilitar a leitura. Use esta ferramenta para ler ou analisar páginas da web. Para baixar um arquivo de dados em vez disso (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, até 50 MB), passe saveTo com um caminho do Cortex como /documents/data/ (mantém o nome do arquivo) ou /documents/data/shops.csv: o arquivo original é salvo sem alterações. Links de download: mostre sempre cada um como link markdown [nome do arquivo](url), nunca entre crases nem em bloco de código. O link funciona no navegador com a sessão do usuário (cookie), ao clicar ou numa nova aba; não serve para ferramentas fetch nem outras sessões.",
+      "Leia o conteúdo em Markdown ou baixe o arquivo original de um endereço HTTP ou HTTPS conhecido. Para encontrar uma página, use primeiro web-search e informe aqui a URL do resultado. O filtro opcional se aplica ao conteúdo da página escolhida. Para baixar um arquivo de dados em vez disso (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, até 50 MB), passe saveTo com um caminho do Cortex como /documents/data/ (mantém o nome do arquivo) ou /documents/data/shops.csv: o arquivo original é salvo sem alterações. Links de download: mostre sempre cada um como link markdown [nome do arquivo](url), nunca entre crases nem em bloco de código. O link funciona no navegador com a sessão do usuário (cookie), ao clicar ou numa nova aba; não serve para ferramentas fetch nem outras sessões.",
     icon: "globe",
     category: "ai",
     subCategory: "Tools",

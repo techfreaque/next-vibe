@@ -53612,10 +53612,10 @@ const chunk5: EndpointMeta[] = [
       "enums.userRole.admin",
     ],
     aliases: ["fetch", "fetch-url"],
-    title: "Tómese el contenido de URL",
-    titleShort: "Ve a buscar URL",
+    title: "Leer el contenido de una URL",
+    titleShort: "Leer URL",
     description:
-      "Obtenga y extraiga contenido de cualquier URL, convirtiéndola en formato marcado legible. Use esto cuando necesite leer o analizar contenido de la página web. Para descargar en su lugar un archivo de datos (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hasta 50 MB), pasa saveTo con una ruta del Cortex como /documents/data/ (conserva el nombre del archivo) o /documents/data/shops.csv: el archivo original se guarda sin cambios. Enlaces de descarga: muestra siempre cada uno como enlace markdown [nombre del archivo](url), nunca entre comillas invertidas ni en un bloque de código. El enlace funciona en el navegador con la sesión iniciada del usuario (cookie), al hacer clic o en una pestaña nueva; no sirve para herramientas fetch ni otras sesiones.",
+      "Lee el contenido en Markdown o descarga el archivo original desde una dirección HTTP o HTTPS conocida. Si necesitas encontrar una página, usa primero web-search y pasa aquí la URL del resultado. El filtro opcional se aplica a esa página. Para descargar en su lugar un archivo de datos (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hasta 50 MB), pasa saveTo con una ruta del Cortex como /documents/data/ (conserva el nombre del archivo) o /documents/data/shops.csv: el archivo original se guarda sin cambios. Enlaces de descarga: muestra siempre cada uno como enlace markdown [nombre del archivo](url), nunca entre comillas invertidas ni en un bloque de código. El enlace funciona en el navegador con la sesión iniciada del usuario (cookie), al hacer clic o en una pestaña nueva; no sirve para herramientas fetch ni otras sesiones.",
     icon: "globe",
     category: "ai",
     subCategory: "Tools",

@@ -42370,7 +42370,7 @@
     "toolName": "fetch-url-content",
     "title": "Ambil konten URL",
     "titleShort": "Ambil URL",
-    "description": "Ambil dan ekstrak konten dari URL apa pun ke format Markdown yang mudah dibaca. Gunakan untuk membaca atau menganalisis isi halaman web. Untuk mengunduh file data (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hingga 50 MB), berikan saveTo dengan path Cortex seperti /documents/data/ (nama file tetap) atau /documents/data/shops.csv: file mentah disimpan apa adanya. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.",
+    "description": "Baca konten dalam Markdown atau unduh file asli dari alamat HTTP atau HTTPS yang sudah diketahui. Untuk menemukan halaman, gunakan web-search terlebih dahulu, lalu masukkan URL hasilnya di sini. Filter opsional hanya berlaku pada halaman yang dipilih. Untuk mengunduh file data (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hingga 50 MB), berikan saveTo dengan path Cortex seperti /documents/data/ (nama file tetap) atau /documents/data/shops.csv: file mentah disimpan apa adanya. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -42413,7 +42413,7 @@
         "query": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Kueri pencarian (opsional)",
+          "label": "Filter halaman (opsional)",
           "description": "Filter regex setelah konten diambil. Hanya paragraf yang cocok dengan pola yang dikembalikan, diurutkan menurut jumlah kecocokan hingga batas karakter. Kosongkan untuk mengambil seluruh halaman (bagian tengah dipotong jika terlalu panjang). Gunakan sintaks regex JavaScript apa pun, misalnya 'authentication', '(login|signup)', atau 'class\\s+\\w+'. Jika regex tidak valid, pencarian mencocokkan teks apa adanya.",
           "placeholder": "authentication",
           "columns": 12,

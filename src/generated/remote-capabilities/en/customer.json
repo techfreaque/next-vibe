@@ -377998,7 +377998,7 @@
     "toolName": "fetch-url-content",
     "title": "Fetch URL Content",
     "titleShort": "Fetch URL",
-    "description": "Fetch and extract content from any URL, converting it to readable markdown format. Use this when you need to read or analyze web page content. To download a data file instead (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, up to 50 MB), pass saveTo with a Cortex path such as /documents/data/ (keeps the file name) or /documents/data/shops.csv: the raw file is saved unchanged. Download links: always show each one as a markdown link [filename](url), never in backticks or a code block. A link opens in the user's own signed-in browser (cookie login) and works there when clicked or opened in a new tab; it is not meant for fetch tools or other sessions.",
+    "description": "Read content as Markdown or download the original file from a known HTTP or HTTPS address. To find a page, use web-search first and pass the result’s URL here. The optional query filters the selected page. To download a data file instead (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, up to 50 MB), pass saveTo with a Cortex path such as /documents/data/ (keeps the file name) or /documents/data/shops.csv: the raw file is saved unchanged. Download links: always show each one as a markdown link [filename](url), never in backticks or a code block. A link opens in the user's own signed-in browser (cookie login) and works there when clicked or opened in a new tab; it is not meant for fetch tools or other sessions.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -378041,7 +378041,7 @@
         "query": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Search Query (optional)",
+          "label": "Page filter (optional)",
           "description": "Regex filter applied after fetching. Only paragraphs matching the pattern are returned, ranked by match count, up to the character limit. Omit to get the full page (middle-truncated if large). Syntax: any JS regex - 'authentication', '(login|signup)', 'class\\s+\\w+'. Invalid regex falls back to literal match.",
           "placeholder": "authentication",
           "columns": 12,
