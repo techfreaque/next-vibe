@@ -940,6 +940,27 @@ describe("describeExecuteToolValidationStage", () => {
 });
 
 describe("unwrapSelfToolEnvelope", () => {
+  it("removes the repeated name from an otherwise valid native call", () => {
+    const input = {
+      path: "/documents/fixture.md",
+      find: "draft",
+      replace: "final",
+      callbackMode: "wait",
+    };
+    const fields = ["path", "find", "replace"];
+    expect(
+      unwrapSelfToolEnvelope("cortex-edit", fields, { ...input, toolName: "cortex-edit" }),
+    ).toEqual(input);
+    for (const inputWithName of [
+      { ...input, toolName: "cortex-read" },
+      { ...input, toolName: "cortex-edit", other: true },
+    ]) {
+      expect(unwrapSelfToolEnvelope("cortex-edit", fields, inputWithName)).toBe(inputWithName);
+    }
+    const ownsName = { ...input, toolName: "cortex-edit" };
+    expect(unwrapSelfToolEnvelope("cortex-edit", [...fields, "toolName"], ownsName)).toBe(ownsName);
+  });
+
   const cortexFields = [
     "path",
     "find",

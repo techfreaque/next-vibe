@@ -842,6 +842,18 @@ export function unwrapSelfToolEnvelope(
       rawTarget.endsWith(`__${EXECUTE_TOOL_ALIAS}`));
   const target = viaDispatcher ? undefined : rawTarget;
   if (
+    rawTarget === toolName &&
+    !schemaFields.includes("toolName") &&
+    !Object.hasOwn(args, "input") &&
+    Object.keys(outerFields).every(
+      (key) => key === "callbackMode" || schemaFields.includes(key),
+    )
+  ) {
+    // All arguments are already in the native tool's schema. The matching
+    // name is redundant; a different tool name still fails validation.
+    return outerFields;
+  }
+  if (
     schemaFields.includes("input") ||
     schemaFields.includes("toolName") ||
     !isRecord(input) ||
