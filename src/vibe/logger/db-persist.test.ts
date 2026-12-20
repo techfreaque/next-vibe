@@ -1584,4 +1584,48 @@ describe("fingerprintFromEvidence", () => {
     expect(plainRow?.updatesMessageOnConflict).toBe(false);
     expect(stealRow?.updatesMessageOnConflict).toBe(true);
   });
+
+  it("ignores per-email recipient, to and subject when fingerprinting SMTP send failures", async () => {
+    const message = "Failed to send email";
+    persistErrorLog(
+      "error",
+      message,
+      {
+        recipient: "alice@example.invalid",
+        subject: "New signup | Italy",
+        error:
+          "Sending to domain:example.invalid is paced, the next slot opens in 31 s",
+      },
+      [],
+      "en-GLOBAL",
+    );
+    persistErrorLog(
+      "error",
+      message,
+      {
+        recipient: "bob@other.invalid",
+        subject: "New signup | Canada",
+        error:
+          "Sending to domain:example.invalid is paced, the next slot opens in 12 s",
+      },
+      [],
+      "en-GLOBAL",
+    );
+    persistErrorLog(
+      "error",
+      message,
+      {
+        recipient: "bob@other.invalid",
+        subject: "New signup | Canada",
+        error:
+          'SMTP failure: Message failed: 451 4.7.1 Ratelimit "mailcow" exceeded',
+      },
+      [],
+      "en-GLOBAL",
+    );
+    await settle(1300);
+    const rows = upserts.filter((row) => row.message === message);
+    expect(new Set(rows.map((row) => row.fingerprint)).size).toBe(2);
+    expect(occurrencesFor(message)).toBe(3);
+  });
 });

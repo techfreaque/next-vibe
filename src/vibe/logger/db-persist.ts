@@ -155,6 +155,12 @@ const BASE_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   // in the stored row metadata for vendor support.
   "providerJobId",
   "previousProviderJobId",
+  // Email recipient and subject are per-occurrence (2026-12-20: 23 "Failed to
+  // send email" groups for one SMTP rate-limit outage, split by recipient
+  // address and per-country subject). Both stay in the stored sample metadata.
+  "recipient",
+  "to",
+  "subject",
 ]);
 
 /**
