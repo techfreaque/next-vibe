@@ -15,6 +15,7 @@ import {
   chatModelOptionsPool,
 } from "next-vibe/agent/ai-stream/models";
 import { clearRouteStalls } from "next-vibe/agent/ai-stream/providers/route-stall-breaker";
+import { ProviderRequestContextError } from "next-vibe/agent/ai-stream/repository/core/provider-request-budget";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import { ApiProvider } from "next-vibe/agent/models/models";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
@@ -25,7 +26,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { scopedTranslation } from "../i18n";
-import { extractUpstreamRateLimit, v1Error } from "./errors";
+import { extractUpstreamRateLimit, upstreamErrorClass, v1Error } from "./errors";
 import type { V1Call, V1StreamEncoder } from "./execution";
 import type {
   InferenceResult,
@@ -198,6 +199,42 @@ const answer: InferenceStreamEvent[] = [
     },
   },
 ];
+
+it("returns a v1 context error without billing a request refused before dispatch", async () => {
+  const { runV1Generate, runV1Stream } = await import("./execution");
+  const model = route(ApiProvider.OPENUNCENSORED);
+  const next = mock<() => Promise<V1Call | undefined>>();
+  const call = fixtureCall(model, fixtureLogger().logger, next);
+  const release = mock(() => Promise.resolve());
+  call.release = release;
+  const rejection = new ProviderRequestContextError(
+    "https://provider.invalid/chat/completions",
+    model,
+    model.contextWindow,
+  );
+  const runner: InferenceRunner = {
+    ...streamRunner(() => [{
+      type: "error",
+      message: rejection.message,
+      errorClass: upstreamErrorClass(rejection),
+    }]),
+    generate: () => Promise.reject(rejection),
+  };
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  expect(await runV1Generate(call, runner, t)).toMatchObject({
+    ok: false,
+    error: { status: 400, code: "context_length_exceeded" },
+  });
+  const streamed = await runV1Stream(call, runner, encoder, {
+    renderError: openAiErrorResponse,
+    t,
+  });
+  expect(streamed.response.status).toBe(400);
+  expect(await streamed.response.text()).toContain("context_length_exceeded");
+  expect(call.bill).not.toHaveBeenCalled();
+  expect(next).not.toHaveBeenCalled();
+  expect(release).toHaveBeenCalledTimes(2);
+});
 
 it("picks the model's next route on another provider after its OpenUncensored route failed", async () => {
   const { nextRouteAfter } =

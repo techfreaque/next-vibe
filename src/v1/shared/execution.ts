@@ -34,6 +34,7 @@ import {
 } from "next-vibe/agent/ai-stream/repository/core/constants";
 import { computeOutputCap } from "next-vibe/agent/ai-stream/repository/core/output-cost-cap";
 import { stepOutputTokenLimit } from "next-vibe/agent/ai-stream/repository/core/output-token-limit";
+import { PROVIDER_REQUEST_CONTEXT_CODE } from "next-vibe/agent/ai-stream/repository/core/provider-request-budget";
 import { estimateRequestInputTokens } from "next-vibe/agent/ai-stream/repository/core/request-input";
 import { nextRouteAfter } from "next-vibe/agent/ai-stream/repository/core/route-refusal-failover";
 import { resolveCutOffUpstreamCost } from "next-vibe/agent/ai-stream/repository/errors/errors";
@@ -56,7 +57,10 @@ import {
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
 import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -229,6 +233,7 @@ export interface V1Call {
   inference: InferenceRequest;
   estimatedInputTokens: number;
   logger: EndpointLogger;
+  locale?: CountryLanguage;
   logTag: string;
   /** Outcome tracker of this request (absent outside wrapped routes). */
   outcome?: V1Outcome | undefined;
@@ -268,6 +273,15 @@ export interface V1Call {
    * request moves at most once. Undefined when no route can take it.
    */
   nextRoute?: (() => Promise<V1Call | undefined>) | undefined;
+}
+
+function requestContextError(locale: CountryLanguage): V1Error {
+  return v1Error(
+    400,
+    streamScopedTranslation.scopedT(locale).t("errors.providerRequestTooLarge"),
+    "invalid_request_error",
+    PROVIDER_REQUEST_CONTEXT_CODE,
+  );
 }
 
 /**
@@ -418,14 +432,7 @@ export async function prepareV1Call(
   ) {
     return {
       ok: false,
-      error: v1Error(
-        400,
-        streamScopedTranslation
-          .scopedT(locale)
-          .t("errors.providerRequestTooLarge"),
-        "invalid_request_error",
-        "context_length_exceeded",
-      ),
+      error: requestContextError(locale),
     };
   }
   const estimatedCost = calculateCreditCost(
@@ -665,6 +672,7 @@ export async function prepareV1Call(
       inference,
       estimatedInputTokens,
       logger,
+      locale,
       logTag: input.logTag,
       reserve,
       release,
@@ -1364,6 +1372,15 @@ export async function runV1Generate(
     );
     return { ok: true, result: { ...result, finishReason }, totals };
   } catch (error) {
+    const errorClass = upstreamErrorClass(
+      error instanceof Error ? error : undefined,
+    );
+    if (errorClass === PROVIDER_REQUEST_CONTEXT_CODE) {
+      return {
+        ok: false,
+        error: requestContextError(call.locale ?? defaultLocale),
+      };
+    }
     const parsedError = parseError(error);
     const { message } = parsedError;
     const rateLimit = extractUpstreamRateLimit(
@@ -1416,7 +1433,7 @@ export async function runV1Generate(
     }
     const failureClass = aborted
       ? "client_disconnect"
-      : upstreamErrorClass(error instanceof Error ? error : undefined);
+      : errorClass;
     // The request that opened a provider account hold (402 balance): the
     // provider wrapper logged it; answer like every held call after it.
     const openingHeldRefusal = HELD_ACCOUNT_FAILURE_CLASSES.has(failureClass)
@@ -1667,6 +1684,14 @@ export async function runV1Stream(
       : initialFailure === undefined
         ? undefined
         : { message: initialFailure, errorClass: initialFailureClass };
+  if (openingFailure?.errorClass === PROVIDER_REQUEST_CONTEXT_CODE) {
+    void iterator?.return?.().catch(() => undefined);
+    await call.release?.();
+    complete();
+    return options.renderError(
+      requestContextError(call.locale ?? defaultLocale),
+    );
+  }
   if (
     openingFailure?.errorClass !== undefined &&
     !abort.signal.aborted &&

@@ -71,6 +71,7 @@ import { createVeniceAI } from "../../providers/venice-ai";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import { sortObjectKeysPreservingStrings } from "../loop/helpers";
 import type { NativeRunMeterPort } from "./native-run-meter";
+import { withProviderRequestBudget } from "./provider-request-budget";
 import type { TurnTiming } from "./turn-timing";
 
 export class ProviderFactory {
@@ -135,14 +136,18 @@ export class ProviderFactory {
     // Every HTTP attempt of this provider (and of the routes its client
     // fails over to): a cancel before response headers is stored as an
     // estimated attempt (cancelled-before-headers.ts).
-    const rawFetchImpl = withCancelledBeforeHeadersEstimate(
-      createFixtureFetch(toolExecutionContext, logger),
-      [modelOption, failoverRoute],
-      logger,
-      {
-        threadId: toolExecutionContext.threadId,
-        messageId: toolExecutionContext.aiMessageId,
-      },
+    const rawFetchImpl = withProviderRequestBudget(
+      withCancelledBeforeHeadersEstimate(
+        createFixtureFetch(toolExecutionContext, logger),
+        [modelOption, failoverRoute],
+        logger,
+        {
+          threadId: toolExecutionContext.threadId,
+          messageId: toolExecutionContext.aiMessageId,
+        },
+      ),
+      modelOption,
+      failoverRoute,
     );
     // Requests a provider billed that no wallet pays (rejections, provider
     // cuts) are stored as absorbed provider cost.

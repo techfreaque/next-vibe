@@ -5,6 +5,10 @@
  */
 
 import { APICallError, RetryError, StreamProviderError } from "ai";
+import {
+  PROVIDER_REQUEST_CONTEXT_CODE,
+  ProviderRequestContextError,
+} from "next-vibe/agent/ai-stream/repository/core/provider-request-budget";
 import { upstreamHttpAttempt } from "next-vibe/agent/ai-stream/repository/errors/error-utils";
 import {
   explicitUpstreamHttpStatus,
@@ -167,6 +171,9 @@ export function extractUpstreamRateLimit(
  */
 export function upstreamErrorClass(error: Error | undefined): string {
   const apiError = findApiCallError(error);
+  if (apiError instanceof ProviderRequestContextError) {
+    return PROVIDER_REQUEST_CONTEXT_CODE;
+  }
   if (apiError?.statusCode !== undefined) {
     return `upstream_http_${apiError.statusCode}`;
   }

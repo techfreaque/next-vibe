@@ -36,7 +36,11 @@ export async function estimateRequestToolTokens(
         : { inputSchema: await asSchema(tool.inputSchema).jsonSchema }),
     })),
   );
-  const json = JSON.stringify(serialized);
+  return estimateRequestSchemaTokens(JSON.stringify(serialized));
+}
+
+/** JSON tool definitions and other structured prompt fields are denser than prose. */
+export function estimateRequestSchemaTokens(json: string): number {
   return Math.max(Math.ceil(json.length / 2.5), estimateTextTokens(json, 2.5));
 }
 
