@@ -414,7 +414,10 @@ describe("model tool arguments", () => {
         "generate_image",
         "cortex-write",
         "cortex-edit",
+        "cortex-list",
         "cortex-read",
+        "cortex-search",
+        "credits-history",
         "generate_video",
         "tool-help",
         "await-task",
@@ -495,6 +498,15 @@ describe("model tool arguments", () => {
     );
     expect(accountTools.systemPrompt).toContain(
       '{"toolName":"cortex-read","input":{"path":"/documents/notes/plan.md"}}',
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "If you only have a folder path, call cortex-list for that folder first. Copy the file path returned by cortex-list into the read call.",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "For a keyword search, call cortex-search with query and optional path. Omit query from cortex-read.",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "To change the page or number of transactions, set input.paginationInfo.page or input.paginationInfo.limit. Omit input.limit.",
     );
     expect(guestTools.systemPrompt).not.toContain('{"toolName":"cortex-write"');
     expect(accountTools.systemPrompt).toContain(

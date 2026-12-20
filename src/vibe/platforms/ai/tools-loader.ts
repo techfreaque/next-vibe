@@ -10,6 +10,7 @@ import { asSchema, jsonSchema, type JSONSchema7, tool, type ToolSet } from "ai";
 import { type ToolExecutionContext } from "next-vibe/core/execution-context";
 import { z } from "zod";
 
+import { CREDITS_HISTORY_ALIAS } from "@/credits/history/constants";
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 import { DEFAULT_AI_PINNED_IDS } from "@/generated/endpoints/meta/default-pins";
 
@@ -32,7 +33,9 @@ import { withMediaMarkdownLink } from "../../agent/chat/storage/storage-url";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
 import {
   CORTEX_EDIT_ALIAS,
+  CORTEX_LIST_ALIAS,
   CORTEX_READ_ALIAS,
+  CORTEX_SEARCH_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../agent/cortex/constants";
 import { getEnvAvailability } from "../../agent/env-availability";
@@ -1199,6 +1202,15 @@ function buildToolCatalog(
           : 'Use input.path with the complete file path. For a text edit send find and replace. For a line edit send startLine, endLine, and newContent. Use one form per call. Example arguments: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
       );
     } else if (e.preferredName === CORTEX_READ_ALIAS) {
+      if (
+        localEntries.some(
+          ({ preferredName }) => preferredName === CORTEX_LIST_ALIAS,
+        )
+      ) {
+        lines.push(
+          "If you only have a folder path, call cortex-list for that folder first. Copy the file path returned by cortex-list into the read call.",
+        );
+      }
       lines.push(
         e.native
           ? 'Call cortex-read with {"path":"/documents/notes/plan.md"}. For an excerpt, set startLine to the first line to read, counting from 1, and use maxLines to limit the result.'
@@ -1209,6 +1221,21 @@ function buildToolCatalog(
           "Send the complete file path in input.path. Use maxLines to limit the number of lines returned. Omit startLine.",
         );
       }
+      if (
+        localEntries.some(
+          ({ preferredName }) => preferredName === CORTEX_SEARCH_ALIAS,
+        )
+      ) {
+        lines.push(
+          "For a keyword search, call cortex-search with query and optional path. Omit query from cortex-read.",
+        );
+      }
+    } else if (e.preferredName === CREDITS_HISTORY_ALIAS) {
+      lines.push(
+        e.native
+          ? "To change the page or number of transactions, set paginationInfo.page or paginationInfo.limit. Omit a top-level limit."
+          : "To change the page or number of transactions, set input.paginationInfo.page or input.paginationInfo.limit. Omit input.limit.",
+      );
     } else if (e.preferredName === THREAD_RENAME_ALIAS) {
       lines.push(
         e.native
