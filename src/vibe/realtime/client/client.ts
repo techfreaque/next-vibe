@@ -1779,6 +1779,27 @@ function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
     },
   );
   clearSubscriptionRecovery();
+  // Replace a wedged half-open socket right away once the server has already
+  // spoken on this socket (proving it speaks acks and downstream froze, instead
+  // of sitting silent until the 75 s idle timeout; prod qaTnZ_kQ_hOiOdeF
+  // 12-20 22:56Z: server sent 359-event replay + ack, client downstream froze
+  // for 48 s more).
+  if (
+    sharedWs?.readyState === WS_OPEN &&
+    lastFrameAt !== null &&
+    isTabVisible() &&
+    isOnline() &&
+    !pageUnloading
+  ) {
+    try {
+      sharedWs.close(
+        WS_BROWSER_HEARTBEAT_STALE_CODE,
+        "subscriptions-unrestored",
+      );
+    } catch {
+      /* already closing */
+    }
+  }
 }
 
 /**
