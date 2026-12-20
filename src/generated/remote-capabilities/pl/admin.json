@@ -732481,11 +732481,50 @@
           },
           "schemaType": "primitive"
         },
+        "startByte": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Bajt początkowy",
+          "description": "Użyj bajtu początkowego podanego na poprzedniej stronie, aby wznowić czytanie w środku wiersza.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "maxLines": {
           "type": "form_field",
           "fieldType": "number",
           "label": "Max linii",
-          "description": "Maksymalna liczba wierszy. Zbyt krótkie fragmenty są poszerzane, więc mały plik przychodzi w całości w jednym wywołaniu. Dziel na strony tylko długie pliki.",
+          "description": "Maksymalna liczba wierszy. Zostaw puste pole, aby wyświetlić cały krótki plik.",
           "columns": 6,
           "schema": {
             "def": {
@@ -732667,6 +732706,137 @@
                 },
                 "type": "number",
                 "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "page": {
+          "type": "text",
+          "label": "Granice strony",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "firstLine": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "lastLine": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "returnedBytes": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "next": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "startLine": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": [
+                                    {
+                                      "def": {
+                                        "type": "number",
+                                        "check": "number_format",
+                                        "abort": false,
+                                        "format": "safeint"
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    }
+                                  ]
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "startByte": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": [
+                                    {
+                                      "def": {
+                                        "type": "number",
+                                        "check": "number_format",
+                                        "abort": false,
+                                        "format": "safeint"
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    }
+                                  ]
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "optional"
+                    }
+                  }
+                },
+                "type": "object"
               }
             },
             "type": "optional"
