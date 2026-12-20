@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
     },
     badge: {
       variablePrice: "Harga bervariasi",
-      approxPerMsg: "~{{cost}} kredit/pesan",
+      approxPerMsg: "Sekitar {{cost}} kredit/pesan",
       exactPerMsg: "{{cost}} kredit/pesan",
       perImg: "{{cost}} kredit/gambar",
       perClip: "{{cost}} kredit/klip",
@@ -154,7 +154,7 @@ export const translations: typeof enTranslations = {
       triggersCompacting: "⚡ Memicu peringkasan",
       tokensCount: "{{count}} token",
       explanation:
-        "AI memproses seluruh riwayat percakapan pada setiap pesan. Percakapan yang lebih panjang membutuhkan biaya lebih besar karena konteks yang diproses makin banyak. Angka ini adalah perkiraan: model melalui OpenRouter menagih biaya asli penyedia ditambah margin kami, sehingga biaya pesan bisa lebih tinggi atau lebih rendah.",
+        "Setiap permintaan memakai token untuk konteks percakapan, hasil alat, dan respons model, termasuk penalaran yang dilaporkan penyedia. Satu giliran dapat memicu beberapa permintaan. Konteks yang lebih panjang atau penggunaan alat yang lebih banyak dapat menaikkan total biaya.",
       compactingLabel: "✨ Peringkasan otomatis:",
       compactingExplanation:
         " Pada {{threshold}} token, pesan lama otomatis diringkas agar biaya tetap hemat tanpa kehilangan konteks.",

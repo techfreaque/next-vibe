@@ -126,7 +126,7 @@ export const translations = {
     },
     badge: {
       variablePrice: "Price varies",
-      approxPerMsg: "~{{cost}} credits/msg",
+      approxPerMsg: "Est. {{cost}} credits/msg",
       exactPerMsg: "{{cost}} credits/msg",
       perImg: "{{cost}} credits/img",
       perClip: "{{cost}} credits/clip",
@@ -149,7 +149,7 @@ export const translations = {
       triggersCompacting: "⚡ Triggers compacting",
       tokensCount: "{{count}} tokens",
       explanation:
-        "The AI processes your entire conversation history with each message. Longer conversations cost more because there's more context to process. These are estimates: models served via OpenRouter bill the provider's real cost plus our markup, so a message can cost more or less.",
+        "Each request uses tokens for conversation context, tool results, and the model’s response, including any reasoning the provider reports. A single turn can make several requests. More context or tool use can raise the total.",
       compactingLabel: "✨ Auto-compacting:",
       compactingExplanation:
         " At {{threshold}} tokens, older messages are automatically summarized to reduce costs while preserving context.",

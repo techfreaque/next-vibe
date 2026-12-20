@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { renderToStaticMarkup } from "react-dom/server";
+
+import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
 
 import { chatModelOptionsPool } from "../../ai-stream/models";
 import { imageGenModelOptions } from "../../image-generation/models";
@@ -33,8 +36,33 @@ test("credit badges use the decimal separator of the site locale", () => {
         showMoney={false}
       />,
     );
-    expect(html).toContain(price.toLocaleString(locale));
+    expect(html).toContain(
+      price.toLocaleString(stableIntlLocale(locale), {
+        maximumFractionDigits: CREDIT_DECIMAL_PLACES,
+      }),
+    );
   }
+});
+
+test("token-priced chat badges identify the message price as an estimate", () => {
+  const model = chatModelOptionsPool.find(
+    (option) => typeof option.creditCost === "function",
+  );
+  if (!model) {
+    expect.unreachable(
+      "A token-priced chat model is needed for the price fixture",
+    );
+  }
+  const html = renderToStaticMarkup(
+    <ModelCreditDisplay
+      modelId={model.id}
+      modelOption={model}
+      locale="en-US"
+      interactive={false}
+      showMoney={false}
+    />,
+  );
+  expect(html).toMatch(/Est\. [\d.,]+ credits\/msg/);
 });
 
 test("Whisper Large V3 shows variable pricing for both the direct and relay route", () => {

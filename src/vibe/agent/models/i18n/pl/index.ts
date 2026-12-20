@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     },
     badge: {
       variablePrice: "Cena zmienna",
-      approxPerMsg: "~{{cost}} kredytów/wiad.",
+      approxPerMsg: "Ok. {{cost}} kred. za wiadomość",
       exactPerMsg: "{{cost}} kredytów/wiad.",
       perImg: "{{cost}} kredytów/obraz",
       perClip: "{{cost}} kredytów/klip",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
       triggersCompacting: "⚡ Aktywuje kompresję",
       tokensCount: "{{count}} tokenów",
       explanation:
-        "AI przetwarza całą historię rozmowy przy każdej wiadomości. Dłuższe rozmowy kosztują więcej, ponieważ jest więcej kontekstu do przetworzenia. To szacunki: modele przez OpenRouter rozliczamy według realnego kosztu dostawcy plus naszą marżę, więc wiadomość może kosztować więcej lub mniej.",
+        "Każde żądanie zużywa tokeny na kontekst rozmowy, wyniki narzędzi i odpowiedź modelu, w tym rozumowanie wykazane przez dostawcę. Jedna tura może obejmować kilka żądań. Więcej kontekstu lub częstsze użycie narzędzi może podnieść łączny koszt.",
       compactingLabel: "✨ Auto-kompresja:",
       compactingExplanation:
         " Przy {{threshold}} tokenów starsze wiadomości są automatycznie streszczane, aby zmniejszyć koszty przy zachowaniu kontekstu.",

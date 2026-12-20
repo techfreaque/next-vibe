@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     },
     badge: {
       variablePrice: "Preis variiert",
-      approxPerMsg: "~{{cost}} Credits/Msg",
+      approxPerMsg: "Ca. {{cost}} Credits/Nachricht",
       exactPerMsg: "{{cost}} Credits/Msg",
       perImg: "{{cost}} Credits/Bild",
       perClip: "{{cost}} Credits/Clip",
@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
       triggersCompacting: "⚡ Aktiviert Komprimierung",
       tokensCount: "{{count}} Tokens",
       explanation:
-        "Die KI verarbeitet bei jeder Nachricht den gesamten Gesprächsverlauf. Längere Gespräche kosten mehr, weil mehr Kontext verarbeitet werden muss. Alle Werte sind Schätzungen: Modelle über OpenRouter rechnen die echten Anbieterkosten plus unseren Aufschlag ab. Eine Nachricht kann also mehr oder weniger kosten.",
+        "Jede Anfrage verbraucht Tokens für den Gesprächsverlauf, Tool-Ergebnisse und die Antwort des Modells, einschließlich der vom Anbieter gemeldeten Denkschritte. Eine Nachricht kann mehrere Anfragen auslösen. Mehr Kontext oder Tool-Nutzung kann die Gesamtkosten erhöhen.",
       compactingLabel: "✨ Auto-Komprimierung:",
       compactingExplanation:
         " Bei {{threshold}} Tokens werden ältere Nachrichten automatisch zusammengefasst, um Kosten zu reduzieren und gleichzeitig den Kontext zu bewahren.",

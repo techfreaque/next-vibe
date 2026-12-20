@@ -604,7 +604,11 @@ function ProviderChips({
                 ? t("creditDisplay.subscription.badge")
                 : hasVariableSttPrice(e.id, e.apiProvider)
                   ? t("creditDisplay.badge.variablePrice")
-                  : t("selector.creditsExact", { cost: getModelPrice(e) });
+                  : pooled.length > 0 && typeof e.creditCost === "function"
+                    ? t("creditDisplay.badge.approxPerMsg", {
+                        cost: getModelPrice(e),
+                      })
+                    : t("selector.creditsExact", { cost: getModelPrice(e) });
             return `${apiProviderDisplayNames[e.apiProvider]}: ${price}${setup ? ` - ${setup}` : ""}`;
           })
           .join("\n");

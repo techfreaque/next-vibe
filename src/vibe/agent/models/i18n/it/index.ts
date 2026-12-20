@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
     },
     badge: {
       variablePrice: "Prezzo variabile",
-      approxPerMsg: "~{{cost}} crediti/messaggio",
+      approxPerMsg: "Circa {{cost}} crediti/messaggio",
       exactPerMsg: "{{cost}} crediti/messaggio",
       perImg: "{{cost}} crediti/immagine",
       perClip: "{{cost}} crediti/clip",
@@ -158,7 +158,7 @@ export const translations: typeof enTranslations = {
       triggersCompacting: "⚡ Avvia la sintesi",
       tokensCount: "{{count}} token",
       explanation:
-        "A ogni nuovo messaggio l’IA elabora l’intera conversazione. Più lunga è la chat, maggiore è il contesto da elaborare e più alto è il costo. Le cifre sono stime: per i modelli su OpenRouter paghi il costo effettivo del fornitore più il nostro margine, quindi il costo del singolo messaggio può variare.",
+        "Ogni richiesta usa token per il contesto della conversazione, i risultati degli strumenti e la risposta del modello, incluso il ragionamento indicato dal fornitore. Un singolo turno può generare più richieste. Più contesto o un maggiore uso degli strumenti può aumentare il costo totale.",
       compactingLabel: "✨ Sintesi automatica:",
       compactingExplanation:
         " A {{threshold}} token riassumiamo i messaggi più vecchi per ridurre i costi e mantenere il contesto.",

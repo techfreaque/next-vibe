@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     },
     badge: {
       variablePrice: "Prix variable",
-      approxPerMsg: "~{{cost}} crédits/msg",
+      approxPerMsg: "Env. {{cost}} crédits/message",
       exactPerMsg: "{{cost}} crédits/msg",
       perImg: "{{cost}} crédits/img",
       perClip: "{{cost}} crédits/clip",
@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
       triggersCompacting: "⚡ Déclenche le compactage",
       tokensCount: "{{count}} tokens",
       explanation:
-        "L'IA relit tout l'historique de la conversation à chaque message. Plus la conversation est longue, plus elle coûte, car il y a plus de contexte à traiter. Ce sont des estimations : les modèles servis via OpenRouter facturent le coût réel du fournisseur plus notre marge, un message peut donc coûter plus ou moins.",
+        "Chaque requête utilise des jetons pour le contexte de la conversation, les résultats des outils et la réponse du modèle, y compris le raisonnement indiqué par le fournisseur. Un seul tour peut déclencher plusieurs requêtes. Plus de contexte ou un recours accru aux outils peut augmenter le coût total.",
       compactingLabel: "✨ Compactage automatique :",
       compactingExplanation:
         " À {{threshold}} tokens, les anciens messages sont résumés automatiquement pour réduire les coûts tout en gardant le contexte.",

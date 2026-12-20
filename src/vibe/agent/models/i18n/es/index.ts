@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     },
     badge: {
       variablePrice: "Precio variable",
-      approxPerMsg: "~{{cost}} créditos/mensaje",
+      approxPerMsg: "Aprox. {{cost}} créditos/mensaje",
       exactPerMsg: "{{cost}} créditos/mensaje",
       perImg: "{{cost}} créditos/imagen",
       perClip: "{{cost}} créditos/clip",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
       triggersCompacting: "⚡ Activa el resumen",
       tokensCount: "{{count}} tokens",
       explanation:
-        "Con cada mensaje, la IA procesa toda la conversación. Cuanto más larga sea, más contexto tiene que procesar y mayor es el costo. Las cifras son estimaciones: los modelos de OpenRouter se cobran al costo real del proveedor más nuestro margen, así que el costo de cada mensaje puede variar.",
+        "Cada solicitud consume tokens del contexto de la conversación, los resultados de herramientas y la respuesta del modelo, incluido el razonamiento que indique el proveedor. Un turno puede generar varias solicitudes. Cuanto más contexto o uso de herramientas, mayor puede ser el coste total.",
       compactingLabel: "✨ Resumen automático:",
       compactingExplanation:
         " Al llegar a {{threshold}} tokens, resumimos los mensajes anteriores para reducir el costo y conservar el contexto.",

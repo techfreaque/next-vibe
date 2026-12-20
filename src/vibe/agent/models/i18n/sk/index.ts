@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     },
     badge: {
       variablePrice: "Cena sa mení",
-      approxPerMsg: "Kredity za správu: ≈ {{cost}}",
+      approxPerMsg: "Približne {{cost}} kreditov za správu",
       exactPerMsg: "Kredity za správu: {{cost}}",
       perImg: "Kredity za obrázok: {{cost}}",
       perClip: "Kredity za klip: {{cost}}",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
       triggersCompacting: "⚡ Spustí automatické zhrnutie",
       tokensCount: "Počet tokenov: {{count}}",
       explanation:
-        "AI pri každej správe spracúva celú históriu rozhovoru. Dlhší rozhovor stojí viac, pretože model spracúva viac kontextu. Ceny sú orientačné. Pri modeloch cez OpenRouter účtujeme skutočnú cenu poskytovateľa s našou prirážkou. Výsledná cena môže byť vyššia aj nižšia.",
+        "Každá požiadavka spotrebuje tokeny na kontext konverzácie, výsledky nástrojov a odpoveď modelu vrátane uvažovania, ktoré vykáže poskytovateľ. Jedna správa môže spustiť viac požiadaviek. Viac kontextu alebo častejšie používanie nástrojov môže zvýšiť celkovú cenu.",
       compactingLabel: "✨ Automatické zhrnutie:",
       compactingExplanation:
         " Po dosiahnutí limitu tokenov ({{threshold}}) sa staršie správy automaticky zhrnú. Kontext sa zachová a náklady klesnú.",
