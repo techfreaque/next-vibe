@@ -173,7 +173,9 @@ export const translations: typeof enTranslations = {
       generationFailed: "Bildgenerierung fehlgeschlagen",
       generationFailedWithReason: "Bildgenerierung fehlgeschlagen: {{error}}",
       contentRejected:
-        "Vom Inhaltsfilter des Bildanbieters abgelehnt: {{error}}. Das ist eine Ablehnung, keine Störung. Formuliere den Prompt um oder wähle ein unzensiertes Modell. Es wurden keine Credits berechnet.",
+        "Der Inhaltsfilter des Bildanbieters hat diesen Prompt abgelehnt: {{error}}. Dieses Modell lehnt denselben Prompt erneut ab, schick ihn also nicht unverändert noch einmal. Weniger gefilterte Modelle: {{models}}. Biete eines davon an oder formuliere den Prompt um. Es wurden keine Credits berechnet.",
+      contentRejectedNoAlternative:
+        "Der Inhaltsfilter des Bildanbieters hat diesen Prompt abgelehnt: {{error}}. Dieses Modell lehnt denselben Prompt erneut ab, schick ihn also nicht unverändert noch einmal. Formuliere den Prompt um. Es wurden keine Credits berechnet.",
       providerPromptRejected:
         "Der Bildanbieter hat die Eingabe abgelehnt. Formuliere sie um oder wähle ein anderes Modell. Es wurden keine Credits abgebucht.",
       providerRequestBlocked:

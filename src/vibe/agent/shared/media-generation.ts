@@ -64,6 +64,7 @@ import {
   getProviderMarkupFactor,
   resolveMediaCharge,
 } from "../models/models";
+import { ContentLevelDB } from "../skills/enum";
 import { describeOwnMediaPath } from "./remote-media-reference";
 
 /** `data:<type>/<subtype>[;params];base64,<payload>` */
@@ -947,4 +948,38 @@ export function keepsExplicitMediaModel(
     return true;
   }
   return isKnownModel(requestedModel);
+}
+
+/** Position on the filtering scale: higher is less filtered. */
+function contentRank(content: string): number {
+  return ContentLevelDB.findIndex((level) => level === content);
+}
+
+/**
+ * Names of the models a content refusal offers instead of `refused`: only
+ * models less filtered than it (a filter refused the prompt, an equally
+ * filtered model would refuse it too), least filtered first, one per model,
+ * at most three. Empty when none is less filtered. Prod 2026-12-20 vy6UT_w2:
+ * the video refusal said "pick a less filtered model" without naming one and
+ * the calling model sent the same refused call four times.
+ */
+export function lessFilteredModelNames(
+  pool: readonly { id: string; name: string; content: string }[],
+  refused: { id: string; content: string },
+  limit = 3,
+): string {
+  const refusedRank = contentRank(refused.content);
+  const seen = new Set<string>([refused.id]);
+  const names: { name: string; rank: number; index: number }[] = [];
+  pool.forEach((model, index) => {
+    if (!seen.has(model.id) && contentRank(model.content) > refusedRank) {
+      seen.add(model.id);
+      names.push({ name: model.name, rank: contentRank(model.content), index });
+    }
+  });
+  return names
+    .toSorted((a, b) => b.rank - a.rank || a.index - b.index)
+    .slice(0, limit)
+    .map((entry) => entry.name)
+    .join(", ");
 }

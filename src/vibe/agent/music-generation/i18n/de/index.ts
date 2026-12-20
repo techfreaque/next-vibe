@@ -115,7 +115,9 @@ export const translations: typeof enTranslations = {
       providerError:
         "Musikgenerierung fehlgeschlagen: {{error}}. Es wurden keine Credits berechnet.",
       contentRejected:
-        "Vom Inhaltsfilter des Musikanbieters abgelehnt: {{error}}. Formuliere den Prompt um oder wähle ein weniger gefiltertes Modell. Es wurden keine Credits berechnet.",
+        "Der Inhaltsfilter des Musikanbieters hat diesen Prompt abgelehnt: {{error}}. Dieses Modell lehnt denselben Prompt erneut ab, schick ihn also nicht unverändert noch einmal. Weniger gefilterte Modelle: {{models}}. Biete eines davon an oder formuliere den Prompt um. Es wurden keine Credits berechnet.",
+      contentRejectedNoAlternative:
+        "Der Inhaltsfilter des Musikanbieters hat diesen Prompt abgelehnt: {{error}}. Dieses Modell lehnt denselben Prompt erneut ab, schick ihn also nicht unverändert noch einmal. Formuliere den Prompt um. Es wurden keine Credits berechnet.",
       providerAccountUnavailable:
         "Dieses Modell ist gerade nicht verfügbar, weil bei uns etwas hakt. Wähle ein anderes Modell oder versuch es später noch einmal. Es wurden keine Credits berechnet.",
       providerOutage:

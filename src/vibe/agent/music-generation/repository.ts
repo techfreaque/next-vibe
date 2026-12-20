@@ -48,6 +48,7 @@ import {
   collectMediaFailure,
   deductMediaCredits,
   keepsExplicitMediaModel,
+  lessFilteredModelNames,
   resolveMediaReference,
 } from "../shared/media-generation";
 import { ModelSelectionType } from "../skills/enum";
@@ -415,6 +416,10 @@ export class MusicGenerationRepository {
             apiProvider: audioModel.apiProvider,
             providerModel: audioModel.providerModel,
           },
+          lessFilteredModelNames(
+            filterMusicGenModels(null, user, environment),
+            catalogModel,
+          ),
         );
       }
 

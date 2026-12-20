@@ -117,7 +117,9 @@ export const translations: typeof enTranslations = {
       providerError:
         "Échec de la génération musicale : {{error}}. Rien ne vous a été facturé.",
       contentRejected:
-        "Refusé par le filtre de contenu du fournisseur de musique : {{error}}. Reformulez le prompt ou choisissez un modèle moins filtré. Rien ne vous a été facturé.",
+        "Le filtre de contenu du fournisseur de musique a refusé ce prompt : {{error}}. Ce modèle refusera de nouveau le même prompt, ne le renvoyez donc pas tel quel. Modèles moins filtrés : {{models}}. Proposez-en un à l'utilisateur ou reformulez le prompt. Rien ne vous a été facturé.",
+      contentRejectedNoAlternative:
+        "Le filtre de contenu du fournisseur de musique a refusé ce prompt : {{error}}. Ce modèle refusera de nouveau le même prompt, ne le renvoyez donc pas tel quel. Reformulez le prompt. Rien ne vous a été facturé.",
       providerAccountUnavailable:
         "Ce modèle est indisponible pour le moment à cause d'un problème de notre côté. Choisissez un autre modèle ou réessayez plus tard. Aucun crédit n'a été débité.",
       providerOutage:

@@ -173,7 +173,9 @@ export const translations: typeof enTranslations = {
       providerPolicyRefusedTool:
         "Poskytovateľ videa žiadosť odmietol pre svoje pravidlá týkajúce sa obsahu. Neodpočítali sme žiadne kredity. Povedz používateľovi dôvod odmietnutia. S ďalším pokusom počkaj, kým určí, čo chce zmeniť.",
       contentRejected:
-        "Filter poskytovateľa odmietol zadanie: {{error}}. Skús ho preformulovať alebo vyber model s miernejším filtrovaním. Kredity sa ti neodpočítali.",
+        "Filter obsahu poskytovateľa videa odmietol tento prompt: {{error}}. Tento model odmietne rovnaký prompt znova, preto ho neposielaj bez zmeny. Modely s miernejším filtrovaním: {{models}}. Ponúkni jeden z nich alebo prompt preformuluj. Kredity sa ti neodpočítali.",
+      contentRejectedNoAlternative:
+        "Filter obsahu poskytovateľa videa odmietol tento prompt: {{error}}. Tento model odmietne rovnaký prompt znova, preto ho neposielaj bez zmeny. Prompt preformuluj. Kredity sa ti neodpočítali.",
       providerAccountUnavailable:
         "Tento model je teraz nedostupný pre problém na našej strane. Vyber iný model alebo to skús neskôr. Nestrhli sme ti žiadne kredity.",
       providerOutage:

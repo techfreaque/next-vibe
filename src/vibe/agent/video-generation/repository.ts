@@ -79,6 +79,7 @@ import {
   collectMediaFailure,
   deductMediaCredits,
   keepsExplicitMediaModel,
+  lessFilteredModelNames,
   resolveMediaReference,
 } from "../shared/media-generation";
 import { providerJobFailures } from "../shared/media-route-failover";
@@ -171,6 +172,8 @@ function providerFailure(
     apiProvider: ApiProvider;
     referenceCount: number;
   },
+  /** lessFilteredModelNames: the models a content refusal offers. */
+  lessFiltered: string,
 ): ResponseType<never> {
   const kind = classifyImageProviderError(message);
   // The templates add their own sentence break after {{error}}; a provider
@@ -179,7 +182,12 @@ function providerFailure(
   if (kind === ImageProviderFailureKind.CONTENT_POLICY) {
     return withRouteFailureSource(
       fail({
-        message: t("post.errors.contentRejected", { error: reason }),
+        message: lessFiltered
+          ? t("post.errors.contentRejected", {
+              error: reason,
+              models: lessFiltered,
+            })
+          : t("post.errors.contentRejectedNoAlternative", { error: reason }),
         errorType: ErrorResponseTypes.BAD_REQUEST,
       }),
       "handler-result",
@@ -1295,11 +1303,20 @@ export class VideoGenerationRepository {
         ) {
           // AI/ML API returned an explicit policy decision. A fresh probe of
           // an expiring source link can otherwise overwrite that decision.
-          return providerFailure(generationResult.message, t, logger, {
-            model: videoModel.id,
-            apiProvider: videoModel.apiProvider,
-            referenceCount: resolvedFrameReferences?.length ?? 0,
-          });
+          return providerFailure(
+            generationResult.message,
+            t,
+            logger,
+            {
+              model: videoModel.id,
+              apiProvider: videoModel.apiProvider,
+              referenceCount: resolvedFrameReferences?.length ?? 0,
+            },
+            lessFilteredModelNames(
+              filterVideoGenModels(null, user, runAvailability),
+              catalogModel,
+            ),
+          );
         }
         // A third-party reference link the provider could not use (a web page,
         // a 404 like the made-up example.com frame of prod 2026-11-27): name
@@ -1335,11 +1352,20 @@ export class VideoGenerationRepository {
               : "video-reference-unreachable",
           );
         }
-        return providerFailure(generationResult.message, t, logger, {
-          model: videoModel.id,
-          apiProvider: videoModel.apiProvider,
-          referenceCount: referenceUrls.length,
-        });
+        return providerFailure(
+          generationResult.message,
+          t,
+          logger,
+          {
+            model: videoModel.id,
+            apiProvider: videoModel.apiProvider,
+            referenceCount: referenceUrls.length,
+          },
+          lessFilteredModelNames(
+            filterVideoGenModels(null, user, runAvailability),
+            catalogModel,
+          ),
+        );
       }
 
       await onProgress?.("saving");

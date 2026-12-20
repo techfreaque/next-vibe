@@ -174,7 +174,9 @@ export const translations: typeof enTranslations = {
       generationFailed: "Generación de imagen falló",
       generationFailedWithReason: "Generación de imagen falló: {{error}}",
       contentRejected:
-        "Refusado por el filtro de contenido del proveedor de imágenes: {{error}}. Esto es un rechazo, no un outage. Reemplazar el impulso o elegir un modelo no censurado. No te acusaron.",
+        "El filtro de contenido del proveedor de imágenes rechazó este prompt: {{error}}. Este modelo volverá a rechazar el mismo prompt, así que no lo envíes sin cambios. Modelos con menos filtros: {{models}}. Ofrece uno al usuario o reformula el prompt. No se te cobró nada.",
+      contentRejectedNoAlternative:
+        "El filtro de contenido del proveedor de imágenes rechazó este prompt: {{error}}. Este modelo volverá a rechazar el mismo prompt, así que no lo envíes sin cambios. Reformula el prompt. No se te cobró nada.",
       providerPromptRejected:
         "El proveedor de imágenes rechazó la descripción. Reformúlala o elige otro modelo. No se te han cobrado créditos.",
       providerRequestBlocked:

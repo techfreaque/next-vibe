@@ -25,6 +25,7 @@ describe("musicProviderFailure", () => {
       t,
       logger,
       evidence,
+      "",
     );
     expect(result).toMatchObject({
       success: false,
@@ -58,6 +59,7 @@ describe("musicProviderFailure", () => {
       t,
       logger,
       evidence,
+      "",
     );
     expect(refused).toMatchObject({
       success: false,
@@ -66,11 +68,24 @@ describe("musicProviderFailure", () => {
     if (!refused.success) {
       expect(refused.message).toContain("Inhaltsfilter des Musikanbieters");
     }
+    // Less filtered models are named, and the model is told not to resend
+    // the same prompt (prod 2026-12-20 vy6UT_w2, video sibling).
+    const named = musicProviderFailure(
+      { message: "NSFW content detected", errorKey: "x" },
+      t,
+      logger,
+      evidence,
+      "Model A, Model B",
+    );
+    if (!named.success) {
+      expect(named.message).toContain("Model A, Model B");
+    }
     const down = musicProviderFailure(
       { message: "Request failed: HTTP 503", errorKey: "x" },
       t,
       logger,
       evidence,
+      "",
     );
     if (!down.success) {
       expect(down.message).toContain("Dienstfehler hat die Musikgenerierung unterbrochen");
@@ -86,6 +101,7 @@ describe("musicProviderFailure", () => {
       t,
       logger,
       evidence,
+      "",
     );
     expect(result).toMatchObject({
       success: false,
@@ -111,6 +127,7 @@ describe("musicProviderFailure", () => {
       t,
       logger,
       evidence,
+      "",
     );
     expect(result).toMatchObject({
       success: false,

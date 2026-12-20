@@ -52,6 +52,8 @@ export function musicProviderFailure(
   t: MusicGenerationT,
   logger: EndpointLogger,
   evidence: { model: string; apiProvider: ApiProvider; providerModel: string },
+  /** lessFilteredModelNames: the models a content refusal offers. */
+  lessFiltered: string,
 ): ResponseType<never> {
   const kind = failure.kind ?? classifyMusicProviderFailure(failure.message);
   const reason = failure.message.replace(/[.\s]+$/u, "");
@@ -67,7 +69,12 @@ export function musicProviderFailure(
       logEvidence,
     );
     return fail({
-      message: t("post.errors.contentRejected", { error: reason }),
+      message: lessFiltered
+        ? t("post.errors.contentRejected", {
+            error: reason,
+            models: lessFiltered,
+          })
+        : t("post.errors.contentRejectedNoAlternative", { error: reason }),
       errorType: ErrorResponseTypes.BAD_REQUEST,
     });
   }

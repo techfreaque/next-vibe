@@ -112,7 +112,9 @@ export const translations = {
       providerError:
         "Music generation failed: {{error}}. You were not charged.",
       contentRejected:
-        "Refused by the music provider's content filter: {{error}}. Rephrase the prompt or pick a less filtered model. You were not charged.",
+        "The music provider's content filter refused this prompt: {{error}}. This model will refuse the same prompt again, so do not send it unchanged. Less filtered models: {{models}}. Offer one to the user or rephrase the prompt. You were not charged.",
+      contentRejectedNoAlternative:
+        "The music provider's content filter refused this prompt: {{error}}. This model will refuse the same prompt again, so do not send it unchanged. Rephrase the prompt. You were not charged.",
       providerAccountUnavailable:
         "This model is unavailable right now because of an issue on our side. Pick another model or try again later. You were not charged.",
       providerOutage:

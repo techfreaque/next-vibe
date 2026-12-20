@@ -84,6 +84,7 @@ import {
   checkMediaBalance,
   deductMediaCredits,
   keepsExplicitMediaModel,
+  lessFilteredModelNames,
   parseBase64DataUri,
   resolveMediaReference,
   withStoredFilesHint,
@@ -270,6 +271,8 @@ function providerFailure(
     startedAt: Date;
     signal: AbortSignal;
   },
+  /** lessFilteredModelNames: the models a content refusal offers. */
+  lessFiltered: string,
 ): ResponseType<never> {
   const { signal, startedAt, ...modelEvidence } = attempt;
   const streamAbort =
@@ -290,7 +293,12 @@ function providerFailure(
   if (kind === ImageProviderFailureKind.CONTENT_POLICY) {
     return withRouteFailureSource(
       fail({
-        message: t("post.errors.contentRejected", { error: reason }),
+        message: lessFiltered
+          ? t("post.errors.contentRejected", {
+              error: reason,
+              models: lessFiltered,
+            })
+          : t("post.errors.contentRejectedNoAlternative", { error: reason }),
         errorType: ErrorResponseTypes.BAD_REQUEST,
       }),
       "handler-result",
@@ -1179,13 +1187,22 @@ export class ImageGenerationRepository {
               : "image-reference-unreachable",
           );
         }
-        return providerFailure(generationResult.message, t, logger, {
-          model: imageRoute.id,
-          apiProvider: imageRoute.apiProvider,
-          referenceCount: inputMediaUrl ? 1 : 0,
-          startedAt: dispatchedAt,
-          signal: toolExecutionContext.abortSignal,
-        });
+        return providerFailure(
+          generationResult.message,
+          t,
+          logger,
+          {
+            model: imageRoute.id,
+            apiProvider: imageRoute.apiProvider,
+            referenceCount: inputMediaUrl ? 1 : 0,
+            startedAt: dispatchedAt,
+            signal: toolExecutionContext.abortSignal,
+          },
+          lessFilteredModelNames(
+            filterImageGenModels(null, user, environment),
+            modelConfig,
+          ),
+        );
       }
 
       const { refusal } = generationResult.data;
@@ -1861,13 +1878,22 @@ export class ImageGenerationRepository {
       // retry/fall back, rather than treat it as a permanent dead-end.
       const providerError = result.data.providerErrorText;
       if (providerError) {
-        return providerFailure(providerError, t, logger, {
-          model: modelConfig.id,
-          apiProvider: modelConfig.apiProvider,
-          referenceCount: referenceAttachments?.length ?? 0,
-          startedAt: dispatchedAt,
-          signal: toolExecutionContext.abortSignal,
-        });
+        return providerFailure(
+          providerError,
+          t,
+          logger,
+          {
+            model: modelConfig.id,
+            apiProvider: modelConfig.apiProvider,
+            referenceCount: referenceAttachments?.length ?? 0,
+            startedAt: dispatchedAt,
+            signal: toolExecutionContext.abortSignal,
+          },
+          lessFilteredModelNames(
+            filterImageGenModels(null, user, await getEnvAvailability()),
+            modelConfig,
+          ),
+        );
       }
       // No image and no provider error: the model answered with text (a
       // refusal, a description of the image) or nothing. Log what it did say

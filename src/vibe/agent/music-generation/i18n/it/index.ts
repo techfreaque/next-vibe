@@ -118,7 +118,9 @@ export const translations: typeof enTranslations = {
       providerError:
         "La generazione musicale è fallita: {{error}}. Non ti è stato addebitato nulla.",
       contentRejected:
-        "Rifiutato dal filtro contenuti del fornitore di musica: {{error}}. Riformula il prompt o scegli un modello meno filtrato. Non ti è stato addebitato nulla.",
+        "Il filtro dei contenuti del fornitore di musica ha rifiutato questo prompt: {{error}}. Questo modello rifiuterà di nuovo lo stesso prompt, quindi non inviarlo invariato. Modelli meno filtrati: {{models}}. Proponine uno all'utente o riformula il prompt. Non ti è stato addebitato nulla.",
+      contentRejectedNoAlternative:
+        "Il filtro dei contenuti del fornitore di musica ha rifiutato questo prompt: {{error}}. Questo modello rifiuterà di nuovo lo stesso prompt, quindi non inviarlo invariato. Riformula il prompt. Non ti è stato addebitato nulla.",
       providerAccountUnavailable:
         "Questo modello al momento non è disponibile per un problema da parte nostra. Scegli un altro modello o riprova più tardi. Non ti è stato addebitato nessun credito.",
       providerOutage:

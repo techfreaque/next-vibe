@@ -172,7 +172,9 @@ export const translations: typeof enTranslations = {
       generationFailed: "Obrázok sa nepodarilo vytvoriť.",
       generationFailedWithReason: "Obrázok sa nepodarilo vytvoriť: {{error}}",
       contentRejected:
-        "Filter poskytovateľa odmietol zadanie: {{error}}. Skús ho preformulovať alebo vyber model bez cenzúry. Kredity sa ti neodpočítali.",
+        "Filter obsahu poskytovateľa obrázkov odmietol tento prompt: {{error}}. Tento model odmietne rovnaký prompt znova, preto ho neposielaj bez zmeny. Modely s miernejším filtrovaním: {{models}}. Ponúkni jeden z nich alebo prompt preformuluj. Kredity sa ti neodpočítali.",
+      contentRejectedNoAlternative:
+        "Filter obsahu poskytovateľa obrázkov odmietol tento prompt: {{error}}. Tento model odmietne rovnaký prompt znova, preto ho neposielaj bez zmeny. Prompt preformuluj. Kredity sa ti neodpočítali.",
       providerPromptRejected:
         "Poskytovateľ obrázkov túto požiadavku odmietol. Upravte zadanie alebo vyberte iný model. Žiadne kredity sme neodpočítali.",
       providerRequestBlocked:
