@@ -649,6 +649,9 @@ describe("model tool arguments", () => {
       "If find misses, read the current file before choosing new text or line numbers.",
     );
     expect(accountTools.systemPrompt).toContain(
+      "If the edit target is missing, call cortex-list on the containing folder and copy the returned file path before retrying.",
+    );
+    expect(accountTools.systemPrompt).toContain(
       "description: string (10–500 characters)",
     );
     expect(accountTools.systemPrompt).toContain(

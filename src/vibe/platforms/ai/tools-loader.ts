@@ -1407,11 +1407,20 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === CORTEX_EDIT_ALIAS) {
       lines.push(
-        "If you have not seen the file's current text, read it before editing. Copy the exact text into find. If find misses, read the current file before choosing new text or line numbers.",
+        "Edit an existing file using its exact path. If you have not seen the file's current text, read it before editing. Copy the exact text into find. If find misses, read the current file before choosing new text or line numbers.",
         e.native
           ? 'Call cortex-edit with the complete path and one edit form. For a text edit, use {"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}. For a line edit, use {"path":"/documents/notes/plan.md","startLine":8,"endLine":8,"newContent":"Final"}. Line numbers start at 1. Omit fields from the other edit form.'
           : 'Use input.path with the complete file path. For a text edit send find and replace. For a line edit send startLine, endLine, and newContent. Use one form per call. Example arguments: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
       );
+      if (
+        localEntries.some(
+          ({ preferredName }) => preferredName === CORTEX_LIST_ALIAS,
+        )
+      ) {
+        lines.push(
+          "If the edit target is missing, call cortex-list on the containing folder and copy the returned file path before retrying.",
+        );
+      }
       if (
         localEntries.some(
           ({ preferredName }) => preferredName === CORTEX_WRITE_ALIAS,
