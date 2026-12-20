@@ -36,6 +36,8 @@ const EDGE_INCOMPLETE_RESPONSE =
 const EDGE_RELAY_WRITER_CLOSED = "[client] Caddy relay response writer closed";
 const EDGE_PUBLIC_WRITER_CLOSED =
   "[client] Caddy public response writer closed";
+const EDGE_READINESS_HOST_CPU_STEAL =
+  "[client] HA app readiness: renderer paused by host CPU steal";
 const RESOURCE_LOAD_PREFIX = "[client] Resource failed to load: ";
 const DOM_GUARD_PREFIX = "[client] [dom-guard] ";
 const CHAT_ERROR_BUBBLE = "[client] Chat: Error message bubble shown to user";
@@ -1529,6 +1531,24 @@ function getEvidence(
     return [field("vendor"), field("box"), field("dayUtc")];
   }
 
+  if (message === EDGE_READINESS_HOST_CPU_STEAL) {
+    // Both collectors keep the latest observation timestamp. Journal and
+    // Caddy details describe the same class and stay in the stored sample.
+    const node = field("reportedBy");
+    const observedAt = field("lastSeen") ?? field("edgeWindowEndedAt");
+    if (
+      (node !== "s1" && node !== "s2") ||
+      typeof observedAt !== "string" ||
+      !observedAt.endsWith("Z")
+    ) {
+      return undefined;
+    }
+    const time = Date.parse(observedAt);
+    return Number.isFinite(time)
+      ? [node, new Date(time).toISOString().slice(0, 10)]
+      : undefined;
+  }
+
   if (EVENT_LOOP_REPORTS.has(message)) {
     const cause = field("schedulerEvidence");
     if (typeof cause !== "string") {
@@ -1874,6 +1894,7 @@ export function fingerprintFromEvidence(
     !BROWSER_CALL_FAILED.test(message) &&
     message !== NON_JSON_RESPONSE &&
     !EDGE_INCOMPLETE_RESPONSE.test(message) &&
+    message !== EDGE_READINESS_HOST_CPU_STEAL &&
     !message.startsWith(RESOURCE_LOAD_PREFIX) &&
     !WS_DROPS.has(message) &&
     !CHUNK_REPORTS.has(message) &&
