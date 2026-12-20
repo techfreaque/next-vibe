@@ -2039,15 +2039,16 @@ async function* transformEvents(
           }
         }
         const malformed = errorKey === "errors.malformedToolCall";
-        const nanoGptMalformedCode =
-          opts.provider === "NanoGPT" && codedMalformedToolCall;
-        // NanoGPT can attach its assembly error code to an error finish.
-        // Before any output or tool reaches the caller, this has the same
-        // retry contract as the provider's standalone malformed-call event.
+        const busy = errorKey === "errors.providerBusy";
+        const nanoGptRetryableCause =
+          opts.provider === "NanoGPT" && (codedMalformedToolCall || busy);
+        // NanoGPT can attach the same assembly or availability failure to
+        // an error finish or send it on its own. Both can take existing
+        // recovery before any output or tool reaches the caller.
         const terminalErrorFinish =
           failedFinish &&
           !(
-            nanoGptMalformedCode &&
+            nanoGptRetryableCause &&
             !visibleForwarded &&
             !toolCallsForwarded &&
             readProgress.finishBoundary === null
@@ -2056,7 +2057,6 @@ async function* transformEvents(
         // initial request, so without this the turn ended in an error
         // bubble (prod 2026-11-25..27: NanoGPT GLM 5.3, DeepSeek V4.1,
         // Artemis 31B). One delayed re-send, same rules as malformed.
-        const busy = errorKey === "errors.providerBusy";
         const retry = opts.retry;
         const interrupted = errorKey === "errors.upstreamConnectionClosed";
         // One host rejecting a prompt that fits the model's listed window
@@ -2185,9 +2185,8 @@ async function* transformEvents(
             code < 600
               ? code
               : undefined);
-          // A confirmed assembly failure has the same cause whether the
-          // stream can be safely replaced or already sent visible output.
-          const genericErrorFinish = failedFinish && !nanoGptMalformedCode;
+          // Recovery eligibility does not change the provider failure kind.
+          const genericErrorFinish = failedFinish && !nanoGptRetryableCause;
           const upstreamFailureKind = genericErrorFinish
             ? "error-finish"
             : malformed

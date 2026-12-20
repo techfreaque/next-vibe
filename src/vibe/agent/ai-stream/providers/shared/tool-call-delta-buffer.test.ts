@@ -1158,12 +1158,15 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
-  it("lets an alternate answer when NanoGPT reports unavailable before output", async () => {
+  it.each([false, true])("lets an alternate answer when NanoGPT reports unavailable before output (error finish: %s)", async (errorFinish) => {
     const error = mock<typeof logger.error>(() => undefined);
     const resend = mock(async () => sse([text("Unexpected retry.")]));
     const start = mock(async () => sse([text("Replacement."), finish("stop")]));
     const original = sse([
-      data({ error: { message: "Service temporarily unavailable. Please try again later." } }),
+      data({
+        ...(errorFinish && { choices: [{ index: 0, delta: {}, finish_reason: "error" }] }),
+        error: { message: "Service temporarily unavailable. Please try again later." },
+      }),
     ]);
 
     const body = await withBufferedToolCalls(original, {
@@ -1180,6 +1183,30 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     expect(error).toHaveBeenCalledWith(
       "[NanoGPT] Upstream reported busy mid-stream",
       expect.objectContaining({ recovered: true, retrying: false }),
+    );
+  });
+
+  it("keeps NanoGPT's uncertain billing finish terminal before output", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const resend = mock(async () => sse([text("Unexpected retry.")]));
+    const start = mock(async () => sse([text("Unexpected replacement.")]));
+    const original = sse([data({
+      choices: [{ index: 0, delta: {}, finish_reason: "error" }],
+      error: { message: "Billing status is uncertain. Please try again later." },
+    })]);
+    const body = await withBufferedToolCalls(original, {
+      provider: "NanoGPT",
+      logger: { ...logger, error },
+      retry: { resend, replaceVisible: true },
+      failover: { route: "openuncensored:deepseek-flash", start },
+    }).text();
+
+    expect(body).toContain("Billing status is uncertain");
+    expect(resend).not.toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] Upstream ended the stream with an error finish",
+      expect.objectContaining({ upstreamReason: "errors.providerBillingUncertain", recovered: false }),
     );
   });
 
