@@ -32,6 +32,11 @@ import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { leads } from "next-vibe/identity/lead/db";
+import { refusalOccurrenceEvidence } from "next-vibe/logger/http-refusal";
+import {
+  httpCallerForLogger,
+  markHttpRefusalReported,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { type ChatFolder, chatFolders, chatMessages, chatThreads } from "../db";
@@ -254,19 +259,30 @@ export class ThreadsRepository {
     if (await canPostInThread(user, existing, folder, logger, locale)) {
       return success({ threadExists: true });
     }
+    const caller = httpCallerForLogger(logger);
     logger.warn(
       "[AI Stream] Stream request for a thread the caller cannot post in",
       {
         rootFolderId: existing.rootFolderId,
         actor: user.isPublic ? "guest" : "authenticated",
         sameAccount: !user.isPublic && existing.userId === user.id,
+        occurrenceEvidence: caller
+          ? {
+              entryPoint: "http",
+              ...refusalOccurrenceEvidence(caller),
+            }
+          : { entryPoint: "in-process" },
       },
     );
     const { t } = scopedTranslation.scopedT(locale);
-    return fail({
+    const refusal = fail({
       message: t("get.errors.notFound.title"),
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
+    // The access warning already records the refusal and the caller evidence.
+    // A generic HTTP 404 log would count the same denial a second time.
+    markHttpRefusalReported(refusal);
+    return refusal;
   }
 
   /**
