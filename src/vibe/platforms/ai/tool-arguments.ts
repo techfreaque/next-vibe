@@ -496,6 +496,12 @@ export function unknownToolFields(
         } else if (key === "style" && Object.hasOwn(properties, "prompt")) {
           hints.push("Describe the style in prompt");
         } else if (
+          key === "negativePrompt" &&
+          Object.hasOwn(properties, "inputMediaUrl") &&
+          Object.hasOwn(properties, "prompt")
+        ) {
+          hints.push("Omit negativePrompt. Describe what to avoid in prompt");
+        } else if (
           key === "tryAgain" &&
           Object.hasOwn(properties, "inputMediaUrl") &&
           Object.hasOwn(properties, "prompt")

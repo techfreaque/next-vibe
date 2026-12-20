@@ -890,7 +890,7 @@ describe("model tool arguments", () => {
     expect(issues[0]).toContain("cortex-write requires the entire file");
   });
 
-  it("rejects tryAgain as an invented image generation parameter", () => {
+  it("explains unsupported image generation arguments", () => {
     const schema = z.object({
       prompt: z.string(),
       aspectRatio: z.string().optional(),
@@ -903,9 +903,13 @@ describe("model tool arguments", () => {
     const result = validator.safeParse({
       prompt: "A paper kite",
       tryAgain: true,
+      negativePrompt: "Clouds",
     });
     expect(result.error?.issues[0]?.message).toContain(
       "Omit tryAgain. A generate_image call submits the prompt as a new request",
+    );
+    expect(result.error?.issues[0]?.message).toContain(
+      "Omit negativePrompt. Describe what to avoid in prompt",
     );
   });
 
