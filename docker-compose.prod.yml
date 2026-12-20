@@ -176,7 +176,7 @@ services:
     # never fill the disk with app logs. This is NOT durable on its own: the
     # json-file lives under /var/lib/docker/containers/<id>/ and is wiped every
     # time the container is recreated (every deploy). Durable history is handled
-    # by the deploy scripts (install-docker.sh, cutover-prod-to-ha.sh), which
+    # by the deploy script (install-docker.sh), which
     # archive `docker logs <app>` to the host LOG_ARCHIVE_DIR (default
     # /opt/next-vibe/logs) BEFORE each --force-recreate, so a redeploy no longer
     # wipes the outgoing container's history. Override LOG_MAX_SIZE/LOG_MAX_FILE
