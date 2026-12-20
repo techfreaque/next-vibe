@@ -485,6 +485,13 @@ export function unknownToolFields(
         ) {
           hints.push("Use inputMediaUrl with one image URL as a string");
         } else if (
+          key === "scale" &&
+          Object.hasOwn(properties, "inputMediaUrl")
+        ) {
+          hints.push(
+            "Omit scale. Image generation uses the selected model's supported output sizes",
+          );
+        } else if (
           path === "arguments" &&
           key === "input" &&
           isRecord(entry) &&

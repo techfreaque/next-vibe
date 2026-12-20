@@ -478,6 +478,9 @@ describe("model tool arguments", () => {
     );
     expect(guestTools.systemPrompt).toContain("Omit style and nsfw fields.");
     expect(guestTools.systemPrompt).toContain(
+      "Omit scale. Image generation uses the selected model's supported output sizes.",
+    );
+    expect(guestTools.systemPrompt).toContain(
       "A refusal result or empty imageUrl means no image was created. Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image.",
     );
     expect(guestTools.tools?.["execute-tool"]?.description).toContain(
@@ -502,6 +505,28 @@ describe("model tool arguments", () => {
             "Use the exact skill ID returned by skills",
           );
         }
+        const imageInput = {
+          prompt: "Offline reference image fixture",
+          model: "flux-2-klein",
+          inputMediaUrl: "https://example.test/seed.png",
+        };
+        const imageWithScale = await schema.validate?.({
+          toolName: "execute-tool",
+          input: {
+            toolName: "generate_image",
+            input: { ...imageInput, scale: 2 },
+          },
+        });
+        expect(imageWithScale).toMatchObject({ success: false });
+        if (imageWithScale && !imageWithScale.success) {
+          expect(imageWithScale.error.message).toContain(
+            "Omit scale. Image generation uses the selected model's supported output sizes",
+          );
+        }
+        expect(await schema.validate?.({
+          toolName: "generate_image",
+          input: imageInput,
+        })).toMatchObject({ success: true });
       }
     }
     expect(accountTools.systemPrompt).toContain(
