@@ -139,7 +139,7 @@ import {
 import { creditPolicyReason } from "./anti-farming/reason";
 import {
   isHostingFreePool,
-  lockRelatedFreePool,
+  lockCurrentRelatedFreePool,
   readRelatedFreeUsage,
   type RelatedFreePool,
   resolveRelatedFreePool,
@@ -3568,10 +3568,9 @@ export class CreditRepository {
           return { kind: "native-run-unavailable" } as const;
         }
         if (pool.relatedFreePool) {
-          await lockRelatedFreePool(
+          pool.relatedFreePool = await lockCurrentRelatedFreePool(
             tx,
-            pool.relatedFreePool.anchor,
-            pool.relatedFreePool.period,
+            pool.relatedFreePool,
           );
         }
         const now = new Date();
@@ -4084,9 +4083,6 @@ export class CreditRepository {
       // and can wrongly block free users. (withTransaction does not retry, so a
       // single-pass accumulator is safe.)
       let freeCreditsDeducted = 0;
-      const publicCapPoolKey =
-        pool.relatedFreePool?.anchor ??
-        `${pool.userWallet ? "user" : "lead"}:${pool.poolId}`;
       const limitedModel = restrictedModel(modelId);
       const paidOnly =
         limitedModel && protectionEnv.FREE_MODEL_MODE === "enforce";
@@ -4201,12 +4197,14 @@ export class CreditRepository {
           return settleDebit(0, false);
         }
         if (pool.relatedFreePool) {
-          await lockRelatedFreePool(
+          pool.relatedFreePool = await lockCurrentRelatedFreePool(
             tx,
-            pool.relatedFreePool.anchor,
-            pool.relatedFreePool.period,
+            pool.relatedFreePool,
           );
         }
+        const publicCapPoolKey =
+          pool.relatedFreePool?.anchor ??
+          `${pool.userWallet ? "user" : "lead"}:${pool.poolId}`;
         // Refunds and pack revocations lock the wallet before its packs. Read
         // their post-refund balance before calculating what other holds protect.
         if (pool.userWallet) {

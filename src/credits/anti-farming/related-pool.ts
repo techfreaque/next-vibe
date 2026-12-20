@@ -58,6 +58,11 @@ interface PoolIdentity {
   name: string | null;
 }
 
+interface AccountLeadIdentity extends PoolIdentity {
+  observedAt: Date;
+  linkedLead: boolean;
+}
+
 export interface RelatedFreePool {
   anchor: string;
   member: string;
@@ -134,6 +139,77 @@ async function accounts(reader: Reader, filter: SQL): Promise<PoolIdentity[]> {
     );
 }
 
+async function linkedAccountIdentities(
+  reader: Reader,
+  accountIds: string[],
+  from: Date,
+  now: Date,
+): Promise<Map<string, AccountLeadIdentity[]>> {
+  // The ownership index supplies the account's leads. Owned leads leave the
+  // materialized guest pools, whose members may include strangers on one IP.
+  const rows = await reader
+    .select({
+      id: users.id,
+      createdAt: users.createdAt,
+      ip: sql<
+        string | null
+      >`COALESCE(${leads.ipAddress}, ${leads.metadata}->>'ipAddress')`,
+      fingerprint,
+      name: sql<string | null>`nullif(lower(btrim(${users.privateName})), '')`,
+      observedAt: leads.createdAt,
+      linkedLead: sql<boolean>`${userLeadLinks.linkReason} <> 'signup'
+        OR (
+          ${leads.metadata}->>'signupIp' IS NOT NULL AND
+          ${leads.metadata}->>'signupIp' IS DISTINCT FROM
+            COALESCE(${leads.ipAddress}, ${leads.metadata}->>'ipAddress')
+        )`,
+    })
+    .from(userLeadLinks)
+    .innerJoin(users, eq(users.id, userLeadLinks.userId))
+    .innerJoin(leads, eq(leads.id, userLeadLinks.leadId))
+    .where(
+      and(
+        inArray(userLeadLinks.userId, accountIds),
+        between(leads.createdAt, from, now),
+        eq(leads.isBot, false),
+      ),
+    );
+  const identities = new Map<string, AccountLeadIdentity[]>();
+  for (const row of rows) {
+    if (publicIp(row.ip)) {
+      const existing = identities.get(row.id);
+      if (existing) {
+        existing.push(row);
+      } else {
+        identities.set(row.id, [row]);
+      }
+    }
+  }
+  return identities;
+}
+
+function linkedAccountMatch(
+  current: AccountLeadIdentity,
+  prior: AccountLeadIdentity,
+): boolean {
+  return (
+    (current.linkedLead || prior.linkedLead) &&
+    Math.abs(current.observedAt.getTime() - prior.observedAt.getTime()) <=
+      DEVICE_WINDOW_MS &&
+    relatedPoolMatch(current, prior, { exact: "off", short: true })
+  );
+}
+
+function accountObservations(
+  identity: PoolIdentity,
+  linked: Map<string, AccountLeadIdentity[]>,
+): AccountLeadIdentity[] {
+  return [
+    { ...identity, observedAt: identity.createdAt, linkedLead: false },
+    ...(linked.get(identity.id) ?? []),
+  ];
+}
+
 async function guests(reader: Reader, filter: SQL): Promise<PoolIdentity[]> {
   return await reader
     .select({
@@ -182,6 +258,22 @@ export async function lockRelatedFreePool(
   await tx.execute(
     sql`SELECT pg_advisory_xact_lock(hashtextextended(${`related-free:${period}:${anchor}`}, 0))`,
   );
+}
+
+/** Follow membership changes that committed after the caller read its pool. */
+export async function lockCurrentRelatedFreePool(
+  tx: Reader,
+  pool: RelatedFreePool,
+): Promise<RelatedFreePool> {
+  let anchor = pool.anchor;
+  for (;;) {
+    await lockRelatedFreePool(tx, anchor, pool.period);
+    const assigned = await findLink(tx, pool.period, pool.member);
+    if (!assigned || assigned === anchor) {
+      return { ...pool, anchor };
+    }
+    anchor = assigned;
+  }
 }
 
 function monthPeriod(now: Date): string {
@@ -504,7 +596,13 @@ export async function resolveRelatedFreePool(
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const period = monthPeriod(now);
   const known = await findLink(db, period, member);
-  if (known && (!asnEnabled || isHostingFreePool(known))) {
+  const canRecheckAccount =
+    account && short && (!known || known.startsWith("user:"));
+  if (
+    known &&
+    !canRecheckAccount &&
+    (!asnEnabled || isHostingFreePool(known))
+  ) {
     return { anchor: known, member, period };
   }
   const [identity] = account
@@ -561,46 +659,54 @@ export async function resolveRelatedFreePool(
           logger,
         )
       : null;
-  if (!publicIp(identity.ip)) {
+  const primaryIp = publicIp(identity.ip) ? identity.ip : null;
+  const recentAccount =
+    canRecheckAccount &&
+    now.getTime() >= identity.createdAt.getTime() &&
+    now.getTime() - identity.createdAt.getTime() <= DEVICE_WINDOW_MS;
+  if (!primaryIp && !recentAccount) {
     return known ? { anchor: known, member, period } : await aliasPool();
   }
   const lookup = asnEnabled
     ? await hostingIdentityLookup(logger, false)
     : undefined;
-  const asn = lookup?.(identity.ip) ?? null;
-  if (lookup && asn !== null) {
+  const asn = lookup?.(primaryIp) ?? null;
+  if (lookup && asn !== null && primaryIp) {
     return await joinHostingPool(
       { anchor: `asn:${String(asn)}`, member, period },
-      identity.ip,
+      primaryIp,
       lookup,
       logger,
     );
   }
-  if (known) {
+  if (known && !recentAccount) {
     return { anchor: known, member, period };
   }
-  const inbox = await aliasPool();
+  const inbox = known ? null : await aliasPool();
   if (inbox) {
     return inbox;
   }
   const domain = identity.email ? emailDomain(identity.email) : null;
-  const network = short && domain ? await mailNetworkKey(domain) : null;
-  if (domain && network) {
+  const network =
+    !known && primaryIp && short && domain
+      ? await mailNetworkKey(domain)
+      : null;
+  if (domain && network && primaryIp) {
     return await joinMailNetworkPool(
       { anchor: network, member, period },
-      identity.ip,
+      primaryIp,
       domain,
       logger,
     );
   }
   if (identity.createdAt < monthStart || (exact === "off" && !short)) {
-    return null;
+    return known ? { anchor: known, member, period } : null;
   }
   const from = new Date(
     Math.max(
       monthStart.getTime(),
       identity.createdAt.getTime() -
-        (exact === "off" ? DEVICE_WINDOW_MS : EXACT_WINDOW_MS),
+        (known || exact === "off" ? DEVICE_WINDOW_MS : EXACT_WINDOW_MS),
     ),
   );
   // Guest pools only ever match prior guests in the same subnet (exact is
@@ -627,11 +733,18 @@ export async function resolveRelatedFreePool(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${membershipLockKey}, 0))`,
     );
     const assigned = await findLink(tx, period, member);
-    if (assigned) {
-      return { anchor: assigned, joined: false };
+    if (assigned && (!recentAccount || !assigned.startsWith("user:"))) {
+      return { anchor: assigned, linkedIp: null };
     }
     const candidates = account
-      ? await accounts(tx, between(users.createdAt, from, identity.createdAt))
+      ? await accounts(
+          tx,
+          between(
+            users.createdAt,
+            from,
+            recentAccount ? now : identity.createdAt,
+          ),
+        )
       : await guests(
           tx,
           guestSubnetSqlFilter
@@ -641,22 +754,112 @@ export async function resolveRelatedFreePool(
               ) ?? between(leads.createdAt, from, identity.createdAt))
             : between(leads.createdAt, from, identity.createdAt),
         );
-    const match = candidates
-      .filter(
-        (prior) =>
-          (lookup?.(prior.ip) ?? null) === null &&
-          relatedPoolMatch(identity, prior, { exact, short }),
-      )
-      .toSorted(
-        (a, b) =>
-          a.createdAt.getTime() - b.createdAt.getTime() ||
-          a.id.localeCompare(b.id),
-      )[0];
+    const recentCandidates = recentAccount
+      ? candidates.filter(
+          (candidate) =>
+            candidate.id !== identity.id &&
+            Math.abs(
+              identity.createdAt.getTime() - candidate.createdAt.getTime(),
+            ) <= DEVICE_WINDOW_MS,
+        )
+      : [];
+    const linked =
+      recentCandidates.length > 0
+        ? await linkedAccountIdentities(
+            tx,
+            [identity.id, ...recentCandidates.map((candidate) => candidate.id)],
+            new Date(
+              Math.max(monthStart.getTime(), now.getTime() - DEVICE_WINDOW_MS),
+            ),
+            now,
+          )
+        : new Map<string, AccountLeadIdentity[]>();
+    const currentObservations = accountObservations(identity, linked);
+    let linkedIp: string | null = null;
+    let match: PoolIdentity | undefined;
+    for (const candidate of candidates.toSorted(
+      (a, b) =>
+        a.createdAt.getTime() - b.createdAt.getTime() ||
+        a.id.localeCompare(b.id),
+    )) {
+      if (
+        candidate.id === identity.id ||
+        (lookup?.(candidate.ip) ?? null) !== null
+      ) {
+        continue;
+      }
+      if (
+        !assigned &&
+        relatedPoolMatch(identity, candidate, { exact, short })
+      ) {
+        match = candidate;
+        linkedIp = primaryIp;
+        break;
+      }
+      if (!linked.has(identity.id) && !linked.has(candidate.id)) {
+        continue;
+      }
+      const candidateObservations = accountObservations(candidate, linked);
+      const observation = currentObservations.find(
+        (current) =>
+          (lookup?.(current.ip) ?? null) === null &&
+          candidateObservations.some(
+            (prior) =>
+              (lookup?.(prior.ip) ?? null) === null &&
+              (linkedAccountMatch(current, prior) ||
+                linkedAccountMatch(prior, current)),
+          ),
+      );
+      if (observation?.ip) {
+        const peerAnchor = await findLink(tx, period, `user:${candidate.id}`);
+        if (
+          assigned &&
+          peerAnchor &&
+          (!peerAnchor.startsWith("user:") || peerAnchor === assigned)
+        ) {
+          continue;
+        }
+        match = candidate;
+        linkedIp = observation.ip;
+        break;
+      }
+    }
+    if (assigned && !match) {
+      return { anchor: assigned, linkedIp: null };
+    }
+    if (!primaryIp && !match) {
+      return { anchor: null, linkedIp: null };
+    }
     const priorMember = match
       ? `${account ? "user" : "lead"}:${match.id}`
       : member;
-    const anchor = (await findLink(tx, period, priorMember)) ?? priorMember;
-    await lockRelatedFreePool(tx, anchor, period);
+    const priorAnchor = await findLink(tx, period, priorMember);
+    // Merge toward the greater anchor so spending can follow a moved claim
+    // while holding its previous lock, in the same order as the merge.
+    const anchors = [
+      ...new Set(
+        [assigned, priorAnchor].filter(
+          (key): key is string => key !== undefined,
+        ),
+      ),
+    ].toSorted();
+    const anchor = anchors.at(-1) ?? priorMember;
+    for (const key of anchors.length ? anchors : [anchor]) {
+      await lockRelatedFreePool(tx, key, period);
+    }
+    const [previousAnchor] = anchors;
+    if (previousAnchor && previousAnchor !== anchor) {
+      await tx
+        .update(freePoolClaims)
+        .set({ subnet: anchor })
+        .where(
+          and(
+            eq(freePoolClaims.kind, "related"),
+            eq(freePoolClaims.period, period),
+            eq(freePoolClaims.subnet, previousAnchor),
+          ),
+        );
+    }
     await tx
       .insert(freePoolClaims)
       .values(
@@ -671,15 +874,15 @@ export async function resolveRelatedFreePool(
         })),
       )
       .onConflictDoNothing();
-    return { anchor, joined: priorMember !== member };
+    return { anchor, linkedIp };
   });
-  if (result.joined) {
+  if (result.linkedIp) {
     await recordAntiFarmingEvent(
-      { kind: "related_pool_link", subnet: ipSubnetKey(identity.ip) },
+      { kind: "related_pool_link", subnet: ipSubnetKey(result.linkedIp) },
       logger,
     );
   }
-  return { anchor: result.anchor, member, period };
+  return result.anchor ? { anchor: result.anchor, member, period } : null;
 }
 
 /** Only shared free use and live holds cross the boundary. Paid packs, wallet
