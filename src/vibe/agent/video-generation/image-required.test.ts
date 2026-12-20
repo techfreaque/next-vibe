@@ -12,7 +12,9 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
 import { ApiProvider } from "../models/models";
+import { VIDEO_GEN } from "../skills/default-skills/_shared/media-presets";
 import * as media from "../shared/media-generation";
+import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "./constants";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import * as models from "./models";
@@ -33,6 +35,18 @@ const MODELSLAB_IMAGE_TO_VIDEO = new Set([
   "omni-human-1.5",
   "grok-i2v",
 ]);
+
+it("uses the Venice Wan preset that matches each default's input requirements", () => {
+  const global = DEFAULT_VIDEO_GEN_MODEL_SELECTION.manualModelId;
+  const cheap = VIDEO_GEN.cheap.manualModelId;
+  expect(global).toBe(models.VideoGenModelId.WAN_3_0_UNCENSORED);
+  expect(cheap).toBe(models.VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED);
+  for (const id of [global, cheap]) {
+    expect(models.videoGenModelOptions.find((option) => option.id === id)?.apiProvider).toBe(ApiProvider.VENICE_AI);
+  }
+  expect(models.videoGenModelRequiresImage(global ?? "")).toBe(false);
+  expect(models.videoGenModelRequiresImage(cheap)).toBe(true);
+});
 
 describe("image-to-video only models", () => {
   it("flags exactly the routes the ModelsLab builder rejects without an image", async () => {

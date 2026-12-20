@@ -161,10 +161,10 @@ export const MUSIC_GEN = {
 // Cheap/smart distinction is the main differentiator.
 
 export const VIDEO_GEN = {
-  /** VEO_3_1_FAST - cheapest high-quality video model. Falls back by price if unavailable. */
+  /** Venice Wan 2.2 Enhanced Uncensored, which requires a first frame. */
   cheap: {
     selectionType: ModelSelectionType.MANUAL,
-    manualModelId: VideoGenModelId.VEO_3_1_FAST,
+    manualModelId: VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED,
     sortBy: ModelSortField.PRICE,
     sortDirection: ModelSortDirection.ASC,
   } satisfies VideoGenModelSelection,

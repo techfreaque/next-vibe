@@ -90,7 +90,10 @@ import {
 } from "../shared/media-tool-timing";
 import { normalizeProviderJobId } from "../shared/provider-job-id";
 import { ModelSelectionType } from "../skills/enum";
-import { VIDEO_GEN_ALIAS } from "./constants";
+import {
+  DEFAULT_VIDEO_GEN_MODEL_SELECTION,
+  VIDEO_GEN_ALIAS,
+} from "./constants";
 import {
   type VideoGenerationPostRequestInput,
   type VideoGenerationPostRequestOutput,
@@ -1782,11 +1785,12 @@ export class VideoGenerationRepository {
         studioVideoModel: studioModel,
       });
     }
+    sel ??= DEFAULT_VIDEO_GEN_MODEL_SELECTION;
     // A MANUAL pick is the request's model even when it cannot run here:
     // the run then refuses it by name, never with another model.
     return (
       filterVideoGenModels(sel, ctx.user, availability, input)[0]?.id ??
-      (sel?.selectionType === ModelSelectionType.MANUAL
+      (sel.selectionType === ModelSelectionType.MANUAL
         ? sel.manualModelId
         : undefined)
     );

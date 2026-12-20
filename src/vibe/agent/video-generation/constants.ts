@@ -18,11 +18,11 @@ export const VIDEO_GEN_TOOL_NAME = "video_gen" as const;
 
 export { DEFAULT_VIDEO_DURATION_SECONDS } from "./models";
 
-export const DEFAULT_VIDEO_GEN_MODEL_SELECTION: VideoGenModelSelection = {
+export const DEFAULT_VIDEO_GEN_MODEL_SELECTION = {
   selectionType: ModelSelectionType.MANUAL,
-  manualModelId: VideoGenModelId.VEO_3_1,
+  manualModelId: VideoGenModelId.WAN_3_0_UNCENSORED,
   sortBy: ModelSortField.INTELLIGENCE,
   sortDirection: ModelSortDirection.DESC,
   sortBy2: ModelSortField.PRICE,
   sortDirection2: ModelSortDirection.ASC,
-};
+} satisfies VideoGenModelSelection;
