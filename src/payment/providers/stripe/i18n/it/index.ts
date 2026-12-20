@@ -3,29 +3,30 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Stripe CLI",
   titleShort: "Stripe CLI",
-  description: "Ascoltare per Stripe webhooks locally",
-  category: "Integrazione dei pagamenti",
+  description: "Ascolta i webhook di Stripe in locale",
+  category: "Integrazione pagamenti",
   tags: {
     stripe: "Stripe",
-    cli: "Linea di comando",
+    cli: "Riga di comando",
     webhook: "Webhook",
   },
 
   form: {
     title: "Stripe CLI",
-    description: "Avanti eventi webhook Stripe al tuo server locale",
+    description: "Inoltra gli eventi webhook di Stripe al tuo server locale",
     fields: {
       port: {
-        label: "Port",
-        description: "Porta locale per inoltrare webhooks a (default: 3000)",
+        label: "Porta",
+        description:
+          "Porta locale a cui inoltrare i webhook (predefinita: 3000)",
         placeholder: "3000",
       },
     },
   },
 
   status: {
-    authenticated: "Autentico e pronto",
-    not_authenticated: "Non autenticata. eseguire «stripe login»",
+    authenticated: "Autenticato e pronto",
+    not_authenticated: "Non autenticato: esegui 'stripe login'",
     not_installed: "Stripe CLI non è installato. {{instructions}}",
   },
 
@@ -36,14 +37,14 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Errore di rete",
-      description: "Non è possibile connettersi a Stripe",
+      description: "Impossibile connettersi a Stripe",
     },
     unauthorized: {
       title: "Autenticazione richiesta",
       description: "Non hai il permesso di eseguire questa operazione",
     },
     forbidden: {
-      title: "Accesso Proibito",
+      title: "Accesso negato",
       description: "Questa operazione non è consentita per il tuo account",
     },
     notFound: {
@@ -51,10 +52,10 @@ export const translations: typeof enTranslations = {
       description: "Stripe CLI non è installato",
     },
     serverError: {
-      detail: "Stripe CLI ascoltatore fallito: {{error}}",
+      detail: "Ascolto Stripe CLI non riuscito: {{error}}",
       title: "Errore del server",
       description:
-        "Si è verificato un errore durante l'esecuzione dell'ascoltatore Stripe",
+        "Si è verificato un errore durante l'avvio dell'ascolto Stripe",
     },
     unknown: {
       title: "Errore sconosciuto",
@@ -62,20 +63,19 @@ export const translations: typeof enTranslations = {
     },
     customerRetrievalFailed: {
       detail:
-        "Non è possibile caricare il record del cliente Stripe: {{error}} (utente {{userId}})",
-      title: "Ritiro del cliente non riuscito",
-      description:
-        "Non riuscito a recuperare le informazioni del cliente Stripe",
+        "Impossibile caricare il record cliente Stripe: {{error}} (utente {{userId}})",
+      title: "Recupero cliente non riuscito",
+      description: "Impossibile recuperare i dati del cliente Stripe",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Hai delle modifiche di configurazione non salvate",
+      description: "Hai modifiche di configurazione non salvate",
     },
     conflict: {
-      title: "Operazione Conflitto",
+      title: "Conflitto di operazione",
       description: "Un'altra operazione Stripe è attualmente in corso",
     },
-    execution_failed: "Funzionamento Stripe CLI fallito",
+    execution_failed: "Operazione Stripe CLI non riuscita",
     userNotFound: {
       detail: "Nessun account trovato per l'utente {{userId}}",
       title: "Utente non trovato",
@@ -83,50 +83,50 @@ export const translations: typeof enTranslations = {
     },
     customerCreationFailed: {
       detail:
-        "Non è possibile creare il tuo record di clienti Stripe: {{error}} (utente {{userId}})",
-      title: "Creazione del cliente non riuscita",
-      description: "Non è riuscito a creare il cliente Stripe",
+        "Impossibile creare il tuo record cliente Stripe: {{error}} (utente {{userId}})",
+      title: "Creazione cliente non riuscita",
+      description: "Impossibile creare il cliente Stripe",
     },
     checkoutUnavailable: {
       detail:
         "Il pagamento con carta al momento non funziona per un problema nostro. Lo sappiamo e ci stiamo lavorando. Riprova più tardi.",
     },
     checkoutCreationFailed: {
-      detail: "Non è possibile avviare il checkout: {{error}}",
-      title: "Creazione di controllo non riuscita",
-      description: "Non è riuscito a creare la sessione di checkout Stripe",
+      detail: "Impossibile avviare il pagamento: {{error}}",
+      title: "Creazione pagamento non riuscita",
+      description: "Impossibile creare la sessione di pagamento Stripe",
     },
     webhookVerificationFailed: {
-      detail: "Non è possibile verificare il webhook Stripe: {{error}}",
-      title: "Webhook verifica non riuscita",
-      description: "Non è riuscito a verificare la firma webhook",
+      detail: "Impossibile verificare il webhook Stripe: {{error}}",
+      title: "Verifica webhook non riuscita",
+      description: "Impossibile verificare la firma del webhook",
     },
     subscriptionRetrievalFailed: {
-      detail: "Non è possibile caricare l'abbonamento da Stripe: {{error}}",
-      title: "Abbonamento Recuperare non corretto",
-      description: "Non riuscito a recuperare l'abbonamento da Stripe",
+      detail: "Impossibile caricare l'abbonamento da Stripe: {{error}}",
+      title: "Recupero abbonamento non riuscito",
+      description: "Impossibile recuperare l'abbonamento da Stripe",
     },
     subscriptionCancellationFailed: {
-      detail: "Non è possibile cancellare l'abbonamento: {{error}}",
-      title: "Abbonamento Cancellazione Non riuscita",
-      description: "Non è possibile annullare l'abbonamento in Stripe",
+      detail: "Impossibile disdire l'abbonamento: {{error}}",
+      title: "Disdetta abbonamento non riuscita",
+      description: "Impossibile disdire l'abbonamento su Stripe",
     },
     priceCreationFailed: {
       detail:
-        "Non è possibile creare il prezzo Stripe: {{error}} (prodotto {{productId}})",
-      title: "La creazione di prezzo non è riuscita",
-      description: "Non creato il prezzo in Stripe",
+        "Impossibile creare il prezzo su Stripe: {{error}} (prodotto {{productId}})",
+      title: "Creazione prezzo non riuscita",
+      description: "Impossibile creare il prezzo su Stripe",
     },
     notConfigured: {
-      title: "Stripe Non configurato",
+      title: "Stripe non configurato",
       description: "Imposta STRIPE_SECRET_KEY nel file .env",
     },
     stripeCliNotInstalled: "Stripe CLI non è installato",
-    listenerFailed: "Non ha avviato l'ascoltatore webhook Stripe",
+    listenerFailed: "Impossibile avviare l'ascolto dei webhook Stripe",
   },
 
   success: {
-    title: "Ascoltatore Iniziato",
-    description: "Stripe CLI sta ascoltando per webhooks",
+    title: "Ascolto avviato",
+    description: "Stripe CLI è in ascolto dei webhook",
   },
 };

@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
       fields: {
         planId: {
           label: "Piano di abbonamento",
-          description: "Selezionare il piano di abbonamento",
+          description: "Seleziona il piano di abbonamento",
           placeholder: "Scegli un piano",
         },
         billingInterval: {
@@ -184,36 +184,36 @@ export const translations: typeof enTranslations = {
       invoice: "fattura",
       transactions: "transazioni",
     },
-    defaultItem: "Votazioni",
+    defaultItem: "Voce di fattura",
     success: {
       created: "Fattura creata con successo",
     },
     post: {
-      title: "Fatturato",
-      description: "Punto di riferimento della fattura",
+      title: "Fattura",
+      description: "Endpoint fattura",
       form: {
-        title: "Configurazione delle fatture",
-        description: "Configurare i parametri di fattura",
+        title: "Configurazione fattura",
+        description: "Configura i parametri della fattura",
       },
       response: {
         success: "Fattura creata con successo",
         message: "Messaggio di stato",
         invoice: {
           title: "Dettagli della fattura",
-          description: "Informazioni sulle fatture generate",
-          id: "Fatturazione ID",
-          userId: "Utente ID",
-          stripeInvoiceId: "Stripe Fatturazione ID",
-          invoiceNumber: "Numero di fatturazione",
+          description: "Informazioni sulla fattura generata",
+          id: "ID fattura",
+          userId: "ID utente",
+          stripeInvoiceId: "ID fattura Stripe",
+          invoiceNumber: "Numero fattura",
           amount: "Importo",
           currency: "Valuta",
           status: "Stato",
-          invoiceUrl: "Fatturazione URL",
-          invoicePdf: "Fatturazione PDF",
+          invoiceUrl: "URL fattura",
+          invoicePdf: "PDF fattura",
           dueDate: "Data di scadenza",
-          paidAt: "Pagato a",
-          createdAt: "Creato a",
-          updatedAt: "Aggiornato At",
+          paidAt: "Pagata il",
+          createdAt: "Creata il",
+          updatedAt: "Aggiornata il",
         },
       },
       errors: {
@@ -251,7 +251,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Modifiche non salvate",
-          description: "Ci sono cambiamenti non rilevati",
+          description: "Ci sono modifiche non salvate",
         },
       },
       success: {
@@ -263,9 +263,9 @@ export const translations: typeof enTranslations = {
       },
     },
     customerId: {
-      label: "Cliente ID",
-      description: "ID utente Stripe",
-      placeholder: "Inserisci il cliente ID",
+      label: "ID cliente",
+      description: "Identificativo cliente Stripe",
+      placeholder: "Inserisci l'ID cliente",
     },
     amount: {
       label: "Importo",
@@ -274,25 +274,25 @@ export const translations: typeof enTranslations = {
     },
     currency: {
       label: "Valuta",
-      description: "Codice valutario",
+      description: "Codice valuta",
       placeholder: "Seleziona la valuta",
-      usd: "Dollaro US (USD)",
+      usd: "Dollaro statunitense (USD)",
       eur: "Euro (EUR)",
       pln: "Zloty polacco (PLN)",
     },
     description: {
-      label: "Designazione",
+      label: "Descrizione",
       description: "Descrizione della fattura",
       placeholder: "Inserisci la descrizione",
     },
     dueDate: {
       label: "Data di scadenza",
-      description: "Data di pagamento",
-      placeholder: "Selezionare la data",
+      description: "Data di scadenza del pagamento",
+      placeholder: "Seleziona la data di scadenza",
     },
     metadata: {
       label: "Metadati",
-      description: "Altri metadati",
+      description: "Metadati aggiuntivi",
       placeholder: "Inserisci i metadati come JSON",
     },
   },
@@ -303,20 +303,20 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Portale clienti",
       description:
-        "Crea sessione del portale clienti per la gestione delle fatture",
+        "Crea una sessione del portale clienti per gestire la fatturazione",
       form: {
         title: "Configurazione del portale",
-        description: "Configurare i parametri del portale clienti",
+        description: "Configura i parametri del portale clienti",
       },
       returnUrl: {
-        label: "Ritorno URL",
-        description: "URL per reindirizzare dopo la sessione del portale",
+        label: "URL di ritorno",
+        description: "URL a cui reindirizzare dopo la sessione del portale",
         placeholder: "https://example.com/dashboard",
       },
       response: {
         success: "Sessione del portale creata con successo",
         message: "Messaggio di stato",
-        customerPortalUrl: "Portale clienti URL",
+        customerPortalUrl: "URL del portale clienti",
       },
       errors: {
         unauthorized: {
@@ -353,7 +353,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Modifiche non salvate",
-          description: "Ci sono cambiamenti non rilevati",
+          description: "Ci sono modifiche non salvate",
         },
       },
       success: {
@@ -363,8 +363,8 @@ export const translations: typeof enTranslations = {
     },
   },
   refund: {
-    title: "Rimborso di processo",
-    description: "Elaborare un rimborso per una transazione di pagamento",
+    title: "Elabora rimborso",
+    description: "Elabora un rimborso per una transazione di pagamento",
     category: "Rimborsi di pagamento",
 
     tags: {
@@ -373,11 +373,11 @@ export const translations: typeof enTranslations = {
     },
 
     success: {
-      created: "Rimborso effettuato con successo",
+      created: "Rimborso elaborato con successo",
     },
 
     reason: {
-      requestedByCustomer: "Richiesta da parte del cliente",
+      requestedByCustomer: "Richiesto dal cliente",
     },
 
     form: {
@@ -385,48 +385,48 @@ export const translations: typeof enTranslations = {
       description: "Inserisci i dettagli del rimborso",
       fields: {
         transactionId: {
-          label: "Transazione ID",
-          description: "ID della transazione al rimborso",
-          placeholder: "Inserisci la transazione ID",
+          label: "ID transazione",
+          description: "ID della transazione da rimborsare",
+          placeholder: "Inserisci l'ID transazione",
         },
         amount: {
           label: "Importo del rimborso",
           description:
-            "Importo al rimborso (opzionale, predefiniti per l'intero importo)",
+            "Importo da rimborsare (facoltativo, predefinito l'intero importo)",
           placeholder: "Inserisci l'importo",
         },
         reason: {
-          label: "Ragione di rimborso",
+          label: "Motivo del rimborso",
           description: "Motivo del rimborso",
           placeholder: "Inserisci il motivo",
         },
         metadata: {
           label: "Metadati",
-          description: "Altri metadati di rimborso",
+          description: "Metadati aggiuntivi del rimborso",
           placeholder: "Inserisci i metadati come JSON",
         },
       },
     },
 
     post: {
-      title: "Rimborso di processo",
-      description: "Elaborare un rimborso di pagamento",
+      title: "Elabora rimborso",
+      description: "Elabora un rimborso di pagamento",
       response: {
-        success: "Rimborso effettuato con successo",
+        success: "Rimborso elaborato con successo",
         message: "Messaggio di stato",
         refund: {
-          title: "Dettagli di rimborso",
-          description: "Informazioni di rimborso processate",
-          id: "Rimborso ID",
-          userId: "Utente ID",
-          transactionId: "Transazione ID",
-          stripeRefundId: "Stripe Rimborso ID",
+          title: "Dettagli del rimborso",
+          description: "Informazioni sul rimborso elaborato",
+          id: "ID rimborso",
+          userId: "ID utente",
+          transactionId: "ID transazione",
+          stripeRefundId: "ID rimborso Stripe",
           amount: "Importo del rimborso",
           currency: "Valuta",
-          status: "Stato di rimborso",
-          reason: "Ragione di rimborso",
-          createdAt: "Creato a",
-          updatedAt: "Aggiornato At",
+          status: "Stato del rimborso",
+          reason: "Motivo del rimborso",
+          createdAt: "Creato il",
+          updatedAt: "Aggiornato il",
         },
       },
       errors: {
@@ -460,94 +460,95 @@ export const translations: typeof enTranslations = {
         },
         conflict: {
           title: "Conflitto",
-          description: "Rimborso del conflitto rilevato",
+          description: "Rilevato conflitto nel rimborso",
         },
         unsavedChanges: {
           title: "Modifiche non salvate",
-          description: "Ci sono cambiamenti non rilevati",
+          description: "Ci sono modifiche non salvate",
         },
       },
       success: {
         title: "Operazione riuscita",
-        description: "Rimborso effettuato con successo",
+        description: "Rimborso elaborato con successo",
       },
     },
   },
   providers: {
     stripe: {
       title: "Integrazione Stripe CLI",
-      description: "Gestire le operazioni Stripe CLI e l'ascolto webhook",
-      category: "Integrazione dei pagamenti",
+      description: "Gestisci le operazioni Stripe CLI e l'ascolto dei webhook",
+      category: "Integrazione pagamenti",
       tags: {
         stripe: "Stripe",
-        cli: "Linea di comando",
+        cli: "Riga di comando",
         webhook: "Webhook",
       },
 
       operations: {
-        check: "Controllare l'installazione",
-        install: "Installare Stripe CLI",
-        listen: "Avviare Webhook Ascoltatore",
+        check: "Controlla installazione",
+        install: "Installa Stripe CLI",
+        listen: "Avvia ascolto webhook",
         login: "Accedi a Stripe",
-        status: "Controllare lo stato",
+        status: "Controlla stato",
       },
 
       form: {
         title: "Configurazione Stripe CLI",
         description:
-          "Configurare le operazioni Stripe CLI e le impostazioni webhook",
+          "Configura le operazioni Stripe CLI e le impostazioni webhook",
         fields: {
           operation: {
             label: "Tipo di operazione",
-            description: "Selezionare l'operazione Stripe CLI per eseguire",
+            description: "Seleziona l'operazione Stripe CLI da eseguire",
             placeholder: "Scegli un'operazione...",
           },
           port: {
-            label: "Numero della porta",
+            label: "Numero di porta",
             description: "Numero di porta per inoltro webhook (1000-65535)",
             placeholder: "4242",
           },
           events: {
-            label: "Webhook Eventi",
-            description: "Selezionare eventi Stripe per ascoltare",
-            placeholder: "Seleziona gli eventi per monitorare...",
-            paymentIntentSucceeded: "Pagamento Intentato Acceso",
-            paymentIntentFailed: "Pagamento Intento non riuscito",
-            subscriptionCreated: "Abbonamento attivato",
-            subscriptionUpdated: "Abbonamento Aggiornato",
-            invoicePaymentSucceeded: "Pagamento Fatturato Successo",
-            invoicePaymentFailed: "Pagamento in fattura non corretto",
+            label: "Eventi webhook",
+            description: "Seleziona gli eventi Stripe da ascoltare",
+            placeholder: "Seleziona gli eventi da monitorare...",
+            paymentIntentSucceeded: "Intento di pagamento riuscito",
+            paymentIntentFailed: "Intento di pagamento non riuscito",
+            subscriptionCreated: "Abbonamento creato",
+            subscriptionUpdated: "Abbonamento aggiornato",
+            invoicePaymentSucceeded: "Pagamento fattura riuscito",
+            invoicePaymentFailed: "Pagamento fattura non riuscito",
           },
           forwardTo: {
-            label: "Avanti a URL",
-            description: "endpoint locale per inoltrare eventi webhook",
+            label: "Inoltra a URL",
+            description: "Endpoint locale a cui inoltrare gli eventi webhook",
             placeholder: "localhost:3000/api/webhooks/stripe",
           },
           skipSslVerify: {
-            label: "Skip SSL Verificazione",
-            description: "Salta verifica del certificato SSL per lo sviluppo",
+            label: "Salta verifica SSL",
+            description:
+              "Salta la verifica del certificato SSL in ambiente di sviluppo",
           },
         },
       },
 
       response: {
         success: "Operazione completata",
-        installed: "stato di installazione Stripe CLI",
+        installed: "Stato di installazione Stripe CLI",
         version: "Versione Stripe CLI installata",
-        status: "Stato attuale delle operazioni",
-        output: "Uscita di comando e logs",
-        instructions: "Prossimo passo e istruzioni",
-        webhookEndpoint: "Webhook endpoint URL",
+        status: "Stato attuale dell'operazione",
+        output: "Output del comando e log",
+        instructions: "Prossimi passi e istruzioni",
+        webhookEndpoint: "URL endpoint webhook",
       },
 
       login: {
         instructions:
-          "Per autenticarsi con Stripe, eseguire 'stripe login' nel terminale e seguire le istruzioni per collegare il tuo account Stripe.",
+          "Per autenticarti su Stripe, esegui 'stripe login' nel terminale e segui le istruzioni per collegare il tuo account Stripe.",
       },
 
       status: {
-        authenticated: "Autentico e pronto",
-        not_authenticated: "Non autenticato - eseguire 'stripe login'",
+        authenticated: "Autenticato e pronto",
+        not_authenticated: "Non autenticato: esegui 'stripe login'",
         not_installed: "Stripe CLI non è installato",
       },
 
@@ -558,18 +559,18 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Incapace di connettersi ai servizi Stripe",
+          description: "Impossibile connettersi ai servizi Stripe",
         },
         unauthorized: {
           title: "Autenticazione richiesta",
           description: "Non hai il permesso di eseguire questa operazione",
         },
         forbidden: {
-          title: "Accesso Proibito",
+          title: "Accesso negato",
           description: "Questa operazione non è consentita per il tuo account",
         },
         notFound: {
-          title: "Risorse non trovata",
+          title: "Risorsa non trovata",
           description: "La risorsa Stripe richiesta non è stata trovata",
         },
         serverError: {
@@ -579,75 +580,74 @@ export const translations: typeof enTranslations = {
         },
         unknown: {
           title: "Errore sconosciuto",
-          description: "Un errore inaspettato si è verificato con Stripe CLI",
+          description: "Si è verificato un errore imprevisto con Stripe CLI",
         },
         customerRetrievalFailed: {
-          title: "Ritiro del cliente non riuscito",
-          description:
-            "Non riuscito a recuperare le informazioni del cliente Stripe",
+          title: "Recupero cliente non riuscito",
+          description: "Impossibile recuperare i dati del cliente Stripe",
         },
         unsavedChanges: {
           title: "Modifiche non salvate",
-          description: "Hai delle modifiche di configurazione non salvate",
+          description: "Hai modifiche di configurazione non salvate",
         },
         conflict: {
-          title: "Operazione Conflitto",
+          title: "Conflitto di operazione",
           description: "Un'altra operazione Stripe è attualmente in corso",
         },
         execution_failed:
-          "L'operazione Stripe CLI non è riuscita a eseguire correttamente",
+          "L'operazione Stripe CLI non è riuscita correttamente",
         userNotFound: {
           title: "Utente non trovato",
           description: "L'utente specificato non è stato trovato",
         },
         customerCreationFailed: {
-          title: "Creazione del cliente non riuscita",
-          description: "Non è riuscito a creare il cliente Stripe",
+          title: "Creazione cliente non riuscita",
+          description: "Impossibile creare il cliente Stripe",
         },
         checkoutCreationFailed: {
-          title: "Creazione di controllo non riuscita",
-          description: "Non è riuscito a creare la sessione di checkout Stripe",
+          title: "Creazione pagamento non riuscita",
+          description: "Impossibile creare la sessione di pagamento Stripe",
         },
         webhookVerificationFailed: {
-          title: "Webhook verifica non riuscita",
-          description: "Non è riuscito a verificare la firma webhook",
+          title: "Verifica webhook non riuscita",
+          description: "Impossibile verificare la firma del webhook",
         },
         subscriptionRetrievalFailed: {
-          title: "Abbonamento Recuperare non corretto",
-          description: "Non riuscito a recuperare l'abbonamento da Stripe",
+          title: "Recupero abbonamento non riuscito",
+          description: "Impossibile recuperare l'abbonamento da Stripe",
         },
         subscriptionCancellationFailed: {
-          title: "Abbonamento Cancellazione Non riuscita",
-          description: "Non è possibile annullare l'abbonamento in Stripe",
+          title: "Disdetta abbonamento non riuscita",
+          description: "Impossibile disdire l'abbonamento su Stripe",
         },
         priceCreationFailed: {
-          title: "La creazione di prezzo non è riuscita",
-          description: "Non creato il prezzo in Stripe",
+          title: "Creazione prezzo non riuscita",
+          description: "Impossibile creare il prezzo su Stripe",
         },
         notConfigured: {
-          title: "Stripe Non configurato",
+          title: "Stripe non configurato",
           description:
             "Stripe non è configurato. Imposta STRIPE_SECRET_KEY nel file .env",
         },
         stripeCliNotInstalled: "Stripe CLI non è installato",
-        listenerFailed: "Non ha avviato l'ascoltatore webhook Stripe",
+        listenerFailed: "Impossibile avviare l'ascolto dei webhook Stripe",
       },
 
       success: {
-        title: "Operazione Successo",
-        description: "Funzionamento Stripe CLI completato con successo",
+        title: "Operazione riuscita",
+        description: "Operazione Stripe CLI completata con successo",
       },
 
       installInstructions: {
         documentation:
-          "Si prega di installare Stripe CLI seguendo la documentazione ufficiale: https://docs.stripe.com/stripe-cli",
-        quickInstallation: "Opzioni di installazione rapide:",
+          "Installa Stripe CLI seguendo la documentazione ufficiale: https://docs.stripe.com/stripe-cli",
+        quickInstallation: "Opzioni di installazione rapida:",
         macOS: {
-          title: "macOS (utilizzando Homebrew):",
+          title: "macOS (con Homebrew):",
           command: "brew install stripe/stripe-cli/stripe",
         },
         linux: {
-          title: "Linux (utilizzando il gestore dei pacchetti):",
+          title: "Linux (con gestore di pacchetti):",
           debian: {
             title: "Debian/Ubuntu",
           },
@@ -656,17 +656,17 @@ export const translations: typeof enTranslations = {
           },
         },
         windows: {
-          title: "Finestre:",
+          title: "Windows:",
           scoop: {
-            title: "Utilizzo di Scoop",
+            title: "Con Scoop",
           },
           github: {
-            title: "Oppure scarica direttamente da GitHub rilascia:",
+            title: "Oppure scarica direttamente dalle release di GitHub:",
             url: "https://github.com/stripe/stripe-cli/releases",
           },
         },
         authentication: {
-          title: "Dopo l'installazione, autenticare con:",
+          title: "Dopo l'installazione, autenticati con:",
           command: "stripe login",
         },
       },
@@ -674,12 +674,12 @@ export const translations: typeof enTranslations = {
     nowpayments: {
       name: "NOWPayments",
       description:
-        "Fornitore di pagamento Cryptocurrency con supporto per l'abbonamento",
+        "Fornitore di pagamenti in criptovaluta con supporto agli abbonamenti",
 
       cli: {
         post: {
           title: "NOWPayments CLI",
-          description: "Gestisci la galleria webhook NOWPayments con ngrok",
+          description: "Gestisci il tunnel webhook NOWPayments con ngrok",
           category: "Pagamento",
           tags: {
             nowpayments: "NOWPayments",
@@ -687,24 +687,24 @@ export const translations: typeof enTranslations = {
             webhook: "Webhook",
           },
           operations: {
-            check: "Verifica",
-            install: "Installazione",
+            check: "Controlla",
+            install: "Installa",
             tunnel: "Tunnel",
             status: "Stato",
           },
           form: {
             title: "Operazioni NOWPayments CLI",
             description:
-              "Configurare e gestire il tunnel ngrok per i webhook NOWPayments",
+              "Configura e gestisci il tunnel ngrok per i webhook NOWPayments",
             fields: {
               operation: {
                 label: "Operazione",
-                description: "Selezionare l'operazione per eseguire",
+                description: "Seleziona l'operazione da eseguire",
                 placeholder: "Scegli un'operazione",
               },
               port: {
-                label: "Port",
-                description: "Porto locale al tunnel (default: 3000)",
+                label: "Porta",
+                description: "Porta locale per il tunnel (predefinita: 3000)",
                 placeholder: "3000",
               },
             },
@@ -712,11 +712,11 @@ export const translations: typeof enTranslations = {
           errors: {
             validationFailed: {
               title: "Errore di convalida",
-              description: "Funzionamento o parametri non validi",
+              description: "Operazione o parametri non validi",
             },
             networkError: {
               title: "Errore di rete",
-              description: "Collegamento di rete fallito",
+              description: "Connessione di rete non riuscita",
             },
             unauthorized: {
               title: "Autenticazione richiesta",
@@ -732,7 +732,7 @@ export const translations: typeof enTranslations = {
             },
             serverError: {
               title: "Errore del server",
-              description: "Non eseguito l'operazione",
+              description: "Impossibile eseguire l'operazione",
             },
             unknownError: {
               title: "Errore sconosciuto",
@@ -740,11 +740,11 @@ export const translations: typeof enTranslations = {
             },
             unsavedChanges: {
               title: "Modifiche non salvate",
-              description: "Ci sono cambiamenti non rilevati",
+              description: "Ci sono modifiche non salvate",
             },
             conflict: {
               title: "Conflitto",
-              description: "conflitto di risorse",
+              description: "Conflitto di risorse",
             },
           },
           response: {
@@ -753,12 +753,12 @@ export const translations: typeof enTranslations = {
             fields: {
               success: "Operazione riuscita",
               installed: "Installato",
-              version: "Version",
+              version: "Versione",
               status: "Stato",
-              output: "Produzione",
+              output: "Output",
               instructions: "Istruzioni",
-              tunnelUrl: "Tunnel URL",
-              webhookUrl: "Webhook URL",
+              tunnelUrl: "URL del tunnel",
+              webhookUrl: "URL del webhook",
             },
           },
           success: {
@@ -771,89 +771,89 @@ export const translations: typeof enTranslations = {
       errors: {
         userNotFound: {
           title: "Utente non trovato",
-          description: "L'utente specificato non potrebbe essere trovato",
+          description: "L'utente specificato non è stato trovato",
         },
         customerCreationFailed: {
-          title: "Creazione del cliente non riuscita",
-          description:
-            "Non è stato possibile garantire il cliente NOWPayments: {error}",
+          title: "Creazione cliente non riuscita",
+          description: "Impossibile creare il cliente NOWPayments: {error}",
         },
         productNotFound: {
-          title: "Prodotto Non trovato",
+          title: "Prodotto non trovato",
           description:
             "Il prodotto specificato non è stato trovato: {productId}",
         },
         userEmailRequired: {
-          title: "Email dell'utente richiesto",
+          title: "Email dell'utente richiesta",
           description:
-            "L'email dell'utente è richiesta per gli abbonamenti: {userId}",
+            "L'email dell'utente è obbligatoria per gli abbonamenti: {userId}",
         },
         checkoutCreationFailed: {
-          title: "Creazione di controllo non riuscita",
+          title: "Creazione pagamento non riuscita",
           description:
-            "Non è riuscito a creare la sessione di checkout NOWPayments: {error}",
+            "Impossibile creare la sessione di pagamento NOWPayments: {error}",
         },
         invoiceCreationFailed: {
-          title: "Creazione di fattura non riuscita",
-          description:
-            "Non è stato possibile creare la fattura NOWPayments: {error}",
+          title: "Creazione fattura non riuscita",
+          description: "Impossibile creare la fattura NOWPayments: {error}",
         },
         invalidApiKey: {
-          title: "Invalid API chiave",
+          title: "Chiave API non valida",
           description:
-            "Invalid NOWPayments API chiave. Controlla la configurazione e assicurati di avere una chiave API valida da https://nowpayments.io/app/dashboard",
+            "Chiave API NOWPayments non valida. Controlla la configurazione e assicurati di avere una chiave API valida su https://nowpayments.io/app/dashboard",
         },
         planCreationFailed: {
-          title: "Creazione di piano fallita",
+          title: "Creazione piano non riuscita",
           description:
-            "Non è stato possibile creare un piano di abbonamento NOWPayments: {error}",
+            "Impossibile creare il piano di abbonamento NOWPayments: {error}",
         },
         subscriptionCreationFailed: {
-          title: "Creazione di sottoscrizione non riuscita",
-          description:
-            "Non è stato possibile creare un abbonamento NOWPayments: {error}",
+          title: "Creazione abbonamento non riuscita",
+          description: "Impossibile creare l'abbonamento NOWPayments: {error}",
         },
         subscriptionRetrievalFailed: {
-          title: "Abbonamento Recuperare non corretto",
-          description: "Non recuperato l'abbonamento NOWPayments: {error}",
+          title: "Recupero abbonamento non riuscito",
+          description:
+            "Impossibile recuperare l'abbonamento NOWPayments: {error}",
         },
         subscriptionCancellationFailed: {
-          title: "Abbonamento Cancellazione Non riuscita",
-          description:
-            "Non è stato possibile cancellare l'abbonamento NOWPayments: {error}",
+          title: "Disdetta abbonamento non riuscita",
+          description: "Impossibile disdire l'abbonamento NOWPayments: {error}",
         },
         subscriptionListFailed: {
-          title: "Elenco Abbonamento non corretto",
-          description: "Non elencato gli abbonamenti NOWPayments: {error}",
+          title: "Elenco abbonamenti non riuscito",
+          description:
+            "Impossibile elencare gli abbonamenti NOWPayments: {error}",
         },
         notConfigured: {
-          title: "NOWPayments Non configurato",
+          title: "NOWPayments non configurato",
           description:
             "NOWPayments non è configurato. Imposta NOWPAYMENTS_API_KEY e NOWPAYMENTS_IPN_SECRET nel file .env",
         },
         webhookVerificationFailed: {
-          title: "Webhook verifica non riuscita",
-          description: "Non verificata la firma webhook NOWPayments: {error}",
+          title: "Verifica webhook non riuscita",
+          description:
+            "Impossibile verificare la firma del webhook NOWPayments: {error}",
         },
         paymentStatusFailed: {
-          title: "Stato di pagamento Recuperare non corretto",
+          title: "Recupero stato pagamento non riuscito",
           description:
-            "Non recuperato lo stato di pagamento da NOWPayments: {error}",
+            "Impossibile recuperare lo stato del pagamento da NOWPayments: {error}",
         },
       },
 
       success: {
         invoiceCreated: {
-          title: "Fattura Creata",
-          description: "fattura NOWPayments creata con successo",
+          title: "Fattura creata",
+          description: "Fattura NOWPayments creata con successo",
         },
         webhookVerified: {
           title: "Webhook verificato",
-          description: "NOWPayments webhook verificato con successo",
+          description: "Webhook NOWPayments verificato con successo",
         },
         paymentStatusRetrieved: {
-          title: "Stato di pagamento recuperato",
-          description: "Stato di pagamento NOWPayments recuperato con successo",
+          title: "Stato del pagamento recuperato",
+          description:
+            "Stato del pagamento NOWPayments recuperato con successo",
         },
       },
     },
@@ -864,8 +864,8 @@ export const translations: typeof enTranslations = {
 
   // Main form configuration
   form: {
-    title: "Configurazione dei pagamenti",
-    description: "Configurare i parametri di pagamento",
+    title: "Configurazione pagamenti",
+    description: "Configura i parametri di pagamento",
   },
 
   // Tags
@@ -875,30 +875,30 @@ export const translations: typeof enTranslations = {
     checkout: "checkout",
     list: "elenco",
     transactions: "transazioni",
-    info: "info info",
+    info: "info",
   },
 
   // Create payment endpoint
   create: {
-    title: "Creare la sessione di pagamento",
+    title: "Crea sessione di pagamento",
     titleShort: "Crea sessione",
-    description: "Creare una nuova sessione di pagamento con Stripe",
+    description: "Crea una nuova sessione di pagamento con Stripe",
     form: {
-      title: "Configurazione dei pagamenti",
-      description: "Configurare i parametri di sessione di pagamento",
+      title: "Configurazione pagamenti",
+      description: "Configura i parametri della sessione di pagamento",
     },
     paymentMethodTypes: {
       label: "Metodi di pagamento",
-      description: "Selezionare i metodi di pagamento accettati",
+      description: "Seleziona i metodi di pagamento accettati",
     },
     successUrl: {
-      label: "Successo URL",
-      description: "URL per reindirizzare dopo il pagamento di successo",
+      label: "URL di conferma",
+      description: "URL a cui reindirizzare dopo un pagamento riuscito",
       placeholder: "https://example.com/success",
     },
     cancelUrl: {
-      label: "Annullamento URL",
-      description: "URL per reindirizzare se il pagamento viene annullato",
+      label: "URL di annullamento",
+      description: "URL a cui reindirizzare se il pagamento viene annullato",
       placeholder: "https://example.com/cancel",
     },
     customerEmail: {
@@ -909,7 +909,7 @@ export const translations: typeof enTranslations = {
     response: {
       success: "Sessione di pagamento creata con successo",
       sessionId: "ID della sessione Stripe",
-      sessionUrl: "sessione Stripe URL",
+      sessionUrl: "URL della sessione Stripe",
       checkoutUrl: "URL della pagina di pagamento",
       message: "Messaggio di stato",
     },
@@ -936,9 +936,9 @@ export const translations: typeof enTranslations = {
         description: "Sessione di pagamento non trovata",
       },
       server: {
-        detail: "Non è possibile creare la sessione di pagamento: {{error}}",
+        detail: "Impossibile creare la sessione di pagamento: {{error}}",
         stripeNotConfigured:
-          "Stripe non e' ancora stato impostato. Aggiungi STRIPE_SECRET_KEY al tuo ambiente.",
+          "Stripe non è ancora configurato. Aggiungi STRIPE_SECRET_KEY al tuo ambiente.",
         title: "Errore del server",
         description: "Si è verificato un errore interno del server",
       },
@@ -952,11 +952,11 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
       conflict: {
         title: "Conflitto",
-        description: "Rilevamento del conflitto di pagamento",
+        description: "Rilevato conflitto di pagamento",
       },
     },
     success: {
@@ -981,13 +981,13 @@ export const translations: typeof enTranslations = {
       amountUnavailable: "Importo non disponibile",
     },
     form: {
-      title: "Pagamento Query",
-      description: "Informazioni sul pagamento",
+      title: "Ricerca pagamenti",
+      description: "Consulta le informazioni di pagamento",
     },
     response: {
       success: "Dati di pagamento recuperati con successo",
-      sessionUrl: "Sessione di pagamento URL",
-      sessionId: "Sessione di pagamento ID",
+      sessionUrl: "URL della sessione di pagamento",
+      sessionId: "ID della sessione di pagamento",
       message: "Messaggio di stato",
       transactions: "Operazioni di pagamento",
       paymentMethods: "Metodi di pagamento",
@@ -995,7 +995,7 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Errore di convalida",
-        description: "Parametri di query non validi",
+        description: "Parametri di ricerca non validi",
       },
       internal: {
         title: "Errore interno",
@@ -1014,8 +1014,7 @@ export const translations: typeof enTranslations = {
         description: "Informazioni di pagamento non trovate",
       },
       server: {
-        detail:
-          "Non è possibile caricare le informazioni di pagamento: {{error}}",
+        detail: "Impossibile caricare le informazioni di pagamento: {{error}}",
         title: "Errore del server",
         description: "Si è verificato un errore interno del server",
       },
@@ -1029,11 +1028,11 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
       conflict: {
         title: "Conflitto",
-        description: "Rilevamento del conflitto di pagamento",
+        description: "Rilevato conflitto di pagamento",
       },
     },
     success: {
@@ -1062,7 +1061,7 @@ export const translations: typeof enTranslations = {
       description: "Permesso negato",
     },
     server: {
-      detail: "Pagamento webhook non potrebbe essere elaborato: {{error}}",
+      detail: "Impossibile elaborare il webhook di pagamento: {{error}}",
       title: "Errore del server",
       description: "Si è verificato un errore interno del server",
     },
@@ -1076,22 +1075,22 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Ci sono cambiamenti non rilevati",
+      description: "Ci sono modifiche non salvate",
     },
     conflict: {
       title: "Conflitto",
-      description: "Rilevamento del conflitto di pagamento",
+      description: "Rilevato conflitto di pagamento",
     },
     notImplemented: {
       title: "Non implementato",
       description:
-        "Questa funzione del fornitore di pagamento non è ancora stata implementata",
+        "Questa funzione del fornitore di pagamenti non è ancora implementata",
     },
-    customerCreationFailed: "Non è riuscito a creare il cliente Stripe",
-    customerNotFound: "cliente Stripe non trovato",
+    customerCreationFailed: "Impossibile creare il cliente Stripe",
+    customerNotFound: "Cliente Stripe non trovato",
     localMode: "Il pagamento è disabilitato in modalità di sviluppo locale.",
     webhookVerificationFailed:
-      "La verifica della firma di Webhook è fallita: {{error}}",
+      "Verifica della firma del webhook non riuscita: {{error}}",
   },
 
   // Top-level success
@@ -1105,46 +1104,46 @@ export const translations: typeof enTranslations = {
   // Field labels and descriptions
   amount: {
     label: "Importo",
-    description: "Importo di pagamento nella valuta specificata",
+    description: "Importo del pagamento nella valuta specificata",
     placeholder: "Inserisci l'importo",
   },
   currency: {
     label: "Valuta",
-    description: "Moneta di pagamento",
+    description: "Valuta del pagamento",
     placeholder: "Seleziona la valuta",
-    usd: "Dollaro US (USD)",
+    usd: "Dollaro statunitense (USD)",
     eur: "Euro (EUR)",
     pln: "Zloty polacco (PLN)",
   },
   mode: {
     label: "Modalità di pagamento",
     description: "Tipo di sessione di pagamento",
-    placeholder: "Selezionare la modalità di pagamento",
+    placeholder: "Seleziona la modalità di pagamento",
   },
   successUrl: {
-    label: "Successo URL",
-    description: "URL per reindirizzare dopo il pagamento di successo",
+    label: "URL di conferma",
+    description: "URL a cui reindirizzare dopo un pagamento riuscito",
     placeholder: "https://example.com/success",
   },
   cancelUrl: {
-    label: "Annullamento URL",
-    description: "URL per reindirizzare se il pagamento viene annullato",
+    label: "URL di annullamento",
+    description: "URL a cui reindirizzare se il pagamento viene annullato",
     placeholder: "https://example.com/cancel",
   },
   metadata: {
     label: "Metadati",
-    description: "Altri metadati per la sessione di pagamento",
+    description: "Metadati aggiuntivi per la sessione di pagamento",
     placeholder: "Inserisci i metadati come JSON",
   },
   paymentId: {
-    label: "Pagamento ID",
-    description: "Pagamento specifico ID per recuperare",
-    placeholder: "Inserisci il pagamento ID",
+    label: "ID pagamento",
+    description: "ID del pagamento specifico da recuperare",
+    placeholder: "Inserisci l'ID pagamento",
   },
   sessionId: {
-    label: "Sessione ID",
-    description: "Stripe sessione ID per query",
-    placeholder: "Inserisci sessione ID",
+    label: "ID sessione",
+    description: "ID sessione Stripe da consultare",
+    placeholder: "Inserisci l'ID sessione",
   },
   limit: {
     label: "Limite",
@@ -1153,12 +1152,12 @@ export const translations: typeof enTranslations = {
   },
   offset: {
     label: "Offset",
-    description: "Numero di risultati per saltare",
+    description: "Numero di risultati da saltare",
     placeholder: "0",
   },
   priceId: {
-    label: "Prezzo ID",
-    description: "Identificatore di prezzo Stripe per il prodotto",
+    label: "ID prezzo",
+    description: "Identificativo del prezzo Stripe per il prodotto",
     placeholder: "price_1234567890",
   },
   provider: {
@@ -1175,12 +1174,12 @@ export const translations: typeof enTranslations = {
       whop: "Whop",
     },
     paymentStatus: {
-      pending: "Finanziamenti",
-      processing: "Lavorazione",
-      succeeded: "Accadenze",
-      failed: "Sfigato",
-      canceled: "Annullamento",
-      refunded: "Rimborso",
+      pending: "In attesa",
+      processing: "In elaborazione",
+      succeeded: "Riuscito",
+      failed: "Non riuscito",
+      canceled: "Annullato",
+      refunded: "Rimborsato",
       expired: "Scaduto",
     },
     paymentMethodType: {
@@ -1189,16 +1188,16 @@ export const translations: typeof enTranslations = {
       paypal: "PayPal",
       applePay: "Apple Pay",
       googlePay: "Google Pay",
-      sepaDebit: "Debito diretto SEPA",
+      sepaDebit: "Addebito diretto SEPA",
     },
     paymentIntentStatus: {
-      requiresPaymentMethod: "Richiede il metodo di pagamento",
+      requiresPaymentMethod: "Richiede metodo di pagamento",
       requiresConfirmation: "Richiede conferma",
-      requiresAction: "Richiede Azione",
-      processing: "Lavorazione",
-      requiresCapture: "Richiede la cattura",
-      canceled: "Annullamento",
-      succeeded: "Accadenze",
+      requiresAction: "Richiede azione",
+      processing: "In elaborazione",
+      requiresCapture: "Richiede acquisizione",
+      canceled: "Annullato",
+      succeeded: "Riuscito",
     },
     checkoutMode: {
       payment: "Pagamento",
@@ -1206,37 +1205,37 @@ export const translations: typeof enTranslations = {
       setup: "Configurazione iniziale",
     },
     refundStatus: {
-      pending: "Finanziamenti",
-      succeeded: "Accadenze",
-      failed: "Sfigato",
-      canceled: "Annullamento",
+      pending: "In attesa",
+      succeeded: "Riuscito",
+      failed: "Non riuscito",
+      canceled: "Annullato",
     },
     disputeStatus: {
-      warningNeedsResponse: "Avvertenza - ha bisogno di risposta",
-      warningUnderReview: "Avvertenza - Sotto Recensione",
-      warningClosed: "Avvertenza - Chiuso",
-      needsResponse: "Necessità di risposta",
-      underReview: "In base alla recensione",
-      chargeRefunded: "Rimborso di oneri",
-      won: "Voce",
-      lost: "Perdita",
+      warningNeedsResponse: "Avviso: risposta richiesta",
+      warningUnderReview: "Avviso: in revisione",
+      warningClosed: "Avviso: chiuso",
+      needsResponse: "Risposta richiesta",
+      underReview: "In revisione",
+      chargeRefunded: "Addebito rimborsato",
+      won: "Vinta",
+      lost: "Persa",
     },
     invoiceStatus: {
-      draft: "Progetto",
-      open: "Aperto",
-      paid: "Pagato",
-      void: "Void",
-      uncollectible: "Incoltoso",
+      draft: "Bozza",
+      open: "Aperta",
+      paid: "Pagata",
+      void: "Annullata",
+      uncollectible: "Inesigibile",
     },
     taxStatus: {
       complete: "Completato",
-      failed: "Sfigato",
-      requiresLocation: "Requires Location",
+      failed: "Non riuscito",
+      requiresLocation: "Richiede località",
     },
     paymentInterval: {
       month: "Mensile",
       year: "Annuale",
-      one_time: "Una volta sola.",
+      one_time: "Una tantum",
     },
     manualPaymentMethod: {
       cash: "Contanti",
@@ -1244,19 +1243,19 @@ export const translations: typeof enTranslations = {
       other: "Altro",
     },
     billStatus: {
-      DRAFT: "Progetto",
-      RECEIVED: "Ricevuto.",
-      APPROVED: "Approvazione",
-      PAID: "Pagato",
-      DISPUTED: "Disputato",
+      DRAFT: "Bozza",
+      RECEIVED: "Ricevuta",
+      APPROVED: "Approvata",
+      PAID: "Pagata",
+      DISPUTED: "Contestata",
       VOIDED: "Annullata",
     },
     estimateStatus: {
-      DRAFT: "Progetto",
+      DRAFT: "Bozza",
       SENT: "Inviato",
       ACCEPTED: "Accettato",
-      DECLINED: "Declinato",
-      EXPIRED: "Scadenza",
+      DECLINED: "Rifiutato",
+      EXPIRED: "Scaduto",
       CONVERTED: "Convertito",
     },
   },

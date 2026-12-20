@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     fields: {
       planId: {
         label: "Plan de suscripción",
-        description: "Seleccione el plan de suscripción",
+        description: "Selecciona el plan de suscripción",
         placeholder: "Elige un plan",
       },
       billingInterval: {
@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       metadata: {
         label: "Metadatos",
         description: "Metadatos adicionales de la sesión de pago",
-        placeholder: "Ingrese metadatos como JSON",
+        placeholder: "Introduce metadatos en JSON",
       },
     },
   },
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
     success: "Se creó la sesión de pago",
     sessionId: "ID de la sesión de Stripe",
     checkoutUrl: "URL de la página de pago",
-    message: "Mensaje de Estado",
+    message: "Mensaje de estado",
   },
 
   // Error types
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       alreadySubscribed: {
-        detail: "Usted ya tiene una suscripción activa (user {{userId}})",
+        detail: "Ya tienes una suscripción activa (usuario {{userId}})",
         title: "Ya tienes una suscripción",
         description: "Ya tienes una suscripción activa",
       },
@@ -241,7 +241,7 @@ export const translations: typeof enTranslations = {
   },
   retry: {
     failedTitle: "Tu pago no se completó",
-    pendingTitle: "Tu checkout no está terminado",
+    pendingTitle: "Tu pago no está terminado",
     nothingCharged: "No se ha cobrado nada.",
     confirmingTitle: "Confirmando tu pago",
     confirmingBody: "Tarda unos segundos.",
@@ -273,6 +273,6 @@ export const translations: typeof enTranslations = {
     seePlans: "Ver planes",
     seePacks: "Comprar créditos",
     dismiss: "Ahora no",
-    opening: "Abriendo el checkout",
+    opening: "Abriendo el pago",
   },
 };

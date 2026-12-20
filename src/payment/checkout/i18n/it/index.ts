@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     fields: {
       planId: {
         label: "Piano di abbonamento",
-        description: "Selezionare il piano di abbonamento",
+        description: "Seleziona il piano di abbonamento",
         placeholder: "Scegli un piano",
       },
       billingInterval: {
@@ -244,7 +244,7 @@ export const translations: typeof enTranslations = {
   },
   retry: {
     failedTitle: "Il pagamento non è andato a buon fine",
-    pendingTitle: "Il checkout non è completato",
+    pendingTitle: "Il pagamento non è completato",
     nothingCharged: "Non è stato addebitato nulla.",
     confirmingTitle: "Stiamo confermando il pagamento",
     confirmingBody: "Ci vuole qualche secondo.",
@@ -277,6 +277,6 @@ export const translations: typeof enTranslations = {
     seePlans: "Vedi i piani",
     seePacks: "Compra crediti",
     dismiss: "Non ora",
-    opening: "Apertura del checkout",
+    opening: "Apertura del pagamento",
   },
 };

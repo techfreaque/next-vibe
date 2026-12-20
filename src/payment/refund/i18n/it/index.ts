@@ -25,9 +25,9 @@ export const translations: typeof enTranslations = {
     description: "Inserisci i dettagli del rimborso",
     fields: {
       transactionId: {
-        label: "Transazione ID",
-        description: "ID della transazione al rimborso",
-        placeholder: "Inserisci la transazione ID",
+        label: "ID transazione",
+        description: "ID della transazione da rimborsare",
+        placeholder: "Inserisci l'ID transazione",
       },
       amount: {
         label: "Importo del rimborso",
@@ -36,13 +36,13 @@ export const translations: typeof enTranslations = {
         placeholder: "Inserisci l'importo",
       },
       reason: {
-        label: "Ragione di rimborso",
+        label: "Motivo del rimborso",
         description: "Motivo del rimborso",
         placeholder: "Inserisci il motivo",
       },
       metadata: {
         label: "Metadati",
-        description: "Altri metadati di rimborso",
+        description: "Metadati aggiuntivi del rimborso",
         placeholder: "Inserisci i metadati come JSON",
       },
     },
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
   widget: {
     transactionDetails: "Transazione salvata",
     customerEmail: "E-mail cliente",
-    customerId: "Cliente ID",
+    customerId: "ID cliente",
     originalAmount: "Addebito iniziale",
     chooseTransaction: "Cerca un pagamento",
     enterTransaction:
@@ -73,39 +73,39 @@ export const translations: typeof enTranslations = {
     reasonRequired: "Indica il motivo del rimborso.",
     validPartialAmount:
       "Inserisci un importo positivo con al massimo due decimali.",
-    confirmTitle: "Confermare il rimborso Stripe",
+    confirmTitle: "Conferma il rimborso Stripe",
     confirmDescription:
       "Stripe rimborserà il pagamento di {{email}}. Questa azione restituisce fondi.",
-    confirm: "Rimborso",
+    confirm: "Emetti rimborso",
     cancel: "Annulla",
   },
 
   post: {
-    title: "Rimborso di processo",
-    description: "Elaborare un rimborso di pagamento",
+    title: "Elabora rimborso",
+    description: "Elabora un rimborso di pagamento",
     response: {
-      success: "Rimborso effettuato con successo",
+      success: "Rimborso elaborato con successo",
       message: "Messaggio di stato",
       refund: {
-        title: "Dettagli di rimborso",
-        description: "Informazioni di rimborso processate",
-        id: "Rimborso ID",
-        userId: "Utente ID",
-        transactionId: "Transazione ID",
-        stripeRefundId: "Stripe Rimborso ID",
+        title: "Dettagli del rimborso",
+        description: "Informazioni sul rimborso elaborato",
+        id: "ID rimborso",
+        userId: "ID utente",
+        transactionId: "ID transazione",
+        stripeRefundId: "ID rimborso Stripe",
         amount: "Importo del rimborso",
         currency: "Valuta",
-        status: "Stato di rimborso",
-        reason: "Ragione di rimborso",
-        createdAt: "Creato a",
-        updatedAt: "Aggiornato At",
+        status: "Stato del rimborso",
+        reason: "Motivo del rimborso",
+        createdAt: "Creato il",
+        updatedAt: "Aggiornato il",
       },
     },
     errors: {
       validation: {
         title: "Errore di convalida",
         description: "Parametri di rimborso non validi",
-        ineligible: "Questa transazione è idonea per un rimborso Stripe.",
+        ineligible: "Questa transazione non è idonea per un rimborso Stripe.",
       },
       unauthorized: {
         title: "Autenticazione richiesta",
@@ -121,9 +121,9 @@ export const translations: typeof enTranslations = {
         description: "Transazione non trovata",
       },
       server: {
-        detail: "Non è possibile elaborare il rimborso: {{error}}",
+        detail: "Impossibile elaborare il rimborso: {{error}}",
         noPaymentIntent:
-          "Questa transazione non ha alcun pagamento collegato Stripe, quindi non può essere rimborsato",
+          "Questa transazione non ha alcun pagamento Stripe collegato, quindi non può essere rimborsata",
         title: "Errore del server",
         description: "Si è verificato un errore interno del server",
       },
@@ -137,16 +137,16 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflitto",
-        description: "Rimborso del conflitto rilevato",
+        description: "Rilevato conflitto nel rimborso",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
       title: "Operazione riuscita",
-      description: "Rimborso effettuato con successo",
+      description: "Rimborso elaborato con successo",
     },
   },
 };

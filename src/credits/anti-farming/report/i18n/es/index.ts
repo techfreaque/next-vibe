@@ -1,54 +1,60 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  tags: { antiFarming: "anti-faring", admin: "admin" },
+  tags: { antiFarming: "anti-abuso", admin: "admin" },
   get: {
-    title: "Informe de Agricultura de Crédito Libre",
-    titleShort: "Farming Report",
+    title: "Informe de abuso de créditos gratis",
+    titleShort: "Informe antiabuso",
     description:
-      "¿Quién es el crédito libre de la agricultura. Subnetes superiores por intentos bloqueados y por piscinas libres reclamados, dominios de correo electrónico superior entre registros duplicados y desechables, y los límites activos.",
+      "Quién está abusando de los créditos gratis. Principales subredes por intentos bloqueados y por cupos gratis reclamados, principales dominios de correo entre registros duplicados y desechables, y límites activos.",
     fields: {
       days: {
         label: "Ventana (días)",
         description:
-          "Mira estos muchos días para los intentos bloqueados, piscinas de invitados y dominios de correo electrónico. Las cuentas mancomunadas siempre cuentan el mes UTC actual.",
+          "Días hacia atrás para revisar intentos bloqueados, cupos de invitados y dominios de correo. Los cupos de cuentas siempre cuentan el mes UTC actual.",
       },
     },
     response: {
       window: "Ventana",
       thresholds: "Límites activos",
-      totals: "Intenciones bloqueadas",
-      subnetsByBlocked: "Subnetes superiores por intentos bloqueados",
-      subnetsByClaims: "Top subnets by free pools claimed",
-      emailDomains: "Principales dominios de correo electrónico",
+      totals: "Intentos bloqueados",
+      subnetsByBlocked: "Principales subredes por intentos bloqueados",
+      subnetsByClaims: "Principales subredes por cupos gratis reclamados",
+      emailDomains: "Principales dominios de correo",
     },
     success: {
-      title: "Informe de agricultura listo",
-      description: "Informe sobre la lucha contra el tráfico generado",
+      title: "Informe antiabuso listo",
+      description: "Informe antiabuso generado",
     },
     errors: {
       unauthorized: {
         title: "Se requiere autenticación",
         description: "Inicia sesión primero",
       },
-      forbidden: { title: "Acceso denegado", description: "Admins only" },
+      forbidden: {
+        title: "Acceso denegado",
+        description: "Solo administradores",
+      },
       server: {
         title: "Error del servidor",
-        description: "No podía construir el informe de la agricultura",
+        description: "No se pudo generar el informe antiabuso",
       },
       unknown: {
         title: "Error desconocido",
         description: "Algo salió mal",
       },
       validation: {
-        title: "Solicitud inválida",
-        description: "Los días deben ser entre 1 y 365",
+        title: "Solicitud no válida",
+        description: "Los días deben estar entre 1 y 365",
       },
       notFound: {
-        title: "Cuenta o sesión no encontradas",
-        description: "Nada encontrado",
+        title: "No encontrado",
+        description: "No se encontró nada",
       },
-      conflict: { title: "Conflicto", description: "Solicite conflictos" },
+      conflict: {
+        title: "Conflicto",
+        description: "Conflicto en la solicitud",
+      },
       network: {
         title: "Error de red",
         description: "La solicitud no llegó al servidor",
@@ -63,45 +69,44 @@ export const translations: typeof enTranslations = {
     shadowHits:
       "Simulación: {{crawler}} solicitudes de rastreadores, {{cluster}} cargos con límite compartido y {{model}} cargos con límite por modelo.",
     refresh: "Actualizar",
-    loading: "Cargando informe de la agricultura...",
+    loading: "Cargando informe antiabuso...",
     windowLine:
-      "Últimos días {{days}} (desde {{from}}). Cuentas: {{month}} (UTC).",
+      "Últimos {{days}} días (desde {{from}}). Cupos de cuentas: {{month}} (UTC).",
     kpi: {
       total: "Total bloqueado",
-      subnetAccountLimit: "Limitación de la cuenta",
-      subnetGuestLimit: "Limitación de los clientes",
-      duplicateEmail: "Correo electrónico duplicado",
-      disposableEmail: "Correo electrónico descartable",
-      subnetSignupLimit: "Límite de registro",
+      subnetAccountLimit: "Límite de cuenta alcanzado",
+      subnetGuestLimit: "Límite de invitados alcanzado",
+      duplicateEmail: "Correo duplicado",
+      disposableEmail: "Correo desechable",
+      subnetSignupLimit: "Límite de registro alcanzado",
     },
     col: {
-      subnet: "Subnet",
+      subnet: "Subred",
       blocked: "Bloqueados",
-      accountGranted: "Acct ok",
-      accountBlocked: "Acta no",
-      guestGranted: "Invitado ok",
-      guestBlocked: "Invitado no",
-      lastSeen: "Última vista",
+      accountGranted: "Cta. ok",
+      accountBlocked: "Cta. no",
+      guestGranted: "Inv. ok",
+      guestBlocked: "Inv. no",
+      lastSeen: "Última vez",
       domain: "Dominio",
-      duplicate: "Duplicar",
+      duplicate: "Duplicado",
       disposable: "Desechable",
       total: "Total",
     },
     colHint:
-      "Acct = cuenta mancomunadas este mes, Invitado = piscinas de invitados en la ventana. ok = con créditos gratis, no = presupuesto subnet lleno.",
+      "Cta. = cupos de cuentas este mes, Inv. = cupos de invitados en la ventana. ok = recibió créditos gratis, no = cupo de subred lleno.",
     empty: {
-      subnets: "No hay actividad subnet en esta ventana.",
-      domains: "No hay señales duplicadas o desechables en esta ventana.",
+      subnets: "No hay actividad de subredes en esta ventana.",
+      domains: "No hay registros duplicados ni desechables en esta ventana.",
     },
     limits: {
-      accountPerSubnet: "Piscinas contables por subnet al mes",
-      guestPerSubnet: "Piscinas de invitados por subnet por día",
-      guestIpWindow:
-        "Los huéspedes en un IP comparten una piscina para (horas)",
+      accountPerSubnet: "Cupos de cuentas por subred al mes",
+      guestPerSubnet: "Cupos de invitados por subred al día",
+      guestIpWindow: "Horas que comparten cupo los invitados en una misma IP",
       signupLookback:
-        "Gasto de invitados llevado a la inscripción desde (horas)",
-      subnetPrefix: "Tamaño de subnet",
-      signupsPerSubnet: "Nuevas cuentas por subnet por 24 h",
+        "Horas de gasto de invitado que se arrastran al registrarse",
+      subnetPrefix: "Tamaño de subred",
+      signupsPerSubnet: "Nuevas cuentas por subred cada 24 h",
     },
   },
 };

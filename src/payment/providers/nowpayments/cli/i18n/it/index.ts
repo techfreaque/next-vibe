@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "NOWPayments CLI",
     titleShort: "NOWPayments",
-    description: "Avviare il tunnel ngrok per NOWPayments webhook in avanti",
+    description: "Avvia il tunnel ngrok per inoltrare i webhook NOWPayments",
     category: "Pagamento",
     tags: {
       nowpayments: "NOWPayments",
@@ -14,11 +14,11 @@ export const translations: typeof enTranslations = {
     form: {
       title: "Tunnel NOWPayments",
       description:
-        "Avviare un tunnel ngrok per ricevere webhook NOWPayments localmente",
+        "Avvia un tunnel ngrok per ricevere i webhook NOWPayments in locale",
       fields: {
         port: {
-          label: "Port",
-          description: "Porto locale al tunnel (default: 3000)",
+          label: "Porta",
+          description: "Porta locale per il tunnel (predefinita: 3000)",
           placeholder: "3000",
         },
       },
@@ -26,10 +26,9 @@ export const translations: typeof enTranslations = {
     errors: {
       notInstalled: {
         instructions:
-          "Per installare ngrok:\n\n1. Visita https://ngrok.com/download\n2. Scarica ngrok per la tua piattaforma\n3. Estrarlo e spostarlo nel vostro PATH\n4. Esegui: ngrok authtoken YOUR_AUTH_TOKEN (prendi il tuo token a https://dashboard.ngrok.com/get-started/your-authtoken)\n\nOppure installarlo con un gestore di pacchetti:\n- macOS: installazione della birra ngrok/ngrok/ngrok\n- Linux: installazione rapida ngrok\n- Windows: choco install ngrok",
+          "Per installare ngrok:\n\n1. Visita https://ngrok.com/download\n2. Scarica ngrok per la tua piattaforma\n3. Estrailo e spostalo nel tuo PATH\n4. Esegui: ngrok authtoken YOUR_AUTH_TOKEN (ottieni il tuo token su https://dashboard.ngrok.com/get-started/your-authtoken)\n\nOppure installalo con un gestore di pacchetti:\n- macOS: brew install ngrok/ngrok/ngrok\n- Linux: snap install ngrok\n- Windows: choco install ngrok",
         title: "ngrok non installato",
-        description:
-          "ngrok è necessario per avviare il tunnel. Installarlo e riprovare.",
+        description: "Serve ngrok per avviare il tunnel. Installalo e riprova.",
       },
       validationFailed: {
         title: "Errore di convalida",
@@ -37,7 +36,7 @@ export const translations: typeof enTranslations = {
       },
       networkError: {
         title: "Errore di rete",
-        description: "Collegamento di rete fallito",
+        description: "Connessione di rete non riuscita",
       },
       unauthorized: {
         title: "Autenticazione richiesta",
@@ -52,9 +51,9 @@ export const translations: typeof enTranslations = {
         description: "Risorsa non trovata",
       },
       serverError: {
-        noTunnelUrl: "Non poteva leggere il tunnel ngrok URL",
+        noTunnelUrl: "Impossibile leggere l'URL del tunnel ngrok",
         title: "Errore del server",
-        description: "Non ha avviato il tunnel",
+        description: "Impossibile avviare il tunnel",
       },
       unknownError: {
         title: "Errore sconosciuto",
@@ -62,16 +61,16 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
       conflict: {
         title: "Conflitto",
-        description: "conflitto di risorse",
+        description: "Conflitto di risorse",
       },
     },
     success: {
-      title: "Tunnel Iniziato",
-      description: "Il tunnel di ngrok è in funzione",
+      title: "Tunnel avviato",
+      description: "Il tunnel ngrok è attivo.",
     },
   },
 };

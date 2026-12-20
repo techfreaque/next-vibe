@@ -12,10 +12,10 @@ export const translations: typeof enTranslations = {
   },
   repository: {
     bonusCreditsAdded: "{{amount}} crediti bonus aggiunti",
-    tts: "Testo a velocità",
-    stt: "Discorso a testo",
+    tts: "Sintesi vocale",
+    stt: "Trascrizione vocale",
     search: "Cerca",
-    sttHotkey: "Discorso-to-Text (Cucina)",
+    sttHotkey: "Voce a testo (scorciatoia)",
   },
   usageChannel: {
     title: "Canale di utilizzo",
@@ -36,12 +36,12 @@ export const translations: typeof enTranslations = {
     },
     freeStatus: {
       active: "Crediti gratuiti attivi",
-      verifyEmail: "Verifica la tua email per sbloccare i crediti dell'account",
+      verifyEmail: "Verifica la tua email per attivare i crediti dell'account",
       subnetLimit: "Crediti gratuiti condivisi",
     },
     creditType: {
-      userSubscription: "Crediti per l'abbonamento utente",
-      leadFree: "Condurre crediti di livello libero",
+      userSubscription: "Crediti di abbonamento utente",
+      leadFree: "Crediti gratuiti per ospiti",
     },
     creditFeature: {
       textToSpeech: "Sintesi vocale",
@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
       subscription: "Abbonamento",
       permanent: "Permanente",
       bonus: "Bonus",
-      earned: "Guarnizione",
+      earned: "Guadagnati",
     },
   },
   historyLabels: {
@@ -145,7 +145,8 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Crediti scaduti",
-        description: "Crediti abbonamenti vecchi scaduti con successo",
+        description:
+          "I crediti scaduti degli abbonamenti precedenti sono stati rimossi",
       },
       errors: {
         unauthorized: {
@@ -225,8 +226,7 @@ export const translations: typeof enTranslations = {
       "Impossibile caricare il saldo dei crediti guadagnati",
     insufficientEarnedCredits: "Crediti insufficienti per questa operazione",
     deductEarnedCreditsFailed: "Impossibile scalare i crediti guadagnati",
-    getReferralTransactionsFailed:
-      "Non è possibile ottenere transazioni di rinvio",
+    getReferralTransactionsFailed: "Impossibile caricare i movimenti da inviti",
   },
   get: {
     title: "Consulta il saldo crediti",
@@ -340,7 +340,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Errore di rete",
-        description: "Collegamento di rete fallito",
+        description: "Connessione di rete non riuscita",
       },
       unauthorized: {
         title: "Autenticazione richiesta",
@@ -373,7 +373,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflitto",
-        description: "Il conflitto di risorse",
+        description: "Conflitto di risorse",
       },
       no_active_subscription: {
         title: "Serve un abbonamento attivo",
@@ -487,7 +487,7 @@ export const translations: typeof enTranslations = {
       amount: "Importo",
       type: "Tipologia",
       modelId: "Modello",
-      messageId: "Messaggio ID",
+      messageId: "ID messaggio",
       createdAt: "Data",
       transactions: {
         title: "Transazioni",
@@ -498,7 +498,7 @@ export const translations: typeof enTranslations = {
         totalPages: "Pagine totali",
       },
       totalCount: {
-        content: "Totale conteggio",
+        content: "Totale",
       },
       transaction: {
         id: {
@@ -517,7 +517,7 @@ export const translations: typeof enTranslations = {
           content: "Modello",
         },
         messageId: {
-          content: "Messaggio ID",
+          content: "ID messaggio",
         },
         createdAt: {
           content: "Data",
@@ -534,7 +534,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Collegamento di rete fallito",
+          description: "Connessione di rete non riuscita",
         },
         unauthorized: {
           title: "Autenticazione richiesta",
@@ -562,7 +562,7 @@ export const translations: typeof enTranslations = {
         },
         conflict: {
           title: "Conflitto",
-          description: "Il conflitto di risorse",
+          description: "Conflitto di risorse",
         },
       },
     },
@@ -579,8 +579,8 @@ export const translations: typeof enTranslations = {
       },
       quantity: {
         label: "Quantità",
-        description: "Numero di pacchetti di credito da acquistare (1-10)",
-        placeholder: "Inserire la quantità (1-10)",
+        description: "Numero di pacchetti di crediti da acquistare (1-10)",
+        placeholder: "Inserisci la quantità (1-10)",
       },
       provider: {
         label: "Servizio di pagamento",
@@ -591,7 +591,7 @@ export const translations: typeof enTranslations = {
         content: "URL della pagina di pagamento",
       },
       sessionId: {
-        content: "Sessione ID",
+        content: "ID sessione",
       },
       totalAmount: {
         content: "Importo totale (in centesimi)",
@@ -610,7 +610,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Collegamento di rete fallito",
+          description: "Connessione di rete non riuscita",
         },
         unauthorized: {
           title: "Autenticazione richiesta",
@@ -634,11 +634,11 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Modifiche non salvate",
-          description: "Hai cambiato",
+          description: "Hai modifiche non salvate",
         },
         conflict: {
           title: "Conflitto",
-          description: "Il conflitto di risorse",
+          description: "Conflitto di risorse",
         },
         noActiveSubscription: {
           title: "Serve un abbonamento attivo",
@@ -680,13 +680,13 @@ export const translations: typeof enTranslations = {
       credits: "{{count}} crediti",
       balanceLine: "Saldo {{count}} crediti",
       joinedLine: "Iscritto il {{date}}",
-      title: "Verificare il beneficiario della sovvenzione",
-      description: "Trovare l'account idoneo per ricevere i crediti bonus.",
-      accountId: "Account ID",
-      email: "E-mail sensibile",
+      title: "Verifica destinatario",
+      description: "Trova l'account idoneo a ricevere i crediti bonus.",
+      accountId: "ID account",
+      email: "Email del destinatario",
       noLinkedDevice: "Questo account non ha un dispositivo collegato.",
-      loadFailed: "Incapace di verificare il destinatario.",
-      loading: "Verificare il destinatario...",
+      loadFailed: "Impossibile verificare il destinatario.",
+      loading: "Verifica del destinatario…",
       retry: "Riprova",
       openAccount: "Apri la scheda cliente",
       change: "Scegli un altro destinatario",
@@ -696,10 +696,10 @@ export const translations: typeof enTranslations = {
       stepTwo: "Passo 2 di 2: importo",
       testerPreset: "Usa {{amount}} crediti",
       preview: "Saldo {{before}} → {{after}} (+{{amount}})",
-      title: "Aggiungere crediti",
-      titleShort: "Aggiungere crediti",
+      title: "Aggiungi crediti",
+      titleShort: "Aggiungi crediti",
       description:
-        "Aggiungere pacchetti di credito a un account utente (solo admin)",
+        "Aggiungi pacchetti di crediti a un account utente (solo admin)",
       tag: "admin",
       container: {
         title: "Concedi crediti bonus",
@@ -709,12 +709,12 @@ export const translations: typeof enTranslations = {
         selfDescription: "Concediti crediti bonus",
       },
       targetUserId: {
-        label: "Recipiente",
-        description: "Scegli un cliente dalla directory dell'account.",
+        label: "Destinatario",
+        description: "Scegli un cliente dalla directory degli account.",
       },
       amount: {
         label: "Importo dei crediti",
-        description: "Inserisca almeno 1 credito. Usi un numero intero.",
+        description: "Inserisci almeno 1 credito. Usa solo numeri interi.",
         placeholder: "es. 25",
       },
       reason: {
@@ -724,7 +724,7 @@ export const translations: typeof enTranslations = {
       },
       packType: {
         label: "Tipo di pacchetto",
-        description: "Tipo di pacchetto di credito da aggiungere",
+        description: "Tipo di pacchetto di crediti da aggiungere",
       },
       response: {
         message: {
@@ -735,11 +735,11 @@ export const translations: typeof enTranslations = {
         label: "Indietro",
       },
       submitButton: {
-        label: "Crediti bonus di sovvenzione",
-        loadingText: "Concessione di crediti...",
+        label: "Concedi crediti bonus",
+        loadingText: "Assegnazione crediti…",
       },
       success: {
-        title: "Credits Aggiunto",
+        title: "Crediti aggiunti",
         description: "I crediti sono stati aggiunti all'account utente",
       },
       errors: {
@@ -749,7 +749,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Collegamento di rete fallito",
+          description: "Connessione di rete non riuscita",
         },
         unauthorized: {
           title: "Autenticazione richiesta",
@@ -757,7 +757,7 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Accesso negato",
-          description: "Accesso all'amministratore richiesto",
+          description: "Accesso amministratore richiesto",
         },
         notFound: {
           title: "Non trovato",
@@ -777,7 +777,7 @@ export const translations: typeof enTranslations = {
         },
         conflict: {
           title: "Conflitto",
-          description: "Il conflitto di risorse",
+          description: "Conflitto di risorse",
         },
       },
     },

@@ -310,7 +310,7 @@ export const translations: typeof enTranslations = {
       exportFile: "Exportar archivo de pago",
       selfApprovalNoticeTitle: "Separación preparador-aprobador activa",
       selfApprovalNoticeBody:
-        "Usted preparó este lote. Otro administrador o propietario de la empresa debe revisarlo y aprobarlo antes de exportar.",
+        "Tú preparaste este lote. Otro administrador o propietario de la empresa debe revisarlo y aprobarlo antes de exportar.",
       metricTotal: "Suma de control",
       metricItems: "Instrucciones",
       metricExecutionDate: "Fecha de ejecución",
@@ -385,7 +385,7 @@ export const translations: typeof enTranslations = {
       makerCheckerNotice:
         "La aprobación vuelve a verificar que cada factura sigue aprobada con saldo pendiente suficiente y registra su usuario como aprobador.",
       selfApprovalBlocked:
-        "Usted preparó este lote. Las reglas de doble control impiden la autoaprobación; solicite a otro administrador de la empresa que lo revise.",
+        "Tú preparaste este lote. Las reglas de doble control impiden la autoaprobación; pídele a otro administrador de la empresa que lo revise.",
       batchSummary: "{{batchNumber}} · {{count}} facturas · {{total}}",
       viewBatch: "Volver al lote",
       exportNow: "Exportar archivo de pago",

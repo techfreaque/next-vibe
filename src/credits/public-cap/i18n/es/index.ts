@@ -192,33 +192,34 @@ export const translations: typeof enTranslations = {
     back: "Volver",
     decrease: "Reducir en 100",
     increase: "Aumentar en 100",
-    title: "Actualización Público Cap de acceso libre",
-    titleShort: "Actualizar Cap",
+    title: "Actualizar límite diario gratuito",
+    titleShort: "Actualizar límite",
     description:
-      "Actualizar la tapa global de gasto de crédito diario para usuarios no pagados",
+      "Actualiza el límite global diario de gasto de créditos para usuarios sin plan de pago",
     capAmount: {
-      label: "Cap diario (créditos)",
+      label: "Límite diario (créditos)",
       description:
-        "Créditos máximos Los usuarios que no pagan pueden gastar colectivamente por día",
-      placeholder: "por ejemplo 500",
+        "Máximo de créditos que los usuarios gratuitos pueden gastar en conjunto al día",
+      placeholder: "p. ej., 500",
     },
     perLeadCap: {
-      label: "Per-Lead Daily Cap (créditos)",
+      label: "Límite diario por invitado (créditos)",
       description:
-        "Créditos máximo gratis que un huésped/palabra puede quemar por día",
-      placeholder: "por ejemplo 20",
+        "Máximo de créditos gratuitos que un invitado o lead puede gastar al día",
+      placeholder: "p. ej., 20",
     },
     perIpCap: {
-      label: "Per- IP Daily Cap (créditos)",
-      description: "Máximas créditos gratis un IP puede quemar por día",
-      placeholder: "por ejemplo 40",
+      label: "Límite diario por IP (créditos)",
+      description:
+        "Máximo de créditos gratuitos que una IP puede gastar al día",
+      placeholder: "p. ej., 40",
     },
     message: {
       content: "Resultado",
     },
     success: {
-      title: "Actualizado Cap",
-      description: "Gorra diaria actualizada con éxito",
+      title: "Límite actualizado",
+      description: "Límite diario actualizado correctamente",
     },
     errors: {
       validation: {
@@ -236,15 +237,15 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Acceso de los administradores necesario",
+        description: "Se requiere acceso de administrador",
       },
       notFound: {
         title: "No encontrado",
-        description: "Configuración de capas no encontrada",
+        description: "Configuración del límite no encontrada",
       },
       server: {
         title: "Error del servidor",
-        description: "Failed to update cap",
+        description: "No se pudo actualizar el límite",
       },
       unknown: {
         title: "Error desconocido",
@@ -263,7 +264,7 @@ export const translations: typeof enTranslations = {
   repository: {
     capAmountOverflow:
       "Uno de los límites es demasiado alto. Introduce un valor menor.",
-    capUpdated: "Juego de tapas diarias a créditos {{capAmount}}",
+    capUpdated: "Límite diario establecido en {{capAmount}} créditos",
     poolExhausted:
       "Por el alto tráfico, la cuota gratuita de hoy de toda la plataforma se ha agotado. No tiene que ver con tu saldo. Se restablece a las 00:00 UTC. Los planes de pago no se ven afectados.",
     capExceeded:
@@ -282,8 +283,8 @@ export const translations: typeof enTranslations = {
       "Las solicitudes en curso todavía tienen reservados tus créditos. Espera a que terminen y vuelve a enviar.",
     capUnavailable:
       "Los créditos gratuitos no están disponibles en este momento. Inténtalo de nuevo más tarde.",
-    getCapFailed: "Failed to retrieve free-tier cap settings",
-    updateCapFailed: "Failed to update free-tier cap",
-    incrementFailed: "Failed to record free-tier spend",
+    getCapFailed: "No se pudo obtener la configuración del límite gratuito",
+    updateCapFailed: "No se pudo actualizar el límite gratuito",
+    incrementFailed: "No se pudo registrar el gasto del plan gratuito",
   },
 };

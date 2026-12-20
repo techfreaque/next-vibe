@@ -2,66 +2,67 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Abbonamenti Sync da Stripe",
-    titleShort: "Sincronizzazione Stripe",
+    title: "Sincronizza abbonamenti da Stripe",
+    titleShort: "Sincronizza Stripe",
     description:
-      "Estrarre lo stato, il periodo di fatturazione e i campi di cancellazione da Stripe nelle nostre righe di abbonamento. Scade righe legacy senza Stripe id e un periodo finito. Mai concedere o revocare crediti. Eseguire a secco per impostazione predefinita.",
+      "Recupera stato, periodo di fatturazione e campi di disdetta da Stripe nelle nostre righe di abbonamento. Fa scadere le righe legacy senza ID Stripe e con periodo concluso. Non concede né revoca crediti. Simulazione attiva di default.",
     fields: {
       subscriptionId: {
         label: "Abbonamento",
         description:
-          "Il nostro abbonamento id (uuid) o l'abbonamento Stripe id (sub_...). Lasciare vuoto con 'All'in.",
-        placeholder: "sub_... o abbonamento uuid",
+          "Il nostro ID abbonamento (UUID) o l'ID abbonamento Stripe (sub_...). Lascia vuoto con 'Tutti' attivo.",
+        placeholder: "sub_... o UUID abbonamento",
       },
       all: {
         label: "Tutti",
         description:
-          "Controllare ogni abbonamento che non è già annullato o scaduto.",
+          "Controlla ogni abbonamento che non è già disdetto o scaduto.",
       },
       dryRun: {
         label: "Simulazione",
-        description: "Anteprima i cambiamenti senza scrivere nulla.",
+        description:
+          "Visualizza l'anteprima delle modifiche senza scrivere nulla.",
       },
     },
     response: {
       dryRun: "Simulazione",
-      scanned: "Checked",
-      changed: "Variazione",
-      failed: "Sfigato",
+      scanned: "Controllati",
+      changed: "Modificati",
+      failed: "Non riusciti",
       items: "Abbonamenti",
       item: {
         subscriptionId: "Abbonamento",
         userEmail: "Utente",
-        providerSubscriptionId: "Stripe",
+        providerSubscriptionId: "ID Stripe",
         action: "Azione",
         statusBefore: "Stato prima",
         statusAfter: "Stato dopo",
-        periodEndBefore: "Periodo di fine prima",
-        periodEndAfter: "Periodo di fine dopo",
+        periodEndBefore: "Fine periodo prima",
+        periodEndAfter: "Fine periodo dopo",
         note: "Nota",
       },
     },
     errors: {
       unauthorized: {
         title: "Autenticazione richiesta",
-        description: "Login richiesto",
+        description: "Accesso richiesto",
       },
       validation: {
-        title: "Obiettivo mancante",
-        description: "Passare un abbonamento id, uno Stripe id, o all=true.",
+        title: "Destinatario mancante",
+        description: "Indica un ID abbonamento, un ID Stripe o all=true.",
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Accesso all'amministratore richiesto",
+        description: "Accesso amministratore richiesto",
       },
       server: {
-        title: "Sync ha fallito",
-        description: "Non è possibile sincronizzare gli abbonamenti da Stripe",
+        title: "Sincronizzazione non riuscita",
+        description: "Impossibile sincronizzare gli abbonamenti da Stripe",
         detail: "Sincronizzazione dell'abbonamento non riuscita: {{error}}",
       },
       unknown: {
         title: "Errore sconosciuto",
-        description: "Errore inaspettato durante la sincronizzazione",
+        description: "Errore imprevisto durante la sincronizzazione",
       },
       conflict: {
         title: "Conflitto",
@@ -69,40 +70,40 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Errore di rete",
-        description: "Non poteva raggiungere Stripe",
+        description: "Impossibile raggiungere Stripe",
       },
       notFound: {
-        title: "Account o sessione non trovati",
-        description: "Nessun abbonamento corrisponde a quello id",
+        title: "Non trovato",
+        description: "Nessun abbonamento corrisponde a questo ID",
         detail: "Nessun abbonamento corrisponde a {{id}}",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Correre o scartare la sincronizzazione in sospeso prima",
+        description: "Esegui o scarta prima la sincronizzazione in sospeso",
       },
       notConfigured: "Stripe non è configurato su questa istanza.",
     },
     success: {
-      title: "Sincronizzazione completa",
-      description: "Abbonamenti controllati contro Stripe",
+      title: "Sincronizzazione completata",
+      description: "Abbonamenti verificati rispetto a Stripe",
     },
     notes: {
       keptCanceled:
-        "Stripe dice {{stripeStatus}}; continua a cancellare (mai disdetta).",
+        "Stripe indica {{stripeStatus}}; mantenuto disdetto (non riattiviamo mai un abbonamento disdetto).",
       missingInStripe:
-        "Non trovato in Stripe; contrassegnato cancellato e Stripe id sgomberato.",
+        "Non trovato su Stripe; segnato come disdetto e ID Stripe rimosso.",
       expiredLegacy:
-        "N. Stripe id e il periodo finito {{date}} ; contrassegnato annullato.",
+        "Nessun ID Stripe e periodo concluso il {{date}}; segnato come disdetto.",
       noStripeIdActivePeriod:
-        "No Stripe id, periodo ancora in esecuzione; sinistra come è.",
+        "Nessun ID Stripe, periodo ancora attivo; lasciato invariato.",
       notStripe: "Il fornitore non è Stripe; saltato.",
       stripeError: "Errore Stripe: {{error}}",
     },
     widget: {
-      submit: "Esegui la sincronizzazione",
+      submit: "Avvia sincronizzazione",
       submitting: "Sincronizzazione...",
-      preview: "Anteprima: niente scritto",
-      applied: "Applicato",
+      preview: "Anteprima: nessuna modifica salvata",
+      applied: "Applicata",
       empty: "Niente da sincronizzare.",
       none: "nessuno",
     },
@@ -110,10 +111,10 @@ export const translations: typeof enTranslations = {
   enums: {
     action: {
       updated: "Aggiornato",
-      unchanged: "In sincronizzazione",
-      expired: "Scadenza",
-      missingInStripe: "Manca a Stripe",
-      skipped: "Asciugata",
+      unchanged: "Sincronizzato",
+      expired: "Scaduto",
+      missingInStripe: "Mancante su Stripe",
+      skipped: "Saltato",
       error: "Errore",
     },
   },

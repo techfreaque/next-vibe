@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
       pending: "Pendiente",
       processing: "Procesamiento",
       succeeded: "Succedido",
-      failed: "Failed",
+      failed: "Fallido",
       canceled: "Cancelado",
       refunded: "Reembolsos",
       expired: "Caducado",

@@ -2,41 +2,41 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Suscripciones sincronizadas de Stripe",
-    titleShort: "Stripe Sync",
+    title: "Sincronizar suscripciones desde Stripe",
+    titleShort: "Sincronizar Stripe",
     description:
-      "Tire de estado, periodo de facturación y campos de cancelación de Stripe a nuestras filas de suscripción. Explora filas heredadas sin Stripe id y un período terminado. Nunca concedes o revocas créditos. Correr seca por defecto.",
+      "Trae estado, período de facturación y campos de cancelación desde Stripe a nuestras filas de suscripción. Caduca filas heredadas sin ID de Stripe y con período vencido. Nunca concede ni revoca créditos. Simulación activada por defecto.",
     fields: {
       subscriptionId: {
         label: "Suscripción",
         description:
-          "Nuestra suscripción id (uuid) o la suscripción Stripe id (sub_...). Deja vacío con 'All' on.",
-        placeholder: "Sub_... o Uuid de suscripción",
+          "Nuestro ID de suscripción (UUID) o el ID de suscripción de Stripe (sub_...). Déjalo vacío si activas 'Todas'.",
+        placeholder: "sub_... o UUID de suscripción",
       },
       all: {
-        label: "Todos",
+        label: "Todas",
         description:
-          "Revise cada suscripción que no esté ya cancelada o caducada.",
+          "Revisa cada suscripción que no esté ya cancelada o caducada.",
       },
       dryRun: {
         label: "Simulación",
-        description: "Avance los cambios sin escribir nada.",
+        description: "Previsualiza los cambios sin escribir nada.",
       },
     },
     response: {
       dryRun: "Simulación",
-      scanned: "Comprobado",
-      changed: "Cambios",
-      failed: "Failed",
+      scanned: "Revisadas",
+      changed: "Cambiadas",
+      failed: "Fallidas",
       items: "Suscripciones",
       item: {
         subscriptionId: "Suscripción",
         userEmail: "Usuario",
-        providerSubscriptionId: "Stripe id",
-        action: "Medida",
-        statusBefore: "Situación anterior",
-        statusAfter: "Estado después",
-        periodEndBefore: "Punto final antes",
+        providerSubscriptionId: "ID de Stripe",
+        action: "Acción",
+        statusBefore: "Estado anterior",
+        statusAfter: "Estado posterior",
+        periodEndBefore: "Fin del período antes",
         periodEndAfter: "Fin del período después",
         note: "Nota",
       },
@@ -44,20 +44,21 @@ export const translations: typeof enTranslations = {
     errors: {
       unauthorized: {
         title: "Se requiere autenticación",
-        description: "Acceso requerido",
+        description: "Inicio de sesión requerido",
       },
       validation: {
-        title: "Objetivo perdido",
-        description: "Pase un id de suscripción, un id Stripe o all=true.",
+        title: "Falta el destino",
+        description: "Indica un ID de suscripción, un ID de Stripe o all=true.",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Acceso de los administradores necesario",
+        description: "Se requiere acceso de administrador",
       },
       server: {
-        title: "Sincronización fallida",
-        description: "No se pueden sincronizar las suscripciones de Stripe",
-        detail: "Sincronización de suscripción falló: {{error}}",
+        title: "Error de sincronización",
+        description:
+          "No se pudieron sincronizar las suscripciones desde Stripe",
+        detail: "Falló la sincronización de la suscripción: {{error}}",
       },
       unknown: {
         title: "Error desconocido",
@@ -69,51 +70,51 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "No podía llegar a Stripe",
+        description: "No se pudo conectar con Stripe",
       },
       notFound: {
-        title: "Cuenta o sesión no encontradas",
-        description: "No hay partidos de suscripción que id",
-        detail: "No hay partidos de suscripción {{id}}",
+        title: "No encontrado",
+        description: "Ninguna suscripción coincide con ese ID",
+        detail: "Ninguna suscripción coincide con {{id}}",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Ejecute o descarte la sincronización pendiente primero",
+        description: "Ejecuta o descarta primero la sincronización pendiente",
       },
-      notConfigured: "Stripe no está configurado en este caso.",
+      notConfigured: "Stripe no está configurado en esta instancia.",
     },
     success: {
-      title: "Sincronización completa",
-      description: "Suscripciones comprobadas contra Stripe",
+      title: "Sincronización completada",
+      description: "Suscripciones comprobadas frente a Stripe",
     },
     notes: {
       keptCanceled:
-        "Stripe dice {{stripeStatus}} ; se mantuvo cancelado (nunca de bajada cancelada).",
+        "Stripe indica {{stripeStatus}}; se mantuvo cancelada (nunca se revierte una cancelación).",
       missingInStripe:
-        "No se encuentra en Stripe ; marcado cancelado y Stripe id despejado.",
+        "No existe en Stripe; marcada como cancelada y ID de Stripe limpiado.",
       expiredLegacy:
-        "No Stripe id y el período terminado {{date}}; marcado cancelado.",
+        "Sin ID de Stripe y período terminado el {{date}}; marcada como cancelada.",
       noStripeIdActivePeriod:
-        "No Stripe id, el período sigue funcionando; izquierda como está.",
-      notStripe: "El proveedor no es Stripe ; saltado.",
-      stripeError: "Error Stripe: {{error}}",
+        "Sin ID de Stripe, período aún activo; se deja sin cambios.",
+      notStripe: "El proveedor no es Stripe; omitida.",
+      stripeError: "Error de Stripe: {{error}}",
     },
     widget: {
-      submit: "Corre sincronización",
-      submitting: "Sincronización...",
-      preview: "Vista previa: nada escrito",
-      applied: "Aplicadas",
+      submit: "Ejecutar sincronización",
+      submitting: "Sincronizando...",
+      preview: "Vista previa: sin cambios escritos",
+      applied: "Aplicada",
       empty: "Nada que sincronizar.",
       none: "ninguno",
     },
   },
   enums: {
     action: {
-      updated: "Actualizado",
-      unchanged: "En sincronización",
-      expired: "Gastos",
-      missingInStripe: "Desaparecido en Stripe",
-      skipped: "Saltó.",
+      updated: "Actualizada",
+      unchanged: "Sincronizada",
+      expired: "Caducada",
+      missingInStripe: "No existe en Stripe",
+      skipped: "Omitida",
       error: "Error",
     },
   },

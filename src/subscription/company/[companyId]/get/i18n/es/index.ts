@@ -3,8 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: {
     subscription: "Suscripción",
-    company: "Company",
-    get: "¡Vamos!",
+    company: "Empresa",
+    get: "Obtener",
   },
   view: {
     empty: "No hay suscripción",
@@ -28,21 +28,21 @@ export const translations: typeof enTranslations = {
     titleShort: "Suscripción del titular",
     description: "Consulta la suscripción personal del titular de la empresa.",
     companyId: {
-      label: "Company ID",
-      description: "La empresa cuya suscripción para recuperar",
+      label: "ID de empresa",
+      description: "La empresa cuya suscripción quieres consultar",
     },
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Inválido ID",
+        description: "ID no válido",
       },
       unauthorized: {
-        title: "No se registró",
-        description: "Inicie sesión para ver las suscripciones de la empresa",
+        title: "Sesión no iniciada",
+        description: "Inicia sesión para ver las suscripciones de la empresa",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene acceso a la suscripción de esta empresa",
+        description: "No tienes acceso a la suscripción de esta empresa",
       },
       conflict: {
         title: "Conflicto",
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Algo salió mal. inténtalo de nuevo",
+        description: "Algo salió mal. Inténtalo de nuevo",
       },
       unknown: {
         title: "Error desconocido",
@@ -58,10 +58,10 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Revisa tu conexión e inténtalo de nuevo",
       },
       notFound: {
-        title: "No se ha encontrado ninguna subscripción",
+        title: "Suscripción no encontrada",
         description: "Esta empresa no tiene suscripción",
       },
       unsavedChanges: {

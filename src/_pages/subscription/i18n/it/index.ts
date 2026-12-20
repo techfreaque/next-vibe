@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
       costs: {
         title: "Quanto costa",
         description:
-          "Tariffe aggiornate per modello generate dal catalogo (già comprensive del nostro ricarico del {{markupRange}}% sul costo finanziato del fornitore in base alla rotta). I modelli OpenRouter addebitano il costo reale più il ricarico di rotta. Apri un modello per i prezzi per token.",
+          "Tariffe aggiornate per modello generate dal catalogo (già comprensive del nostro ricarico del {{markupRange}}% sul costo del fornitore in base al percorso). I modelli OpenRouter addebitano il costo reale più il ricarico di percorso. Apri un modello per i prezzi per token.",
         models: {
           title: "Modelli IA (per messaggio)",
           gpt4: "GPT-4",
@@ -292,7 +292,7 @@ export const translations: typeof enTranslations = {
     buyCredits: {
       title: "Piani e pacchetti di crediti | {{appName}}",
       description:
-        "Piani da {{subPrice}} per {{subCredits}} crediti/mese, fino a {{maxCredits}}. Pacchetti ricarica senza scadenza. Carta o crypto. {{modelCount}} modelli AI.",
+        "Piani da {{subPrice}} per {{subCredits}} crediti/mese, fino a {{maxCredits}}. Pacchetti ricarica senza scadenza. Carta o criptovalute. {{modelCount}} modelli IA.",
     },
     history: {
       title: "Storico dei crediti | {{appName}}",

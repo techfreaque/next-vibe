@@ -24,20 +24,20 @@ export const translations: typeof enTranslations = {
       message: "Messaggio di stato",
       invoice: {
         title: "Dettagli della fattura",
-        description: "Informazioni sulle fatture generate",
-        id: "Fatturazione ID",
-        userId: "Utente ID",
-        stripeInvoiceId: "Stripe Fatturazione ID",
-        invoiceNumber: "Numero di fatturazione",
+        description: "Informazioni sulla fattura generata",
+        id: "ID fattura",
+        userId: "ID utente",
+        stripeInvoiceId: "ID fattura Stripe",
+        invoiceNumber: "Numero fattura",
         amount: "Importo",
         currency: "Valuta",
         status: "Stato",
-        invoiceUrl: "Fatturazione URL",
-        invoicePdf: "Fatturazione PDF",
+        invoiceUrl: "URL fattura",
+        invoicePdf: "PDF fattura",
         dueDate: "Data di scadenza",
-        paidAt: "Pagato a",
-        createdAt: "Creato a",
-        updatedAt: "Aggiornato At",
+        paidAt: "Pagata il",
+        createdAt: "Creata il",
+        updatedAt: "Aggiornata il",
       },
     },
     errors: {
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
         description: "Parametri della richiesta non validi",
       },
       server: {
-        detail: "Non è possibile creare la fattura: {{error}}",
+        detail: "Impossibile creare la fattura: {{error}}",
         title: "Errore del server",
         description: "Si è verificato un errore interno del server",
       },
@@ -67,8 +67,7 @@ export const translations: typeof enTranslations = {
         description: "Accesso non consentito",
       },
       notFound: {
-        noStripeCustomer:
-          "Nessun record di clienti Stripe esiste per il tuo account",
+        noStripeCustomer: "Nessun cliente Stripe trovato per il tuo account",
         title: "Non trovato",
         description: "Risorsa non trovata",
       },
@@ -78,7 +77,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
@@ -91,7 +90,7 @@ export const translations: typeof enTranslations = {
   },
   customerId: {
     label: "Cliente",
-    description: "Scegli il conto associato al cliente su Stripe.",
+    description: "Scegli l'account associato al cliente su Stripe.",
     placeholder: "Cerca un cliente",
   },
   amount: {
@@ -101,26 +100,26 @@ export const translations: typeof enTranslations = {
   },
   currency: {
     label: "Valuta",
-    description: "Codice valutario",
+    description: "Codice valuta",
     placeholder: "Seleziona la valuta",
-    usd: "Dollaro US (USD)",
+    usd: "Dollaro statunitense (USD)",
     eur: "Euro (EUR)",
     pln: "Zloty polacco (PLN)",
     gbp: "Sterlina britannica (GBP)",
   },
   description: {
-    label: "Designazione",
+    label: "Descrizione",
     description: "Descrizione della fattura",
     placeholder: "Inserisci la descrizione",
   },
   dueDate: {
     label: "Data di scadenza",
-    description: "Data di pagamento",
-    placeholder: "Selezionare la data",
+    description: "Data di scadenza del pagamento",
+    placeholder: "Seleziona la data di scadenza",
   },
   metadata: {
     label: "Metadati",
-    description: "Altri metadati",
+    description: "Metadati aggiuntivi",
     placeholder: "Inserisci i metadati come JSON",
   },
 };

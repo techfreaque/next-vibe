@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     title: "Retirar créditos",
     titleShort: "Retirar créditos",
     description:
-      "Recupere créditos de una cuenta: todo lo que queda en un paquete o una cantidad descontada de los paquetes más recientes primero. El saldo nunca baja de 0. Cada retirada queda en el libro de movimientos y en el registro de auditoría.",
+      "Recupera créditos de una cuenta: todo lo que queda en un paquete o una cantidad descontada de los paquetes más recientes primero. El saldo nunca baja de 0. Cada retirada queda en el libro de movimientos y en el registro de auditoría.",
     fields: {
       userId: {
         label: "ID de la cuenta",
@@ -27,13 +27,13 @@ export const translations: typeof enTranslations = {
       packId: {
         label: "ID del paquete",
         description:
-          "Retira todo lo que queda en este paquete. Déjelo vacío para retirar una cantidad.",
+          "Retira todo lo que queda en este paquete. Déjalo vacío para retirar una cantidad.",
         placeholder: "4f00f796-dcdd-40ce-a8da-623322c78696",
       },
       amount: {
         label: "Cantidad",
         description:
-          "Créditos a recuperar, empezando por los paquetes más recientes. Déjelo vacío si indica un ID de paquete.",
+          "Créditos a recuperar, empezando por los paquetes más recientes. Déjalo vacío si indicas un ID de paquete.",
         placeholder: "500",
       },
       reason: {
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       message: "Resultado",
     },
     widget: {
-      hint: "Con un ID de paquete se vacía ese paquete; con una cantidad se descuenta primero de los más recientes. Las comisiones de referidos solo se tocan si indica su paquete.",
+      hint: "Con un ID de paquete se vacía ese paquete; con una cantidad se descuenta primero de los más recientes. Las comisiones de referidos solo se tocan si indicas su paquete.",
       submit: "Retirar créditos",
       back: "Volver",
       done: "Retirados {{revoked}} de {{requested}} créditos. Saldo actual: {{balance}}.",
@@ -71,11 +71,11 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Datos no válidos",
-      description: "Revise el ID de la cuenta, el ID del paquete y la cantidad",
+      description: "Revisa el ID de la cuenta, el ID del paquete y la cantidad",
     },
     unauthorized: {
       title: "Sesión no iniciada",
-      description: "Inicie sesión como administrador para retirar créditos",
+      description: "Inicia sesión como administrador para retirar créditos",
     },
     forbidden: {
       title: "Solo administradores",
@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflicto",
-      description: "El saldo cambió mientras tanto. Inténtelo de nuevo.",
+      description: "El saldo cambió mientras tanto. Inténtalo de nuevo.",
     },
     server: {
       title: "Error del servidor",
@@ -103,9 +103,9 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte primero sus cambios",
+      description: "Guarda o descarta primero tus cambios",
     },
-    chooseOne: "Indique un ID de paquete o una cantidad, no ambos",
+    chooseOne: "Indica un ID de paquete o una cantidad, no ambos",
     userNotFound: "La cuenta {{userId}} no existe",
     packNotFound: "El paquete {{packId}} no pertenece a esta cuenta",
     noActor:

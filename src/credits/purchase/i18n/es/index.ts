@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
     },
     quantity: {
       label: "Cantidad",
-      description: "Número de paquetes de crédito para comprar (1-10)",
-      placeholder: "Introduzca la cantidad (1-10)",
+      description: "Número de paquetes de créditos a comprar (1-10)",
+      placeholder: "Introduce la cantidad (1-10)",
     },
     productId: {
       label: "Paquete de créditos",
@@ -37,7 +37,8 @@ export const translations: typeof enTranslations = {
       description: "Elige cómo pagar tu paquete de créditos",
       placeholder: "Selecciona el proveedor de pagos",
       stripe: "Cuenta PayPal, tarjeta o billetera digital",
-      stripeDescription: "Tarjeta, PayPal, Apple Pay, Google Pay via Stripe",
+      stripeDescription:
+        "Tarjeta, PayPal, Apple Pay y Google Pay a través de Stripe",
       nowpayments: "Criptomonedas",
       nowpaymentsDescription:
         "Paga con Bitcoin, Ethereum y otras criptomonedas",
@@ -48,7 +49,7 @@ export const translations: typeof enTranslations = {
       content: "URL de la página de pago",
     },
     sessionId: {
-      content: "Período de sesiones ID",
+      content: "ID de sesión",
     },
     totalAmount: {
       content: "Importe total (en centavos)",
@@ -116,7 +117,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para comprar créditos",
+        description: "No tienes permiso para comprar créditos",
       },
       notFound: {
         title: "No encontrado",
@@ -144,7 +145,7 @@ export const translations: typeof enTranslations = {
   errors: {
     userNotFound: {
       title: "Usuario no encontrado",
-      description: "La cuenta de usuario no se pudo encontrar",
+      description: "No se encontró la cuenta de usuario",
     },
     checkoutFailed: {
       title: "El pago falló",

@@ -185,16 +185,16 @@ export const translations: typeof enTranslations = {
   tags: {
     subscription: "abbonamento",
     billing: "fatturazione",
-    get: "- No.",
-    create: "creare",
-    update: "aggiornamento",
-    cancel: "Cancellazione",
+    get: "ottieni",
+    create: "crea",
+    update: "aggiorna",
+    cancel: "disdici",
   },
 
   // Subscription plans
   plans: {
     starter: {
-      title: "Piano di avvio",
+      title: "Piano Starter",
     },
     professional: {
       title: "Piano professionale",
@@ -203,7 +203,7 @@ export const translations: typeof enTranslations = {
       title: "Piano Premium",
     },
     enterprise: {
-      title: "Piano d'imprese",
+      title: "Piano Enterprise",
     },
   },
 
@@ -368,11 +368,10 @@ export const translations: typeof enTranslations = {
       },
       notFound: {
         title: "Abbonamento non trovato",
-        description:
-          "Non siamo riusciti a trovare il tuo abbonamento per cancellare",
+        description: "Non troviamo il tuo abbonamento da disdire",
       },
       server: {
-        title: "Cancellazione non riuscita",
+        title: "Disdetta non riuscita",
         description:
           "Non siamo riusciti a disdire il tuo abbonamento. Riprova.",
       },
@@ -446,40 +445,40 @@ export const translations: typeof enTranslations = {
   // Response fields
   response: {
     checkoutUrl: "URL della pagina di pagamento",
-    sessionId: "Sessione ID",
-    hasSubscription: "Ha Abbonamento",
-    id: "Abbonamento ID",
-    userId: "Utente ID",
-    status: "Stato di abbonamento",
-    planId: "Piano ID",
+    sessionId: "ID sessione",
+    hasSubscription: "Ha un abbonamento",
+    id: "ID abbonamento",
+    userId: "ID utente",
+    status: "Stato dell'abbonamento",
+    planId: "ID piano",
     billingInterval: "Frequenza di fatturazione",
     currentPeriodStart: "Inizio del periodo attuale",
-    currentPeriodEnd: "Periodo attuale Fine",
+    currentPeriodEnd: "Fine del periodo attuale",
     cancelAtPeriodEnd: "Disdici a fine periodo",
-    cancelAt: "Annullare",
-    canceledAt: "Annullato a",
-    endedAt: "Fine a",
+    cancelAt: "Disdetta prevista il",
+    canceledAt: "Disdetto il",
+    endedAt: "Terminato il",
     gracePeriodEndsAt: "Fine del periodo di tolleranza",
     retryPaymentUrl: "Link per ripetere il pagamento",
     cardCountry: "Paese della carta",
     recentCardAuthFailure: "Recente autenticazione della carta non riuscita",
     checkoutProviders: "Metodi di pagamento disponibili",
-    nowPaymentsAcceptsCards: "Il checkout crypto accetta carte",
+    nowPaymentsAcceptsCards: "Il pagamento crypto accetta carte",
     cardPaymentsBlocked: "Pagamenti con carta bloccati",
     cryptoMinUsd: "Minimo cripto (USD)",
-    unpaidCheckout: "Checkout non completato",
-    trialStart: "Data di inizio del processo",
+    unpaidCheckout: "Pagamento non completato",
+    trialStart: "Data di inizio prova",
     trialEnd: "Data di fine prova",
-    success: "Operazione di successo",
+    success: "Operazione riuscita",
     message: "Messaggio di stato",
-    subscriptionId: "Abbonamento ID",
-    stripeCustomerId: "Stripe cliente ID",
+    subscriptionId: "ID abbonamento",
+    stripeCustomerId: "ID cliente Stripe",
     updatedFields: "Campi aggiornati",
-    endsAt: "Fines At",
-    createdAt: "Creato a",
-    updatedAt: "Aggiornato At",
+    endsAt: "Termina il",
+    createdAt: "Creato il",
+    updatedAt: "Aggiornato il",
     provider: "Servizio di pagamento",
-    providerSubscriptionId: "Abbonamento Provider ID",
+    providerSubscriptionId: "ID abbonamento del fornitore",
   },
 
   // Error types
@@ -549,20 +548,19 @@ export const translations: typeof enTranslations = {
       title: "Conflitto",
       description: "I dati sono in conflitto",
     },
-    sync_failed: "Non sincronizzare l'abbonamento con il database",
-    database_error: "Errore del database si è verificato: {{error}}",
-    create_crashed: "Creazione di abbonamenti fallito",
-    cancel_failed: "Non è possibile cancellare l'abbonamento: {{error}}",
+    sync_failed: "Impossibile sincronizzare l'abbonamento con il database",
+    database_error: "Errore del database: {{error}}",
+    create_crashed: "Creazione dell'abbonamento non riuscita",
+    cancel_failed: "Impossibile disdire l'abbonamento: {{error}}",
     user_not_found: "Utente non trovato",
-    stripe_customer_creation_failed:
-      "Non è riuscito a creare il cliente Stripe",
+    stripe_customer_creation_failed: "Impossibile creare il cliente Stripe",
     not_implemented_on_native:
       "{{method}} non è ancora disponibile nell'app. Usa la versione web.",
-    no_provider_id: "Nessun fornitore di pagamento ID trovato",
+    no_provider_id: "ID del fornitore di pagamento non trovato",
   },
 
   sync: {
-    failed: "Non sincronizzare l'abbonamento: {{error}}",
+    failed: "Impossibile sincronizzare l'abbonamento: {{error}}",
     stripe_error: "Errore di sincronizzazione Stripe: {{error}}",
     success: "Abbonamento sincronizzato con successo",
   },
@@ -581,11 +579,11 @@ export const translations: typeof enTranslations = {
   // Status translations
   status: {
     incomplete: "Incompleto",
-    incomplete_expired: "Scadenza incompleta",
+    incomplete_expired: "Incompleto e scaduto",
     trialing: "In prova",
     active: "Attivo",
-    pastDue: "Passato",
-    canceled: "Annullamento",
+    pastDue: "Scaduto",
+    canceled: "Disdetto",
     unpaid: "Non pagato",
     paused: "In pausa",
   },
@@ -633,18 +631,18 @@ export const translations: typeof enTranslations = {
   // Email template metadata (for preview registry)
   emailTemplates: {
     success: {
-      name: "Abbonamento Successo Email",
+      name: "Email di conferma abbonamento",
       description:
         "E-mail di conferma inviata quando l'utente attiva un abbonamento",
       category: "abbonamento",
       preview: {
         privateName: {
           label: "Nome utente",
-          description: "Il nome del display dell'utente",
+          description: "Il nome visualizzato dall'utente",
         },
         userId: {
-          label: "Utente ID",
-          description: "L'identificatore unico dell'utente",
+          label: "ID utente",
+          description: "L'identificatore univoco dell'utente",
         },
         leadId: {
           label: "ID del contatto",
@@ -750,11 +748,11 @@ export const translations: typeof enTranslations = {
     },
     status: {
       incomplete: "Incompleto",
-      incompleteExpired: "Scadenza incompleta",
+      incompleteExpired: "Incompleto e scaduto",
       trialing: "In prova",
       active: "Attivo",
-      pastDue: "Passato",
-      canceled: "Annullamento",
+      pastDue: "Scaduto",
+      canceled: "Disdetto",
       unpaid: "Non pagato",
       paused: "In pausa",
       canceling: "In disdetta",
@@ -860,9 +858,9 @@ export const translations: typeof enTranslations = {
           "Gli ospiti ricevono {{freeCreditsGuest}} crediti al mese. Un account gratuito ne riceve {{freeCreditsSignedIn}}, e {{freeCreditsMax}} con l’iscrizione alla newsletter confermata. Senza carta.",
       },
       api: {
-        question: "Un piano sblocca l’API?",
+        question: "Un piano include l’accesso all’API?",
         answer:
-          "Sì. Qualsiasi piano o pacchetto di crediti sblocca le chiavi API per i client compatibili con OpenAI e Anthropic. I crediti gratuiti no.",
+          "Sì. Qualsiasi piano o pacchetto di crediti abilita le chiavi API per i client compatibili con OpenAI e Anthropic. I crediti gratuiti no.",
       },
       pay: {
         question: "Come posso pagare?",
@@ -946,8 +944,8 @@ export const translations: typeof enTranslations = {
       description: "Gestisci l’abbonamento e la fatturazione",
     },
     buyCredits: {
-      title: "Compra crediti",
-      description: "Acquistare crediti aggiuntivi per il tuo account",
+      title: "Acquista crediti",
+      description: "Acquista crediti aggiuntivi per il tuo account",
     },
     history: {
       title: "Cronologia di fatturazione",

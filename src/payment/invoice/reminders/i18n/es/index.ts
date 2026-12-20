@@ -17,12 +17,12 @@ export const translations: typeof enTranslations = {
     title: "Política de recordatorios de pago",
     titleShort: "Política de recordatorios",
     description:
-      "Configure los plazos de recordatorios automáticos, exclusiones de clientes, retenciones por disputa e historial de envíos.",
+      "Configura los plazos de recordatorios automáticos, exclusiones de clientes, retenciones por disputa e historial de envíos.",
     loadSuccess: "Política de recordatorios cargada",
     saveTitle: "Actualizar política de recordatorios",
     saveTitleShort: "Actualizar política",
     saveDescription:
-      "Guarde la cadencia de recordatorios, excepciones por cliente o retenciones de factura.",
+      "Guarda la cadencia de recordatorios, excepciones por cliente o retenciones de factura.",
     saveSuccess: "Política de recordatorios actualizada",
     companySection: "Política predeterminada de la empresa",
     scheduleSection: "Calendario de etapas",
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     back: "Volver",
     retry: "Reintentar",
     pickCompany:
-      "Seleccione una empresa para gestionar las políticas de recordatorios",
+      "Selecciona una empresa para gestionar las políticas de recordatorios",
     enabledLabel: "Recordatorios automáticos activados",
     disabledLabel: "Recordatorios automáticos desactivados",
     excludedLabel: "Excluido",
@@ -56,13 +56,13 @@ export const translations: typeof enTranslations = {
     noUpcoming: "No hay facturas elegibles para recordatorio en este momento.",
     noDeliveries: "Aún no hay envíos de recordatorios registrados.",
     disabledBanner:
-      "Los recordatorios automáticos están desactivados para esta empresa. Actívelos en la política cuando esté listo.",
+      "Los recordatorios automáticos están desactivados para esta empresa. Actívalos en la política cuando estés listo.",
     stageOrderInvalid:
       "Las etapas deben aumentar estrictamente (Etapa 1 < Etapa 2 < Etapa 3).",
     customerEmailRequired:
       "Se requiere un correo válido del cliente para una excepción.",
     invoiceIdRequired:
-      "Seleccione una factura perteneciente a esta empresa para actualizar la retención.",
+      "Selecciona una factura perteneciente a esta empresa para actualizar la retención.",
     invoiceNotInCompany:
       "No se encontró la factura en la empresa seleccionada.",
   },
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     title: "Ejecutar recordatorios de pago",
     titleShort: "Ejecutar recordatorios",
     description:
-      "Previsualice o envíe recordatorios escalonados para facturas abiertas vencidas.",
+      "Previsualiza o envía recordatorios escalonados para facturas abiertas vencidas.",
     success: "Ejecución de recordatorios completada",
     previewRun: "Ejecutar vista previa",
     applyRun: "Enviar recordatorios elegibles",
@@ -200,18 +200,18 @@ export const translations: typeof enTranslations = {
       stage_3: "Último recordatorio de pago",
     },
     previewText:
-      "Factura {{invoiceNumber}} — saldo pendiente {{amount}}, vencimiento {{dueDate}}.",
+      "Factura {{invoiceNumber}}: saldo pendiente {{amount}}, vencimiento {{dueDate}}.",
     greeting: "Hola {{customerName}},",
     greetingFallback: "Hola,",
     intro: {
       pre_due:
-        "Le recordamos que la factura {{invoiceNumber}} de {{companyName}} vence el {{dueDate}}. El saldo pendiente es de {{amount}}.",
+        "Te recordamos que la factura {{invoiceNumber}} de {{companyName}} vence el {{dueDate}}. El saldo pendiente es de {{amount}}.",
       stage_1:
-        "Según nuestros registros, la factura {{invoiceNumber}} de {{companyName}} venció el {{dueDate}} y presenta un saldo pendiente de {{amount}}.",
+        "Según nuestros registros, la factura {{invoiceNumber}} de {{companyName}} venció el {{dueDate}} y tiene un saldo pendiente de {{amount}}.",
       stage_2:
-        "Le recordamos nuevamente la factura {{invoiceNumber}} de {{companyName}}, vencida el {{dueDate}}, con un saldo pendiente de {{amount}}.",
+        "Te recordamos nuevamente la factura {{invoiceNumber}} de {{companyName}}, vencida el {{dueDate}}, con un saldo pendiente de {{amount}}.",
       stage_3:
-        "La factura {{invoiceNumber}} de {{companyName}}, con vencimiento el {{dueDate}}, sigue mostrando un saldo pendiente de {{amount}}. Le rogamos realizar el pago o ponerse en contacto con nosotros si tiene alguna consulta.",
+        "La factura {{invoiceNumber}} de {{companyName}}, con vencimiento el {{dueDate}}, sigue mostrando un saldo pendiente de {{amount}}. Realiza el pago o ponte en contacto con nosotros si tienes alguna consulta.",
     },
     detailsHeading: "Detalles de la factura y pago",
     invoiceLabel: "Número de factura: {{invoiceNumber}}",
@@ -224,27 +224,27 @@ export const translations: typeof enTranslations = {
     bicLabel: "BIC / SWIFT: {{bic}}",
     viewInvoiceCta: "Ver factura y opciones de pago",
     viewInvoiceLinkLine: "Ver factura en línea: {{paymentUrl}}",
-    alreadyPaidNote: "Si ya ha realizado el pago, por favor ignore este aviso.",
-    signoff: "Atentamente,\n{{companyName}}",
+    alreadyPaidNote: "Si ya realizaste el pago, ignora este aviso.",
+    signoff: "Un saludo,\n{{companyName}}",
   },
   errors: {
     validation: {
-      title: "Revise los datos",
+      title: "Revisa los datos",
       description:
-        "Verifique fechas, intervalos de etapas y campos obligatorios.",
+        "Verifica fechas, intervalos de etapas y campos obligatorios.",
     },
     network: {
       title: "Error de red",
-      description: "Compruebe su conexión e inténtelo de nuevo.",
+      description: "Comprueba tu conexión e inténtalo de nuevo.",
     },
     unauthorized: {
       title: "Inicio de sesión requerido",
       description:
-        "Inicie sesión para gestionar los recordatorios de facturas.",
+        "Inicia sesión para gestionar los recordatorios de facturas.",
     },
     forbidden: {
       title: "Acceso denegado",
-      description: "Su rol en la empresa no permite esta acción.",
+      description: "Tu rol en la empresa no permite esta acción.",
     },
     notFound: {
       title: "Registro no encontrado",
@@ -252,15 +252,15 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Operación fallida",
-      description: "Se produjo un error inesperado. Inténtelo de nuevo.",
+      description: "Ocurrió un error inesperado. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error inesperado",
-      description: "Se produjo un error inesperado. Inténtelo de nuevo.",
+      description: "Ocurrió un error inesperado. Inténtalo de nuevo.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Sus cambios siguen en este formulario.",
+      description: "Tus cambios siguen en este formulario.",
     },
     conflict: {
       title: "Acción bloqueada",

@@ -199,7 +199,7 @@ export const translations: typeof enTranslations = {
       stage_3: "Ultimo sollecito di pagamento",
     },
     previewText:
-      "Fattura {{invoiceNumber}} — saldo aperto {{amount}}, scadenza {{dueDate}}.",
+      "Fattura {{invoiceNumber}}: saldo aperto {{amount}}, scadenza {{dueDate}}.",
     greeting: "Gentile {{customerName}},",
     greetingFallback: "Gentile cliente,",
     intro: {

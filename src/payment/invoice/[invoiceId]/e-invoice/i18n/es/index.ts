@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
     invoice: "Factura {{number}}",
     creditNote: "Factura rectificativa {{number}}",
     ready: "Lista. Están todos los datos obligatorios de EN 16931.",
-    missing: "Complete estos datos antes de enviar el archivo:",
+    missing: "Completa estos datos antes de enviar el archivo:",
     download: "Descargar XML",
     copy: "Copiar XML",
     copied: "XML copiado",
@@ -70,10 +70,10 @@ export const translations: typeof enTranslations = {
     bt2: "Fecha de emisión",
     bt5: "Moneda",
     bt9: "Fecha de vencimiento",
-    bt27: "Nombre de su empresa",
+    bt27: "Nombre de tu empresa",
     bt31: "Su número de IVA",
     bt34: "Su dirección electrónica (número de IVA, NIF o número de registro)",
-    bt40: "País de su empresa",
+    bt40: "País de tu empresa",
     bt44: "Nombre del cliente",
     bt48: "Número de IVA del cliente",
     bt49: "Dirección electrónica del cliente (número de IVA, NIF o número de registro)",
@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Solicitud no válida",
-      description: "Revise la referencia de la factura.",
+      description: "Revisa la referencia de la factura.",
     },
     network: {
       title: "Error de red",
@@ -92,11 +92,11 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Inicio de sesión necesario",
-      description: "Inicie sesión para exportar facturas electrónicas.",
+      description: "Inicia sesión para exportar facturas electrónicas.",
     },
     forbidden: {
       title: "Sin acceso",
-      description: "No tiene acceso a este documento.",
+      description: "No tienes acceso a este documento.",
     },
     notFound: {
       title: "Documento no encontrado",
@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Error en la exportación",
       description:
-        "No se pudo generar la factura electrónica. Inténtelo de nuevo.",
+        "No se pudo generar la factura electrónica. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error desconocido",

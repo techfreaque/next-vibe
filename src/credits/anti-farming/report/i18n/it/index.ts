@@ -1,40 +1,43 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  tags: { antiFarming: "anti-agricoltore", admin: "admin" },
+  tags: { antiFarming: "anti-abuso", admin: "admin" },
   get: {
-    title: "Rapporto gratuito sull'agricoltura di credito",
-    titleShort: "Relazione sull'agricoltura",
+    title: "Report abuso crediti gratuiti",
+    titleShort: "Report anti-abuso",
     description:
-      "Chi è l'agricoltura crediti liberi. Le subnet principali da tentativi bloccati e da piscine libere rivendicate, domini di posta elettronica superiori tra i registri duplicati e usa e getta, e i limiti attivi.",
+      "Chi sta abusando dei crediti gratuiti. Principali sottoreti per tentativi bloccati e per quote gratuite richieste, principali domini email tra iscrizioni duplicate e temporanee, e limiti attivi.",
     fields: {
       days: {
         label: "Finestra (giorni)",
         description:
-          "Guarda indietro questo molti giorni per tentativi bloccati, piscine per gli ospiti e domini di posta elettronica. I pool di account contano sempre l'attuale mese UTC.",
+          "Giorni indietro da analizzare per tentativi bloccati, quote ospiti e domini email. Le quote degli account contano sempre il mese UTC corrente.",
       },
     },
     response: {
       window: "Finestra",
       thresholds: "Limiti attivi",
-      totals: "Atti bloccati",
-      subnetsByBlocked: "Subnets Top da tentativi bloccati",
-      subnetsByClaims: "Sottorete top da piscine gratuite rivendicate",
-      emailDomains: "domini e-mail top",
+      totals: "Tentativi bloccati",
+      subnetsByBlocked: "Principali sottoreti per tentativi bloccati",
+      subnetsByClaims: "Principali sottoreti per quote gratuite richieste",
+      emailDomains: "Principali domini email",
     },
     success: {
-      title: "Rapporto di allevamento pronto",
-      description: "Rapporto anti-agricoltore generato",
+      title: "Report anti-abuso pronto",
+      description: "Report anti-abuso generato",
     },
     errors: {
       unauthorized: {
         title: "Autenticazione richiesta",
-        description: "Firma in primo luogo",
+        description: "Accedi prima di continuare",
       },
-      forbidden: { title: "Accesso negato", description: "Admins solo" },
+      forbidden: {
+        title: "Accesso negato",
+        description: "Solo amministratori",
+      },
       server: {
         title: "Errore del server",
-        description: "Non è possibile costruire la relazione agricola",
+        description: "Impossibile generare il report anti-abuso",
       },
       unknown: {
         title: "Errore sconosciuto",
@@ -42,20 +45,23 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Richiesta non valida",
-        description: "I giorni devono essere tra 1 e 365",
+        description: "I giorni devono essere compresi tra 1 e 365",
       },
       notFound: {
-        title: "Account o sessione non trovati",
-        description: "Nulla trovato",
+        title: "Non trovato",
+        description: "Nessun risultato trovato",
       },
-      conflict: { title: "Conflitto", description: "Richiesta di conflitti" },
+      conflict: {
+        title: "Conflitto",
+        description: "Conflitto nella richiesta",
+      },
       network: {
         title: "Errore di rete",
-        description: "Richiesta non ha raggiunto il server",
+        description: "La richiesta non ha raggiunto il server",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Salvare le modifiche prima",
+        description: "Salva prima le modifiche",
       },
     },
   },
@@ -63,44 +69,44 @@ export const translations: typeof enTranslations = {
     shadowHits:
       "Simulazione: {{crawler}} richieste di crawler, {{cluster}} addebiti soggetti al limite condiviso, {{model}} addebiti soggetti al limite per modello.",
     refresh: "Aggiorna",
-    loading: "Caricamento del rapporto sull'agricoltura...",
+    loading: "Caricamento del report anti-abuso...",
     windowLine:
-      "Ultimi giorni {{days}} (dal momento {{from}}). Piscine di account: {{month}} (UTC).",
+      "Ultimi {{days}} giorni (dal {{from}}). Quote account: {{month}} (UTC).",
     kpi: {
-      total: "Totale bloccata",
-      subnetAccountLimit: "Limite di conto raggiunto",
-      subnetGuestLimit: "Limite degli ospiti colpito",
-      duplicateEmail: "Duplicare email",
-      disposableEmail: "E-mail monouso",
-      subnetSignupLimit: "Limite di iscrizione colpito",
+      total: "Totale bloccati",
+      subnetAccountLimit: "Limite account raggiunto",
+      subnetGuestLimit: "Limite ospiti raggiunto",
+      duplicateEmail: "Email duplicata",
+      disposableEmail: "Email temporanea",
+      subnetSignupLimit: "Limite iscrizioni raggiunto",
     },
     col: {
-      subnet: "Subnet",
-      blocked: "Bloccato",
-      accountGranted: "Acct ok",
-      accountBlocked: "Articolo n",
+      subnet: "Sottorete",
+      blocked: "Bloccati",
+      accountGranted: "Acc. ok",
+      accountBlocked: "Acc. no",
       guestGranted: "Ospite ok",
       guestBlocked: "Ospite no",
       lastSeen: "Ultimo accesso",
-      domain: "Domini",
-      duplicate: "Duplicare",
-      disposable: "Monouso",
+      domain: "Dominio",
+      duplicate: "Duplicato",
+      disposable: "Temporaneo",
       total: "Totale",
     },
     colHint:
-      "Acct = pool di account questo mese, Guest = piscine per gli ospiti nella finestra. ok = ottenuto crediti gratuiti, no = budget subnet pieno.",
+      "Acc. = quote account questo mese, Ospite = quote ospiti nella finestra. ok = crediti gratuiti concessi, no = budget sottorete esaurito.",
     empty: {
-      subnets: "Nessuna attività subnet in questa finestra.",
-      domains:
-        "Nessuna registrazione duplicata o usa e getta in questa finestra.",
+      subnets: "Nessuna attività di sottorete in questa finestra.",
+      domains: "Nessuna iscrizione duplicata o temporanea in questa finestra.",
     },
     limits: {
-      accountPerSubnet: "Piscine di conto per subnet al mese",
-      guestPerSubnet: "Piscine per subnet al giorno",
-      guestIpWindow: "Gli ospiti di uno IP condividono una piscina per (ore)",
-      signupLookback: "Spesa degli ospiti effettuata in registrazione da (ore)",
-      subnetPrefix: "Dimensione subnet",
-      signupsPerSubnet: "Nuovi conti per subnet per 24 h",
+      accountPerSubnet: "Quote account per sottorete al mese",
+      guestPerSubnet: "Quote ospiti per sottorete al giorno",
+      guestIpWindow:
+        "Ore in cui gli ospiti su uno stesso IP condividono una quota",
+      signupLookback: "Ore di spesa ospite riportate nell'iscrizione",
+      subnetPrefix: "Dimensione sottorete",
+      signupsPerSubnet: "Nuovi account per sottorete ogni 24 h",
     },
   },
 };

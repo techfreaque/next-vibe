@@ -14,10 +14,10 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Revocare crediti",
+    title: "Revoca crediti",
     titleShort: "Revoca crediti",
     description:
-      "Riprenda crediti da un account: tutto ciò che resta in un pacchetto, oppure un importo scalato prima dai pacchetti più recenti. Il saldo non scende mai sotto 0. Ogni revoca finisce nel registro movimenti e nel log di audit.",
+      "Riprendi crediti da un account: tutto ciò che resta in un pacchetto, oppure un importo scalato prima dai pacchetti più recenti. Il saldo non scende mai sotto 0. Ogni revoca finisce nel registro movimenti e nel log di audit.",
     fields: {
       userId: {
         label: "ID account",
@@ -27,13 +27,13 @@ export const translations: typeof enTranslations = {
       packId: {
         label: "ID pacchetto",
         description:
-          "Revoca tutto ciò che resta in questo pacchetto. Lasci vuoto per revocare un importo.",
+          "Revoca tutto ciò che resta in questo pacchetto. Lascia vuoto per revocare un importo.",
         placeholder: "4f00f796-dcdd-40ce-a8da-623322c78696",
       },
       amount: {
         label: "Importo",
         description:
-          "Crediti da riprendere, partendo dai pacchetti più recenti. Lasci vuoto se indica un ID pacchetto.",
+          "Crediti da riprendere, partendo dai pacchetti più recenti. Lascia vuoto se indichi un ID pacchetto.",
         placeholder: "500",
       },
       reason: {
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       message: "Esito",
     },
     widget: {
-      hint: "Con un ID pacchetto si svuota quel pacchetto; con un importo si scala prima dai più recenti. I guadagni da referral vengono toccati solo se ne indica il pacchetto.",
+      hint: "Con un ID pacchetto si svuota quel pacchetto; con un importo si scala prima dai più recenti. I guadagni da referral vengono toccati solo se ne indichi il pacchetto.",
       submit: "Revoca crediti",
       back: "Indietro",
       done: "Revocati {{revoked}} crediti su {{requested}}. Saldo attuale: {{balance}}.",
@@ -71,11 +71,11 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Dati non validi",
-      description: "Controlli ID account, ID pacchetto e importo",
+      description: "Controlla ID account, ID pacchetto e importo",
     },
     unauthorized: {
       title: "Accesso non effettuato",
-      description: "Acceda come admin per revocare crediti",
+      description: "Accedi come admin per revocare crediti",
     },
     forbidden: {
       title: "Solo per admin",
@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflitto",
-      description: "Il saldo è appena cambiato. Riprovi.",
+      description: "Il saldo è appena cambiato. Riprova.",
     },
     server: {
       title: "Errore del server",
@@ -103,9 +103,9 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Salvi o annulli prima le modifiche",
+      description: "Salva o annulla prima le modifiche",
     },
-    chooseOne: "Indichi un ID pacchetto oppure un importo, non entrambi",
+    chooseOne: "Indica un ID pacchetto oppure un importo, non entrambi",
     userNotFound: "L'account {{userId}} non esiste",
     packNotFound: "Il pacchetto {{packId}} non appartiene a questo account",
     noActor: "Dietro questa revoca non c'è un admin con accesso effettuato",

@@ -3,11 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Suscripciones",
   tags: {
-    subscription: "subscription",
+    subscription: "suscripción",
     admin: "admin",
   },
   post: {
-    title: "Planes anuales: Créditos mensuales",
+    title: "Planes anuales: créditos mensuales",
     titleShort: "Créditos anuales",
     description:
       "Asigna los créditos de este mes a todos los planes anuales. Se ejecuta a diario. Los créditos se asignan una sola vez y vencen al terminar el mes.",
@@ -17,76 +17,76 @@ export const translations: typeof enTranslations = {
       credits: "Créditos concedidos",
     },
     widget: {
-      hint: "Corre diariamente por su cuenta. Seguro para correr a mano: un mes nunca se concede dos veces.",
-      submit: "Grant este mes",
+      hint: "Se ejecuta a diario de forma automática. Puedes lanzarlo a mano sin riesgo: un mes nunca se concede dos veces.",
+      submit: "Conceder este mes",
       summary:
-        "Planes anuales {{scanned}} verificados, {{granted}} meses concedidos, créditos {{credits}}",
+        "{{scanned}} planes anuales revisados, {{granted}} meses concedidos, {{credits}} créditos",
     },
   },
   task: {
     description: "Asigna los créditos mensuales a los planes anuales",
     periodStartDescription:
-      "Arranca a tiempo los planes trasladados: sus créditos llegan cuando empieza el periodo trasladado",
+      "Arranca a tiempo los planes trasladados: sus créditos llegan cuando empieza el período trasladado",
   },
   backfill: {
-    title: "Planes anuales: Meses perdidos de relleno",
-    titleShort: "Respaldo anual",
+    title: "Planes anuales: completar meses pendientes",
+    titleShort: "Completar anuales",
     description:
-      "Enumera los meses del período anual actual en los que faltó asignar créditos. Desactiva la simulación para asignarlos una sola vez en un paquete que vence al final del período.",
+      "Lista los meses del período anual actual en los que faltó asignar créditos. Desactiva la simulación para asignarlos una sola vez en un paquete que vence al final del período.",
     fields: {
       dryRun: {
         label: "Simulación",
-        description: "List what would be granted without granting",
+        description: "Lista lo que se concedería sin aplicarlo",
       },
     },
     response: {
       dryRun: "Simulación",
       subscriptions: "Suscripciones",
-      months: "Falta de meses",
+      months: "Meses pendientes",
       credits: "Créditos",
       rows: "Suscripciones",
       subscriptionId: "Suscripción",
       userEmail: "Usuario",
       plan: "Plan",
-      periodStart: "Período de inicio",
-      periodEnd: "Final del período",
+      periodStart: "Inicio del período",
+      periodEnd: "Fin del período",
       currentMonth: "Mes actual",
-      missedMonths: "Falta de meses",
-      status: "Situación",
+      missedMonths: "Meses pendientes",
+      status: "Estado",
     },
     widget: {
-      hint: "Comprueba primero la carrera seca. La subvención se ejecuta una vez por suscripción y período; repetirla no añade nada.",
-      submit: "Corre hacia atrás",
+      hint: "Revisa primero la simulación. La asignación se ejecuta una vez por suscripción y período; repetirla no añade nada.",
+      submit: "Ejecutar relleno",
       preview:
-        "Correción seca: Suscripciones {{subscriptions}}, {{months}} meses perdidos, créditos {{credits}} serían concedidos.",
-      done: "Concedido: Suscripciones {{subscriptions}}, meses {{months}}, créditos {{credits}}.",
+        "Simulación: {{subscriptions}} suscripciones, {{months}} meses pendientes, se concederían {{credits}} créditos.",
+      done: "Concedido: {{subscriptions}} suscripciones, {{months}} meses, {{credits}} créditos.",
     },
   },
   errors: {
     validation: {
-      title: "Entrada inválida",
-      description: "Consultar la solicitud",
+      title: "Entrada no válida",
+      description: "Revisa la solicitud",
     },
     unauthorized: {
-      title: "No está firmado",
-      description: "Inicie sesión como administrador",
+      title: "Sesión no iniciada",
+      description: "Inicia sesión como administrador",
     },
     forbidden: {
-      title: "Admins only",
-      description: "Sólo los administradores pueden otorgar créditos del plan",
+      title: "Solo administradores",
+      description: "Solo los administradores pueden otorgar créditos de planes",
     },
     notFound: {
-      title: "Cuenta o sesión no encontradas",
+      title: "No encontrado",
       description: "No se encontró el recurso",
     },
     conflict: {
       title: "Conflicto",
-      description: "Los datos cambiaron mientras tanto, corren de nuevo",
+      description: "Los datos cambiaron mientras tanto, vuelve a ejecutarlo",
     },
     server: {
       title: "Error del servidor",
-      description: "No se pueden conceder créditos anuales",
-      detail: "Créditos anuales fallados: {{error}}",
+      description: "No se pudieron conceder los créditos anuales",
+      detail: "Error al conceder créditos anuales: {{error}}",
     },
     network: {
       title: "Error de red",
@@ -94,11 +94,11 @@ export const translations: typeof enTranslations = {
     },
     unknown: {
       title: "Error desconocido",
-      description: "Algo inesperado falló",
+      description: "Ocurrió un error inesperado",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guardar o descartar sus cambios primero",
+      description: "Guarda o descarta primero tus cambios",
     },
   },
   success: {

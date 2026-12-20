@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       description: "Controllare la richiesta",
     },
     unauthorized: {
-      title: "Non firmato",
+      title: "Accesso non effettuato",
       description: "Iscriviti come amministratore",
     },
     forbidden: {

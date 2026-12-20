@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "NOWPayments CLI",
     titleShort: "NOWPayments",
-    description: "Inicio túnel ngrok para el reenvío NOWPayments webhook",
+    description: "Inicia un túnel ngrok para reenviar webhooks de NOWPayments",
     category: "Pago",
     tags: {
       nowpayments: "NOWPayments",
@@ -12,13 +12,13 @@ export const translations: typeof enTranslations = {
       webhook: "Webhook",
     },
     form: {
-      title: "Tunel NOWPayments",
+      title: "Túnel NOWPayments",
       description:
-        "Comience un túnel ngrok para recibir webhooks NOWPayments localmente",
+        "Inicia un túnel ngrok para recibir webhooks de NOWPayments en local",
       fields: {
         port: {
-          label: "Port",
-          description: "Puerto local a túnel (por defecto: 3000)",
+          label: "Puerto",
+          description: "Puerto local para el túnel (por defecto: 3000)",
           placeholder: "3000",
         },
       },
@@ -26,14 +26,14 @@ export const translations: typeof enTranslations = {
     errors: {
       notInstalled: {
         instructions:
-          "Para instalar ngrok:\n\n1. Visita https://ngrok.com/download\n2. Descargar ngrok para tu plataforma\n3. Extraiga y muévalo a su PATH\n4. Corre: Ngrok authtoken YOUR_AUTH_TOKEN (obtener su ficha en https://dashboard.ngrok.com/get-started/your-authtoken)\n\nO instalarlo con un gestor de paquetes:\n- macOS: instalación de cerveza ngrok/ngrok/ngrok\n- Linux: instalación rápida ngrok\n- Windows: instalación de choco ngrok",
-        title: "no instalado",
+          "Para instalar ngrok:\n\n1. Visita https://ngrok.com/download\n2. Descarga ngrok para tu plataforma\n3. Descomprímelo y muévelo a tu PATH\n4. Ejecuta: ngrok authtoken YOUR_AUTH_TOKEN (obtén tu token en https://dashboard.ngrok.com/get-started/your-authtoken)\n\nO instálalo con un gestor de paquetes:\n- macOS: brew install ngrok/ngrok/ngrok\n- Linux: snap install ngrok\n- Windows: choco install ngrok",
+        title: "ngrok no instalado",
         description:
-          "Se requiere ngrok para iniciar el túnel. Instala y vuelve a intentarlo.",
+          "Se necesita ngrok para iniciar el túnel. Instálalo y vuelve a intentarlo.",
       },
       validationFailed: {
         title: "Error de validación",
-        description: "Parámetros inválidos",
+        description: "Parámetros no válidos",
       },
       networkError: {
         title: "Error de red",
@@ -52,9 +52,9 @@ export const translations: typeof enTranslations = {
         description: "No se encontró el recurso",
       },
       serverError: {
-        noTunnelUrl: "No podía leer el túnel ngrok URL",
+        noTunnelUrl: "No se pudo leer la URL del túnel ngrok",
         title: "Error del servidor",
-        description: "Fallado para empezar el túnel",
+        description: "No se pudo iniciar el túnel",
       },
       unknownError: {
         title: "Error desconocido",
@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
       conflict: {
         title: "Conflicto",
@@ -70,8 +70,8 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Tunel Started",
-      description: "El túnel ngrok está corriendo.",
+      title: "Túnel iniciado",
+      description: "El túnel ngrok está activo.",
     },
   },
 };

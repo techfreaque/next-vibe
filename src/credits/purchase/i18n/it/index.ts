@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
     },
     quantity: {
       label: "Quantità",
-      description: "Numero di pacchetti di credito da acquistare (1-10)",
-      placeholder: "Inserire la quantità (1-10)",
+      description: "Numero di pacchetti di crediti da acquistare (1-10)",
+      placeholder: "Inserisci la quantità (1-10)",
     },
     productId: {
       label: "Pacchetto di crediti",
@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       description: "Scegli come pagare il pacchetto di crediti",
       placeholder: "Seleziona il servizio di pagamento",
       stripe: "Carta, PayPal e wallet",
-      stripeDescription: "Carta, PayPal, Apple Pay, Google Pay via Stripe",
+      stripeDescription: "Carta, PayPal, Apple Pay e Google Pay tramite Stripe",
       nowpayments: "Criptovalute",
       nowpaymentsDescription: "Paga con Bitcoin, Ethereum e altre criptovalute",
       cryptoMinimumDisabled:
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
       content: "URL della pagina di pagamento",
     },
     sessionId: {
-      content: "Sessione ID",
+      content: "ID sessione",
     },
     totalAmount: {
       content: "Importo totale (in centesimi)",
@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Errore di rete",
-        description: "Collegamento di rete fallito",
+        description: "Connessione di rete non riuscita",
       },
       unauthorized: {
         title: "Autenticazione richiesta",
@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflitto",
-        description: "Il conflitto di risorse",
+        description: "Conflitto di risorse",
       },
     },
   },

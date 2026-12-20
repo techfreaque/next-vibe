@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       success: "Se creó la sesión de pago",
       sessionId: "ID de la sesión de Stripe",
       checkoutUrl: "URL de la página de pago",
-      message: "Mensaje de Estado",
+      message: "Mensaje de estado",
     },
 
     // Error types
@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
           description: "Parámetros de pago no válidos",
           reason: {
             enterpriseCustomPricing:
-              "Plan ENTERPRISE requiere precios personalizados",
+              "El plan Enterprise requiere precio personalizado",
           },
         },
         network: {
@@ -184,26 +184,26 @@ export const translations: typeof enTranslations = {
   // Tags
   tags: {
     subscription: "suscripción",
-    billing: "Facturación",
-    get: "¡Vamos!",
+    billing: "facturación",
+    get: "obtener",
     create: "crear",
-    update: "actualización",
-    cancel: "Cancelación",
+    update: "actualizar",
+    cancel: "cancelar",
   },
 
   // Subscription plans
   plans: {
     starter: {
-      title: "Plan de inicio",
+      title: "Plan Starter",
     },
     professional: {
-      title: "Plan del cuadro orgánico",
+      title: "Plan Profesional",
     },
     premium: {
       title: "Plan Premium",
     },
     enterprise: {
-      title: "Plan institucional",
+      title: "Plan Enterprise",
     },
   },
 
@@ -442,19 +442,19 @@ export const translations: typeof enTranslations = {
   response: {
     checkoutUrl: "URL de la página de pago",
     sessionId: "ID de sesión",
-    hasSubscription: "Suscripción",
-    id: "Suscripción ID",
-    userId: "Usuario ID",
+    hasSubscription: "Tiene suscripción",
+    id: "ID de suscripción",
+    userId: "ID de usuario",
     status: "Estado de la suscripción",
     planId: "ID del plan",
     billingInterval: "Frecuencia de facturación",
     currentPeriodStart: "Inicio del período actual",
-    currentPeriodEnd: "Período actual",
+    currentPeriodEnd: "Fin del período actual",
     cancelAtPeriodEnd: "Cancelar al final del período",
-    cancelAt: "Cancelar",
-    canceledAt: "Cancelado",
+    cancelAt: "Se cancela el",
+    canceledAt: "Cancelada el",
     endedAt: "Finalizada el",
-    gracePeriodEndsAt: "Fin del periodo de gracia",
+    gracePeriodEndsAt: "Fin del período de gracia",
     retryPaymentUrl: "Enlace para reintentar el pago",
     cardCountry: "País de la tarjeta",
     recentCardAuthFailure: "Fallo reciente de autenticación de la tarjeta",
@@ -462,19 +462,19 @@ export const translations: typeof enTranslations = {
     nowPaymentsAcceptsCards: "El pago cripto acepta tarjetas",
     cardPaymentsBlocked: "Pagos con tarjeta bloqueados",
     cryptoMinUsd: "Mínimo cripto (USD)",
-    unpaidCheckout: "Checkout sin terminar",
-    trialStart: "Fecha de inicio del juicio",
-    trialEnd: "Fecha final del juicio",
-    success: "Operación con éxito",
-    message: "Mensaje de Estado",
-    subscriptionId: "Suscripción ID",
-    stripeCustomerId: "Stripe Cliente ID",
+    unpaidCheckout: "Pago sin terminar",
+    trialStart: "Inicio del período de prueba",
+    trialEnd: "Fin del período de prueba",
+    success: "Operación completada",
+    message: "Mensaje de estado",
+    subscriptionId: "ID de suscripción",
+    stripeCustomerId: "ID de cliente de Stripe",
     updatedFields: "Campos actualizados",
-    endsAt: "Fins At",
-    createdAt: "Creado en",
-    updatedAt: "Actualizado en",
+    endsAt: "Finaliza el",
+    createdAt: "Creada el",
+    updatedAt: "Actualizada el",
     provider: "Proveedor de pagos",
-    providerSubscriptionId: "Suscripción del proveedor ID",
+    providerSubscriptionId: "ID de suscripción del proveedor",
   },
 
   // Error types
@@ -544,20 +544,20 @@ export const translations: typeof enTranslations = {
       description: "Hay un conflicto entre los datos",
     },
     sync_failed: "No se pudo sincronizar la suscripción con la base de datos",
-    database_error: "Error de la base de datos ocurrido: {{error}}",
-    create_crashed: "La creación de suscripción falló",
-    cancel_failed: "Fallado para cancelar la suscripción: {{error}}",
+    database_error: "Error de base de datos: {{error}}",
+    create_crashed: "No se pudo crear la suscripción",
+    cancel_failed: "No se pudo cancelar la suscripción: {{error}}",
     user_not_found: "Usuario no encontrado",
     stripe_customer_creation_failed: "No se pudo crear el cliente de Stripe",
     not_implemented_on_native:
       "{{method}} aún no está disponible en la app. Usa la versión web.",
-    no_provider_id: "No proveedor de pago ID encontrado",
+    no_provider_id: "No se encontró el ID del proveedor de pagos",
   },
 
   sync: {
-    failed: "No sincronizar la suscripción: {{error}}",
-    stripe_error: "Error de sincronización Stripe: {{error}}",
-    success: "Suscripción sincronizada con éxito",
+    failed: "No se pudo sincronizar la suscripción: {{error}}",
+    stripe_error: "Error de sincronización con Stripe: {{error}}",
+    success: "Suscripción sincronizada correctamente",
   },
 
   // Cancel operation
@@ -574,13 +574,13 @@ export const translations: typeof enTranslations = {
   // Status translations
   status: {
     incomplete: "Incompleta",
-    incomplete_expired: "Gastos incompletos",
-    trialing: "Juicio",
+    incomplete_expired: "Incompleta y vencida",
+    trialing: "En prueba",
     active: "Activa",
-    pastDue: "Puestos atrasados",
-    canceled: "Cancelado",
-    unpaid: "No pagados",
-    paused: "Pausa",
+    pastDue: "Vencida",
+    canceled: "Cancelada",
+    unpaid: "Sin pagar",
+    paused: "En pausa",
   },
 
   // Email translations
@@ -626,17 +626,17 @@ export const translations: typeof enTranslations = {
   // Email template metadata (for preview registry)
   emailTemplates: {
     success: {
-      name: "Suscripción Éxito Email",
+      name: "Correo de confirmación de suscripción",
       description:
         "Correo electrónico de confirmación enviado cuando el usuario activa una suscripción",
       category: "suscripción",
       preview: {
         privateName: {
           label: "Nombre del usuario",
-          description: "Nombre de la pantalla del usuario",
+          description: "Nombre visible del usuario",
         },
         userId: {
-          label: "Usuario ID",
+          label: "ID de usuario",
           description: "El identificador único del usuario",
         },
         leadId: {
@@ -743,13 +743,13 @@ export const translations: typeof enTranslations = {
     },
     status: {
       incomplete: "Incompleta",
-      incompleteExpired: "Gastos incompletos",
-      trialing: "Juicio",
+      incompleteExpired: "Incompleta y vencida",
+      trialing: "En prueba",
       active: "Activa",
-      pastDue: "Puestos atrasados",
-      canceled: "Cancelado",
-      unpaid: "No pagados",
-      paused: "Pausa",
+      pastDue: "Vencida",
+      canceled: "Cancelada",
+      unpaid: "Sin pagar",
+      paused: "En pausa",
       canceling: "Pendiente de cancelación",
     },
     billing: {
@@ -852,9 +852,9 @@ export const translations: typeof enTranslations = {
           "Los invitados reciben {{freeCreditsGuest}} créditos al mes. Una cuenta gratuita recibe {{freeCreditsSignedIn}}, y {{freeCreditsMax}} con la suscripción al boletín confirmada. Sin tarjeta.",
       },
       api: {
-        question: "¿Un plan desbloquea la API?",
+        question: "¿Un plan incluye acceso a la API?",
         answer:
-          "Sí. Cualquier plan o paquete de créditos desbloquea claves API para clientes compatibles con OpenAI y Anthropic. Los créditos gratis no.",
+          "Sí. Cualquier plan o paquete de créditos habilita claves API para clientes compatibles con OpenAI y Anthropic. Los créditos gratis no.",
       },
       pay: {
         question: "¿Cómo puedo pagar?",

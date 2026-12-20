@@ -3,12 +3,12 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   name: "NOWPayments",
   description:
-    "Fornitore di pagamento Cryptocurrency con supporto per l'abbonamento",
+    "Fornitore di pagamenti in criptovaluta con supporto agli abbonamenti",
 
   cli: {
     post: {
       title: "NOWPayments CLI",
-      description: "Gestisci la galleria webhook NOWPayments con ngrok",
+      description: "Gestisci il tunnel webhook NOWPayments con ngrok",
       category: "Pagamento",
       tags: {
         nowpayments: "NOWPayments",
@@ -16,24 +16,24 @@ export const translations: typeof enTranslations = {
         webhook: "Webhook",
       },
       operations: {
-        check: "Verifica",
-        install: "Installazione",
+        check: "Controlla",
+        install: "Installa",
         tunnel: "Tunnel",
         status: "Stato",
       },
       form: {
         title: "Operazioni NOWPayments CLI",
         description:
-          "Configurare e gestire il tunnel ngrok per i webhook NOWPayments",
+          "Configura e gestisci il tunnel ngrok per i webhook NOWPayments",
         fields: {
           operation: {
             label: "Operazione",
-            description: "Selezionare l'operazione per eseguire",
+            description: "Seleziona l'operazione da eseguire",
             placeholder: "Scegli un'operazione",
           },
           port: {
-            label: "Port",
-            description: "Porto locale al tunnel (default: 3000)",
+            label: "Porta",
+            description: "Porta locale per il tunnel (predefinita: 3000)",
             placeholder: "3000",
           },
         },
@@ -41,11 +41,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validationFailed: {
           title: "Errore di convalida",
-          description: "Funzionamento o parametri non validi",
+          description: "Operazione o parametri non validi",
         },
         networkError: {
           title: "Errore di rete",
-          description: "Collegamento di rete fallito",
+          description: "Connessione di rete non riuscita",
         },
         unauthorized: {
           title: "Autenticazione richiesta",
@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
         },
         serverError: {
           title: "Errore del server",
-          description: "Non eseguito l'operazione",
+          description: "Impossibile eseguire l'operazione",
         },
         unknownError: {
           title: "Errore sconosciuto",
@@ -69,11 +69,11 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Modifiche non salvate",
-          description: "Ci sono cambiamenti non rilevati",
+          description: "Ci sono modifiche non salvate",
         },
         conflict: {
           title: "Conflitto",
-          description: "conflitto di risorse",
+          description: "Conflitto di risorse",
         },
       },
       response: {
@@ -82,12 +82,12 @@ export const translations: typeof enTranslations = {
         fields: {
           success: "Operazione riuscita",
           installed: "Installato",
-          version: "Version",
+          version: "Versione",
           status: "Stato",
-          output: "Produzione",
+          output: "Output",
           instructions: "Istruzioni",
-          tunnelUrl: "Tunnel URL",
-          webhookUrl: "Webhook URL",
+          tunnelUrl: "URL del tunnel",
+          webhookUrl: "URL del webhook",
         },
       },
       success: {
@@ -101,102 +101,101 @@ export const translations: typeof enTranslations = {
     userNotFound: {
       detail: "Nessun account trovato per l'utente {{userId}}",
       title: "Utente non trovato",
-      description: "L'utente specificato non potrebbe essere trovato",
+      description: "L'utente specificato non è stato trovato",
     },
     customerCreationFailed: {
       detail:
-        "Non è possibile impostare il record del cliente NOWPayments: {{error}} (utente {{userId}})",
-      title: "Creazione del cliente non riuscita",
-      description:
-        "Non è stato possibile garantire il cliente NOWPayments: {{error}}",
+        "Impossibile configurare il record cliente NOWPayments: {{error}} (utente {{userId}})",
+      title: "Creazione cliente non riuscita",
+      description: "Impossibile creare il cliente NOWPayments: {{error}}",
     },
     productNotFound: {
-      detail: "Nessun prodotto del genere: {{productId}}",
-      title: "Prodotto Non trovato",
+      detail: "Nessun prodotto con questo ID: {{productId}}",
+      title: "Prodotto non trovato",
       description: "Il prodotto specificato non è stato trovato: {{productId}}",
     },
     userEmailRequired: {
-      title: "Email dell'utente richiesto",
+      title: "Email dell'utente richiesta",
       description:
-        "L'email dell'utente è richiesta per gli abbonamenti: {{userId}}",
+        "L'email dell'utente è obbligatoria per gli abbonamenti: {{userId}}",
     },
     checkoutCreationFailed: {
-      detail: "Non potrebbe avviare il controllo criptografico: {{error}}",
-      title: "Creazione di controllo non riuscita",
+      detail: "Impossibile avviare il pagamento in criptovaluta: {{error}}",
+      title: "Creazione pagamento non riuscita",
       description:
-        "Non è riuscito a creare la sessione di checkout NOWPayments: {{error}}",
+        "Impossibile creare la sessione di pagamento NOWPayments: {{error}}",
     },
     invoiceCreationFailed: {
-      detail: "Non è possibile creare la fattura NOWPayments: {{error}}",
-      title: "Creazione di fattura non riuscita",
-      description:
-        "Non è stato possibile creare la fattura NOWPayments: {{error}}",
+      detail: "Impossibile creare la fattura NOWPayments: {{error}}",
+      title: "Creazione fattura non riuscita",
+      description: "Impossibile creare la fattura NOWPayments: {{error}}",
     },
     invalidApiKey: {
       detail:
-        "Invalid NOWPayments API chiave. Controlla NOWPAYMENTS_API_KEY nel tuo ambiente e conferma la chiave di https://nowpayments.io/app/dashboard",
-      title: "Invalid API chiave",
+        "Chiave API NOWPayments non valida. Controlla NOWPAYMENTS_API_KEY nel tuo ambiente e confermala su https://nowpayments.io/app/dashboard",
+      title: "Chiave API non valida",
       description:
-        "Invalid NOWPayments API chiave. Controlla la configurazione e assicurati di avere una chiave API valida da https://nowpayments.io/app/dashboard",
+        "Chiave API NOWPayments non valida. Controlla la configurazione e assicurati di avere una chiave API valida su https://nowpayments.io/app/dashboard",
     },
     planCreationFailed: {
-      title: "Creazione di piano fallita",
+      title: "Creazione piano non riuscita",
       description:
-        "Non è stato possibile creare un piano di abbonamento NOWPayments: {{error}}",
+        "Impossibile creare il piano di abbonamento NOWPayments: {{error}}",
     },
     subscriptionCreationFailed: {
-      title: "Creazione di sottoscrizione non riuscita",
-      description:
-        "Non è stato possibile creare un abbonamento NOWPayments: {{error}}",
+      title: "Creazione abbonamento non riuscita",
+      description: "Impossibile creare l'abbonamento NOWPayments: {{error}}",
     },
     subscriptionRetrievalFailed: {
-      detail: "Non è possibile caricare l'abbonamento NOWPayments: {{error}}",
-      title: "Abbonamento Recuperare non corretto",
-      description: "Non recuperato l'abbonamento NOWPayments: {{error}}",
+      detail: "Impossibile caricare l'abbonamento NOWPayments: {{error}}",
+      title: "Recupero abbonamento non riuscito",
+      description:
+        "Impossibile recuperare l'abbonamento NOWPayments: {{error}}",
     },
     subscriptionCancellationFailed: {
-      detail: "Non è possibile cancellare l'abbonamento NOWPayments: {{error}}",
-      title: "Abbonamento Cancellazione Non riuscita",
-      description:
-        "Non è stato possibile cancellare l'abbonamento NOWPayments: {{error}}",
+      detail: "Impossibile disdire l'abbonamento NOWPayments: {{error}}",
+      title: "Disdetta abbonamento non riuscita",
+      description: "Impossibile disdire l'abbonamento NOWPayments: {{error}}",
     },
     subscriptionListFailed: {
-      detail: "Non è possibile elencare gli abbonamenti NOWPayments: {{error}}",
-      title: "Elenco Abbonamento non corretto",
-      description: "Non elencato gli abbonamenti NOWPayments: {{error}}",
+      detail: "Impossibile elencare gli abbonamenti NOWPayments: {{error}}",
+      title: "Elenco abbonamenti non riuscito",
+      description:
+        "Impossibile elencare gli abbonamenti NOWPayments: {{error}}",
     },
     notConfigured: {
-      title: "NOWPayments Non configurato",
+      title: "NOWPayments non configurato",
       description:
         "NOWPayments non è configurato. Imposta NOWPAYMENTS_API_KEY e NOWPAYMENTS_IPN_SECRET nel file .env",
     },
     webhookVerificationFailed: {
-      detail: "Non è possibile verificare il webhook NOWPayments: {{error}}",
-      invalidSignature: "Webhook firma non corrisponde",
-      title: "Webhook verifica non riuscita",
-      description: "Non verificata la firma webhook NOWPayments: {{error}}",
+      detail: "Impossibile verificare il webhook NOWPayments: {{error}}",
+      invalidSignature: "La firma del webhook non corrisponde",
+      title: "Verifica webhook non riuscita",
+      description:
+        "Impossibile verificare la firma del webhook NOWPayments: {{error}}",
     },
     paymentStatusFailed: {
       detail:
-        "Non è possibile leggere lo stato di pagamento da NOWPayments: {{error}}",
-      title: "Stato di pagamento Recuperare non corretto",
+        "Impossibile leggere lo stato del pagamento da NOWPayments: {{error}}",
+      title: "Recupero stato pagamento non riuscito",
       description:
-        "Non recuperato lo stato di pagamento da NOWPayments: {{error}}",
+        "Impossibile recuperare lo stato del pagamento da NOWPayments: {{error}}",
     },
   },
 
   success: {
     invoiceCreated: {
-      title: "Fattura Creata",
-      description: "fattura NOWPayments creata con successo",
+      title: "Fattura creata",
+      description: "Fattura NOWPayments creata con successo",
     },
     webhookVerified: {
       title: "Webhook verificato",
-      description: "NOWPayments webhook verificato con successo",
+      description: "Webhook NOWPayments verificato con successo",
     },
     paymentStatusRetrieved: {
-      title: "Stato di pagamento recuperato",
-      description: "Stato di pagamento NOWPayments recuperato con successo",
+      title: "Stato del pagamento recuperato",
+      description: "Stato del pagamento NOWPayments recuperato con successo",
     },
   },
 };

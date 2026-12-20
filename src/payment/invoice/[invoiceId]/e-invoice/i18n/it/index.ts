@@ -69,10 +69,10 @@ export const translations: typeof enTranslations = {
     bt2: "Data di emissione",
     bt5: "Valuta",
     bt9: "Data di scadenza",
-    bt27: "Nome della Sua azienda",
+    bt27: "Nome della tua azienda",
     bt31: "La Sua partita IVA",
     bt34: "Il Suo indirizzo elettronico (partita IVA, codice fiscale o numero di registro)",
-    bt40: "Paese della Sua azienda",
+    bt40: "Paese della tua azienda",
     bt44: "Nome del cliente",
     bt48: "Partita IVA del cliente",
     bt49: "Indirizzo elettronico del cliente (partita IVA, codice fiscale o numero di registro)",
@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Richiesta non valida",
-      description: "Verifichi il riferimento della fattura.",
+      description: "Verifica il riferimento della fattura.",
     },
     network: {
       title: "Errore di rete",
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Acceda per esportare le fatture elettroniche.",
+      description: "Accedi per esportare le fatture elettroniche.",
     },
     forbidden: {
       title: "Accesso negato",

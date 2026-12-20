@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no es miembro de esta empresa",
+        description: "No eres miembro de esta empresa",
       },
       conflict: { title: "Conflicto", description: "Conflicto de datos" },
       server: {

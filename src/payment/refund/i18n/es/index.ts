@@ -22,28 +22,28 @@ export const translations: typeof enTranslations = {
 
   form: {
     title: "Formulario de reembolso",
-    description: "Ingrese los detalles de reembolso",
+    description: "Introduce los datos del reembolso",
     fields: {
       transactionId: {
-        label: "Transacción ID",
-        description: "ID de la transacción para reembolsar",
-        placeholder: "Introducir transacción ID",
+        label: "ID de transacción",
+        description: "ID de la transacción a reembolsar",
+        placeholder: "Introduce el ID de transacción",
       },
       amount: {
-        label: "Monto de reembolso",
+        label: "Importe del reembolso",
         description:
           "Reembolso parcial opcional en la moneda de la transacción",
-        placeholder: "Ingrese la cantidad",
+        placeholder: "Introduce el importe",
       },
       reason: {
-        label: "Reembolso de la razón",
-        description: "Razones para el reembolso",
-        placeholder: "Introducir razón",
+        label: "Motivo del reembolso",
+        description: "Motivo del reembolso",
+        placeholder: "Introduce el motivo",
       },
       metadata: {
         label: "Metadatos",
-        description: "Metadatos de reembolso adicionales",
-        placeholder: "Ingrese metadatos como JSON",
+        description: "Metadatos adicionales del reembolso",
+        placeholder: "Introduce metadatos en JSON",
       },
     },
   },
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
   widget: {
     transactionDetails: "Transacción guardada",
     customerEmail: "Email del cliente",
-    customerId: "Cliente ID",
+    customerId: "ID de cliente",
     originalAmount: "Cargo original",
     chooseTransaction: "Buscar un pago",
     enterTransaction:
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
       "Introduce un importe que no supere el cargo original.",
     confirmRemaining: "Stripe reembolsará el saldo pendiente en {{currency}}.",
     confirmAmount: "Reembolso parcial: {{amount}} ({{currency}}).",
-    title: "Revisión Stripe reembolso",
+    title: "Revisar reembolso de Stripe",
     amountHelp:
       "Introduce el importe del reembolso parcial. Para devolver todo lo que queda, elige «Revisar el saldo restante».",
     review: "Revisar reembolso parcial",
@@ -73,39 +73,40 @@ export const translations: typeof enTranslations = {
     reasonRequired: "Indica el motivo del reembolso.",
     validPartialAmount:
       "Introduce un importe positivo con dos decimales como máximo.",
-    confirmTitle: "Confirme el reembolso de Stripe",
+    confirmTitle: "Confirma el reembolso de Stripe",
     confirmDescription:
       "Stripe reembolsará el pago de {{email}}. Esta acción devuelve fondos.",
-    confirm: "Reembolso de emisión",
+    confirm: "Emitir reembolso",
     cancel: "Cancelar",
   },
 
   post: {
-    title: "Reembolso del proceso",
-    description: "Procesar un reembolso de pago",
+    title: "Procesar reembolso",
+    description: "Procesa un reembolso de pago",
     response: {
-      success: "Reembolso procesado con éxito",
-      message: "Mensaje de Estado",
+      success: "Reembolso procesado correctamente",
+      message: "Mensaje de estado",
       refund: {
         title: "Detalles del reembolso",
-        description: "Información de reembolso procesada",
-        id: "Reembolso ID",
-        userId: "Usuario ID",
-        transactionId: "Transacción ID",
-        stripeRefundId: "Stripe Reembolso ID",
-        amount: "Monto de reembolso",
+        description: "Información del reembolso procesado",
+        id: "ID de reembolso",
+        userId: "ID de usuario",
+        transactionId: "ID de transacción",
+        stripeRefundId: "ID de reembolso de Stripe",
+        amount: "Importe del reembolso",
         currency: "Moneda",
-        status: "Estado de los reembolsos",
-        reason: "Reembolso de la razón",
-        createdAt: "Creado en",
-        updatedAt: "Actualizado en",
+        status: "Estado del reembolso",
+        reason: "Motivo del reembolso",
+        createdAt: "Creado el",
+        updatedAt: "Actualizado el",
       },
     },
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Parámetros de reembolso inválidos",
-        ineligible: "Esta transacción es ineligible para un reembolso Stripe.",
+        description: "Parámetros de reembolso no válidos",
+        ineligible:
+          "Esta transacción no puede reembolsarse a través de Stripe.",
       },
       unauthorized: {
         title: "Se requiere autenticación",
@@ -121,9 +122,9 @@ export const translations: typeof enTranslations = {
         description: "Transacción no encontrada",
       },
       server: {
-        detail: "No podía procesar el reembolso: {{error}}",
+        detail: "No se pudo procesar el reembolso: {{error}}",
         noPaymentIntent:
-          "Esta transacción no tiene pago Stripe vinculado, por lo que no puede ser reembolsado",
+          "Esta transacción no tiene ningún pago de Stripe vinculado, así que no se puede reembolsar",
         title: "Error del servidor",
         description: "Ocurrió un error interno del servidor",
       },
@@ -141,12 +142,12 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
     },
     success: {
       title: "Operación completada",
-      description: "Reembolso procesado con éxito",
+      description: "Reembolso procesado correctamente",
     },
   },
 };

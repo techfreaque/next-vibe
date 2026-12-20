@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
       pending: "Finanziamenti",
       processing: "Lavorazione",
       succeeded: "Accadenze",
-      failed: "Sfigato",
+      failed: "Non riuscito",
       canceled: "Annullamento",
       refunded: "Rimborso",
       expired: "Scaduto",

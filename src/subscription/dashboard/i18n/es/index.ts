@@ -20,21 +20,21 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Incapaz de cargar datos de suscripción",
-        detail: "No se puede cargar su suscripción: {{error}}",
+        description: "No se pudieron cargar los datos de suscripción",
+        detail: "No se pudo cargar tu suscripción: {{error}}",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Algo inesperado sucedió",
+        description: "Ocurrió un error inesperado",
       },
       conflict: { title: "Conflicto", description: "Conflicto de datos" },
       network: {
         title: "Error de conexión",
-        description: "Consulte su conexión a Internet",
+        description: "Comprueba tu conexión a Internet",
       },
       notFound: {
         title: "No encontrado",
-        description: "No hay suscripción encontrada",
+        description: "No se encontró ninguna suscripción",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",

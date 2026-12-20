@@ -12,8 +12,8 @@ export const translations: typeof enTranslations = {
   },
   repository: {
     bonusCreditsAdded: "{{amount}} créditos de bonificación añadidos",
-    tts: "Texto a texto",
-    stt: "Discurso a texto",
+    tts: "Texto a voz",
+    stt: "Voz a texto",
     search: "Buscar",
     sttHotkey: "Voz a texto (atajo de teclado)",
   },
@@ -36,8 +36,7 @@ export const translations: typeof enTranslations = {
     },
     freeStatus: {
       active: "Créditos gratuitos activos",
-      verifyEmail:
-        "Confirma tu correo para desbloquear los créditos de tu cuenta",
+      verifyEmail: "Confirma tu correo para activar los créditos de tu cuenta",
       subnetLimit: "Créditos gratis compartidos",
     },
     creditType: {
@@ -72,7 +71,7 @@ export const translations: typeof enTranslations = {
       purchase: "Compra",
       subscription: "Suscripción",
       usage: "Uso",
-      expiry: "Gastos",
+      expiry: "Vencimiento",
       freeTier: "Plan gratuito",
       monthlyReset: "Renovación mensual",
       freeGrant: "Asignación gratuita",
@@ -145,8 +144,8 @@ export const translations: typeof enTranslations = {
         expiredCount: "Packs vencidos",
       },
       success: {
-        title: "Créditos gastados",
-        description: "Créditos antiguos de suscripción expirados con éxito",
+        title: "Créditos vencidos",
+        description: "Se vencieron los créditos antiguos de suscripción",
       },
       errors: {
         unauthorized: {
@@ -221,13 +220,13 @@ export const translations: typeof enTranslations = {
     not_implemented_on_native:
       "{{method}} aún no está disponible en la app. Usa la versión web.",
     expireCreditsFailed: "No se pudieron caducar los créditos",
-    invalidAmount: "La cantidad de crédito debe ser un número positivo",
+    invalidAmount: "La cantidad de créditos debe ser un número positivo",
     walletNotFound: "Billetera no encontrada",
     walletCreationFailed: "No se pudo crear la billetera",
     addEarnedCreditsFailed: "No se pudieron añadir los créditos ganados",
     getEarnedBalanceFailed: "No pudimos cargar el saldo de créditos ganados",
     insufficientEarnedCredits:
-      "Créditos insuficientes obtenidos para esta operación",
+      "No tienes suficientes créditos ganados para esta operación",
     deductEarnedCreditsFailed: "No se pudieron descontar los créditos ganados",
     getReferralTransactionsFailed:
       "No pudimos cargar los movimientos de referidos",
@@ -473,7 +472,7 @@ export const translations: typeof enTranslations = {
       emptyState: "Aún no hay movimientos",
       balance: "Saldo después del movimiento: {{count}}",
       limit: {
-        label: "Limitación",
+        label: "Límite",
         description: "Máximo de movimientos que se mostrarán (1-100)",
       },
       offset: {
@@ -490,7 +489,7 @@ export const translations: typeof enTranslations = {
       amount: "Monto",
       type: "Tipo",
       modelId: "Modelo",
-      messageId: "Mensaje ID",
+      messageId: "ID del mensaje",
       createdAt: "Fecha",
       transactions: {
         title: "Transacciones",
@@ -501,7 +500,7 @@ export const translations: typeof enTranslations = {
         totalPages: "Total de páginas",
       },
       totalCount: {
-        content: "Total Conde",
+        content: "Total de registros",
       },
       transaction: {
         id: {
@@ -520,7 +519,7 @@ export const translations: typeof enTranslations = {
           content: "Modelo",
         },
         messageId: {
-          content: "Mensaje ID",
+          content: "ID del mensaje",
         },
         createdAt: {
           content: "Fecha",
@@ -582,8 +581,8 @@ export const translations: typeof enTranslations = {
       },
       quantity: {
         label: "Cantidad",
-        description: "Número de paquetes de crédito para comprar (1-10)",
-        placeholder: "Introduzca la cantidad (1-10)",
+        description: "Número de paquetes de créditos a comprar (1-10)",
+        placeholder: "Introduce la cantidad (1-10)",
       },
       provider: {
         label: "Proveedor de pagos",
@@ -594,7 +593,7 @@ export const translations: typeof enTranslations = {
         content: "URL de la página de pago",
       },
       sessionId: {
-        content: "Período de sesiones ID",
+        content: "ID de sesión",
       },
       totalAmount: {
         content: "Importe total (en centavos)",
@@ -637,7 +636,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Cambios sin guardar",
-          description: "Tienes cambios sin salvar",
+          description: "Tienes cambios sin guardar",
         },
         conflict: {
           title: "Conflicto",
@@ -683,17 +682,17 @@ export const translations: typeof enTranslations = {
       credits: "{{count}} créditos",
       balanceLine: "Saldo {{count}} créditos",
       joinedLine: "Alta {{date}}",
-      title: "Verificar el beneficiario",
+      title: "Verificar destinatario",
       description:
-        "Encuentre la cuenta elegible para recibir los créditos de bonificación.",
-      accountId: "Cuenta ID",
-      email: "Correo electrónico destinatario",
+        "Encuentra la cuenta elegible para recibir los créditos de bonificación.",
+      accountId: "ID de cuenta",
+      email: "Correo del destinatario",
       noLinkedDevice: "Esta cuenta no tiene ningún dispositivo conectado.",
-      loadFailed: "Incapaz de verificar al destinatario.",
-      loading: "Recibido verificador...",
+      loadFailed: "No se pudo verificar al destinatario.",
+      loading: "Verificando destinatario…",
       retry: "Volver a intentar",
       openAccount: "Abrir ficha del cliente",
-      change: "Elija otro destinatario",
+      change: "Elige otro destinatario",
       verify: "Verificar",
     },
     post: {
@@ -713,12 +712,12 @@ export const translations: typeof enTranslations = {
         selfDescription: "Concédete créditos extras",
       },
       targetUserId: {
-        label: "Recipiente",
-        description: "Elija un cliente del directorio de la cuenta.",
+        label: "Destinatario",
+        description: "Elige un cliente del directorio de cuentas.",
       },
       amount: {
-        label: "Cuantía de los créditos",
-        description: "Introduzca al menos 1 crédito. Use un número entero.",
+        label: "Cantidad de créditos",
+        description: "Introduce al menos 1 crédito. Usa solo números enteros.",
         placeholder: "p. ej., 25",
       },
       reason: {
@@ -728,7 +727,7 @@ export const translations: typeof enTranslations = {
       },
       packType: {
         label: "Tipo de paquete",
-        description: "Tipo de paquete de crédito para añadir",
+        description: "Tipo de paquete de créditos a añadir",
       },
       response: {
         message: {
@@ -739,8 +738,8 @@ export const translations: typeof enTranslations = {
         label: "Atrás",
       },
       submitButton: {
-        label: "Créditos de prima de la concesión",
-        loadingText: "Concediendo créditos...",
+        label: "Conceder créditos extra",
+        loadingText: "Concediendo créditos…",
       },
       success: {
         title: "Créditos añadidos",
@@ -761,7 +760,7 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Acceso denegado",
-          description: "Acceso de los administradores necesario",
+          description: "Se requiere acceso de administrador",
         },
         notFound: {
           title: "No encontrado",

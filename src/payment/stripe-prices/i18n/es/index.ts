@@ -43,11 +43,11 @@ export const translations: typeof enTranslations = {
       description: "Consultar la solicitud",
     },
     unauthorized: {
-      title: "No está firmado",
+      title: "Sin iniciar sesión",
       description: "Inicie sesión como administrador",
     },
     forbidden: {
-      title: "Admins only",
+      title: "Solo administradores",
       description:
         "Sólo los administradores pueden gestionar los precios de Stripe",
     },

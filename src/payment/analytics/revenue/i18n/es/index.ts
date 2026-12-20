@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       },
       unknown: {
         title: "Error inesperado",
-        description: "Algo falló al cargar el informe.",
+        description: "Ocurrió un error al cargar el informe.",
       },
       network: {
         title: "Error de conexión",

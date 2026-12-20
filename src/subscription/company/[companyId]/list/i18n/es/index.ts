@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: {
     subscription: "Suscripción",
-    company: "Company",
+    company: "Empresa",
     list: "Lista",
   },
   get: {
@@ -11,22 +11,22 @@ export const translations: typeof enTranslations = {
     titleShort: "Suscripciones del titular",
     description: "Consulta la suscripción personal del titular de la empresa.",
     companyId: {
-      label: "Company ID",
-      description: "La empresa cuya suscripción a la lista",
+      label: "ID de empresa",
+      description: "La empresa cuyas suscripciones quieres listar",
     },
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Inválido ID",
+        description: "ID no válido",
       },
       unauthorized: {
-        title: "No se registró",
-        description: "Inicie sesión en la lista de suscripciones de la empresa",
+        title: "Sesión no iniciada",
+        description:
+          "Inicia sesión para listar las suscripciones de la empresa",
       },
       forbidden: {
         title: "Acceso denegado",
-        description:
-          "Usted no tiene acceso a las suscripciones de esta empresa",
+        description: "No tienes acceso a las suscripciones de esta empresa",
       },
       conflict: {
         title: "Conflicto",
@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Algo salió mal. inténtalo de nuevo",
+        description: "Algo salió mal. Inténtalo de nuevo",
       },
       unknown: {
         title: "Error desconocido",
@@ -42,11 +42,11 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Revisa tu conexión e inténtalo de nuevo",
       },
       notFound: {
-        title: "Company Not Found",
-        description: "Esta compañía no existe",
+        title: "Empresa no encontrada",
+        description: "Esta empresa no existe",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
