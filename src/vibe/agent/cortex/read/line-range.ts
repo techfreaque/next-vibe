@@ -1,62 +1,88 @@
 /**
- * Default character cap for JSON `cortex-read` responses (AI tools, UI previews).
- * Large virtual thread files (1-3 MB) previously entered `chat_messages.metadata`
- * and Redis/WS broadcasts verbatim, stalling the Bun WS proxy event loop
- * (prod 9IkJ-zjqy 2026-12-14 05:21 UTC: 1.1 MB frame -> 181 ms main-thread CPU).
- * Full raw downloads (`?download=true`) pass `maxChars: Infinity`.
+ * JSON previews also enter tool result storage and realtime broadcasts.
+ * Downloads pass an unbounded limit because they return the file directly.
  */
-export const CORTEX_READ_MAX_CHARS = 128_000;
+export const CORTEX_READ_MAX_BYTES = 128_000;
 
-/**
- * Smallest page an explicit maxLines reads. Every page is a model step that
- * re-sends the whole prompt: GLM 5.3 paged four 1-2 KB memory notes with
- * maxLines 1, 4, 6 and 10 plus startLine follow-ups, eight steps of a
- * 90-108k-token prompt for about 5 KB of text (prod 2026-12-19 T-159).
- * A short file now comes whole in the first call; long files still page.
- * An explicit startLine..endLine range (cortex-edit's shape) stays exact.
- */
-export const MIN_READ_PAGE_LINES = 200;
-
-/** A read starts at a one-based line number and optionally limits the count. */
 export interface ReadLineRange {
   startLine?: number;
+  startByte?: number;
   maxLines?: number;
-  maxChars?: number;
+  maxBytes?: number;
 }
 
-/**
- * The slice of `content` a read returns, with the file's line count. Without
- * the count a caller paging a long file cannot tell where it ends: GLM 5.3
- * probed startLine 30000, 60000, 100000 and 140000 of a file and got empty,
- * "cut short" answers, eight steps of a full prompt each (prod 2026-12-19
- * T-160).
- */
+interface ReadPosition {
+  startLine: number;
+  startByte: number;
+}
+
+interface ReadPage {
+  firstLine: number;
+  lastLine: number;
+  returnedBytes: number;
+  next?: ReadPosition;
+}
+
+/** Find the UTF-8 character boundary at or before a byte offset. */
+function utf8Boundary(bytes: Buffer, offset: number): number {
+  while (offset > 0 && ((bytes[offset] ?? 0) & 0xc0) === 0x80) {
+    offset--;
+  }
+  return offset;
+}
+
 export function readLineRange(
   content: string,
-  { startLine = 1, maxLines, maxChars = CORTEX_READ_MAX_CHARS }: ReadLineRange,
-): { content: string; truncated: boolean; totalLines: number } {
+  {
+    startLine = 1,
+    startByte = 0,
+    maxLines,
+    maxBytes = CORTEX_READ_MAX_BYTES,
+  }: ReadLineRange,
+): {
+  content: string;
+  truncated: boolean;
+  totalLines: number;
+  page?: ReadPage;
+} {
   const lines = content.split("\n");
   const totalLines = lines.length;
-  if (startLine === 1 && maxLines === undefined && content.length <= maxChars) {
-    return { content, truncated: false, totalLines };
+  const firstLine = lines[startLine - 1];
+  if (firstLine === undefined || startByte > Buffer.byteLength(firstLine)) {
+    return { content: "", truncated: true, totalLines };
   }
-  const first = startLine - 1;
-  const end = maxLines === undefined ? lines.length : first + maxLines;
-  const sliced = lines.slice(first, end).join("\n");
-  const lineTruncated = first > 0 || end < lines.length;
-  if (sliced.length <= maxChars) {
-    return {
-      content: sliced,
-      truncated: lineTruncated,
-      totalLines,
-    };
+  const end = Math.min(totalLines, startLine - 1 + (maxLines ?? totalLines));
+  const selected = Buffer.from(lines.slice(startLine - 1, end).join("\n"));
+  const from = utf8Boundary(selected, startByte);
+  const bounded = selected.length - from > maxBytes;
+  const lastNewline = bounded
+    ? selected.lastIndexOf(0x0a, from + maxBytes)
+    : -1;
+  const cutAtLine = bounded && lastNewline >= from;
+  const to = bounded
+    ? cutAtLine
+      ? lastNewline
+      : utf8Boundary(selected, from + maxBytes)
+    : selected.length;
+  const excerpt = selected.toString("utf8", from, to);
+  const lastLine = startLine + excerpt.split("\n").length - 1;
+  let next: ReadPosition | undefined;
+  if (cutAtLine) {
+    next = { startLine: lastLine + 1, startByte: 0 };
+  } else if (bounded) {
+    next = { startLine: lastLine, startByte: to };
+  } else if (end < totalLines) {
+    next = { startLine: end + 1, startByte: 0 };
   }
-  const lastNewline = sliced.lastIndexOf("\n", maxChars);
-  const cutAt =
-    lastNewline >= Math.floor(maxChars * 0.8) ? lastNewline : maxChars;
   return {
-    content: sliced.slice(0, cutAt).toWellFormed(),
-    truncated: true,
+    content: excerpt,
+    truncated: startLine > 1 || from > 0 || next !== undefined,
     totalLines,
+    page: {
+      firstLine: startLine,
+      lastLine,
+      returnedBytes: to - from,
+      next,
+    },
   };
 }

@@ -23,10 +23,15 @@ export const translations: typeof enTranslations = {
         label: "Erste Zeile",
         description: "Zeile, ab der gelesen wird. Die Zählung beginnt bei 1.",
       },
+      startByte: {
+        label: "Startbyte",
+        description:
+          "Mit dem Startbyte der vorherigen Seite innerhalb einer Zeile weiterlesen.",
+      },
       maxLines: {
         label: "Max. Zeilen",
         description:
-          "Höchstzahl der angezeigten Zeilen. Zu kurze Ausschnitte werden erweitert, damit eine kleine Datei in einem Aufruf vollständig kommt. Nur lange Dateien seitenweise lesen.",
+          "Maximale Zeilenzahl. Für eine vollständige Vorschau kurzer Dateien leer lassen.",
       },
       endLine: {
         label: "Endzeile",
@@ -60,6 +65,7 @@ export const translations: typeof enTranslations = {
       content: { content: "Inhalt" },
       size: { text: "Größe" },
       truncated: { text: "Gekürzt" },
+      page: { content: "Seitenbereich", next: "Weiterlesen" },
       totalLines: { text: "Zeilen" },
       readonly: { text: "Nur lesen" },
       nodeType: { text: "Typ" },

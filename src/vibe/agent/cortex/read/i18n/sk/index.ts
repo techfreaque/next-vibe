@@ -25,10 +25,15 @@ export const translations: typeof enTranslations = {
         description:
           "Čítanie sa začne na tomto riadku. Riadky sa počítajú od 1.",
       },
+      startByte: {
+        label: "Počiatočný bajt",
+        description:
+          "Ak chcete pokračovať uprostred riadka, použite počiatočný bajt z predchádzajúcej strany.",
+      },
       maxLines: {
         label: "Maximálny počet riadkov",
         description:
-          "Najvyšší počet zobrazených riadkov. Príliš krátke úseky sa rozšíria, takže malý súbor príde celý v jednom volaní. Po stranách čítaj len dlhé súbory.",
+          "Najvyšší počet riadkov. Ak chcete zobraziť celý krátky súbor, nechajte pole prázdne.",
       },
       endLine: {
         label: "Posledný riadok",
@@ -61,6 +66,7 @@ export const translations: typeof enTranslations = {
       content: { content: "Obsah" },
       size: { text: "Veľkosť" },
       truncated: { text: "Skrátené" },
+      page: { content: "Rozsah strany", next: "Čítať ďalej" },
       totalLines: { text: "Riadky" },
       readonly: { text: "Iba na čítanie" },
       nodeType: { text: "Typ" },

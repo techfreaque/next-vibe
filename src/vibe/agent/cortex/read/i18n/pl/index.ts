@@ -24,10 +24,15 @@ export const translations: typeof enTranslations = {
         description:
           "Od tego wiersza rozpocznie się odczyt. Wiersze liczymy od 1.",
       },
+      startByte: {
+        label: "Bajt początkowy",
+        description:
+          "Użyj bajtu początkowego podanego na poprzedniej stronie, aby wznowić czytanie w środku wiersza.",
+      },
       maxLines: {
         label: "Max linii",
         description:
-          "Maksymalna liczba wierszy. Zbyt krótkie fragmenty są poszerzane, więc mały plik przychodzi w całości w jednym wywołaniu. Dziel na strony tylko długie pliki.",
+          "Maksymalna liczba wierszy. Zostaw puste pole, aby wyświetlić cały krótki plik.",
       },
       endLine: {
         label: "Ostatnia linia",
@@ -60,6 +65,7 @@ export const translations: typeof enTranslations = {
       content: { content: "Treść" },
       size: { text: "Rozmiar" },
       truncated: { text: "Skrócono" },
+      page: { content: "Granice strony", next: "Czytaj dalej" },
       totalLines: { text: "Wiersze" },
       readonly: { text: "Tylko odczyt" },
       nodeType: { text: "Typ" },

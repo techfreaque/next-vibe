@@ -24,10 +24,15 @@ export const translations: typeof enTranslations = {
         label: "Linha inicial",
         description: "Comece a leitura nesta linha. A primeira linha é a 1.",
       },
+      startByte: {
+        label: "Byte inicial",
+        description:
+          "Use o byte inicial indicado na página anterior para retomar a leitura no meio de uma linha.",
+      },
       maxLines: {
         label: "Máximo de linhas",
         description:
-          "Máximo de linhas exibidas. Trechos curtos demais são ampliados, para que um arquivo pequeno chegue inteiro em uma só chamada. Leia em páginas só arquivos longos.",
+          "Número máximo de linhas. Deixe em branco para ver um arquivo curto por inteiro.",
       },
       endLine: {
         label: "Linha final",
@@ -60,6 +65,7 @@ export const translations: typeof enTranslations = {
       content: { content: "Conteúdo" },
       size: { text: "Tamanho" },
       truncated: { text: "Truncado" },
+      page: { content: "Limites da página", next: "Continuar lendo" },
       totalLines: { text: "Linhas" },
       readonly: { text: "Somente leitura" },
       nodeType: { text: "Tipo" },

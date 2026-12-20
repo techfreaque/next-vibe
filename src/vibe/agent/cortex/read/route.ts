@@ -23,6 +23,7 @@ export const { GET, tools } = endpointsHandler({
         locale,
         path: data.path,
         startLine: data.startLine,
+        startByte: data.startByte,
         maxLines: data.maxLines,
         endLine: data.endLine,
         download: data.download,

@@ -22,10 +22,15 @@ export const translations = {
         label: "Start line",
         description: "Start reading here. The first line is 1.",
       },
+      startByte: {
+        label: "Starting byte",
+        description:
+          "Use the starting byte from the previous page to continue within a line.",
+      },
       maxLines: {
         label: "Max Lines",
         description:
-          "Most lines to show. Short pages are widened so a small file comes whole in one call; page only through long files.",
+          "Maximum lines to read. Leave blank for a full preview of a short file.",
       },
       endLine: {
         label: "End line",
@@ -59,6 +64,7 @@ export const translations = {
       content: { content: "Content" },
       size: { text: "Size" },
       truncated: { text: "Cut Short" },
+      page: { content: "Page bounds", next: "Continue reading" },
       totalLines: { text: "Lines" },
       readonly: { text: "Read-Only" },
       nodeType: { text: "Type" },

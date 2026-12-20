@@ -60,11 +60,7 @@ import {
 } from "../repository";
 import type { CortexReadResponseOutput } from "./definition";
 import type { CortexReadT } from "./i18n";
-import {
-  MIN_READ_PAGE_LINES,
-  type ReadLineRange,
-  readLineRange,
-} from "./line-range";
+import { type ReadLineRange, readLineRange } from "./line-range";
 import {
   buildMissingDownloadPage,
   isDirectDownloadNavigation,
@@ -121,6 +117,7 @@ export class CortexReadRepository {
   static async readOrDownload({
     download,
     startLine,
+    startByte,
     maxLines: maxLinesInput,
     endLine,
     locale,
@@ -160,18 +157,16 @@ export class CortexReadRepository {
       });
     }
     const maxLines =
-      maxLinesInput === undefined
-        ? endLine === undefined
-          ? undefined
-          : endLine - firstLine + 1
-        : Math.max(maxLinesInput, MIN_READ_PAGE_LINES);
+      maxLinesInput ??
+      (endLine === undefined ? undefined : endLine - firstLine + 1);
     const result = await CortexReadRepository.readFile({
       ...params,
       locale,
       // A download is always the whole file.
       startLine: download ? undefined : startLine,
+      startByte: download ? undefined : startByte,
       maxLines: download ? undefined : maxLines,
-      maxChars: download ? Number.POSITIVE_INFINITY : undefined,
+      maxBytes: download ? Number.POSITIVE_INFINITY : undefined,
     });
     if (!result.success) {
       if (
@@ -301,8 +296,9 @@ export class CortexReadRepository {
     locale,
     path: rawPath,
     startLine,
+    startByte,
     maxLines,
-    maxChars,
+    maxBytes,
     logger,
     t,
     resolveByName = true,
@@ -323,7 +319,7 @@ export class CortexReadRepository {
     fileProbe?: boolean;
   } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
     const path = CortexReadRepository.normalizeReadPath(rawPath, locale);
-    const range = { startLine, maxLines, maxChars };
+    const range = { startLine, startByte, maxLines, maxBytes };
 
     const pathError = getPathValidationError(path);
     if (pathError !== null) {
@@ -422,8 +418,9 @@ export class CortexReadRepository {
           path,
           mountPrefix,
           startLine,
+          startByte,
           maxLines,
-          maxChars,
+          maxBytes,
           fileProbe,
           logger,
           t,
@@ -488,8 +485,9 @@ export class CortexReadRepository {
     path,
     mountPrefix,
     startLine,
+    startByte,
     maxLines,
-    maxChars,
+    maxBytes,
     fileProbe,
     logger,
     t,
@@ -548,8 +546,9 @@ export class CortexReadRepository {
         locale,
         path: only,
         startLine,
+        startByte,
         maxLines,
-        maxChars,
+        maxBytes,
         logger,
         t,
         resolveByName: false,

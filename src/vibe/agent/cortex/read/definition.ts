@@ -103,6 +103,15 @@ const { GET } = createEndpoint({
         schema: z.coerce.number().int().min(1).optional(),
         includeInCacheKey: true,
       }),
+      startByte: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "get.fields.startByte.label" as const,
+        description: "get.fields.startByte.description" as const,
+        columns: 6,
+        schema: z.coerce.number().int().min(0).optional(),
+        includeInCacheKey: true,
+      }),
       maxLines: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
@@ -163,6 +172,23 @@ const { GET } = createEndpoint({
         type: WidgetType.BADGE,
         text: "get.response.totalLines.text" as const,
         schema: z.number().int().optional(),
+      }),
+      page: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.page.content" as const,
+        schema: z
+          .object({
+            firstLine: z.number().int(),
+            lastLine: z.number().int(),
+            returnedBytes: z.number().int(),
+            next: z
+              .object({
+                startLine: z.number().int(),
+                startByte: z.number().int(),
+              })
+              .optional(),
+          })
+          .optional(),
       }),
       readonly: responseField(scopedTranslation, {
         type: WidgetType.BADGE,

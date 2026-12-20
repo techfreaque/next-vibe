@@ -24,8 +24,7 @@ import listEndpoint from "../list/definition";
 import writeEndpoint from "../write/definition";
 import readEndpoint from "./definition";
 import {
-  CORTEX_READ_MAX_CHARS,
-  MIN_READ_PAGE_LINES,
+  CORTEX_READ_MAX_BYTES,
   readLineRange,
 } from "./line-range";
 
@@ -152,9 +151,9 @@ describe("Cortex Read E2E", () => {
     expect(Number.isNaN(new Date(res.data.updatedAt).getTime())).toBe(false);
   });
 
-  it("pages a long file by maxLines, never below MIN_READ_PAGE_LINES", async () => {
+  it("pages a long file by maxLines, honoring explicit line counts", async () => {
     const path = `${TEST_PREFIX}/long.md`;
-    const total = MIN_READ_PAGE_LINES + 50;
+    const total = 250;
     const lines = [...Array(total).keys()].map((i) => `line ${i + 1}`);
     const full = lines.join("\n");
     await writeFile(path, full);
@@ -176,8 +175,6 @@ describe("Cortex Read E2E", () => {
     expect(fullRes.data.truncated).toBe(false);
     expect(fullRes.data.content.split("\n")).toHaveLength(total);
 
-    // A tiny page is widened: prod 2026-12-19 GLM 5.3 paged 1-2 KB notes
-    // with maxLines 1..10, one full-prompt model step per page.
     const res = await sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: readEndpoint.GET,
@@ -192,14 +189,13 @@ describe("Cortex Read E2E", () => {
       return;
     }
     expect(res.data.truncated).toBe(true);
-    expect(res.data.content).toBe(
-      lines.slice(0, MIN_READ_PAGE_LINES).join("\n"),
-    );
+    expect(res.data.content).toBe(lines.slice(0, 5).join("\n"));
+    expect(res.data.page?.next).toEqual({ startLine: 6, startByte: 0 });
 
     const large = await sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: readEndpoint.GET,
-      data: { path, startLine: 11, maxLines: MIN_READ_PAGE_LINES + 10 },
+      data: { path, startLine: 11, maxLines: 210 },
       user,
     });
     expect(large.success).toBe(true);
@@ -207,7 +203,7 @@ describe("Cortex Read E2E", () => {
       return;
     }
     expect(large.data.content).toBe(
-      lines.slice(10, MIN_READ_PAGE_LINES + 20).join("\n"),
+      lines.slice(10, 220).join("\n"),
     );
     expect(large.data.totalLines).toBe(lines.length);
 
@@ -225,9 +221,10 @@ describe("Cortex Read E2E", () => {
     }
     expect(pastEnd.data.content).toBe("");
     expect(pastEnd.data.totalLines).toBe(lines.length);
+    expect(pastEnd.data.page).toBeUndefined();
   });
 
-  it("returns a short file whole when the caller asks for a tiny page", async () => {
+  it("honors a one-line request on a short file", async () => {
     const path = `${TEST_PREFIX}/short-note.md`;
     const lines = [...Array(30).keys()].map((i) => `rule ${i + 1}`);
     await writeFile(path, lines.join("\n"));
@@ -241,8 +238,9 @@ describe("Cortex Read E2E", () => {
     if (!res.success) {
       return;
     }
-    expect(res.data.truncated).toBe(false);
-    expect(res.data.content).toBe(lines.join("\n"));
+    expect(res.data.truncated).toBe(true);
+    expect(res.data.content).toBe(lines[0]);
+    expect(res.data.page?.next).toEqual({ startLine: 2, startByte: 0 });
     expect(res.data.totalLines).toBe(30);
   });
 
@@ -419,23 +417,35 @@ describe("Cortex Read E2E", () => {
     expect(res.data.size).toBe(byteLength);
   });
 
-  it("caps oversized default reads at CORTEX_READ_MAX_CHARS while keeping explicit Infinity reads unbounded", () => {
+  it("caps oversized default reads at CORTEX_READ_MAX_BYTES while keeping explicit Infinity reads unbounded", () => {
     const line = "x".repeat(100);
-    const lineCount = Math.ceil((CORTEX_READ_MAX_CHARS + 5_000) / 101);
+    const lineCount = Math.ceil((CORTEX_READ_MAX_BYTES + 5_000) / 101);
     const huge = Array.from({ length: lineCount }, () => line).join("\n");
 
     const bounded = readLineRange(huge, {});
     expect(bounded.truncated).toBe(true);
-    expect(bounded.content.length).toBeLessThanOrEqual(CORTEX_READ_MAX_CHARS);
+    expect(bounded.content.length).toBeLessThanOrEqual(CORTEX_READ_MAX_BYTES);
     expect(bounded.content.length).toBeGreaterThan(
-      Math.floor(CORTEX_READ_MAX_CHARS * 0.8),
+      Math.floor(CORTEX_READ_MAX_BYTES * 0.8),
     );
     expect(bounded.content.endsWith(line)).toBe(true);
 
     const download = readLineRange(huge, {
-      maxChars: Number.POSITIVE_INFINITY,
+      maxBytes: Number.POSITIVE_INFINITY,
     });
     expect(download.truncated).toBe(false);
     expect(download.content).toBe(huge);
   });
+  it("resumes a byte-limited long line without splitting a UTF-8 character", () => {
+    const source = "🦉🦉🦉\nlast";
+    const first = readLineRange(source, { maxBytes: 9 });
+    expect(first.content).toBe("🦉🦉");
+    expect(first.page?.returnedBytes).toBe(8);
+    expect(first.page?.next).toEqual({ startLine: 1, startByte: 8 });
+
+    const second = readLineRange(source, { ...first.page?.next, maxBytes: 9 });
+    expect(second.content).toBe("🦉\nlast");
+    expect(second.page?.next).toBeUndefined();
+  });
+
 });

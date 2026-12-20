@@ -58,6 +58,7 @@ export function CortexReadWidget({
   const value = useWidgetValue<typeof definition.GET>();
   const parsed = splitFrontmatter(value?.content ?? "");
   const children = field.children;
+  const next = value?.page?.next;
   const t = useWidgetTranslation<typeof definition.GET>();
   const isDisabled = useWidgetDisabled();
   const navigation = useWidgetNavigation();
@@ -227,6 +228,20 @@ export function CortexReadWidget({
                 <Badge variant="destructive">
                   {t("get.response.truncated.text")}
                 </Badge>
+              )}
+              {next && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={async () => {
+                    const { default: endpoints } = await import("./definition");
+                    navigation.push(endpoints.GET, {
+                      data: { path: value.responsePath, ...next },
+                    });
+                  }}
+                >
+                  {t("get.response.page.next")}
+                </Button>
               )}
               <Badge variant="outline">{formatBytes(value.size)}</Badge>
               {canDownload && (

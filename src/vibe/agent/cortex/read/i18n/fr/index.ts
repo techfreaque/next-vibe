@@ -25,10 +25,15 @@ export const translations: typeof enTranslations = {
         description:
           "La lecture commence à cette ligne. La première porte le numéro 1.",
       },
+      startByte: {
+        label: "Octet de départ",
+        description:
+          "Utilisez l’octet de départ indiqué sur la page précédente pour reprendre dans une ligne.",
+      },
       maxLines: {
         label: "Lignes max",
         description:
-          "Nombre maximal de lignes affichées. Un extrait trop court est élargi : un petit fichier arrive entier en un seul appel. Ne paginez que les longs fichiers.",
+          "Nombre maximal de lignes. Laissez ce champ vide pour voir un fichier court en entier.",
       },
       endLine: {
         label: "Ligne de fin",
@@ -62,6 +67,7 @@ export const translations: typeof enTranslations = {
       content: { content: "Contenu" },
       size: { text: "Taille" },
       truncated: { text: "Tronqué" },
+      page: { content: "Limites de la page", next: "Poursuivre la lecture" },
       totalLines: { text: "Lignes" },
       readonly: { text: "Lecture seule" },
       nodeType: { text: "Type" },

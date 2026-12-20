@@ -24,10 +24,15 @@ export const translations: typeof enTranslations = {
         label: "Baris awal",
         description: "Mulai baca dari baris ini. Baris pertama bernomor 1.",
       },
+      startByte: {
+        label: "Bita awal",
+        description:
+          "Gunakan bita awal dari halaman sebelumnya untuk melanjutkan bacaan di tengah baris.",
+      },
       maxLines: {
         label: "Maksimum baris",
         description:
-          "Jumlah baris maksimal yang ditampilkan. Potongan yang terlalu pendek diperluas, jadi file kecil datang utuh dalam satu panggilan. Baca per halaman hanya untuk file panjang.",
+          "Jumlah baris maksimum. Kosongkan untuk melihat seluruh isi file pendek.",
       },
       endLine: {
         label: "Baris akhir",
@@ -61,6 +66,7 @@ export const translations: typeof enTranslations = {
       content: { content: "Isi" },
       size: { text: "Ukuran" },
       truncated: { text: "Terpotong" },
+      page: { content: "Batas halaman", next: "Lanjut membaca" },
       totalLines: { text: "Baris" },
       readonly: { text: "Hanya baca" },
       nodeType: { text: "Jenis" },

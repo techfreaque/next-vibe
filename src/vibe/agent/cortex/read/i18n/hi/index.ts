@@ -24,10 +24,15 @@ export const translations: typeof enTranslations = {
         label: "शुरुआती लाइन",
         description: "इस लाइन से पढ़ना शुरू करें। पहली लाइन का नंबर 1 है।",
       },
+      startByte: {
+        label: "शुरुआती बाइट",
+        description:
+          "किसी पंक्ति के बीच से आगे पढ़ने के लिए पिछले पेज पर बताई गई शुरुआती बाइट का इस्तेमाल करें।",
+      },
       maxLines: {
         label: "अधिकतम लाइनें",
         description:
-          "ज़्यादा से ज़्यादा इतनी लाइनें दिखाएँ। बहुत छोटा हिस्सा माँगने पर उसे बढ़ा दिया जाता है, ताकि छोटी फ़ाइल एक ही कॉल में पूरी मिल जाए। सिर्फ़ लंबी फ़ाइलें हिस्सों में पढ़ें।",
+          "पढ़ने के लिए अधिकतम पंक्तियाँ। छोटी फ़ाइल पूरी देखने के लिए खाली छोड़ें।",
       },
       endLine: {
         label: "आख़िरी लाइन",
@@ -61,6 +66,7 @@ export const translations: typeof enTranslations = {
       content: { content: "कंटेंट" },
       size: { text: "साइज़" },
       truncated: { text: "छोटा किया गया" },
+      page: { content: "पेज की सीमाएँ", next: "आगे पढ़ें" },
       totalLines: { text: "पंक्तियाँ" },
       readonly: { text: "सिर्फ़ पढ़ने लायक" },
       nodeType: { text: "टाइप" },

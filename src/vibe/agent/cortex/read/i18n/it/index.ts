@@ -25,10 +25,15 @@ export const translations: typeof enTranslations = {
         description:
           "Inizia la lettura da questa riga. La prima è la numero 1.",
       },
+      startByte: {
+        label: "Byte iniziale",
+        description:
+          "Usa il byte iniziale indicato nella pagina precedente per riprendere da un punto della riga.",
+      },
       maxLines: {
         label: "Righe max",
         description:
-          "Numero massimo di righe mostrate. Gli estratti troppo brevi vengono allargati, così un file piccolo arriva intero in una sola chiamata. Leggi a pagine solo i file lunghi.",
+          "Numero massimo di righe. Lascia vuoto per visualizzare un file breve per intero.",
       },
       endLine: {
         label: "Riga finale",
@@ -62,6 +67,7 @@ export const translations: typeof enTranslations = {
       content: { content: "Contenuti" },
       size: { text: "Dimensione" },
       truncated: { text: "Taglio corto" },
+      page: { content: "Limiti della pagina", next: "Continua a leggere" },
       totalLines: { text: "Righe" },
       readonly: { text: "Leggere solo" },
       nodeType: { text: "Tipologia" },
