@@ -334,10 +334,20 @@ export function unknownToolFields(
     ["path", "find", "replace", "startLine", "endLine", "newContent"].every(
       (field) => Object.hasOwn(properties, field),
     ) &&
-    typeof value["path"] === "string" &&
     typeof value["newContent"] === "string"
   ) {
     if (
+      path === "arguments" &&
+      !Object.hasOwn(value, "path") &&
+      typeof value["find"] === "string" &&
+      !Object.hasOwn(value, "replace")
+    ) {
+      return [
+        `${path}: Send the exact Cortex path with find and replace at the top level. If you have not found the file yet, look it up before calling cortex-edit.`,
+      ];
+    }
+    if (
+      typeof value["path"] === "string" &&
       ["find", "replace", "startLine", "endLine"].every(
         (field) => !Object.hasOwn(value, field),
       )
@@ -347,6 +357,7 @@ export function unknownToolFields(
       ];
     }
     if (
+      typeof value["path"] === "string" &&
       [value["startLine"], value["endLine"]].some(
         (line) =>
           (typeof line === "number" || typeof line === "string") &&

@@ -4,7 +4,7 @@
  * no lanes and read as our own slow tool execution (prod 2026-12-15).
  */
 
-import { expect, it, spyOn } from "bun:test";
+import { expect, it, mock, spyOn } from "bun:test";
 import {
   DefaultFolderId,
   rootlessToolExecutionContext,
@@ -143,6 +143,28 @@ it("records the fetch time when no scraper or direct lane ran", async () => {
   expect(lanes?.fetchMs).toBeGreaterThanOrEqual(40);
   expect(lanes?.ownMs).toBe(lanes?.fetchMs);
   expect(lanes?.directLaneMs).toBeUndefined();
+});
+
+it("rejects an unwritable destination before downloading", async () => {
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const fetchImpl = Object.assign(mock(async () => new Response()), {
+    preconnect: fetch.preconnect,
+  });
+  const result = await FetchUrlSaveRepository.saveToFile({
+    url: "https://example.org/clip.mp4",
+    saveTo: "/threads/clip.mp4",
+    user: createCliBypassUser(),
+    locale: defaultLocale,
+    logger: createEndpointLogger(false, defaultLocale),
+    t,
+    toolExecutionContext: rootlessToolExecutionContext(),
+    fetchImpl,
+  });
+  expect(result.success).toBe(false);
+  expect(result.success ? null : httpFailureSource(result)).toMatchObject({
+    denialCode: "fetch-save-destination-not-writable",
+  });
+  expect(fetchImpl).not.toHaveBeenCalled();
 });
 
 it("preserves the robots refusal as a separate saveTo failure class", async () => {

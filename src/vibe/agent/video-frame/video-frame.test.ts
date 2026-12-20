@@ -14,12 +14,14 @@ import path from "node:path";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "../ai-stream/testing/e2e-credit-user";
+import { ChatMessageRole } from "../chat/enum";
 import { getStorageAdapter } from "../chat/storage/index";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
@@ -135,7 +137,7 @@ describe("frame planning", () => {
   it("lists a saved frame as an image in the thread media", () => {
     const item = readThreadMediaItem({
       id: crypto.randomUUID(),
-      role: "tool",
+      role: ChatMessageRole.TOOL,
       model: null,
       createdAt: new Date(),
       metadata: {
@@ -286,6 +288,10 @@ describe("video frame (repository + storage + ffmpeg)", () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.errorType).toEqual(ErrorResponseTypes.NOT_FOUND);
+      expect(httpFailureSource(result)).toMatchObject({
+        denialCode: "video-frame-source-unavailable",
+        evidence: { referenceFailure: expect.any(String), storedFilesShown: 0 },
+      });
     }
   }, 60_000);
 });

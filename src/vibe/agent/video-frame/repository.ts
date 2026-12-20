@@ -118,13 +118,16 @@ export class VideoFrameRepository {
       onFailure: loadedMissing.onFailure,
     });
     if (!loaded) {
-      return fail({
-        message: loadedMissing.withHint(
-          t("post.errors.videoUnavailable"),
-          locale,
-        ),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return loadedMissing.refusal(
+        fail({
+          message: loadedMissing.withHint(
+            t("post.errors.videoUnavailable"),
+            locale,
+          ),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "video-frame-source-unavailable",
+      );
     }
     if (loaded.bytes.length > VIDEO_FRAME_MAX_BYTES) {
       return fail({

@@ -59,6 +59,7 @@ import { getUnavailableModelIds } from "../../agent/models/all-models";
 import { isModelOptionImageBased } from "../../agent/models/models";
 import { SKILL_CREATE_ALIAS } from "../../agent/skills/constants";
 import { ModelSelectionType } from "../../agent/skills/enum";
+import { VIDEO_FRAME_ALIAS } from "../../agent/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
 import {
   getVideoGenModelById,
@@ -1327,6 +1328,7 @@ function buildToolCatalog(
     } else if (e.preferredName === FETCH_URL_ALIAS) {
       lines.push(
         "Omit raw. Send url to read the page text, and add query only to filter it.",
+        "To download a file, use saveTo under /documents/, for example /documents/data/. Treat the file as saved only after the tool returns a downloadUrl.",
         "For a file stored in this chat, copy the complete URL returned for the file, including its file ID. Use the stored URL exactly as returned.",
       );
       if (
@@ -1449,6 +1451,10 @@ function buildToolCatalog(
         e.native
           ? 'Call generate_image with {"prompt":"A goldfinch on a garden fence"}.'
           : 'Example arguments: {"toolName":"generate_image","input":{"prompt":"A goldfinch on a garden fence"}}',
+      );
+    } else if (e.preferredName === VIDEO_FRAME_ALIAS) {
+      lines.push(
+        "For videoUrl, copy the exact URL from a successful upload, generation, or download. A requested saveTo path is only a destination. If the download failed, ask for a video or use a direct public HTTPS video link.",
       );
     } else if (e.preferredName === VIDEO_GEN_ALIAS) {
       const fieldPrefix = e.native ? "" : "input.";

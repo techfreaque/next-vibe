@@ -454,6 +454,7 @@ describe("model tool arguments", () => {
         "cortex-search",
         "credits-history",
         "generate_video",
+        "extract_video_frame",
         "tool-help",
         "await-task",
         "skill-create",
@@ -617,6 +618,12 @@ describe("model tool arguments", () => {
       "For a file stored in this chat, copy the complete URL returned for the file, including its file ID.",
     );
     expect(accountTools.systemPrompt).toContain(
+      "Treat the file as saved only after the tool returns a downloadUrl.",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "For videoUrl, copy the exact URL from a successful upload, generation, or download.",
+    );
+    expect(accountTools.systemPrompt).toContain(
       "Use the returned downloadUrl when sharing a download link.",
     );
     expect(accountTools.systemPrompt).toContain(
@@ -664,6 +671,13 @@ describe("model tool arguments", () => {
     if (nativeEdit) {
       const editSchema = asSchema(nativeEdit.inputSchema);
       const editInput = { path: "/documents/notes/plan.md", newContent: "Final" };
+      const missingPath = await editSchema.validate?.({ find: "Draft", newContent: "Final" });
+      expect(missingPath).toMatchObject({ success: false });
+      if (missingPath && !missingPath.success) {
+        expect(missingPath.error.message).toContain(
+          "Send the exact Cortex path with find and replace at the top level",
+        );
+      }
       const malformedEdit = await editSchema.validate?.(editInput);
       expect(malformedEdit).toMatchObject({ success: false });
       if (malformedEdit && !malformedEdit.success) {

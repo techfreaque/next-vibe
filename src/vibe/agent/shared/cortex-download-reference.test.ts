@@ -56,6 +56,28 @@ describe("resolveMediaReference (own Cortex download links)", () => {
       `data:image/png;base64,${PNG.toString("base64")}`,
     );
 
+    const { loadOwnMediaFile } = await import("./own-media-file");
+    const fetchImpl = Object.assign(
+      mock(async () => new Response(null, { status: 401 })),
+      { preconnect: fetch.preconnect },
+    );
+    const previousOrigin = coreEnv.NEXT_PUBLIC_APP_URL;
+    try {
+      coreEnv.NEXT_PUBLIC_APP_URL = "https://cortex.example.test";
+      expect(await loadOwnMediaFile({
+        url: cortexDownloadUrl(coreEnv.NEXT_PUBLIC_APP_URL, "en-GB", "/documents/exports/chart.png"),
+        position: 1,
+        user,
+        locale: "en-GLOBAL",
+        logger,
+        logTag: "[Cortex media fixture]",
+        publicUrl: { maxBytes: 1024, fetchImpl },
+      })).toMatchObject({ bytes: PNG, mimeType: "image/png" });
+      expect(fetchImpl).not.toHaveBeenCalled();
+    } finally {
+      coreEnv.NEXT_PUBLIC_APP_URL = previousOrigin;
+    }
+
     const onFailure = mock();
     expect(
       await resolveMediaReference(
@@ -78,6 +100,7 @@ describe("resolveMediaReference (own Cortex download links)", () => {
       ),
     ).toBe(`data:image/png;base64,${PNG.toString("base64")}`);
     expect(lookedUp).toEqual([
+      "/documents/exports/chart.png",
       "/documents/exports/chart.png",
       "/documents/exports/missing.png",
       "/documents/exports/chart.png",

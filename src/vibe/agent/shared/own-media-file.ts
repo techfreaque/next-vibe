@@ -7,6 +7,7 @@
 
 import "server-only";
 
+import { coreEnv } from "next-vibe/core/env";
 import {
   DefaultFolderId,
   type ToolExecutionContext,
@@ -19,6 +20,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { type FileMetadata, getStorageAdapter } from "../chat/storage/index";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
+import { cortexReadUrlPath } from "../cortex/_shared/document-download";
 import { resolveUploadAttachmentUrl } from "../cortex/mounts/uploads";
 import {
   DIRECT_FILE_DEADLINE_MS,
@@ -119,7 +121,13 @@ export async function loadOwnMediaFile(params: {
       return loadOwnMediaFile({ ...params, url: attachmentUrl });
     }
   }
-  if (params.publicUrl && /^https:\/\//i.test(url)) {
+  // A signed-in Cortex download link is opened as the caller, even when
+  // the tool also accepts public URLs. Never fetch it as an anonymous page.
+  if (
+    params.publicUrl &&
+    /^https:\/\//i.test(url) &&
+    !cortexReadUrlPath(url.trim(), coreEnv.NEXT_PUBLIC_APP_URL)
+  ) {
     return loadPublicMediaUrl({
       url,
       position,

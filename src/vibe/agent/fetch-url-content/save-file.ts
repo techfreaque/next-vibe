@@ -322,10 +322,14 @@ export class FetchUrlSaveRepository {
         getPathValidationError(canonical) !== null ||
         !getCanonicalWritablePrefix(canonical, locale)
       ) {
-        return fail({
-          message: t("get.errors.saveTo.notWritable"),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("get.errors.saveTo.notWritable"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          }),
+          "handler-result",
+          "fetch-save-destination-not-writable",
+        );
       }
     }
 
