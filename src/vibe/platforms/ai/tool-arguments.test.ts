@@ -1041,6 +1041,22 @@ describe("model tool arguments", () => {
       );
       expect(invalid.error.message).not.toContain("some misplaced prose");
     }
+    const delegation = await schema.validate?.({
+      toolName: "execute-tool",
+      input: {
+        favoriteId: "fixture-favorite",
+        instructions: "Keep the summary short",
+        prompt: "Summarize the sample document",
+        taskTitle: "Sample summary",
+      },
+    });
+    expect(delegation).toMatchObject({ success: false });
+    if (delegation?.success === false) {
+      expect(delegation.error.message).toContain(
+        "use ai-run as the outer toolName if it is in the tool catalog",
+      );
+      expect(delegation.error.message).not.toContain("fixture-favorite");
+    }
   });
 
   it("reports an unrecognized flag without silently changing it to wait", () => {

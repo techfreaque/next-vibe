@@ -152,6 +152,13 @@ function selfTargetDetail(input: WidgetData | undefined): string {
   const fields = Object.keys(input)
     .filter((key) => /^[a-z][a-z0-9_-]{0,47}$/i.test(key))
     .slice(0, 8);
+  if (
+    ["favoriteId", "prompt", "taskTitle"].every((field) =>
+      fields.includes(field),
+    )
+  ) {
+    return `For a delegation using these fields, use ${AI_RUN_ALIAS} as the outer toolName if it is in the tool catalog. Keep the arguments inside input. `;
+  }
   return fields.length
     ? `input holds ${fields.join(", ")}. Set toolName to the tool that accepts those fields. `
     : "";
