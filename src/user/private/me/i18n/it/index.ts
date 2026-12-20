@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     response: {
       title: "Risposta del profilo utente",
       description: "Dati attuali del profilo utente",
-      id: "Utente ID",
+      id: "ID utente",
       leadId: "ID del contatto",
       isPublic: "Profilo pubblico",
       email: "Indirizzo email",
@@ -17,10 +17,10 @@ export const translations: typeof enTranslations = {
       publicName: "Nome pubblico",
       locale: "Locale",
       isActive: "Stato attivo",
-      emailVerified: "E-mail verificato",
+      emailVerified: "Email verificata",
       emailConfirmationDeferred: "Conferma dell'e-mail non ancora necessaria",
       pendingEmail: "E-mail di pagamento",
-      requireTwoFactor: "Autenticazione di due fattori richiesto",
+      requireTwoFactor: "Autenticazione a due fattori richiesta",
       marketingConsent: "Consenso di marketing",
       userRoles: "Ruoli utente",
       roles: "Roles",
@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
         placeholder: "Inserisci il tuo indirizzo email",
         help: "Il tuo indirizzo email sarà utilizzato per le notifiche e la comunicazione dell'account",
         validation: {
-          invalid: "Si prega di inserire un indirizzo email valido",
+          invalid: "Inserisci un indirizzo email valido",
         },
       },
       privateName: {
@@ -281,7 +281,7 @@ export const translations: typeof enTranslations = {
       description: "Le informazioni aggiornate sul profilo",
       success: "Aggiornamento di successo",
       message: "Il tuo profilo è stato aggiornato con successo",
-      id: "Utente ID",
+      id: "ID utente",
       leadId: "ID del contatto",
       isPublic: "Profilo pubblico",
       email: "Indirizzo email",
@@ -289,11 +289,11 @@ export const translations: typeof enTranslations = {
       publicName: "Nome pubblico",
       locale: "Locale",
       isActive: "Stato attivo",
-      emailVerified: "E-mail verificato",
+      emailVerified: "Email verificata",
       pendingEmail: "E-mail di pagamento",
       emailChangePending:
-        "Quasi fatto. Fare clic sul link che abbiamo inviato a {{email}} per passare. Fino ad allora continui a registrarti con {{current}}.",
-      requireTwoFactor: "Autenticazione di due fattori richiesto",
+        "Quasi fatto. Clicca sul link che abbiamo inviato a {{email}} per completare il cambio. Fino ad allora continui ad accedere con {{current}}.",
+      requireTwoFactor: "Autenticazione a due fattori richiesta",
       marketingConsent: "Consenso di marketing",
       userRoles: "Ruoli utente",
       createdAt: "Creato a",
@@ -461,7 +461,7 @@ export const translations: typeof enTranslations = {
       subtitle:
         "Aggiornamenti nella tua casella di posta, più {{bonusCredits}} crediti extra gratuiti al mese",
       subtitleNeutral:
-        "Nuovi modelli e gocce di prodotto, nella tua casella di posta",
+        "Nuovi modelli e novità di prodotto, nella tua casella di posta",
     },
     loadState: {
       loading: "Caricamento...",
@@ -589,7 +589,7 @@ export const translations: typeof enTranslations = {
       emailVerification: "Verifica e-mail",
       emailVerifiedHint: "Il tuo indirizzo è confermato",
       emailUnverifiedHint:
-        "Conferma il tuo indirizzo. Tocca per rivendere il link",
+        "Conferma il tuo indirizzo. Tocca per inviare di nuovo il link",
       verified: "Verificato",
       unverified: "Unverified",
       twoFactor: "Autenticazione a due fattori",

@@ -5,58 +5,58 @@ export const translations: typeof enTranslations = {
 
   title: "Opzioni di accesso",
   titleShort: "Opzioni di accesso",
-  description: "Opzioni di configurazione del login",
-  tag: "login-opzioni",
+  description: "Opzioni di configurazione dell'accesso",
+  tag: "opzioni-accesso",
   container: {
-    title: "Configurazione del login",
-    description: "Configurare le impostazioni e le opzioni di login",
+    title: "Configurazione dell'accesso",
+    description: "Configura le impostazioni e le opzioni di accesso",
   },
   fields: {
     email: {
       label: "Indirizzo email",
       description: "Inserisci il tuo indirizzo email",
-      placeholder: "your@email.com",
+      placeholder: "tu@esempio.it",
     },
     allowPasswordAuth: {
-      label: "Consentire l'autenticazione della password",
-      description: "Abilitare l'autenticazione basata su password",
+      label: "Consenti accesso con password",
+      description: "Abilita l'autenticazione tramite password",
     },
     allowSocialAuth: {
-      label: "Consentire l'autenticazione sociale",
-      description: "Abilitare l'autenticazione dei fornitori sociali",
+      label: "Consenti accesso social",
+      description: "Abilita l'autenticazione tramite provider social",
     },
     maxAttempts: {
-      label: "Tentazioni di accesso massimo",
-      description: "Numero massimo di tentativi di login consentiti",
+      label: "Tentativi massimi di accesso",
+      description: "Numero massimo di tentativi di accesso consentiti",
     },
     requireTwoFactor: {
-      label: "Richiedere l'autenticazione a due fattori",
-      description: "Richiedere 2FA per il login dell'utente",
+      label: "Richiedi autenticazione a due fattori",
+      description: "Richiedi la 2FA per l'accesso utente",
     },
     socialProviders: {
-      label: "Fornitori sociali",
-      description: "Fornitori di autenticazione sociale disponibili",
+      label: "Provider social",
+      description: "Provider di autenticazione social disponibili",
     },
     socialProvider: {
-      title: "Fornitore sociale",
-      description: "Configurazione del fornitore di autenticazione sociale",
+      title: "Provider social",
+      description: "Configurazione del provider di autenticazione social",
       enabled: {
-        label: "Abilitato",
-        description: "Se questo fornitore è abilitato",
+        label: "Attivo",
+        description: "Indica se questo provider è attivo",
       },
       name: {
-        label: "Nome del fornitore",
-        description: "Nome del fornitore sociale",
+        label: "Nome del provider",
+        description: "Nome del provider social",
       },
       providers: {
-        label: "Opzioni del fornitore",
-        description: "Opzioni di social provider disponibili",
+        label: "Opzioni provider",
+        description: "Opzioni disponibili per i provider social",
       },
     },
   },
   response: {
-    title: "Opzioni di Login",
-    description: "Opzioni di configurazione di login disponibili",
+    title: "Opzioni di accesso",
+    description: "Opzioni di configurazione dell'accesso disponibili",
     success: {
       badge: "Operazione riuscita",
     },
@@ -67,47 +67,47 @@ export const translations: typeof enTranslations = {
       content: "Indirizzo email",
     },
     loginMethods: {
-      title: "Metodi di Login",
+      title: "Metodi di accesso",
       description: "Metodi di autenticazione disponibili",
       password: {
-        title: "Password Login",
-        description: "Autenticazione della password standard",
+        title: "Accesso con password",
+        description: "Autenticazione standard con password",
         enabled: {
-          badge: "Abilitato",
+          badge: "Attivo",
         },
       },
       social: {
-        title: "Social Login",
-        description: "Opzioni di autenticazione dei social media",
+        title: "Accesso social",
+        description: "Opzioni di autenticazione tramite social",
         enabled: {
-          badge: "Abilitato",
+          badge: "Attivo",
         },
         providers: {
           item: {
-            title: "Fornitore sociale",
-            description: "Fornitore di autenticazione sociale",
+            title: "Provider social",
+            description: "Provider di autenticazione social",
           },
           name: {
-            content: "Nome del fornitore",
+            content: "Nome del provider",
           },
           id: {
-            content: "Provider ID",
+            content: "ID provider",
           },
           enabled: {
             badge: "Disponibile",
           },
-          description: "Descrizione del fornitore",
+          description: "Descrizione del provider",
         },
       },
     },
     security: {
       title: "Impostazioni di sicurezza",
-      description: "Requisiti di sicurezza di autenticazione",
+      description: "Requisiti di sicurezza per l'autenticazione",
       maxAttempts: {
-        content: "Tentazioni di accesso massimo",
+        content: "Tentativi massimi di accesso",
       },
       requireTwoFactor: {
-        badge: "2FA richiesto",
+        badge: "2FA obbligatoria",
       },
     },
     recommendations: {
@@ -154,14 +154,14 @@ export const translations: typeof enTranslations = {
   },
   success: {
     title: "Operazione riuscita",
-    description: "Opzioni di accesso recuperate con successo",
+    description: "Opzioni di accesso recuperate",
   },
   post: {
     title: "Opzioni di accesso",
-    description: "Ottieni le opzioni di login disponibili",
+    description: "Ottieni le opzioni di accesso disponibili",
     response: {
-      title: "Opzioni di Login",
-      description: "Opzioni di configurazione di login disponibili",
+      title: "Opzioni di accesso",
+      description: "Opzioni di configurazione dell'accesso disponibili",
     },
     errors: {
       validation: {
@@ -182,7 +182,7 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      description: "Opzioni di accesso recuperate con successo",
+      description: "Opzioni di accesso recuperate",
     },
   },
   enums: {
@@ -193,14 +193,14 @@ export const translations: typeof enTranslations = {
     },
   },
   messages: {
-    successMessage: "Opzioni di accesso recuperate con successo",
+    successMessage: "Opzioni di accesso recuperate",
     passwordAuthDescription: "Accedi con email e password",
-    socialAuthDescription: "Accedi con i tuoi account sui social media",
+    socialAuthDescription: "Accedi con i tuoi account social",
     continueWithProvider: "Continua con {{provider}}",
-    twoFactorRequired: "Maggiore sicurezza: richiesta 2FA",
+    twoFactorRequired: "Sicurezza avanzata: 2FA obbligatoria",
     standardSecurity: "Requisiti di sicurezza standard",
-    tryPasswordFirst: "Prova prima password login",
-    useSocialLogin: "Utilizzare il login sociale",
-    socialLoginFaster: "Social login è più veloce per i nuovi utenti",
+    tryPasswordFirst: "Prova prima l'accesso con password",
+    useSocialLogin: "Usa l'accesso social",
+    socialLoginFaster: "L'accesso social è più veloce per i nuovi utenti",
   },
 };

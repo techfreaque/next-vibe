@@ -5,25 +5,25 @@ export const translations: typeof enTranslations = {
 
   widget: {
     intro:
-      "Tutti i dispositivi sono firmati sul tuo account. Firma tutto quello che non riconosce.",
-    revokeFailed: "Non potevo firmare quel dispositivo. Riprova.",
+      "Tutti i dispositivi connessi al tuo account. Disconnetti quelli che non riconosci.",
+    revokeFailed: "Impossibile disconnettere quel dispositivo. Riprova.",
     back: "Indietro",
-    loading: "Le sessioni di carico...",
+    loading: "Caricamento sessioni…",
     empty: "Nessuna sessione attiva",
-    emptyHint: "Una sessione viene creata ogni volta che si accede",
+    emptyHint: "Viene creata una sessione ogni volta che accedi",
     browserSession: "Sessione del browser",
-    revoke: "Firma",
-    revoking: "Rispondendo...",
-    currentSession: "Corrente",
-    created: "Creato",
-    expires: "Scadenze",
-    never: "Mai.",
+    revoke: "Disconnetti",
+    revoking: "Disconnessione…",
+    currentSession: "Attuale",
+    created: "Creata",
+    expires: "Scade",
+    never: "Mai",
   },
 
   list: {
-    title: "Dispositivi firmati",
+    title: "Dispositivi connessi",
     titleShort: "Le mie sessioni",
-    description: "Elenca tutte le sessioni attive per il tuo account",
+    description: "Elenca tutte le sessioni attive del tuo account",
     tag: "Sessioni",
     response: {
       sessions: "Sessioni",
@@ -43,8 +43,8 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Errore del server",
-        description: "Errore del server interno",
-        detail: "Non poteva caricare le sessioni: {{error}}",
+        description: "Errore interno del server",
+        detail: "Impossibile caricare le tue sessioni: {{error}}",
       },
       unknown: {
         title: "Errore sconosciuto",
@@ -59,28 +59,27 @@ export const translations: typeof enTranslations = {
         description: "Accesso non consentito",
       },
       notFound: { title: "Non trovato", description: "Risorsa non trovata" },
-      conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
+      conflict: { title: "Conflitto", description: "Conflitto di dati" },
     },
   },
   create: {
     title: "Crea token di sessione",
-    titleShort: "Creare Token",
-    description:
-      "Creare un token di sessione denominato per l'accesso programmatico",
+    titleShort: "Crea token",
+    description: "Crea un token di sessione con nome per l'accesso via API",
     tag: "Sessioni",
     form: {
       name: "Nome del token",
-      namePlaceholder: "ad esempio. Il mio agente Bo",
+      namePlaceholder: "es. Il mio bot agente",
     },
     response: {
       token: "Token",
-      id: "Sessione ID",
+      id: "ID sessione",
       name: "Nome",
       message: "Copia ora il token. Non verrà più mostrato.",
     },
     success: {
       title: "Sessione creata",
-      description: "Il tuo token di sessione è stato creato",
+      description: "Il tuo token di sessione è pronto",
     },
     errors: {
       unauthorized: {
@@ -93,8 +92,8 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Errore del server",
-        description: "Errore del server interno",
-        detail: "Non è possibile creare il token di sessione: {{error}}",
+        description: "Errore interno del server",
+        detail: "Impossibile creare il token di sessione: {{error}}",
       },
       unknown: {
         title: "Errore sconosciuto",
@@ -109,13 +108,13 @@ export const translations: typeof enTranslations = {
         description: "Accesso non consentito",
       },
       notFound: { title: "Non trovato", description: "Risorsa non trovata" },
-      conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
+      conflict: { title: "Conflitto", description: "Conflitto di dati" },
     },
   },
   revoke: {
-    title: "Sessione di voto",
-    titleShort: "Sessione di voto",
-    description: "Rivolgere un token di sessione da ID",
+    title: "Revoca sessione",
+    titleShort: "Revoca sessione",
+    description: "Revoca un token di sessione tramite ID",
     tag: "Sessioni",
     response: {
       message: "Sessione revocata",
@@ -135,8 +134,8 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Errore del server",
-        description: "Errore del server interno",
-        detail: "Non è possibile revocare la sessione: {{error}}",
+        description: "Errore interno del server",
+        detail: "Impossibile revocare la sessione: {{error}}",
       },
       unknown: {
         title: "Errore sconosciuto",
@@ -156,7 +155,7 @@ export const translations: typeof enTranslations = {
         detail:
           "Nessuna sessione con ID {{sessionId}} appartiene al tuo account",
       },
-      conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
+      conflict: { title: "Conflitto", description: "Conflitto di dati" },
     },
   },
 };

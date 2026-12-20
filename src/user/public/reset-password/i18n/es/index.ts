@@ -34,13 +34,12 @@ export const translations: typeof enTranslations = {
     },
     fields: {
       token: {
-        label: "Reset Token",
-        description:
-          "El token de la contraseña se reinicia desde su correo electrónico",
-        placeholder: "Introducir reinicio token",
-        help: "Compruebe su correo electrónico para la contraseña reiniciar ficha e ingrese aquí",
+        label: "Token de restablecimiento",
+        description: "El token de restablecimiento que recibiste por correo",
+        placeholder: "Introduce el token de restablecimiento",
+        help: "Busca el token de restablecimiento en tu correo e introdúcelo aquí",
         validation: {
-          required: "Reiniciar ficha es necesario",
+          required: "El token de restablecimiento es obligatorio",
         },
       },
       email: {
@@ -48,8 +47,7 @@ export const translations: typeof enTranslations = {
         description: "Su dirección de correo electrónico",
         placeholder: "Introduzca su dirección de correo electrónico",
         validation: {
-          invalid:
-            "Por favor, introduzca una dirección de correo electrónico válida",
+          invalid: "Introduce un correo electrónico válido",
         },
       },
       password: {
@@ -96,7 +94,7 @@ export const translations: typeof enTranslations = {
         "No se encontró ninguna cuenta con esa dirección de correo electrónico",
       validation: {
         title: "Error de validación",
-        description: "Por favor, compruebe su entrada e inténtelo de nuevo",
+        description: "Revisa los datos introducidos e inténtalo de nuevo",
         passwordsDoNotMatch: "Las contraseñas no coinciden",
       },
       unauthorized: {
@@ -121,7 +119,7 @@ export const translations: typeof enTranslations = {
       },
       notFound: {
         title: "No encontrado",
-        description: "Reiniciar la ficha no encontrada o caducada",
+        description: "El token de restablecimiento no existe o ha caducado",
       },
       unsaved: {
         title: "Cambios sin guardar",
@@ -206,8 +204,7 @@ export const translations: typeof enTranslations = {
         placeholder: "you@example.com",
         help: "Introduzca la dirección de correo electrónico asociada a su cuenta",
         validation: {
-          invalid:
-            "Por favor, introduzca una dirección de correo electrónico válida",
+          invalid: "Introduce un correo electrónico válido",
         },
       },
     },
@@ -222,10 +219,9 @@ export const translations: typeof enTranslations = {
         expiresAt: "4 horas desde ahora",
       },
       nextSteps: {
-        checkEmail:
-          "Compruebe su correo electrónico de la bandeja de entrada y la carpeta de spam",
-        clickLink: "Haga clic en el enlace de reseteo en el correo electrónico",
-        createPassword: "Crear una nueva contraseña segura",
+        checkEmail: "Revisa tu bandeja de entrada y la carpeta de spam",
+        clickLink: "Pulsa el enlace de restablecimiento en el correo",
+        createPassword: "Crea una contraseña nueva y segura",
       },
     },
     errors: {

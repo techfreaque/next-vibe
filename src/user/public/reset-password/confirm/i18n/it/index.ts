@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   category: "Utenti",
 
   title: "Conferma il ripristino della password",
-  description: "Confermare il ripristino della password con una nuova password",
+  description: "Conferma il ripristino scegliendo una nuova password",
   tag: "Ripristino della password",
   email: {
     title: "Password ripristinata",
@@ -22,21 +22,21 @@ export const translations: typeof enTranslations = {
   groups: {
     verification: {
       title: "Verifica",
-      description: "Verifica la richiesta di ripristino della password",
+      description: "Verifica la tua richiesta di ripristino della password",
     },
     newPassword: {
       title: "Nuova password",
-      description: "Imposta la nuova password",
+      description: "Imposta la tua nuova password",
     },
   },
   fields: {
     token: {
       label: "Token di ripristino",
-      description: "Il token di reset della password dalla tua email",
-      placeholder: "Inserisci il token di reset",
-      help: "Controlla la tua email per il token di reset della password e inseriscila qui",
+      description: "Il token di ripristino ricevuto via email",
+      placeholder: "Inserisci il token di ripristino",
+      help: "Trova il token di ripristino nella tua email e inseriscilo qui",
       validation: {
-        required: "Reset token è necessario",
+        required: "Il token di ripristino è obbligatorio",
       },
     },
     email: {
@@ -44,24 +44,24 @@ export const translations: typeof enTranslations = {
       description: "Il tuo indirizzo email",
       placeholder: "Inserisci il tuo indirizzo email",
       validation: {
-        invalid: "Si prega di inserire un indirizzo email valido",
+        invalid: "Inserisci un indirizzo email valido",
       },
     },
     password: {
       label: "Nuova password",
-      description: "La nuova password",
-      placeholder: "Inserisci nuova password",
-      help: "Scegliere una password forte con almeno 8 caratteri tra cui lettere, numeri e simboli",
+      description: "La tua nuova password",
+      placeholder: "Inserisci la nuova password",
+      help: "Scegli una password sicura di almeno 8 caratteri con lettere, numeri e simboli",
       validation: {
-        minLength: "La password deve essere lunga almeno 8 caratteri",
+        minLength: "La password deve avere almeno 8 caratteri",
       },
     },
     confirmPassword: {
-      label: "Confermare la password",
+      label: "Conferma password",
       description: "Conferma la tua nuova password",
-      placeholder: "Confermare la nuova password",
+      placeholder: "Conferma la nuova password",
       validation: {
-        minLength: "La password deve essere lunga almeno 8 caratteri",
+        minLength: "La password deve avere almeno 8 caratteri",
       },
     },
   },
@@ -71,35 +71,35 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
-    title: "Riattiva risposta password",
-    description: "Rispondere alla conferma della password",
+    title: "Esito del ripristino password",
+    description: "Risposta di conferma del ripristino della password",
     message: {
       label: "Messaggio",
       description: "Messaggio di risposta",
     },
     securityTip:
-      "Considerare l'attivazione dell'autenticazione a due fattori per una migliore sicurezza",
+      "Attiva l'autenticazione a due fattori per proteggere meglio il tuo account",
     nextSteps: [
-      "Accedi con la nuova password",
-      "Aggiorna le password salvate nel tuo browser",
-      "Considerare l'abilitazione 2FA per una maggiore sicurezza",
+      "Accedi con la tua nuova password",
+      "Aggiorna la password salvata nel browser",
+      "Attiva la verifica in due passaggi per maggiore sicurezza",
     ],
   },
   errors: {
-    title: "Errore di ripristino della password",
+    title: "Errore di ripristino password",
     no_email: "Nessun account trovato con quell'indirizzo email",
     validation: {
       title: "Errore di convalida",
-      description: "Si prega di controllare il vostro input e riprovare",
+      description: "Controlla i dati inseriti e riprova",
       passwordsDoNotMatch: "Le password non coincidono",
     },
     unauthorized: {
       title: "Autenticazione richiesta",
-      description: "Token di reset non valido o scaduto",
+      description: "Token di ripristino non valido o scaduto",
     },
     internal: {
       title: "Errore del server",
-      description: "Si è verificato un errore del server interno",
+      description: "Si è verificato un errore interno del server",
     },
     unknown: {
       title: "Errore sconosciuto",
@@ -115,40 +115,40 @@ export const translations: typeof enTranslations = {
     },
     notFound: {
       title: "Non trovato",
-      description: "Reset token non trovato o scaduto",
+      description: "Token di ripristino non trovato o scaduto",
     },
     unsaved: {
       title: "Modifiche non salvate",
-      description: "Ci sono cambiamenti non rilevati",
+      description: "Hai modifiche non salvate",
     },
     conflict: {
       title: "Conflitto",
       description:
-        "Si è verificato un conflitto durante l'elaborazione della vostra richiesta",
+        "Si è verificato un conflitto durante l'elaborazione della richiesta",
     },
   },
   success: {
     title: "Password ripristinata",
-    description: "La tua password è stata ripristinata con successo",
-    message: "La password è stata ripristinata con successo",
-    password_reset: "La tua password è stata ripristinata con successo",
+    description: "La tua password è stata ripristinata",
+    message: "Password ripristinata con successo",
+    password_reset: "La tua password è stata ripristinata",
   },
   actions: {
-    requestNewLink: "Richiedi un nuovo link di reset",
+    requestNewLink: "Richiedi un nuovo link di ripristino",
   },
   emailTemplates: {
     confirm: {
       name: "Email di conferma del ripristino della password",
       description:
-        "Email inviata agli utenti dopo che la password è stata ripristinata con successo",
+        "Email inviata agli utenti dopo il ripristino della password",
       category: "Autenticazione",
       preview: {
         publicName: {
           label: "Nome pubblico",
-          description: "Il nome del display pubblico dell'utente",
+          description: "Il nome pubblico visibile dell'utente",
         },
         userId: {
-          label: "Utente ID",
+          label: "ID utente",
           description: "L'identificatore unico dell'utente",
         },
       },

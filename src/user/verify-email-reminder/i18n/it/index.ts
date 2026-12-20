@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       candidates: "Conti non verificati nella finestra",
       sent: "Reminenti inviati",
       skipped: "Asciugata",
-      failed: "Sfigato",
+      failed: "Non riuscito",
     },
     errors: {
       unauthorized: {

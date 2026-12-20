@@ -26,20 +26,20 @@ export const translations: typeof enTranslations = {
       },
       special: {
         icon: "!",
-        text: "Carattere speciale (opzionale, migliora la forza)",
+        text: "Carattere speciale (opzionale, la rende più sicura)",
       },
     },
   },
   post: {
-    title: "_componenti",
-    description: "_componenti endpoint",
+    title: "_components",
+    description: "Endpoint _components",
     form: {
       title: "Configurazione _components",
-      description: "Configurare _parametri dei componenti",
+      description: "Configura i parametri di _components",
     },
     response: {
       title: "Risposta",
-      description: "_componenti dati di risposta",
+      description: "Dati di risposta _components",
     },
     errors: {
       unauthorized: {

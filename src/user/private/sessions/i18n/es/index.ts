@@ -5,32 +5,33 @@ export const translations: typeof enTranslations = {
 
   widget: {
     intro:
-      "Todos los dispositivos se firmaron en tu cuenta. Firme cualquier cosa que no reconozca.",
-    revokeFailed: "No podía firmar ese dispositivo. Inténtalo de nuevo.",
+      "Todos los dispositivos con sesión abierta en tu cuenta. Cierra cualquier sesión que no reconozcas.",
+    revokeFailed:
+      "No pudimos cerrar la sesión en ese dispositivo. Inténtalo de nuevo.",
     back: "Atrás",
-    loading: "Cargando sesiones...",
+    loading: "Cargando sesiones…",
     empty: "No hay sesiones activas",
-    emptyHint: "Se crea una sesión cada vez que entras",
+    emptyHint: "Se crea una sesión cada vez que inicias sesión",
     browserSession: "Sesión del navegador",
-    revoke: "Sáquense",
-    revoking: "Revocando...",
-    currentSession: "Corriente",
-    created: "Creado",
-    expires: "Expires",
-    never: "Nunca.",
+    revoke: "Cerrar sesión",
+    revoking: "Cerrando sesión…",
+    currentSession: "Actual",
+    created: "Creada",
+    expires: "Vence",
+    never: "Nunca",
   },
 
   list: {
-    title: "Dispositivos de registro",
+    title: "Dispositivos conectados",
     titleShort: "Mis sesiones",
-    description: "Listar todas las sesiones activas para su cuenta",
+    description: "Lista todas las sesiones activas de tu cuenta",
     tag: "Sesiones",
     response: {
       sessions: "Sesiones",
     },
     success: {
-      title: "Sesiones recuperadas",
-      description: "Sus sesiones activas han sido recuperadas",
+      title: "Sesiones cargadas",
+      description: "Se han cargado tus sesiones activas",
     },
     errors: {
       unauthorized: {
@@ -39,20 +40,20 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Error de validación",
-        description: "Solicitud inválida",
+        description: "Solicitud no válida",
       },
       server: {
         title: "Error del servidor",
-        description: "Error del servidor interno",
-        detail: "No podía cargar sus sesiones: {{error}}",
+        description: "Error interno del servidor",
+        detail: "No pudimos cargar tus sesiones: {{error}}",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Se produjo un error desconocido",
       },
       network: {
         title: "Error de red",
-        description: "Ocurrió un error de red",
+        description: "Se produjo un error de red",
       },
       forbidden: { title: "Acceso denegado", description: "No tienes acceso" },
       notFound: {
@@ -64,22 +65,22 @@ export const translations: typeof enTranslations = {
   },
   create: {
     title: "Crear token de sesión",
-    titleShort: "Crear Token",
-    description: "Crear una señal de sesión para el acceso programático",
+    titleShort: "Crear token",
+    description: "Crea un token de sesión con nombre para acceso programático",
     tag: "Sesiones",
     form: {
       name: "Nombre del token",
-      namePlaceholder: "Por ejemplo. Mi agente bot",
+      namePlaceholder: "p. ej. Mi bot agente",
     },
     response: {
       token: "Token",
-      id: "Período de sesiones ID",
+      id: "ID de sesión",
       name: "Nombre",
       message: "Copia el token ahora. No volverá a mostrarse.",
     },
     success: {
-      title: "Período de sesiones creado",
-      description: "Tu token de sesión ha sido creado",
+      title: "Sesión creada",
+      description: "Tu token de sesión está listo",
     },
     errors: {
       unauthorized: {
@@ -88,20 +89,20 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Error de validación",
-        description: "Solicitud inválida",
+        description: "Solicitud no válida",
       },
       server: {
         title: "Error del servidor",
-        description: "Error del servidor interno",
-        detail: "No se puede crear el token de sesión: {{error}}",
+        description: "Error interno del servidor",
+        detail: "No se pudo crear el token de sesión: {{error}}",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Se produjo un error desconocido",
       },
       network: {
         title: "Error de red",
-        description: "Ocurrió un error de red",
+        description: "Se produjo un error de red",
       },
       forbidden: { title: "Acceso denegado", description: "No tienes acceso" },
       notFound: {
@@ -112,16 +113,16 @@ export const translations: typeof enTranslations = {
     },
   },
   revoke: {
-    title: "Sesión de revocación",
-    titleShort: "Sesión de revocación",
-    description: "Revoque una sesión token por ID",
+    title: "Revocar sesión",
+    titleShort: "Revocar sesión",
+    description: "Revoca un token de sesión por su ID",
     tag: "Sesiones",
     response: {
-      message: "Período de sesiones revocado",
+      message: "Sesión revocada",
     },
     success: {
-      title: "Período de sesiones revocado",
-      description: "El período de sesiones ha sido revocado",
+      title: "Sesión revocada",
+      description: "La sesión se ha revocado",
     },
     errors: {
       unauthorized: {
@@ -130,26 +131,26 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Error de validación",
-        description: "Solicitud inválida",
+        description: "Solicitud no válida",
       },
       server: {
         title: "Error del servidor",
-        description: "Error del servidor interno",
-        detail: "No podía revocar la sesión: {{error}}",
+        description: "Error interno del servidor",
+        detail: "No se pudo revocar la sesión: {{error}}",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Se produjo un error desconocido",
       },
       network: {
         title: "Error de red",
-        description: "Ocurrió un error de red",
+        description: "Se produjo un error de red",
       },
       forbidden: { title: "Acceso denegado", description: "No tienes acceso" },
       notFound: {
         title: "No encontrado",
-        description: "Período de sesiones no encontrado",
-        detail: "Ninguna sesión con ID {{sessionId}} pertenece a su cuenta",
+        description: "Sesión no encontrada",
+        detail: "Ninguna sesión con ID {{sessionId}} pertenece a tu cuenta",
       },
       conflict: { title: "Conflicto", description: "Conflicto de datos" },
     },

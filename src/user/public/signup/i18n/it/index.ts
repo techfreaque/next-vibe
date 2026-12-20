@@ -13,9 +13,9 @@ export const translations: typeof enTranslations = {
     marked: "Aggiornamento delle iscrizioni",
     result: "Aggiornamento delle iscrizioni: {{count}}",
     productionOnly:
-      "La sincronizzazione della consegna dell'iscrizione viene eseguita solo sulla produzione.",
+      "La sincronizzazione delle consegne di registrazione viene eseguita solo in produzione.",
     mailboxUnavailable:
-      "Non poteva controllare la casella di posta del sistema per email di registrazione fallite.",
+      "Impossibile controllare la casella di sistema per le email di registrazione non consegnate.",
   },
   events: {
     started: "Registrazione iniziata",
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       "Con la conferma attivi anche l’iscrizione alla newsletter che hai richiesto.",
     link: "Conferma la mia email",
     pendingId: "Riferimento della registrazione",
-    token: "Email conferma link token",
+    token: "Token del link di conferma email",
     callback: "Percorso di ritorno",
     suggestion: "Intendevi {{email}}?",
     expired:
@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
   },
   title: "Registrazione utente",
   titleShort: "Registrati",
-  description: "Finalpoint di registrazione utente",
+  description: "Endpoint di registrazione utente",
   tag: "Autenticazione",
   form: {
     title: "Crea il tuo account",
@@ -345,8 +345,8 @@ export const translations: typeof enTranslations = {
     },
   },
   emailCheck: {
-    title: "Email Disponibilità Check",
-    description: "Controllare se l'email è disponibile per la registrazione",
+    title: "Verifica disponibilità email",
+    description: "Controlla se l'email è disponibile per la registrazione",
     tag: "Controllo email",
     fields: {
       email: {
@@ -359,8 +359,8 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
-      title: "Email Check Risposta",
-      description: "Verificare il risultato della disponibilità",
+      title: "Esito della verifica email",
+      description: "Risultato del controllo di disponibilità dell'email",
       available: "E-mail disponibile",
       message: "Messaggio di disponibilità",
     },
@@ -370,8 +370,8 @@ export const translations: typeof enTranslations = {
         description: "Inserisci un indirizzo email valido",
       },
       internal: {
-        title: "Non poteva controllare {{email}}: {{error}}",
-        description: "Controllare l'errore e la disponibilità",
+        title: "Impossibile verificare {{email}}: {{error}}",
+        description: "Errore durante il controllo di disponibilità dell'email",
       },
       unknown: {
         title: "Errore sconosciuto",
@@ -387,8 +387,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Errore di rete",
-        description:
-          "Errore di rete si è verificato durante il controllo e-mail",
+        description: "Errore di rete durante la verifica dell'email",
       },
       notFound: {
         title: "Servizio non trovato",
@@ -405,12 +404,12 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Verifica dell’indirizzo completata",
-      description: "La disponibilità e-mail verificata con successo",
+      description: "Disponibilità dell'email verificata",
     },
   },
   post: {
-    title: "Firma",
-    description: "Punto di arrivo dell'iscrizione",
+    title: "Registrazione",
+    description: "Endpoint di registrazione",
     form: {
       title: "Configurazione di registrazione",
       description: "Configurare i parametri di registrazione",
@@ -464,7 +463,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Operazione riuscita",
       description: "Operazione completata",
-      processing: "Registrazione di elaborazione con successo",
+      processing: "Registrazione elaborata con successo",
     },
   },
   response: {

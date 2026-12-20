@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       },
       lowercase: {
         icon: "✗",
-        text: "Por lo menos una carta inferior",
+        text: "Al menos una letra minúscula",
       },
       number: {
         icon: "✗",
@@ -26,16 +26,16 @@ export const translations: typeof enTranslations = {
       },
       special: {
         icon: "!",
-        text: "Carácter especial (opcional, mejora la fuerza)",
+        text: "Carácter especial (opcional, la hace más segura)",
       },
     },
   },
   post: {
     title: "_components",
-    description: "_ punto final de los componentes",
+    description: "Endpoint de _components",
     form: {
-      title: "_components Configuration",
-      description: "Configurar los parámetros _components",
+      title: "Configuración de _components",
+      description: "Configurar los parámetros de _components",
     },
     response: {
       title: "Respuesta",

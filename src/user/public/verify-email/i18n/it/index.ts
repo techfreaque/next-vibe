@@ -5,12 +5,12 @@ export const translations: typeof enTranslations = {
   title: "Verifica la tua email",
   titleShort: "Verifica email",
   description:
-    "Conferma il tuo indirizzo email con il link che ti abbiamo inviato. Chiamare senza un token per rivendere il link.",
+    "Conferma il tuo indirizzo email con il link che ti abbiamo inviato. Chiama senza token per inviare di nuovo il link.",
   tag: "verifica-email",
   token: {
     label: "Token di verifica",
     description:
-      "Dal link nella tua email di verifica. Lasciare vuoto per rivendere l'e-mail.",
+      "Dal link nella tua email di verifica. Lascia vuoto per inviare di nuovo l'email.",
     placeholder: "Token dall'e-mail",
   },
   response: {
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     heroTitle: "Conferma la tua email",
     heroDescription: "Basta un clic per verificare il tuo indirizzo.",
     confirmButton: "Verifica la mia email",
-    confirming: "Verificare...",
+    confirming: "Verifica in corso…",
     doneTitle: "Email verificata",
     doneDescription: "Hai confermato il tuo indirizzo. È tutto pronto.",
     resend: "Inviami un nuovo link",
@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
     needLogin: "Accedi per ricevere di nuovo l’email di verifica.",
     validation: {
       title: "Errore di convalida",
-      description: "Controlla il tuo input e riprova",
+      description: "Controlla i dati inseriti e riprova",
     },
     unauthorized: {
       title: "Autenticazione richiesta",
@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Errore di rete",
-      description: "Collegamento di rete fallito",
+      description: "Connessione di rete non riuscita",
     },
     forbidden: {
       title: "Accesso non consentito",

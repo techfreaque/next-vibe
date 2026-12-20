@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     response: {
       title: "Respuesta del perfil de usuario",
       description: "Datos actuales del perfil de usuario",
-      id: "Usuario ID",
+      id: "ID de usuario",
       leadId: "ID del contacto",
       isPublic: "Perfil público",
       email: "Dirección de correo electrónico",
@@ -126,8 +126,7 @@ export const translations: typeof enTranslations = {
         placeholder: "Introduzca su dirección de correo electrónico",
         help: "Su dirección de correo electrónico se utilizará para notificaciones de cuenta y comunicación",
         validation: {
-          invalid:
-            "Por favor, introduzca una dirección de correo electrónico válida",
+          invalid: "Introduce un correo electrónico válido",
         },
       },
       privateName: {
@@ -283,7 +282,7 @@ export const translations: typeof enTranslations = {
       description: "Su información de perfil actualizado",
       success: "Actualización exitosa",
       message: "Su perfil ha sido actualizado con éxito",
-      id: "Usuario ID",
+      id: "ID de usuario",
       leadId: "ID del contacto",
       isPublic: "Perfil público",
       email: "Dirección de correo electrónico",
@@ -460,7 +459,7 @@ export const translations: typeof enTranslations = {
       subtitle:
         "Actualizaciones en su buzón de entrada, más créditos extras {{bonusCredits}} al mes",
       subtitleNeutral:
-        "Nuevos modelos y gotas de producto, en su buzón de entrada",
+        "Nuevos modelos y novedades del producto, en tu bandeja de entrada",
     },
     loadState: {
       loading: "Cargando...",

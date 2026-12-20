@@ -5,111 +5,113 @@ export const translations: typeof enTranslations = {
   auth: {
     category: "Autenticazione",
     search: {
-      tag: "Auth",
+      tag: "Autenticazione",
     },
     authClient: {
       errors: {
-        status_save_failed: "Non riuscito a salvare lo stato di autenticazione",
+        status_save_failed: "Impossibile salvare lo stato di autenticazione",
         status_remove_failed:
-          "Non riuscito a rimuovere lo stato di autenticazione",
-        status_check_failed: "Non controlla lo stato di autenticazione",
-        token_save_failed: "Non riuscito a salvare il token di autenticazione",
-        token_get_failed:
-          "Non riuscito a recuperare il token di autenticazione",
-        token_remove_failed:
-          "Non riuscito a rimuovere il token di autenticazione",
+          "Impossibile rimuovere lo stato di autenticazione",
+        status_check_failed:
+          "Impossibile verificare lo stato di autenticazione",
+        token_save_failed: "Impossibile salvare il token di autenticazione",
+        token_get_failed: "Impossibile recuperare il token di autenticazione",
+        token_remove_failed: "Impossibile rimuovere il token di autenticazione",
       },
     },
     debug: {
       getAuthMinimalUserNext: {
-        start: "getAuthMinimalUserNext : - Prima verifica dell'autenticazione",
-        result: "getAuthMinimalUserNext: risultato getCurrentUserNext",
+        start: "getAuthMinimalUserNext: verifica autenticazione iniziale",
+        result: "getAuthMinimalUserNext: risultato di getCurrentUserNext",
         authenticated:
-          "getAuthMinimalUserNext: L'utente è autenticato, ottenendo leadId",
-        returningAuth: "getAuthMinimalUserNext: Ritorno utente autenticato",
+          "getAuthMinimalUserNext: utente autenticato, recupero leadId",
+        returningAuth:
+          "getAuthMinimalUserNext: restituzione utente autenticato",
         notAuthenticated:
-          "getAuthMinimalUserNext: Utente non autenticato, di ritorno utente pubblico",
+          "getAuthMinimalUserNext: utente non autenticato, restituzione utente pubblico",
       },
       signingJwt: "Firma JWT",
-      jwtSignedSuccessfully: "JWT ha firmato con successo",
-      errorSigningJwt: "Firma di errore JWT",
+      jwtSignedSuccessfully: "JWT firmato con successo",
+      errorSigningJwt: "Errore nella firma JWT",
       verifyingJwt: "Verifica JWT",
-      invalidTokenPayload: "Carico di pagamento del gettone non valido",
+      invalidTokenPayload: "Payload del token non valido",
       jwtVerifiedSuccessfully: "JWT verificato con successo",
-      errorVerifyingJwt: "Verifica errore JWT",
-      userIdNotExistsInDb: "L'utente ID non esiste nel database",
+      errorVerifyingJwt: "Errore nella verifica JWT",
+      userIdNotExistsInDb: "L'ID utente non esiste nel database",
       sessionNotFound: "Sessione non trovata",
       sessionExpired: "Sessione scaduta",
-      errorValidatingUserSession: "Procedura di convalida degli errori",
-      errorGettingUserRoles: "Errore di ottenere ruoli utente",
-      errorCheckingUserAuth: "Controllo errore dell'autenticazione utente",
-      authenticatingCliUserWithPayload: "Autentico utente CLI con payload",
+      errorValidatingUserSession:
+        "Errore nella convalida della sessione utente",
+      errorGettingUserRoles: "Errore nel recupero dei ruoli utente",
+      errorCheckingUserAuth: "Errore nella verifica dell'autenticazione utente",
+      authenticatingCliUserWithPayload: "Autenticazione utente CLI con payload",
       errorAuthenticatingCliUserWithPayload:
-        "Errore di autenticazione utente CLI con payload",
-      creatingCliToken: "Creazione di token CLI",
-      errorCreatingCliToken: "Errore di creazione del token CLI",
+        "Errore nell'autenticazione utente CLI con payload",
+      creatingCliToken: "Creazione token CLI",
+      errorCreatingCliToken: "Errore nella creazione del token CLI",
       validatingCliToken: "Convalida token CLI",
-      errorValidatingCliToken: "Errore che convalida il token CLI",
-      gettingCurrentUserFromNextjs: "Ottenere utente corrente da Next.js",
+      errorValidatingCliToken: "Errore nella convalida del token CLI",
+      gettingCurrentUserFromNextjs: "Recupero utente corrente da Next.js",
       errorGettingAuthUserForNextjs:
-        "Errore di ottenere utente auth per Next.js",
-      settingNextjsAuthCookies: "Impostazione dei cookie Next.js auth",
-      clearingNextjsAuthCookies: "Cancellazione Next.js cookie auth",
-      gettingCurrentUserFromToken: "Ottenere l'utente corrente da token",
+        "Errore nel recupero dell'utente autenticato per Next.js",
+      settingNextjsAuthCookies: "Impostazione cookie di autenticazione Next.js",
+      clearingNextjsAuthCookies: "Rimozione cookie di autenticazione Next.js",
+      gettingCurrentUserFromToken: "Recupero utente corrente dal token",
       errorGettingCurrentUserFromCli:
-        "Errore di ottenere l'utente corrente da CLI",
-      errorGettingAuthUserForCli: "Errore di ottenere utente auth per CLI",
-      errorGettingUserRolesForCli: "Errore di ottenere ruoli utente per CLI",
-      tokenFromAuthHeader: "Token da auth header",
-      tokenFromCookie: "Token da cookie",
+        "Errore nel recupero dell'utente corrente da CLI",
+      errorGettingAuthUserForCli:
+        "Errore nel recupero dell'utente autenticato per CLI",
+      errorGettingUserRolesForCli:
+        "Errore nel recupero dei ruoli utente per CLI",
+      tokenFromAuthHeader: "Token dall'intestazione di autorizzazione",
+      tokenFromCookie: "Token dal cookie",
       noTokenFound: "Nessun token trovato",
-      errorExtractingToken: "Estrazione di errore token",
-      errorParsingCookies: "Cookie di analisi errori",
+      errorExtractingToken: "Errore nell'estrazione del token",
+      errorParsingCookies: "Errore nell'analisi dei cookie",
     },
     errors: {
       token_generation_failed:
-        "Non è riuscito a generare token di autenticazione",
-      invalid_session: "La sessione è invalida o scaduta",
-      missing_request_context: "Il contesto di richiesta manca",
-      missing_locale: "Locale non è disponibile su richiesta",
-      unsupported_platform: "La piattaforma non è supportata",
-      session_retrieval_failed: "Non recuperato sessione",
-      missing_token: "Manca il token di autenticazione",
+        "Impossibile generare il token di autenticazione",
+      invalid_session: "La sessione non è valida o è scaduta",
+      missing_request_context: "Contesto della richiesta mancante",
+      missing_locale: "Lingua mancante nella richiesta",
+      unsupported_platform: "Piattaforma non supportata",
+      session_retrieval_failed: "Impossibile recuperare la sessione",
+      missing_token: "Token di autenticazione mancante",
       invalid_token_signature: "La firma del token non è valida",
-      jwt_payload_missing_id: "JWT payload manca l'utente ID",
-      cookie_set_failed: "Non impostare cookie di autenticazione",
-      cookie_clear_failed:
-        "Non riuscito a cancellare il cookie di autenticazione",
+      jwt_payload_missing_id: "ID utente mancante nel payload JWT",
+      cookie_set_failed: "Impossibile impostare il cookie di autenticazione",
+      cookie_clear_failed: "Impossibile rimuovere il cookie di autenticazione",
       publicPayloadNotSupported:
-        "Il payload pubblico JWT non è supportato per l'autenticazione CLI",
-      jwt_signing_failed: "Non firmare il token JWT",
-      authentication_failed: "Autenticazione fallita",
-      user_not_authenticated: "L'utente non è autenticato",
+        "Il payload JWT pubblico non è supportato per l'autenticazione CLI",
+      jwt_signing_failed: "Impossibile firmare il token JWT",
+      authentication_failed: "Autenticazione non riuscita",
+      user_not_authenticated: "Utente non autenticato",
       publicUserNotAllowed:
-        "L'utente pubblico non è consentito per questo endpoint",
-      validation_failed: "Convalida fallita",
-      failed_to_create_lead: "Non è riuscito a creare contatto",
+        "L'utente pubblico non è ammesso per questo endpoint",
+      validation_failed: "Convalida non riuscita",
+      failed_to_create_lead: "Impossibile creare il contatto",
       native: {
         unsupported:
           "Questo metodo di autenticazione non è supportato su React Native",
-        storage_failed: "Non memorizzare i dati di autenticazione",
-        clear_failed: "Non riuscita a cancellare i dati di autenticazione",
+        storage_failed: "Impossibile salvare i dati di autenticazione",
+        clear_failed: "Impossibile rimuovere i dati di autenticazione",
       },
       not_implemented_native:
-        "Questa funzione non è ancora stata implementata per React Native",
+        "Questa funzione non è ancora implementata per React Native",
       unknownError:
-        "Un errore sconosciuto si è verificato durante l'autenticazione",
+        "Si è verificato un errore sconosciuto durante l'autenticazione",
     },
     post: {
-      title: "Auth",
-      description: "Fine della fase",
+      title: "Autenticazione",
+      description: "Endpoint di autenticazione",
       form: {
-        title: "Auth Configuration",
-        description: "Configurare i parametri auth",
+        title: "Configurazione autenticazione",
+        description: "Configura i parametri di autenticazione",
       },
       response: {
         title: "Risposta",
-        description: "Dati di risposta dell'auth",
+        description: "Dati di risposta dell'autenticazione",
       },
       errors: {
         unauthorized: {
@@ -121,8 +123,8 @@ export const translations: typeof enTranslations = {
           description: "Parametri della richiesta non validi",
         },
         missing_locale: {
-          title: "Missing Locale",
-          description: "Il parametro Locale è richiesto",
+          title: "Lingua mancante",
+          description: "Il parametro lingua è obbligatorio",
         },
         server: {
           title: "Errore del server",
@@ -149,44 +151,44 @@ export const translations: typeof enTranslations = {
           description: "I dati sono in conflitto",
         },
         token_generation_failed: {
-          title: "La generazione di Token non è riuscita",
-          description: "Non è riuscito a generare token di autenticazione",
+          title: "Generazione token non riuscita",
+          description: "Impossibile generare il token di autenticazione",
         },
         invalid_session: {
           title: "Sessione non valida",
-          description: "La sessione è invalida o scaduta",
+          description: "La sessione non è valida o è scaduta",
         },
         missing_request_context: {
-          title: "Richiesta mancante Contesto",
-          description: "Il contesto di richiesta manca",
+          title: "Contesto della richiesta mancante",
+          description: "Contesto della richiesta mancante",
         },
         unsupported_platform: {
           title: "Piattaforma non supportata",
           description: "La piattaforma non è supportata",
         },
         session_retrieval_failed: {
-          title: "Recuperare la sessione non riuscita",
-          description: "Non recuperato sessione",
+          title: "Recupero sessione non riuscito",
+          description: "Impossibile recuperare la sessione",
         },
         missing_token: {
           title: "Token mancante",
-          description: "Manca il token di autenticazione",
+          description: "Token di autenticazione mancante",
         },
         invalid_token_signature: {
-          title: "Firma di Token non valida",
+          title: "Firma del token non valida",
           description: "La firma del token non è valida",
         },
         jwt_payload_missing_id: {
-          title: "JWT Payload mancante ID",
-          description: "JWT payload manca l'utente ID",
+          title: "ID mancante nel payload JWT",
+          description: "ID utente mancante nel payload JWT",
         },
         cookie_set_failed: {
-          title: "Cookie Set non corretto",
-          description: "Non impostare cookie di autenticazione",
+          title: "Impostazione cookie non riuscita",
+          description: "Impossibile impostare il cookie di autenticazione",
         },
         cookie_clear_failed: {
-          title: "Cookie Cancellazione non riuscita",
-          description: "Non riuscito a cancellare il cookie di autenticazione",
+          title: "Rimozione cookie non riuscita",
+          description: "Impossibile rimuovere il cookie di autenticazione",
         },
       },
       success: {
@@ -196,13 +198,13 @@ export const translations: typeof enTranslations = {
     },
     check: {
       get: {
-        title: "Verificare l'autenticità",
-        description: "Controlla lo stato di autenticazione corrente",
+        title: "Verifica autenticazione",
+        description: "Verifica lo stato attuale di autenticazione",
         response: {
           title: "Stato di autenticazione",
-          description: "Stato di autenticazione attuale",
-          authenticated: "Autentico",
-          tokenValid: "Convalida di token",
+          description: "Stato attuale di autenticazione",
+          authenticated: "Autenticato",
+          tokenValid: "Token valido",
         },
       },
     },
@@ -211,61 +213,63 @@ export const translations: typeof enTranslations = {
         unauthorized: "Autenticazione richiesta",
         forbidden: "Accesso negato",
         invalidToken: "Token non valido",
-        tokenExpired: "Scadenza di Token",
+        tokenExpired: "Token scaduto",
         serverError: "Errore del server",
       },
     },
   },
   private: {
     logout: {
-      title: "Logout utente",
-      description:
-        "Esegui il login dell'utente corrente e invalida la loro sessione",
-      category: "Gestione utente",
-      tag: "logout",
+      title: "Esci dall'account",
+      description: "Disconnette l'utente corrente e invalida la sua sessione",
+      category: "Gestione utenti",
+      tag: "esci",
       logoutButton: "Esci",
-      loggingOut: "- Ti stai chiedendo...",
+      loggingOut: "Disconnessione in corso...",
       response: {
-        title: "Risposta di logout",
-        description: "Risposta che indica logout di successo",
+        title: "Esito della disconnessione",
+        description: "Conferma che la sessione è stata chiusa",
         success: "Operazione riuscita",
         message: "Messaggio",
-        sessionsCleaned: "Sessioni Pulite",
-        nextSteps: "Consigliato i prossimi passi dopo la logout",
+        sessionsCleaned: "Sessioni chiuse",
+        nextSteps: "Prossimi passi consigliati dopo la disconnessione",
       },
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "La richiesta logout contiene dati non validi",
+          description:
+            "La richiesta di disconnessione contiene dati non validi",
         },
         unauthorized: {
           title: "Autenticazione richiesta",
-          description: "Devi essere connesso a logout",
+          description: "Devi aver effettuato l'accesso per uscire",
         },
         internal: {
-          title: "Errore del server interno",
-          description: "Si è verificato un errore interno durante l'esecuzione",
+          title: "Errore interno del server",
+          description:
+            "Si è verificato un errore interno durante la disconnessione",
         },
         unknown: {
           title: "Errore sconosciuto",
           description:
-            "Un errore inaspettato si è verificato durante la logout",
+            "Si è verificato un errore imprevisto durante la disconnessione",
         },
         session_deletion_failed: {
-          title: "Cancellazione della sessione",
-          description: "Non è stato possibile eliminare la sessione utente",
+          title: "Impossibile eliminare la sessione",
+          description:
+            "Non è stato possibile eliminare la sessione dell'utente",
         },
         conflict: {
-          title: "Conflitto di logout",
-          description: "Un conflitto si è verificato durante la logout",
+          title: "Conflitto durante la disconnessione",
+          description: "Si è verificato un conflitto durante la disconnessione",
         },
         forbidden: {
           title: "Accesso negato",
-          description: "L'azione di logout è vietata",
+          description: "Non hai i permessi per chiudere questa sessione",
         },
         network_error: {
           title: "Errore di rete",
-          description: "Errore di rete durante il logout",
+          description: "Errore di rete durante la disconnessione",
         },
         not_found: {
           title: "Non trovato",
@@ -273,11 +277,11 @@ export const translations: typeof enTranslations = {
         },
         server_error: {
           title: "Errore del server",
-          description: "Errore del server interno durante il logout",
+          description: "Errore interno del server durante la disconnessione",
         },
         unsaved_changes: {
           title: "Modifiche non salvate",
-          description: "Ci sono cambiamenti non rilevati",
+          description: "Hai modifiche non salvate",
         },
         invalid_user: {
           title: "Utente non valido",
@@ -285,9 +289,9 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Logout Successivo",
-        description: "Sei stato registrato con successo",
-        message: "L'utente ha effettuato l'accesso con successo",
+        title: "Disconnessione riuscita",
+        description: "Sei uscito dal tuo account",
+        message: "L'utente è stato disconnesso",
       },
     },
     me: {
@@ -298,7 +302,7 @@ export const translations: typeof enTranslations = {
         response: {
           title: "Risposta del profilo utente",
           description: "Dati attuali del profilo utente",
-          id: "Utente ID",
+          id: "ID utente",
           leadId: "ID del contatto",
           isPublic: "Profilo pubblico",
           email: "Indirizzo email",
@@ -306,8 +310,8 @@ export const translations: typeof enTranslations = {
           publicName: "Nome pubblico",
           locale: "Locale",
           isActive: "Stato attivo",
-          emailVerified: "E-mail verificato",
-          requireTwoFactor: "Autenticazione di due fattori richiesto",
+          emailVerified: "Email verificata",
+          requireTwoFactor: "Autenticazione a due fattori obbligatoria",
           marketingConsent: "Consenso di marketing",
           userRoles: "Ruoli utente",
           createdAt: "Creato a",
@@ -566,7 +570,7 @@ export const translations: typeof enTranslations = {
           description: "Le informazioni aggiornate sul profilo",
           success: "Aggiornamento di successo",
           message: "Il tuo profilo è stato aggiornato con successo",
-          id: "Utente ID",
+          id: "ID utente",
           leadId: "ID del contatto",
           isPublic: "Profilo pubblico",
           email: "Indirizzo email",
@@ -574,8 +578,8 @@ export const translations: typeof enTranslations = {
           publicName: "Nome pubblico",
           locale: "Locale",
           isActive: "Stato attivo",
-          emailVerified: "E-mail verificato",
-          requireTwoFactor: "Autenticazione di due fattori richiesto",
+          emailVerified: "Email verificata",
+          requireTwoFactor: "Autenticazione a due fattori obbligatoria",
           marketingConsent: "Consenso di marketing",
           userRoles: "Ruoli utente",
           createdAt: "Creato a",
@@ -1476,7 +1480,7 @@ export const translations: typeof enTranslations = {
         },
       },
       revoke: {
-        title: "Sessione di voto",
+        title: "Revoca sessione",
         description: "Rivolgere un token di sessione da ID",
         tag: "Sessioni",
         response: {
@@ -1555,8 +1559,8 @@ export const translations: typeof enTranslations = {
             description: "Abilitare l'autenticazione dei fornitori sociali",
           },
           maxAttempts: {
-            label: "Tentazioni di accesso massimo",
-            description: "Numero massimo di tentativi di login consentiti",
+            label: "Tentativi massimi di accesso",
+            description: "Numero massimo di tentativi di accesso consentiti",
           },
           requireTwoFactor: {
             label: "Richiedere l'autenticazione a due fattori",
@@ -1634,7 +1638,7 @@ export const translations: typeof enTranslations = {
             title: "Impostazioni di sicurezza",
             description: "Requisiti di sicurezza di autenticazione",
             maxAttempts: {
-              content: "Tentazioni di accesso massimo",
+              content: "Tentativi massimi di accesso",
             },
             requireTwoFactor: {
               badge: "2FA richiesto",
@@ -1736,7 +1740,7 @@ export const translations: typeof enTranslations = {
       },
       actions: {
         submit: "Accedi",
-        submitting: "Logging in...",
+        submitting: "Accesso in corso...",
       },
       fields: {
         email: {
@@ -1759,7 +1763,7 @@ export const translations: typeof enTranslations = {
           },
         },
         rememberMe: {
-          label: "Continua a leggere",
+          label: "Resta connesso",
         },
       },
       groups: {
@@ -1792,10 +1796,10 @@ export const translations: typeof enTranslations = {
         user: {
           title: "Dettagli utente",
           description: "Registrato nelle informazioni dell'utente",
-          id: "Utente ID",
+          id: "ID utente",
           email: "Indirizzo email",
           firstName: "Nome",
-          lastName: "Ultimo nome",
+          lastName: "Cognome",
           privateName: "Nome privato",
           publicName: "Nome pubblico",
           imageUrl: "Immagine del profilo",
@@ -1853,8 +1857,8 @@ export const translations: typeof enTranslations = {
           description: "Le modifiche non sono state salvate",
         },
         conflict: {
-          title: "Accedi a Conflict",
-          description: "Rilevato conflitto di accesso",
+          title: "Conflitto di accesso",
+          description: "Rilevato un conflitto durante l'accesso",
         },
         server: {
           title: "Errore del server",
@@ -1863,7 +1867,7 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Accesso riuscito",
-        description: "Sei stato registrato",
+        description: "Hai effettuato l'accesso.",
         message: "Bentornato! Hai effettuato l'accesso.",
       },
       token: {
@@ -2757,10 +2761,10 @@ export const translations: typeof enTranslations = {
         success: "Registrazione Successo",
         message: "Messaggio di stato",
         user: {
-          id: "Utente ID",
+          id: "ID utente",
           email: "Indirizzo email",
           firstName: "Nome",
-          lastName: "Ultimo nome",
+          lastName: "Cognome",
           privateName: "Nome privato",
           publicName: "Nome pubblico",
           imageUrl: "Immagine del profilo URL",
@@ -2993,7 +2997,7 @@ export const translations: typeof enTranslations = {
         leadId: "ID del contatto",
         isPublic: "Pubblico",
         firstName: "Nome",
-        lastName: "Ultimo nome",
+        lastName: "Cognome",
         privateName: "Nome privato",
         publicName: "Nome pubblico",
         company: "Società",

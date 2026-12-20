@@ -10,33 +10,33 @@ export const translations: typeof enTranslations = {
     category: "Usuarios",
 
     title: "Opciones de acceso",
-    description: "Opciones de configuración",
-    tag: "inicio de sesión-opciones",
+    description: "Opciones de configuración de inicio de sesión",
+    tag: "opciones-de-acceso",
     container: {
-      title: "Configuración de inicio",
-      description: "Configurar la configuración y las opciones de login",
+      title: "Configuración de acceso",
+      description: "Configura los ajustes y opciones de inicio de sesión",
     },
     fields: {
       email: {
-        label: "Dirección de correo electrónico",
-        description: "Introduce tu correo",
-        placeholder: "your@email.com",
+        label: "Correo electrónico",
+        description: "Introduce tu correo electrónico",
+        placeholder: "tu@correo.com",
       },
       allowPasswordAuth: {
-        label: "Permitir autenticación de contraseña",
-        description: "Permitir la autentificación basada en contraseña",
+        label: "Permitir acceso con contraseña",
+        description: "Activar la autenticación mediante contraseña",
       },
       allowSocialAuth: {
-        label: "Permitir la autenticación social",
-        description: "Activar la autenticación del proveedor social",
+        label: "Permitir acceso social",
+        description: "Activar la autenticación con proveedores sociales",
       },
       maxAttempts: {
-        label: "Maximum Login Attempts",
-        description: "Número máximo de intentos de inicio de sesión permitido",
+        label: "Intentos máximos de inicio de sesión",
+        description: "Número máximo de intentos de acceso permitidos",
       },
       requireTwoFactor: {
-        label: "Requiere Autenticación de dos factores",
-        description: "Consultar 2FA para el login del usuario",
+        label: "Exigir autenticación en dos pasos",
+        description: "Solicitar 2FA al iniciar sesión",
       },
       socialProviders: {
         label: "Proveedores sociales",
@@ -46,46 +46,46 @@ export const translations: typeof enTranslations = {
         title: "Proveedor social",
         description: "Configuración del proveedor de autenticación social",
         enabled: {
-          label: "Enabled",
-          description: "Si este proveedor está habilitado",
+          label: "Activado",
+          description: "Indica si este proveedor está activado",
         },
         name: {
           label: "Nombre del proveedor",
           description: "Nombre del proveedor social",
         },
         providers: {
-          label: "Opciones de proveedor",
+          label: "Opciones de proveedores",
           description: "Opciones de proveedores sociales disponibles",
         },
       },
     },
     response: {
-      title: "Iniciar sesión Respuesta de opciones",
+      title: "Opciones de inicio de sesión",
       description: "Opciones de configuración de acceso disponibles",
       success: {
         badge: "Operación completada",
       },
       message: {
-        content: "Mensaje de Estado",
+        content: "Mensaje de estado",
       },
       forUser: {
-        content: "Dirección de correo electrónico",
+        content: "Correo electrónico",
       },
       loginMethods: {
-        title: "Métodos de inicio de sesión",
+        title: "Métodos de acceso",
         description: "Métodos de autenticación disponibles",
         password: {
-          title: "Contraseña",
-          description: "autenticación de contraseña estándar",
+          title: "Acceso con contraseña",
+          description: "Autenticación estándar con contraseña",
           enabled: {
-            badge: "Enabled",
+            badge: "Activado",
           },
         },
         social: {
-          title: "Social Login",
-          description: "Opciones de autenticación de redes sociales",
+          title: "Acceso social",
+          description: "Opciones de autenticación con redes sociales",
           enabled: {
-            badge: "Enabled",
+            badge: "Activado",
           },
           providers: {
             item: {
@@ -96,27 +96,27 @@ export const translations: typeof enTranslations = {
               content: "Nombre del proveedor",
             },
             id: {
-              content: "Proveedor ID",
+              content: "ID del proveedor",
             },
             enabled: {
               badge: "Disponible",
             },
-            description: "Proveedor Descripción",
+            description: "Descripción del proveedor",
           },
         },
       },
       security: {
         title: "Ajustes de seguridad",
-        description: "Necesidades de seguridad de autenticación",
+        description: "Requisitos de seguridad para la autenticación",
         maxAttempts: {
-          content: "Maximum Login Attempts",
+          content: "Intentos máximos de inicio de sesión",
         },
         requireTwoFactor: {
-          badge: "2FA requerida",
+          badge: "2FA obligatoria",
         },
       },
       recommendations: {
-        item: "Opción de inicio de sesión recomendada",
+        item: "Opción de acceso recomendada",
       },
     },
     errors: {
@@ -130,15 +130,15 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Ocurrió un error interno del servidor",
+        description: "Se produjo un error interno en el servidor",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Se produjo un error desconocido",
       },
       network: {
         title: "Error de red",
-        description: "Ocurrió un error de red",
+        description: "Se produjo un error de red",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -154,18 +154,18 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Los cambios no se salvaron",
+        description: "Los cambios no se guardaron",
       },
     },
     success: {
       title: "Operación completada",
-      description: "Opciones de acceso recuperadas con éxito",
+      description: "Opciones de acceso cargadas correctamente",
     },
     post: {
       title: "Opciones de acceso",
-      description: "Obtenga opciones de acceso disponibles",
+      description: "Obtener las opciones de acceso disponibles",
       response: {
-        title: "Iniciar sesión Respuesta de opciones",
+        title: "Opciones de inicio de sesión",
         description: "Opciones de configuración de acceso disponibles",
       },
       errors: {
@@ -179,15 +179,15 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Error del servidor",
-          description: "Ocurrió un error interno del servidor",
+          description: "Se produjo un error interno en el servidor",
         },
         unknown: {
           title: "Error desconocido",
-          description: "Ocurrió un error desconocido",
+          description: "Se produjo un error desconocido",
         },
       },
       success: {
-        description: "Opciones de acceso recuperadas con éxito",
+        description: "Opciones de acceso cargadas correctamente",
       },
     },
     enums: {
@@ -198,56 +198,55 @@ export const translations: typeof enTranslations = {
       },
     },
     messages: {
-      successMessage: "Opciones de acceso recuperadas con éxito",
+      successMessage: "Opciones de acceso cargadas correctamente",
       passwordAuthDescription:
         "Inicia sesión con tu correo electrónico y contraseña",
       socialAuthDescription:
-        "La conexión social todavía no está disponible. Utilice correo electrónico y contraseña.",
+        "El acceso con redes sociales aún no está disponible. Usa tu correo electrónico y contraseña.",
       continueWithProvider: "Continuar con {{provider}}",
-      twoFactorRequired: "Mayor seguridad: 2FA requerida",
-      standardSecurity: "Necesidades de seguridad estándar",
-      tryPasswordFirst: "Pruebe la contraseña primero",
+      twoFactorRequired: "Mayor seguridad: 2FA obligatoria",
+      standardSecurity: "Requisitos de seguridad estándar",
+      tryPasswordFirst: "Prueba primero con tu contraseña",
       useSocialLogin: "Usar acceso social",
-      socialLoginFaster: "Acceso social es más rápido para nuevos usuarios",
+      socialLoginFaster: "El acceso social es más rápido para nuevos usuarios",
     },
   },
   actions: {
     submit: "Iniciar sesión",
-    submitting: "Inicie sesión...",
+    submitting: "Iniciando sesión...",
   },
   fields: {
     email: {
-      label: "Su correo electrónico",
-      description: "El correo electrónico con el que se inscribió.",
-      placeholder: "Ingresa tu correo",
+      label: "Tu correo electrónico",
+      description: "El correo con el que te registraste.",
+      placeholder: "Introduce tu correo",
       validation: {
-        required: "El correo electrónico es necesario",
+        required: "El correo electrónico es obligatorio",
         invalid: "Introduce un correo válido",
       },
     },
     password: {
-      label: "Su contraseña",
+      label: "Tu contraseña",
       description: "Introduce la contraseña que elegiste al registrarte.",
       placeholder: "Introduce tu contraseña",
       help: "Introduce la contraseña de tu cuenta",
       validation: {
-        required: "Se requiere contraseña",
-        minLength: "La contraseña debe tener al menos 8 caracteres de largo",
+        required: "La contraseña es obligatoria",
+        minLength: "La contraseña debe tener al menos 8 caracteres",
       },
     },
     twoFactorCode: {
       label: "Código de autenticación",
-      description:
-        "Utilice el código de aplicación o un código de recuperación.",
+      description: "Usa el código de tu app o un código de recuperación.",
       placeholder: "Código de 6 dígitos",
     },
     rememberMe: {
-      label: "Mantenme conectado.",
+      label: "Mantener la sesión iniciada",
     },
   },
   emailCode: "Código de confirmación por correo",
   twoFactorStep: {
-    title: "Verificación de dos pasos",
+    title: "Verificación en dos pasos",
     helper: "Introduce el código de 6 dígitos de tu app de autenticación.",
     recoveryHelper:
       "Introduce uno de tus códigos de recuperación. Cada uno sirve una sola vez.",
@@ -255,22 +254,22 @@ export const translations: typeof enTranslations = {
     recoveryLabel: "Código de recuperación",
     recoveryPlaceholder: "XXXXX-XXXXX",
     useRecovery: "Usar un código de recuperación",
-    useApp: "Usar la aplicación de autenticación",
+    useApp: "Usar la app de autenticación",
     verify: "Verificar",
-    verifying: "Verificante...",
+    verifying: "Verificando...",
     back: "Atrás",
   },
   groups: {
     credentials: {
-      title: "Login Credenciales",
+      title: "Credenciales de acceso",
       description: "Introduce tus datos de acceso",
     },
     options: {
       title: "Opciones de acceso",
-      description: "Preferencias y ajustes adicionales de login",
+      description: "Preferencias y ajustes adicionales de acceso",
     },
     preferences: {
-      title: "Preferencias",
+      title: "Preferencias de acceso",
       description: "Opciones de acceso adicionales",
     },
     advanced: {
@@ -283,26 +282,26 @@ export const translations: typeof enTranslations = {
     createAccount: "¿No tienes cuenta? Regístrate",
   },
   response: {
-    title: "Iniciar sesión Respuesta",
-    description: "Datos de respuesta",
-    success: "Iniciaste sesión",
-    message: "Mensaje de Estado",
+    title: "Resultado del inicio de sesión",
+    description: "Datos de respuesta del inicio de sesión",
+    success: "Sesión iniciada",
+    message: "Mensaje de estado",
     user: {
       title: "Detalles del usuario",
-      description: "Logged en información de usuario",
-      id: "Usuario ID",
-      email: "Dirección de correo electrónico",
+      description: "Datos del usuario conectado",
+      id: "ID de usuario",
+      email: "Correo electrónico",
       firstName: "Nombre",
       lastName: "Apellido",
       privateName: "Nombre privado",
       publicName: "Nombre público",
-      imageUrl: "Imagen del perfil",
+      imageUrl: "Imagen de perfil",
     },
     sessionInfo: {
       title: "Información de la sesión",
-      description: "Detalles de la sesión de usuario",
+      description: "Detalles de la sesión del usuario",
       expiresAt: "Vencimiento de la sesión",
-      rememberMeActive: "Estado de la opción para mantener la sesión",
+      rememberMeActive: "Estado de sesión persistente",
       loginLocation: "Ubicación del inicio de sesión",
     },
     nextSteps: {
@@ -313,24 +312,24 @@ export const translations: typeof enTranslations = {
   errors: {
     title: "Error al iniciar sesión",
     account_suspended:
-      "Cuenta suspendida. Si crees que hay un error, contacta a soporte.",
+      "Cuenta suspendida. Si crees que hay un error, contacta con soporte.",
     account_locked:
-      "Demasiados intentos fallidos. Espera 15 minutos o restablece tu contraseña. ¿Todavía no tienes una cuenta? Regístrate.",
+      "Demasiados intentos fallidos. Espera 15 minutos o restablece tu contraseña. ¿Todavía no tienes cuenta? Regístrate.",
     accountLocked: "Cuenta bloqueada",
-    accountLockedDescription: "Tu cuenta está bloqueada. Contacta a soporte.",
+    accountLockedDescription: "Tu cuenta está bloqueada. Contacta con soporte.",
     pendingEmail: "Confirma tu correo antes de iniciar sesión.",
     resendPending: "Reenviar el correo de confirmación",
     invalid_credentials:
-      "Correo o contraseña incorrectos. ¿Todavía no tienes una cuenta? Regístrate.",
-    two_factor_required: "Se requiere autenticación de dos factores",
+      "Correo o contraseña incorrectos. ¿Todavía no tienes cuenta? Regístrate.",
+    two_factor_required: "Se requiere autenticación en dos pasos",
     invalid_two_factor_code: "Código de autenticación no válido",
-    auth_error: "Falló la autenticación de {{email}}: {{error}}",
-    user_not_found: "No se ha encontrado ningún usuario para {{userId}}",
+    auth_error: "Error de autenticación para {{email}}: {{error}}",
+    user_not_found: "No se encontró ningún usuario para {{userId}}",
     session_creation_failed:
-      "No se pudo crear la sesión de {{userId}}: {{error}}",
+      "No se pudo crear la sesión para {{userId}}: {{error}}",
     token_save_failed: "No se pudo guardar el token de autenticación",
     validation: {
-      title: "Validación fallida",
+      title: "Error de validación",
       description: "Revisa los datos introducidos",
     },
     unauthorized: {
@@ -339,7 +338,7 @@ export const translations: typeof enTranslations = {
     },
     unknown: {
       title: "Error al iniciar sesión",
-      description: "Se produjo un error durante la sesión",
+      description: "Se produjo un error al iniciar sesión",
     },
     network: {
       title: "Error de red",
@@ -350,35 +349,35 @@ export const translations: typeof enTranslations = {
       description: "No se permite el acceso",
     },
     notFound: {
-      title: "Usuario No encontrado",
+      title: "Usuario no encontrado",
       description: "Cuenta de usuario no encontrada",
     },
     unsaved: {
       title: "Cambios sin guardar",
-      description: "Los cambios no se salvaron",
+      description: "Los cambios no se guardaron",
     },
     conflict: {
-      title: "Conflicto",
-      description: "Ingreso detectado",
+      title: "Conflicto de acceso",
+      description: "Se detectó un conflicto al iniciar sesión",
     },
     server: {
       title: "Error del servidor",
-      description: "Ocurrió un error interno del servidor",
+      description: "Se produjo un error interno en el servidor",
     },
   },
   success: {
-    title: "Iniciaste sesión",
-    description: "Has estado conectado.",
-    message: "¡Bienvenido! Has entrado con éxito.",
+    title: "Sesión iniciada",
+    description: "Has iniciado sesión.",
+    message: "¡Hola de nuevo! Has iniciado sesión correctamente.",
   },
   token: {
     save: {
       failed: "No se pudo guardar el token de autenticación",
-      success: "Authentication token guardado con éxito",
+      success: "Token de autenticación guardado correctamente",
     },
   },
   process: {
-    failed: "El proceso de inicio de sesión falló",
+    failed: "No se pudo completar el inicio de sesión",
   },
   enums: {
     socialProviders: {
@@ -388,6 +387,6 @@ export const translations: typeof enTranslations = {
     },
   },
   dev: {
-    quickLogin: "Dev Quick Login",
+    quickLogin: "Acceso rápido (dev)",
   },
 };

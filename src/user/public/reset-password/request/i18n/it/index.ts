@@ -2,14 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Utenti",
-  title: "Reimpostare la richiesta di password",
+  title: "Richiesta di ripristino password",
   description: "Richiedi il ripristino della password",
   tag: "Ripristino della password",
   ui: {
     title: "Reimposta la password",
     subtitle:
-      "Inserisci il tuo indirizzo e-mail e ti invieremo un link per ripristinare la password",
-    sendResetLink: "Inviare Reset Link",
+      "Inserisci il tuo indirizzo email e ti invieremo un link per reimpostare la password",
+    sendResetLink: "Invia link di ripristino",
     alreadyHaveAccount: "Hai già un account? Accedi",
   },
   actions: {
@@ -33,41 +33,41 @@ export const translations: typeof enTranslations = {
     emailInput: {
       title: "Indirizzo email",
       description:
-        "Inserisci il tuo indirizzo e-mail per ricevere le istruzioni di reset",
+        "Inserisci il tuo indirizzo email per ricevere le istruzioni di ripristino",
     },
   },
   fields: {
     email: {
       label: "Indirizzo email",
       description: "Inserisci il tuo indirizzo email",
-      placeholder: "your@email.com",
+      placeholder: "tu@esempio.it",
       help: "Inserisci l'indirizzo email associato al tuo account",
       validation: {
-        invalid: "Si prega di inserire un indirizzo email valido",
+        invalid: "Inserisci un indirizzo email valido",
       },
     },
   },
   response: {
-    title: "Reimpostare la risposta richiesta",
-    description: "Risposta della richiesta di ripristino della password",
+    title: "Esito della richiesta",
+    description: "Risposta alla richiesta di ripristino della password",
     success: {
       message: "Link di ripristino inviato",
     },
     deliveryInfo: {
       estimatedTime: "entro 5 minuti",
-      expiresAt: "4 ore da ora",
+      expiresAt: "tra 4 ore",
     },
     nextSteps: {
-      checkEmail: "Controlla la cartella posta e-mail e spam",
-      clickLink: "Fare clic sul link di reset nell'e-mail",
-      createPassword: "Creare una nuova password sicura",
+      checkEmail: "Controlla la posta in arrivo e la cartella spam",
+      clickLink: "Clicca sul link di ripristino nell'email",
+      createPassword: "Crea una nuova password sicura",
     },
   },
   errors: {
     title: "Errore",
     validation: {
       title: "Errore di convalida",
-      description: "Input non valido fornito",
+      description: "I dati inseriti non sono validi",
     },
     unauthorized: {
       title: "Autenticazione richiesta",
@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
     },
     internal: {
       title: "Errore interno",
-      description: "Errore del server interno",
+      description: "Errore interno del server",
     },
     unknown: {
       title: "Errore sconosciuto",
@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
     },
     no_email: "Nessun account trovato per {{email}}",
     email_generation_failed:
-      "Non potrebbe costruire l'e-mail di reset per {{email}}: {{errorMessage}}",
+      "Impossibile generare l'email di ripristino per {{email}}: {{errorMessage}}",
   },
   success: {
     title: "Richiesta inviata",
@@ -111,14 +111,14 @@ export const translations: typeof enTranslations = {
   },
   post: {
     title: "Richiesta",
-    description: "Richiedi il punto finale",
+    description: "Endpoint di richiesta",
     form: {
-      title: "Richiesta di configurazione",
-      description: "Configurare i parametri di richiesta",
+      title: "Configurazione richiesta",
+      description: "Configura i parametri della richiesta",
     },
     response: {
       title: "Risposta",
-      description: "Richiedi i dati di risposta",
+      description: "Dati di risposta della richiesta",
     },
     errors: {
       unauthorized: {
@@ -168,15 +168,15 @@ export const translations: typeof enTranslations = {
       preview: {
         publicName: {
           label: "Nome pubblico",
-          description: "Il nome del display pubblico dell'utente",
+          description: "Il nome pubblico visibile dell'utente",
         },
         userId: {
-          label: "Utente ID",
+          label: "ID utente",
           description: "L'identificatore unico dell'utente",
         },
         passwordResetUrl: {
-          label: "Password Reset URL",
-          description: "URL per il ripristino della password",
+          label: "URL di ripristino password",
+          description: "L'URL per ripristinare la password",
         },
       },
     },

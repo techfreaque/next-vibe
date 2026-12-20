@@ -2,124 +2,124 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Perfil de usuario",
-  title: "autenticación de dos factores",
+  title: "Autenticación en dos pasos",
   titleShort: "Dos factores",
   description:
-    "Protege tu cuenta con un código de una sola vez de una aplicación de autenticador. Configurar, desactivar o regenerar códigos de recuperación.",
-  tag: "2-factor",
+    "Protege tu cuenta con un código de un solo uso desde una app de autenticación. Configúrala, desactívala o regenera tus códigos de recuperación.",
+  tag: "dos-factores",
   enums: {
     action: {
-      status: "Situación",
-      setup: "Configuración de inicio",
-      enable: "Confirmación y habilitación",
-      disable: "Inhabilitación",
-      regenerate: "Códigos de recuperación regenerados",
+      status: "Estado",
+      setup: "Iniciar configuración",
+      enable: "Confirmar y activar",
+      disable: "Desactivar",
+      regenerate: "Regenerar códigos de recuperación",
     },
   },
   fields: {
     action: {
-      label: "Medida",
+      label: "Acción",
       description:
-        "estado, configuración, habilitar, desactivar o regenerar. La configuración devuelve un secreto, y luego permite confirmarlo con un código.",
+        "status, setup, enable, disable o regenerate. Setup devuelve una clave secreta; luego enable la confirma con un código.",
     },
     code: {
       label: "Código de autenticación",
       description:
-        "Código de 6 dígitos de su aplicación autenticador, o código de recuperación.",
+        "Código de 6 dígitos de tu app de autenticación o un código de recuperación.",
       placeholder: "123456",
     },
     password: {
       label: "Contraseña",
       description:
-        "Su contraseña de cuenta (alternativa a un código para desactivar).",
-      placeholder: "Su contraseña",
+        "La contraseña de tu cuenta (alternativa al código para desactivar).",
+      placeholder: "Tu contraseña",
     },
   },
   response: {
-    enabled: "Dos factores habilitados",
-    message: "Situación",
-    recoveryCodesRemaining: "Códigos de recuperación dejados",
-    otpauthUri: "Authenticator URI",
+    enabled: "Autenticación en dos pasos activada",
+    message: "Estado",
+    recoveryCodesRemaining: "Códigos de recuperación restantes",
+    otpauthUri: "URI del autenticador",
     secret: "Clave secreta",
     qrDataUri: "Código QR",
     recoveryCodes: "Códigos de recuperación",
   },
   widget: {
     back: "Atrás",
-    statusOn: "Activados",
-    statusOff: "Desactivados",
+    statusOn: "Activada",
+    statusOff: "Desactivada",
     offIntro:
-      "Agregue un segundo paso para entrar. Incluso con su contraseña, nadie entra sin el código de su teléfono.",
-    startSetup: "Configuración de dos factores",
+      "Añade un segundo paso al iniciar sesión. Aunque alguien consiga tu contraseña, no podrá entrar sin el código de tu teléfono.",
+    startSetup: "Configurar autenticación en dos pasos",
     setupStep1:
-      "1. Escríbete este código QR con una aplicación de autenticador (Google Authenticator, Aegis, 1Password, Authy).",
-    setupStep2: "¿No puedes escanear? Introduzca esta clave manualmente:",
+      "1. Escanea este código QR con una app de autenticación (Google Authenticator, Aegis, 1Password, Authy).",
+    setupStep2: "¿No puedes escanearlo? Introduce esta clave manualmente:",
     setupStep3:
-      "2. Introduzca el código de 6 dígitos que la aplicación muestra para confirmar.",
-    confirm: "Confirme y encienda",
+      "2. Introduce el código de 6 dígitos que muestra la app para confirmar.",
+    confirm: "Confirmar y activar",
     confirming: "Confirmando…",
     cancelSetup: "Cancelar",
     onIntro:
-      "Sign-in pide un código de tu app de autenticador. Códigos de recuperación izquierda: {{count}}.",
+      "Al iniciar sesión se pide un código de tu app de autenticación. Códigos de recuperación restantes: {{count}}.",
     recoveryTitle: "Guarda tus códigos de recuperación",
     recoveryHint:
-      "Cada código funciona una vez si pierdes el teléfono. Se muestran sólo ahora. Guárdalos en algún lugar seguro.",
+      "Cada código sirve una sola vez si pierdes tu teléfono. Solo se muestran ahora. Guárdalos en un lugar seguro.",
     recoveryCopy: "Copiar códigos",
-    recoveryCopied: "Copiado",
-    recoveryDone: "Los salvé.",
+    recoveryCopied: "Copiados",
+    recoveryDone: "Ya los guardé",
     manageTitle: "Gestionar",
     manageHint:
-      "Introduzca un código de autenticador actual (o un código de recuperación) para cambiar la configuración.",
-    regenerate: "Códigos de recuperación regenerados",
-    disable: "Apaga dos factores",
-    disablePasswordHint: "O confirmar con su contraseña en su lugar:",
-    working: "Trabajando...",
+      "Introduce un código actual del autenticador (o un código de recuperación) para cambiar los ajustes.",
+    regenerate: "Regenerar códigos de recuperación",
+    disable: "Desactivar autenticación en dos pasos",
+    disablePasswordHint: "O confirma con tu contraseña:",
+    working: "Procesando...",
   },
   errors: {
     notConfigured:
-      "Dos factores necesita una clave de servidor (JWT_SECRET_KEY) y no está establecido.",
+      "La autenticación en dos pasos requiere una clave del servidor (JWT_SECRET_KEY) que no está configurada.",
     alreadyEnabled:
-      "Dos factores ya están habilitados. Deshágala primero para re-correr la configuración.",
-    notEnabled: "Dos factores no están habilitados.",
-    noPendingSetup:
-      "No hay ninguna configuración en curso. Comienza a configurar primero.",
-    codeRequired: "Introduzca el código de 6 dígitos.",
+      "La autenticación en dos pasos ya está activada. Desactívala primero para configurarla de nuevo.",
+    notEnabled: "La autenticación en dos pasos no está activada.",
+    noPendingSetup: "No hay ninguna configuración en curso. Iníciala primero.",
+    codeRequired: "Introduce el código de 6 dígitos.",
     invalidCode:
-      "Ese código no es válido. Compruebe la hora en su teléfono e inténtelo de nuevo.",
+      "Ese código no es válido. Comprueba la hora de tu teléfono e inténtalo de nuevo.",
     credentialRequired:
-      "Introduzca un código actual, un código de recuperación o su contraseña.",
-    invalidPassword: "La contraseña es incorrecta.",
+      "Introduce un código actual, un código de recuperación o tu contraseña.",
+    invalidPassword: "Contraseña incorrecta.",
     tooManyAttempts:
-      "Demasiados intentos equivocados. Espera unos minutos y vuelve a intentarlo.",
+      "Demasiados intentos incorrectos. Espera unos minutos y vuelve a intentarlo.",
     userNotFound: "No encontramos la cuenta.",
-    failed: "No podía actualizar la configuración de dos factores.",
+    failed: "No se pudo actualizar la configuración de dos pasos.",
     validation: {
       title: "Error de validación",
-      description: "Comprueba tu entrada e intenta de nuevo",
+      description: "Revisa los datos introducidos e inténtalo de nuevo",
     },
     unauthorized: {
       title: "Se requiere autenticación",
-      description: "Debes estar conectado para administrar dos factores",
+      description:
+        "Debes iniciar sesión para gestionar la autenticación en dos pasos",
     },
     server: {
       title: "Error del servidor",
-      description: "No se puede actualizar dos factores",
+      description: "No se pudo actualizar la autenticación en dos pasos",
     },
     unknown: {
       title: "Error desconocido",
-      description: "Ocurrió un error inesperado",
+      description: "Se produjo un error inesperado",
     },
     network: {
       title: "Error de red",
       description: "La conexión de red falló",
     },
     forbidden: {
-      title: "No tienes acceso",
+      title: "Acceso denegado",
       description: "No tienes permiso para hacer esto.",
     },
     notFound: {
-      title: "Cuenta o sesión no encontradas",
-      description: "No se puede encontrar una cuenta",
+      title: "No encontrado",
+      description: "No se encontró la cuenta",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
@@ -131,15 +131,15 @@ export const translations: typeof enTranslations = {
     },
   },
   success: {
-    title: "Actualización de dos factores",
-    description: "Tu configuración de dos factores se guardaron",
-    status: "Estado de dos factores cargado.",
+    title: "Autenticación en dos pasos actualizada",
+    description: "Se guardaron tus ajustes de dos pasos",
+    status: "Estado de la autenticación en dos pasos cargado.",
     setupStarted:
-      "Escríbete el código QR, y luego confirma con un código para encenderlo.",
+      "Escanea el código QR y confirma con un código para activarla.",
     enabled:
-      "Dos-factores están encendidas. Guarde sus códigos de recuperación ahora - se muestran sólo una vez.",
-    disabled: "Dos-factores están apagados.",
+      "Autenticación en dos pasos activada. Guarda tus códigos de recuperación ahora: solo se muestran una vez.",
+    disabled: "Autenticación en dos pasos desactivada.",
     regenerated:
-      "Nuevos códigos de recuperación generados. Los viejos ya no funcionan.",
+      "Nuevos códigos de recuperación generados. Los anteriores ya no funcionan.",
   },
 };

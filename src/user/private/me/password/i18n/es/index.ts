@@ -5,68 +5,68 @@ export const translations: typeof enTranslations = {
 
   title: "Cambiar contraseña",
   titleShort: "Cambiar contraseña",
-  description: "Confirme su contraseña actual, luego establezca una nueva.",
-  tag: "cambio de contraseña",
+  description: "Confirma tu contraseña actual y elige una nueva.",
+  tag: "cambio-de-contraseña",
   debug: {
-    updatingPassword: "Actualizar contraseña",
-    errorUpdatingPassword: "Actualización de contraseña",
-    settingPassword: "Configuración de contraseña",
-    errorSettingPassword: "Configuración de errores",
+    updatingPassword: "Actualizando contraseña",
+    errorUpdatingPassword: "Error al actualizar la contraseña",
+    settingPassword: "Configurando contraseña",
+    errorSettingPassword: "Error al configurar la contraseña",
   },
   groups: {
     currentCredentials: {
       title: "Contraseña actual",
-      description: "Verifique su contraseña actual para proceder",
+      description: "Confirma tu contraseña actual para continuar",
     },
     newCredentials: {
       title: "Nueva contraseña",
-      description: "Elige una nueva contraseña fuerte para tu cuenta",
+      description: "Elige una contraseña segura para tu cuenta",
     },
   },
   currentPassword: {
     label: "Contraseña actual",
-    description: "Introduzca su contraseña actual",
-    placeholder: "Su contraseña actual",
-    help: "Introduzca su contraseña actual para verificar su identidad antes de cambiarla",
+    description: "Introduce tu contraseña actual",
+    placeholder: "Tu contraseña actual",
+    help: "Introduce tu contraseña actual para verificar tu identidad antes de cambiarla",
   },
   newPassword: {
     label: "Nueva contraseña",
     description: "Al menos 8 caracteres.",
     placeholder: "Al menos 8 caracteres",
-    help: "Elija una contraseña fuerte con al menos 8 caracteres incluyendo letras, números y símbolos",
+    help: "Elige una contraseña segura de al menos 8 caracteres con letras, números y símbolos",
   },
   confirmPassword: {
     label: "Repetir nueva contraseña",
-    description: "Confirme su nueva contraseña",
-    placeholder: "Escribe otra vez.",
-    help: "Reintroducir su nueva contraseña para asegurarse de que fue escrito correctamente",
+    description: "Confirma tu nueva contraseña",
+    placeholder: "Escríbela otra vez",
+    help: "Vuelve a escribir tu nueva contraseña para comprobar que coincide",
   },
   twoFactorCode: {
     label: "Código de dos factores",
     description:
-      "Introduzca su código de autenticación de dos factores si está habilitado",
-    placeholder: "Ingrese el código 2FA",
+      "Introduce tu código de autenticación en dos pasos si está activo",
+    placeholder: "Introduce el código 2FA",
   },
   response: {
-    title: "Respuesta del cambio de contraseña",
-    description: "Respuesta a la operación de cambio de contraseña",
-    success: "Password Changed",
-    message: "Mensaje de Estado",
-    securityTip: "Tip de seguridad",
+    title: "Resultado del cambio de contraseña",
+    description: "Respuesta de la operación de cambio de contraseña",
+    success: "Contraseña cambiada",
+    message: "Mensaje de estado",
+    securityTip: "Consejo de seguridad",
     nextSteps: {
       item: "Siguientes pasos",
     },
   },
   validation: {
     currentPassword: {
-      minLength: "La contraseña actual debe ser por lo menos 8 caracteres",
+      minLength: "La contraseña actual debe tener al menos 8 caracteres",
     },
     newPassword: {
-      minLength: "Nueva contraseña debe ser por lo menos 8 caracteres",
+      minLength: "La nueva contraseña debe tener al menos 8 caracteres",
     },
     confirmPassword: {
       minLength:
-        "La confirmación de la contraseña debe ser por lo menos 8 caracteres",
+        "La confirmación de la contraseña debe tener al menos 8 caracteres",
     },
     passwords: {
       mismatch: "Las contraseñas no coinciden",
@@ -76,18 +76,18 @@ export const translations: typeof enTranslations = {
     passwords_do_not_match: "Las contraseñas no coinciden",
     user_not_found: "Usuario {{userId}} no encontrado",
     incorrect_password: "Contraseña incorrecta",
-    update_failed: "No actualizado la contraseña",
-    token_creation_failed: "Fallado para crear ficha de contraseña",
+    update_failed: "No se pudo actualizar la contraseña",
+    token_creation_failed: "No se pudo crear el token de contraseña",
     two_factor_code_required:
-      "Código de autenticación de dos factores requerido",
-    invalid_two_factor_code: "Código de autenticación inválido de dos factores",
+      "Se requiere el código de autenticación en dos pasos",
+    invalid_two_factor_code: "Código de autenticación en dos pasos no válido",
     invalid_request: {
-      title: "Solicitud inválida",
-      description: "La solicitud de cambio de contraseña es nula",
+      title: "Solicitud no válida",
+      description: "La solicitud de cambio de contraseña no es válida",
     },
     validation: {
       title: "Error de validación",
-      description: "Por favor, compruebe su entrada e inténtelo de nuevo",
+      description: "Revisa los datos introducidos e inténtalo de nuevo",
     },
     unauthorized: {
       title: "Se requiere autenticación",
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Error del servidor",
       description:
-        "Fallado para actualizar la contraseña debido al error del servidor",
+        "No se pudo actualizar la contraseña por un error del servidor",
     },
     unknown: {
       title: "Error desconocido",
@@ -107,16 +107,16 @@ export const translations: typeof enTranslations = {
       description: "La conexión de red falló",
     },
     forbidden: {
-      title: "Access Forbidden",
-      description: "Usted no tiene permiso para realizar esta acción",
+      title: "Acceso denegado",
+      description: "No tienes permiso para realizar esta acción",
     },
     notFound: {
-      title: "Usuario No encontrado",
+      title: "Usuario no encontrado",
       description: "No se pudo encontrar la cuenta de usuario",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Tienes cambios sin salvar que se perderán",
+      description: "Tienes cambios sin guardar que se perderán",
     },
     conflict: {
       title: "Conflicto de datos",
@@ -124,22 +124,21 @@ export const translations: typeof enTranslations = {
     },
   },
   success: {
-    updated: "Contraseña actualizada con éxito",
-    securityTip:
-      "Para mejorar la seguridad, permita la autenticación de dos factores",
+    updated: "Contraseña actualizada correctamente",
+    securityTip: "Para mayor seguridad, activa la autenticación en dos pasos",
     nextSteps: {
       logoutOther:
-        "Cada otra sesión está firmada. Usa la nueva contraseña la próxima vez.",
+        "Se cerró la sesión en todos los demás dispositivos. Usa la nueva contraseña la próxima vez.",
       enable2fa:
-        "Considere la posibilidad de habilitar la autenticación de dos factores para una mejor seguridad",
+        "Activa la autenticación en dos pasos para proteger mejor tu cuenta",
     },
     title: "Contraseña actualizada",
-    description: "Su contraseña ha sido actualizada con éxito",
+    description: "Tu contraseña se ha actualizado correctamente",
   },
   update: {
     success: {
-      title: "Contraseña Actualizada",
-      description: "Su contraseña ha sido actualizada con éxito",
+      title: "Contraseña actualizada",
+      description: "Tu contraseña se ha actualizado correctamente",
     },
     errors: {
       unknown: {

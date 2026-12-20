@@ -2,14 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Usuarios",
-  title: "Reset Password Request",
-  description: "Solicitar contraseña reset",
+  title: "Solicitar restablecimiento de contraseña",
+  description: "Solicita restablecer tu contraseña",
   tag: "Restablecimiento de contraseña",
   ui: {
-    title: "Restablecer su contraseña",
+    title: "Restablece tu contraseña",
     subtitle:
-      "Introduzca su dirección de correo electrónico y le enviaremos un enlace para restablecer su contraseña",
-    sendResetLink: "Enviar enlace de reiniciamiento",
+      "Introduce tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña",
+    sendResetLink: "Enviar enlace de restablecimiento",
     alreadyHaveAccount: "¿Ya tienes una cuenta? Inicia sesión",
   },
   actions: {
@@ -31,45 +31,43 @@ export const translations: typeof enTranslations = {
   },
   groups: {
     emailInput: {
-      title: "Dirección de correo",
+      title: "Correo electrónico",
       description:
-        "Introduzca su dirección de correo electrónico para recibir instrucciones de reseteo",
+        "Introduce tu correo electrónico para recibir las instrucciones de restablecimiento",
     },
   },
   fields: {
     email: {
-      label: "Dirección de correo electrónico",
-      description: "Introduzca su dirección de correo electrónico",
-      placeholder: "your@email.com",
-      help: "Introduzca la dirección de correo electrónico asociada a su cuenta",
+      label: "Correo electrónico",
+      description: "Introduce tu correo electrónico",
+      placeholder: "tu@correo.com",
+      help: "Introduce el correo electrónico asociado a tu cuenta",
       validation: {
-        invalid:
-          "Por favor, introduzca una dirección de correo electrónico válida",
+        invalid: "Introduce un correo electrónico válido",
       },
     },
   },
   response: {
-    title: "Reiniciar solicitud de respuesta",
-    description: "Respuesta de solicitud de reajuste de contraseña",
+    title: "Respuesta de la solicitud",
+    description: "Respuesta de la solicitud de restablecimiento de contraseña",
     success: {
       message: "Enlace de restablecimiento enviado",
     },
     deliveryInfo: {
-      estimatedTime: "dentro de 5 minutos",
-      expiresAt: "4 horas desde ahora",
+      estimatedTime: "en unos 5 minutos",
+      expiresAt: "dentro de 4 horas",
     },
     nextSteps: {
-      checkEmail:
-        "Compruebe su correo electrónico de la bandeja de entrada y la carpeta de spam",
-      clickLink: "Haga clic en el enlace de reseteo en el correo electrónico",
-      createPassword: "Crear una nueva contraseña segura",
+      checkEmail: "Revisa tu bandeja de entrada y la carpeta de spam",
+      clickLink: "Pulsa el enlace de restablecimiento en el correo",
+      createPassword: "Crea una contraseña nueva y segura",
     },
   },
   errors: {
     title: "Error",
     validation: {
       title: "Error de validación",
-      description: "Invalide input provided",
+      description: "Los datos introducidos no son válidos",
     },
     unauthorized: {
       title: "Se requiere autenticación",
@@ -77,11 +75,11 @@ export const translations: typeof enTranslations = {
     },
     internal: {
       title: "Error interno",
-      description: "Error del servidor interno",
+      description: "Error interno del servidor",
     },
     unknown: {
       title: "Error desconocido",
-      description: "Ocurrió un error desconocido",
+      description: "Se produjo un error desconocido",
     },
     network: {
       title: "Error de red",
@@ -97,15 +95,15 @@ export const translations: typeof enTranslations = {
     },
     unsaved: {
       title: "Cambios sin guardar",
-      description: "Los cambios no se salvaron",
+      description: "Los cambios no se guardaron",
     },
     conflict: {
       title: "Conflicto",
       description: "Hay un conflicto entre los datos",
     },
-    no_email: "No se ha encontrado ninguna cuenta para {{email}}",
+    no_email: "No se encontró ninguna cuenta para {{email}}",
     email_generation_failed:
-      "No se pudo construir el correo electrónico de reset para {{email}} : {{errorMessage}}",
+      "No se pudo crear el correo de restablecimiento para {{email}}: {{errorMessage}}",
   },
   success: {
     title: "Solicitud enviada",
@@ -113,14 +111,14 @@ export const translations: typeof enTranslations = {
   },
   post: {
     title: "Solicitud",
-    description: "Solicitud de punto final",
+    description: "Endpoint de solicitud",
     form: {
-      title: "Solicitud de configuración",
-      description: "Configurar los parámetros de solicitud",
+      title: "Configuración de la solicitud",
+      description: "Configura los parámetros de la solicitud",
     },
     response: {
       title: "Respuesta",
-      description: "Solicitar datos de respuesta",
+      description: "Datos de respuesta de la solicitud",
     },
     errors: {
       unauthorized: {
@@ -133,15 +131,15 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Ocurrió un error interno del servidor",
+        description: "Se produjo un error interno en el servidor",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Se produjo un error desconocido",
       },
       network: {
         title: "Error de red",
-        description: "Ocurrió un error de red",
+        description: "Se produjo un error de red",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -165,20 +163,20 @@ export const translations: typeof enTranslations = {
     request: {
       name: "Correo para restablecer la contraseña",
       description:
-        "Correo electrónico enviado a los usuarios con un enlace para restablecer su contraseña",
+        "Correo enviado a los usuarios con un enlace para restablecer su contraseña",
       category: "Autenticación",
       preview: {
         publicName: {
           label: "Nombre público",
-          description: "Nombre de la pantalla pública del usuario",
+          description: "El nombre público visible del usuario",
         },
         userId: {
-          label: "Usuario ID",
+          label: "ID de usuario",
           description: "El identificador único del usuario",
         },
         passwordResetUrl: {
-          label: "Password Reset URL",
-          description: "El URL para restablecer la contraseña",
+          label: "URL de restablecimiento de contraseña",
+          description: "La URL para restablecer la contraseña",
         },
       },
     },

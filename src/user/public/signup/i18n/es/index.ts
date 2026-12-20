@@ -11,12 +11,12 @@ export const translations: typeof enTranslations = {
     title: "Detección de correos de registro no entregados",
     description:
       "Busca en el buzón del sistema avisos de que un correo de confirmación de registro no se pudo entregar.",
-    marked: "Actualización de las firmas",
-    result: "Suscripciones actualizadas: {{count}}",
+    marked: "Registros actualizados",
+    result: "Registros actualizados: {{count}}",
     productionOnly:
-      "La sincronización de entrega de registro se ejecuta sólo en la producción.",
+      "La sincronización de entregas de registro solo se ejecuta en producción.",
     mailboxUnavailable:
-      "No podía revisar la bandeja de entrada del sistema para emails de registro fallidos.",
+      "No se pudo revisar el buzón del sistema para correos de registro fallidos.",
   },
   events: {
     started: "Registro iniciado",
@@ -75,8 +75,8 @@ export const translations: typeof enTranslations = {
       "Al confirmar, también activas la suscripción al boletín que solicitaste.",
     link: "Confirmar mi correo",
     pendingId: "Referencia de inscripción",
-    token: "Enlace de confirmación de correo electrónico token",
-    callback: "Camino de retorno",
+    token: "Token del enlace de confirmación de correo",
+    callback: "Ruta de retorno",
     suggestion: "¿Quisiste decir {{email}}?",
     expired: "El registro venció. Vuelve a empezar para recibir otro código.",
     retry: "Volver a registrarme",
@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
     },
     post: {
       title: "_components",
-      description: "_ punto final de los componentes",
+      description: "Endpoint de _components",
       form: {
         title: "Configuración de _components",
         description: "Configurar los parámetros _components",
@@ -174,7 +174,7 @@ export const translations: typeof enTranslations = {
   },
   title: "Registro de Usuarios",
   titleShort: "Registrarse",
-  description: "Punto final de registro del usuario",
+  description: "Endpoint de registro de usuarios",
   tag: "Autenticación",
   form: {
     title: "Crea tu cuenta",
@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
       selectorNone: "Nadie (omitir)",
     },
     localFavorites: {
-      label: "Locales favoritos",
+      label: "Favoritos locales",
     },
   },
 
@@ -374,9 +374,8 @@ export const translations: typeof enTranslations = {
         description: "Introduce un correo válido",
       },
       internal: {
-        title: "No se pudo comprobar {{email}} : {{error}}",
-        description:
-          "Verificación de errores disponibilidad de correo electrónico",
+        title: "No se pudo comprobar {{email}}: {{error}}",
+        description: "Error al comprobar la disponibilidad del correo",
       },
       unknown: {
         title: "Error desconocido",
@@ -392,13 +391,11 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description:
-          "Error de red ocurrió mientras se comprueba el correo electrónico",
+        description: "Error de red al comprobar el correo electrónico",
       },
       notFound: {
-        title: "Servicio No encontrado",
-        description:
-          "El servicio de cheque por correo electrónico no está disponible",
+        title: "Servicio no encontrado",
+        description: "El servicio de comprobación de correo no está disponible",
       },
       unauthorized: {
         title: "Se requiere autenticación",

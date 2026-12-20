@@ -5,67 +5,67 @@ export const translations: typeof enTranslations = {
 
   title: "Cambia password",
   titleShort: "Cambia password",
-  description: "Confermare la password corrente, quindi impostare una nuova.",
-  tag: "password-cambio",
+  description: "Conferma la tua password attuale, poi scegline una nuova.",
+  tag: "cambio-password",
   debug: {
-    updatingPassword: "Aggiornamento della password",
-    errorUpdatingPassword: "Aggiornamento di errore password",
-    settingPassword: "Impostazione della password",
-    errorSettingPassword: "Impostazione di errore password",
+    updatingPassword: "Aggiornamento password",
+    errorUpdatingPassword: "Errore durante l'aggiornamento della password",
+    settingPassword: "Impostazione password",
+    errorSettingPassword: "Errore durante l'impostazione della password",
   },
   groups: {
     currentCredentials: {
-      title: "Password corrente",
-      description: "Verificare la password corrente per procedere",
+      title: "Password attuale",
+      description: "Conferma la tua password attuale per continuare",
     },
     newCredentials: {
       title: "Nuova password",
-      description: "Scegli una nuova password forte per il tuo account",
+      description: "Scegli una nuova password sicura per il tuo account",
     },
   },
   currentPassword: {
-    label: "La password attuale",
-    description: "Inserisci la password corrente",
+    label: "Password attuale",
+    description: "Inserisci la tua password attuale",
     placeholder: "La tua password attuale",
-    help: "Inserisci la password corrente per verificare la tua identità prima di cambiarla",
+    help: "Inserisci la tua password attuale per verificare la tua identità prima di cambiarla",
   },
   newPassword: {
     label: "Nuova password",
     description: "Almeno 8 caratteri.",
     placeholder: "Almeno 8 caratteri",
-    help: "Scegliere una password forte con almeno 8 caratteri tra cui lettere, numeri e simboli",
+    help: "Scegli una password sicura di almeno 8 caratteri con lettere, numeri e simboli",
   },
   confirmPassword: {
-    label: "Ripetere la nuova password",
+    label: "Ripeti la nuova password",
     description: "Conferma la tua nuova password",
-    placeholder: "Digita di nuovo",
-    help: "Reinserire la nuova password per assicurarsi che sia stata digitata correttamente",
+    placeholder: "Scrivila di nuovo",
+    help: "Inserisci di nuovo la nuova password per verificare che sia corretta",
   },
   twoFactorCode: {
     label: "Codice a due fattori",
     description:
-      "Inserisci il codice di autenticazione a due fattori se abilitato",
+      "Inserisci il codice di autenticazione a due fattori se attivo",
     placeholder: "Inserisci il codice 2FA",
   },
   response: {
-    title: "Cambiamento di password",
-    description: "Risposta per l'operazione di cambiamento password",
+    title: "Esito del cambio password",
+    description: "Risposta dell'operazione di cambio password",
     success: "Password modificata",
     message: "Messaggio di stato",
-    securityTip: "Suggerimento di sicurezza",
+    securityTip: "Consiglio di sicurezza",
     nextSteps: {
-      item: "Prossimo passo",
+      item: "Prossimi passi",
     },
   },
   validation: {
     currentPassword: {
-      minLength: "La password attuale deve essere almeno 8 caratteri",
+      minLength: "La password attuale deve avere almeno 8 caratteri",
     },
     newPassword: {
-      minLength: "La nuova password deve essere di almeno 8 caratteri",
+      minLength: "La nuova password deve avere almeno 8 caratteri",
     },
     confirmPassword: {
-      minLength: "La conferma della password deve essere almeno 8 caratteri",
+      minLength: "La conferma della password deve avere almeno 8 caratteri",
     },
     passwords: {
       mismatch: "Le password non coincidono",
@@ -74,86 +74,85 @@ export const translations: typeof enTranslations = {
   errors: {
     passwords_do_not_match: "Le password non coincidono",
     user_not_found: "Utente {{userId}} non trovato",
-    incorrect_password: "password non corretta",
-    update_failed: "Non è stato possibile aggiornare la password",
-    token_creation_failed: "Non è riuscito a creare password token",
-    two_factor_code_required:
-      "Richiesto il codice di autenticazione a due fattori",
+    incorrect_password: "Password errata",
+    update_failed: "Impossibile aggiornare la password",
+    token_creation_failed: "Impossibile creare il token per la password",
+    two_factor_code_required: "Serve il codice di autenticazione a due fattori",
     invalid_two_factor_code:
       "Codice di autenticazione a due fattori non valido",
     invalid_request: {
       title: "Richiesta non valida",
-      description: "La richiesta di modifica della password è invalida",
+      description: "La richiesta di cambio password non è valida",
     },
     validation: {
       title: "Errore di convalida",
-      description: "Si prega di controllare il vostro input e riprovare",
+      description: "Controlla i dati inseriti e riprova",
     },
     unauthorized: {
       title: "Autenticazione richiesta",
-      description: "Devi essere connesso per cambiare la tua password",
+      description: "Devi aver effettuato l'accesso per cambiare la password",
     },
     server: {
       title: "Errore del server",
       description:
-        "Non è stato possibile aggiornare la password a causa dell'errore del server",
+        "Impossibile aggiornare la password per un errore del server",
     },
     unknown: {
       title: "Errore sconosciuto",
       description:
-        "Un errore inaspettato si è verificato durante l'aggiornamento della password",
+        "Si è verificato un errore imprevisto durante l'aggiornamento della password",
     },
     network: {
       title: "Errore di rete",
-      description: "Collegamento di rete fallito",
+      description: "Connessione di rete non riuscita",
     },
     forbidden: {
-      title: "Accesso Proibito",
+      title: "Accesso negato",
       description: "Non hai il permesso di eseguire questa azione",
     },
     notFound: {
       title: "Utente non trovato",
-      description: "L'account utente non potrebbe essere trovato",
+      description: "Impossibile trovare l'account utente",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Hai dei cambiamenti non salvati che saranno persi",
+      description: "Hai modifiche non salvate che andranno perse",
     },
     conflict: {
-      title: "Conflitto dei dati",
+      title: "Conflitto di dati",
       description:
         "Si è verificato un conflitto durante l'aggiornamento della password",
     },
   },
   success: {
-    updated: "Password aggiornata con successo",
+    updated: "Password aggiornata",
     securityTip:
-      "Per una maggiore sicurezza, abilitare l'autenticazione a due fattori",
+      "Per una maggiore sicurezza, attiva l'autenticazione a due fattori",
     nextSteps: {
       logoutOther:
-        "Ogni altra sessione è firmata. Usa la nuova password la prossima volta.",
+        "Tutte le altre sessioni sono state disconnesse. La prossima volta usa la nuova password.",
       enable2fa:
-        "Considerare l'attivazione dell'autenticazione a due fattori per una migliore sicurezza",
+        "Attiva l'autenticazione a due fattori per proteggere meglio il tuo account",
     },
     title: "Password aggiornata",
-    description: "La tua password è stata aggiornata con successo",
+    description: "La tua password è stata aggiornata",
   },
   update: {
     success: {
-      title: "Aggiornamento password",
-      description: "La tua password è stata aggiornata con successo",
+      title: "Password aggiornata",
+      description: "La tua password è stata aggiornata",
     },
     errors: {
       unknown: {
         title: "Errore sconosciuto",
         description:
-          "Un errore inaspettato si è verificato durante l'aggiornamento della password",
+          "Si è verificato un errore imprevisto durante l'aggiornamento della password",
       },
     },
   },
   widget: {
     back: "Indietro",
-    submit: "Aggiorna la password",
+    submit: "Aggiorna password",
     submitting: "Aggiornamento...",
   },
 };

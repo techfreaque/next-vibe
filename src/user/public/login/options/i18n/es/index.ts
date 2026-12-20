@@ -5,33 +5,33 @@ export const translations: typeof enTranslations = {
 
   title: "Opciones de acceso",
   titleShort: "Opciones de acceso",
-  description: "Opciones de configuración",
-  tag: "inicio de sesión-opciones",
+  description: "Opciones de configuración de inicio de sesión",
+  tag: "opciones-de-acceso",
   container: {
-    title: "Configuración de inicio",
-    description: "Configurar la configuración y las opciones de login",
+    title: "Configuración de acceso",
+    description: "Configura los ajustes y opciones de inicio de sesión",
   },
   fields: {
     email: {
-      label: "Dirección de correo electrónico",
-      description: "Introduce tu correo",
-      placeholder: "your@email.com",
+      label: "Correo electrónico",
+      description: "Introduce tu correo electrónico",
+      placeholder: "tu@correo.com",
     },
     allowPasswordAuth: {
-      label: "Permitir autenticación de contraseña",
-      description: "Permitir la autentificación basada en contraseña",
+      label: "Permitir acceso con contraseña",
+      description: "Activar la autenticación mediante contraseña",
     },
     allowSocialAuth: {
-      label: "Permitir la autenticación social",
-      description: "Activar la autenticación del proveedor social",
+      label: "Permitir acceso social",
+      description: "Activar la autenticación con proveedores sociales",
     },
     maxAttempts: {
-      label: "Maximum Login Attempts",
-      description: "Número máximo de intentos de inicio de sesión permitido",
+      label: "Intentos máximos de inicio de sesión",
+      description: "Número máximo de intentos de acceso permitidos",
     },
     requireTwoFactor: {
-      label: "Requiere Autenticación de dos factores",
-      description: "Consultar 2FA para el login del usuario",
+      label: "Exigir autenticación en dos pasos",
+      description: "Solicitar 2FA al iniciar sesión",
     },
     socialProviders: {
       label: "Proveedores sociales",
@@ -41,46 +41,46 @@ export const translations: typeof enTranslations = {
       title: "Proveedor social",
       description: "Configuración del proveedor de autenticación social",
       enabled: {
-        label: "Enabled",
-        description: "Si este proveedor está habilitado",
+        label: "Activado",
+        description: "Indica si este proveedor está activado",
       },
       name: {
         label: "Nombre del proveedor",
         description: "Nombre del proveedor social",
       },
       providers: {
-        label: "Opciones de proveedor",
+        label: "Opciones de proveedores",
         description: "Opciones de proveedores sociales disponibles",
       },
     },
   },
   response: {
-    title: "Iniciar sesión Respuesta de opciones",
+    title: "Opciones de inicio de sesión",
     description: "Opciones de configuración de acceso disponibles",
     success: {
       badge: "Operación completada",
     },
     message: {
-      content: "Mensaje de Estado",
+      content: "Mensaje de estado",
     },
     forUser: {
-      content: "Dirección de correo electrónico",
+      content: "Correo electrónico",
     },
     loginMethods: {
-      title: "Métodos de inicio de sesión",
+      title: "Métodos de acceso",
       description: "Métodos de autenticación disponibles",
       password: {
-        title: "Contraseña",
-        description: "autenticación de contraseña estándar",
+        title: "Acceso con contraseña",
+        description: "Autenticación estándar con contraseña",
         enabled: {
-          badge: "Enabled",
+          badge: "Activado",
         },
       },
       social: {
-        title: "Social Login",
-        description: "Opciones de autenticación de redes sociales",
+        title: "Acceso social",
+        description: "Opciones de autenticación con redes sociales",
         enabled: {
-          badge: "Enabled",
+          badge: "Activado",
         },
         providers: {
           item: {
@@ -91,27 +91,27 @@ export const translations: typeof enTranslations = {
             content: "Nombre del proveedor",
           },
           id: {
-            content: "Proveedor ID",
+            content: "ID del proveedor",
           },
           enabled: {
             badge: "Disponible",
           },
-          description: "Proveedor Descripción",
+          description: "Descripción del proveedor",
         },
       },
     },
     security: {
       title: "Ajustes de seguridad",
-      description: "Necesidades de seguridad de autenticación",
+      description: "Requisitos de seguridad para la autenticación",
       maxAttempts: {
-        content: "Maximum Login Attempts",
+        content: "Intentos máximos de inicio de sesión",
       },
       requireTwoFactor: {
-        badge: "2FA requerida",
+        badge: "2FA obligatoria",
       },
     },
     recommendations: {
-      item: "Opción de inicio de sesión recomendada",
+      item: "Opción de acceso recomendada",
     },
   },
   errors: {
@@ -125,15 +125,15 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Error del servidor",
-      description: "Ocurrió un error interno del servidor",
+      description: "Se produjo un error interno en el servidor",
     },
     unknown: {
       title: "Error desconocido",
-      description: "Ocurrió un error desconocido",
+      description: "Se produjo un error desconocido",
     },
     network: {
       title: "Error de red",
-      description: "Ocurrió un error de red",
+      description: "Se produjo un error de red",
     },
     forbidden: {
       title: "Acceso denegado",
@@ -149,18 +149,18 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Los cambios no se salvaron",
+      description: "Los cambios no se guardaron",
     },
   },
   success: {
     title: "Operación completada",
-    description: "Opciones de acceso recuperadas con éxito",
+    description: "Opciones de acceso cargadas correctamente",
   },
   post: {
     title: "Opciones de acceso",
-    description: "Obtenga opciones de acceso disponibles",
+    description: "Obtener las opciones de acceso disponibles",
     response: {
-      title: "Iniciar sesión Respuesta de opciones",
+      title: "Opciones de inicio de sesión",
       description: "Opciones de configuración de acceso disponibles",
     },
     errors: {
@@ -174,15 +174,15 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Ocurrió un error interno del servidor",
+        description: "Se produjo un error interno en el servidor",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrió un error desconocido",
+        description: "Se produjo un error desconocido",
       },
     },
     success: {
-      description: "Opciones de acceso recuperadas con éxito",
+      description: "Opciones de acceso cargadas correctamente",
     },
   },
   enums: {
@@ -193,15 +193,15 @@ export const translations: typeof enTranslations = {
     },
   },
   messages: {
-    successMessage: "Opciones de acceso recuperadas con éxito",
+    successMessage: "Opciones de acceso cargadas correctamente",
     passwordAuthDescription:
       "Inicia sesión con tu correo electrónico y contraseña",
-    socialAuthDescription: "Inicie sesión con sus cuentas de redes sociales",
+    socialAuthDescription: "Inicia sesión con tus cuentas de redes sociales",
     continueWithProvider: "Continuar con {{provider}}",
-    twoFactorRequired: "Mayor seguridad: 2FA requerida",
-    standardSecurity: "Necesidades de seguridad estándar",
-    tryPasswordFirst: "Pruebe la contraseña primero",
+    twoFactorRequired: "Mayor seguridad: 2FA obligatoria",
+    standardSecurity: "Requisitos de seguridad estándar",
+    tryPasswordFirst: "Prueba primero con tu contraseña",
     useSocialLogin: "Usar acceso social",
-    socialLoginFaster: "Acceso social es más rápido para nuevos usuarios",
+    socialLoginFaster: "El acceso social es más rápido para nuevos usuarios",
   },
 };

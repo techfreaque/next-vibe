@@ -4,8 +4,7 @@ export const translations: typeof enTranslations = {
   category: "Usuarios",
 
   title: "Confirma el cambio de contraseña",
-  description:
-    "Confirme el restablecimiento de su contraseña con una nueva contraseña",
+  description: "Confirma el restablecimiento eligiendo una nueva contraseña",
   tag: "Restablecimiento de contraseña",
   email: {
     title: "Contraseña restablecida",
@@ -18,53 +17,51 @@ export const translations: typeof enTranslations = {
     loginButton: "Iniciar sesión en {{appName}}",
     promoText: "{{modelCount}} modelos de IA. Sin censura. Sin sermones.",
     securityWarning:
-      "¿No pediste cambiar tu contraseña? Contacta a soporte de inmediato. Tu cuenta podría estar en riesgo.",
+      "¿No pediste cambiar tu contraseña? Contacta con soporte de inmediato. Tu cuenta podría estar en riesgo.",
   },
   groups: {
     verification: {
       title: "Verificación",
-      description: "Verifique su solicitud de restablecimiento de contraseña",
+      description: "Verifica tu solicitud de restablecimiento de contraseña",
     },
     newPassword: {
       title: "Nueva contraseña",
-      description: "Configura tu nueva contraseña",
+      description: "Elige tu nueva contraseña",
     },
   },
   fields: {
     token: {
-      label: "Reset Token",
-      description:
-        "El token de la contraseña se reinicia desde su correo electrónico",
-      placeholder: "Introducir reinicio token",
-      help: "Compruebe su correo electrónico para la contraseña reiniciar ficha e ingrese aquí",
+      label: "Token de restablecimiento",
+      description: "El token de restablecimiento que recibiste por correo",
+      placeholder: "Introduce el token de restablecimiento",
+      help: "Busca el token de restablecimiento en tu correo e introdúcelo aquí",
       validation: {
-        required: "Reiniciar ficha es necesario",
+        required: "El token de restablecimiento es obligatorio",
       },
     },
     email: {
-      label: "Dirección de correo electrónico",
-      description: "Su dirección de correo electrónico",
-      placeholder: "Introduzca su dirección de correo electrónico",
+      label: "Correo electrónico",
+      description: "Tu correo electrónico",
+      placeholder: "Introduce tu correo electrónico",
       validation: {
-        invalid:
-          "Por favor, introduzca una dirección de correo electrónico válida",
+        invalid: "Introduce un correo electrónico válido",
       },
     },
     password: {
       label: "Nueva contraseña",
-      description: "Su nueva contraseña",
-      placeholder: "Ingrese nueva contraseña",
-      help: "Elija una contraseña fuerte con al menos 8 caracteres incluyendo letras, números y símbolos",
+      description: "Tu nueva contraseña",
+      placeholder: "Introduce tu nueva contraseña",
+      help: "Elige una contraseña segura de al menos 8 caracteres con letras, números y símbolos",
       validation: {
-        minLength: "La contraseña debe tener al menos 8 caracteres de largo",
+        minLength: "La contraseña debe tener al menos 8 caracteres",
       },
     },
     confirmPassword: {
       label: "Confirmar contraseña",
-      description: "Confirme su nueva contraseña",
-      placeholder: "Confirme nueva contraseña",
+      description: "Confirma tu nueva contraseña",
+      placeholder: "Confirma tu nueva contraseña",
       validation: {
-        minLength: "La contraseña debe tener al menos 8 caracteres de largo",
+        minLength: "La contraseña debe tener al menos 8 caracteres",
       },
     },
   },
@@ -74,40 +71,39 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
-    title: "Respuesta del restablecimiento de contraseñas",
-    description: "Contraseña reajuste de confirmación respuesta",
+    title: "Resultado del restablecimiento",
+    description: "Respuesta de confirmación del restablecimiento de contraseña",
     message: {
       label: "Mensaje",
       description: "Mensaje de respuesta",
     },
     securityTip:
-      "Considere la posibilidad de habilitar la autenticación de dos factores para una mejor seguridad",
+      "Activa la autenticación en dos pasos para proteger mejor tu cuenta",
     nextSteps: [
       "Inicia sesión con tu nueva contraseña",
-      "Actualizar contraseñas guardadas en su navegador",
-      "Considerar la posibilidad de habilitar 2FA para una mayor seguridad",
+      "Actualiza la contraseña guardada en tu navegador",
+      "Activa la verificación en dos pasos para mayor seguridad",
     ],
   },
   errors: {
-    title: "Error de reiniciamiento de contraseña",
-    no_email:
-      "No se encontró ninguna cuenta con esa dirección de correo electrónico",
+    title: "Error al restablecer la contraseña",
+    no_email: "No se encontró ninguna cuenta con ese correo electrónico",
     validation: {
       title: "Error de validación",
-      description: "Por favor, compruebe su entrada e inténtelo de nuevo",
+      description: "Revisa los datos introducidos e inténtalo de nuevo",
       passwordsDoNotMatch: "Las contraseñas no coinciden",
     },
     unauthorized: {
       title: "Se requiere autenticación",
-      description: "Token de reajuste inválido o vencido",
+      description: "El token de restablecimiento no es válido o ha caducado",
     },
     internal: {
       title: "Error del servidor",
-      description: "Se produjo un error de servidor interno",
+      description: "Se produjo un error interno en el servidor",
     },
     unknown: {
       title: "Error desconocido",
-      description: "Ocurrió un error desconocido",
+      description: "Se produjo un error desconocido",
     },
     network: {
       title: "Error de red",
@@ -115,43 +111,43 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Acceso denegado",
-      description: "Usted no tiene permiso para realizar esta acción",
+      description: "No tienes permiso para realizar esta acción",
     },
     notFound: {
       title: "No encontrado",
-      description: "Reiniciar la ficha no encontrada o caducada",
+      description: "El token de restablecimiento no existe o ha caducado",
     },
     unsaved: {
       title: "Cambios sin guardar",
-      description: "Hay cambios sin salvar",
+      description: "Hay cambios sin guardar",
     },
     conflict: {
       title: "Conflicto",
-      description: "Un conflicto ocurrió mientras procesaba su solicitud",
+      description: "Se produjo un conflicto al procesar tu solicitud",
     },
   },
   success: {
     title: "Contraseña restablecida",
-    description: "Su contraseña ha sido restaurada con éxito",
-    message: "La contraseña se ha restaurado con éxito",
-    password_reset: "Su contraseña ha sido restaurada con éxito",
+    description: "Tu contraseña se ha restablecido correctamente",
+    message: "Contraseña restablecida correctamente",
+    password_reset: "Tu contraseña se ha restablecido correctamente",
   },
   actions: {
-    requestNewLink: "Solicitar un nuevo vínculo de reiniciamiento",
+    requestNewLink: "Pedir un nuevo enlace de restablecimiento",
   },
   emailTemplates: {
     confirm: {
       name: "Correo de confirmación de cambio de contraseña",
       description:
-        "Correo electrónico enviado a los usuarios después de que su contraseña se haya restaurado con éxito",
+        "Correo enviado a los usuarios tras restablecer su contraseña",
       category: "Autenticación",
       preview: {
         publicName: {
           label: "Nombre público",
-          description: "Nombre de la pantalla pública del usuario",
+          description: "El nombre público visible del usuario",
         },
         userId: {
-          label: "Usuario ID",
+          label: "ID de usuario",
           description: "El identificador único del usuario",
         },
       },

@@ -5,104 +5,104 @@ export const translations: typeof enTranslations = {
   title: "Autenticazione a due fattori",
   titleShort: "Due fattori",
   description:
-    "Proteggi il tuo account con un codice una volta da un'applicazione autentica. Impostare, disattivare o rigenerare i codici di recupero.",
-  tag: "due fattori",
+    "Proteggi il tuo account con un codice monouso da un'app di autenticazione. Configurala, disattivala o rigenera i codici di recupero.",
+  tag: "due-fattori",
   enums: {
     action: {
       status: "Stato",
-      setup: "Avviare la configurazione",
-      enable: "Conferma e abilita",
-      disable: "Disattivare",
-      regenerate: "Rigenerare i codici di recupero",
+      setup: "Avvia configurazione",
+      enable: "Conferma e attiva",
+      disable: "Disattiva",
+      regenerate: "Rigenera codici di recupero",
     },
   },
   fields: {
     action: {
       label: "Azione",
       description:
-        "stato, configurazione, abilitare, disabilitare o rigenerare. Impostazione restituisce un segreto, quindi abilitare lo conferma con un codice.",
+        "status, setup, enable, disable o regenerate. Setup restituisce una chiave segreta, poi enable la conferma con un codice.",
     },
     code: {
       label: "Codice di autenticazione",
       description:
-        "Codice a 6 cifre dalla tua app di autenticatore, o un codice di recupero.",
+        "Codice a 6 cifre dalla tua app di autenticazione o un codice di recupero.",
       placeholder: "123456",
     },
     password: {
       label: "Password",
       description:
-        "La password del tuo account (in alternativa a un codice per disabilitare).",
+        "La password del tuo account (in alternativa al codice per disattivare).",
       placeholder: "La tua password",
     },
   },
   response: {
-    enabled: "abilitato a due fattori",
+    enabled: "Autenticazione a due fattori attiva",
     message: "Stato",
-    recoveryCodesRemaining: "Codici di recupero sinistra",
-    otpauthUri: "Autentico URI",
+    recoveryCodesRemaining: "Codici di recupero rimanenti",
+    otpauthUri: "URI dell'autenticatore",
     secret: "Chiave segreta",
     qrDataUri: "Codice QR",
     recoveryCodes: "Codici di recupero",
   },
   widget: {
     back: "Indietro",
-    statusOn: "Attivi",
-    statusOff: "Disattivati",
+    statusOn: "Attiva",
+    statusOff: "Disattiva",
     offIntro:
-      "Aggiungi un secondo passo per iscriverti. Anche con la tua password, nessuno entra senza il codice dal tuo telefono.",
-    startSetup: "Impostare due fattori",
+      "Aggiungi un secondo passaggio all'accesso. Anche con la tua password, nessuno entra senza il codice dal tuo telefono.",
+    startSetup: "Configura due fattori",
     setupStep1:
-      "1. Scansiona questo codice QR con un'app autenticatrice (Autenticatore Google, Aegis, 1Password, Authy).",
-    setupStep2: "Non puoi scansionare? Inserisci questa chiave manualmente:",
+      "1. Scansiona questo codice QR con un'app di autenticazione (Google Authenticator, Aegis, 1Password, Authy).",
+    setupStep2:
+      "Non riesci a scansionarlo? Inserisci questa chiave manualmente:",
     setupStep3:
-      "2. Inserisci il codice a 6 cifre che l'app mostra per confermare.",
-    confirm: "Confermare e accendere",
+      "2. Inserisci il codice a 6 cifre mostrato dall'app per confermare.",
+    confirm: "Conferma e attiva",
     confirming: "Conferma in corso…",
     cancelSetup: "Annulla",
     onIntro:
-      "L'iscrizione richiede un codice dalla tua app di autenticatore. Codici di recupero a sinistra: {{count}}.",
-    recoveryTitle: "Salvare i codici di recupero",
+      "L'accesso richiede un codice dalla tua app di autenticazione. Codici di recupero rimanenti: {{count}}.",
+    recoveryTitle: "Salva i tuoi codici di recupero",
     recoveryHint:
-      "Ogni codice funziona una volta se si perde il telefono. Sono mostrati solo ora. Conservali in un posto sicuro.",
-    recoveryCopy: "Codici di copia",
-    recoveryCopied: "Affrontato",
-    recoveryDone: "Li ho salvati.",
+      "Ogni codice vale una sola volta se perdi il telefono. Vengono mostrati solo ora. Conservali al sicuro.",
+    recoveryCopy: "Copia i codici",
+    recoveryCopied: "Copiati",
+    recoveryDone: "Li ho salvati",
     manageTitle: "Gestisci",
     manageHint:
-      "Inserisci un codice autenticatore corrente (o un codice di recupero) per modificare le impostazioni.",
-    regenerate: "Rigenerare i codici di recupero",
-    disable: "Spegnere due fattori",
-    disablePasswordHint: "O confermare con la password invece:",
-    working: "Lavorare...",
+      "Inserisci un codice attuale dell'autenticatore (o un codice di recupero) per modificare le impostazioni.",
+    regenerate: "Rigenera codici di recupero",
+    disable: "Disattiva due fattori",
+    disablePasswordHint: "Oppure conferma con la tua password:",
+    working: "Elaborazione...",
   },
   errors: {
     notConfigured:
-      "Due fattori hanno bisogno di una chiave del server (JWT_SECRET_KEY) e non è impostato.",
+      "L'autenticazione a due fattori richiede una chiave server (JWT_SECRET_KEY) che non è configurata.",
     alreadyEnabled:
-      "Due fattori sono già abilitati. Disattivare prima di eseguire la configurazione.",
-    notEnabled: "Due fattori non sono abilitati.",
-    noPendingSetup: "Nessun setup in corso. Iniziare la configurazione prima.",
+      "L'autenticazione a due fattori è già attiva. Disattivala prima di ripetere la configurazione.",
+    notEnabled: "L'autenticazione a due fattori non è attiva.",
+    noPendingSetup: "Nessuna configurazione in corso. Avviala prima.",
     codeRequired: "Inserisci il codice a 6 cifre.",
-    invalidCode:
-      "Quel codice non e' valido. Controllare l'ora sul telefono e riprovare.",
+    invalidCode: "Codice non valido. Controlla l'ora sul telefono e riprova.",
     credentialRequired:
-      "Inserisci un codice corrente, un codice di recupero o la tua password.",
+      "Inserisci un codice attuale, un codice di recupero o la tua password.",
     invalidPassword: "Password errata.",
     tooManyAttempts:
-      "Troppi tentativi sbagliati. Aspettate un paio di minuti e riprovate.",
+      "Troppi tentativi errati. Attendi qualche minuto e riprova.",
     userNotFound: "Account non trovato.",
-    failed: "Non è possibile aggiornare le impostazioni di due fattori.",
+    failed: "Impossibile aggiornare le impostazioni a due fattori.",
     validation: {
       title: "Errore di convalida",
-      description: "Controlla il tuo input e riprova",
+      description: "Controlla i dati inseriti e riprova",
     },
     unauthorized: {
       title: "Autenticazione richiesta",
-      description: "Devi essere connesso per gestire due fattori",
+      description: "Devi aver effettuato l'accesso per gestire i due fattori",
     },
     server: {
       title: "Errore del server",
-      description: "Due fattori non potrebbero essere aggiornati",
+      description: "Impossibile aggiornare l'autenticazione a due fattori",
     },
     unknown: {
       title: "Errore sconosciuto",
@@ -110,15 +110,15 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Errore di rete",
-      description: "Collegamento di rete fallito",
+      description: "Connessione di rete non riuscita",
     },
     forbidden: {
-      title: "Accesso non consentito",
+      title: "Accesso negato",
       description: "Non hai il permesso di farlo.",
     },
     notFound: {
-      title: "Account o sessione non trovati",
-      description: "L'account non è stato trovato",
+      title: "Non trovato",
+      description: "Account non trovato",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
@@ -130,15 +130,15 @@ export const translations: typeof enTranslations = {
     },
   },
   success: {
-    title: "Aggiornato a due fattori",
-    description: "Le tue impostazioni di due fattori sono state salvate",
-    status: "Caricato lo stato di due fattori.",
+    title: "Due fattori aggiornata",
+    description: "Le impostazioni a due fattori sono state salvate",
+    status: "Stato dell'autenticazione a due fattori caricato.",
     setupStarted:
-      "Scansiona il codice QR, quindi confermi con un codice per accenderlo.",
+      "Scansiona il codice QR, poi conferma con un codice per attivarla.",
     enabled:
-      "Due fattori sono a posto. Salva i tuoi codici di recupero ora - sono mostrati solo una volta.",
-    disabled: "Due fattori sono spenti.",
+      "Autenticazione a due fattori attiva. Salva ora i tuoi codici di recupero: vengono mostrati una sola volta.",
+    disabled: "Autenticazione a due fattori disattivata.",
     regenerated:
-      "Nuovi codici di recupero generati. I vecchi non funzionano più.",
+      "Nuovi codici di recupero generati. Quelli vecchi non funzionano più.",
   },
 };

@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
         description: "Il tuo indirizzo email",
         placeholder: "Inserisci il tuo indirizzo email",
         validation: {
-          invalid: "Si prega di inserire un indirizzo email valido",
+          invalid: "Inserisci un indirizzo email valido",
         },
       },
       password: {
@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
       no_email: "Nessun account trovato con quell'indirizzo email",
       validation: {
         title: "Errore di convalida",
-        description: "Si prega di controllare il vostro input e riprovare",
+        description: "Controlla i dati inseriti e riprova",
         passwordsDoNotMatch: "Le password non coincidono",
       },
       unauthorized: {
@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
             description: "Il nome del display pubblico dell'utente",
           },
           userId: {
-            label: "Utente ID",
+            label: "ID utente",
             description: "L'identificatore unico dell'utente",
           },
         },
@@ -204,7 +204,7 @@ export const translations: typeof enTranslations = {
         placeholder: "you@example.com",
         help: "Inserisci l'indirizzo email associato al tuo account",
         validation: {
-          invalid: "Si prega di inserire un indirizzo email valido",
+          invalid: "Inserisci un indirizzo email valido",
         },
       },
     },
@@ -219,9 +219,9 @@ export const translations: typeof enTranslations = {
         expiresAt: "4 ore da ora",
       },
       nextSteps: {
-        checkEmail: "Controlla la cartella posta e-mail e spam",
-        clickLink: "Fare clic sul link di reset nell'e-mail",
-        createPassword: "Creare una nuova password sicura",
+        checkEmail: "Controlla la posta in arrivo e la cartella spam",
+        clickLink: "Clicca sul link di ripristino nell'email",
+        createPassword: "Crea una nuova password sicura",
       },
     },
     errors: {
@@ -331,7 +331,7 @@ export const translations: typeof enTranslations = {
             description: "Il nome del display pubblico dell'utente",
           },
           userId: {
-            label: "Utente ID",
+            label: "ID utente",
             description: "L'identificatore unico dell'utente",
           },
           passwordResetUrl: {
