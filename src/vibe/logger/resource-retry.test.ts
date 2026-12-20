@@ -17,7 +17,9 @@ import {
   isRetryableAttachmentImageBody,
   isRetryableUnansweredSameOriginMedia,
   reloadFailedResource,
+  pendingReplacementImage,
   replacementImageDecoded,
+  sameSourceImages,
 } from "./global-error-listeners";
 
 it("retries an empty edge attachment response without retrying refusals or downloaded images", () => {
@@ -227,6 +229,63 @@ describe("replacementImageDecoded (prod W02o2NYy06N3aZDj)", () => {
       decodedAs(shown, 64);
       doc.body.append(shown);
       expect(replacementImageDecoded(failed, src)).toBe(true);
+    } finally {
+      if (saved) {
+        Object.defineProperty(globalThis, "document", saved);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+    }
+  });
+});
+
+describe("pendingReplacementImage and sameSourceImages (prod W02o2NYy06N3aZDj)", () => {
+  it("finds a still-loading replacement of a removed image and counts same-file images", () => {
+    const dom = new JSDOM("<!doctype html><html><body></body></html>");
+    const doc = dom.window.document;
+    const saved = Object.getOwnPropertyDescriptor(globalThis, "document");
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: doc,
+    });
+    try {
+      const src = "https://unbottled.ai/api/en-GLOBAL/files/t/a.png";
+      const state = (
+        image: HTMLImageElement,
+        complete: boolean,
+        width: number,
+      ): HTMLImageElement => {
+        Object.defineProperty(image, "complete", { value: complete });
+        Object.defineProperty(image, "naturalWidth", { value: width });
+        return image;
+      };
+      const failed = state(doc.createElement("img"), true, 0);
+      failed.src = src;
+      doc.body.append(failed);
+      const loading = state(doc.createElement("img"), false, 0);
+      loading.src = src;
+      doc.body.append(loading);
+      // Still mounted: the failed element itself is what the user sees.
+      expect(pendingReplacementImage(failed, src)).toBeNull();
+      failed.remove();
+      expect(pendingReplacementImage(failed, src)).toBe(loading);
+      const other = state(doc.createElement("img"), false, 0);
+      other.src = "https://unbottled.ai/api/en-GLOBAL/files/t/b.png";
+      doc.body.append(other);
+      const shown = state(doc.createElement("img"), true, 64);
+      shown.src = src;
+      doc.body.append(shown);
+      const broken = state(doc.createElement("img"), true, 0);
+      broken.src = src;
+      doc.body.append(broken);
+      expect(sameSourceImages(failed, src)).toEqual({
+        decoded: 1,
+        loading: 1,
+        broken: 1,
+      });
+      loading.remove();
+      // Only settled copies left: nothing to wait for.
+      expect(pendingReplacementImage(failed, src)).toBeNull();
     } finally {
       if (saved) {
         Object.defineProperty(globalThis, "document", saved);

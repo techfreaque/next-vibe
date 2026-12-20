@@ -1628,6 +1628,61 @@ export function replacementImageDecoded(
 }
 
 /**
+ * A connected `<img>` for the same file that is still loading after the
+ * failed element left the DOM: the user is looking at it, so its own load or
+ * error settles the report, not a fixed recheck window.
+ */
+export function pendingReplacementImage(
+  failed: HTMLImageElement,
+  src: string,
+): HTMLImageElement | null {
+  if (failed.isConnected) {
+    return null;
+  }
+  const images = querySelector("html")?.querySelectorAll("img");
+  if (!images) {
+    return null;
+  }
+  for (const image of images) {
+    if (
+      image !== failed &&
+      image.isConnected &&
+      (image.currentSrc || image.src) === src &&
+      !image.complete
+    ) {
+      return image;
+    }
+  }
+  return null;
+}
+
+/** Other images of the same file at the recheck, by state. */
+export function sameSourceImages(
+  failed: HTMLImageElement,
+  src: string | null,
+): { decoded: number; loading: number; broken: number } {
+  const counts = { decoded: 0, loading: 0, broken: 0 };
+  const images =
+    src === null ? null : querySelector("html")?.querySelectorAll("img");
+  if (!images) {
+    return counts;
+  }
+  for (const image of images) {
+    if (image === failed || (image.currentSrc || image.src) !== src) {
+      continue;
+    }
+    if (!image.complete) {
+      counts.loading++;
+    } else if (image.naturalWidth > 0) {
+      counts.decoded++;
+    } else {
+      counts.broken++;
+    }
+  }
+  return counts;
+}
+
+/**
  * Whether a failed load succeeded later: an image that decoded, or a later
  * successful Resource Timing entry for the same URL.
  */
@@ -2928,6 +2983,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         outcome: "load" | "error";
         at: number;
       } | null = null;
+      let replacementOutcome: "pending" | "load" | "error" | null = null;
       const reportRecheck = (
         completed: boolean,
         pagehidePersisted?: boolean,
@@ -2958,6 +3014,35 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             removeFallbackListeners = (): void => {
               fallback.removeEventListener("load", settleFallback);
               fallback.removeEventListener("error", settleFallback);
+            };
+            return;
+          }
+        }
+        // The failed element left the DOM and a new element for the same file
+        // is still loading (a re-render after the tab resumed, prod
+        // W02o2NYy06N3aZDj): settle on that element's own load or error.
+        if (
+          completed &&
+          image &&
+          src !== null &&
+          removeFallbackListeners === null &&
+          replacementOutcome === null
+        ) {
+          const replacement = pendingReplacementImage(image, src);
+          if (replacement) {
+            replacementOutcome = "pending";
+            const settle = (outcome: "load" | "error"): void => {
+              replacementOutcome = outcome;
+              removeFallbackListeners?.();
+              reportRecheck(true);
+            };
+            const onLoad = (): void => settle("load");
+            const onError = (): void => settle("error");
+            replacement.addEventListener("load", onLoad, { once: true });
+            replacement.addEventListener("error", onError, { once: true });
+            removeFallbackListeners = (): void => {
+              replacement.removeEventListener("load", onLoad);
+              replacement.removeEventListener("error", onError);
             };
             return;
           }
@@ -3290,6 +3375,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                       image,
                       src,
                     ),
+                    replacementImageOutcome: replacementOutcome,
+                    sameSourceImagesAtRecheck: sameSourceImages(image, src),
                   }),
                   imageHasLayoutBoxAtRecheck: image.getClientRects().length > 0,
                   imageSourceChanged: (image.currentSrc || image.src) !== src,
