@@ -65,6 +65,39 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} nie należy do narzędzi tego uruchomienia. Wywołuj bezpośrednio narzędzia z Twojej listy.",
         },
+        guardrailForbiddenTool: {
+          title:
+            'Zablokowane przez regule skilla (zabronione narzedzie): nie mozna wywolac "{{toolName}}". Powod: {{reason}}',
+          defaultReason: "To narzedzie jest zabronione w aktywnym skillu.",
+        },
+        guardrailRequiredOrder: {
+          title:
+            'Zablokowane przez regule skilla (wymagana kolejnosc): "{{toolName}}" moze uruchomic sie dopiero po udanym "{{requiredTool}}" w tej turze. Powod: {{reason}}',
+          defaultReason:
+            'Najpierw wywolaj "{{requiredTool}}" w tej turze, zanim uzyjesz tego narzedzia.',
+        },
+        guardrailForbiddenArgPattern: {
+          title:
+            'Zablokowane przez regule skilla (zabroniony wzorzec argumentu): "{{toolName}}" dopasowalo zabroniony wzorzec "{{pattern}}" w polu "{{field}}". Powod: {{reason}}',
+          defaultReason:
+            "Argumenty narzedzia naruszaja regule zabronionego wzorca w aktywnym skillu.",
+        },
+        guardrailVerbatimFragment: {
+          title:
+            'Zablokowane przez regule skilla (kontrola doslownosci): "{{toolName}}" musi zawierac chroniony fragment "{{label}}" bez zmian. Powod: {{reason}}',
+          defaultReason:
+            "Chronione fragmenty tekstu musza pojawic sie doslownie bez parafrazowania.",
+        },
+        guardrailProtectedPath: {
+          title:
+            'Zablokowane przez ochrone Cortex: "{{toolName}}" nie moze modyfikowac chronionej sciezki "{{path}}". Powod: {{reason}}',
+          defaultReason:
+            "Ten plik lub folder jest zablokowany przed edycja przez AI.",
+        },
+        guardrailProtectedPathConfirmRequired: {
+          title:
+            'Zablokowane przez ochrone Cortex: "{{toolName}}" dla "{{path}}" wymaga wyraznego potwierdzenia uzytkownika na czacie.',
+        },
         emptyInput: {
           title:
             '{{error}} Twoje wywołanie nie miało pola input. Argumenty dla {{toolName}} umieść w input: {"toolName": "{{toolName}}", "input": { ... }}.',

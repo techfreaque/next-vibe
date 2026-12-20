@@ -3365,6 +3365,11 @@ export const translations: typeof enTranslations = {
       description:
         "Herramientas fijadas en la barra para tenerlas a mano al usar esta habilidad. Es un subconjunto de availableTools. Pasa null para usar las herramientas fijadas por defecto.",
     },
+    toolGuardrails: {
+      label: "Reglas de proteccion de herramientas",
+      description:
+        "Controles aplicados por la plataforma antes de cada llamada de herramienta de IA. Las infracciones se bloquean con un error.",
+    },
     compactTrigger: {
       label: "Umbral de compactación (tokens)",
       description:

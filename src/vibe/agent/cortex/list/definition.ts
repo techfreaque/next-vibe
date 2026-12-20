@@ -24,6 +24,7 @@ import {
 import { z } from "zod";
 
 import { CORTEX_LIST_ALIAS, resolveCortexIcon } from "../constants";
+import { CortexProtectionModeDB } from "../enum";
 import { scopedTranslation } from "./i18n";
 
 const CortexListWidget = lazyWidget(() =>
@@ -94,6 +95,11 @@ const { GET } = createEndpoint({
         text: "get.response.writable.text" as const,
         schema: z.boolean(),
       }),
+      protectionMode: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        text: "get.response.writable.text" as const,
+        schema: z.enum(CortexProtectionModeDB).optional(),
+      }),
       entries: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         child: objectField(scopedTranslation, {
@@ -127,6 +133,11 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "get.response.entries.updatedAt.content" as const,
               schema: dateSchema,
+            }),
+            protectionMode: responseField(scopedTranslation, {
+              type: WidgetType.BADGE,
+              text: "get.response.writable.text" as const,
+              schema: z.enum(CortexProtectionModeDB).optional(),
             }),
           },
         }),

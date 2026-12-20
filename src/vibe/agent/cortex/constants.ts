@@ -19,6 +19,7 @@ export const CORTEX_SEARCH_ALIAS = "cortex-search";
 export const CORTEX_EXEC_ALIAS = "cortex-exec";
 export const CORTEX_TERMINALS_ALIAS = "cortex-terminals";
 export const CORTEX_SAVE_MEDIA_ALIAS = "cortex-save-media";
+export const CORTEX_PROTECT_ALIAS = "cortex-protect";
 
 /**
  * Folder-type icon mapping for dynamicIcon on cortex endpoint definitions.

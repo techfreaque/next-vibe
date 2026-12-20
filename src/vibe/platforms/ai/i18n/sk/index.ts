@@ -65,6 +65,39 @@ export const translations: typeof enTranslations = {
           title:
             "Nástroj {{toolName}} nepatrí medzi nástroje tohto behu. Dostupné nástroje zo svojho zoznamu volaj priamo.",
         },
+        guardrailForbiddenTool: {
+          title:
+            'Zablokovane pravidlom skillu (zakazany nastroj): "{{toolName}}" nie je mozne zavolat. Dovod: {{reason}}',
+          defaultReason: "Tento nastroj je v aktivnom skille zakazany.",
+        },
+        guardrailRequiredOrder: {
+          title:
+            'Zablokovane pravidlom skillu (vyzadovane poradie): "{{toolName}}" moze bezat az po uspesnom "{{requiredTool}}" v tomto tahu. Dovod: {{reason}}',
+          defaultReason:
+            'Najprv v tomto tahu zavolaj "{{requiredTool}}" pred pouzitim tohto nastroja.',
+        },
+        guardrailForbiddenArgPattern: {
+          title:
+            'Zablokovane pravidlom skillu (zakazany vzor argumentu): "{{toolName}}" narazilo na zakazany vzor "{{pattern}}" v poli "{{field}}". Dovod: {{reason}}',
+          defaultReason:
+            "Argumenty porusuju pravidlo zakazaneho vzoru aktivneho skillu.",
+        },
+        guardrailVerbatimFragment: {
+          title:
+            'Zablokovane pravidlom skillu (doslovna kontrola): "{{toolName}}" musi obsahovat chraneny fragment "{{label}}" bez zmien. Dovod: {{reason}}',
+          defaultReason:
+            "Chranene textove fragmenty sa musia objavit doslovne bez parafrazy.",
+        },
+        guardrailProtectedPath: {
+          title:
+            'Zablokovane ochranou Cortex: "{{toolName}}" nemoze upravit chranenu cestu "{{path}}". Dovod: {{reason}}',
+          defaultReason:
+            "Tento subor alebo priecinok je zamknuty proti upravam AI.",
+        },
+        guardrailProtectedPathConfirmRequired: {
+          title:
+            'Zablokovane ochranou Cortex: "{{toolName}}" na "{{path}}" vyzaduje vyslovne potvrdenie pouzivatela v interaktivnom chate.',
+        },
         emptyInput: {
           title:
             '{{error}} Volanie neobsahovalo pole input. Argumenty pre {{toolName}} patria do input: {"toolName": "{{toolName}}", "input": { ... }}.',

@@ -195,6 +195,11 @@ export const translations: typeof enTranslations = {
       sync: "Synchronizácia",
       local: "Len lokálne",
     },
+    protectionMode: {
+      none: "Nechranene",
+      confirm: "Potvrdit",
+      block: "Zamknute",
+    },
     creditFeature: {
       write: "Zapísať",
       edit: "Upraviť",
@@ -220,6 +225,9 @@ export const translations: typeof enTranslations = {
     unavailableTitle: "Cortex nie je dostupný",
     unavailableDescription:
       "Cortex funguje iba v súkromných a zdieľaných vláknach. Ak chceš použiť pamäť AI, otvor súkromné vlákno.",
+  },
+  protection: {
+    title: "Ochrana zapisu AI",
   },
   nav: {
     back: "Späť",

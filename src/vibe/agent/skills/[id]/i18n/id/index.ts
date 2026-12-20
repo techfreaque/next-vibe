@@ -382,6 +382,40 @@ export const translations: typeof enTranslations = {
       description:
         "Alat yang disematkan di bilah alat agar mudah diakses saat memakai skill ini. Hanya alat dalam availableTools yang bisa disematkan. Gunakan null untuk memakai daftar sematan default.",
     },
+    toolGuardrails: {
+      label: "Aturan Pagar Alat",
+      description:
+        "Gerbang yang ditegakkan platform sebelum setiap panggilan alat AI. Pelanggaran diblokir dengan galat.",
+      reasonPlaceholder: "Alasan saat diblokir (opsional)",
+      forbiddenTools: {
+        title: "Alat Terlarang",
+        toolPlaceholder: "Nama alat (mis. cortex-delete)",
+      },
+      forbiddenArgPatterns: {
+        title: "Pola Argumen Terlarang",
+        toolPlaceholder: "Alat atau *",
+        fieldPlaceholder: "Kolom (opsional)",
+        patternPlaceholder: "Regex atau teks",
+      },
+      requiredOrder: {
+        title: "Urutan Alat Wajib (giliran sama)",
+        afterLabel: "hanya setelah",
+        toolPlaceholder: "Alat dibatasi (mis. cortex-write)",
+        mustFollowPlaceholder: "Harus setelah (mis. cortex-read)",
+      },
+      protectedPaths: {
+        title: "Jalur Cortex Terlindungi",
+        pathPlaceholder: "Awalan jalur (mis. /documents/rules)",
+        modeBlock: "Blokir",
+        modeConfirm: "Konfirmasi",
+      },
+      verbatimFragments: {
+        title: "Fragmen Persis Terlindungi",
+        labelPlaceholder: "Label (opsional)",
+        toolsPlaceholder: "ID alat dipisah koma (opsional)",
+        fragmentPlaceholder: "Teks persis yang harus muncul tanpa perubahan",
+      },
+    },
     compactTrigger: {
       label: "Ambang peringkasan (token)",
       description:

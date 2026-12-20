@@ -382,6 +382,40 @@ export const translations: typeof enTranslations = {
       description:
         "As ferramentas fixadas na barra ficam à mão ao usar esta habilidade. Escolha entre as de availableTools. Passe null para usar as ferramentas fixadas por padrão.",
     },
+    toolGuardrails: {
+      label: "Regras de protecao de ferramentas",
+      description:
+        "Controles aplicados pela plataforma antes de cada chamada de ferramenta de IA. Violacoes sao bloqueadas com erro.",
+      reasonPlaceholder: "Motivo do bloqueio (opcional)",
+      forbiddenTools: {
+        title: "Ferramentas proibidas",
+        toolPlaceholder: "Nome da ferramenta (ex. cortex-delete)",
+      },
+      forbiddenArgPatterns: {
+        title: "Padroes de argumentos proibidos",
+        toolPlaceholder: "Ferramenta ou *",
+        fieldPlaceholder: "Campo (opcional)",
+        patternPlaceholder: "Regex ou texto",
+      },
+      requiredOrder: {
+        title: "Ordem obrigatoria (mesmo turno)",
+        afterLabel: "somente apos",
+        toolPlaceholder: "Ferramenta (ex. cortex-write)",
+        mustFollowPlaceholder: "Deve seguir (ex. cortex-read)",
+      },
+      protectedPaths: {
+        title: "Caminhos protegidos do Cortex",
+        pathPlaceholder: "Prefixo de caminho (ex. /documents/rules)",
+        modeBlock: "Bloquear",
+        modeConfirm: "Confirmar",
+      },
+      verbatimFragments: {
+        title: "Trechos literais protegidos",
+        labelPlaceholder: "Rotulo (opcional)",
+        toolsPlaceholder: "IDs separados por virgula (opcional)",
+        fragmentPlaceholder: "Texto exato que deve aparecer sem alteracoes",
+      },
+    },
     compactTrigger: {
       label: "Limite para compactação (tokens)",
       description:

@@ -65,6 +65,39 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} ne fait pas partie des outils de cette exécution. Appelle directement les outils de ta liste.",
         },
+        guardrailForbiddenTool: {
+          title:
+            'Bloque par la regle de la competence (outil interdit) : "{{toolName}}" ne peut pas etre appele. Raison : {{reason}}',
+          defaultReason: "Cet outil est interdit par la competence active.",
+        },
+        guardrailRequiredOrder: {
+          title:
+            'Bloque par la regle de la competence (ordre requis) : "{{toolName}}" ne peut s\'executer qu\'apres le succes de "{{requiredTool}}" dans ce tour. Raison : {{reason}}',
+          defaultReason:
+            "Appelez d'abord \"{{requiredTool}}\" dans ce tour avant d'utiliser cet outil.",
+        },
+        guardrailForbiddenArgPattern: {
+          title:
+            'Bloque par la regle de la competence (motif d\'argument interdit) : "{{toolName}}" a declenche le motif interdit "{{pattern}}" sur le champ "{{field}}". Raison : {{reason}}',
+          defaultReason:
+            "Les arguments enfreignent une regle de motif interdit sur la competence active.",
+        },
+        guardrailVerbatimFragment: {
+          title:
+            'Bloque par la regle de la competence (verification exacte) : "{{toolName}}" doit inclure tel quel le fragment protege "{{label}}". Raison : {{reason}}',
+          defaultReason:
+            "Les fragments proteges doivent apparaitre a l'identique sans paraphrase.",
+        },
+        guardrailProtectedPath: {
+          title:
+            'Bloque par la protection Cortex : "{{toolName}}" ne peut pas modifier le chemin protege "{{path}}". Raison : {{reason}}',
+          defaultReason:
+            "Ce fichier ou dossier est verrouille contre les modifications IA.",
+        },
+        guardrailProtectedPathConfirmRequired: {
+          title:
+            'Bloque par la protection Cortex : "{{toolName}}" sur "{{path}}" exige une confirmation explicite dans un chat interactif.',
+        },
         emptyInput: {
           title:
             '{{error}} Votre appel n\'avait pas de champ input. Placez les arguments de {{toolName}} dans input : {"toolName": "{{toolName}}", "input": { ... }}.',

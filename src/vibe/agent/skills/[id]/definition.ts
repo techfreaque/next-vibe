@@ -41,7 +41,11 @@ import {
   SKILL_GET_ALIAS,
   SKILL_UPDATE_ALIAS,
 } from "../constants";
-import { skillVariantsResponseSchema, skillVariantsSchema } from "../db";
+import {
+  skillToolGuardrailsSchema,
+  skillVariantsResponseSchema,
+  skillVariantsSchema,
+} from "../db";
 import type { SkillListResponseOutput } from "../definition";
 import {
   CategoryOptions,
@@ -703,6 +707,13 @@ const { PATCH } = createEndpoint({
           .nullable()
           .optional(),
       }),
+      toolGuardrails: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "patch.toolGuardrails.label" as const,
+        description: "patch.toolGuardrails.description" as const,
+        schema: skillToolGuardrailsSchema.nullable().optional(),
+      }),
 
       // === BUTTONS ===
       backButton: backButton(scopedTranslation, {
@@ -1029,6 +1040,11 @@ const { GET } = createEndpoint({
             }),
           )
           .nullable(),
+      }),
+      toolGuardrails: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: skillToolGuardrailsSchema.nullable().optional(),
       }),
       variants: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

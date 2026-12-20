@@ -3209,6 +3209,11 @@ export const translations: typeof enTranslations = {
       description:
         "इस स्किल के इस्तेमाल में जल्दी पहुँच के लिए टूलबार में पिन किए टूल। availableTools का सबसेट। डिफ़ॉल्ट पिन किए टूल इस्तेमाल करने के लिए null दें।",
     },
+    toolGuardrails: {
+      label: "टूल सुरक्षा नियम",
+      description:
+        "हर AI टूल कॉल से पहले प्लेटफ़ॉर्म द्वारा लागू जांच। उल्लंघन होने पर कॉल त्रुटि के साथ अवरुद्ध होती है।",
+    },
     compactTrigger: {
       label: "कॉम्पैक्ट ट्रिगर (टोकन)",
       description:

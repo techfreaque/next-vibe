@@ -173,6 +173,11 @@ export const translations: typeof enTranslations = {
       sync: "Sincronizza",
       local: "Solo locale",
     },
+    protectionMode: {
+      none: "Non protetto",
+      confirm: "Conferma",
+      block: "Bloccato",
+    },
     creditFeature: {
       write: "Scrivi",
       edit: "Modifica",
@@ -198,6 +203,9 @@ export const translations: typeof enTranslations = {
     unavailableTitle: "Cortex non disponibile",
     unavailableDescription:
       "Cortex è disponibile nelle conversazioni private e condivise. Apri una conversazione privata per usare la memoria dell’IA.",
+  },
+  protection: {
+    title: "Protezione scrittura IA",
   },
   nav: {
     back: "Indietro",

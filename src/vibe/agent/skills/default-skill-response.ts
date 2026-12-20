@@ -50,6 +50,7 @@ export function buildDefaultSkillGetResponse(
             requiresConfirmation: tool.requiresConfirmation ?? false,
           }))
         : null,
+      toolGuardrails: defaultSkill.toolGuardrails ?? null,
       variants: defaultSkill.variants.map((v) => ({
         id: v.id,
         displayName: t(v.variantName),
@@ -91,6 +92,7 @@ export function buildDefaultSkillGetResponse(
       compactTrigger: null,
       availableTools: null,
       pinnedTools: null,
+      toolGuardrails: null,
       variants: noSkillVariants.map((v) => ({
         id: v.id,
         modelSelection: v.modelSelection,

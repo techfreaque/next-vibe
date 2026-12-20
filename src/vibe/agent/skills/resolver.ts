@@ -42,6 +42,7 @@ export type CustomSkillConfig = Pick<
   | "availableTools"
   | "pinnedTools"
   | "memoryLimit"
+  | "toolGuardrails"
 >;
 
 /** Full row selected ONCE per resolution: config columns + bridge-model columns + variants. */
@@ -124,6 +125,7 @@ async function fetchCustomSkillContextRow(
       availableTools: customSkills.availableTools,
       pinnedTools: customSkills.pinnedTools,
       memoryLimit: customSkills.memoryLimit,
+      toolGuardrails: customSkills.toolGuardrails,
       voiceModelSelection: customSkills.voiceModelSelection,
       sttModelSelection: customSkills.sttModelSelection,
       imageVisionModelSelection: customSkills.imageVisionModelSelection,
@@ -365,6 +367,7 @@ export async function resolveSkillFavoriteContext(params: {
           availableTools: customSkillRow.availableTools,
           pinnedTools: customSkillRow.pinnedTools,
           memoryLimit: customSkillRow.memoryLimit,
+          toolGuardrails: customSkillRow.toolGuardrails,
         }
       : null,
   };

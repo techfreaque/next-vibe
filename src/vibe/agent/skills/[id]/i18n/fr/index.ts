@@ -385,6 +385,40 @@ export const translations: typeof enTranslations = {
       description:
         "Outils épinglés dans la barre d'outils pour un accès rapide avec cette compétence. Sous-ensemble de availableTools. Passez null pour utiliser les outils épinglés par défaut.",
     },
+    toolGuardrails: {
+      label: "Garde-fous d'outils",
+      description:
+        "Controles appliques par la plateforme avant chaque appel d'outil IA. Toute infraction est bloquee par une erreur.",
+      reasonPlaceholder: "Raison du blocage (optionnel)",
+      forbiddenTools: {
+        title: "Outils interdits",
+        toolPlaceholder: "Nom d'outil (ex. cortex-delete)",
+      },
+      forbiddenArgPatterns: {
+        title: "Motifs d'arguments interdits",
+        toolPlaceholder: "Outil ou *",
+        fieldPlaceholder: "Champ (optionnel)",
+        patternPlaceholder: "Regex ou texte",
+      },
+      requiredOrder: {
+        title: "Ordre d'outils requis (meme tour)",
+        afterLabel: "seulement apres",
+        toolPlaceholder: "Outil controle (ex. cortex-write)",
+        mustFollowPlaceholder: "Doit suivre (ex. cortex-read)",
+      },
+      protectedPaths: {
+        title: "Chemins Cortex proteges",
+        pathPlaceholder: "Prefixe de chemin (ex. /documents/rules)",
+        modeBlock: "Bloquer",
+        modeConfirm: "Confirmer",
+      },
+      verbatimFragments: {
+        title: "Fragments exacts proteges",
+        labelPlaceholder: "Libelle (optionnel)",
+        toolsPlaceholder: "IDs d'outils separes par virgule (optionnel)",
+        fragmentPlaceholder: "Texte exact devant apparaitre tel quel",
+      },
+    },
     compactTrigger: {
       label: "Seuil de compactage (tokens)",
       description:

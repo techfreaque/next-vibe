@@ -140,6 +140,11 @@ export const customSkills = pgTable(
     // Tools blocked at skill level regardless of favorites/user settings
     deniedTools: jsonb("denied_tools").$type<ToolConfigItem[] | null>(),
 
+    // Platform-enforced tool guardrails (forbidden tools/arg patterns, required order, protected paths, verbatim fragments)
+    toolGuardrails: jsonb(
+      "tool_guardrails",
+    ).$type<SkillToolGuardrails | null>(),
+
     // Runtime behavior type (PERSONA | SPECIALIST | TOOL_BUNDLE)
     skillType: text("skill_type").$type<typeof SkillTypeValue>(),
 
@@ -469,3 +474,114 @@ export const skillVariantResponseSchema: z.ZodType<SkillVariantData> = z.object(
 /** Pre-typed array of response-side variants (see skillVariantResponseSchema). */
 export const skillVariantsResponseSchema: z.ZodType<SkillVariantData[]> =
   z.array(skillVariantResponseSchema);
+
+// ============================================================
+// SKILL TOOL GUARDRAILS SCHEMA
+// Platform-enforced gates checked before AI tool calls execute
+// ============================================================
+
+// eslint-disable-next-line typescript/consistent-type-definitions, @typescript-eslint/consistent-type-definitions -- Type alias (not interface) so it stays assignable to WidgetData on endpoint payloads.
+export type SkillForbiddenToolRule = {
+  toolId: string;
+  reason?: string;
+};
+
+// eslint-disable-next-line typescript/consistent-type-definitions, @typescript-eslint/consistent-type-definitions -- Type alias (not interface) so it stays assignable to WidgetData on endpoint payloads.
+export type SkillForbiddenArgPatternRule = {
+  /** Tool alias/id or "*" to match every tool */
+  toolId: string;
+  /** Optional input field name (dot-path supported); omitted = check full serialized input */
+  field?: string;
+  /** Regex pattern (falls back to literal substring match if invalid regex) */
+  pattern: string;
+  caseInsensitive?: boolean;
+  reason?: string;
+};
+
+// eslint-disable-next-line typescript/consistent-type-definitions, @typescript-eslint/consistent-type-definitions -- Type alias (not interface) so it stays assignable to WidgetData on endpoint payloads.
+export type SkillRequiredOrderRule = {
+  /** Tool that is gated (tool B) */
+  toolId: string;
+  /** Prerequisite tool that must have succeeded earlier in this turn (tool A) */
+  mustFollow: string;
+  reason?: string;
+};
+
+// eslint-disable-next-line typescript/consistent-type-definitions, @typescript-eslint/consistent-type-definitions -- Type alias (not interface) so it stays assignable to WidgetData on endpoint payloads.
+export type SkillProtectedPathRule = {
+  /** Canonical Cortex path or folder prefix (e.g. "/documents/rules") */
+  pathPrefix: string;
+  mode: "block" | "confirm";
+  reason?: string;
+};
+
+// eslint-disable-next-line typescript/consistent-type-definitions, @typescript-eslint/consistent-type-definitions -- Type alias (not interface) so it stays assignable to WidgetData on endpoint payloads.
+export type SkillVerbatimFragmentRule = {
+  label?: string;
+  /** Exact text fragment that must appear unchanged in matching tool arguments */
+  fragment: string;
+  /** Optional list of tool aliases/ids; omitted or empty applies to Cortex write/edit tools */
+  toolIds?: string[];
+  reason?: string;
+};
+
+// eslint-disable-next-line typescript/consistent-type-definitions, @typescript-eslint/consistent-type-definitions -- Type alias (not interface) so it stays assignable to WidgetData on endpoint payloads.
+export type SkillToolGuardrails = {
+  forbiddenTools?: SkillForbiddenToolRule[];
+  forbiddenArgPatterns?: SkillForbiddenArgPatternRule[];
+  requiredOrder?: SkillRequiredOrderRule[];
+  protectedPaths?: SkillProtectedPathRule[];
+  verbatimFragments?: SkillVerbatimFragmentRule[];
+};
+
+export const skillForbiddenToolRuleSchema: z.ZodType<SkillForbiddenToolRule> =
+  z.object({
+    toolId: z.string().min(1).max(160),
+    reason: z.string().max(400).optional(),
+  });
+
+export const skillForbiddenArgPatternRuleSchema: z.ZodType<SkillForbiddenArgPatternRule> =
+  z.object({
+    toolId: z.string().min(1).max(160),
+    field: z.string().max(160).optional(),
+    pattern: z.string().min(1).max(500),
+    caseInsensitive: z.boolean().optional(),
+    reason: z.string().max(400).optional(),
+  });
+
+export const skillRequiredOrderRuleSchema: z.ZodType<SkillRequiredOrderRule> =
+  z.object({
+    toolId: z.string().min(1).max(160),
+    mustFollow: z.string().min(1).max(160),
+    reason: z.string().max(400).optional(),
+  });
+
+export const skillProtectedPathRuleSchema: z.ZodType<SkillProtectedPathRule> =
+  z.object({
+    pathPrefix: z.string().min(1).max(512),
+    mode: z.enum(["block", "confirm"]),
+    reason: z.string().max(400).optional(),
+  });
+
+export const skillVerbatimFragmentRuleSchema: z.ZodType<SkillVerbatimFragmentRule> =
+  z.object({
+    label: z.string().max(120).optional(),
+    fragment: z.string().min(1).max(4000),
+    toolIds: z.array(z.string().min(1).max(160)).max(20).optional(),
+    reason: z.string().max(400).optional(),
+  });
+
+export const skillToolGuardrailsSchema: z.ZodType<SkillToolGuardrails> =
+  z.object({
+    forbiddenTools: z.array(skillForbiddenToolRuleSchema).max(50).optional(),
+    forbiddenArgPatterns: z
+      .array(skillForbiddenArgPatternRuleSchema)
+      .max(50)
+      .optional(),
+    requiredOrder: z.array(skillRequiredOrderRuleSchema).max(50).optional(),
+    protectedPaths: z.array(skillProtectedPathRuleSchema).max(50).optional(),
+    verbatimFragments: z
+      .array(skillVerbatimFragmentRuleSchema)
+      .max(50)
+      .optional(),
+  });

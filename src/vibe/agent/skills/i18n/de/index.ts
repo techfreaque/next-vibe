@@ -3338,6 +3338,11 @@ export const translations: typeof enTranslations = {
       description:
         "Angeheftete Toolbar-Tools für dieses Skill. Null = globale Einstellungen.",
     },
+    toolGuardrails: {
+      label: "Tool-Schutzregeln",
+      description:
+        "Von der Plattform erzwungene Pruefungen vor jedem KI-Tool-Aufruf. Verstoesse werden mit einem Fehler blockiert.",
+    },
     compactTrigger: {
       label: "Komprimierungs-Schwellenwert (Token)",
       description:

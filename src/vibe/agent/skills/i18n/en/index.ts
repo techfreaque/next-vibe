@@ -3281,6 +3281,11 @@ export const translations = {
       description:
         "Tools pinned to the toolbar for quick access when using this skill. Subset of availableTools. Pass null to use default pinned tools.",
     },
+    toolGuardrails: {
+      label: "Tool Guardrails",
+      description:
+        "Platform-enforced gates checked before every AI tool call. Violations are blocked with a typed error.",
+    },
     compactTrigger: {
       label: "Compact Trigger (tokens)",
       description:

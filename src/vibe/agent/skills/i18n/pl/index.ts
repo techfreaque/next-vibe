@@ -3307,6 +3307,11 @@ export const translations: typeof enTranslations = {
       description:
         "Przypięte narzędzia paska narzędzi dla tego skilla. Null = ustawienia globalne.",
     },
+    toolGuardrails: {
+      label: "Reguly ochrony narzedzi",
+      description:
+        "Bramki wymuszane przez platforme przed kazdym wywolaniem narzedzia AI. Naruszenia sa blokowane bledem.",
+    },
     compactTrigger: {
       label: "Próg kompresji (tokeny)",
       description:

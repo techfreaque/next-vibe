@@ -3406,6 +3406,11 @@ export const translations: typeof enTranslations = {
       description:
         "Escolha entre as ferramentas de availableTools para fixá-las na barra e acessá-las mais rápido. Passe null para usar as ferramentas fixadas por padrão.",
     },
+    toolGuardrails: {
+      label: "Regras de protecao de ferramentas",
+      description:
+        "Controles aplicados pela plataforma antes de cada chamada de ferramenta de IA. Violacoes sao bloqueadas com erro.",
+    },
     compactTrigger: {
       label: "Limite para compactação (tokens)",
       description:

@@ -30,6 +30,7 @@ import {
 
 import { AutomaticMediaHint, CortexNav } from "../_shared/cortex-nav";
 import { formatBytes } from "../_shared/format-bytes";
+import { CortexProtectionToggle } from "../_shared/protection-toggle";
 import type definition from "./definition";
 
 const MOUNT_ICONS: Record<
@@ -238,7 +239,16 @@ export function CortexListWidget(): React.JSX.Element {
             )}
           </Div>
         ))}
-        <Div className="ml-auto shrink-0">
+        <Div className="ml-auto shrink-0 flex items-center gap-2">
+          {value?.writable &&
+            (currentPath.startsWith("/memories") ||
+              currentPath.startsWith("/documents")) && (
+              <CortexProtectionToggle
+                path={currentPath}
+                initialMode={value.protectionMode}
+                compact
+              />
+            )}
           <Badge variant="outline" className="text-xs font-mono">
             {value?.total ?? 0} {t("get.response.total.text")}
           </Badge>
@@ -270,61 +280,78 @@ export function CortexListWidget(): React.JSX.Element {
             } = getMountStyle(entry.entryPath);
             const isMount = currentPath === "/";
 
+            const isNativeEntry =
+              entry.entryPath.startsWith("/memories/") ||
+              entry.entryPath.startsWith("/documents/");
+
             return (
-              <Button
+              <Div
                 key={entry.entryPath}
-                variant="ghost"
-                onClick={() => {
-                  if (isDir) {
-                    navigateToFolder(entry.entryPath);
-                  } else {
-                    void openFile(entry.entryPath);
-                  }
-                }}
-                className="w-full h-auto flex items-center gap-3 px-4 py-3 justify-start rounded-none hover:bg-muted/40"
+                className="flex items-center hover:bg-muted/40"
               >
-                {/* Icon */}
-                <Div
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${isMount && isDir ? bg : "bg-muted/30"}`}
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    if (isDir) {
+                      navigateToFolder(entry.entryPath);
+                    } else {
+                      void openFile(entry.entryPath);
+                    }
+                  }}
+                  className="flex-1 min-w-0 h-auto flex items-center gap-3 px-4 py-3 justify-start rounded-none hover:bg-transparent"
                 >
-                  {isDir ? (
-                    <Icon
-                      className={`h-4 w-4 ${isMount ? color : "text-muted-foreground"}`}
-                    />
-                  ) : (
-                    <FileText className="h-4 w-4 text-muted-foreground" />
-                  )}
-                </Div>
-
-                {/* Name + path */}
-                <Div className="flex-1 min-w-0">
+                  {/* Icon */}
                   <Div
-                    className={`text-sm font-medium truncate ${isMount && isDir ? textColor : "text-foreground"}`}
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${isMount && isDir ? bg : "bg-muted/30"}`}
                   >
-                    {FOLDER_NAME_KEYS[entry.name]
-                      ? t(FOLDER_NAME_KEYS[entry.name])
-                      : entry.name}
+                    {isDir ? (
+                      <Icon
+                        className={`h-4 w-4 ${isMount ? color : "text-muted-foreground"}`}
+                      />
+                    ) : (
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                    )}
                   </Div>
-                  {!isMount && (
-                    <Div className="text-xs text-muted-foreground truncate font-mono">
-                      {entry.entryPath}
-                    </Div>
-                  )}
-                </Div>
 
-                {/* Meta */}
-                <Div className="flex items-center gap-3 shrink-0">
-                  {entry.size !== null && entry.size > 0 && (
+                  {/* Name + path */}
+                  <Div className="flex-1 min-w-0">
+                    <Div
+                      className={`text-sm font-medium truncate ${isMount && isDir ? textColor : "text-foreground"}`}
+                    >
+                      {FOLDER_NAME_KEYS[entry.name]
+                        ? t(FOLDER_NAME_KEYS[entry.name])
+                        : entry.name}
+                    </Div>
+                    {!isMount && (
+                      <Div className="text-xs text-muted-foreground truncate font-mono">
+                        {entry.entryPath}
+                      </Div>
+                    )}
+                  </Div>
+
+                  {/* Meta */}
+                  <Div className="flex items-center gap-3 shrink-0">
+                    {entry.size !== null && entry.size > 0 && (
+                      <Span className="text-xs text-muted-foreground tabular-nums">
+                        {formatBytes(entry.size)}
+                      </Span>
+                    )}
                     <Span className="text-xs text-muted-foreground tabular-nums">
-                      {formatBytes(entry.size)}
+                      {new Date(entry.updatedAt).toLocaleDateString()}
                     </Span>
-                  )}
-                  <Span className="text-xs text-muted-foreground tabular-nums">
-                    {new Date(entry.updatedAt).toLocaleDateString()}
-                  </Span>
-                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50" />
-                </Div>
-              </Button>
+                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50" />
+                  </Div>
+                </Button>
+                {isNativeEntry && (
+                  <Div className="pr-3 shrink-0">
+                    <CortexProtectionToggle
+                      path={entry.entryPath}
+                      initialMode={entry.protectionMode}
+                      compact
+                    />
+                  </Div>
+                )}
+              </Div>
             );
           })}
         </Div>

@@ -385,6 +385,40 @@ export const translations: typeof enTranslations = {
       description:
         "Utensili fissati alla barra degli strumenti per un rapido accesso quando si utilizza questa abilità. Subset di availableTools. Passare null per utilizzare strumenti pinned di default.",
     },
+    toolGuardrails: {
+      label: "Regole di protezione strumenti",
+      description:
+        "Controlli applicati dalla piattaforma prima di ogni chiamata di strumento IA. Le violazioni vengono bloccate con errore.",
+      reasonPlaceholder: "Motivo del blocco (opzionale)",
+      forbiddenTools: {
+        title: "Strumenti vietati",
+        toolPlaceholder: "Nome strumento (es. cortex-delete)",
+      },
+      forbiddenArgPatterns: {
+        title: "Pattern di argomenti vietati",
+        toolPlaceholder: "Strumento o *",
+        fieldPlaceholder: "Campo (opzionale)",
+        patternPlaceholder: "Regex o testo",
+      },
+      requiredOrder: {
+        title: "Ordine strumenti richiesto (stesso turno)",
+        afterLabel: "solo dopo",
+        toolPlaceholder: "Strumento (es. cortex-write)",
+        mustFollowPlaceholder: "Deve seguire (es. cortex-read)",
+      },
+      protectedPaths: {
+        title: "Percorsi Cortex protetti",
+        pathPlaceholder: "Prefisso percorso (es. /documents/rules)",
+        modeBlock: "Blocca",
+        modeConfirm: "Conferma",
+      },
+      verbatimFragments: {
+        title: "Frammenti letterali protetti",
+        labelPlaceholder: "Etichetta (opzionale)",
+        toolsPlaceholder: "ID strumenti separati da virgola (opzionale)",
+        fragmentPlaceholder: "Testo esatto che deve restare invariato",
+      },
+    },
     compactTrigger: {
       label: "Trigger compatto (tokens)",
       description:

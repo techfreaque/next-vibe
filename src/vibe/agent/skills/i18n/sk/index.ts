@@ -3361,6 +3361,11 @@ export const translations: typeof enTranslations = {
       description:
         "Nástroje pripnuté na paneli pre rýchly prístup pri používaní zručnosti. Vyberte ich z availableTools. Hodnota null použije predvolené pripnuté nástroje.",
     },
+    toolGuardrails: {
+      label: "Ochrannne pravidla nastrojov",
+      description:
+        "Brany vynucovane platformou pred kazdym volanim nastroja AI. Porusenia su zablokovane chybou.",
+    },
     compactTrigger: {
       label: "Hranica na skrátenie kontextu (tokeny)",
       description:

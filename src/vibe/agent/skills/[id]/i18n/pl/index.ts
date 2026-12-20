@@ -373,6 +373,40 @@ export const translations: typeof enTranslations = {
       description:
         "Przypięte narzędzia paska narzędzi dla tego skilla. Null = ustawienia globalne.",
     },
+    toolGuardrails: {
+      label: "Reguly ochrony narzedzi",
+      description:
+        "Bramki wymuszane przez platforme przed kazdym wywolaniem narzedzia AI. Naruszenia sa blokowane bledem.",
+      reasonPlaceholder: "Powod blokady (opcjonalnie)",
+      forbiddenTools: {
+        title: "Zabronione narzedzia",
+        toolPlaceholder: "Nazwa narzedzia (np. cortex-delete)",
+      },
+      forbiddenArgPatterns: {
+        title: "Zabronione wzorce argumentow",
+        toolPlaceholder: "Narzedzie lub *",
+        fieldPlaceholder: "Pole (opcjonalnie)",
+        patternPlaceholder: "Regex lub tekst",
+      },
+      requiredOrder: {
+        title: "Wymagana kolejnosc narzedzi (ta sama tura)",
+        afterLabel: "dopiero po",
+        toolPlaceholder: "Blokowane narzedzie (np. cortex-write)",
+        mustFollowPlaceholder: "Wymagane wczesniej (np. cortex-read)",
+      },
+      protectedPaths: {
+        title: "Chronione sciezki Cortex",
+        pathPlaceholder: "Prefiks sciezki (np. /documents/rules)",
+        modeBlock: "Blokuj",
+        modeConfirm: "Potwierdz",
+      },
+      verbatimFragments: {
+        title: "Chronione fragmenty doslowne",
+        labelPlaceholder: "Etykieta (opcjonalnie)",
+        toolsPlaceholder: "ID narzedzi po przecinku (opcjonalnie)",
+        fragmentPlaceholder: "Dokladny tekst wymagany bez zmian",
+      },
+    },
     compactTrigger: {
       label: "Próg kompresji (tokeny)",
       description:

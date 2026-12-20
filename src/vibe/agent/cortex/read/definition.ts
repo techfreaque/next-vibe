@@ -22,6 +22,7 @@ import {
 import { z } from "zod";
 
 import { CORTEX_READ_ALIAS, resolveCortexIcon } from "../constants";
+import { CortexProtectionModeDB } from "../enum";
 import { scopedTranslation } from "./i18n";
 
 const CortexReadWidget = lazyWidget(() =>
@@ -167,6 +168,11 @@ const { GET } = createEndpoint({
         type: WidgetType.BADGE,
         text: "get.response.readonly.text" as const,
         schema: z.boolean(),
+      }),
+      protectionMode: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        text: "get.response.readonly.text" as const,
+        schema: z.enum(CortexProtectionModeDB).optional(),
       }),
       nodeType: responseField(scopedTranslation, {
         type: WidgetType.BADGE,

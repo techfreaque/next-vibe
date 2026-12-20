@@ -3410,6 +3410,11 @@ export const translations: typeof enTranslations = {
       description:
         "Sematkan alat ke bilah alat agar mudah diakses saat memakai skill ini. Pilih dari availableTools. Isi null untuk memakai daftar sematan bawaan.",
     },
+    toolGuardrails: {
+      label: "Aturan Pagar Alat",
+      description:
+        "Gerbang yang ditegakkan platform sebelum setiap panggilan alat AI. Pelanggaran diblokir dengan galat.",
+    },
     compactTrigger: {
       label: "Ambang peringkasan (token)",
       description:

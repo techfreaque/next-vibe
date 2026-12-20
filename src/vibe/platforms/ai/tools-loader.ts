@@ -597,6 +597,15 @@ export function createToolFromEndpoint(
           });
         }
 
+        // Ensure all calls in this turn share one executedToolsInTurn Set so
+        // skill requiredOrder guardrails observe earlier completed calls.
+        if (
+          context.toolExecutionContext &&
+          !context.toolExecutionContext.executedToolsInTurn
+        ) {
+          context.toolExecutionContext.executedToolsInTurn = new Set<string>();
+        }
+
         // Build a per-call context snapshot with the resolved IDs.
         // Reset waitingForRemoteResult to false in the copy so we can detect whether
         // RouteExecuteRepository.execute() actually created a WAIT task (sets it to true).

@@ -44,7 +44,7 @@ import { sttModelSelectionSchema } from "../../speech-to-text/models";
 import { voiceModelSelectionSchema } from "../../text-to-speech/models";
 import { videoGenModelSelectionSchema } from "../../video-generation/models";
 import { SKILL_CREATE_ALIAS } from "../constants";
-import { skillVariantsSchema } from "../db";
+import { skillToolGuardrailsSchema, skillVariantsSchema } from "../db";
 import {
   CATEGORY_CONFIG,
   CategoryOptions,
@@ -455,6 +455,15 @@ const { POST } = createEndpoint({
           .optional(),
       }),
 
+      // Platform-enforced tool guardrails (forbidden tools/arg patterns, required order, protected paths, verbatim fragments)
+      toolGuardrails: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "post.toolGuardrails.label" as const,
+        description: "post.toolGuardrails.description" as const,
+        schema: skillToolGuardrailsSchema.nullable().optional(),
+      }),
+
       // Auto-compacting token threshold (null = use global/settings default)
       compactTrigger: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -559,6 +568,7 @@ const { POST } = createEndpoint({
         "variants",
         "availableTools",
         "pinnedTools",
+        "toolGuardrails",
         "compactTrigger",
       ] as const,
       onEvent: async ({ responseData, requestData, logger, locale, user }) => {

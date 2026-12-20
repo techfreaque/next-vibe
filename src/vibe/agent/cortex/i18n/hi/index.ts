@@ -171,6 +171,11 @@ export const translations: typeof enTranslations = {
       sync: "सिंक",
       local: "सिर्फ़ लोकल",
     },
+    protectionMode: {
+      none: "असुरक्षित",
+      confirm: "पुष्टि",
+      block: "लॉक",
+    },
     creditFeature: {
       write: "लिखना",
       edit: "एडिट",
@@ -196,6 +201,9 @@ export const translations: typeof enTranslations = {
     unavailableTitle: "Cortex उपलब्ध नहीं है",
     unavailableDescription:
       "Cortex सिर्फ़ प्राइवेट और शेयर्ड थ्रेड में मिलता है। अपनी AI मेमोरी इस्तेमाल करने के लिए प्राइवेट थ्रेड शुरू करें।",
+  },
+  protection: {
+    title: "AI लेखन सुरक्षा",
   },
   nav: {
     back: "वापस",

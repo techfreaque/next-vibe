@@ -302,6 +302,12 @@ export interface ToolExecutionContext {
    */
   paymentRefusedTools?: Set<string>;
   /**
+   * Canonical names of tools that succeeded earlier in this AI turn.
+   * Shared across parallel/sequential calls in one turn so skill requiredOrder
+   * guardrails can enforce "tool B only after tool A in this turn".
+   */
+  executedToolsInTurn?: Set<string>;
+  /**
    * Set by tool-confirmation-handler before re-executing a confirmed tool.
    * Signals that the execute-tool requiresConfirmation gate should be bypassed.
    * Without this, re-executing execute-tool(toolName='contact-form') would

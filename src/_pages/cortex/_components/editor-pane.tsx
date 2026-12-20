@@ -2,6 +2,7 @@
 
 import { cortexDownloadUrl } from "next-vibe/agent/cortex/_shared/document-download";
 import { formatBytes } from "next-vibe/agent/cortex/_shared/format-bytes";
+import { CortexProtectionControl } from "next-vibe/agent/cortex/_shared/protection-toggle";
 import readDefinitions from "next-vibe/agent/cortex/read/definition";
 import { scopedTranslation as readTranslation } from "next-vibe/agent/cortex/read/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -99,6 +100,16 @@ export function EditorPane({
             <Lock className="h-3 w-3" />
             {t("workspace.readOnly")}
           </Badge>
+        ) : data &&
+          (data.responsePath.startsWith("/memories/") ||
+            data.responsePath.startsWith("/documents/")) ? (
+          <CortexProtectionControl
+            path={data.responsePath}
+            initialMode={data.protectionMode}
+            locale={locale}
+            user={user}
+            logger={logger}
+          />
         ) : null}
         {isDirty ? (
           <Span className="text-xs text-amber-700 dark:text-amber-400">

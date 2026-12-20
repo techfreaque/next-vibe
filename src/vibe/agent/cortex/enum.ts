@@ -73,6 +73,30 @@ export const CortexSyncPolicyDB = [
 ] as const;
 
 /**
+ * Cortex Protection Mode: controls whether AI tools may mutate a file or folder.
+ * - NONE: normal writable node
+ * - CONFIRM: AI writes/edits/moves/deletes require explicit user confirmation in chat
+ * - BLOCK: AI writes/edits/moves/deletes are hard-blocked
+ */
+export const {
+  enum: CortexProtectionMode,
+  options: CortexProtectionModeOptions,
+  Value: CortexProtectionModeValue,
+} = createEnumOptions(scopedTranslation, {
+  NONE: "enums.protectionMode.none",
+  CONFIRM: "enums.protectionMode.confirm",
+  BLOCK: "enums.protectionMode.block",
+} as const);
+
+export type CortexProtectionModeValue = typeof CortexProtectionModeValue;
+
+export const CortexProtectionModeDB = [
+  CortexProtectionMode.NONE,
+  CortexProtectionMode.CONFIRM,
+  CortexProtectionMode.BLOCK,
+] as const;
+
+/**
  * Cortex Credit Feature: identifies which cortex operation triggered a credit deduction
  */
 export const {

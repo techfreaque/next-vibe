@@ -173,6 +173,11 @@ export const translations: typeof enTranslations = {
       sync: "Synchronisieren",
       local: "Nur lokal",
     },
+    protectionMode: {
+      none: "Ungeschuetzt",
+      confirm: "Bestaetigen",
+      block: "Gesperrt",
+    },
     creditFeature: {
       write: "Schreiben",
       edit: "Bearbeiten",
@@ -198,6 +203,9 @@ export const translations: typeof enTranslations = {
     unavailableTitle: "Kortex nicht verfügbar",
     unavailableDescription:
       "Kortex steht nur in privaten und geteilten Unterhaltungen zur Verfügung. Starte einen privaten Thread, um dein KI-Gedächtnis zu nutzen.",
+  },
+  protection: {
+    title: "KI-Schreibschutz",
   },
   nav: {
     back: "Zurück",

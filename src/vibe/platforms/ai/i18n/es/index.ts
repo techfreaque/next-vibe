@@ -65,6 +65,39 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} no forma parte de las herramientas de esta ejecución. Usa directamente las herramientas de tu lista.",
         },
+        guardrailForbiddenTool: {
+          title:
+            'Bloqueado por regla de proteccion de la skill (herramienta prohibida): no se puede llamar a "{{toolName}}". Motivo: {{reason}}',
+          defaultReason: "Esta herramienta esta prohibida en la skill activa.",
+        },
+        guardrailRequiredOrder: {
+          title:
+            'Bloqueado por regla de proteccion de la skill (orden obligatorio): "{{toolName}}" solo puede ejecutarse despues de que "{{requiredTool}}" tenga exito en este turno. Motivo: {{reason}}',
+          defaultReason:
+            'Llama primero a "{{requiredTool}}" en este turno antes de usar esta herramienta.',
+        },
+        guardrailForbiddenArgPattern: {
+          title:
+            'Bloqueado por regla de proteccion de la skill (patron de argumento prohibido): "{{toolName}}" coincidio con el patron prohibido "{{pattern}}" en el campo "{{field}}". Motivo: {{reason}}',
+          defaultReason:
+            "Los argumentos incumplen una regla de patron prohibido de la skill activa.",
+        },
+        guardrailVerbatimFragment: {
+          title:
+            'Bloqueado por regla de proteccion de la skill (comprobacion literal): "{{toolName}}" debe incluir sin cambios el fragmento protegido "{{label}}". Motivo: {{reason}}',
+          defaultReason:
+            "Los fragmentos protegidos deben aparecer literalmente sin parafrasear.",
+        },
+        guardrailProtectedPath: {
+          title:
+            'Bloqueado por proteccion de Cortex: "{{toolName}}" no puede modificar la ruta protegida "{{path}}". Motivo: {{reason}}',
+          defaultReason:
+            "Este archivo o carpeta esta bloqueado contra ediciones de la IA.",
+        },
+        guardrailProtectedPathConfirmRequired: {
+          title:
+            'Bloqueado por proteccion de Cortex: "{{toolName}}" en "{{path}}" requiere confirmacion explicita del usuario en un chat interactivo.',
+        },
         emptyInput: {
           title:
             '{{error}} Su llamada no tenía el campo input. Ponga los argumentos de {{toolName}} dentro de input: {"toolName": "{{toolName}}", "input": { ... }}.',

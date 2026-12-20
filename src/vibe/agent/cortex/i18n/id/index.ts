@@ -173,6 +173,11 @@ export const translations: typeof enTranslations = {
       sync: "Sinkronkan",
       local: "Hanya lokal",
     },
+    protectionMode: {
+      none: "Terbuka",
+      confirm: "Konfirmasi",
+      block: "Terkunci",
+    },
     creditFeature: {
       write: "Tulis",
       edit: "Edit",
@@ -198,6 +203,9 @@ export const translations: typeof enTranslations = {
     unavailableTitle: "Cortex tidak tersedia",
     unavailableDescription:
       "Cortex tersedia di utas pribadi dan bersama. Mulai utas pribadi untuk memakai memori AI.",
+  },
+  protection: {
+    title: "Perlindungan tulis AI",
   },
   nav: {
     back: "Kembali",

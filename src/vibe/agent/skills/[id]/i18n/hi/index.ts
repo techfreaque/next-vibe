@@ -378,6 +378,40 @@ export const translations: typeof enTranslations = {
       description:
         "इस स्किल के इस्तेमाल में जल्दी पहुँच के लिए टूलबार में पिन किए टूल। availableTools का सबसेट। डिफ़ॉल्ट पिन किए टूल इस्तेमाल करने के लिए null दें।",
     },
+    toolGuardrails: {
+      label: "टूल सुरक्षा नियम",
+      description:
+        "हर AI टूल कॉल से पहले प्लेटफ़ॉर्म द्वारा लागू जांच। उल्लंघन होने पर कॉल त्रुटि के साथ अवरुद्ध होती है।",
+      reasonPlaceholder: "अवरुद्ध होने का कारण (वैकल्पिक)",
+      forbiddenTools: {
+        title: "निषिद्ध टूल",
+        toolPlaceholder: "टूल नाम (जैसे cortex-delete)",
+      },
+      forbiddenArgPatterns: {
+        title: "निषिद्ध आर्ग्युमेंट पैटर्न",
+        toolPlaceholder: "टूल या *",
+        fieldPlaceholder: "फ़ील्ड (वैकल्पिक)",
+        patternPlaceholder: "रेगेक्स या टेक्स्ट",
+      },
+      requiredOrder: {
+        title: "आवश्यक टूल क्रम (उसी टर्न में)",
+        afterLabel: "केवल इसके बाद",
+        toolPlaceholder: "सीमित टूल (जैसे cortex-write)",
+        mustFollowPlaceholder: "पहले आवश्यक (जैसे cortex-read)",
+      },
+      protectedPaths: {
+        title: "सुरक्षित Cortex पथ",
+        pathPlaceholder: "पथ उपसर्ग (जैसे /documents/rules)",
+        modeBlock: "ब्लॉक",
+        modeConfirm: "पुष्टि",
+      },
+      verbatimFragments: {
+        title: "सुरक्षित यथावत अंश",
+        labelPlaceholder: "लेबल (वैकल्पिक)",
+        toolsPlaceholder: "कॉमा से अलग टूल ID (वैकल्पिक)",
+        fragmentPlaceholder: "सटीक पाठ जो बिना बदले आना चाहिए",
+      },
+    },
     compactTrigger: {
       label: "कॉम्पैक्ट ट्रिगर (टोकन)",
       description:

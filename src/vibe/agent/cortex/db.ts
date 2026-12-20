@@ -21,7 +21,13 @@ import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
 
-import { CortexNodeTypeDB, CortexSyncPolicyDB, CortexViewTypeDB } from "./enum";
+import {
+  CortexNodeTypeDB,
+  CortexProtectionMode,
+  CortexProtectionModeDB,
+  CortexSyncPolicyDB,
+  CortexViewTypeDB,
+} from "./enum";
 import {
   CortexRevisionOperationDB,
   CortexRevisionSourceDB,
@@ -94,6 +100,11 @@ export const cortexNodes = pgTable(
     // Sync
     syncPolicy: text("sync_policy", { enum: CortexSyncPolicyDB }), // null = inherit from parent
     syncId: uuid("sync_id").defaultRandom(), // stable UUID for cross-instance dedup
+
+    // AI write protection mode ("none" | "confirm" | "block") - folders apply to descendants
+    protectionMode: text("protection_mode", { enum: CortexProtectionModeDB })
+      .notNull()
+      .default(CortexProtectionMode.NONE),
 
     // Soft-delete for tombstone propagation across connected instances.
     // When true: node is logically deleted but kept in DB until tombstone syncs to all

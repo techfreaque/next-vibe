@@ -378,6 +378,40 @@ export const translations = {
       description:
         "Tools pinned to the toolbar for quick access when using this skill. Subset of availableTools. Pass null to use default pinned tools.",
     },
+    toolGuardrails: {
+      label: "Tool Guardrails",
+      description:
+        "Platform-enforced gates checked before every AI tool call. Violations are blocked with a typed error.",
+      reasonPlaceholder: "Reason shown when blocked (optional)",
+      forbiddenTools: {
+        title: "Forbidden Tools",
+        toolPlaceholder: "Tool name (e.g. cortex-delete)",
+      },
+      forbiddenArgPatterns: {
+        title: "Forbidden Argument Patterns",
+        toolPlaceholder: "Tool or *",
+        fieldPlaceholder: "Field (optional)",
+        patternPlaceholder: "Regex or substring",
+      },
+      requiredOrder: {
+        title: "Required Tool Order (same turn)",
+        afterLabel: "only after",
+        toolPlaceholder: "Gated tool (e.g. cortex-write)",
+        mustFollowPlaceholder: "Must follow (e.g. cortex-read)",
+      },
+      protectedPaths: {
+        title: "Protected Cortex Paths",
+        pathPlaceholder: "Path prefix (e.g. /documents/rules)",
+        modeBlock: "Block",
+        modeConfirm: "Confirm",
+      },
+      verbatimFragments: {
+        title: "Protected Verbatim Fragments",
+        labelPlaceholder: "Label (optional)",
+        toolsPlaceholder: "Tool IDs comma-separated (optional)",
+        fragmentPlaceholder: "Exact text that must appear unchanged",
+      },
+    },
     compactTrigger: {
       label: "Compact Trigger (tokens)",
       description:

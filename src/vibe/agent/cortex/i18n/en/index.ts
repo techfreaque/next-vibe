@@ -171,6 +171,11 @@ export const translations = {
       sync: "Sync",
       local: "Local Only",
     },
+    protectionMode: {
+      none: "Unprotected",
+      confirm: "Confirm",
+      block: "Locked",
+    },
     creditFeature: {
       write: "Write",
       edit: "Edit",
@@ -196,6 +201,9 @@ export const translations = {
     unavailableTitle: "Cortex unavailable",
     unavailableDescription:
       "Cortex is only available in private and shared threads. Start a private thread to use your AI memory.",
+  },
+  protection: {
+    title: "AI write protection",
   },
   nav: {
     back: "Back",

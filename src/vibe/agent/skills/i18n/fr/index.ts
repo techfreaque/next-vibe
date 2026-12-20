@@ -3354,6 +3354,11 @@ export const translations: typeof enTranslations = {
       description:
         "Outils épinglés dans la barre d'outils pour un accès rapide avec cette compétence. Sous-ensemble de availableTools. Passez null pour utiliser les outils épinglés par défaut.",
     },
+    toolGuardrails: {
+      label: "Garde-fous d'outils",
+      description:
+        "Controles appliques par la plateforme avant chaque appel d'outil IA. Toute infraction est bloquee par une erreur.",
+    },
     compactTrigger: {
       label: "Seuil de compactage (tokens)",
       description:

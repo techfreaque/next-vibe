@@ -3359,6 +3359,11 @@ export const translations: typeof enTranslations = {
       description:
         "Strumenti fissati nella barra per averli a portata di mano quando usi questa skill. Sottoinsieme di availableTools. Passa null per usare gli strumenti fissati predefiniti.",
     },
+    toolGuardrails: {
+      label: "Regole di protezione strumenti",
+      description:
+        "Controlli applicati dalla piattaforma prima di ogni chiamata di strumento IA. Le violazioni vengono bloccate con errore.",
+    },
     compactTrigger: {
       label: "Soglia di compattazione (token)",
       description:

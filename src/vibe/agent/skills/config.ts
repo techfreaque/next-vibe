@@ -28,6 +28,7 @@ import type { SttModelSelection } from "../speech-to-text/models";
 import type { VoiceModelSelection } from "../text-to-speech/models";
 import type { VideoGenModelSelection } from "../video-generation/models";
 import { NO_SKILL_ID } from "./constants";
+import type { SkillToolGuardrails } from "./db";
 import {
   ModelSelectionType,
   ModelSortDirection,
@@ -134,6 +135,8 @@ export interface Skill {
   companionPrompt?: string | null;
   /** Tools blocked at skill level regardless of favorites/user settings. */
   deniedTools?: ToolConfigItem[] | null;
+  /** Platform-enforced guardrails checked before AI tool calls execute. */
+  toolGuardrails?: SkillToolGuardrails | null;
   /** Publishing status: DRAFT (private), PUBLISHED (public store), UNLISTED (link-only). */
   status?: string;
   /** When this skill was last published. */

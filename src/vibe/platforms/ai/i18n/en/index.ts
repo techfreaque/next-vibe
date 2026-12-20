@@ -63,6 +63,38 @@ export const translations = {
           title:
             "{{toolName}} is not in this run's tool list. Call the tools in your tool list directly.",
         },
+        guardrailForbiddenTool: {
+          title:
+            'Blocked by skill guardrail (forbidden tool): "{{toolName}}" cannot be called. Reason: {{reason}}',
+          defaultReason: "This tool is forbidden by the active skill.",
+        },
+        guardrailRequiredOrder: {
+          title:
+            'Blocked by skill guardrail (required order): "{{toolName}}" can only run after "{{requiredTool}}" succeeds in this turn. Reason: {{reason}}',
+          defaultReason:
+            'Call "{{requiredTool}}" first in this turn before calling this tool.',
+        },
+        guardrailForbiddenArgPattern: {
+          title:
+            'Blocked by skill guardrail (forbidden argument pattern): "{{toolName}}" matched forbidden pattern "{{pattern}}" on field "{{field}}". Reason: {{reason}}',
+          defaultReason:
+            "The tool arguments violate a forbidden pattern rule on the active skill.",
+        },
+        guardrailVerbatimFragment: {
+          title:
+            'Blocked by skill guardrail (verbatim check): "{{toolName}}" must include the protected fragment "{{label}}" unchanged. Reason: {{reason}}',
+          defaultReason:
+            "Protected text fragments must appear verbatim without paraphrasing.",
+        },
+        guardrailProtectedPath: {
+          title:
+            'Blocked by Cortex protection: "{{toolName}}" cannot modify protected path "{{path}}". Reason: {{reason}}',
+          defaultReason: "This file or folder is locked against AI edits.",
+        },
+        guardrailProtectedPathConfirmRequired: {
+          title:
+            'Blocked by Cortex protection: "{{toolName}}" on "{{path}}" requires explicit user confirmation in an interactive chat.',
+        },
         emptyInput: {
           title:
             '{{error}} Your call sent no input. Put the arguments of {{toolName}} inside input: {"toolName": "{{toolName}}", "input": { ... }}.',

@@ -65,6 +65,39 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} gehört nicht zu den Tools dieses Laufs. Ruf die Tools aus deiner Tool-Liste direkt auf.",
         },
+        guardrailForbiddenTool: {
+          title:
+            'Durch Skill-Schutzregel blockiert (verbotenes Tool): "{{toolName}}" darf nicht aufgerufen werden. Grund: {{reason}}',
+          defaultReason: "Dieses Tool ist im aktiven Skill verboten.",
+        },
+        guardrailRequiredOrder: {
+          title:
+            'Durch Skill-Schutzregel blockiert (erforderliche Reihenfolge): "{{toolName}}" darf erst nach erfolgreichem "{{requiredTool}}" in diesem Zug laufen. Grund: {{reason}}',
+          defaultReason:
+            'Rufe zuerst "{{requiredTool}}" in diesem Zug auf, bevor du dieses Tool nutzt.',
+        },
+        guardrailForbiddenArgPattern: {
+          title:
+            'Durch Skill-Schutzregel blockiert (verbotenes Argumentmuster): "{{toolName}}" traf das verbotene Muster "{{pattern}}" im Feld "{{field}}". Grund: {{reason}}',
+          defaultReason:
+            "Die Tool-Argumente verstossen gegen eine Musterregel des aktiven Skills.",
+        },
+        guardrailVerbatimFragment: {
+          title:
+            'Durch Skill-Schutzregel blockiert (Woertlichkeitspruefung): "{{toolName}}" muss den geschuetzten Text "{{label}}" unveraendert enthalten. Grund: {{reason}}',
+          defaultReason:
+            "Geschuetzte Textabschnitte muessen woertlich und ohne Umformulierung erscheinen.",
+        },
+        guardrailProtectedPath: {
+          title:
+            'Durch Cortex-Schutz blockiert: "{{toolName}}" darf den geschuetzten Pfad "{{path}}" nicht aendern. Grund: {{reason}}',
+          defaultReason:
+            "Diese Datei oder dieser Ordner ist gegen KI-Bearbeitungen gesperrt.",
+        },
+        guardrailProtectedPathConfirmRequired: {
+          title:
+            'Durch Cortex-Schutz blockiert: "{{toolName}}" auf "{{path}}" erfordert eine ausdrueckliche Bestaetigung im interaktiven Chat.',
+        },
         emptyInput: {
           title:
             '{{error}} Dein Aufruf hatte kein input. Die Argumente für {{toolName}} gehören in input: {"toolName": "{{toolName}}", "input": { ... }}.',

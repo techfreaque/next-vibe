@@ -328,6 +328,38 @@ export class ExecuteToolGuards {
   }
 
   /**
+   * Park a tool call for user confirmation using the exact same confirmation UI
+   * mechanism as applyConfirmationGate (used by protected Cortex paths in
+   * "confirm" mode).
+   */
+  static parkForConfirmation(params: {
+    toolName: string;
+    toolExecutionContext: ToolExecutionContext;
+    logger: EndpointLogger;
+  }): { status: string; toolName: string } {
+    const { toolName, toolExecutionContext, logger } = params;
+    logger.debug(
+      "[RouteExecute] Parking tool call for confirmation (protected Cortex path)",
+      { toolName },
+    );
+    const callerToolCallId = toolExecutionContext.callerToolCallId;
+    if (callerToolCallId && toolExecutionContext.pendingToolMessages) {
+      const pending =
+        toolExecutionContext.pendingToolMessages.get(callerToolCallId);
+      if (pending?.toolCallData) {
+        pending.toolCallData.toolCall = {
+          ...pending.toolCallData.toolCall,
+          requiresConfirmation: true,
+          waitingForConfirmation: true,
+          isConfirmed: false,
+        };
+      }
+    }
+    toolExecutionContext.stepHasToolsAwaitingConfirmation = true;
+    return { status: "waiting_for_confirmation", toolName };
+  }
+
+  /**
    * Whether the requiresConfirmation gate fires for this call (no side
    * effects). See applyConfirmationGate.
    */
@@ -526,6 +558,59 @@ export class ExecuteToolGuards {
                 }),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
+    }
+
+    // Enforce skill tool guardrails + protected Cortex file/folder gates for AI calls.
+    // Runs after tool permission cascade and before the normal confirmation gate.
+    if (ctx.platform === Platform.AI) {
+      const { evaluateToolGuardrails } = await import("./skill-guardrails");
+      const guardrailResult = await evaluateToolGuardrails({
+        toolName,
+        input,
+        user,
+        locale: ctx.locale,
+        toolExecutionContext,
+        logger,
+        t,
+      });
+      if (guardrailResult.kind === "block") {
+        return guardrailResult.response;
+      }
+      if (guardrailResult.kind === "require_confirmation") {
+        // Plain headless runs have no interactive confirmation UI — never silently bypass.
+        if (
+          toolExecutionContext.headless === true &&
+          toolExecutionContext.relayReceiver !== true
+        ) {
+          return fail({
+            message: t(
+              "executeTool.post.errors.guardrailProtectedPathConfirmRequired.title",
+              {
+                toolName: getPreferredName(toolName),
+                path: guardrailResult.matchedPath,
+              },
+            ),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          });
+        }
+        const { validateBeforeConfirmation } =
+          await import("./confirm-validate");
+        const invalid = await validateBeforeConfirmation({ ctx, input });
+        if (invalid) {
+          logger.debug(
+            "[RouteExecute] Protected Cortex call failed validation - not parked for confirmation",
+            { toolName },
+          );
+          return invalid;
+        }
+        return success(
+          ExecuteToolGuards.parkForConfirmation({
+            toolName,
+            toolExecutionContext,
+            logger,
+          }),
+        );
+      }
     }
 
     // Enforce requiresConfirmation for the TARGET tool — shared gate with the

@@ -65,6 +65,37 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} इस रन की टूल सूची में नहीं है। अपनी टूल सूची के टूल सीधे कॉल करें।",
         },
+        guardrailForbiddenTool: {
+          title:
+            'स्किल सुरक्षा नियम द्वारा अवरुद्ध (निषिद्ध टूल): "{{toolName}}" को कॉल नहीं किया जा सकता। कारण: {{reason}}',
+          defaultReason: "यह टूल सक्रिय स्किल में निषिद्ध है।",
+        },
+        guardrailRequiredOrder: {
+          title:
+            'स्किल सुरक्षा नियम द्वारा अवरुद्ध (आवश्यक क्रम): "{{toolName}}" केवल इस टर्न में "{{requiredTool}}" के सफल होने के बाद चल सकता है। कारण: {{reason}}',
+          defaultReason:
+            'इस टूल को कॉल करने से पहले इस टर्न में "{{requiredTool}}" चलाएं।',
+        },
+        guardrailForbiddenArgPattern: {
+          title:
+            'स्किल सुरक्षा नियम द्वारा अवरुद्ध (निषिद्ध आर्ग्युमेंट पैटर्न): "{{toolName}}" फ़ील्ड "{{field}}" में निषिद्ध पैटर्न "{{pattern}}" से मेल खाया। कारण: {{reason}}',
+          defaultReason:
+            "टूल आर्ग्युमेंट सक्रिय स्किल के निषिद्ध पैटर्न नियम का उल्लंघन करते हैं।",
+        },
+        guardrailVerbatimFragment: {
+          title:
+            'स्किल सुरक्षा नियम द्वारा अवरुद्ध (यथावत जांच): "{{toolName}}" में सुरक्षित अंश "{{label}}" बिना बदलाव के होना चाहिए। कारण: {{reason}}',
+          defaultReason: "सुरक्षित पाठ अंश बिना बदले यथावत होने चाहिए।",
+        },
+        guardrailProtectedPath: {
+          title:
+            'Cortex सुरक्षा द्वारा अवरुद्ध: "{{toolName}}" सुरक्षित पथ "{{path}}" को संशोधित नहीं कर सकता। कारण: {{reason}}',
+          defaultReason: "यह फ़ाइल या फ़ोल्डर AI संपादन के लिए लॉक है।",
+        },
+        guardrailProtectedPathConfirmRequired: {
+          title:
+            'Cortex सुरक्षा द्वारा अवरुद्ध: "{{path}}" पर "{{toolName}}" के लिए इंटरैक्टिव चैट में उपयोगकर्ता की स्पष्ट पुष्टि आवश्यक है।',
+        },
         emptyInput: {
           title:
             '{{error}} आपकी कॉल में कोई इनपुट नहीं गया। {{toolName}} के आर्ग्युमेंट input के अंदर रखें: {"toolName": "{{toolName}}", "input": { ... }}।',

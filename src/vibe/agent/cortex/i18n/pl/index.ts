@@ -173,6 +173,11 @@ export const translations: typeof enTranslations = {
       sync: "Synchronizuj",
       local: "Tylko lokalnie",
     },
+    protectionMode: {
+      none: "Bez ochrony",
+      confirm: "Potwierdz",
+      block: "Zablokowane",
+    },
     creditFeature: {
       write: "Zapis",
       edit: "Edycja",
@@ -198,6 +203,9 @@ export const translations: typeof enTranslations = {
     unavailableTitle: "Korteks niedostępny",
     unavailableDescription:
       "Korteks działa tylko w prywatnych i udostępnionych wątkach. Utwórz prywatny wątek, żeby używać pamięci AI.",
+  },
+  protection: {
+    title: "Ochrona zapisu AI",
   },
   nav: {
     back: "Wstecz",

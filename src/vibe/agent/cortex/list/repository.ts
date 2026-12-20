@@ -16,11 +16,12 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
  */
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { CortexNodeType } from "../enum";
+import { CortexNodeType, CortexProtectionMode } from "../enum";
 import {
   basename,
   DOCUMENTS_PREFIX,
   getMountPrefix,
+  getNode,
   getRemovedTemplatePaths,
   isValidPath,
   isVirtualWritable,
@@ -135,7 +136,10 @@ export class CortexListRepository {
       }
 
       // Document workspace listing
-      const nodes = await listChildren(userId, path);
+      const [currentNode, nodes] = await Promise.all([
+        getNode(userId, path),
+        listChildren(userId, path),
+      ]);
       const entries: CortexListResponseOutput["entries"] = nodes.map(
         (node) => ({
           name: basename(node.path),
@@ -143,6 +147,7 @@ export class CortexListRepository {
           nodeType: node.nodeType === CortexNodeType.DIR ? "dir" : "file",
           size: node.size,
           updatedAt: node.updatedAt,
+          protectionMode: node.protectionMode,
         }),
       );
 
@@ -235,6 +240,8 @@ export class CortexListRepository {
       return success({
         responsePath: path,
         writable,
+        protectionMode:
+          currentNode?.protectionMode ?? CortexProtectionMode.NONE,
         entries,
         total: entries.length,
       });

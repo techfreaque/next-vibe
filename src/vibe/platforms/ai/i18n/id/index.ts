@@ -65,6 +65,38 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} tidak termasuk alat untuk proses ini. Panggil langsung alat yang ada di daftar alat Anda.",
         },
+        guardrailForbiddenTool: {
+          title:
+            'Diblokir oleh aturan pagar skill (alat terlarang): "{{toolName}}" tidak boleh dipanggil. Alasan: {{reason}}',
+          defaultReason: "Alat ini dilarang oleh skill aktif.",
+        },
+        guardrailRequiredOrder: {
+          title:
+            'Diblokir oleh aturan pagar skill (urutan wajib): "{{toolName}}" hanya dapat berjalan setelah "{{requiredTool}}" berhasil di giliran ini. Alasan: {{reason}}',
+          defaultReason:
+            'Panggil "{{requiredTool}}" terlebih dahulu di giliran ini sebelum memanggil alat ini.',
+        },
+        guardrailForbiddenArgPattern: {
+          title:
+            'Diblokir oleh aturan pagar skill (pola argumen terlarang): "{{toolName}}" cocok dengan pola terlarang "{{pattern}}" pada kolom "{{field}}". Alasan: {{reason}}',
+          defaultReason:
+            "Argumen alat melanggar aturan pola terlarang pada skill aktif.",
+        },
+        guardrailVerbatimFragment: {
+          title:
+            'Diblokir oleh aturan pagar skill (cek persis): "{{toolName}}" harus menyertakan fragmen terlindungi "{{label}}" tanpa perubahan. Alasan: {{reason}}',
+          defaultReason:
+            "Fragmen teks terlindungi harus muncul persis tanpa parafrase.",
+        },
+        guardrailProtectedPath: {
+          title:
+            'Diblokir oleh perlindungan Cortex: "{{toolName}}" tidak dapat mengubah jalur terlindungi "{{path}}". Alasan: {{reason}}',
+          defaultReason: "Berkas atau folder ini dikunci dari suntingan AI.",
+        },
+        guardrailProtectedPathConfirmRequired: {
+          title:
+            'Diblokir oleh perlindungan Cortex: "{{toolName}}" pada "{{path}}" memerlukan konfirmasi eksplisit pengguna di obrolan interaktif.',
+        },
         emptyInput: {
           title:
             '{{error}} Panggilan Anda tidak mengirim input. Letakkan argumen {{toolName}} di dalam input: {"toolName": "{{toolName}}", "input": { ... }}.',

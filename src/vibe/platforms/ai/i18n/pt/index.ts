@@ -65,6 +65,39 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} não faz parte das ferramentas desta execução. Chame diretamente as ferramentas da sua lista.",
         },
+        guardrailForbiddenTool: {
+          title:
+            'Bloqueado pela regra de protecao da skill (ferramenta proibida): "{{toolName}}" nao pode ser chamada. Motivo: {{reason}}',
+          defaultReason: "Esta ferramenta e proibida na skill ativa.",
+        },
+        guardrailRequiredOrder: {
+          title:
+            'Bloqueado pela regra de protecao da skill (ordem obrigatoria): "{{toolName}}" so pode rodar apos "{{requiredTool}}" ter sucesso neste turno. Motivo: {{reason}}',
+          defaultReason:
+            'Chame "{{requiredTool}}" primeiro neste turno antes de chamar esta ferramenta.',
+        },
+        guardrailForbiddenArgPattern: {
+          title:
+            'Bloqueado pela regra de protecao da skill (padrao de argumento proibido): "{{toolName}}" correspondeu ao padrao proibido "{{pattern}}" no campo "{{field}}". Motivo: {{reason}}',
+          defaultReason:
+            "Os argumentos violam uma regra de padrao proibido da skill ativa.",
+        },
+        guardrailVerbatimFragment: {
+          title:
+            'Bloqueado pela regra de protecao da skill (verificacao literal): "{{toolName}}" deve incluir sem alteracoes o trecho protegido "{{label}}". Motivo: {{reason}}',
+          defaultReason:
+            "Trechos protegidos devem aparecer literalmente sem parafrase.",
+        },
+        guardrailProtectedPath: {
+          title:
+            'Bloqueado pela protecao do Cortex: "{{toolName}}" nao pode modificar o caminho protegido "{{path}}". Motivo: {{reason}}',
+          defaultReason:
+            "Este arquivo ou pasta esta bloqueado contra edicoes de IA.",
+        },
+        guardrailProtectedPathConfirmRequired: {
+          title:
+            'Bloqueado pela protecao do Cortex: "{{toolName}}" em "{{path}}" exige confirmacao explicita do usuario em um chat interativo.',
+        },
         emptyInput: {
           title:
             '{{error}} Sua chamada não enviou entrada. Coloque os argumentos de {{toolName}} dentro de input: {"toolName": "{{toolName}}", "input": { ... }}.',

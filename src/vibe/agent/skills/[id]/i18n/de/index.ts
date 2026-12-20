@@ -378,6 +378,40 @@ export const translations: typeof enTranslations = {
       description:
         "Angeheftete Toolbar-Tools für dieses Skill. Null = globale Einstellungen.",
     },
+    toolGuardrails: {
+      label: "Tool-Schutzregeln",
+      description:
+        "Von der Plattform erzwungene Pruefungen vor jedem KI-Tool-Aufruf. Verstoesse werden mit einem Fehler blockiert.",
+      reasonPlaceholder: "Grund bei Blockierung (optional)",
+      forbiddenTools: {
+        title: "Verbotene Tools",
+        toolPlaceholder: "Tool-Name (z.B. cortex-delete)",
+      },
+      forbiddenArgPatterns: {
+        title: "Verbotene Argumentmuster",
+        toolPlaceholder: "Tool oder *",
+        fieldPlaceholder: "Feld (optional)",
+        patternPlaceholder: "Regex oder Text",
+      },
+      requiredOrder: {
+        title: "Erforderliche Tool-Reihenfolge (selber Zug)",
+        afterLabel: "erst nach",
+        toolPlaceholder: "Gesperrtes Tool (z.B. cortex-write)",
+        mustFollowPlaceholder: "Voraussetzung (z.B. cortex-read)",
+      },
+      protectedPaths: {
+        title: "Geschuetzte Cortex-Pfade",
+        pathPlaceholder: "Pfadpraefix (z.B. /documents/rules)",
+        modeBlock: "Blockieren",
+        modeConfirm: "Bestaetigen",
+      },
+      verbatimFragments: {
+        title: "Geschuetzte woertliche Textabschnitte",
+        labelPlaceholder: "Bezeichnung (optional)",
+        toolsPlaceholder: "Tool-IDs kommagetrennt (optional)",
+        fragmentPlaceholder: "Exakter Text, der unveraendert vorkommen muss",
+      },
+    },
     compactTrigger: {
       label: "Komprimierungs-Schwellenwert (Token)",
       description:

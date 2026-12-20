@@ -378,6 +378,40 @@ export const translations: typeof enTranslations = {
       description:
         "Nástroje pripnuté na paneli pre rýchly prístup pri používaní zručnosti. Vyberte ich z availableTools. Hodnota null použije predvolené pripnuté nástroje.",
     },
+    toolGuardrails: {
+      label: "Ochrannne pravidla nastrojov",
+      description:
+        "Brany vynucovane platformou pred kazdym volanim nastroja AI. Porusenia su zablokovane chybou.",
+      reasonPlaceholder: "Dovod blokovania (volitelne)",
+      forbiddenTools: {
+        title: "Zakazane nastroje",
+        toolPlaceholder: "Nazov nastroja (napr. cortex-delete)",
+      },
+      forbiddenArgPatterns: {
+        title: "Zakazane vzory argumentov",
+        toolPlaceholder: "Nastroj alebo *",
+        fieldPlaceholder: "Pole (volitelne)",
+        patternPlaceholder: "Regex alebo text",
+      },
+      requiredOrder: {
+        title: "Vyzadovane poradie nastrojov (rovnaky tah)",
+        afterLabel: "az po",
+        toolPlaceholder: "Blokovany nastroj (napr. cortex-write)",
+        mustFollowPlaceholder: "Musi nasledovat po (napr. cortex-read)",
+      },
+      protectedPaths: {
+        title: "Chranene cesty Cortex",
+        pathPlaceholder: "Prefix cesty (napr. /documents/rules)",
+        modeBlock: "Blokovat",
+        modeConfirm: "Potvrdit",
+      },
+      verbatimFragments: {
+        title: "Chranene doslovne fragmenty",
+        labelPlaceholder: "Oznacenie (volitelne)",
+        toolsPlaceholder: "ID nastrojov oddelene ciarkou (volitelne)",
+        fragmentPlaceholder: "Presny text, ktory sa musi objavit bez zmien",
+      },
+    },
     compactTrigger: {
       label: "Hranica na skrátenie kontextu (tokeny)",
       description:

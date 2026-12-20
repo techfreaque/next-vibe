@@ -44,6 +44,7 @@ import {
 } from "../_shared/document-download";
 import { DomainEnrichment } from "../_shared/domain-enrichment";
 import { formatBytes } from "../_shared/format-bytes";
+import { CortexProtectionToggle } from "../_shared/protection-toggle";
 import { splitFrontmatter } from "../_shared/text-utils";
 import type definition from "./definition";
 
@@ -214,6 +215,14 @@ export function CortexReadWidget({
                   {t("get.response.readonly.text")}
                 </Badge>
               )}
+              {!value.readonly &&
+                (value.responsePath.startsWith("/memories/") ||
+                  value.responsePath.startsWith("/documents/")) && (
+                  <CortexProtectionToggle
+                    path={value.responsePath}
+                    initialMode={value.protectionMode}
+                  />
+                )}
               {value.truncated && (
                 <Badge variant="destructive">
                   {t("get.response.truncated.text")}

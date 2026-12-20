@@ -20,6 +20,7 @@ import "server-only";
 
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 
+import { getPreferredName } from "../../core/core-utils/path";
 import type { ResponseType } from "../../core/route/response.schema";
 import { success } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
@@ -125,6 +126,12 @@ export class LocalExecution {
       // Validation detail is already baked into `message` by validateData.
       return result;
     }
+
+    // Record successful tool execution in this turn for skill requiredOrder guardrails.
+    const executed =
+      toolExecutionContext.executedToolsInTurn ?? new Set<string>();
+    executed.add(getPreferredName(toolName));
+    toolExecutionContext.executedToolsInTurn = executed;
 
     // Preserve isErrorResponse / performance metadata — CLI relies on isErrorResponse
     // for exit codes (e.g. vibe check) and on performance for its execution summary.

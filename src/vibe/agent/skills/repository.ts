@@ -1395,6 +1395,7 @@ export class SkillsRepository {
             toolId: tool.toolId,
             requiresConfirmation: tool.requiresConfirmation ?? false,
           })) ?? null,
+        toolGuardrails: customSkill.toolGuardrails ?? null,
         variants: SkillsRepository.safeParseVariants(variants),
         longContent: customSkill.longContent ?? null,
         favoritesCount,
@@ -1687,6 +1688,9 @@ export class SkillsRepository {
           ? SkillOwnershipType.PUBLIC
           : SkillOwnershipType.USER,
         compactTrigger: data.compactTrigger ?? null,
+        availableTools: data.availableTools ?? null,
+        pinnedTools: data.pinnedTools ?? null,
+        toolGuardrails: data.toolGuardrails ?? null,
         ...importMetadata,
       } satisfies typeof customSkills.$inferInsert;
 
@@ -1953,6 +1957,7 @@ export class SkillsRepository {
               variants: derivedSkill.variants ?? undefined,
               availableTools: data.availableTools,
               pinnedTools: data.pinnedTools,
+              toolGuardrails: data.toolGuardrails ?? null,
               compactTrigger: derivedSkill.compactTrigger ?? null,
             },
           });

@@ -467,6 +467,7 @@ export class CortexReadRepository {
       ...CortexReadRepository.preview(node.content ?? "", range, fileProbe),
       size: node.size,
       readonly: false,
+      protectionMode: node.protectionMode,
       nodeType: "file",
       updatedAt: node.updatedAt,
     });

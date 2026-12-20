@@ -27,17 +27,24 @@
 import "server-only";
 
 import type { ChatModelId } from "../../agent/ai-stream/models";
+import { getPreferredName } from "../../core/core-utils/path";
 import type { ResponseType } from "../../core/route/response.schema";
-import { success } from "../../core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
+import { Platform } from "../../platforms/platforms";
 import type { CallbackModeValue } from "../constants";
 import { CallbackMode } from "../constants";
 import type {
   RouteExecuteRequestOutput,
   RouteExecuteResponseOutput,
 } from "../definition";
+import { ExecuteToolGuards } from "./guards";
 import type { RouteExecuteDispatchContext } from "./types-dispatch";
 
 /**
@@ -93,6 +100,61 @@ export async function orchestrateNonLocal(params: {
     });
     if (remoteResult.kind === "return") {
       return remoteResult.value;
+    }
+  }
+
+  // Enforce skill guardrails and protected Cortex gates before APPROVE/DETACH/WAKE_UP
+  // so no callbackMode can bypass a hard block, required order, or arg pattern rule.
+  if (
+    ctx.platform === Platform.AI &&
+    (callbackMode === CallbackMode.APPROVE ||
+      callbackMode === CallbackMode.DETACH ||
+      callbackMode === CallbackMode.WAKE_UP)
+  ) {
+    const { evaluateToolGuardrails } = await import("./skill-guardrails");
+    const guardrailResult = await evaluateToolGuardrails({
+      toolName,
+      input,
+      user,
+      locale: ctx.locale,
+      toolExecutionContext: ctx.toolExecutionContext,
+      logger,
+      t: ctx.t,
+    });
+    if (guardrailResult.kind === "block") {
+      return guardrailResult.response;
+    }
+    if (
+      guardrailResult.kind === "require_confirmation" &&
+      callbackMode !== CallbackMode.APPROVE
+    ) {
+      if (
+        ctx.toolExecutionContext.headless === true &&
+        ctx.toolExecutionContext.relayReceiver !== true
+      ) {
+        return fail({
+          message: ctx.t(
+            "executeTool.post.errors.guardrailProtectedPathConfirmRequired.title",
+            {
+              toolName: getPreferredName(toolName),
+              path: guardrailResult.matchedPath,
+            },
+          ),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+      const { validateBeforeConfirmation } = await import("./confirm-validate");
+      const invalid = await validateBeforeConfirmation({ ctx, input });
+      if (invalid) {
+        return invalid;
+      }
+      return success({
+        result: ExecuteToolGuards.parkForConfirmation({
+          toolName,
+          toolExecutionContext: ctx.toolExecutionContext,
+          logger,
+        }),
+      });
     }
   }
 

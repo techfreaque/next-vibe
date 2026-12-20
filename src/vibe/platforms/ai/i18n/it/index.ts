@@ -65,6 +65,39 @@ export const translations: typeof enTranslations = {
           title:
             "{{toolName}} non è tra gli strumenti di questa esecuzione. Chiama direttamente gli strumenti della tua lista.",
         },
+        guardrailForbiddenTool: {
+          title:
+            'Bloccato dalla regola della skill (strumento vietato): "{{toolName}}" non puo essere chiamato. Motivo: {{reason}}',
+          defaultReason: "Questo strumento e vietato nella skill attiva.",
+        },
+        guardrailRequiredOrder: {
+          title:
+            'Bloccato dalla regola della skill (ordine richiesto): "{{toolName}}" puo essere eseguito solo dopo il successo di "{{requiredTool}}" in questo turno. Motivo: {{reason}}',
+          defaultReason:
+            'Chiama prima "{{requiredTool}}" in questo turno prima di usare questo strumento.',
+        },
+        guardrailForbiddenArgPattern: {
+          title:
+            'Bloccato dalla regola della skill (pattern argomento vietato): "{{toolName}}" ha corrisposto al pattern vietato "{{pattern}}" sul campo "{{field}}". Motivo: {{reason}}',
+          defaultReason:
+            "Gli argomenti violano una regola di pattern vietato della skill attiva.",
+        },
+        guardrailVerbatimFragment: {
+          title:
+            'Bloccato dalla regola della skill (controllo letterale): "{{toolName}}" deve includere invariato il frammento protetto "{{label}}". Motivo: {{reason}}',
+          defaultReason:
+            "I frammenti protetti devono comparire alla lettera senza parafrasi.",
+        },
+        guardrailProtectedPath: {
+          title:
+            'Bloccato dalla protezione Cortex: "{{toolName}}" non puo modificare il percorso protetto "{{path}}". Motivo: {{reason}}',
+          defaultReason:
+            "Questo file o cartella e bloccato contro le modifiche dell'IA.",
+        },
+        guardrailProtectedPathConfirmRequired: {
+          title:
+            'Bloccato dalla protezione Cortex: "{{toolName}}" su "{{path}}" richiede conferma esplicita dell\'utente in una chat interattiva.',
+        },
         emptyInput: {
           title:
             '{{error}} La chiamata non aveva il campo input. Metti gli argomenti di {{toolName}} dentro input: {"toolName": "{{toolName}}", "input": { ... }}.',
