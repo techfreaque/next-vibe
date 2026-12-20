@@ -1,14 +1,14 @@
 /**
  * Database Migration Repository
- * Runs drizzle-kit migrate to apply pending migrations
+ * Applies pending database migrations
  */
 
-import { spawnSync } from "node:child_process";
 import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
 
-import { readMigrationFiles } from "drizzle-orm/migrator";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
 
-import { buildPackageRunnerCommand, coreEnv } from "../../core/env";
 import { defaultLocale } from "../../core/i18n/core/config";
 import type { ResponseType } from "../../core/route/response.schema";
 import {
@@ -17,17 +17,18 @@ import {
   success,
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
-import {
-  formatActionCommand,
-  formatDatabase,
-  formatDuration,
-} from "../../logger/formatters";
+import { formatDatabase, formatDuration } from "../../logger/formatters";
 import type { EndpointLogger } from "../../logger/types";
 import { isPglite, pgliteReady, pool } from "../client";
 import { databaseEnv } from "../env";
+import { databaseFailureDiagnostics } from "../error-diagnostics";
+import { createStandardPool } from "../pool";
 import type { MigrateResponseOutput } from "./definition";
 import type { MigrateT } from "./i18n";
 import { scopedTranslation } from "./i18n";
+
+// Delays after a retryable failure. Zero marks the last attempt.
+const LOCK_RETRY_DELAYS_MS = [250, 500, 1_000, 2_000, 0];
 
 export class DatabaseMigrationRepository {
   static async runMigrations(
@@ -163,79 +164,73 @@ export class DatabaseMigrationRepository {
       }
     }
 
-    const runner = buildPackageRunnerCommand(
-      coreEnv.PACKAGE_MANAGER,
-      "drizzle-kit",
-      ["migrate"],
-    );
-    const invocation = [runner.command, ...runner.args].join(" ");
-
+    const migrationPool = createStandardPool({
+      connectionString: databaseEnv.DATABASE_URL,
+      max: 1,
+      applicationName: "vibe-migrate",
+      statementTimeoutMs: 60_000,
+      connectRetry: { retries: 0 },
+    });
     try {
-      // drizzle-kit can exit with only its progress spinner when a journal
-      // entry references a missing SQL file. Validate the same manifest here
-      // so the failure reports the missing file before any database work.
-      readMigrationFiles({ migrationsFolder: join(process.cwd(), "drizzle") });
-      logger.debug(
-        `🔄 ${formatActionCommand("Running migrations using:", invocation)}`,
-      );
-
-      const result = spawnSync(runner.command, runner.args, {
-        encoding: "utf8",
-        cwd: process.cwd(),
-        env: { ...process.env, DATABASE_URL: databaseEnv.DATABASE_URL },
-        timeout: 60_000,
-        shell: runner.shell,
-      });
-
-      if (result.error) {
-        // `post.errors.network.title` is the definition's declared
-        // NETWORK_ERROR label and renders param-free there, so the cause goes
-        // in its own key.
-        return fail({
-          message: t("post.errors.network.detail", {
-            error: result.error.message,
-          }),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      const migrationDb = drizzle(migrationPool);
+      for (const [index, retryDelayMs] of LOCK_RETRY_DELAYS_MS.entries()) {
+        const attempt = index + 1;
+        logger.info("Starting PostgreSQL migration attempt", {
+          attempt,
+          maxAttempts: LOCK_RETRY_DELAYS_MS.length,
         });
-      }
-
-      const rawOutput = [result.stdout, result.stderr]
-        .filter(Boolean)
-        .join("\n");
-
-      if (result.status !== 0) {
-        logger.error(
-          `Migration failed with exit code ${String(result.status)}: ${rawOutput}`,
-        );
-        // drizzle-kit is silent on some failures, so fall back to the exit code.
-        return fail({
-          message: rawOutput
-            ? t("post.errors.network.detail", { error: rawOutput })
-            : t("post.errors.network.exitCode", {
-                code: String(result.status),
-              }),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-        });
+        try {
+          // Keep the journal location in sync with drizzle.config.ts.
+          // Drizzle rolls back the DDL and journal together before rejecting.
+          await migrate(migrationDb, {
+            migrationsFolder: join(process.cwd(), "drizzle"),
+            migrationsSchema: "public",
+            migrationsTable: "__drizzle_migrations__",
+          });
+          break;
+        } catch (error) {
+          const parsed = parseError(error);
+          const { databaseCode } = databaseFailureDiagnostics(parsed);
+          if (
+            retryDelayMs === 0 ||
+            (databaseCode !== "55P03" && databaseCode !== "40P01")
+          ) {
+            const detail =
+              parsed.cause instanceof Error
+                ? parsed.cause.message
+                : parsed.message;
+            logger.error("PostgreSQL migration failed", {
+              attempt,
+              databaseCode,
+              error: detail,
+            });
+            return fail({
+              message: t("post.errors.network.detail", { error: detail }),
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            });
+          }
+          logger.warn(
+            "PostgreSQL migration rolled back after lock contention",
+            {
+              attempt,
+              databaseCode,
+              retryDelayMs,
+            },
+          );
+          await setTimeout(retryDelayMs);
+        }
       }
 
       const duration = Date.now() - startTime;
       logger.info(
         formatDatabase(
-          `${formatActionCommand("Migrations completed using:", invocation)} in ${formatDuration(duration)}`,
+          `PostgreSQL migrations completed in ${formatDuration(duration)}`,
           "✅",
         ),
       );
-
       return success({ success: true, migrationsRun: 1, output: "", duration });
-    } catch (error) {
-      const parsedError = parseError(error);
-      logger.error("Migration error", { error: parsedError.message });
-      return fail({
-        message: t("post.errors.network.detail", {
-          error: parsedError.message,
-        }),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
+    } finally {
+      await migrationPool.end();
     }
   }
 

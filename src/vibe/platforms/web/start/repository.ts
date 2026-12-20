@@ -1437,7 +1437,7 @@ export class ServerStartRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     runSeed: boolean,
-  ): Promise<void> {
+  ): Promise<ResponseType<void>> {
     try {
       if (usesPglite()) {
         logger.vibe(formatDatabase("PGlite mode — skipping Docker", "🐘"));
@@ -1458,6 +1458,7 @@ export class ServerStartRepository {
         logger.error("Migration failed during start", {
           error: migrateResult.message,
         });
+        return migrateResult;
       }
 
       // Deploy db-functions (idempotent - runs after every migration)
@@ -1490,10 +1491,16 @@ export class ServerStartRepository {
       void trackStartupPhase("reverse-ws-connectors", () =>
         ServerStartRepository.openReverseWsConnectors(logger),
       );
+      return success();
     } catch (error) {
       const parsedError = parseError(error);
-      logger.vibe(formatError("Database setup failed (continuing anyway)"));
+      logger.vibe(formatError("Database setup failed"));
       logger.error("Database setup error details", parsedError);
+      const { t } = serverStartScopedTranslation.scopedT(locale);
+      return fail({
+        message: t("post.errors.startFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
     }
   }
 
@@ -1821,7 +1828,14 @@ export class ServerStartRepository {
 
     // Setup database if enabled
     if (runDb) {
-      await ServerStartRepository.setupDatabase(locale, logger, runSeed);
+      const databaseSetup = await ServerStartRepository.setupDatabase(
+        locale,
+        logger,
+        runSeed,
+      );
+      if (!databaseSetup.success) {
+        return databaseSetup;
+      }
     } else {
       logger.vibe(formatSkip("Database setup skipped"));
     }

@@ -20,7 +20,9 @@ $$;
 --> statement-breakpoint
 -- Also protect upgrades where the first migration already committed. No
 -- transaction can still be running the old trigger when its helpers are dropped.
-LOCK TABLE leads, lead_lead_links, user_lead_links IN SHARE ROW EXCLUSIVE MODE NOWAIT;
+SET LOCAL lock_timeout = '3s';
+--> statement-breakpoint
+LOCK TABLE leads, lead_lead_links, user_lead_links IN SHARE ROW EXCLUSIVE MODE;
 --> statement-breakpoint
 CREATE OR REPLACE FUNCTION guest_pool_sync_graph() RETURNS trigger
 LANGUAGE plpgsql AS $$
