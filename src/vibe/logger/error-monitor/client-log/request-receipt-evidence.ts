@@ -215,6 +215,57 @@ export async function websocketReceiptEvidence(
   return null;
 }
 
+/**
+ * The browser left the page (`pagehide`) while its WebSocket reconnect was
+ * still in flight, so the client reported "Connection was still down when
+ * the page left", yet our server receipt proves the pending retry handshake
+ * had already upgraded (prod `eF-H84X84MPhjLs4` 12-20 08:44: Firefox left
+ * 1.4 s after a handshake drop, 303 ms after the server upgraded the pending
+ * retry in 23 ms).
+ */
+export function pendingWebsocketRetryUpgraded(
+  metadata: ClientLogRequestOutput["metadata"],
+  receipt: Record<string, LoggerMetadata> | null,
+): boolean {
+  if (!receipt) {
+    return false;
+  }
+  let pendingId: string | null = null;
+  for (const entry of metadata ?? []) {
+    if (
+      entry !== null &&
+      typeof entry === "object" &&
+      !Array.isArray(entry) &&
+      !(entry instanceof Date)
+    ) {
+      pendingId = receiptId(entry["pendingHandshakeRequestId"]);
+      if (pendingId !== null) {
+        break;
+      }
+    }
+  }
+  if (pendingId === null) {
+    return false;
+  }
+  const receipts = receipt["websocketServerReceipts"];
+  if (!Array.isArray(receipts)) {
+    return false;
+  }
+  return receipts.some(
+    (item) =>
+      item !== null &&
+      typeof item === "object" &&
+      !Array.isArray(item) &&
+      !(item instanceof Date) &&
+      "serverReceiptRequestId" in item &&
+      "serverReceipt" in item &&
+      "serverReceiptOutcome" in item &&
+      item.serverReceiptRequestId === pendingId &&
+      item.serverReceipt === "found" &&
+      item.serverReceiptOutcome === "websocket-retry-upgraded",
+  );
+}
+
 function handshakeRequestId(value: LoggerMetadata | undefined): string | null {
   if (
     value === null ||

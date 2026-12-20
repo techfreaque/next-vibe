@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { RequestReceiptStore } from "../../../realtime/server/request-receipts";
 import {
   edgeUploadReceipt,
+  pendingWebsocketRetryUpgraded,
   requestReceiptEvidence,
   websocketReceiptEvidence,
 } from "./request-receipt-evidence";
@@ -301,6 +302,34 @@ describe("websocketReceiptEvidence", () => {
         serverReceiptResponse: { status: 426, bytes: null, ttfbMs: null, appCompleted: null },
       }),
     ]);
+  });
+
+  test("recognizes when the pending retry handshake already upgraded on our server", async () => {
+    const store = storeWith({
+      [`ws:${RETRY_ID}`]: JSON.stringify({
+        outcome: "websocket-retry-upgraded",
+        ingressRequestId: INGRESS_ID,
+        elapsedMs: 23,
+        at: Date.now(),
+      }),
+    });
+    const metadata = [
+      {
+        requestId: ID,
+        pendingHandshakeRequestId: RETRY_ID,
+      },
+    ];
+    const evidence = await websocketReceiptEvidence(metadata, store);
+    expect(pendingWebsocketRetryUpgraded(metadata, evidence)).toBe(true);
+    expect(
+      pendingWebsocketRetryUpgraded([{ requestId: ID, pendingHandshakeRequestId: null }], evidence),
+    ).toBe(false);
+    expect(
+      pendingWebsocketRetryUpgraded(
+        [{ requestId: ID, pendingHandshakeRequestId: INGRESS_ID }],
+        evidence,
+      ),
+    ).toBe(false);
   });
 });
 
