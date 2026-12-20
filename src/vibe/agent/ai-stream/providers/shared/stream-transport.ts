@@ -53,7 +53,7 @@ export function requestApiProvider(
   return match?.[1] ?? fallback;
 }
 export type WireOutputKind = "text" | "reasoning" | "tool-input";
-export type WirePreludeKind = "comment" | "control";
+export type WirePreludeKind = "comment" | "control" | "terminal-error";
 export type ProviderResponseTiming = {
   edgeRequestId?: string;
   server?: string;

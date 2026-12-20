@@ -2090,6 +2090,7 @@ async function* transformEvents(
           : null;
         const canFailOver = failoverEligible && failoverBlocked === null;
         if (malformed || busy || interrupted || hostOverflow) {
+          reportWirePrelude(activeBody, "terminal-error");
           const upstreamStatus =
             explicitUpstreamHttpStatus(errorMessage) ??
             (typeof code === "number" &&

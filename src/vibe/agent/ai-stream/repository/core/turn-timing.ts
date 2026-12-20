@@ -709,6 +709,7 @@ export class TurnTiming {
       controlFrames: number;
       firstEventAtMs: number;
       lastEventAtMs: number;
+      terminalErrorAtMs?: number;
     }
   >();
   private readonly providerServingHosts = new WeakMap<Attempt, string>();
@@ -945,7 +946,7 @@ export class TurnTiming {
         if (this.providerWireOutput.has(attempt)) {
           if (kind === "comment") {
             gapComments++;
-          } else {
+          } else if (kind === "control") {
             gapControlFrames++;
           }
           return;
@@ -959,8 +960,10 @@ export class TurnTiming {
         };
         if (kind === "comment") {
           observed.comments++;
-        } else {
+        } else if (kind === "control") {
           observed.controlFrames++;
+        } else {
+          observed.terminalErrorAtMs = eventAtMs;
         }
         observed.lastEventAtMs = eventAtMs;
         this.providerWirePrelude.set(attempt, observed);
@@ -2145,13 +2148,16 @@ export class TurnTiming {
         flushedToolInputOnlyMs;
       // SDK output timestamps include discarded attempts and time between
       // requests. When both sides of a resend are observed on the wire, use
-      // the clocks and serving provider of each request.
+      // the clocks and serving provider of each request. An in-stream error
+      // can terminate an attempt before its first output even with HTTP 200.
       const observedResend =
         timedStep !== undefined &&
         timedStep.attempts.length > 1 &&
         timedStep.attempts.every(
           (attempt) =>
             this.providerWireOutput.has(attempt) ||
+            this.providerWirePrelude.get(attempt)?.terminalErrorAtMs !==
+              undefined ||
             (attempt.httpStatus ?? 0) >= 400 ||
             (attempt.endReason !== undefined &&
               attempt.headersAtMs === undefined),
