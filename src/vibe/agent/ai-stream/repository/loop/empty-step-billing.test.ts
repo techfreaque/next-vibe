@@ -759,6 +759,31 @@ describe("turn completion (models without tools)", () => {
     expect(errorContents()).toEqual([t("errors.emptyAnswerFree")]);
   });
 
+  it("records the SDK stop reason when a tool step ends without an answer", async () => {
+    const { loop, ctx, run, warningCalls } = setup(
+      ChatModelId.GLM_5_3_UNCENSORED,
+      chunkStream({ finishReason: "tool_calls" }),
+    );
+    ctx.lastAssistantMessageId = crypto.randomUUID();
+    ctx.sdkStopReason = "max-tool-calls";
+    ctx.sdkLastStepCalledTools = true;
+    ctx.endLoopAwaitingAnswer = true;
+
+    await complete(loop, run());
+
+    const warning = warningCalls().find(
+      ([message]) => message === "[AI Stream] Turn ended without answer text",
+    );
+    expect(warning?.[1]).toMatchObject({
+      streamFailureEvidence: {
+        sdkStopReason: "max-tool-calls",
+        sdkLastStepOwesToolAnswer: true,
+        endLoopRequested: false,
+        endLoopAwaitingAnswer: true,
+      },
+    });
+  });
+
   it("bills nothing when the provider failed without output", async () => {
     const { loop, ctx, run, billed } = setup(
       ChatModelId.GROK_4_7,
