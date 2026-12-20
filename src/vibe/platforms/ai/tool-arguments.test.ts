@@ -748,12 +748,30 @@ describe("model tool arguments", () => {
         ...request,
         input: { ...request.input, frameReferences: [{ url: "https://example.test/frame.png", role: "first" }] },
       })).toMatchObject({ success: true });
+      const requestWithResolution = {
+        ...request,
+        input: { ...request.input, model: VideoGenModelId.WAN_2_7_T2V, resolution: "480p" },
+      };
+      const unsupportedResolution = await wrappedSchema.validate?.(requestWithResolution);
+      expect(unsupportedResolution).toMatchObject({ success: false });
+      if (unsupportedResolution && !unsupportedResolution.success) {
+        expect(unsupportedResolution.error.message).toContain("720p, 1080p");
+      }
+      expect(await wrappedSchema.validate?.({
+        ...requestWithResolution,
+        input: { ...requestWithResolution.input, resolution: "720p" },
+      })).toMatchObject({ success: true });
     }
     const nativeVideo = nativeVideoTools.tools?.["generate_video"];
     expect(nativeVideo).toBeDefined();
     if (nativeVideo) {
       const videoSchema = asSchema(nativeVideo.inputSchema);
       const request = { prompt: "Offline video fixture" };
+      expect(await videoSchema.validate?.({
+        ...request,
+        model: VideoGenModelId.WAN_2_7_T2V,
+        resolution: "480p",
+      })).toMatchObject({ success: false });
       const imageModel = { ...request, model: VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED };
       expect(await videoSchema.validate?.(imageModel)).toMatchObject({ success: false });
       expect(await videoSchema.validate?.({

@@ -64,6 +64,7 @@ import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
 import { scopedTranslation as videoGenTranslation } from "../../agent/video-generation/i18n";
 import {
   getVideoGenModelById,
+  getVideoGenRoutes,
   VideoGenModelId,
   videoGenModelRequiresImage,
 } from "../../agent/video-generation/models";
@@ -298,9 +299,11 @@ export function createToolFromEndpoint(
         }
       }
       if (endpoint.aliases?.includes(VIDEO_GEN_ALIAS)) {
-        const message = videoStartFrameIssue(normalizeArgs(raw), context);
-        if (message) {
-          ctx.addIssue({ code: "custom", path: ["frameReferences"], message });
+        for (const { field, message } of videoModelIssues(
+          normalizeArgs(raw),
+          context,
+        )) {
+          ctx.addIssue({ code: "custom", path: [field], message });
         }
       }
       if (endpoint.aliases?.includes(AI_RUN_ALIAS)) {
@@ -1054,48 +1057,96 @@ function imageReferenceModelIssue(
     });
 }
 
-function imageOnlyVideoModelName(
+function explicitVideoModelId(
   model: WidgetData,
   context: ToolExecutionContext | undefined,
-): string | undefined {
+): VideoGenModelId | undefined {
   const selection = context?.resolvedMediaSelections?.videoGenModelSelection;
   const manual =
     selection?.selectionType === ModelSelectionType.MANUAL
       ? selection.manualModelId
       : undefined;
-  const chosen = z.enum(VideoGenModelId).safeParse(model ?? manual).data;
+  return z.enum(VideoGenModelId).safeParse(model ?? manual).data;
+}
+
+function imageOnlyVideoModelName(
+  model: WidgetData,
+  context: ToolExecutionContext | undefined,
+): string | undefined {
+  const chosen = explicitVideoModelId(model, context);
   return chosen && videoGenModelRequiresImage(chosen)
     ? getVideoGenModelById(chosen)?.name
     : undefined;
 }
 
-function videoStartFrameIssue(
+function videoModelIssues(
   input: WidgetData,
   context?: Pick<ServerDefaultContext, "locale" | "toolExecutionContext">,
-): string | undefined {
+): Array<{ field: "frameReferences" | "resolution"; message: string }> {
+  const issues: Array<{
+    field: "frameReferences" | "resolution";
+    message: string;
+  }> = [];
   if (
     !input ||
     typeof input !== "object" ||
     Array.isArray(input) ||
     input instanceof Date
   ) {
-    return undefined;
+    return issues;
   }
-  const frames = input["frameReferences"];
-  // The generation repository validates roles and media when a frame is
-  // present. Reject the missing-frame case before dispatch in both forms.
-  if (frames !== undefined && (!Array.isArray(frames) || frames.length !== 0)) {
-    return undefined;
-  }
-  const name = imageOnlyVideoModelName(
+  const modelId = explicitVideoModelId(
     input["model"],
     context?.toolExecutionContext,
   );
-  return name
-    ? videoGenTranslation
-        .scopedT(context?.locale ?? defaultLocale)
-        .t("post.errors.imageRequiredForModel", { model: name })
-    : undefined;
+  const model = modelId ? getVideoGenModelById(modelId) : undefined;
+  if (!modelId || !model) {
+    return issues;
+  }
+  const { t } = videoGenTranslation.scopedT(context?.locale ?? defaultLocale);
+  const frames = input["frameReferences"];
+  // The generation repository validates roles and media when a frame is
+  // present. Reject the missing-frame case before dispatch in both forms.
+  if (
+    (frames === undefined || (Array.isArray(frames) && frames.length === 0)) &&
+    videoGenModelRequiresImage(modelId)
+  ) {
+    issues.push({
+      field: "frameReferences",
+      message: t("post.errors.imageRequiredForModel", { model: model.name }),
+    });
+  }
+  const resolution = input["resolution"];
+  if (typeof resolution === "string" && resolution.length > 0) {
+    const routes = getVideoGenRoutes(modelId);
+    // Let the repository check the chosen route when capabilities vary.
+    // Reject only a resolution explicitly unsupported across the model.
+    if (
+      routes.length > 0 &&
+      routes.every(
+        ({ supportedResolutions }) =>
+          supportedResolutions?.length &&
+          !supportedResolutions.includes(resolution),
+      )
+    ) {
+      const supported = [
+        ...new Set(
+          routes.flatMap(
+            ({ supportedResolutions }) => supportedResolutions ?? [],
+          ),
+        ),
+      ];
+      issues.push({
+        field: "resolution",
+        message: t("post.errors.unsupportedResolution", {
+          model: model.name,
+          resolution,
+          supported: supported.join(", "),
+        }),
+      });
+    }
+  }
+  return issues;
 }
 
 export async function modelTargetIssues(
@@ -1150,9 +1201,8 @@ export async function modelTargetIssues(
     }
   }
   if (source === "model" && endpoint.aliases?.includes(VIDEO_GEN_ALIAS)) {
-    const message = videoStartFrameIssue(modelInput, trusted);
-    if (message) {
-      issues.push(`input.frameReferences: ${message}`);
+    for (const { field, message } of videoModelIssues(modelInput, trusted)) {
+      issues.push(`input.${field}: ${message}`);
     }
   }
   if (
