@@ -23,6 +23,7 @@ import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 import { catalogProducts } from "@/products/db";
 import { ProductType } from "@/products/enum";
 import { purchaseOrderLines, purchaseOrders } from "@/purchasing/db";
+import orderGet from "@/purchasing/order/[poId]/get/definition";
 import orderCreate from "@/purchasing/order/create/definition";
 import lineAdd from "@/purchasing/order/line/add/definition";
 import priceUpdate from "@/purchasing/vendor-price/[priceId]/update/definition";
@@ -189,9 +190,11 @@ describe("Vendor prices and replenishment", () => {
       vendorId: string;
       productId: string;
       price: number;
+      currency?: string;
       minQuantity?: number;
       leadTimeDays?: number;
       isPreferred?: boolean;
+      validTo?: Date;
     },
     user: JwtPrivatePayloadType = admin,
   ) =>
@@ -448,7 +451,7 @@ describe("Vendor prices and replenishment", () => {
   );
 
   it(
-    "fills a PO line without a unit price from the vendor price tier",
+    "defaults PO prices and flags vendor-tier discrepancies on review",
     async () => {
       const tier = await createPrice({
         vendorId: ids.vendorA,
@@ -506,7 +509,21 @@ describe("Vendor prices and replenishment", () => {
         [120, 7],
       ]);
 
-      // No price for the product from this vendor and none given: refused.
+      // These prices are for another vendor, another currency, or an expired day.
+      for (const price of [
+        { vendorId: ids.vendorB },
+        { vendorId: ids.vendorA, currency: "USD" },
+        { vendorId: ids.vendorA, validTo: new Date("2020-01-01") },
+      ]) {
+        const irrelevant = await createPrice({
+          productId: ids.productC,
+          price: 4,
+          ...price,
+        });
+        expect(irrelevant.success).toBe(true);
+      }
+
+      // No applicable tier and no explicit price: refused.
       const noPrice = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: lineAdd.POST,
@@ -521,6 +538,46 @@ describe("Vendor prices and replenishment", () => {
       expect(!noPrice.success && noPrice.errorType).toBe(
         ErrorResponseTypes.VALIDATION_ERROR,
       );
+
+      const higherTierOverride = await add(100, 7.0001);
+      const noApplicableTier = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: lineAdd.POST,
+        data: {
+          poId,
+          productId: ids.productC,
+          itemDescription: "Product C",
+          quantity: 2,
+          unitPrice: 3,
+        },
+        user: admin,
+      });
+      expect(higherTierOverride.success && noApplicableTier.success).toBe(true);
+
+      const reviewed = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: orderGet.GET,
+        urlPathParams: { poId },
+        data: undefined,
+        user: viewer,
+      });
+      expect(reviewed.success).toBe(true);
+      if (!reviewed.success) {
+        return;
+      }
+      expect(
+        reviewed.data.result.lines.map((line) => [
+          line.quantity,
+          line.unitPrice,
+          line.expectedVendorTierUnitPrice,
+        ]),
+      ).toEqual([
+        [5, 8, undefined],
+        [120, 7, undefined],
+        [1, 11, 8],
+        [100, 7.0001, 7],
+        [2, 3, undefined],
+      ]);
     },
     TIMEOUT,
   );

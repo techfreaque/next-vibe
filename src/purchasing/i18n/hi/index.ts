@@ -885,6 +885,8 @@ export const translations: typeof enTranslations = {
       titleShort: "ऑर्डर का ब्योरा",
       description: "सभी लाइन और रसीद हिस्ट्री के साथ परचेज़ ऑर्डर निकालें।",
       widget: {
+        vendorTierDifference:
+          "ऑर्डर की प्रति इकाई कीमत {{order}} और सप्लायर की मौजूदा मात्रा-आधारित कीमत {{tier}} अलग हैं।",
         precision: "लाइन टोटल डिस्प्ले राउंडिंग से पहले की सप्लायर यूनिट कीमत पर बनते हैं।",
         back: "वापस",
         send: "भेजा हुआ चिह्नित करें",

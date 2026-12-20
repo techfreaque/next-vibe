@@ -905,6 +905,8 @@ export const translations: typeof enTranslations = {
       description:
         "Bestellung mit allen Positionen und Wareneingangshistorie abrufen.",
       widget: {
+        vendorTierDifference:
+          "Der Bestellstückpreis {{order}} weicht vom aktuellen Lieferantenstaffelpreis {{tier}} ab.",
         precision:
           "Positionssummen basieren auf dem ungerundeten Einzelpreis des Lieferanten.",
         back: "Zurück",

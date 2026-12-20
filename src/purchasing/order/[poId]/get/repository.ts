@@ -29,6 +29,8 @@ import {
   purchaseReceipts,
 } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
+import { calendarDay, tierForQuantity } from "../../../vendor-price/pick";
+import { loadPriceCandidates } from "../../../vendor-price/shared";
 import type { OrderGetResponseOutput } from "./definition";
 
 export class OrderGetRepository {
@@ -74,6 +76,23 @@ export class OrderGetRepository {
         .from(purchaseOrderLines)
         .where(eq(purchaseOrderLines.poId, poId))
         .orderBy(purchaseOrderLines.sortOrder);
+
+      const productIds = [
+        ...new Set(
+          lines.flatMap(({ productId }) => (productId ? [productId] : [])),
+        ),
+      ];
+      const priceCandidates = await loadPriceCandidates(
+        db,
+        po.companyId,
+        productIds,
+        po.vendorId,
+      );
+      const tiersByProduct = Map.groupBy(
+        priceCandidates.filter(({ currency }) => currency === po.currency),
+        ({ productId }) => productId,
+      );
+      const today = calendarDay(new Date());
 
       const [vendor] = await db
         .select({ name: contactPartners.name })
@@ -159,19 +178,29 @@ export class OrderGetRepository {
           receivedAt: po.receivedAt,
           createdAt: po.createdAt,
           updatedAt: po.updatedAt,
-          lines: lines.map((l) => ({
-            id: l.id,
-            productId: l.productId,
-            description: l.description,
-            quantity: l.quantity,
-            unitPrice: l.unitPrice,
-            taxRate: l.taxRate,
-            taxAmount: l.taxAmount,
-            lineTotal: l.lineTotal,
-            quantityReceived: l.quantityReceived,
-            quantityBilled: l.quantityBilled,
-            sortOrder: l.sortOrder,
-          })),
+          lines: lines.map((line) => {
+            const tiers = line.productId
+              ? tiersByProduct.get(line.productId)
+              : undefined;
+            const tier = tiers
+              ? tierForQuantity(tiers, line.quantity, today)
+              : undefined;
+            return {
+              id: line.id,
+              productId: line.productId,
+              description: line.description,
+              quantity: line.quantity,
+              unitPrice: line.unitPrice,
+              expectedVendorTierUnitPrice:
+                tier && tier.price !== line.unitPrice ? tier.price : undefined,
+              taxRate: line.taxRate,
+              taxAmount: line.taxAmount,
+              lineTotal: line.lineTotal,
+              quantityReceived: line.quantityReceived,
+              quantityBilled: line.quantityBilled,
+              sortOrder: line.sortOrder,
+            };
+          }),
           receipts: [...receiptMap.values()],
         },
       });

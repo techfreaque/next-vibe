@@ -914,6 +914,8 @@ export const translations: typeof enTranslations = {
       description:
         "Afficher un bon de commande avec toutes ses lignes et l'historique des réceptions.",
       widget: {
+        vendorTierDifference:
+          "Le prix unitaire de la commande ({{order}}) diffère du tarif dégressif actuel du fournisseur ({{tier}}).",
         precision:
           "Les totaux des lignes utilisent le prix unitaire du fournisseur avant arrondi.",
         back: "Retour",

@@ -884,6 +884,8 @@ export const translations = {
       description:
         "Retrieve a purchase order with all lines and receipt history.",
       widget: {
+        vendorTierDifference:
+          "Order unit price {{order}} differs from the current vendor tier {{tier}}.",
         precision:
           "Line totals use the original supplier unit price before display rounding.",
         back: "Back",

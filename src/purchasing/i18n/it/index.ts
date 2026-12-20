@@ -901,6 +901,8 @@ export const translations: typeof enTranslations = {
       description:
         "Recuperare un ordine di acquisto con tutte le linee e la cronologia delle ricevute.",
       widget: {
+        vendorTierDifference:
+          "Il prezzo unitario dell’ordine ({{order}}) differisce dal prezzo attuale per fascia di quantità del fornitore ({{tier}}).",
         precision:
           "I totali delle righe usano il prezzo unitario del fornitore prima dell’arrotondamento.",
         back: "Indietro",

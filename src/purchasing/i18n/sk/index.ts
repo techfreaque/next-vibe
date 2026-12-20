@@ -922,6 +922,8 @@ export const translations: typeof enTranslations = {
       description:
         "Zobrazte nákupnú objednávku vrátane položiek a doterajších príjemiek.",
       widget: {
+        vendorTierDifference:
+          "Jednotková cena objednávky ({{order}}) sa líši od aktuálnej množstevnej ceny dodávateľa ({{tier}}).",
         precision:
           "Sumy položiek sa počítajú z pôvodnej nezaokrúhlenej jednotkovej ceny dodávateľa.",
         back: "Späť",

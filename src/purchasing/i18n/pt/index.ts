@@ -915,6 +915,8 @@ export const translations: typeof enTranslations = {
       description:
         "Consulte o pedido de compra com todos os itens e o histórico de recebimentos.",
       widget: {
+        vendorTierDifference:
+          "O preço unitário do pedido ({{order}}) difere do preço atual da faixa de quantidade do fornecedor ({{tier}}).",
         precision:
           "O cálculo do total de cada item usa o preço unitário original do fornecedor, antes do arredondamento na tela.",
         back: "Voltar",

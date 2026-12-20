@@ -913,6 +913,8 @@ export const translations: typeof enTranslations = {
       description:
         "Ambil pesanan pembelian beserta semua item dan riwayat penerimaan barang.",
       widget: {
+        vendorTierDifference:
+          "Harga satuan pesanan {{order}} berbeda dari harga bertingkat pemasok saat ini {{tier}}.",
         precision:
           "Total tiap item dihitung dari harga satuan asli pemasok, sebelum angka dibulatkan untuk ditampilkan.",
         back: "Kembali",

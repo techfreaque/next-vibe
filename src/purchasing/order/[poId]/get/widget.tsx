@@ -11,6 +11,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   formatDocDate,
   formatMoney,
+  formatQuantity,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetIsInteractive,
@@ -383,6 +384,14 @@ export function OrderGetWidget({
               >
                 <Div className="flex-1 min-w-0">
                   <Span className="block">{line.description}</Span>
+                  {line.expectedVendorTierUnitPrice !== undefined && (
+                    <Span className="block text-xs text-warning">
+                      {t("orderGet.get.widget.vendorTierDifference", {
+                        order: `${formatQuantity(line.unitPrice, locale)} ${result.currency}`,
+                        tier: `${formatQuantity(line.expectedVendorTierUnitPrice, locale)} ${result.currency}`,
+                      })}
+                    </Span>
+                  )}
                   {interactive &&
                     !responseOnly &&
                     LINE_EDITABLE_STATUSES.has(result.status) && (

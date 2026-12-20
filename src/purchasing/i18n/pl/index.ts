@@ -888,6 +888,8 @@ export const translations: typeof enTranslations = {
       titleShort: "Szczegóły zamówienia",
       description: "Pobierz zamówienie zakupu z pozycjami i historią odbioru.",
       widget: {
+        vendorTierDifference:
+          "Cena jednostkowa zamówienia ({{order}}) różni się od aktualnej ceny w progu ilościowym dostawcy ({{tier}}).",
         precision:
           "Wartości pozycji obliczono z niezaokrąglonych cen jednostkowych dostawcy.",
         back: "Wróć",

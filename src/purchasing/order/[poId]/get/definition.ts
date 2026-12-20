@@ -39,6 +39,8 @@ const poLineSchema = z.object({
   description: z.string(),
   quantity: z.number(),
   unitPrice: z.number(),
+  // Present only when the current vendor tier differs from the stored price.
+  expectedVendorTierUnitPrice: z.number().optional(),
   taxRate: z.number(),
   taxAmount: z.number(),
   lineTotal: z.number(),
