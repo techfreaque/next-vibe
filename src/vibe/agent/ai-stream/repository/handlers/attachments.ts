@@ -24,6 +24,7 @@ import {
   type StoredAttachment,
   toStoredAttachments,
 } from "../intake/attachment-upload";
+import { extractPdfTextInWorker } from "./pdf-text";
 import { extractSpreadsheetSheets } from "./spreadsheet-text";
 
 // ============================================================================
@@ -291,55 +292,33 @@ async function extractPdfText(
   buffer: Buffer,
   logger: EndpointLogger,
 ): Promise<DocumentText> {
-  const { PDFParse } = await import("pdf-parse");
-  const parser = new PDFParse({ data: new Uint8Array(buffer) });
   try {
-    const result = await parser.getText();
-    return documentText(result.text);
-  } catch (error) {
-    // "Invalid Root reference" and similar come from the file itself (no
-    // PDF header, cut off before the trailer). Record what the bytes are so
-    // the row tells a renamed or truncated upload from a parser fault
-    // (prod 2026-12-18 l_wktqFA1bx9wIPw carried only the parser message).
-    const head = buffer.subarray(0, 1024).toString("latin1");
-    const tail = buffer
-      .subarray(Math.max(0, buffer.length - 1024))
-      .toString("latin1");
-    const raw = buffer.toString("latin1");
-    const evidence = {
-      error: error instanceof Error ? error.message : String(error),
-      errorName: error instanceof Error ? error.name : null,
-      sizeBytes: buffer.length,
-      startsWithPdfHeader: head.includes("%PDF-"),
-      endsWithEofMarker: tail.includes("%%EOF"),
-      leadingBytes: buffer.subarray(0, 8).toString("hex"),
-      // Where a catalog could live: plain in the file, or packed in object
-      // streams pdf.js has to unpack. Neither present = nothing to recover.
-      hasCatalog: /\/Type\s*\/Catalog/.test(raw),
-      hasObjectStreams: /\/Type\s*\/ObjStm/.test(raw),
-      hasEncrypt: /\/Encrypt\b/.test(raw),
-      objectCount: raw.match(/\d+\s+\d+\s+obj\b/g)?.length ?? 0,
-    };
-    // pdf.js only throws InvalidPDFException("Invalid Root reference") after
-    // its recovery pass rebuilt the xref from every object in the file. A
-    // file that also holds no catalog anywhere (not plain, no object
-    // streams) has no document root to read: the upload is broken, the
-    // model tells the user the file could not be read, nothing on our side
-    // failed (prod 2026-12-18 zyfb-DMIxZ5m6xBd: 99 KB, header and %%EOF,
-    // re-read on every turn of the thread).
+    // PDF.js runs its fake worker on the current thread in Node. A long
+    // parse blocked renderer readiness for five seconds on 2026-12-20.
+    const result = await extractPdfTextInWorker(buffer);
+    if (result.kind === "text") {
+      return result.text ? { text: result.text } : EMPTY_DOCUMENT;
+    }
+    const { evidence } = result;
+    // A file without a catalog (plain or in an object stream) never had a
+    // document root to read. The model still receives the unreadable outcome.
     if (
       evidence.errorName === "InvalidPDFException" &&
       !evidence.hasCatalog &&
       !evidence.hasObjectStreams
     ) {
       logger.info(OperationalOutcome.PDF_WITHOUT_DOCUMENT_ROOT, evidence);
-      return UNREADABLE_DOCUMENT;
+    } else {
+      logger.error("[DocumentExtractor] PDF extraction failed", evidence);
     }
-    logger.error("[DocumentExtractor] PDF extraction failed", evidence);
-    return UNREADABLE_DOCUMENT;
-  } finally {
-    await parser.destroy().catch(() => undefined);
+  } catch (error) {
+    logger.error("[DocumentExtractor] PDF extraction failed", {
+      error: error instanceof Error ? error.message : String(error),
+      errorName: error instanceof Error ? error.name : null,
+      sizeBytes: buffer.length,
+    });
   }
+  return UNREADABLE_DOCUMENT;
 }
 
 /**
