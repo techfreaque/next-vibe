@@ -718,11 +718,37 @@ describe("model tool arguments", () => {
     expect(imageOnlyVideoTools.systemPrompt).not.toContain(
       '{"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}',
     );
+    const wrappedVideo = imageOnlyVideoTools.tools?.["execute-tool"];
+    expect(wrappedVideo).toBeDefined();
+    if (wrappedVideo) {
+      const wrappedSchema = asSchema(wrappedVideo.inputSchema);
+      const request = {
+        toolName: "generate_video",
+        input: { prompt: "Offline video fixture", durationSeconds: 5 },
+      };
+      const missingFrame = await wrappedSchema.validate?.(request);
+      expect(missingFrame).toMatchObject({ success: false });
+      if (missingFrame && !missingFrame.success) {
+        expect(missingFrame.error.message).toContain(
+          "Wan 2.2 Enhanced Uncensored animates an image",
+        );
+      }
+      expect(await wrappedSchema.validate?.({
+        ...request,
+        input: { ...request.input, frameReferences: [{ url: "https://example.test/frame.png", role: "first" }] },
+      })).toMatchObject({ success: true });
+    }
     const nativeVideo = nativeVideoTools.tools?.["generate_video"];
     expect(nativeVideo).toBeDefined();
     if (nativeVideo) {
       const videoSchema = asSchema(nativeVideo.inputSchema);
       const request = { prompt: "Offline video fixture" };
+      const imageModel = { ...request, model: VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED };
+      expect(await videoSchema.validate?.(imageModel)).toMatchObject({ success: false });
+      expect(await videoSchema.validate?.({
+        ...imageModel,
+        inputMediaUrl: "https://example.test/frame.png",
+      })).toMatchObject({ success: true });
       const malformed = await videoSchema.validate?.({
         input: request,
         model: "wan-3-0-uncensored",

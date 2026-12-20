@@ -61,8 +61,10 @@ import { SKILL_CREATE_ALIAS } from "../../agent/skills/constants";
 import { ModelSelectionType } from "../../agent/skills/enum";
 import { VIDEO_FRAME_ALIAS } from "../../agent/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
+import { scopedTranslation as videoGenTranslation } from "../../agent/video-generation/i18n";
 import {
   getVideoGenModelById,
+  VideoGenModelId,
   videoGenModelRequiresImage,
 } from "../../agent/video-generation/models";
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
@@ -293,6 +295,12 @@ export function createToolFromEndpoint(
         const message = imageReferenceModelIssue(raw, context);
         if (message) {
           ctx.addIssue({ code: "custom", path: ["model"], message });
+        }
+      }
+      if (endpoint.aliases?.includes(VIDEO_GEN_ALIAS)) {
+        const message = videoStartFrameIssue(normalizeArgs(raw), context);
+        if (message) {
+          ctx.addIssue({ code: "custom", path: ["frameReferences"], message });
         }
       }
       if (endpoint.aliases?.includes(AI_RUN_ALIAS)) {
@@ -1046,6 +1054,50 @@ function imageReferenceModelIssue(
     });
 }
 
+function imageOnlyVideoModelName(
+  model: WidgetData,
+  context: ToolExecutionContext | undefined,
+): string | undefined {
+  const selection = context?.resolvedMediaSelections?.videoGenModelSelection;
+  const manual =
+    selection?.selectionType === ModelSelectionType.MANUAL
+      ? selection.manualModelId
+      : undefined;
+  const chosen = z.enum(VideoGenModelId).safeParse(model ?? manual).data;
+  return chosen && videoGenModelRequiresImage(chosen)
+    ? getVideoGenModelById(chosen)?.name
+    : undefined;
+}
+
+function videoStartFrameIssue(
+  input: WidgetData,
+  context?: Pick<ServerDefaultContext, "locale" | "toolExecutionContext">,
+): string | undefined {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    input instanceof Date
+  ) {
+    return undefined;
+  }
+  const frames = input["frameReferences"];
+  // The generation repository validates roles and media when a frame is
+  // present. Reject the missing-frame case before dispatch in both forms.
+  if (frames !== undefined && (!Array.isArray(frames) || frames.length !== 0)) {
+    return undefined;
+  }
+  const name = imageOnlyVideoModelName(
+    input["model"],
+    context?.toolExecutionContext,
+  );
+  return name
+    ? videoGenTranslation
+        .scopedT(context?.locale ?? defaultLocale)
+        .t("post.errors.imageRequiredForModel", { model: name })
+    : undefined;
+}
+
 export async function modelTargetIssues(
   toolName: string,
   input: WidgetData,
@@ -1095,6 +1147,12 @@ export async function modelTargetIssues(
     const message = imageReferenceModelIssue(modelInput, trusted);
     if (message) {
       issues.push(`input.model: ${message}`);
+    }
+  }
+  if (source === "model" && endpoint.aliases?.includes(VIDEO_GEN_ALIAS)) {
+    const message = videoStartFrameIssue(modelInput, trusted);
+    if (message) {
+      issues.push(`input.frameReferences: ${message}`);
     }
   }
   if (
@@ -1818,20 +1876,11 @@ export async function loadTools(params: {
     stage = "dispatch-json-schema";
     const executeToolSchema = await asSchema(executeTool.inputSchema)
       .jsonSchema;
-    const videoSelection =
-      params.toolExecutionContext.resolvedMediaSelections
-        ?.videoGenModelSelection;
-    const manualVideoModelId =
-      videoSelection?.selectionType === ModelSelectionType.MANUAL
-        ? videoSelection.manualModelId
-        : undefined;
     const catalogText = buildToolCatalog(
       localCatalogEntries,
       remoteCatalogEntries,
       toolCallbackModes(executeToolSchema),
-      manualVideoModelId && videoGenModelRequiresImage(manualVideoModelId)
-        ? getVideoGenModelById(manualVideoModelId)?.name
-        : undefined,
+      imageOnlyVideoModelName(undefined, params.toolExecutionContext),
     );
     const enrichedSystemPrompt = `${params.systemPrompt}\n\n${catalogText}`;
 
