@@ -657,6 +657,17 @@ describe("model tool arguments", () => {
       expect(await modelTargetIssues("cortex-edit", editInput, account)).toEqual([
         expect.stringContaining("Add startLine and endLine to use newContent in a line edit"),
       ]);
+      const invalidRange = { ...editInput, path: "notes", startLine: 1, endLine: 0 };
+      const invalidNative = await editSchema.validate?.(invalidRange);
+      expect(invalidNative).toMatchObject({ success: false });
+      if (invalidNative && !invalidNative.success) {
+        expect(invalidNative.error.message).toContain(
+          "Line numbers start at 1 and the range includes both endpoints",
+        );
+      }
+      expect(await modelTargetIssues("cortex-edit", invalidRange, account)).toEqual([
+        expect.stringContaining("copy that line into find"),
+      ]);
       expect(await editSchema.validate?.({ ...editInput, startLine: 1, endLine: 1 })).toMatchObject({
         success: true,
       });

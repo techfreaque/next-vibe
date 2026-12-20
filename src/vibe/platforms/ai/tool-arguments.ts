@@ -316,14 +316,30 @@ export function unknownToolFields(
       (field) => Object.hasOwn(properties, field),
     ) &&
     typeof value["path"] === "string" &&
-    typeof value["newContent"] === "string" &&
-    ["find", "replace", "startLine", "endLine"].every(
-      (field) => !Object.hasOwn(value, field),
-    )
+    typeof value["newContent"] === "string"
   ) {
-    return [
-      `${path}: Add startLine and endLine to use newContent in a line edit, or send find and replace for a text edit. To create or replace a whole file, use a write tool listed in the tool catalog.`,
-    ];
+    if (
+      ["find", "replace", "startLine", "endLine"].every(
+        (field) => !Object.hasOwn(value, field),
+      )
+    ) {
+      return [
+        `${path}: Add startLine and endLine to use newContent in a line edit, or send find and replace for a text edit. To create or replace a whole file, use a write tool listed in the tool catalog.`,
+      ];
+    }
+    if (
+      [value["startLine"], value["endLine"]].some(
+        (line) =>
+          (typeof line === "number" || typeof line === "string") &&
+          Number(line) < 1,
+      )
+    ) {
+      // A start of 1 and end of 0 gave the model only a numeric bounds
+      // error, so it had no valid way to put text before the first line.
+      return [
+        `${path}: Line numbers start at 1 and the range includes both endpoints. Copy the full Cortex path from a file lookup. To insert before a line, copy that line into find and send the new text followed by the same line in replace.`,
+      ];
+    }
   }
   // One message per object, not per key: the expected-shape summary can list
   // dozens of enum values (generate_image models), and a model inventing three
