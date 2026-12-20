@@ -294,6 +294,9 @@ function observeBody(
     async pull(controller): Promise<void> {
       const next = await reader.read().catch((error: Error) => error);
       if (next instanceof Error) {
+        // A reset can follow a complete JSON usage frame before its blank
+        // separator. Keep the receipt on the attempt without hiding the reset.
+        readEvents();
         // Our own abort (user stop, client gone) is no provider cut.
         end(next.name === "AbortError" ? "cancelled" : "body-error");
         controller.error(next);

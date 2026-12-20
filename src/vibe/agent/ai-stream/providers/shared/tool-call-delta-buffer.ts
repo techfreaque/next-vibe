@@ -506,8 +506,17 @@ const receiptUsageSchema = z.object({
     .catch(undefined),
 });
 
-type StreamOutcome = {
+type StreamTerminal =
+  | { kind: "completed" | "incomplete" | "cancelled" | "provider-error" }
+  | ({ kind: "body-error"; errorName: string } & ReturnType<
+      typeof describeProviderTransportError
+    >);
+
+export type StreamOutcome = {
   recovered: boolean;
+  /** Body attempt within this stream wrapper, excluding rejected HTTP opens. */
+  attempt: number;
+  terminal: StreamTerminal;
   /** Recovered by a clean empty close the request legitimately allowed. */
   nothingOwed?: true;
   providerRequestId: string | null;
@@ -801,6 +810,8 @@ export function bufferToolCallDeltas(
         const callerAborted = opts.retry?.signal?.aborted === true;
         opts.onStreamOutcome?.({
           recovered: false,
+          attempt: 1,
+          terminal: { kind: "cancelled" },
           providerRequestId: opts.providerRequestId ?? null,
           providerEdgeId: opts.providerEdgeId ?? null,
           servingHost: opts.responseHost ?? null,
@@ -822,7 +833,11 @@ export function bufferToolCallDeltas(
   });
 }
 
-function newReadProgress(): {
+function newReadProgress(attempt: number): {
+  attempt: number;
+  failure?:
+    | Extract<StreamTerminal, { kind: "body-error" }>
+    | { kind: "provider-error" };
   lastEventAt: number | null;
   lastOutputAt: number | null;
   bodyBytes: number;
@@ -835,6 +850,7 @@ function newReadProgress(): {
   reportedUsage?: StreamOutcome["reportedUsage"];
 } {
   return {
+    attempt,
     lastEventAt: null,
     lastOutputAt: null,
     bodyBytes: 0,
@@ -889,7 +905,7 @@ async function* transformEvents(
     endedBy?: string,
   ) => void)[] = [];
   let openedAt = performance.now();
-  let readProgress = newReadProgress();
+  let readProgress = newReadProgress(1);
   // Native tool-call markup in this attempt's text/reasoning (evidence only).
   let textMarkers = newTextArgMarkers();
   let textMarkerTail = "";
@@ -924,6 +940,7 @@ async function* transformEvents(
     mayRecover: boolean,
   ): void {
     const failedProgress = readProgress;
+    const failedTerminal = failedProgress.failure;
     const report = (recovered: boolean, endedBy?: string): void => {
       if (!recovered && typeof evidence["providerRequestId"] === "string") {
         // This row is the request's error row: the turn's empty-answer line
@@ -932,6 +949,8 @@ async function* transformEvents(
       }
       opts.logger.error(message, {
         ...evidence,
+        providerAttempt: failedProgress.attempt,
+        ...(failedTerminal && { terminal: failedTerminal }),
         recovered,
         ...(opts.provider === "NanoGPT" &&
         evidence["upstreamFailureKind"] === "upstream-busy" &&
@@ -985,8 +1004,17 @@ async function* transformEvents(
   function streamOutcome(recovered: boolean): StreamOutcome {
     const callerAborted = opts.retry?.signal?.aborted === true;
     const consumerCancelled = !responseCompleted && signal.aborted;
+    const cancelled = callerAborted || consumerCancelled;
     return {
       recovered,
+      attempt: readProgress.attempt,
+      terminal: readProgress.failure ?? {
+        kind: cancelled
+          ? "cancelled"
+          : responseCompleted
+            ? "completed"
+            : "incomplete",
+      },
       ...(recovered && closedWithNothingOwed() && { nothingOwed: true }),
       providerRequestId: providerRequestId ?? null,
       providerEdgeId: providerEdgeId ?? null,
@@ -1000,7 +1028,7 @@ async function* transformEvents(
       reasoningChars: readProgress.reasoningChars,
       usageEvents: readProgress.usageEvents,
       reportedUsage: readProgress.reportedUsage,
-      cancelled: callerAborted || consumerCancelled,
+      cancelled,
       cancelSource: callerAborted
         ? "caller-abort"
         : consumerCancelled
@@ -1235,7 +1263,7 @@ async function* transformEvents(
     activeBody = response.body;
     source = readSseEvents(activeBody, signal, countBytes);
     openedAt = performance.now();
-    readProgress = newReadProgress();
+    readProgress = newReadProgress(readProgress.attempt + 1);
     textMarkers = newTextArgMarkers();
     textMarkerTail = "";
     if (visibleForwarded && opts.retry?.replaceVisible) {
@@ -1528,6 +1556,13 @@ async function* transformEvents(
           isToolCallCancelled(next, retry?.signal ?? undefined);
         const upstreamFailure =
           !upstreamAborted && !signal.aborted && next.name !== "AbortError";
+        if (upstreamFailure) {
+          readProgress.failure ??= {
+            kind: "body-error",
+            errorName: next.name,
+            ...bodyReadCause,
+          };
+        }
         // After a failover the body is the next route's: its own provider
         // wrapper records its stalls, never this route.
         if (upstreamFailure && !failedOver) {
@@ -1711,7 +1746,7 @@ async function* transformEvents(
         activeBody = response.body;
         source = readSseEvents(activeBody, signal, countBytes);
         openedAt = performance.now();
-        readProgress = newReadProgress();
+        readProgress = newReadProgress(readProgress.attempt + 1);
         textMarkers = newTextArgMarkers();
         textMarkerTail = "";
         if (visibleForwarded) {
@@ -1900,6 +1935,7 @@ async function* transformEvents(
         knownErrorCode ??
         (failedFinish ? "Upstream returned finish_reason=error" : null);
       if (errorMessage !== null) {
+        readProgress.failure ??= { kind: "provider-error" };
         const errorKey = providerErrorTranslationKey(
           knownErrorCode ?? errorMessage,
         );
@@ -2287,7 +2323,7 @@ async function* transformEvents(
             activeBody = response.body;
             source = readSseEvents(activeBody, signal, countBytes);
             openedAt = performance.now();
-            readProgress = newReadProgress();
+            readProgress = newReadProgress(readProgress.attempt + 1);
             textMarkers = newTextArgMarkers();
             textMarkerTail = "";
             if (visibleForwarded) {

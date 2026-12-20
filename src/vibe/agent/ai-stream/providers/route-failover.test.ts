@@ -1177,6 +1177,51 @@ it.each(["", "data: [DONE]\n\n"])("absorbs reported OpenUncensored replacement c
   ]);
 });
 
+it("keeps the reported replacement cost when the socket resets before the SSE separator", async () => {
+  if (!OU_ROUTE) {
+    expect.unreachable("GLM 5.3 Uncensored needs an OpenUncensored route");
+  }
+  const absorbed: Parameters<AbsorbedChargeRecorder>[0][] = [];
+  const attempts = new RouteFailoverAttempts(
+    OU_ROUTE,
+    async () => new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(sse({
+          choices: [],
+          usage: { prompt_tokens: 40, completion_tokens: 5, cost: 0.001 },
+        }).trimEnd()));
+      },
+      pull(controller) {
+        controller.error(new TypeError("fixture socket reset"));
+      },
+    }), {
+      headers: {
+        "content-type": "text/event-stream",
+        "x-request-id": "ou_cut_after_usage",
+      },
+    }),
+    createEndpointLogger(false, defaultLocale),
+    async (charge) => {
+      absorbed.push(charge);
+    },
+  );
+  const response = await attempts.start(
+    JSON.stringify({ model: "fixture", stream: true }),
+    undefined,
+  );
+  await expect(response.text()).rejects.toThrow("fixture socket reset");
+  expect(attempts.take("compacting")).toEqual([]);
+  expect(attempts.take("compacting")).toEqual([]);
+  expect(absorbed).toEqual([
+    expect.objectContaining({
+      providerJobId: "ou_cut_after_usage",
+      endedBy: "body-error",
+      costSource: "provider-reported",
+      costUsd: 0.001,
+    }),
+  ]);
+});
+
 it("absorbs the AI/ML API replacement bill for an empty stop after a tool result", async () => {
   const route = chatModelOptionsPool.find(
     (option) =>

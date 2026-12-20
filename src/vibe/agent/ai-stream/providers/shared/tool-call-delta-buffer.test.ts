@@ -2480,38 +2480,72 @@ it("fails over an explicit malformed call after retrying an interrupted stream",
 });
 
 describe("socket closed on the first request and its re-send", () => {
-  const brokenAfter = (content: string): Response => {
+  const brokenAfter = (content: string, id = "initial-reset"): Response => {
     let sent = false;
     return new Response(
       new ReadableStream<Uint8Array>({
         pull(controller): void {
           if (sent) {
-            controller.error(new TypeError("ECONNRESET"));
+            const cause = Object.assign(new Error("peer closed"), {
+              code: "ECONNRESET",
+            });
+            controller.error(new TypeError("terminated", { cause }));
             return;
           }
           sent = true;
           controller.enqueue(new TextEncoder().encode(text(content)));
         },
       }),
-      { status: 200, headers: { "content-type": "text/event-stream" } },
+      {
+        headers: {
+          "content-type": "text/event-stream",
+          "x-request-id": id,
+        },
+      },
     );
   };
 
   it("moves a replaceable answer to the next route", async () => {
     // Prod 2026-12-19 oMan7v4V / XcM528ik: a NanoGPT summary lost its
     // socket at 472 s and on the re-send at 898 s; compaction failed.
-    const resend = mock(async () => brokenAfter("Second half"));
-    const start = mock(async () => sse([text("Replacement."), finish("stop")]));
+    const error = mock<typeof logger.error>(() => undefined);
+    const resend = mock(async () => brokenAfter("Second half", "resend-reset"));
+    const replacement = sse([text("Replacement."), finish("stop")]);
+    replacement.headers.set("x-request-id", "alternate-complete");
+    const start = mock(async () => replacement);
     const body = await withBufferedToolCalls(brokenAfter("First half"), {
       provider: "NanoGPT",
       providerModel: "openuncensored/deepseek-v4.1-flash-1214-uncensored",
-      logger,
+      logger: { ...logger, error },
       retry: { resend, replaceVisible: true },
       failover: { route: "openuncensored:deepseek-v4.1-flash-1214-uncensored", start },
     }).text();
     expect(resend).toHaveBeenCalledTimes(1);
     expect(start).toHaveBeenCalledTimes(1);
     expect(body).toContain("Replacement.");
+    expect(error).toHaveBeenCalledTimes(2);
+    for (const [providerAttempt, providerRequestId] of [
+      [1, "initial-reset"],
+      [2, "resend-reset"],
+    ]) {
+      expect(error).toHaveBeenCalledWith(
+        "[NanoGPT] Upstream response body read failed",
+        expect.objectContaining({
+          providerAttempt,
+          providerRequestId,
+          terminal: expect.objectContaining({
+            kind: "body-error",
+            nativeCauseCode: "ECONNRESET",
+          }),
+          recovered: true,
+          replacementReceipt: expect.objectContaining({
+            attempt: 3,
+            providerRequestId: "alternate-complete",
+            terminal: { kind: "completed" },
+          }),
+        }),
+      );
+    }
   });
 
   it("keeps a visible chat answer on its route without the replace opt-in", async () => {
