@@ -13,6 +13,7 @@ import { DefaultFolderId, makeHeadlessContext } from "next-vibe/core/execution-c
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -44,12 +45,13 @@ async function promptFor(
     toolId: string;
     requiresConfirmation: boolean;
   }>,
+  rootFolderId: DefaultFolderId = DefaultFolderId.PRIVATE,
 ): Promise<string | null> {
   return folderProjectFragment.build({
     user: account.user,
     logger,
     locale: defaultLocale,
-    rootFolderId: DefaultFolderId.PRIVATE,
+    rootFolderId,
     subFolderId: folderId,
     skillId: null,
     isIncognito: false,
@@ -91,6 +93,24 @@ describe("Folder project", () => {
 
   it("a plain folder contributes nothing to the prompt", async () => {
     expect(await promptFor(owner, projectFolderId)).toBeNull();
+  });
+
+  it("uses the current shared-folder view roles for project instructions", async () => {
+    const id = await seedFolder(owner, DefaultFolderId.SHARED, "Shared project");
+    const instructions = "Use the shared project glossary.";
+    await db
+      .update(chatFolders)
+      .set({ rolesView: [UserRole.CUSTOMER], instructions })
+      .where(eq(chatFolders.id, id));
+
+    expect(
+      await promptFor(stranger, id, undefined, DefaultFolderId.SHARED),
+    ).toContain(instructions);
+
+    await db.update(chatFolders).set({ rolesView: [] }).where(eq(chatFolders.id, id));
+    expect(
+      await promptFor(stranger, id, undefined, DefaultFolderId.SHARED),
+    ).toBeNull();
   });
 
   it("only folder editors can set instructions", async () => {
@@ -210,6 +230,7 @@ describe("Folder project", () => {
     expect(prompt).toContain("cortex-read");
     expect(prompt).toContain("cortex-search");
     expect(await promptFor(owner, otherFolderId)).toBeNull();
+    expect(await promptFor(stranger, subFolderId)).toBeNull();
 
     // Prod 2026-12-14 MwbIunhCX0owkpgc: a skill whitelist without cortex-read
     // or cortex-search must still show inline knowledge without instructing

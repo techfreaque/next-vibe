@@ -19,14 +19,15 @@ export const folderProjectFragment: SystemPromptFragment = {
   placement: "leading",
   priority: 605,
   build: async (params) => {
-    const { subFolderId, user, isIncognito, isExposedFolder, logger } = params;
+    const { subFolderId, user, isIncognito, isExposedFolder, logger, locale } =
+      params;
     if (!subFolderId || user.isPublic || isIncognito || isExposedFolder) {
       return null;
     }
 
     const { loadProjectContext } =
       await import("./subfolders/[subFolderId]/project/repository");
-    const ctx = await loadProjectContext(subFolderId, logger);
+    const ctx = await loadProjectContext(subFolderId, user, logger, locale);
     if (!ctx) {
       return null;
     }

@@ -81,26 +81,29 @@ export interface ProjectContext {
  */
 export async function loadProjectContext(
   folderId: string,
+  user: JwtPayloadType,
   logger: EndpointLogger,
+  locale: CountryLanguage,
 ): Promise<ProjectContext | null> {
   try {
-    const chain: ChatFolder[] = [];
-    let currentId: string | null = folderId;
+    const self = await loadFolder(folderId);
+    if (
+      !self ||
+      !supportsFolderProjects(self.rootFolderId) ||
+      !(await canViewFolder(user, self, logger, locale))
+    ) {
+      return null;
+    }
+
+    const chain = [self];
+    let currentId = self.parentId;
     while (currentId && chain.length < MAX_DEPTH) {
-      const [row]: ChatFolder[] = await db
-        .select()
-        .from(chatFolders)
-        .where(eq(chatFolders.id, currentId))
-        .limit(1);
-      if (!row) {
+      const row = await loadFolder(currentId);
+      if (!row || !(await canViewFolder(user, row, logger, locale))) {
         break;
       }
       chain.push(row);
       currentId = row.parentId;
-    }
-    const self = chain[0];
-    if (!self || !supportsFolderProjects(self.rootFolderId)) {
-      return null;
     }
 
     const ordered = chain.toReversed();
