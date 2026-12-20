@@ -40,4 +40,15 @@ describe("summary length limit", () => {
     expect(summaryWordLimit(16_384)).toBe(6144);
     expect(summaryWordLimit(100)).toBe(200);
   });
+
+  it("targets a fifth of the history, not the reasoning floor of the output limit", () => {
+    // prod KNoLCAKaF6_HUbRm: 15,025 input tokens under the 16,384 floor.
+    expect(summaryWordLimit(16_384, 15_025)).toBe(2253);
+    expect(summaryWordLimit(16_384, 200_000)).toBe(6144);
+    expect(summaryWordLimit(16_384, 500)).toBe(200);
+    const last = withSummaryLengthLimit(history, 16_384, 15_025).at(-1);
+    expect(typeof last?.content === "string" && last.content).toContain(
+      "at most 2253 words",
+    );
+  });
 });

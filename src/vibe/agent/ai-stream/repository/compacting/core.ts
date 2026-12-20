@@ -189,8 +189,21 @@ export function buildCompactingInstructions(): string {
  * Words a summary may use within its output token limit: about 0.75 words per
  * token, halved to leave room for reasoning, which shares the limit.
  */
-export function summaryWordLimit(outputLimitTokens: number): number {
-  return Math.max(200, Math.floor(outputLimitTokens * 0.375));
+export function summaryWordLimit(
+  outputLimitTokens: number,
+  estimatedInputTokens?: number,
+): number {
+  const withinLimit = Math.floor(outputLimitTokens * 0.375);
+  // The length target is a fifth of the history it replaces. The output
+  // limit keeps a floor (SUMMARY_BUDGET_FLOOR_TOKENS) as room for reasoning;
+  // as a word target that floor told a 15K-token history it may get 6,144
+  // words (prod KNoLCAKaF6_HUbRm 2026-12-20: GLM 5.3 Uncensored wrote 5,858
+  // tokens for a 15,025-token history, the user waited over 3 minutes).
+  const fromInput =
+    estimatedInputTokens === undefined
+      ? withinLimit
+      : Math.floor(estimatedInputTokens * SUMMARY_BUDGET_INPUT_FRACTION * 0.75);
+  return Math.max(200, Math.min(withinLimit, fromInput));
 }
 
 /**
@@ -201,6 +214,7 @@ export function summaryWordLimit(outputLimitTokens: number): number {
 export function withSummaryLengthLimit(
   messages: ModelMessage[],
   outputLimitTokens: number | undefined,
+  estimatedInputTokens?: number,
 ): ModelMessage[] {
   const last = messages.at(-1);
   if (
@@ -211,7 +225,7 @@ export function withSummaryLengthLimit(
   ) {
     return messages;
   }
-  const words = summaryWordLimit(outputLimitTokens);
+  const words = summaryWordLimit(outputLimitTokens, estimatedInputTokens);
   return [
     ...messages.slice(0, -1),
     {
@@ -751,6 +765,7 @@ export async function runCompactingLLM(params: {
   compactingMessages = withSummaryLengthLimit(
     compactingMessages,
     compactingOutputLimit,
+    estimatedInputTokens,
   );
   const summaryHolds: readonly string[] = summaryHoldId ? [summaryHoldId] : [];
   // A summary may stream longer than a hold's TTL; keep it alive meanwhile.
