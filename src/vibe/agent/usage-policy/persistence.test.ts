@@ -762,4 +762,97 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
       15,
     );
   });
+
+  it("rejects unknown policy sources at schema and repository layers with valid source ids", async () => {
+    const { subscriptionPolicySources } = await import("./pacing");
+    const overrideDef = (await import("./override/definition")).default;
+    const settingsDef = (await import("./settings/definition")).default;
+    const {
+      applySourceOverride,
+      deleteUserSourceGrant,
+      readAllSourcePolicies,
+      saveSourcePolicy,
+      upsertUserSourceGrant,
+    } = await import("./repository");
+
+    const parsedOverride = overrideDef.POST.requestSchema.safeParse({
+      source: "agy-google",
+      mode: "free-today",
+    });
+    expect(parsedOverride.success).toBe(false);
+    if (!parsedOverride.success) {
+      const msg = parsedOverride.error.issues.map((i) => i.message).join(" ");
+      for (const validId of subscriptionPolicySources) {
+        expect(msg).toContain(validId);
+      }
+    }
+
+    const parsedSettings = settingsDef.PUT.requestSchema.safeParse({
+      source: "agy-google",
+      reservePercent: 10,
+    });
+    expect(parsedSettings.success).toBe(false);
+
+    const overrideRes = await applySourceOverride({
+      source: "agy-google",
+      mode: "free-today",
+      resetsAt: null,
+    });
+    expect(overrideRes.success).toBe(false);
+    if (!overrideRes.success) {
+      expect(overrideRes.errorType).toBe(ErrorResponseTypes.VALIDATION_ERROR);
+      expect(overrideRes.message).toContain("agy-google");
+      for (const validId of subscriptionPolicySources) {
+        expect(overrideRes.message).toContain(validId);
+      }
+    }
+
+    const saveRes = await saveSourcePolicy({
+      source: "agy-google",
+      reservePercent: 10,
+    });
+    expect(saveRes.success).toBe(false);
+    if (!saveRes.success) {
+      expect(saveRes.errorType).toBe(ErrorResponseTypes.VALIDATION_ERROR);
+    }
+
+    const grantSetRes = await upsertUserSourceGrant({
+      userId: CUSTOMER_ID,
+      source: "agy-google",
+      allowed: true,
+      weeklyValueBudgetUsd: null,
+    });
+    expect(grantSetRes.success).toBe(false);
+    if (!grantSetRes.success) {
+      expect(grantSetRes.errorType).toBe(ErrorResponseTypes.VALIDATION_ERROR);
+    }
+
+    const grantDelRes = await deleteUserSourceGrant({
+      userId: CUSTOMER_ID,
+      source: "agy-google",
+    });
+    expect(grantDelRes.success).toBe(false);
+    if (!grantDelRes.success) {
+      expect(grantDelRes.errorType).toBe(ErrorResponseTypes.VALIDATION_ERROR);
+    }
+
+    // No bogus row was stored
+    const rows = await pg.query<{ source: string }>(
+      "SELECT source FROM agent_source_policies WHERE source = 'agy-google'",
+    );
+    expect(rows.rows).toHaveLength(0);
+
+    // Pre-existing bogus rows are ignored by readAllSourcePolicies
+    await pg.exec(`
+      INSERT INTO agent_source_policies (source, pacing, override)
+      VALUES ('agy-google', '{"enabled":true,"reservePercent":1,"resetDayReservePercent":null,"burnHours":0,"timezone":"UTC","maxValuePerRunUsd":null,"weeklyBudgetUsd":null}'::jsonb, NULL);
+    `);
+    const all = await readAllSourcePolicies();
+    expect(all.success).toBe(true);
+    if (all.success) {
+      expect([...all.data.keys()].sort()).toEqual(
+        [...subscriptionPolicySources].sort(),
+      );
+    }
+  });
 });

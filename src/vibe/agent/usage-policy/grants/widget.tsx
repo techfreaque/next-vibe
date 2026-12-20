@@ -22,7 +22,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { UuidFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/uuid-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -180,7 +180,7 @@ export function UsagePolicyGrantSetWidget({
         <Div className="flex flex-col gap-4">
           <FormAlertWidget field={{}} />
           <UuidFieldWidget fieldName="userId" field={field.children.userId} />
-          <TextFieldWidget fieldName="source" field={field.children.source} />
+          <SelectFieldWidget fieldName="source" field={field.children.source} />
           <BooleanFieldWidget
             fieldName="allowed"
             field={field.children.allowed}
@@ -240,7 +240,7 @@ export function UsagePolicyGrantDeleteWidget({
         <Div className="flex flex-col gap-4">
           <FormAlertWidget field={{}} />
           <UuidFieldWidget fieldName="userId" field={field.children.userId} />
-          <TextFieldWidget fieldName="source" field={field.children.source} />
+          <SelectFieldWidget fieldName="source" field={field.children.source} />
           <SubmitButtonWidget<typeof definition.DELETE>
             field={{ text: "grants.delete.submit", icon: "trash" }}
           />

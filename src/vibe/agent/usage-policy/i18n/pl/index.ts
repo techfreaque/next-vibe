@@ -270,6 +270,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    unknownSource:
+      "Nieznane źródło '{{source}}'. Prawidłowe źródła: {{validSources}}.",
     policyUnavailable:
       "Nie udało się odczytać zasad korzystania ze źródła. Spróbuj ponownie, gdy będą dostępne.",
     validation: {

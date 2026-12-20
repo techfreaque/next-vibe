@@ -271,6 +271,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    unknownSource:
+      "Sumber tidak dikenal '{{source}}'. Sumber yang valid: {{validSources}}.",
     policyUnavailable:
       "Aturan penggunaan sumber ini belum bisa dibaca. Coba lagi saat aturannya tersedia.",
     validation: {

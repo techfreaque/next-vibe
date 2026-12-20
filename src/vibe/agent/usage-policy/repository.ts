@@ -22,19 +22,37 @@ import { scopedTranslation } from "./i18n";
 import {
   activePacingOverride,
   defaultSourcePacing,
+  isSubscriptionPolicySource,
   overrideExpiry,
   type PacingOverride,
   pacingOverrideSchema,
+  type PolicySource,
   type SourcePacing,
   sourcePacingSchema,
   subscriptionPolicySources,
 } from "./pacing";
 
 export interface StoredSourcePolicy {
-  source: string;
+  source: PolicySource;
   pacing: SourcePacing;
   override: PacingOverride | null;
   updatedAt: string | null;
+}
+
+function validatePolicySource(
+  source: string,
+  locale: CountryLanguage,
+): ResponseType<PolicySource> {
+  if (isSubscriptionPolicySource(source)) {
+    return success(source);
+  }
+  return fail({
+    message: scopedTranslation.scopedT(locale).t("errors.unknownSource", {
+      source,
+      validSources: subscriptionPolicySources.join(", "),
+    }),
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
 }
 
 export function policyReadFailure(
@@ -53,7 +71,7 @@ export function policyReadFailure(
   });
 }
 
-function defaultPolicy(source: string): StoredSourcePolicy {
+function defaultPolicy(source: PolicySource): StoredSourcePolicy {
   return {
     source,
     pacing: { ...defaultSourcePacing },
@@ -67,6 +85,10 @@ function decodePolicy(
   nowMs: number,
   locale: CountryLanguage,
 ): ResponseType<StoredSourcePolicy> {
+  const validSource = validatePolicySource(row.source, locale);
+  if (!validSource.success) {
+    return validSource;
+  }
   const compatible = sourcePacingSchema.safeParse(row.pacing);
   const override = pacingOverrideSchema.nullable().safeParse(row.override);
   if (!compatible.success || !override.success) {
@@ -76,7 +98,7 @@ function decodePolicy(
     );
   }
   return success({
-    source: row.source,
+    source: validSource.data,
     pacing: compatible.data,
     override: activePacingOverride(override.data, nowMs),
     updatedAt: row.updatedAt.toISOString(),
@@ -101,15 +123,19 @@ export async function readSourcePolicy(
   locale: CountryLanguage = defaultLocale,
   query: Pick<typeof db, "select"> = db,
 ): Promise<ResponseType<StoredSourcePolicy>> {
+  const validSource = validatePolicySource(source, locale);
+  if (!validSource.success) {
+    return validSource;
+  }
   try {
     const [row] = await query
       .select()
       .from(agentSourcePolicies)
-      .where(eq(agentSourcePolicies.source, source))
+      .where(eq(agentSourcePolicies.source, validSource.data))
       .limit(1);
     return row
       ? decodePolicy(row, nowMs, locale)
-      : success(defaultPolicy(source));
+      : success(defaultPolicy(validSource.data));
   } catch (error) {
     return policyReadFailure(locale, parseError(error));
   }
@@ -118,24 +144,27 @@ export async function readSourcePolicy(
 export async function readAllSourcePolicies(
   nowMs: number = Date.now(),
   locale: CountryLanguage = defaultLocale,
-): Promise<ResponseType<Map<string, StoredSourcePolicy>>> {
+): Promise<ResponseType<Map<PolicySource, StoredSourcePolicy>>> {
   try {
     const rows = await db
       .select()
       .from(agentSourcePolicies)
       .orderBy(asc(agentSourcePolicies.source));
-    const policies = new Map<string, StoredSourcePolicy>(
+    const policies = new Map<PolicySource, StoredSourcePolicy>(
       subscriptionPolicySources.map((source) => [
         source,
         defaultPolicy(source),
       ]),
     );
     for (const row of rows) {
+      if (!isSubscriptionPolicySource(row.source)) {
+        continue;
+      }
       const decoded = decodePolicy(row, nowMs, locale);
       if (!decoded.success) {
         return decoded;
       }
-      policies.set(row.source, decoded.data);
+      policies.set(decoded.data.source, decoded.data);
     }
     return success(policies);
   } catch (error) {
@@ -214,11 +243,16 @@ export async function saveSourcePolicy(
   locale: CountryLanguage = defaultLocale,
   nowMs: number = Date.now(),
 ): Promise<ResponseType<StoredSourcePolicy>> {
+  const validSource = validatePolicySource(input.source, locale);
+  if (!validSource.success) {
+    return validSource;
+  }
   const { t } = scopedTranslation.scopedT(locale);
-  const { source, ...fields } = input;
-  return updateSourcePolicy(source, locale, nowMs, (existing) => {
+  return updateSourcePolicy(validSource.data, locale, nowMs, (existing) => {
     const suppliedFields = Object.fromEntries(
-      Object.entries(fields).filter(([, value]) => value !== undefined),
+      Object.entries(input).filter(
+        ([key, value]) => key !== "source" && value !== undefined,
+      ),
     );
     const parsed = sourcePacingSchema.safeParse({
       ...existing.pacing,
@@ -238,8 +272,12 @@ export async function applySourceOverride(
   locale: CountryLanguage = defaultLocale,
   nowMs: number = Date.now(),
 ): Promise<ResponseType<StoredSourcePolicy>> {
+  const validSource = validatePolicySource(params.source, locale);
+  if (!validSource.success) {
+    return validSource;
+  }
   const { t } = scopedTranslation.scopedT(locale);
-  return updateSourcePolicy(params.source, locale, nowMs, (existing) => {
+  return updateSourcePolicy(validSource.data, locale, nowMs, (existing) => {
     if (params.mode === "clear") {
       return success({ pacing: existing.pacing, override: null });
     }
@@ -308,15 +346,20 @@ export async function listUserSourceGrants(
             asc(agentUserSourceGrants.source),
             asc(agentUserSourceGrants.userId),
           );
-    return success(
-      rows.map((row) => ({
+    const grants: UserSourceGrantOutput[] = [];
+    for (const row of rows) {
+      if (!isSubscriptionPolicySource(row.source)) {
+        continue;
+      }
+      grants.push({
         userId: row.userId,
         source: row.source,
         allowed: row.allowed,
         weeklyValueBudgetUsd: row.weeklyValueBudgetUsd ?? null,
         updatedAt: toIsoString(row.updatedAt) ?? new Date(0).toISOString(),
-      })),
-    );
+      });
+    }
+    return success(grants);
   } catch (error) {
     return policyReadFailure(locale, parseError(error));
   }
@@ -332,9 +375,13 @@ export async function upsertUserSourceGrant(
   locale: CountryLanguage = defaultLocale,
   nowMs: number = Date.now(),
 ): Promise<ResponseType<UserSourceGrantOutput>> {
+  const validSource = validatePolicySource(input.source, locale);
+  if (!validSource.success) {
+    return validSource;
+  }
   const { t } = scopedTranslation.scopedT(locale);
   try {
-    return await withSourcePolicyLock(input.source, async (tx) => {
+    return await withSourcePolicyLock(validSource.data, async (tx) => {
       const [existingUser] = await tx
         .select({ id: users.id })
         .from(users)
@@ -353,7 +400,7 @@ export async function upsertUserSourceGrant(
         .insert(agentUserSourceGrants)
         .values({
           userId: input.userId,
-          source: input.source,
+          source: validSource.data,
           allowed: input.allowed,
           weeklyValueBudgetUsd: input.weeklyValueBudgetUsd,
           updatedAt,
@@ -381,7 +428,7 @@ export async function upsertUserSourceGrant(
       }
       return success({
         userId: saved.userId,
-        source: saved.source,
+        source: validSource.data,
         allowed: saved.allowed,
         weeklyValueBudgetUsd: saved.weeklyValueBudgetUsd ?? null,
         updatedAt: toIsoString(saved.updatedAt) ?? updatedAt.toISOString(),
@@ -399,15 +446,19 @@ export async function deleteUserSourceGrant(
   input: { userId: string; source: string },
   locale: CountryLanguage = defaultLocale,
 ): Promise<ResponseType<{ deleted: boolean }>> {
+  const validSource = validatePolicySource(input.source, locale);
+  if (!validSource.success) {
+    return validSource;
+  }
   const { t } = scopedTranslation.scopedT(locale);
   try {
-    return await withSourcePolicyLock(input.source, async (tx) => {
+    return await withSourcePolicyLock(validSource.data, async (tx) => {
       const deleted = await tx
         .delete(agentUserSourceGrants)
         .where(
           and(
             eq(agentUserSourceGrants.userId, input.userId),
-            eq(agentUserSourceGrants.source, input.source),
+            eq(agentUserSourceGrants.source, validSource.data),
           ),
         )
         .returning({ userId: agentUserSourceGrants.userId });

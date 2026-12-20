@@ -13,6 +13,7 @@ import {
 import { z } from "zod";
 
 import {
+  policySourceOptions,
   usagePolicyErrorTypes,
   usagePolicyRoles,
   userSourceGrantSchema,
@@ -62,9 +63,10 @@ const { GET } = createEndpoint({
       }),
       source: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.SELECT,
         label: "grants.get.fields.source.label",
         description: "grants.get.fields.source.description",
+        options: policySourceOptions,
         schema: policySourceSchema.optional(),
       }),
       grants: responseField(scopedTranslation, {
@@ -123,9 +125,10 @@ const { PUT } = createEndpoint({
       }),
       source: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.SELECT,
         label: "grants.put.fields.source.label",
         description: "grants.put.fields.source.description",
+        options: policySourceOptions,
         schema: policySourceSchema,
       }),
       allowed: requestField(scopedTranslation, {
@@ -203,9 +206,10 @@ const { DELETE } = createEndpoint({
       }),
       source: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.SELECT,
         label: "grants.delete.fields.source.label",
         description: "grants.delete.fields.source.description",
+        options: policySourceOptions,
         schema: policySourceSchema,
       }),
       deleted: responseField(scopedTranslation, {

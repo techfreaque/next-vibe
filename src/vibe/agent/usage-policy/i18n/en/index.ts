@@ -270,6 +270,8 @@ export const translations = {
     },
   },
   errors: {
+    unknownSource:
+      "Unknown usage policy source '{{source}}'. Valid sources: {{validSources}}.",
     policyUnavailable:
       "The source policy could not be read. Try again after the policy store is available.",
     validation: {

@@ -270,6 +270,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    unknownSource:
+      "Unbekannte Quelle '{{source}}'. Gültige Quellen: {{validSources}}.",
     policyUnavailable:
       "Die Nutzungsregeln sind gerade nicht abrufbar. Versuche es erneut, sobald sie wieder verfügbar sind.",
     validation: {

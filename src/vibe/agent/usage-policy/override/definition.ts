@@ -15,6 +15,7 @@ import { z } from "zod";
 import {
   overrideActionOptions,
   overrideActionSchema,
+  policySourceOptions,
   usagePolicyErrorTypes,
   usagePolicyRoles,
 } from "../fields";
@@ -47,9 +48,10 @@ const { POST } = createEndpoint({
     children: {
       source: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.SELECT,
         label: "override.post.fields.source.label",
         description: "override.post.fields.source.description",
+        options: policySourceOptions,
         schema: policySourceSchema,
       }),
       mode: requestField(scopedTranslation, {

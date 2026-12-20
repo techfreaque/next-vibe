@@ -13,6 +13,7 @@ import {
 import { z } from "zod";
 
 import {
+  policySourceOptions,
   sourcePolicyEntrySchema,
   usagePolicyErrorTypes,
   usagePolicyRoles,
@@ -156,9 +157,10 @@ const { PUT } = createEndpoint({
     children: {
       source: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.SELECT,
         label: "settings.put.fields.source.label",
         description: "settings.put.fields.source.description",
+        options: policySourceOptions,
         schema: policySourceSchema,
       }),
       enabled: requestField(scopedTranslation, {

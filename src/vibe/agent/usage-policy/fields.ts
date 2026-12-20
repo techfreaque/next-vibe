@@ -11,6 +11,25 @@ import {
 
 export const usagePolicyRoles = [UserRole.ADMIN, UserRole.MCP_VISIBLE] as const;
 
+export const policySourceOptions = [
+  {
+    value: "claude-code",
+    label: "sources.claude-code",
+  },
+  {
+    value: "codex",
+    label: "sources.codex",
+  },
+  {
+    value: "antigravity-google",
+    label: "sources.antigravity-google",
+  },
+  {
+    value: "antigravity-claude",
+    label: "sources.antigravity-claude",
+  },
+] as const;
+
 export const overrideActionSchema = z.enum([
   "free-today",
   "burn-until-reset",

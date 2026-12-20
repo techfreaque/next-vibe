@@ -270,6 +270,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    unknownSource:
+      "Neznámy zdroj '{{source}}'. Platné zdroje: {{validSources}}.",
     policyUnavailable:
       "Pravidlá pre tento zdroj sa nepodarilo načítať. Skúste to znova, keď budú dostupné.",
     validation: {

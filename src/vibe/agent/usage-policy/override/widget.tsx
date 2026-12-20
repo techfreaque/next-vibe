@@ -17,7 +17,6 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
@@ -58,7 +57,7 @@ export function UsagePolicyOverrideWidget({
       {!responseOnly && (
         <Div className="flex flex-col gap-4">
           <FormAlertWidget field={{}} />
-          <TextFieldWidget fieldName="source" field={field.children.source} />
+          <SelectFieldWidget fieldName="source" field={field.children.source} />
           <SelectFieldWidget fieldName="mode" field={field.children.mode} />
           <SubmitButtonWidget<typeof definition.POST>
             field={{ text: "override.post.submit", icon: "sliders" }}

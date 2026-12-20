@@ -272,6 +272,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    unknownSource:
+      "Fonte sconosciuta '{{source}}'. Fonti valide: {{validSources}}.",
     policyUnavailable:
       "Impossibile leggere le regole della fonte. Riprova quando saranno di nuovo disponibili.",
     validation: {

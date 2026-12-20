@@ -269,6 +269,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    unknownSource: "अज्ञात स्रोत '{{source}}'। मान्य स्रोत: {{validSources}}।",
     policyUnavailable:
       "इस स्रोत के उपयोग के नियम पढ़े नहीं जा सके। नियम उपलब्ध होने पर फिर कोशिश करें।",
     validation: {

@@ -17,11 +17,8 @@ export const subscriptionPolicySources = [
 export type SubscriptionPolicySource =
   (typeof subscriptionPolicySources)[number];
 
-export const policySourceSchema = z
-  .string()
-  .min(1)
-  .max(64)
-  .regex(/^[a-z0-9][a-z0-9_-]*$/);
+export const policySourceSchema = z.enum(subscriptionPolicySources);
+export type PolicySource = z.infer<typeof policySourceSchema>;
 
 export function isSubscriptionPolicySource(
   source: string,
