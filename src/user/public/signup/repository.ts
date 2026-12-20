@@ -20,16 +20,18 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
-import { hashPassword } from "next-vibe/identity/auth/password";
+import { hashPassword, verifyPassword } from "next-vibe/identity/auth/password";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
 } from "next-vibe/identity/auth/types";
+import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { scopedTranslation as leadsScopedTranslation } from "next-vibe/identity/lead/i18n";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { SessionRepository } from "next-vibe/identity/session/repository";
+import { users } from "next-vibe/identity/user/db";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   PAGE_BUILD_HEADER_NAME,
@@ -64,7 +66,7 @@ import {
   signupDomainStatus,
   type UndeliverableDomainReason,
 } from "./disposable-mx";
-import { findUserByEmail } from "./email-guard";
+import { caseFoldedEmailSql, findUserByEmail } from "./email-guard";
 import { emailDomain, isDisposableEmail } from "./email-identity";
 import { SignupEventType } from "./event-type";
 import type { SignupT } from "./i18n";
@@ -182,6 +184,21 @@ export class SignupRepository {
       if (!checked.success) {
         const source = httpFailureSource(checked);
         const reason = source?.denialCode;
+        if (reason === "signup-address-taken") {
+          const recovered = await SignupRepository.recoverLostSignupResponse({
+            email,
+            password,
+            leadId: user.leadId,
+            callbackUrl: data.callbackUrl,
+            locale,
+            platform,
+            logger,
+            t,
+          });
+          if (recovered) {
+            return recovered;
+          }
+        }
         const screen = source?.evidence;
         // A domain on the throwaway-inbox list is refused for every caller by
         // design and recorded as an anti-farming event. Only the MX screen
@@ -1098,15 +1115,59 @@ export class SignupRepository {
       }
     }
 
-    // Create JWT payload with roles
+    const sessionResponse = await SignupRepository.issueSignupSession({
+      userId,
+      leadId: leadIdResult.leadId,
+      roles,
+      platform,
+      logger,
+      locale,
+      t,
+    });
+    if (!sessionResponse.success) {
+      return sessionResponse;
+    }
+
+    return success({
+      message: t(
+        deferVerification ? "confirmation.doneDeferred" : "confirmation.done",
+      ),
+      address: email,
+      redirectTo: safeCallbackPath(data.callbackUrl) ?? `/${locale}`,
+    });
+  }
+
+  /**
+   * Window during which a resent POST /user/public/signup from the same lead
+   * and matching password can recover a lost session cookie from a deferred
+   * signup whose first response dropped in transit (prod p8jkhGbpP2IoS0Ok).
+   */
+  private static readonly LOST_SIGNUP_RECOVERY_WINDOW_MS = 5 * 60 * 1000;
+
+  private static async issueSignupSession({
+    userId,
+    leadId,
+    roles,
+    platform,
+    logger,
+    locale,
+    t,
+  }: {
+    userId: string;
+    leadId: string;
+    roles: JwtPrivatePayloadType["roles"];
+    platform: Platform;
+    logger: EndpointLogger;
+    locale: CountryLanguage;
+    t: SignupT;
+  }): Promise<ResponseType<void>> {
     const tokenPayload: JwtPrivatePayloadType = {
       id: userId,
-      leadId: leadIdResult.leadId,
+      leadId,
       isPublic: false as const,
       roles,
     };
 
-    // Sign JWT token
     const tokenResponse = await AuthRepository.signJwt(
       tokenPayload,
       logger,
@@ -1116,7 +1177,7 @@ export class SignupRepository {
       // The account exists but the user is NOT signed in. Reporting success
       // would leave the client believing it is logged in — say so instead.
       logger.error("Failed to sign JWT token after signup", {
-        userId: userId,
+        userId,
         error: tokenResponse.message,
       });
       return fail({
@@ -1124,59 +1185,160 @@ export class SignupRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
         cause: tokenResponse,
       });
-    } else {
-      const expiresAt = new Date(
-        Date.now() + AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS * 1000,
-      );
-      const sessionData = {
-        userId: userId,
+    }
+
+    const expiresAt = new Date(
+      Date.now() + AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS * 1000,
+    );
+    const sessionResult = await SessionRepository.create(
+      {
+        userId,
         token: tokenResponse.data,
         expiresAt,
-      };
-      const sessionResult = await SessionRepository.create(sessionData, locale);
-      if (!sessionResult.success) {
-        logger.error("Failed to create session after signup", {
-          userId: userId,
-          error: sessionResult.message,
-        });
-        return fail({
-          message: t("errors.autoLoginFailed"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          cause: sessionResult,
-        });
-      }
-
-      // Store auth token using platform-specific handler
-      const storeResult = await AuthRepository.storeAuthTokenForPlatform(
-        tokenResponse.data,
+      },
+      locale,
+    );
+    if (!sessionResult.success) {
+      logger.error("Failed to create session after signup", {
         userId,
-        leadIdResult.leadId,
-        platform,
-        logger,
-        locale,
-      );
-      if (!storeResult.success) {
-        logger.error("Error storing auth token after signup", {
-          userId: userId,
-          error: storeResult.message,
-        });
-        return fail({
-          message: t("errors.autoLoginFailed"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          cause: storeResult,
-        });
-      }
-      logger.debug("Auth token stored successfully after signup", {
-        userId: userId,
+        error: sessionResult.message,
+      });
+      return fail({
+        message: t("errors.autoLoginFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        cause: sessionResult,
       });
     }
 
+    const storeResult = await AuthRepository.storeAuthTokenForPlatform(
+      tokenResponse.data,
+      userId,
+      leadId,
+      platform,
+      logger,
+      locale,
+    );
+    if (!storeResult.success) {
+      logger.error("Error storing auth token after signup", {
+        userId,
+        error: storeResult.message,
+      });
+      return fail({
+        message: t("errors.autoLoginFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        cause: storeResult,
+      });
+    }
+    logger.debug("Auth token stored successfully after signup", {
+      userId,
+    });
+    return success();
+  }
+
+  /**
+   * When a resent POST /user/public/signup arrives after an earlier attempt
+   * already created the account (deferred verification) and its Set-Cookie
+   * response was lost on the network, re-issue the session only when the
+   * caller proves all three: the account was created within the recovery
+   * window, linked to this exact lead as its signup lead, and the password
+   * matches.
+   */
+  private static async recoverLostSignupResponse({
+    email,
+    password,
+    leadId,
+    callbackUrl,
+    locale,
+    platform,
+    logger,
+    t,
+  }: {
+    email: string;
+    password: string;
+    leadId: string;
+    callbackUrl: string | undefined;
+    locale: CountryLanguage;
+    platform: Platform;
+    logger: EndpointLogger;
+    t: SignupT;
+  }): Promise<ResponseType<SignupPostResponseOutput> | null> {
+    const [existing] = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        passwordHash: users.password,
+        emailVerified: users.emailVerified,
+        createdAt: users.createdAt,
+      })
+      .from(users)
+      .where(eq(caseFoldedEmailSql(), email.trim().toLowerCase()))
+      .limit(1);
+    if (
+      !existing ||
+      Date.now() - existing.createdAt.getTime() >
+        SignupRepository.LOST_SIGNUP_RECOVERY_WINDOW_MS
+    ) {
+      return null;
+    }
+    const [signupLink] = await db
+      .select({ leadId: userLeadLinks.leadId })
+      .from(userLeadLinks)
+      .where(
+        and(
+          eq(userLeadLinks.userId, existing.id),
+          eq(userLeadLinks.leadId, leadId),
+          eq(userLeadLinks.linkReason, "signup"),
+        ),
+      )
+      .limit(1);
+    if (!signupLink || !existing.passwordHash) {
+      return null;
+    }
+    const passwordMatches = await verifyPassword(
+      password,
+      existing.passwordHash,
+    );
+    if (!passwordMatches) {
+      return null;
+    }
+
+    const { LeadAuthRepository } =
+      await import("next-vibe/identity/lead/device-auth");
+    const leadIdResult = await LeadAuthRepository.getAuthenticatedUserLeadId(
+      existing.id,
+      leadId,
+      locale,
+      logger,
+    );
+    const rolesResult = await UserRolesRepository.getUserRoles(
+      existing.id,
+      logger,
+      locale,
+    );
+    const roles = rolesResult.success
+      ? rolesResult.data
+      : [UserPermissionRole.CUSTOMER];
+    const sessionResponse = await SignupRepository.issueSignupSession({
+      userId: existing.id,
+      leadId: leadIdResult.leadId,
+      roles,
+      platform,
+      logger,
+      locale,
+      t,
+    });
+    if (!sessionResponse.success) {
+      return sessionResponse;
+    }
     return success({
+      pendingId: existing.id,
       message: t(
-        deferVerification ? "confirmation.doneDeferred" : "confirmation.done",
+        existing.emailVerified
+          ? "confirmation.done"
+          : "confirmation.doneDeferred",
       ),
-      address: email,
-      redirectTo: safeCallbackPath(data.callbackUrl) ?? `/${locale}`,
+      address: existing.email,
+      redirectTo: safeCallbackPath(callbackUrl) ?? `/${locale}`,
     });
   }
 

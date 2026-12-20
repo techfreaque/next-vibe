@@ -529,6 +529,95 @@ describe("pending signup", () => {
     }
   }, 60000);
 
+  it("recovers a resent deferred signup for the same lead and password, and refuses wrong password or other lead", async () => {
+    setSignupVerificationDeferredDomainsForTests(["outlook.com"]);
+    try {
+      const user = await guest();
+      const otherUser = await guest();
+      const email = `resend-${randomUUID()}@outlook.com`;
+      addresses.push(email);
+      const pw = "SecurePassword123!";
+      const base: SignupPostRequestOutput = {
+        privateName: "Sam",
+        publicName: "Sam",
+        email,
+        password: pw,
+        confirmPassword: pw,
+        acceptTerms: true,
+        subscribeToNewsletter: false,
+      };
+      const first = await SignupRepository.registerUser(
+        base,
+        user,
+        defaultLocale,
+        logger,
+        Platform.NEXT_API,
+        t,
+        undefined,
+        async () => {
+          throw new Error("deferred signup must not send confirmation mail");
+        },
+        async () => "ok",
+      );
+      expect(first.success && first.data.redirectTo).toBeTruthy();
+      const [account] = await db
+        .select()
+        .from(users)
+        .where(eq(users.email, email));
+      expect(account).toBeDefined();
+      accountIds.push(account.id);
+
+      // Resent by the same lead with the same password (e.g. after hidden-tab
+      // transport loss): succeeds and re-issues the session.
+      const resent = await SignupRepository.registerUser(
+        base,
+        user,
+        defaultLocale,
+        logger,
+        Platform.NEXT_API,
+        t,
+        undefined,
+        undefined,
+        async () => "ok",
+      );
+      expect(resent.success && resent.data.redirectTo).toBeTruthy();
+
+      // Wrong password on the same lead is refused.
+      const wrongPassword = await SignupRepository.registerUser(
+        {
+          ...base,
+          password: "OtherPassword123!",
+          confirmPassword: "OtherPassword123!",
+        },
+        user,
+        defaultLocale,
+        logger,
+        Platform.NEXT_API,
+        t,
+        undefined,
+        undefined,
+        async () => "ok",
+      );
+      expect(wrongPassword.success).toBe(false);
+
+      // Different lead with the same password is refused.
+      const wrongLead = await SignupRepository.registerUser(
+        base,
+        otherUser,
+        defaultLocale,
+        logger,
+        Platform.NEXT_API,
+        t,
+        undefined,
+        undefined,
+        async () => "ok",
+      );
+      expect(wrongLead.success).toBe(false);
+    } finally {
+      setSignupVerificationDeferredDomainsForTests(null);
+    }
+  }, 60000);
+
   it("keeps the code for a Microsoft address when no domain is deferred", async () => {
     setSignupVerificationDeferredDomainsForTests([]);
     try {

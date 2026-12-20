@@ -74,10 +74,13 @@ export const signupErrorTypes = {
 const { POST: signupPost } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
-  // A replay could not restore the session cookie the first answer set, so
-  // this is never claimed; repeats are guarded by the credential or one-time
-  // code check itself.
-  idempotencyKey: false,
+  // Safe to resend after a lost response or hidden-tab abort (prod
+  // p8jkhGbpP2IoS0Ok: iOS Twitter WebView aborted signup POST while hidden,
+  // and unsent-only never retries on WebKit). A pending signup resumes its
+  // existing challenge; a freshly-created deferred signup for the same lead
+  // and password re-issues the session cookie. Still never claimed in
+  // idempotent_requests because a JSON replay cannot restore Set-Cookie.
+  resendSafe: true,
   path: ["user", "public", "signup"],
   title: "title",
   titleShort: "titleShort",

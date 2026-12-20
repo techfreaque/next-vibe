@@ -1,7 +1,19 @@
 import { describe, expect, it } from "bun:test";
 
+import { usesIdempotencyKey } from "next-vibe/core/route/idempotency/constants";
+
+import loginEndpoints from "../login/definition";
 import signupEndpoints from "./definition";
 import { calculatePasswordStrength } from "./widget/calculate-password-strength";
+
+describe("signup and login transport resend policy", () => {
+  it("marks signup and login POST resendSafe without idempotency replay", () => {
+    expect(signupEndpoints.POST.resendSafe).toBe(true);
+    expect(usesIdempotencyKey(signupEndpoints.POST)).toBe(false);
+    expect(loginEndpoints.POST.resendSafe).toBe(true);
+    expect(usesIdempotencyKey(loginEndpoints.POST)).toBe(false);
+  });
+});
 
 describe("signup form password confirmation", () => {
   const { POST } = signupEndpoints;
