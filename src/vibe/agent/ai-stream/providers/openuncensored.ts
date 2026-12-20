@@ -151,6 +151,8 @@ type PromptPart = Exclude<
 
 export interface OpenUncensoredCharge {
   credits: number;
+  /** Cost of a user-cancelled request with no finish event to meter. */
+  userStoppedCredits?: number;
   upstreamCost: UsageUpstreamCost;
   tokenUsage: UsageCacheTokens;
   providerJob: ReturnType<typeof mergeProviderJobIds>;
@@ -492,6 +494,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     // USD the user pays for: a loop-stopped attempt with a delivered answer
     // bills only that share; the rest of its receipt is ours.
     let billedUsd = 0;
+    let userStoppedUsd = 0;
     for (const [index, charge] of charges.entries()) {
       providerRequests.push(charge.receipt);
       if (charge.receipt.billingBasis === "no-charge-evidence") {
@@ -511,12 +514,23 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           ? charge.receipt.usd *
             Math.min(1, Math.max(0, attempt.repetitionDeliveredShare))
           : charge.receipt.usd;
+      if (
+        attempt?.abortReason === AbortReason.USER_CANCELLED &&
+        attempt.wireFinishReason === undefined
+      ) {
+        userStoppedUsd += charge.receipt.usd;
+      }
       upstreamProvider = charge.host ?? upstreamProvider;
       cachedInputTokens += charge.cachedInputTokens;
       cacheWriteTokens += charge.cacheWriteTokens;
     }
+    const credits = upstreamCostToCredits(billedUsd);
     return {
-      credits: upstreamCostToCredits(billedUsd),
+      credits,
+      ...(userStoppedUsd > 0 && {
+        userStoppedCredits:
+          credits - upstreamCostToCredits(billedUsd - userStoppedUsd),
+      }),
       upstreamCost: {
         upstreamCostUsd,
         fallbackCostUsd,

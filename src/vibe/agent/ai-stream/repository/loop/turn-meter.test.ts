@@ -32,6 +32,7 @@ function settle(
   chargedModelCredits: number,
   ctx = counters(),
   meterFailoverCredits = 0,
+  userStoppedCredits?: number,
 ): ReturnType<typeof settleTurnMeter> {
   if (!ROUTE) {
     expect.unreachable("missing OpenUncensored GLM 5.3 route");
@@ -43,8 +44,9 @@ function settle(
     logger,
     model: ROUTE.id,
     threadId: "thread-1",
-    settlement: "completed-turn",
+    settlement: userStoppedCredits ? "ended-early" : "completed-turn",
     chargedModelCredits,
+    userStoppedCredits,
     meterFailoverCredits,
     pricedRequests: 2,
     chargeRows: 1,
@@ -98,6 +100,22 @@ describe("settleTurnMeter", () => {
     const model = TokenAccumulator.spentCredits(counters(), ROUTE);
     settle(model - 0.2);
     expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("compares finished steps while still reporting the full user-stop charge", () => {
+    if (!ROUTE) {
+      expect.unreachable("missing OpenUncensored GLM 5.3 route");
+    }
+    const ctx = counters();
+    const model = TokenAccumulator.spentCredits(ctx, ROUTE);
+    const reading = settle(model + 3.1, ctx, 0, 3.1);
+    expect(reading.turnCreditsCharged - reading.turnCreditsUsed).toBeCloseTo(
+      3.1,
+      2,
+    );
+    expect(errors).not.toHaveBeenCalled();
+    settle(model + 7, ctx, 0, 3.1);
+    expect(errors).toHaveBeenCalledTimes(1);
   });
 
   it("counts finished route-failover requests in the meter (prod 2026-12-19 XBhT6seS)", () => {

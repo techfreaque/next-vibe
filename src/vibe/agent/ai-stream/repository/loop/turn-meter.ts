@@ -80,6 +80,8 @@ export function settleTurnMeter(params: {
   settlement: "completed-turn" | "ended-early";
   /** Model credits of every charge row of the turn (own row + other routes). */
   chargedModelCredits: number;
+  /** A user stop may settle the current request without a metered step. */
+  userStoppedCredits?: number;
   /**
    * Mid-stream route failover requests of the turn: billed as their own rows
    * and counted by the live meter, outside the step counters.
@@ -110,7 +112,9 @@ export function settleTurnMeter(params: {
   const tolerance =
     REQUEST_ROUNDING_CREDITS * Math.max(1, params.pricedRequests) +
     ROW_ROUNDING_CREDITS * Math.max(1, params.chargeRows);
-  const drift = meterModelCredits - params.chargedModelCredits;
+  const userStoppedCredits = params.userStoppedCredits ?? 0;
+  const drift =
+    meterModelCredits - (params.chargedModelCredits - userStoppedCredits);
   // The limit reads the meter only between AI SDK steps: a turn whose steps
   // never reached the counters (one request without onStepFinish, a native
   // CLI turn with its own meter) had no meter reading to drift.
@@ -130,6 +134,9 @@ export function settleTurnMeter(params: {
           providerModel: modelConfig.providerModel,
           meterModelCredits: round2(meterModelCredits),
           chargedModelCredits: round2(params.chargedModelCredits),
+          ...(userStoppedCredits > 0 && {
+            userStoppedCredits: round2(userStoppedCredits),
+          }),
           driftCredits: round2(drift),
           toleranceCredits: round2(tolerance),
           pricedRequests: params.pricedRequests,

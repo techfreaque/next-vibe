@@ -398,6 +398,7 @@ export async function billCompletedSteps(
     threadId: state.p.threadId,
     settlement: "ended-early",
     chargedModelCredits: creditCost + failoverCredits,
+    userStoppedCredits: wireCharge?.userStoppedCredits,
     meterFailoverCredits: routeFailoverCredits(failoverRequests),
     pricedRequests:
       (wireCharge?.requestCount ?? ctx.tokenStepCount) + failoverCharges.length,
