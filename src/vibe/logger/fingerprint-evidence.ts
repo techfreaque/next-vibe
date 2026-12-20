@@ -133,6 +133,7 @@ const WS_IDENTITY_MISSING =
   "[WS] Rejected upgrade - no lead id (cookie or query)";
 const NANO_GPT_API_ERROR = "[NanoGPT] API Error";
 const OPENUNCENSORED_API_ERROR = "[OpenUncensored] API Error";
+const PROVIDER_API_ERROR = /^\[[\w. -]+\] API Error$/;
 
 /** The `code` an OpenAI-style error body names (`{"error":{"code":"..."}}`). */
 function bodyErrorCode(body: LoggerMetadata): string | undefined {
@@ -1233,6 +1234,29 @@ function getEvidence(
     return typeof failure === "string" ? [failure] : undefined;
   }
 
+  if (
+    PROVIDER_API_ERROR.test(message) &&
+    field("status") === 403 &&
+    field("upstreamResponseKind") === "html" &&
+    typeof field("cfRay") === "string"
+  ) {
+    // The provider's Cloudflare edge denied the request before routing it to
+    // a model. The ray is request evidence and changes on every denial.
+    return [403, "cloudflare-denial"];
+  }
+
+  if (
+    message === OPENUNCENSORED_API_ERROR &&
+    field("status") === 429 &&
+    fingerprintFields([fields.get("providerStepEvidence")]).get(
+      "upstreamErrorCode",
+    ) === "key_lookup_throttled"
+  ) {
+    // Key verification happens upstream before a model is chosen. A single
+    // keycheck incident affected GLM 5.3 and GLM 5.3 Flash together in prod.
+    return [429, "key_lookup_throttled"];
+  }
+
   if (message === NANO_GPT_API_ERROR && field("status") === 429) {
     const responseKind = field("upstreamResponseKind");
     const errorCode = field("upstreamErrorCode");
@@ -1961,8 +1985,7 @@ export function fingerprintFromEvidence(
     message !== HUB_WS_ERROR &&
     message !== WS_UPGRADE_FAILED &&
     message !== WS_IDENTITY_MISSING &&
-    message !== NANO_GPT_API_ERROR &&
-    message !== OPENUNCENSORED_API_ERROR &&
+    !PROVIDER_API_ERROR.test(message) &&
     message !== SLOW_TURN_PHASE &&
     !SLOW_UPSTREAM_WAIT.test(message) &&
     message !== OPENUNCENSORED_ATTEMPT_ESTIMATE &&
