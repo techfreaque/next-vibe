@@ -14,10 +14,12 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
+import { readSupportTicketActivity } from "@/crm/shared/support-ticket-activity";
 import { paymentEstimates } from "@/payment/db";
 
 import { crmActivities, crmOpportunities } from "../../../db";
@@ -35,7 +37,7 @@ import type { CrmOpportunityGetResponseOutput } from "./definition";
 export class CrmOpportunityGetRepository {
   static async getOpportunity(
     opportunityId: string,
-    userId: string,
+    user: JwtPrivatePayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<CrmOpportunityGetResponseOutput>> {
@@ -44,7 +46,7 @@ export class CrmOpportunityGetRepository {
       const access = await authorizeCrmRecord(
         "opportunity",
         opportunityId,
-        userId,
+        user.id,
         CompanyMemberRole.VIEWER,
         logger,
         locale,
@@ -86,7 +88,10 @@ export class CrmOpportunityGetRepository {
               ),
             )
         : [];
-      const stages = await activeStages(db, companyId);
+      const [stages, supportTickets] = await Promise.all([
+        activeStages(db, companyId),
+        readSupportTicketActivity(db, user, companyId, opportunity.partnerId),
+      ]);
       const activities = await db
         .select({
           activity: crmActivities,
@@ -144,6 +149,7 @@ export class CrmOpportunityGetRepository {
           probability: stage.probability,
           isWonStage: stage.isWonStage,
         })),
+        supportTickets,
         activities: activities.map(({ activity, assignedName }) => ({
           id: activity.id,
           kind: activity.kind,

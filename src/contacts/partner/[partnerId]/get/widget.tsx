@@ -31,6 +31,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { RecordChatter } from "next-vibe/unified-ui/templates/record/chatter";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useMemo } from "react";
@@ -39,6 +40,7 @@ import { z } from "zod";
 import { CustomFieldEntity } from "@/companies/custom-fields/enum";
 import { RecordCustomFieldsPanel } from "@/companies/custom-fields/values/widget";
 import { ContactTicketActivity } from "@/contact/tickets/admin/list/widget";
+import { supportTicketEvents } from "@/crm/shared/support-ticket-events";
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
 
@@ -62,6 +64,7 @@ export function PartnerGetWidget({
   const form = useWidgetForm<typeof definition.GET>();
   const requestedId = form?.watch("partnerId");
   const partnerId = result?.id ?? "";
+  const supportTickets = result?.supportTickets ?? [];
 
   const archiveOptions = useMemo(
     () => ({ create: { urlPathParams: { partnerId } } }),
@@ -535,6 +538,12 @@ export function PartnerGetWidget({
           )}
         </Div>
       ) : null}
+      {supportTickets.length > 0 && (
+        <RecordChatter
+          locale={locale}
+          events={supportTicketEvents(supportTickets, locale)}
+        />
+      )}
       {interactive && result && (
         <ContactTicketActivity key={result.id} partnerId={result.id} />
       )}

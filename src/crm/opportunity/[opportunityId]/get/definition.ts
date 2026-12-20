@@ -19,6 +19,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { supportTicketActivitySchema } from "@/crm/shared/support-ticket-activity.schema";
+
 import {
   CrmActivityKindDB,
   OpportunityStatusDB,
@@ -247,6 +249,12 @@ const { GET } = createEndpoint({
           }),
         ),
       }),
+      supportTickets: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.activities" as const,
+        hidden: true,
+        schema: supportTicketActivitySchema,
+      }),
       activities: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.activities" as const,
@@ -303,6 +311,7 @@ const { GET } = createEndpoint({
         lostReason: null,
         wonAt: null,
         lostAt: null,
+        supportTickets: [],
         createdAt: "2026-12-07T09:00:00.000Z",
         canWrite: true,
         estimate: null,

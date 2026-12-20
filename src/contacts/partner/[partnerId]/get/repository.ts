@@ -14,10 +14,12 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
+import { readSupportTicketActivity } from "@/crm/shared/support-ticket-activity";
 import { paymentBills, paymentEstimates, paymentInvoices } from "@/payment/db";
 import { termNameFor } from "@/payment/payment-terms/shared";
 import { salesPricelists } from "@/sales/db";
@@ -36,7 +38,7 @@ const writerRoles = [
 
 export class PartnerGetRepository {
   static async getPartner(
-    userId: string,
+    user: JwtPrivatePayloadType,
     partnerId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
@@ -44,7 +46,7 @@ export class PartnerGetRepository {
     const { t } = scopedTranslation.scopedT(locale);
     try {
       const access = await requirePartnerAccess(
-        userId,
+        user.id,
         partnerId,
         CompanyMemberRole.VIEWER,
         logger,
@@ -138,10 +140,12 @@ export class PartnerGetRepository {
               ),
             )
         : [];
-      const [customerTermsName, vendorTermsName] = await Promise.all([
-        termNameFor(db, partner.customerPaymentTermsId, locale),
-        termNameFor(db, partner.vendorPaymentTermsId, locale),
-      ]);
+      const [customerTermsName, vendorTermsName, supportTickets] =
+        await Promise.all([
+          termNameFor(db, partner.customerPaymentTermsId, locale),
+          termNameFor(db, partner.vendorPaymentTermsId, locale),
+          readSupportTicketActivity(db, user, partner.companyId, partner.id),
+        ]);
 
       return success({
         ...partner,
@@ -151,6 +155,7 @@ export class PartnerGetRepository {
         companyName: company?.name ?? null,
         parentName: parent?.name ?? null,
         children,
+        supportTickets,
         quoteCount: quotes?.value ?? 0,
         invoiceCount: invoices?.value ?? 0,
         billCount: bills?.value ?? 0,

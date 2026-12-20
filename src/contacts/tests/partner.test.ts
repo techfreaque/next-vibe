@@ -50,6 +50,7 @@ const run = crypto.randomUUID().slice(0, 8);
 describe("Contacts partner master", () => {
   let admin: JwtPrivatePayloadType;
   let viewerId: string | undefined;
+  let viewerUser: JwtPrivatePayloadType | undefined;
   const companyId = crypto.randomUUID();
   const foreignCompanyId = crypto.randomUUID();
   let customerId = "";
@@ -83,7 +84,8 @@ describe("Contacts partner master", () => {
     const viewer = await createTestUser(`contacts-viewer-${run}@example.com`);
     expect(viewer.success).toBe(true);
     if (viewer.success) {
-      viewerId = viewer.data.user.id;
+      viewerUser = viewer.data.user;
+      viewerId = viewerUser.id;
       await db.insert(companyMembers).values({
         companyId,
         userId: viewerId,
@@ -332,7 +334,7 @@ describe("Contacts partner master", () => {
         return;
       }
       const read = await PartnerGetRepository.getPartner(
-        admin.id,
+        admin,
         foreign.id,
         logger,
         defaultLocale,
@@ -388,11 +390,11 @@ describe("Contacts partner master", () => {
     "lets a VIEWER read but not create, edit or archive",
     async () => {
       expect(viewerId).toBeDefined();
-      if (!viewerId) {
+      if (!viewerId || !viewerUser) {
         return;
       }
       const read = await PartnerGetRepository.getPartner(
-        viewerId,
+        viewerUser,
         customerId,
         logger,
         defaultLocale,
@@ -400,6 +402,7 @@ describe("Contacts partner master", () => {
       expect(read.success).toBe(true);
       if (read.success) {
         expect(read.data.canEdit).toBe(false);
+        expect(read.data.supportTickets).toEqual([]);
       }
       const create = await PartnerCreateRepository.createPartner(
         viewerId,

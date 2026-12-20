@@ -23,6 +23,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { supportTicketActivitySchema } from "@/crm/shared/support-ticket-activity.schema";
+
 import {
   PartnerAddressType,
   PartnerAddressTypeDB,
@@ -283,6 +285,12 @@ const { GET } = createEndpoint({
         label: "response.updatedAt" as const,
         schema: dateSchema,
       }),
+      supportTickets: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.updatedAt" as const,
+        hidden: true,
+        schema: supportTicketActivitySchema,
+      }),
       quoteCount: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.quoteCount" as const,
@@ -437,6 +445,7 @@ const { GET } = createEndpoint({
         tags: ["wholesale"],
         notes: null,
         isActive: true,
+        supportTickets: [],
         createdAt: "2026-12-07T10:00:00.000Z",
         updatedAt: "2026-12-07T10:00:00.000Z",
         quoteCount: 2,

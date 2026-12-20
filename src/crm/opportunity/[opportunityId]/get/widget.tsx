@@ -42,6 +42,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, type ReactNode, useState } from "react";
 
 import { ContactTicketActivity } from "@/contact/tickets/admin/list/widget";
+import { supportTicketEvents } from "@/crm/shared/support-ticket-events";
 
 import { OpportunityStatus } from "../../../enum";
 import { refreshCrm } from "../../../shared/cache";
@@ -271,6 +272,7 @@ export function CrmOpportunityGetWidget({
       ) : undefined,
     }));
   const events: RecordChatterEvent[] = [
+    ...supportTicketEvents(data.supportTickets ?? [], locale),
     ...data.activities.flatMap((activity) =>
       activity.doneAt
         ? [

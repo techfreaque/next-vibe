@@ -15,7 +15,7 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     handler: ({ urlPathParams, user, logger, locale }) =>
       PartnerGetRepository.getPartner(
-        user.id,
+        user,
         urlPathParams.partnerId,
         logger,
         locale,

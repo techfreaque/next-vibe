@@ -16,7 +16,7 @@ export const { GET, tools } = endpointsHandler({
     handler: ({ urlPathParams, user, logger, locale }) =>
       CrmOpportunityGetRepository.getOpportunity(
         urlPathParams.opportunityId,
-        user.id,
+        user,
         logger,
         locale,
       ),
