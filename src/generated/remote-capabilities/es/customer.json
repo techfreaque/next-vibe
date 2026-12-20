@@ -76762,7 +76762,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Mensaje",
-          "description": "Texto completo de la investigación. Mínimo 10 caracteres. Sé específico sobre tus necesidades.",
+          "description": "Texto completo de tu consulta. Mínimo 10 caracteres. Cuanto más concreto seas, mejor.",
           "placeholder": "¿Qué necesitas? Con unas frases basta.",
           "columns": 12,
           "usage": {
@@ -76804,7 +76804,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Prioridad",
-          "description": "Nivel de frecuencia para la investigación. Las solicitudes altas o urgentes reciben respuestas más rápidas.",
+          "description": "Nivel de urgencia de tu consulta. Las solicitudes altas o urgentes se atienden antes.",
           "placeholder": "Nivel de prioridad",
           "options": [
             {
@@ -101378,7 +101378,7 @@
               },
               "messageId": {
                 "type": "text",
-                "label": "Mensaje ID",
+                "label": "ID del mensaje",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -102527,8 +102527,8 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Cantidad",
-          "description": "Número de paquetes de crédito para comprar (1-10)",
-          "placeholder": "Introduzca la cantidad (1-10)",
+          "description": "Número de paquetes de créditos a comprar (1-10)",
+          "placeholder": "Introduce la cantidad (1-10)",
           "usage": {
             "request": "data"
           },
@@ -102671,7 +102671,7 @@
             "type": "string"
           },
           "type": "text",
-          "label": "Período de sesiones ID",
+          "label": "ID de sesión",
           "usage": {
             "response": true
           },
@@ -192883,9 +192883,9 @@
   },
   {
     "toolName": "lead-magnet_config_GET",
-    "title": "Su lista de correo electrónico",
-    "titleShort": "LM Config",
-    "description": "Vea su configuración del imán de plomo actual",
+    "title": "Tu lista de correo",
+    "titleShort": "Config. LM",
+    "description": "Consulta la configuración actual de tu lead magnet",
     "fields": {
       "usage": {
         "response": true
@@ -193122,13 +193122,13 @@
   },
   {
     "toolName": "lead-magnet_config_DELETE",
-    "title": "Desconectar la plataforma de correo electrónico",
-    "titleShort": "Desconexión",
-    "description": "Retire la configuración del imán principal y deje de capturar los cables",
+    "title": "Desconectar plataforma de correo",
+    "titleShort": "Desconectar",
+    "description": "Elimina la configuración del lead magnet y deja de captar contactos",
     "fields": {
       "type": "container",
-      "title": "Desconectar la plataforma de correo electrónico",
-      "description": "Retire la configuración del imán principal y deje de capturar los cables",
+      "title": "Desconectar plataforma de correo",
+      "description": "Elimina la configuración del lead magnet y deja de captar contactos",
       "layoutType": "stacked",
       "usage": {
         "response": true
@@ -195608,11 +195608,11 @@
     "toolName": "lead-magnet_providers_google-sheets_sheets-list_GET",
     "title": "Lista de hojas de cálculo",
     "titleShort": "Hojas de cálculo",
-    "description": "Devuelve la lista de hojas de cálculo accesibles a la cuenta Google conectada",
+    "description": "Devuelve la lista de hojas de cálculo accesibles para la cuenta de Google conectada",
     "fields": {
       "type": "container",
       "title": "Lista de hojas de cálculo",
-      "description": "Devuelve la lista de hojas de cálculo accesibles a la cuenta Google conectada",
+      "description": "Devuelve la lista de hojas de cálculo accesibles para la cuenta de Google conectada",
       "layoutType": "stacked",
       "usage": {
         "response": true
@@ -197750,7 +197750,7 @@
     "toolName": "newsletter-confirm",
     "title": "Confirma tu correo para el boletín",
     "titleShort": "Confirmar correo",
-    "description": "Confirme una dirección de boletín con el código del email de bienvenida. Desbloquea el bono mensual de crédito libre.",
+    "description": "Confirma una dirección del boletín con el código del correo de bienvenida. Activa el bono mensual de créditos gratis.",
     "fields": {
       "usage": {
         "request": "data",
@@ -197834,9 +197834,9 @@
   },
   {
     "toolName": "newsletter-credit-bonus",
-    "title": "Bono de crédito",
-    "titleShort": "Bono de bonificación",
-    "description": "Si su cuenta todavía puede obtener el bono mensual de crédito de boletín de noticias. Cuentas solamente.",
+    "title": "Bono de créditos del boletín",
+    "titleShort": "Bono del boletín",
+    "description": "Comprueba si tu cuenta puede recibir el bono mensual del boletín. Solo para cuentas registradas.",
     "fields": {
       "usage": {
         "response": true
@@ -197844,7 +197844,7 @@
       "children": {
         "offer": {
           "type": "badge",
-          "label": "Bono de bonificación",
+          "label": "Estado del bono",
           "enumOptions": [
             {
               "value": "enum.offer.available",
@@ -197915,7 +197915,7 @@
         },
         "bonusCredits": {
           "type": "text",
-          "label": "Créditos de bonificación por mes",
+          "label": "Créditos extra al mes",
           "schema": {
             "def": {
               "type": "number",
@@ -197931,7 +197931,7 @@
         },
         "freeRefillAt": {
           "type": "text",
-          "label": "Créditos gratis recargan encendido",
+          "label": "Próxima recarga de créditos gratis",
           "schema": {
             "def": {
               "type": "pipe",
@@ -198073,9 +198073,9 @@
   },
   {
     "toolName": "newsletter-credit-bonus-claim",
-    "title": "Bono de crédito del boletín de reclamaciones",
-    "titleShort": "Boletín de noticias sobre reclamaciones",
-    "description": "Suscribir su cuenta de correo electrónico a la newsletter para créditos extra gratis cada mes. Cuentas solamente, una vez por cuenta.",
+    "title": "Activar bono de créditos del boletín",
+    "titleShort": "Activar bono del boletín",
+    "description": "Suscribe el correo de tu cuenta al boletín para recibir créditos gratis extra cada mes. Solo una vez por cuenta.",
     "fields": {
       "usage": {
         "response": true
@@ -198083,7 +198083,7 @@
       "children": {
         "offer": {
           "type": "badge",
-          "label": "Bono de bonificación",
+          "label": "Estado del bono",
           "enumOptions": [
             {
               "value": "enum.offer.available",
@@ -198154,7 +198154,7 @@
         },
         "bonusCredits": {
           "type": "text",
-          "label": "Créditos de bonificación por mes",
+          "label": "Créditos extra al mes",
           "schema": {
             "def": {
               "type": "number",
@@ -198170,7 +198170,7 @@
         },
         "freeRefillAt": {
           "type": "text",
-          "label": "Créditos gratis recargan encendido",
+          "label": "Próxima recarga de créditos gratis",
           "schema": {
             "def": {
               "type": "pipe",
@@ -198312,13 +198312,13 @@
   },
   {
     "toolName": "newsletter-status",
-    "title": "Estado de la comunicación",
-    "titleShort": "Estado de la comunicación",
-    "description": "Check newsletter status de suscripción para una dirección de correo electrónico",
+    "title": "Estado de la suscripción al boletín",
+    "titleShort": "Estado del boletín",
+    "description": "Comprueba el estado de suscripción al boletín de un correo electrónico",
     "fields": {
       "type": "container",
-      "title": "Estado del registro",
-      "description": "Ingrese una dirección de correo electrónico para comprobar su estado de suscripción al boletín",
+      "title": "Estado de la suscripción",
+      "description": "Introduce un correo electrónico para comprobar su estado de suscripción al boletín",
       "layoutType": "grid",
       "columns": 12,
       "usage": {
@@ -198329,10 +198329,10 @@
         "email": {
           "type": "form_field",
           "fieldType": "email",
-          "label": "Dirección de correo electrónico",
-          "description": "La dirección de correo electrónico para comprobar el estado de suscripción",
-          "placeholder": "user@example.com",
-          "helpText": "Deja vacío para comprobar tu propia suscripción",
+          "label": "Correo electrónico",
+          "description": "Correo electrónico cuyo estado de suscripción quieres comprobar",
+          "placeholder": "tu@correo.com",
+          "helpText": "Déjalo vacío para comprobar tu propia suscripción",
           "columns": 12,
           "schema": {
             "def": {
@@ -198358,7 +198358,7 @@
         },
         "subscribed": {
           "type": "text",
-          "label": "Estado de la suscripción",
+          "label": "Suscrito",
           "schema": {
             "def": {
               "type": "boolean"
@@ -198372,7 +198372,7 @@
         },
         "status": {
           "type": "text",
-          "label": "Situación actual",
+          "label": "Estado actual",
           "schema": {
             "def": {
               "type": "string"
@@ -198400,7 +198400,7 @@
         },
         "subscriptionEmail": {
           "type": "text",
-          "label": "Dirección de correo electrónico",
+          "label": "Correo electrónico",
           "schema": {
             "def": {
               "type": "optional",
@@ -198823,7 +198823,7 @@
     "toolName": "notifications",
     "title": "Notificaciones",
     "titleShort": "Notificaciones",
-    "description": "Todo lo que terminó mientras estabas fuera. No leas primero.",
+    "description": "Todo lo que terminó mientras no estabas. Sin leer primero.",
     "fields": {
       "usage": {
         "request": "data",
@@ -198922,7 +198922,7 @@
               },
               "read": {
                 "type": "text",
-                "label": "Leer",
+                "label": "Leída",
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -198936,7 +198936,7 @@
               },
               "createdAt": {
                 "type": "text",
-                "label": "Recibidos",
+                "label": "Recibida",
                 "schema": {
                   "def": {
                     "type": "pipe",
@@ -199074,7 +199074,7 @@
         },
         "unreadCount": {
           "type": "text",
-          "label": "No.",
+          "label": "Sin leer",
           "schema": {
             "def": {
               "type": "number",
@@ -199204,9 +199204,9 @@
   },
   {
     "toolName": "notifications-read",
-    "title": "Se leen las notificaciones de marca",
-    "titleShort": "Mark leyó",
-    "description": "Marcar una notificación, o todos ellos, como se lee. Envía una id o all=true.",
+    "title": "Marcar notificaciones como leídas",
+    "titleShort": "Marcar leídas",
+    "description": "Marca una notificación o todas como leídas. Envía un id o all=true.",
     "fields": {
       "type": "container",
       "usage": {
@@ -199217,8 +199217,8 @@
         "id": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Notificación ID",
-          "description": "La notificación para marcar lee",
+          "label": "ID de notificación",
+          "description": "La notificación a marcar como leída",
           "columns": 12,
           "schema": {
             "def": {
@@ -199252,8 +199252,8 @@
         "all": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Marcar todo lo que lee",
-          "description": "Despejar toda la lista desleída",
+          "label": "Marcar todo como leído",
+          "description": "Vacía toda la lista de no leídas",
           "columns": 12,
           "schema": {
             "def": {
@@ -199274,7 +199274,7 @@
         },
         "updatedCount": {
           "type": "text",
-          "label": "Leído marcado",
+          "label": "Marcadas como leídas",
           "schema": {
             "def": {
               "type": "number",
@@ -199308,15 +199308,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "notifications",
-    "tags": ["notificaciones", "lee"],
+    "tags": ["notificaciones", "leídas"],
     "aliases": ["notifications-read"],
     "credits": 0
   },
   {
     "toolName": "notifications-unread",
-    "title": "Cuente de notificación deslegada",
-    "titleShort": "Cuentas sin leer",
-    "description": "Cuantas notificaciones aún no has abierto.",
+    "title": "Notificaciones sin leer",
+    "titleShort": "Sin leer",
+    "description": "Cuántas notificaciones aún no has abierto.",
     "fields": {
       "type": "container",
       "usage": {
@@ -199325,7 +199325,7 @@
       "children": {
         "unreadCount": {
           "type": "text",
-          "label": "Notificaciones no leídos",
+          "label": "Notificaciones sin leer",
           "schema": {
             "def": {
               "type": "number",
@@ -212361,7 +212361,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Plan de suscripción",
-          "description": "Seleccione el plan de suscripción",
+          "description": "Selecciona el plan de suscripción",
           "placeholder": "Elige un plan",
           "columns": 6,
           "options": [
@@ -212535,7 +212535,7 @@
           "fieldType": "json",
           "label": "Metadatos",
           "description": "Metadatos adicionales de la sesión de pago",
-          "placeholder": "Ingrese metadatos como JSON",
+          "placeholder": "Introduce metadatos en JSON",
           "columns": 12,
           "schema": {
             "def": {
@@ -212633,7 +212633,7 @@
         },
         "message": {
           "type": "text",
-          "label": "Mensaje de Estado",
+          "label": "Mensaje de estado",
           "schema": {
             "def": {
               "type": "optional",
@@ -234026,7 +234026,7 @@
     "toolName": "payment_invoice_invoiceId_public-view_GET",
     "title": "Ver factura",
     "titleShort": "Ver factura",
-    "description": "Vista de facturas públicas mediante un enlace de token seguro",
+    "description": "Vista pública de factura mediante un enlace seguro",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -234037,8 +234037,8 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "invoiceSequenceNumber",
-          "label": "Factura ID",
-          "description": "La factura para ver",
+          "label": "ID de factura",
+          "description": "La factura a consultar",
           "schema": {
             "def": {
               "type": "string",
@@ -234058,8 +234058,8 @@
         "token": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Ver ficha",
-          "description": "Acceso seguro a la ficha de su correo electrónico de factura",
+          "label": "Token de acceso",
+          "description": "Token de acceso seguro incluido en el correo de tu factura",
           "columns": 12,
           "schema": {
             "def": {
@@ -234075,7 +234075,7 @@
         },
         "id": {
           "type": "text",
-          "label": "Factura ID",
+          "label": "ID de factura",
           "schema": {
             "def": {
               "type": "string"
@@ -234089,7 +234089,7 @@
         },
         "invoiceNumber": {
           "type": "text",
-          "label": "Número de facturación",
+          "label": "Número de factura",
           "schema": {
             "def": {
               "type": "nullable",
@@ -234123,7 +234123,7 @@
         },
         "status": {
           "type": "text",
-          "label": "Situación",
+          "label": "Estado",
           "schema": {
             "def": {
               "type": "enum",
@@ -234158,7 +234158,7 @@
         },
         "amount": {
           "type": "text",
-          "label": "Monto",
+          "label": "Importe",
           "schema": {
             "def": {
               "type": "string"
@@ -234172,7 +234172,7 @@
         },
         "dueDate": {
           "type": "text",
-          "label": "Fecha prevista",
+          "label": "Fecha de vencimiento",
           "schema": {
             "def": {
               "type": "nullable",
@@ -234328,7 +234328,7 @@
         },
         "createdAt": {
           "type": "text",
-          "label": "Fecha de publicación",
+          "label": "Fecha de emisión",
           "schema": {
             "def": {
               "type": "pipe",
@@ -234458,7 +234458,7 @@
         },
         "companyName": {
           "type": "text",
-          "label": "Company",
+          "label": "Empresa",
           "schema": {
             "def": {
               "type": "nullable",
@@ -234478,7 +234478,7 @@
         },
         "companyEmail": {
           "type": "text",
-          "label": "Company Email",
+          "label": "Correo de la empresa",
           "schema": {
             "def": {
               "type": "nullable",
@@ -234618,7 +234618,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Línea ID",
+                "label": "ID de línea",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -234698,7 +234698,7 @@
               },
               "taxRate": {
                 "type": "text",
-                "label": "Tasa de impuestos",
+                "label": "Tipo impositivo",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -241243,7 +241243,7 @@
     "toolName": "invoice-reminder-policy",
     "title": "Política de recordatorios de pago",
     "titleShort": "Política de recordatorios",
-    "description": "Configure los plazos de recordatorios automáticos, exclusiones de clientes, retenciones por disputa e historial de envíos.",
+    "description": "Configura los plazos de recordatorios automáticos, exclusiones de clientes, retenciones por disputa e historial de envíos.",
     "fields": {
       "usage": {
         "request": "data",
@@ -242768,7 +242768,7 @@
     "toolName": "invoice-reminder-policy-save",
     "title": "Actualizar política de recordatorios",
     "titleShort": "Actualizar política",
-    "description": "Guarde la cadencia de recordatorios, excepciones por cliente o retenciones de factura.",
+    "description": "Guarda la cadencia de recordatorios, excepciones por cliente o retenciones de factura.",
     "fields": {
       "usage": {
         "request": "data",
@@ -243338,7 +243338,7 @@
     "toolName": "invoice-reminders-run",
     "title": "Ejecutar recordatorios de pago",
     "titleShort": "Ejecutar recordatorios",
-    "description": "Previsualice o envíe recordatorios escalonados para facturas abiertas vencidas.",
+    "description": "Previsualiza o envía recordatorios escalonados para facturas abiertas vencidas.",
     "fields": {
       "usage": {
         "request": "data",
@@ -295537,7 +295537,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "referral",
-    "tags": ["remisión de referencia", "Enlaces"],
+    "tags": ["referidos", "enlaces"],
     "aliases": ["referral-links"],
     "credits": 0
   },
@@ -295556,8 +295556,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Nombre",
-          "description": "Sólo tú ves esto. Nombra la colocación.",
-          "placeholder": "YouTube review, November",
+          "description": "Solo tú ves esto. Ponle nombre a la publicación.",
+          "placeholder": "Reseña en YouTube, noviembre",
           "schema": {
             "def": {
               "type": "string",
@@ -295573,7 +295573,7 @@
         "source": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Donde lo publiques",
+          "label": "Dónde lo publicas",
           "description": "La plataforma o sitio, por ejemplo youtube, newsletter, x",
           "placeholder": "youtube",
           "schema": {
@@ -295592,7 +295592,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Campaña",
-          "description": "Enlaces de grupos, por ejemplo un vídeo o una cuestión. Opcional.",
+          "description": "Agrupa enlaces, por ejemplo de un vídeo o una edición. Opcional.",
           "placeholder": "uncensored-ai-review",
           "columns": 6,
           "schema": {
@@ -295616,8 +295616,8 @@
         "medium": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Mediana",
-          "description": "Tipo de colocación. Defaults to referral.",
+          "label": "Medio",
+          "description": "Tipo de publicación. Por defecto, referral.",
           "placeholder": "video",
           "columns": 6,
           "schema": {
@@ -295641,8 +295641,8 @@
         "destinationPath": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Página de aterrizaje",
-          "description": "Sendero en este sitio donde los visitantes aterrizan",
+          "label": "Página de destino",
+          "description": "Ruta de este sitio a la que llegan los visitantes",
           "placeholder": "/",
           "columns": 6,
           "schema": {
@@ -295667,8 +295667,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Código de referido",
-          "description": "Uno de tus códigos. Empty utiliza su primer código activo.",
-          "placeholder": "MYCODE",
+          "description": "Uno de tus códigos. Si lo dejas vacío, se usa tu primer código activo.",
+          "placeholder": "MICODIGO",
           "columns": 6,
           "schema": {
             "def": {
@@ -295690,7 +295690,7 @@
         },
         "id": {
           "type": "text",
-          "label": "Enlace ID",
+          "label": "ID del enlace",
           "hidden": true,
           "schema": {
             "def": {
@@ -295743,7 +295743,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "referral",
-    "tags": ["remisión de referencia", "Enlaces"],
+    "tags": ["referidos", "enlaces"],
     "aliases": ["referral-link-create"],
     "credits": 0
   },
@@ -308738,7 +308738,7 @@
         },
         "success": {
           "type": "text",
-          "label": "Operación con éxito",
+          "label": "Operación completada",
           "schema": {
             "def": {
               "type": "boolean"
@@ -308752,7 +308752,7 @@
         },
         "message": {
           "type": "text",
-          "label": "Mensaje de Estado",
+          "label": "Mensaje de estado",
           "schema": {
             "def": {
               "type": "string"
@@ -308772,7 +308772,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["suscripción", "Cancelación"],
+    "tags": ["suscripción", "cancelar"],
     "aliases": ["subscription-cancel", "cancel-subscription"],
     "credits": 0
   },
@@ -309000,8 +309000,8 @@
         "pendingPaymentId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Checkout sin terminar",
-          "description": "Checkout sin terminar",
+          "label": "Pago sin terminar",
+          "description": "Pago sin terminar",
           "hidden": true,
           "schema": {
             "def": {
@@ -309181,7 +309181,7 @@
       "children": {
         "hasSubscription": {
           "type": "text",
-          "label": "Suscripción",
+          "label": "Tiene suscripción",
           "schema": {
             "def": {
               "type": "boolean"
@@ -309195,7 +309195,7 @@
         },
         "id": {
           "type": "text",
-          "label": "Suscripción ID",
+          "label": "ID de suscripción",
           "schema": {
             "def": {
               "type": "optional",
@@ -309472,7 +309472,7 @@
         },
         "currentPeriodEnd": {
           "type": "text",
-          "label": "Período actual",
+          "label": "Fin del período actual",
           "schema": {
             "def": {
               "type": "optional",
@@ -309628,7 +309628,7 @@
         },
         "cancelAt": {
           "type": "text",
-          "label": "Cancelar",
+          "label": "Se cancela el",
           "schema": {
             "def": {
               "type": "optional",
@@ -309648,7 +309648,7 @@
         },
         "canceledAt": {
           "type": "text",
-          "label": "Cancelado",
+          "label": "Cancelada el",
           "schema": {
             "def": {
               "type": "optional",
@@ -309688,7 +309688,7 @@
         },
         "gracePeriodEndsAt": {
           "type": "text",
-          "label": "Fin del periodo de gracia",
+          "label": "Fin del período de gracia",
           "schema": {
             "def": {
               "type": "optional",
@@ -309892,7 +309892,7 @@
         },
         "unpaidCheckout": {
           "type": "text",
-          "label": "Checkout sin terminar",
+          "label": "Pago sin terminar",
           "schema": {
             "def": {
               "type": "optional",
@@ -310119,7 +310119,7 @@
         },
         "providerSubscriptionId": {
           "type": "text",
-          "label": "Suscripción del proveedor ID",
+          "label": "ID de suscripción del proveedor",
           "schema": {
             "def": {
               "type": "optional",
@@ -310139,7 +310139,7 @@
         },
         "createdAt": {
           "type": "text",
-          "label": "Creado en",
+          "label": "Creada el",
           "schema": {
             "def": {
               "type": "optional",
@@ -310275,7 +310275,7 @@
         },
         "updatedAt": {
           "type": "text",
-          "label": "Actualizado en",
+          "label": "Actualizada el",
           "schema": {
             "def": {
               "type": "optional",
@@ -310417,7 +310417,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["suscripción", "Facturación", "¡Vamos!"],
+    "tags": ["suscripción", "facturación", "obtener"],
     "credits": 0
   },
   {
@@ -311401,7 +311401,7 @@
         },
         "id": {
           "type": "text",
-          "label": "Suscripción ID",
+          "label": "ID de suscripción",
           "schema": {
             "def": {
               "type": "string",
@@ -311593,7 +311593,7 @@
         },
         "currentPeriodEnd": {
           "type": "text",
-          "label": "Período actual",
+          "label": "Fin del período actual",
           "schema": {
             "def": {
               "type": "pipe",
@@ -311737,7 +311737,7 @@
         },
         "createdAt": {
           "type": "text",
-          "label": "Creado en",
+          "label": "Creada el",
           "schema": {
             "def": {
               "type": "pipe",
@@ -311867,7 +311867,7 @@
         },
         "updatedAt": {
           "type": "text",
-          "label": "Actualizado en",
+          "label": "Actualizada el",
           "schema": {
             "def": {
               "type": "pipe",
@@ -311997,7 +311997,7 @@
         },
         "message": {
           "type": "text",
-          "label": "Mensaje de Estado",
+          "label": "Mensaje de estado",
           "schema": {
             "def": {
               "type": "string"
@@ -312037,7 +312037,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["suscripción", "actualización"],
+    "tags": ["suscripción", "actualizar"],
     "aliases": ["subscription-update", "update-subscription"],
     "credits": 0
   },
@@ -327297,7 +327297,7 @@
         },
         "id": {
           "type": "text",
-          "label": "Usuario ID",
+          "label": "ID de usuario",
           "schema": {
             "def": {
               "type": "string",
@@ -330723,7 +330723,7 @@
             },
             "id": {
               "type": "text",
-              "label": "Usuario ID",
+              "label": "ID de usuario",
               "schema": {
                 "def": {
                   "type": "string",
@@ -336212,8 +336212,8 @@
   },
   {
     "toolName": "system-prompt-debug",
-    "title": "System Prompt Debug",
-    "titleShort": "Debug Prompt",
+    "title": "Depuración del prompt del sistema",
+    "titleShort": "Depurar prompt",
     "description": "Muestra el sistema exacto que el AI se pone en un contexto dado. carpeta, habilidad, hilo, mensaje.",
     "fields": {
       "usage": {
@@ -336224,7 +336224,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Contexto de carpeta para simular (privado, público, incógnito, cron, compartido, remoto)",
           "placeholder": "private",
           "options": [
@@ -336321,7 +336321,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "hilo opcional ID para contexto",
           "schema": {
             "def": {
@@ -336381,7 +336381,7 @@
           "fieldType": "text",
           "label": "Subcarpeta ID",
           "description": "Subcarpeta opcional UUID",
-          "placeholder": "uuid or leave blank",
+          "placeholder": "UUID o dejar en blanco",
           "schema": {
             "def": {
               "type": "optional",
@@ -338059,7 +338059,7 @@
         "musicGenModelSelection": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Music Gen Selection",
+          "label": "Modelo de música",
           "description": "Selección del modelo de género musical de la UI activa favorita (dejar en blanco para utilizar el predeterminado del usuario)",
           "placeholder": "dejar en blanco por defecto del usuario",
           "schema": {
@@ -349189,8 +349189,8 @@
   },
   {
     "toolName": "forum-threads",
-    "title": "Community Feed",
-    "titleShort": "Community Feed",
+    "title": "Foro comunitario",
+    "titleShort": "Foro comunitario",
     "description": "Hilos públicos compartidos con la comunidad",
     "fields": {
       "usage": {
@@ -349551,7 +349551,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Thread ID",
+                "label": "ID del hilo",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -349776,7 +349776,7 @@
               },
               "upvotes": {
                 "type": "text",
-                "label": "Upvotes",
+                "label": "Votos positivos",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -349804,7 +349804,7 @@
               },
               "downvotes": {
                 "type": "text",
-                "label": "Downvotes",
+                "label": "Votos negativos",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -350506,7 +350506,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "ai",
-    "tags": ["Public Feed"],
+    "tags": ["Foro público"],
     "aliases": ["forum-threads"],
     "credits": 0
   },
@@ -355078,7 +355078,7 @@
   {
     "toolName": "vibe_agent_chat_threads_threadId_GET",
     "title": "Consigue Chat Thread",
-    "titleShort": "Thread",
+    "titleShort": "Hilo",
     "description": "Recuperar un hilo de chat específico por ID",
     "fields": {
       "type": "container",
@@ -355094,7 +355094,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "Identificador único para el hilo",
           "columns": 12,
           "schema": {
@@ -355265,7 +355265,7 @@
         },
         "pinned": {
           "type": "text",
-          "label": "Pinned",
+          "label": "Fijado",
           "schema": {
             "def": {
               "type": "boolean"
@@ -355293,7 +355293,7 @@
         },
         "tags": {
           "type": "text",
-          "label": "Tags",
+          "label": "Etiquetas",
           "schema": {
             "def": {
               "type": "array",
@@ -355662,7 +355662,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -356003,7 +356003,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "Unico identificador para el hilo para actualizar",
           "columns": 12,
           "schema": {
@@ -356024,7 +356024,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -356145,7 +356145,7 @@
         "folderId": {
           "type": "form_field",
           "fieldType": "uuid",
-          "label": "Folder",
+          "label": "Carpeta",
           "description": "Carpeta para colocar el hilo en",
           "columns": 6,
           "schema": {
@@ -356910,7 +356910,7 @@
         "pinned": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Pinned",
+          "label": "Fijado",
           "description": "Pin este hilo en la parte superior",
           "columns": 6,
           "schema": {
@@ -356979,7 +356979,7 @@
         "tags": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Tags",
+          "label": "Etiquetas",
           "description": "Etiquetas para la organización",
           "columns": 12,
           "schema": {
@@ -357193,7 +357193,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "Identificador único para el hilo para eliminar",
           "columns": 12,
           "schema": {
@@ -357252,7 +357252,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -357319,7 +357319,7 @@
         },
         "folderId": {
           "type": "text",
-          "label": "Folder",
+          "label": "Carpeta",
           "schema": {
             "def": {
               "type": "nullable",
@@ -357869,7 +357869,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "ID del hilo que contiene el mensaje",
           "schema": {
             "def": {
@@ -357909,7 +357909,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -358424,7 +358424,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "ID del hilo que contiene el mensaje",
           "schema": {
             "def": {
@@ -358464,7 +358464,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -358833,7 +358833,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "ID del hilo que contiene el mensaje",
           "schema": {
             "def": {
@@ -358873,7 +358873,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -359244,7 +359244,7 @@
         "threadId": {
           "type": "form_field",
           "fieldType": "uuid",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "schema": {
             "def": {
               "type": "string",
@@ -359653,7 +359653,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "ID del hilo que contiene el mensaje",
           "schema": {
             "def": {
@@ -359693,7 +359693,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -359800,7 +359800,7 @@
         },
         "upvotes": {
           "type": "text",
-          "label": "Upvotes",
+          "label": "Votos positivos",
           "schema": {
             "def": {
               "type": "number",
@@ -359817,7 +359817,7 @@
         },
         "downvotes": {
           "type": "text",
-          "label": "Downvotes",
+          "label": "Votos negativos",
           "schema": {
             "def": {
               "type": "number",
@@ -359883,7 +359883,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "ID del hilo para recuperar mensajes de",
           "schema": {
             "def": {
@@ -359903,7 +359903,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -361650,7 +361650,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "schema": {
             "def": {
               "type": "string",
@@ -361669,7 +361669,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -362701,7 +362701,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "ID del hilo para recuperar el camino de",
           "schema": {
             "def": {
@@ -362721,7 +362721,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -362884,7 +362884,7 @@
               },
               "threadId": {
                 "type": "text",
-                "content": "Thread ID",
+                "content": "ID del hilo",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -363774,7 +363774,7 @@
               },
               "upvotes": {
                 "type": "stat",
-                "label": "Upvotes",
+                "label": "Votos positivos",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -363790,7 +363790,7 @@
               },
               "downvotes": {
                 "type": "stat",
-                "content": "Downvotes",
+                "content": "Votos negativos",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -364186,7 +364186,7 @@
         },
         "newerChunkAnchorId": {
           "type": "text",
-          "label": "Newer Chunk Anchor ID",
+          "label": "ID de anclaje del bloque más reciente",
           "schema": {
             "def": {
               "type": "nullable",
@@ -364245,7 +364245,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "El ID del hilo para buscar en",
           "schema": {
             "def": {
@@ -364281,7 +364281,7 @@
         },
         "pagination": {
           "type": "container",
-          "title": "Pagination",
+          "title": "Paginación",
           "description": "Ajustes de navegación de página",
           "layoutType": "grid",
           "columns": 2,
@@ -364450,7 +364450,7 @@
               },
               "headline": {
                 "type": "text",
-                "content": "Snippet",
+                "content": "Fragmento",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -364646,7 +364646,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "El identificador único del hilo",
           "schema": {
             "def": {
@@ -365194,7 +365194,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "El identificador único del hilo para actualizar",
           "schema": {
             "def": {
@@ -366424,7 +366424,7 @@
         },
         "reported": {
           "type": "text",
-          "label": "Reported",
+          "label": "Reportado",
           "schema": {
             "def": {
               "type": "boolean"
@@ -366532,7 +366532,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Label",
+          "label": "Etiqueta",
           "schema": {
             "def": {
               "type": "string",
@@ -366611,7 +366611,7 @@
               },
               "label": {
                 "type": "text",
-                "label": "Label",
+                "label": "Etiqueta",
                 "order": 1,
                 "schema": {
                   "def": {
@@ -366695,7 +366695,7 @@
               },
               "accessCount": {
                 "type": "text",
-                "label": "Access Count",
+                "label": "Accesos",
                 "order": 6,
                 "schema": {
                   "def": {
@@ -367026,7 +367026,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Label",
+          "label": "Etiqueta",
           "schema": {
             "def": {
               "type": "string",
@@ -367053,9 +367053,9 @@
         "label": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Label",
+          "label": "Etiqueta",
           "description": "Etiquetas opcionales para identificar este enlace",
-          "placeholder": "Introduzca una etiqueta para este enlace de participación",
+          "placeholder": "Escribe una etiqueta para este enlace compartido",
           "schema": {
             "def": {
               "type": "optional",
@@ -367106,7 +367106,7 @@
         "requireAuth": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Require Authentication",
+          "label": "Requerir autenticación",
           "description": "Solicitar a los usuarios que se inscriban para acceder a este enlace",
           "schema": {
             "def": {
@@ -367218,7 +367218,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Label",
+          "label": "Etiqueta",
           "schema": {
             "def": {
               "type": "string",
@@ -367272,9 +367272,9 @@
         "label": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Label",
+          "label": "Etiqueta",
           "description": "Etiquetas opcionales para identificar este enlace",
-          "placeholder": "Introduzca una etiqueta para este enlace de participación",
+          "placeholder": "Escribe una etiqueta para este enlace compartido",
           "schema": {
             "def": {
               "type": "optional",
@@ -367325,7 +367325,7 @@
         "requireAuth": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Require Authentication",
+          "label": "Requerir autenticación",
           "description": "Solicitar a los usuarios que se inscriban para acceder a este enlace",
           "schema": {
             "def": {
@@ -367408,7 +367408,7 @@
   },
   {
     "toolName": "vibe_agent_chat_threads_threadId_share-links_DELETE",
-    "title": "Revoke Share Link",
+    "title": "Revocar enlace compartido",
     "titleShort": "Enlace de revocación",
     "description": "Rechazar un enlace de participación activo",
     "fields": {
@@ -367423,7 +367423,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Label",
+          "label": "Etiqueta",
           "schema": {
             "def": {
               "type": "string",
@@ -367744,7 +367744,7 @@
         "threadId": {
           "type": "form_field",
           "fieldType": "uuid",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "schema": {
             "def": {
               "type": "string",
@@ -367762,7 +367762,7 @@
         },
         "upvotes": {
           "type": "text",
-          "label": "Upvotes",
+          "label": "Votos positivos",
           "schema": {
             "def": {
               "type": "number",
@@ -367790,7 +367790,7 @@
         },
         "downvotes": {
           "type": "text",
-          "label": "Downvotes",
+          "label": "Votos negativos",
           "schema": {
             "def": {
               "type": "number",
@@ -367868,7 +367868,7 @@
         "threadId": {
           "type": "form_field",
           "fieldType": "uuid",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "schema": {
             "def": {
               "type": "string",
@@ -367886,7 +367886,7 @@
         },
         "upvotes": {
           "type": "text",
-          "label": "Upvotes",
+          "label": "Votos positivos",
           "schema": {
             "def": {
               "type": "number",
@@ -367914,7 +367914,7 @@
         },
         "downvotes": {
           "type": "text",
-          "label": "Downvotes",
+          "label": "Votos negativos",
           "schema": {
             "def": {
               "type": "number",
@@ -368119,7 +368119,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Filtro por carpeta raíz (privado, compartido, público, incognito)",
           "columns": 6,
           "options": [
@@ -368310,7 +368310,7 @@
         "isPinned": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Pinned Only",
+          "label": "Solo fijados",
           "description": "Filtro para mostrar sólo hilos enfilados",
           "columns": 6,
           "schema": {
@@ -368612,7 +368612,7 @@
           "type": "container",
           "child": {
             "type": "container",
-            "title": "Thread",
+            "title": "Hilo",
             "layoutType": "grid",
             "columns": 2,
             "usage": {
@@ -368621,7 +368621,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Thread ID",
+                "label": "ID del hilo",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -368653,7 +368653,7 @@
               },
               "rootFolderId": {
                 "type": "text",
-                "content": "Root Folder",
+                "content": "Carpeta raíz",
                 "schema": {
                   "def": {
                     "type": "enum",
@@ -368764,7 +368764,7 @@
               },
               "pinned": {
                 "type": "text",
-                "label": "Pinned",
+                "label": "Fijado",
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -369011,7 +369011,7 @@
               },
               "canPost": {
                 "type": "text",
-                "label": "Can Post",
+                "label": "Puede publicar",
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -369459,7 +369459,7 @@
         "id": {
           "type": "form_field",
           "fieldType": "uuid",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "Hilo generado por el cliente ID",
           "columns": 12,
           "schema": {
@@ -369524,7 +369524,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz (privada, compartida, pública, incognito)",
           "columns": 6,
           "options": [
@@ -370292,7 +370292,7 @@
         },
         "threadId": {
           "type": "text",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "schema": {
             "def": {
               "type": "string",
@@ -371109,8 +371109,8 @@
   },
   {
     "toolName": "rename-thread",
-    "title": "Rename Thread",
-    "titleShort": "Rename Thread",
+    "title": "Renombrar hilo",
+    "titleShort": "Renombrar hilo",
     "description": "Actualizar el título y la vista previa de un hilo de chat",
     "fields": {
       "usage": {
@@ -371122,7 +371122,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "ID del hilo para renombrar",
           "columns": 12,
           "schema": {
@@ -371220,7 +371220,7 @@
         },
         "updatedThreadId": {
           "type": "text",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "schema": {
             "def": {
               "type": "string",
@@ -371463,7 +371463,7 @@
     "fields": {
       "type": "container",
       "title": "Búsqueda de mensajes globales",
-      "description": "Buscar mensajes a través de todos sus hilos",
+      "description": "Busca mensajes en todos tus hilos",
       "layoutType": "stacked",
       "usage": {
         "request": "data",
@@ -371501,7 +371501,7 @@
             "rootFolderId": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "Root Folder",
+              "label": "Carpeta raíz",
               "description": "Búsqueda limitada a un tipo específico de carpeta raíz (privado, compartido, público, fondo)",
               "schema": {
                 "def": {
@@ -371658,7 +371658,7 @@
         "pagination": {
           "schemaType": "object-optional",
           "type": "container",
-          "title": "Pagination",
+          "title": "Paginación",
           "description": "Ajustes de navegación de página",
           "layoutType": "grid",
           "columns": 2,
@@ -371785,7 +371785,7 @@
               },
               "threadId": {
                 "type": "text",
-                "content": "Thread ID",
+                "content": "ID del hilo",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -372074,7 +372074,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Búsqueda",
-          "description": "Ingrese los términos de búsqueda. Soporta frases en comillas, operadores AND / OR",
+          "description": "Introduce términos de búsqueda. Admite frases entre comillas y operadores AND/OR",
           "placeholder": "Búsqueda de hilos...",
           "schema": {
             "def": {
@@ -372091,7 +372091,7 @@
         "pagination": {
           "schemaType": "object-optional",
           "type": "container",
-          "title": "Pagination",
+          "title": "Paginación",
           "description": "Pagina de resultados de control",
           "layoutType": "grid",
           "columns": 2,
@@ -372277,7 +372277,7 @@
               "id": {
                 "type": "form_field",
                 "fieldType": "uuid",
-                "label": "Thread ID",
+                "label": "ID del hilo",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -372351,7 +372351,7 @@
               "headline": {
                 "type": "form_field",
                 "fieldType": "textarea",
-                "label": "Snippet",
+                "label": "Fragmento",
                 "description": "Extracto destacado que muestra términos coincidentes",
                 "schema": {
                   "def": {
@@ -383448,7 +383448,7 @@
               },
               "inputs": {
                 "type": "text",
-                "label": "Inputs",
+                "label": "Entradas",
                 "columns": 6,
                 "schema": {
                   "def": {
@@ -383535,7 +383535,7 @@
               },
               "supportedAspectRatios": {
                 "type": "text",
-                "label": "Aspect Ratios",
+                "label": "Relaciones de aspecto",
                 "columns": 6,
                 "schema": {
                   "def": {
@@ -432098,8 +432098,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Nombre",
-          "description": "Dale a tu habilidad un nombre memorable. Así es como ustedes y otros los identificarán.",
-          "placeholder": "Ingrese el nombre de habilidad",
+          "description": "Ponle un nombre memorable a tu habilidad. Así te la reconocerán tú y los demás.",
+          "placeholder": "Escribe el nombre de la habilidad",
           "columns": 6,
           "order": 0,
           "theme": {
@@ -432122,7 +432122,7 @@
           "fieldType": "text",
           "label": "etiquetado",
           "description": "Un pegadizo de una línea que captura la esencia de su habilidad. Mantenlo corto y descriptivo.",
-          "placeholder": "Ingrese un corto tagline",
+          "placeholder": "Escribe un eslogan breve",
           "columns": 6,
           "order": 1,
           "theme": {
@@ -432223,7 +432223,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Categoría",
-          "description": "Elija la categoría que mejor se ajuste a su habilidad. Esto ayuda con la organización y el descubrimiento.",
+          "description": "Elige la categoría que mejor encaje con tu habilidad. Ayuda a organizarla y encontrarla.",
           "options": [
             {
               "value": "enums.category.companion",
@@ -432296,7 +432296,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Hacer público",
-          "description": "Permite esto para compartir su habilidad con la comunidad. Cuando está deshabilitado, la habilidad sigue siendo privada y sólo visible para usted.",
+          "description": "Activa esta opción para compartir tu habilidad con la comunidad. Si está desactivada, seguirá siendo privada y solo visible para ti.",
           "columns": 6,
           "order": 5,
           "theme": {
@@ -432324,7 +432324,7 @@
           "fieldType": "textarea",
           "label": "Prompt del sistema",
           "description": "Define el comportamiento, la personalidad y la experiencia de tu habilidad. Esta es la instrucción básica que forma cómo responde el AI. Sea detallado sobre el tono, las áreas de conocimiento y el estilo de conversación.",
-          "placeholder": "Usted es un asistente útil que se especializa en...",
+          "placeholder": "Eres un asistente útil especializado en...",
           "columns": 12,
           "order": 7,
           "theme": {
@@ -470293,8 +470293,8 @@
   },
   {
     "toolName": "skill-publish",
-    "title": "Publish Skill",
-    "titleShort": "Publish Skill",
+    "title": "Publicar habilidad",
+    "titleShort": "Publicar habilidad",
     "description": "Publica o retira una habilidad personalizada. El estado PUBLISHED la hace visible en el catálogo de la comunidad.",
     "fields": {
       "usage": {
@@ -470306,7 +470306,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "name",
-          "label": "Publish Skill",
+          "label": "Publicar habilidad",
           "description": "Publica o retira una habilidad personalizada. El estado PUBLISHED la hace visible en el catálogo de la comunidad.",
           "hidden": true,
           "schema": {
@@ -470541,7 +470541,7 @@
         },
         "reported": {
           "type": "text",
-          "label": "Reported",
+          "label": "Reportado",
           "schema": {
             "def": {
               "type": "boolean"
@@ -470752,7 +470752,7 @@
         },
         "upCount": {
           "type": "text",
-          "label": "Upvotes",
+          "label": "Votos positivos",
           "schema": {
             "def": {
               "type": "number",
@@ -470780,7 +470780,7 @@
         },
         "downCount": {
           "type": "text",
-          "label": "Downvotes",
+          "label": "Votos negativos",
           "schema": {
             "def": {
               "type": "number",
@@ -529857,7 +529857,7 @@
                       },
                       "network_error": {
                         "title": "Error de red",
-                        "description": "Incapaz de conectarse al servidor"
+                        "description": "No se pudo conectar con el servidor"
                       },
                       "unauthorized": {
                         "title": "Se requiere autenticación",
@@ -529865,7 +529865,7 @@
                       },
                       "forbidden": {
                         "title": "Acceso denegado",
-                        "description": "Usted no tiene permiso para eliminar este favorito"
+                        "description": "No tienes permiso para eliminar este favorito"
                       },
                       "not_found": {
                         "title": "No encontrado",
@@ -529873,7 +529873,7 @@
                       },
                       "server_error": {
                         "title": "Error del servidor",
-                        "description": "Failed to delete favorite"
+                        "description": "No se pudo eliminar el favorito"
                       },
                       "unknown_error": {
                         "title": "Error desconocido",
@@ -532762,7 +532762,7 @@
                 "customVariantName": {
                   "type": "form_field",
                   "fieldType": "text",
-                  "label": "Label",
+                  "label": "Etiqueta",
                   "description": "Nombre personalizado para esta variante (dejar vacío para usar el predeterminado de habilidades)",
                   "schema": {
                     "def": {
@@ -532815,7 +532815,7 @@
                 "voiceModelSelection": {
                   "type": "form_field",
                   "fieldType": "text",
-                  "label": "AI Voice",
+                  "label": "Voz de IA",
                   "description": "Superar la voz TTS para este favorito. null = su configuración de voz global gana (modelo de puente: configuración del usuario toma prioridad). Establece aquí para darle a este favorito una voz diferente.",
                   "columns": 6,
                   "schema": {
@@ -551673,8 +551673,8 @@
                 "promptAppend": {
                   "type": "form_field",
                   "fieldType": "textarea",
-                  "label": "Prompt Append",
-                  "description": "Instrucciones adicionales anexadas al sistema de habilidad para esta ranura sólo. Utilice esto para personalizar sin cambiar la habilidad compartida. Agentes AI: popula con el nombre del usuario, preferencia de idioma, nivel técnico, contexto de dominio (por ejemplo, 'Mi nombre es Max. Prefiero TypeScript y bun. Responder en inglés.').",
+                  "label": "Anexo al prompt",
+                  "description": "Instrucciones adicionales añadidas al prompt del sistema de la habilidad solo para esta ranura. Úsalo para personalizar sin modificar la habilidad compartida. Agentes de IA: rellena con el nombre del usuario, idioma preferido, nivel técnico y contexto (p. ej., 'Me llamo Max. Prefiero TypeScript y Bun. Responde en español.').",
                   "placeholder": "Por ejemplo. Me llamo Alex. Prefiero respuestas concisas en inglés.",
                   "columns": 12,
                   "schema": {
@@ -551825,11 +551825,11 @@
             "errorTypes": {
               "validation_failed": {
                 "title": "Error de validación",
-                "description": "Por favor, compruebe su entrada e inténtelo de nuevo"
+                "description": "Comprueba los datos introducidos e inténtalo de nuevo"
               },
               "network_error": {
                 "title": "Error de red",
-                "description": "Incapaz de conectarse al servidor"
+                "description": "No se pudo conectar con el servidor"
               },
               "unauthorized": {
                 "title": "Se requiere autenticación",
@@ -551845,7 +551845,7 @@
               },
               "server_error": {
                 "title": "Error del servidor",
-                "description": "Failed to update favorite"
+                "description": "No se pudo actualizar el favorito"
               },
               "unknown_error": {
                 "title": "Error desconocido",
@@ -592484,7 +592484,7 @@
               },
               "network_error": {
                 "title": "Error de red",
-                "description": "Incapaz de conectarse al servidor"
+                "description": "No se pudo conectar con el servidor"
               },
               "unauthorized": {
                 "title": "Se requiere autenticación",
@@ -592492,7 +592492,7 @@
               },
               "forbidden": {
                 "title": "Acceso denegado",
-                "description": "Usted no tiene permiso para eliminar este favorito"
+                "description": "No tienes permiso para eliminar este favorito"
               },
               "not_found": {
                 "title": "No encontrado",
@@ -592500,7 +592500,7 @@
               },
               "server_error": {
                 "title": "Error del servidor",
-                "description": "Failed to delete favorite"
+                "description": "No se pudo eliminar el favorito"
               },
               "unknown_error": {
                 "title": "Error desconocido",
@@ -619695,7 +619695,7 @@
               },
               "network_error": {
                 "title": "Error de red",
-                "description": "Incapaz de conectarse al servidor"
+                "description": "No se pudo conectar con el servidor"
               },
               "unauthorized": {
                 "title": "Se requiere autenticación",
@@ -619703,7 +619703,7 @@
               },
               "forbidden": {
                 "title": "Acceso denegado",
-                "description": "Usted no tiene permiso para eliminar este favorito"
+                "description": "No tienes permiso para eliminar este favorito"
               },
               "not_found": {
                 "title": "No encontrado",
@@ -619711,7 +619711,7 @@
               },
               "server_error": {
                 "title": "Error del servidor",
-                "description": "Failed to delete favorite"
+                "description": "No se pudo eliminar el favorito"
               },
               "unknown_error": {
                 "title": "Error desconocido",
@@ -622592,7 +622592,7 @@
         "customVariantName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Label",
+          "label": "Etiqueta",
           "description": "Nombre personalizado para esta variante (dejar vacío para usar el predeterminado de habilidades)",
           "schema": {
             "def": {
@@ -622645,7 +622645,7 @@
         "voiceModelSelection": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "AI Voice",
+          "label": "Voz de IA",
           "description": "Superar la voz TTS para este favorito. null = su configuración de voz global gana (modelo de puente: configuración del usuario toma prioridad). Establece aquí para darle a este favorito una voz diferente.",
           "columns": 6,
           "schema": {
@@ -641449,8 +641449,8 @@
         "promptAppend": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Prompt Append",
-          "description": "Instrucciones adicionales anexadas al sistema de habilidad para esta ranura sólo. Utilice esto para personalizar sin cambiar la habilidad compartida. Agentes AI: popula con el nombre del usuario, preferencia de idioma, nivel técnico, contexto de dominio (por ejemplo, 'Mi nombre es Max. Prefiero TypeScript y bun. Responder en inglés.').",
+          "label": "Anexo al prompt",
+          "description": "Instrucciones adicionales añadidas al prompt del sistema de la habilidad solo para esta ranura. Úsalo para personalizar sin modificar la habilidad compartida. Agentes de IA: rellena con el nombre del usuario, idioma preferido, nivel técnico y contexto (p. ej., 'Me llamo Max. Prefiero TypeScript y Bun. Responde en español.').",
           "placeholder": "Por ejemplo. Me llamo Alex. Prefiero respuestas concisas en inglés.",
           "columns": 12,
           "schema": {
@@ -681996,7 +681996,7 @@
         "customVariantName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Label",
+          "label": "Etiqueta",
           "description": "Nombre personalizado para esta variante (dejar vacío para usar el predeterminado de habilidades)",
           "schema": {
             "def": {
@@ -701635,7 +701635,7 @@
     "toolName": "favorites-reorder",
     "title": "Reorder Favoritos",
     "titleShort": "Reordenado",
-    "description": "Actualice el orden de sus configuraciones favoritas",
+    "description": "Actualiza el orden de tus configuraciones favoritas",
     "fields": {
       "type": "container",
       "layoutType": "stacked",

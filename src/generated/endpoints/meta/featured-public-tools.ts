@@ -39,7 +39,7 @@ export const featuredPublicTools = [
       pl: "Publiczny feed",
       fr: "Fil de la communauté",
       it: "Alimenti comunitari",
-      es: "Community Feed",
+      es: "Foro comunitario",
       sk: "Príspevky komunity",
       hi: "कम्युनिटी फ़ीड",
       pt: "Feed da comunidade",

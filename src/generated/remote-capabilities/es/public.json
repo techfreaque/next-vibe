@@ -187,7 +187,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Mensaje",
-          "description": "Texto completo de la investigación. Mínimo 10 caracteres. Sé específico sobre tus necesidades.",
+          "description": "Texto completo de tu consulta. Mínimo 10 caracteres. Cuanto más concreto seas, mejor.",
           "placeholder": "¿Qué necesitas? Con unas frases basta.",
           "columns": 12,
           "usage": {
@@ -229,7 +229,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Prioridad",
-          "description": "Nivel de frecuencia para la investigación. Las solicitudes altas o urgentes reciben respuestas más rápidas.",
+          "description": "Nivel de urgencia de tu consulta. Las solicitudes altas o urgentes se atienden antes.",
           "placeholder": "Nivel de prioridad",
           "options": [
             {
@@ -6652,7 +6652,7 @@
               },
               "messageId": {
                 "type": "text",
-                "label": "Mensaje ID",
+                "label": "ID del mensaje",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -7023,7 +7023,7 @@
     "toolName": "newsletter-confirm",
     "title": "Confirma tu correo para el boletín",
     "titleShort": "Confirmar correo",
-    "description": "Confirme una dirección de boletín con el código del email de bienvenida. Desbloquea el bono mensual de crédito libre.",
+    "description": "Confirma una dirección del boletín con el código del correo de bienvenida. Activa el bono mensual de créditos gratis.",
     "fields": {
       "usage": {
         "request": "data",
@@ -7107,13 +7107,13 @@
   },
   {
     "toolName": "newsletter-status",
-    "title": "Estado de la comunicación",
-    "titleShort": "Estado de la comunicación",
-    "description": "Check newsletter status de suscripción para una dirección de correo electrónico",
+    "title": "Estado de la suscripción al boletín",
+    "titleShort": "Estado del boletín",
+    "description": "Comprueba el estado de suscripción al boletín de un correo electrónico",
     "fields": {
       "type": "container",
-      "title": "Estado del registro",
-      "description": "Ingrese una dirección de correo electrónico para comprobar su estado de suscripción al boletín",
+      "title": "Estado de la suscripción",
+      "description": "Introduce un correo electrónico para comprobar su estado de suscripción al boletín",
       "layoutType": "grid",
       "columns": 12,
       "usage": {
@@ -7124,10 +7124,10 @@
         "email": {
           "type": "form_field",
           "fieldType": "email",
-          "label": "Dirección de correo electrónico",
-          "description": "La dirección de correo electrónico para comprobar el estado de suscripción",
-          "placeholder": "user@example.com",
-          "helpText": "Deja vacío para comprobar tu propia suscripción",
+          "label": "Correo electrónico",
+          "description": "Correo electrónico cuyo estado de suscripción quieres comprobar",
+          "placeholder": "tu@correo.com",
+          "helpText": "Déjalo vacío para comprobar tu propia suscripción",
           "columns": 12,
           "schema": {
             "def": {
@@ -7153,7 +7153,7 @@
         },
         "subscribed": {
           "type": "text",
-          "label": "Estado de la suscripción",
+          "label": "Suscrito",
           "schema": {
             "def": {
               "type": "boolean"
@@ -7167,7 +7167,7 @@
         },
         "status": {
           "type": "text",
-          "label": "Situación actual",
+          "label": "Estado actual",
           "schema": {
             "def": {
               "type": "string"
@@ -7195,7 +7195,7 @@
         },
         "subscriptionEmail": {
           "type": "text",
-          "label": "Dirección de correo electrónico",
+          "label": "Correo electrónico",
           "schema": {
             "def": {
               "type": "optional",
@@ -9246,7 +9246,7 @@
     "toolName": "payment_invoice_invoiceId_public-view_GET",
     "title": "Ver factura",
     "titleShort": "Ver factura",
-    "description": "Vista de facturas públicas mediante un enlace de token seguro",
+    "description": "Vista pública de factura mediante un enlace seguro",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -9257,8 +9257,8 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "invoiceSequenceNumber",
-          "label": "Factura ID",
-          "description": "La factura para ver",
+          "label": "ID de factura",
+          "description": "La factura a consultar",
           "schema": {
             "def": {
               "type": "string",
@@ -9278,8 +9278,8 @@
         "token": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Ver ficha",
-          "description": "Acceso seguro a la ficha de su correo electrónico de factura",
+          "label": "Token de acceso",
+          "description": "Token de acceso seguro incluido en el correo de tu factura",
           "columns": 12,
           "schema": {
             "def": {
@@ -9295,7 +9295,7 @@
         },
         "id": {
           "type": "text",
-          "label": "Factura ID",
+          "label": "ID de factura",
           "schema": {
             "def": {
               "type": "string"
@@ -9309,7 +9309,7 @@
         },
         "invoiceNumber": {
           "type": "text",
-          "label": "Número de facturación",
+          "label": "Número de factura",
           "schema": {
             "def": {
               "type": "nullable",
@@ -9343,7 +9343,7 @@
         },
         "status": {
           "type": "text",
-          "label": "Situación",
+          "label": "Estado",
           "schema": {
             "def": {
               "type": "enum",
@@ -9378,7 +9378,7 @@
         },
         "amount": {
           "type": "text",
-          "label": "Monto",
+          "label": "Importe",
           "schema": {
             "def": {
               "type": "string"
@@ -9392,7 +9392,7 @@
         },
         "dueDate": {
           "type": "text",
-          "label": "Fecha prevista",
+          "label": "Fecha de vencimiento",
           "schema": {
             "def": {
               "type": "nullable",
@@ -9548,7 +9548,7 @@
         },
         "createdAt": {
           "type": "text",
-          "label": "Fecha de publicación",
+          "label": "Fecha de emisión",
           "schema": {
             "def": {
               "type": "pipe",
@@ -9678,7 +9678,7 @@
         },
         "companyName": {
           "type": "text",
-          "label": "Company",
+          "label": "Empresa",
           "schema": {
             "def": {
               "type": "nullable",
@@ -9698,7 +9698,7 @@
         },
         "companyEmail": {
           "type": "text",
-          "label": "Company Email",
+          "label": "Correo de la empresa",
           "schema": {
             "def": {
               "type": "nullable",
@@ -9838,7 +9838,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Línea ID",
+                "label": "ID de línea",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -9918,7 +9918,7 @@
               },
               "taxRate": {
                 "type": "text",
-                "label": "Tasa de impuestos",
+                "label": "Tipo impositivo",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -11004,7 +11004,7 @@
       "children": {
         "hasSubscription": {
           "type": "text",
-          "label": "Suscripción",
+          "label": "Tiene suscripción",
           "schema": {
             "def": {
               "type": "boolean"
@@ -11018,7 +11018,7 @@
         },
         "id": {
           "type": "text",
-          "label": "Suscripción ID",
+          "label": "ID de suscripción",
           "schema": {
             "def": {
               "type": "optional",
@@ -11295,7 +11295,7 @@
         },
         "currentPeriodEnd": {
           "type": "text",
-          "label": "Período actual",
+          "label": "Fin del período actual",
           "schema": {
             "def": {
               "type": "optional",
@@ -11451,7 +11451,7 @@
         },
         "cancelAt": {
           "type": "text",
-          "label": "Cancelar",
+          "label": "Se cancela el",
           "schema": {
             "def": {
               "type": "optional",
@@ -11471,7 +11471,7 @@
         },
         "canceledAt": {
           "type": "text",
-          "label": "Cancelado",
+          "label": "Cancelada el",
           "schema": {
             "def": {
               "type": "optional",
@@ -11511,7 +11511,7 @@
         },
         "gracePeriodEndsAt": {
           "type": "text",
-          "label": "Fin del periodo de gracia",
+          "label": "Fin del período de gracia",
           "schema": {
             "def": {
               "type": "optional",
@@ -11715,7 +11715,7 @@
         },
         "unpaidCheckout": {
           "type": "text",
-          "label": "Checkout sin terminar",
+          "label": "Pago sin terminar",
           "schema": {
             "def": {
               "type": "optional",
@@ -11942,7 +11942,7 @@
         },
         "providerSubscriptionId": {
           "type": "text",
-          "label": "Suscripción del proveedor ID",
+          "label": "ID de suscripción del proveedor",
           "schema": {
             "def": {
               "type": "optional",
@@ -11962,7 +11962,7 @@
         },
         "createdAt": {
           "type": "text",
-          "label": "Creado en",
+          "label": "Creada el",
           "schema": {
             "def": {
               "type": "optional",
@@ -12098,7 +12098,7 @@
         },
         "updatedAt": {
           "type": "text",
-          "label": "Actualizado en",
+          "label": "Actualizada el",
           "schema": {
             "def": {
               "type": "optional",
@@ -12240,7 +12240,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["suscripción", "Facturación", "¡Vamos!"],
+    "tags": ["suscripción", "facturación", "obtener"],
     "credits": 0
   },
   {
@@ -12271,7 +12271,7 @@
         },
         "id": {
           "type": "text",
-          "label": "Usuario ID",
+          "label": "ID de usuario",
           "schema": {
             "def": {
               "type": "string",
@@ -15697,7 +15697,7 @@
             },
             "id": {
               "type": "text",
-              "label": "Usuario ID",
+              "label": "ID de usuario",
               "schema": {
                 "def": {
                   "type": "string",
@@ -21108,8 +21108,8 @@
   },
   {
     "toolName": "system-prompt-debug",
-    "title": "System Prompt Debug",
-    "titleShort": "Debug Prompt",
+    "title": "Depuración del prompt del sistema",
+    "titleShort": "Depurar prompt",
     "description": "Muestra el sistema exacto que el AI se pone en un contexto dado. carpeta, habilidad, hilo, mensaje.",
     "fields": {
       "usage": {
@@ -21120,7 +21120,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Contexto de carpeta para simular (privado, público, incógnito, cron, compartido, remoto)",
           "placeholder": "private",
           "options": [
@@ -21217,7 +21217,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "hilo opcional ID para contexto",
           "schema": {
             "def": {
@@ -21277,7 +21277,7 @@
           "fieldType": "text",
           "label": "Subcarpeta ID",
           "description": "Subcarpeta opcional UUID",
-          "placeholder": "uuid or leave blank",
+          "placeholder": "UUID o dejar en blanco",
           "schema": {
             "def": {
               "type": "optional",
@@ -22955,7 +22955,7 @@
         "musicGenModelSelection": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Music Gen Selection",
+          "label": "Modelo de música",
           "description": "Selección del modelo de género musical de la UI activa favorita (dejar en blanco para utilizar el predeterminado del usuario)",
           "placeholder": "dejar en blanco por defecto del usuario",
           "schema": {
@@ -29538,8 +29538,8 @@
   },
   {
     "toolName": "forum-threads",
-    "title": "Community Feed",
-    "titleShort": "Community Feed",
+    "title": "Foro comunitario",
+    "titleShort": "Foro comunitario",
     "description": "Hilos públicos compartidos con la comunidad",
     "fields": {
       "usage": {
@@ -29900,7 +29900,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Thread ID",
+                "label": "ID del hilo",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -30125,7 +30125,7 @@
               },
               "upvotes": {
                 "type": "text",
-                "label": "Upvotes",
+                "label": "Votos positivos",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -30153,7 +30153,7 @@
               },
               "downvotes": {
                 "type": "text",
-                "label": "Downvotes",
+                "label": "Votos negativos",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -30855,14 +30855,14 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "ai",
-    "tags": ["Public Feed"],
+    "tags": ["Foro público"],
     "aliases": ["forum-threads"],
     "credits": 0
   },
   {
     "toolName": "vibe_agent_chat_threads_threadId_GET",
     "title": "Consigue Chat Thread",
-    "titleShort": "Thread",
+    "titleShort": "Hilo",
     "description": "Recuperar un hilo de chat específico por ID",
     "fields": {
       "type": "container",
@@ -30878,7 +30878,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "Identificador único para el hilo",
           "columns": 12,
           "schema": {
@@ -31049,7 +31049,7 @@
         },
         "pinned": {
           "type": "text",
-          "label": "Pinned",
+          "label": "Fijado",
           "schema": {
             "def": {
               "type": "boolean"
@@ -31077,7 +31077,7 @@
         },
         "tags": {
           "type": "text",
-          "label": "Tags",
+          "label": "Etiquetas",
           "schema": {
             "def": {
               "type": "array",
@@ -31446,7 +31446,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -31787,7 +31787,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "Unico identificador para el hilo para actualizar",
           "columns": 12,
           "schema": {
@@ -31808,7 +31808,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -31929,7 +31929,7 @@
         "folderId": {
           "type": "form_field",
           "fieldType": "uuid",
-          "label": "Folder",
+          "label": "Carpeta",
           "description": "Carpeta para colocar el hilo en",
           "columns": 6,
           "schema": {
@@ -32694,7 +32694,7 @@
         "pinned": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Pinned",
+          "label": "Fijado",
           "description": "Pin este hilo en la parte superior",
           "columns": 6,
           "schema": {
@@ -32763,7 +32763,7 @@
         "tags": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Tags",
+          "label": "Etiquetas",
           "description": "Etiquetas para la organización",
           "columns": 12,
           "schema": {
@@ -32977,7 +32977,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "Identificador único para el hilo para eliminar",
           "columns": 12,
           "schema": {
@@ -33036,7 +33036,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -33103,7 +33103,7 @@
         },
         "folderId": {
           "type": "text",
-          "label": "Folder",
+          "label": "Carpeta",
           "schema": {
             "def": {
               "type": "nullable",
@@ -33653,7 +33653,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "ID del hilo que contiene el mensaje",
           "schema": {
             "def": {
@@ -33693,7 +33693,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -34208,7 +34208,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "ID del hilo que contiene el mensaje",
           "schema": {
             "def": {
@@ -34248,7 +34248,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -34617,7 +34617,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "ID del hilo que contiene el mensaje",
           "schema": {
             "def": {
@@ -34657,7 +34657,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -35030,7 +35030,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "ID del hilo para recuperar mensajes de",
           "schema": {
             "def": {
@@ -35050,7 +35050,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -36797,7 +36797,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "schema": {
             "def": {
               "type": "string",
@@ -36816,7 +36816,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -37848,7 +37848,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "ID del hilo para recuperar el camino de",
           "schema": {
             "def": {
@@ -37868,7 +37868,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Carpeta de raíz del hilo (utilizada para la routa del cliente)",
           "columns": 6,
           "options": [
@@ -38031,7 +38031,7 @@
               },
               "threadId": {
                 "type": "text",
-                "content": "Thread ID",
+                "content": "ID del hilo",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -38921,7 +38921,7 @@
               },
               "upvotes": {
                 "type": "stat",
-                "label": "Upvotes",
+                "label": "Votos positivos",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -38937,7 +38937,7 @@
               },
               "downvotes": {
                 "type": "stat",
-                "content": "Downvotes",
+                "content": "Votos negativos",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -39333,7 +39333,7 @@
         },
         "newerChunkAnchorId": {
           "type": "text",
-          "label": "Newer Chunk Anchor ID",
+          "label": "ID de anclaje del bloque más reciente",
           "schema": {
             "def": {
               "type": "nullable",
@@ -39536,7 +39536,7 @@
         },
         "reported": {
           "type": "text",
-          "label": "Reported",
+          "label": "Reportado",
           "schema": {
             "def": {
               "type": "boolean"
@@ -39644,7 +39644,7 @@
         "threadId": {
           "type": "form_field",
           "fieldType": "uuid",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "schema": {
             "def": {
               "type": "string",
@@ -39662,7 +39662,7 @@
         },
         "upvotes": {
           "type": "text",
-          "label": "Upvotes",
+          "label": "Votos positivos",
           "schema": {
             "def": {
               "type": "number",
@@ -39690,7 +39690,7 @@
         },
         "downvotes": {
           "type": "text",
-          "label": "Downvotes",
+          "label": "Votos negativos",
           "schema": {
             "def": {
               "type": "number",
@@ -39854,7 +39854,7 @@
         "rootFolderId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Root Folder",
+          "label": "Carpeta raíz",
           "description": "Filtro por carpeta raíz (privado, compartido, público, incognito)",
           "columns": 6,
           "options": [
@@ -40045,7 +40045,7 @@
         "isPinned": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Pinned Only",
+          "label": "Solo fijados",
           "description": "Filtro para mostrar sólo hilos enfilados",
           "columns": 6,
           "schema": {
@@ -40347,7 +40347,7 @@
           "type": "container",
           "child": {
             "type": "container",
-            "title": "Thread",
+            "title": "Hilo",
             "layoutType": "grid",
             "columns": 2,
             "usage": {
@@ -40356,7 +40356,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Thread ID",
+                "label": "ID del hilo",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -40388,7 +40388,7 @@
               },
               "rootFolderId": {
                 "type": "text",
-                "content": "Root Folder",
+                "content": "Carpeta raíz",
                 "schema": {
                   "def": {
                     "type": "enum",
@@ -40499,7 +40499,7 @@
               },
               "pinned": {
                 "type": "text",
-                "label": "Pinned",
+                "label": "Fijado",
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -40746,7 +40746,7 @@
               },
               "canPost": {
                 "type": "text",
-                "label": "Can Post",
+                "label": "Puede publicar",
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -41677,8 +41677,8 @@
   },
   {
     "toolName": "rename-thread",
-    "title": "Rename Thread",
-    "titleShort": "Rename Thread",
+    "title": "Renombrar hilo",
+    "titleShort": "Renombrar hilo",
     "description": "Actualizar el título y la vista previa de un hilo de chat",
     "fields": {
       "usage": {
@@ -41690,7 +41690,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "title",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "description": "ID del hilo para renombrar",
           "columns": 12,
           "schema": {
@@ -41788,7 +41788,7 @@
         },
         "updatedThreadId": {
           "type": "text",
-          "label": "Thread ID",
+          "label": "ID del hilo",
           "schema": {
             "def": {
               "type": "string",
@@ -46559,7 +46559,7 @@
               },
               "inputs": {
                 "type": "text",
-                "label": "Inputs",
+                "label": "Entradas",
                 "columns": 6,
                 "schema": {
                   "def": {
@@ -46646,7 +46646,7 @@
               },
               "supportedAspectRatios": {
                 "type": "text",
-                "label": "Aspect Ratios",
+                "label": "Relaciones de aspecto",
                 "columns": 6,
                 "schema": {
                   "def": {

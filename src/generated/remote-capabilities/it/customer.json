@@ -76762,7 +76762,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Messaggio",
-          "description": "Testo completo dell'inchiesta. Minimo 10 caratteri. Sii specifico per le tue esigenze.",
+          "description": "Testo completo della richiesta. Minimo 10 caratteri. Più dettagli dai, meglio è.",
           "placeholder": "Cosa ti serve? Bastano poche righe.",
           "columns": 12,
           "usage": {
@@ -76804,7 +76804,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Priorità",
-          "description": "Livello di urgenza per l'inchiesta. Le richieste elevate o urgenti ricevono risposte più rapide.",
+          "description": "Livello di urgenza della richiesta. Le richieste alte o urgenti ricevono risposta prima.",
           "placeholder": "Seleziona il livello di priorità",
           "options": [
             {
@@ -101378,7 +101378,7 @@
               },
               "messageId": {
                 "type": "text",
-                "label": "Messaggio ID",
+                "label": "ID messaggio",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -102527,8 +102527,8 @@
           "type": "form_field",
           "fieldType": "int",
           "label": "Quantità",
-          "description": "Numero di pacchetti di credito da acquistare (1-10)",
-          "placeholder": "Inserire la quantità (1-10)",
+          "description": "Numero di pacchetti di crediti da acquistare (1-10)",
+          "placeholder": "Inserisci la quantità (1-10)",
           "usage": {
             "request": "data"
           },
@@ -102671,7 +102671,7 @@
             "type": "string"
           },
           "type": "text",
-          "label": "Sessione ID",
+          "label": "ID sessione",
           "usage": {
             "response": true
           },
@@ -192672,9 +192672,9 @@
   },
   {
     "toolName": "lead-magnet_captures_GET",
-    "title": "Piombo catturati",
-    "titleShort": "Piombo catturati",
-    "description": "Tutti coloro che hanno presentato la vostra forma magnetica di piombo",
+    "title": "Contatti acquisiti",
+    "titleShort": "Contatti acquisiti",
+    "description": "Tutte le persone che hanno compilato il tuo modulo contatti",
     "fields": {
       "usage": {
         "response": true
@@ -192836,7 +192836,7 @@
         },
         "pageSize": {
           "type": "text",
-          "label": "Dimensione della pagina",
+          "label": "Elementi per pagina",
           "schema": {
             "def": {
               "type": "number",
@@ -192863,9 +192863,9 @@
   },
   {
     "toolName": "lead-magnet_config_GET",
-    "title": "La tua email",
-    "titleShort": "Configurazione LM",
-    "description": "Visualizza la configurazione del magnete di piombo corrente",
+    "title": "La tua lista email",
+    "titleShort": "Config. LM",
+    "description": "Visualizza la configurazione attuale del tuo lead magnet",
     "fields": {
       "usage": {
         "response": true
@@ -193102,13 +193102,13 @@
   },
   {
     "toolName": "lead-magnet_config_DELETE",
-    "title": "Scollegare la piattaforma e-mail",
-    "titleShort": "Scollegamento",
-    "description": "Rimuovere la configurazione del magnete di piombo e smettere di catturare i cavi",
+    "title": "Scollega piattaforma email",
+    "titleShort": "Scollega",
+    "description": "Rimuovi la configurazione del lead magnet e smetti di acquisire contatti",
     "fields": {
       "type": "container",
-      "title": "Scollegare la piattaforma e-mail",
-      "description": "Rimuovere la configurazione del magnete di piombo e smettere di catturare i cavi",
+      "title": "Scollega piattaforma email",
+      "description": "Rimuovi la configurazione del lead magnet e smetti di acquisire contatti",
       "layoutType": "stacked",
       "usage": {
         "response": true
@@ -195588,11 +195588,11 @@
     "toolName": "lead-magnet_providers_google-sheets_sheets-list_GET",
     "title": "Elenco fogli di calcolo",
     "titleShort": "Fogli di calcolo",
-    "description": "Restituisce l'elenco dei fogli di calcolo accessibili all'account Google collegato",
+    "description": "Restituisce l'elenco dei fogli di calcolo accessibili dall'account Google collegato",
     "fields": {
       "type": "container",
       "title": "Elenco fogli di calcolo",
-      "description": "Restituisce l'elenco dei fogli di calcolo accessibili all'account Google collegato",
+      "description": "Restituisce l'elenco dei fogli di calcolo accessibili dall'account Google collegato",
       "layoutType": "stacked",
       "usage": {
         "response": true
@@ -197730,7 +197730,7 @@
     "toolName": "newsletter-confirm",
     "title": "Conferma l’email per la newsletter",
     "titleShort": "Conferma l’email",
-    "description": "Confermare un indirizzo di newsletter con il codice dall'email di benvenuto. Sblocca il bonus mensile di free-credit.",
+    "description": "Conferma un indirizzo newsletter con il codice dell'email di benvenuto. Attiva il bonus mensile di crediti gratis.",
     "fields": {
       "usage": {
         "request": "data",
@@ -197814,9 +197814,9 @@
   },
   {
     "toolName": "newsletter-credit-bonus",
-    "title": "Newsletter Bonus di credito",
-    "titleShort": "Bonus della newsletter",
-    "description": "Se il tuo account può ancora ottenere il bonus mensile di credito newsletter. Solo i conti.",
+    "title": "Bonus crediti newsletter",
+    "titleShort": "Bonus newsletter",
+    "description": "Verifica se il tuo account può ricevere il bonus mensile della newsletter. Solo per account registrati.",
     "fields": {
       "usage": {
         "response": true
@@ -197824,7 +197824,7 @@
       "children": {
         "offer": {
           "type": "badge",
-          "label": "Bonus della newsletter",
+          "label": "Stato del bonus",
           "enumOptions": [
             {
               "value": "enum.offer.available",
@@ -197881,7 +197881,7 @@
         },
         "email": {
           "type": "text",
-          "label": "E-mail account",
+          "label": "Email dell'account",
           "schema": {
             "def": {
               "type": "string"
@@ -197911,7 +197911,7 @@
         },
         "freeRefillAt": {
           "type": "text",
-          "label": "Crediti gratuiti ricaricare",
+          "label": "Prossima ricarica crediti gratis",
           "schema": {
             "def": {
               "type": "pipe",
@@ -198053,9 +198053,9 @@
   },
   {
     "toolName": "newsletter-credit-bonus-claim",
-    "title": "Richiedi Newsletter Bonus di credito",
-    "titleShort": "Rivendica il bonus newsletter",
-    "description": "Iscriviti il tuo account e-mail alla newsletter per crediti extra gratuiti ogni mese. Solo conti, una volta per conto.",
+    "title": "Attiva bonus crediti newsletter",
+    "titleShort": "Attiva bonus newsletter",
+    "description": "Iscrivi l'email del tuo account alla newsletter per ricevere crediti extra gratis ogni mese. Una volta per account.",
     "fields": {
       "usage": {
         "response": true
@@ -198063,7 +198063,7 @@
       "children": {
         "offer": {
           "type": "badge",
-          "label": "Bonus della newsletter",
+          "label": "Stato del bonus",
           "enumOptions": [
             {
               "value": "enum.offer.available",
@@ -198120,7 +198120,7 @@
         },
         "email": {
           "type": "text",
-          "label": "E-mail account",
+          "label": "Email dell'account",
           "schema": {
             "def": {
               "type": "string"
@@ -198150,7 +198150,7 @@
         },
         "freeRefillAt": {
           "type": "text",
-          "label": "Crediti gratuiti ricaricare",
+          "label": "Prossima ricarica crediti gratis",
           "schema": {
             "def": {
               "type": "pipe",
@@ -198292,13 +198292,13 @@
   },
   {
     "toolName": "newsletter-status",
-    "title": "Stato della Newsletter",
-    "titleShort": "Stato della Newsletter",
-    "description": "Controlla lo stato dell'abbonamento alla newsletter per un indirizzo email",
+    "title": "Stato dell'iscrizione alla newsletter",
+    "titleShort": "Stato newsletter",
+    "description": "Controlla lo stato dell'iscrizione alla newsletter per un indirizzo email",
     "fields": {
       "type": "container",
-      "title": "Controllare lo stato della Newsletter",
-      "description": "Inserisci un indirizzo e-mail per controllare lo stato dell'abbonamento alla newsletter",
+      "title": "Verifica stato newsletter",
+      "description": "Inserisci un indirizzo email per controllare lo stato dell'iscrizione alla newsletter",
       "layoutType": "grid",
       "columns": 12,
       "usage": {
@@ -198310,9 +198310,9 @@
           "type": "form_field",
           "fieldType": "email",
           "label": "Indirizzo email",
-          "description": "L'indirizzo email per verificare lo stato dell'abbonamento",
-          "placeholder": "user@example.com",
-          "helpText": "Lasciare vuoto per controllare il proprio abbonamento",
+          "description": "L'indirizzo email di cui verificare l'iscrizione",
+          "placeholder": "tu@esempio.it",
+          "helpText": "Lascia vuoto per controllare la tua iscrizione",
           "columns": 12,
           "schema": {
             "def": {
@@ -198338,7 +198338,7 @@
         },
         "subscribed": {
           "type": "text",
-          "label": "Stato di abbonamento",
+          "label": "Iscritto",
           "schema": {
             "def": {
               "type": "boolean"
@@ -198803,7 +198803,7 @@
     "toolName": "notifications",
     "title": "Notifiche",
     "titleShort": "Notifiche",
-    "description": "Tutto cio' che e' finito mentre eri via. Prima illeggi.",
+    "description": "Tutto ciò che si è concluso mentre eri via. Prima quelle non lette.",
     "fields": {
       "usage": {
         "request": "data",
@@ -198834,7 +198834,7 @@
               },
               "type": {
                 "type": "text",
-                "label": "Tipologia",
+                "label": "Tipo",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -198902,7 +198902,7 @@
               },
               "read": {
                 "type": "text",
-                "label": "Leggi tutto",
+                "label": "Letta",
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -198916,7 +198916,7 @@
               },
               "createdAt": {
                 "type": "text",
-                "label": "Ricevuto.",
+                "label": "Ricevuta",
                 "schema": {
                   "def": {
                     "type": "pipe",
@@ -199054,7 +199054,7 @@
         },
         "unreadCount": {
           "type": "text",
-          "label": "Non c'è",
+          "label": "Non lette",
           "schema": {
             "def": {
               "type": "number",
@@ -199184,9 +199184,9 @@
   },
   {
     "toolName": "notifications-read",
-    "title": "Segnare le notifiche leggere",
-    "titleShort": "Mark leggere",
-    "description": "Segnare una notifica, o tutti loro, come letto. Mandate un id o tutto = vero.",
+    "title": "Segna notifiche come lette",
+    "titleShort": "Segna lette",
+    "description": "Segna una notifica o tutte come lette. Invia un id o all=true.",
     "fields": {
       "type": "container",
       "usage": {
@@ -199197,8 +199197,8 @@
         "id": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Notifica ID",
-          "description": "La notifica per contrassegnare la lettura",
+          "label": "ID notifica",
+          "description": "La notifica da segnare come letta",
           "columns": 12,
           "schema": {
             "def": {
@@ -199232,8 +199232,8 @@
         "all": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Segnare tutto leggere",
-          "description": "Cancellare l'intera lista non letta",
+          "label": "Segna tutto come letto",
+          "description": "Svuota l'intero elenco delle non lette",
           "columns": 12,
           "schema": {
             "def": {
@@ -199254,7 +199254,7 @@
         },
         "updatedCount": {
           "type": "text",
-          "label": "Segnato letto",
+          "label": "Segnate come lette",
           "schema": {
             "def": {
               "type": "number",
@@ -199288,14 +199288,14 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "notifications",
-    "tags": ["notifiche", "Leggi il testo"],
+    "tags": ["notifiche", "lette"],
     "aliases": ["notifications-read"],
     "credits": 0
   },
   {
     "toolName": "notifications-unread",
-    "title": "Conto di notifica non letto",
-    "titleShort": "Il conteggio non letto",
+    "title": "Conteggio notifiche non lette",
+    "titleShort": "Non lette",
     "description": "Quante notifiche non hai ancora aperto.",
     "fields": {
       "type": "container",
@@ -199327,7 +199327,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "notifications",
-    "tags": ["notifiche", "non si può leggere"],
+    "tags": ["notifiche", "non lette"],
     "aliases": ["notifications-unread"],
     "credits": 0
   },
@@ -212356,7 +212356,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Piano di abbonamento",
-          "description": "Selezionare il piano di abbonamento",
+          "description": "Seleziona il piano di abbonamento",
           "placeholder": "Scegli un piano",
           "columns": 6,
           "options": [
@@ -234014,9 +234014,9 @@
   },
   {
     "toolName": "payment_invoice_invoiceId_public-view_GET",
-    "title": "Visualizza Fattura",
-    "titleShort": "Visualizza Fattura",
-    "description": "Visualizzazione della fattura pubblica tramite link di token sicuro",
+    "title": "Visualizza fattura",
+    "titleShort": "Visualizza fattura",
+    "description": "Visualizzazione pubblica della fattura tramite link sicuro",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -234027,7 +234027,7 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "labelField": "invoiceSequenceNumber",
-          "label": "Fatturazione ID",
+          "label": "ID fattura",
           "description": "La fattura da visualizzare",
           "schema": {
             "def": {
@@ -234048,8 +234048,8 @@
         "token": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Visualizza Token",
-          "description": "Accesso sicuro al gettone dalla tua email di fattura",
+          "label": "Token di accesso",
+          "description": "Token di accesso sicuro ricevuto nell'email della fattura",
           "columns": 12,
           "schema": {
             "def": {
@@ -234065,7 +234065,7 @@
         },
         "id": {
           "type": "text",
-          "label": "Fatturazione ID",
+          "label": "ID fattura",
           "schema": {
             "def": {
               "type": "string"
@@ -234079,7 +234079,7 @@
         },
         "invoiceNumber": {
           "type": "text",
-          "label": "Numero di fatturazione",
+          "label": "Numero fattura",
           "schema": {
             "def": {
               "type": "nullable",
@@ -234298,7 +234298,7 @@
         },
         "notes": {
           "type": "text",
-          "label": "Osservazioni",
+          "label": "Note",
           "schema": {
             "def": {
               "type": "nullable",
@@ -234318,7 +234318,7 @@
         },
         "createdAt": {
           "type": "text",
-          "label": "Data di pubblicazione",
+          "label": "Data di emissione",
           "schema": {
             "def": {
               "type": "pipe",
@@ -234448,7 +234448,7 @@
         },
         "companyName": {
           "type": "text",
-          "label": "Società",
+          "label": "Azienda",
           "schema": {
             "def": {
               "type": "nullable",
@@ -234468,7 +234468,7 @@
         },
         "companyEmail": {
           "type": "text",
-          "label": "Email della società",
+          "label": "Email aziendale",
           "schema": {
             "def": {
               "type": "nullable",
@@ -234608,7 +234608,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Linea ID",
+                "label": "ID riga",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -234622,7 +234622,7 @@
               },
               "description": {
                 "type": "text",
-                "label": "Designazione",
+                "label": "Descrizione",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -234688,7 +234688,7 @@
               },
               "taxRate": {
                 "type": "text",
-                "label": "Tasso d'imposta",
+                "label": "Aliquota fiscale",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -234742,7 +234742,7 @@
               },
               "sortOrder": {
                 "type": "text",
-                "label": "Ordinanza",
+                "label": "Ordine",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -295527,7 +295527,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "referral",
-    "tags": ["rinvio", "collegamenti"],
+    "tags": ["inviti", "link"],
     "aliases": ["referral-links"],
     "credits": 0
   },
@@ -295546,8 +295546,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Nome",
-          "description": "Solo tu lo vedi. Nomina il posizionamento.",
-          "placeholder": "YouTube recensione, novembre",
+          "description": "Lo vedi solo tu. Dai un nome alla pubblicazione.",
+          "placeholder": "Recensione YouTube, novembre",
           "schema": {
             "def": {
               "type": "string",
@@ -295563,7 +295563,7 @@
         "source": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dove la posta",
+          "label": "Dove lo pubblichi",
           "description": "La piattaforma o il sito, ad esempio youtube, newsletter, x",
           "placeholder": "youtube",
           "schema": {
@@ -295582,7 +295582,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Campagna",
-          "description": "I link di gruppi, ad esempio un video o un problema. Facoltativo.",
+          "description": "Raggruppa i link, ad esempio un video o un numero. Facoltativo.",
           "placeholder": "uncensored-ai-review",
           "columns": 6,
           "schema": {
@@ -295606,8 +295606,8 @@
         "medium": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Mezzo medio",
-          "description": "Tipo di collocamento. Predefiniti per il rinvio.",
+          "label": "Mezzo",
+          "description": "Tipo di pubblicazione. Predefinito: referral.",
           "placeholder": "video",
           "columns": 6,
           "schema": {
@@ -295631,8 +295631,8 @@
         "destinationPath": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Pagina di atterraggio",
-          "description": "Percorso su questo sito dove i visitatori sbarcano",
+          "label": "Pagina di destinazione",
+          "description": "Percorso su questo sito dove arrivano i visitatori",
           "placeholder": "/",
           "columns": 6,
           "schema": {
@@ -295657,8 +295657,8 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Codice invito",
-          "description": "Uno dei tuoi codici. Empty utilizza il tuo primo codice attivo.",
-          "placeholder": "MYCODE",
+          "description": "Uno dei tuoi codici. Se vuoto, usa il tuo primo codice attivo.",
+          "placeholder": "MIOCODICE",
           "columns": 6,
           "schema": {
             "def": {
@@ -295680,7 +295680,7 @@
         },
         "id": {
           "type": "text",
-          "label": "Link ID",
+          "label": "ID link",
           "hidden": true,
           "schema": {
             "def": {
@@ -295733,7 +295733,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "referral",
-    "tags": ["rinvio", "collegamenti"],
+    "tags": ["inviti", "link"],
     "aliases": ["referral-link-create"],
     "credits": 0
   },
@@ -308728,7 +308728,7 @@
         },
         "success": {
           "type": "text",
-          "label": "Operazione di successo",
+          "label": "Operazione riuscita",
           "schema": {
             "def": {
               "type": "boolean"
@@ -308762,7 +308762,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["abbonamento", "Cancellazione"],
+    "tags": ["abbonamento", "disdici"],
     "aliases": ["subscription-cancel", "cancel-subscription"],
     "credits": 0
   },
@@ -308990,8 +308990,8 @@
         "pendingPaymentId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Checkout non completato",
-          "description": "Checkout non completato",
+          "label": "Pagamento non completato",
+          "description": "Pagamento non completato",
           "hidden": true,
           "schema": {
             "def": {
@@ -309038,7 +309038,7 @@
         },
         "sessionId": {
           "type": "text",
-          "label": "Sessione ID",
+          "label": "ID sessione",
           "schema": {
             "def": {
               "type": "string"
@@ -309058,7 +309058,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["abbonamento", "creare"],
+    "tags": ["abbonamento", "crea"],
     "credits": 0
   },
   {
@@ -309171,7 +309171,7 @@
       "children": {
         "hasSubscription": {
           "type": "text",
-          "label": "Ha Abbonamento",
+          "label": "Ha un abbonamento",
           "schema": {
             "def": {
               "type": "boolean"
@@ -309185,7 +309185,7 @@
         },
         "id": {
           "type": "text",
-          "label": "Abbonamento ID",
+          "label": "ID abbonamento",
           "schema": {
             "def": {
               "type": "optional",
@@ -309209,7 +309209,7 @@
         },
         "plan": {
           "type": "text",
-          "label": "Piano ID",
+          "label": "ID piano",
           "schema": {
             "def": {
               "type": "optional",
@@ -309276,7 +309276,7 @@
         },
         "status": {
           "type": "text",
-          "label": "Stato di abbonamento",
+          "label": "Stato dell'abbonamento",
           "schema": {
             "def": {
               "type": "optional",
@@ -309462,7 +309462,7 @@
         },
         "currentPeriodEnd": {
           "type": "text",
-          "label": "Periodo attuale Fine",
+          "label": "Fine del periodo attuale",
           "schema": {
             "def": {
               "type": "optional",
@@ -309618,7 +309618,7 @@
         },
         "cancelAt": {
           "type": "text",
-          "label": "Annullare",
+          "label": "Disdetta prevista il",
           "schema": {
             "def": {
               "type": "optional",
@@ -309638,7 +309638,7 @@
         },
         "canceledAt": {
           "type": "text",
-          "label": "Annullato a",
+          "label": "Disdetto il",
           "schema": {
             "def": {
               "type": "optional",
@@ -309658,7 +309658,7 @@
         },
         "endedAt": {
           "type": "text",
-          "label": "Fine a",
+          "label": "Terminato il",
           "schema": {
             "def": {
               "type": "optional",
@@ -309820,7 +309820,7 @@
         },
         "nowPaymentsAcceptsCards": {
           "type": "text",
-          "label": "Il checkout crypto accetta carte",
+          "label": "Il pagamento crypto accetta carte",
           "schema": {
             "def": {
               "type": "optional",
@@ -309882,7 +309882,7 @@
         },
         "unpaidCheckout": {
           "type": "text",
-          "label": "Checkout non completato",
+          "label": "Pagamento non completato",
           "schema": {
             "def": {
               "type": "optional",
@@ -310109,7 +310109,7 @@
         },
         "providerSubscriptionId": {
           "type": "text",
-          "label": "Abbonamento Provider ID",
+          "label": "ID abbonamento del fornitore",
           "schema": {
             "def": {
               "type": "optional",
@@ -310129,7 +310129,7 @@
         },
         "createdAt": {
           "type": "text",
-          "label": "Creato a",
+          "label": "Creato il",
           "schema": {
             "def": {
               "type": "optional",
@@ -310265,7 +310265,7 @@
         },
         "updatedAt": {
           "type": "text",
-          "label": "Aggiornato At",
+          "label": "Aggiornato il",
           "schema": {
             "def": {
               "type": "optional",
@@ -310407,7 +310407,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["abbonamento", "fatturazione", "- No."],
+    "tags": ["abbonamento", "fatturazione", "ottieni"],
     "credits": 0
   },
   {
@@ -311391,7 +311391,7 @@
         },
         "id": {
           "type": "text",
-          "label": "Abbonamento ID",
+          "label": "ID abbonamento",
           "schema": {
             "def": {
               "type": "string",
@@ -311409,7 +311409,7 @@
         },
         "status": {
           "type": "text",
-          "label": "Stato di abbonamento",
+          "label": "Stato dell'abbonamento",
           "schema": {
             "def": {
               "type": "enum",
@@ -311583,7 +311583,7 @@
         },
         "currentPeriodEnd": {
           "type": "text",
-          "label": "Periodo attuale Fine",
+          "label": "Fine del periodo attuale",
           "schema": {
             "def": {
               "type": "pipe",
@@ -311727,7 +311727,7 @@
         },
         "createdAt": {
           "type": "text",
-          "label": "Creato a",
+          "label": "Creato il",
           "schema": {
             "def": {
               "type": "pipe",
@@ -311857,7 +311857,7 @@
         },
         "updatedAt": {
           "type": "text",
-          "label": "Aggiornato At",
+          "label": "Aggiornato il",
           "schema": {
             "def": {
               "type": "pipe",
@@ -312027,7 +312027,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["abbonamento", "aggiornamento"],
+    "tags": ["abbonamento", "aggiorna"],
     "aliases": ["subscription-update", "update-subscription"],
     "credits": 0
   },
@@ -327287,7 +327287,7 @@
         },
         "id": {
           "type": "text",
-          "label": "Utente ID",
+          "label": "ID utente",
           "schema": {
             "def": {
               "type": "string",
@@ -330713,7 +330713,7 @@
             },
             "id": {
               "type": "text",
-              "label": "Utente ID",
+              "label": "ID utente",
               "schema": {
                 "def": {
                   "type": "string",
@@ -336203,7 +336203,7 @@
   {
     "toolName": "system-prompt-debug",
     "title": "Debug Prompt di sistema",
-    "titleShort": "Debug Prompt",
+    "titleShort": "Debug prompt",
     "description": "Mostra il prompt del sistema esatto che AI ottiene in un determinato contesto. cartella, abilità, thread, messaggio.",
     "fields": {
       "usage": {
@@ -349441,7 +349441,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Limite",
-          "description": "Numero di filetti per pagina",
+          "description": "Numero di thread per pagina",
           "columns": 6,
           "schema": {
             "def": {
@@ -349486,7 +349486,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Cerca",
-          "description": "Ricerca di filetti per titolo",
+          "description": "Cerca thread per titolo",
           "columns": 12,
           "schema": {
             "def": {
@@ -355072,7 +355072,7 @@
     "description": "Recuperare un thread di chat specifico da ID",
     "fields": {
       "type": "container",
-      "title": "Dettagli del filetto",
+      "title": "Dettagli del thread",
       "description": "Visualizza le informazioni dettagliate sul thread",
       "layoutType": "stacked",
       "usage": {
@@ -355283,7 +355283,7 @@
         },
         "tags": {
           "type": "text",
-          "label": "Tags",
+          "label": "Tag",
           "schema": {
             "def": {
               "type": "array",
@@ -356082,7 +356082,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Titolo",
-          "description": "Titolo del filetto",
+          "description": "Titolo del thread",
           "columns": 12,
           "schema": {
             "def": {
@@ -356106,7 +356106,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Titolo",
-          "description": "Titolo del filetto",
+          "description": "Titolo del thread",
           "columns": 12,
           "schema": {
             "def": {
@@ -356969,7 +356969,7 @@
         "tags": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Tags",
+          "label": "Tag",
           "description": "Tags per l'organizzazione",
           "columns": 12,
           "schema": {
@@ -357988,7 +357988,7 @@
         },
         "role": {
           "type": "text",
-          "label": "Role",
+          "label": "Ruolo",
           "schema": {
             "def": {
               "type": "enum",
@@ -358538,7 +358538,7 @@
         "role": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Role",
+          "label": "Ruolo",
           "description": "Messaggio (utente, assistente, sistema)",
           "options": [
             {
@@ -358616,7 +358616,7 @@
         },
         "updatedRole": {
           "type": "text",
-          "label": "Role",
+          "label": "Ruolo",
           "schema": {
             "def": {
               "type": "enum",
@@ -358929,7 +358929,7 @@
         },
         "role": {
           "type": "text",
-          "label": "Role",
+          "label": "Ruolo",
           "schema": {
             "def": {
               "type": "enum",
@@ -361760,7 +361760,7 @@
         "role": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Role",
+          "label": "Ruolo",
           "description": "Messaggio (utente, assistente, sistema)",
           "options": [
             {
@@ -362494,7 +362494,7 @@
           "type": "form_field",
           "fieldType": "json",
           "label": "Metadati",
-          "description": "metadati del messaggio (attaccamenti, gettoni, ecc.)",
+          "description": "Metadati del messaggio (allegati, token, ecc.)",
           "schema": {
             "def": {
               "type": "optional",
@@ -362892,7 +362892,7 @@
               },
               "role": {
                 "type": "text",
-                "label": "Role",
+                "label": "Ruolo",
                 "schema": {
                   "def": {
                     "type": "enum",
@@ -364271,7 +364271,7 @@
         },
         "pagination": {
           "type": "container",
-          "title": "Pagination",
+          "title": "Paginazione",
           "description": "Impostazioni di navigazione pagina",
           "layoutType": "grid",
           "columns": 2,
@@ -364440,7 +364440,7 @@
               },
               "headline": {
                 "type": "text",
-                "content": "Snippet",
+                "content": "Estratto",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -364852,7 +364852,7 @@
         "rolesPost": {
           "type": "form_field",
           "fieldType": "multiselect",
-          "label": "Post Roles",
+          "label": "Ruoli pubblicazione",
           "description": "Ruoli che possono inviare messaggi",
           "options": [
             {
@@ -365048,7 +365048,7 @@
         "rolesAdmin": {
           "type": "form_field",
           "fieldType": "multiselect",
-          "label": "Admin Roles",
+          "label": "Ruoli amministrazione",
           "description": "Ruoli con accesso amministrativo completo",
           "options": [
             {
@@ -365414,7 +365414,7 @@
         "rolesPost": {
           "type": "form_field",
           "fieldType": "multiselect",
-          "label": "Post Roles",
+          "label": "Ruoli pubblicazione",
           "description": "Ruoli che possono inviare messaggi",
           "columns": 6,
           "options": [
@@ -365624,7 +365624,7 @@
         "rolesAdmin": {
           "type": "form_field",
           "fieldType": "multiselect",
-          "label": "Admin Roles",
+          "label": "Ruoli amministrazione",
           "description": "Ruoli con accesso amministrativo completo",
           "columns": 6,
           "options": [
@@ -365925,7 +365925,7 @@
         "rolesPostResult": {
           "type": "form_field",
           "fieldType": "multiselect",
-          "label": "Post Roles",
+          "label": "Ruoli pubblicazione",
           "description": "Ruoli che possono inviare messaggi",
           "options": [
             {
@@ -366121,7 +366121,7 @@
         "rolesAdminResult": {
           "type": "form_field",
           "fieldType": "multiselect",
-          "label": "Admin Roles",
+          "label": "Ruoli amministrazione",
           "description": "Ruoli con accesso amministrativo completo",
           "options": [
             {
@@ -367235,7 +367235,7 @@
         "linkId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Link ID",
+          "label": "ID link",
           "schema": {
             "def": {
               "type": "string",
@@ -367398,7 +367398,7 @@
   },
   {
     "toolName": "vibe_agent_chat_threads_threadId_share-links_DELETE",
-    "title": "Revoke Share Link",
+    "title": "Revoca link di condivisione",
     "titleShort": "Link di fatturazione",
     "description": "Revocare un link di condivisione attivo",
     "fields": {
@@ -367440,7 +367440,7 @@
         "linkId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Link ID",
+          "label": "ID link",
           "schema": {
             "def": {
               "type": "string",
@@ -368010,7 +368010,7 @@
     "toolName": "agent-chat-threads",
     "title": "Conversazioni",
     "titleShort": "Conversazioni",
-    "description": "Recuperare un elenco impaginato di filetti di chat con opzioni di filtraggio",
+    "description": "Recupera un elenco paginato di thread di chat con opzioni di filtro",
     "fields": {
       "usage": {
         "request": "data",
@@ -368065,7 +368065,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Limite",
-          "description": "Numero di filetti per pagina",
+          "description": "Numero di thread per pagina",
           "columns": 6,
           "schema": {
             "def": {
@@ -368278,7 +368278,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Cerca",
-          "description": "Ricerca di filetti per titolo o contenuto",
+          "description": "Cerca thread per titolo o contenuto",
           "columns": 12,
           "schema": {
             "def": {
@@ -368301,7 +368301,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Solo perno",
-          "description": "Filtro per mostrare solo filetti pinned",
+          "description": "Filtra per mostrare solo i thread fissati",
           "columns": 6,
           "schema": {
             "def": {
@@ -368324,7 +368324,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Data da",
-          "description": "Filtro filetti creati dopo questa data",
+          "description": "Filtra i thread creati dopo questa data",
           "columns": 6,
           "schema": {
             "def": {
@@ -368463,7 +368463,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Data di",
-          "description": "Filtro filetti creati prima di questa data",
+          "description": "Filtra i thread creati prima di questa data",
           "columns": 6,
           "schema": {
             "def": {
@@ -369485,7 +369485,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Titolo",
-          "description": "Titolo del filetto",
+          "description": "Titolo del thread",
           "columns": 12,
           "schema": {
             "def": {
@@ -371453,7 +371453,7 @@
     "fields": {
       "type": "container",
       "title": "Ricerca di messaggi globali",
-      "description": "Cerca messaggi in tutti i tuoi filetti",
+      "description": "Cerca messaggi in tutti i tuoi thread",
       "layoutType": "stacked",
       "usage": {
         "request": "data",
@@ -372047,8 +372047,8 @@
   },
   {
     "toolName": "agent-search-threads",
-    "title": "Ricerca di filetti",
-    "titleShort": "Ricerca di filetti",
+    "title": "Cerca thread",
+    "titleShort": "Cerca thread",
     "description": "Cerca tra i titoli, le anteprime e le richieste di sistema utilizzando la ricerca full-text",
     "fields": {
       "type": "container",
@@ -372065,7 +372065,7 @@
           "fieldType": "text",
           "label": "Ricerca di Query",
           "description": "Inserisci i termini di ricerca. Supporta frasi in preventivi, operatori AND / OR",
-          "placeholder": "Ricerca di filetti...",
+          "placeholder": "Cerca thread...",
           "schema": {
             "def": {
               "type": "string",
@@ -372081,7 +372081,7 @@
         "pagination": {
           "schemaType": "object-optional",
           "type": "container",
-          "title": "Pagination",
+          "title": "Paginazione",
           "description": "Risultato di controllo",
           "layoutType": "grid",
           "columns": 2,
@@ -372231,7 +372231,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Includere Archiviato",
-          "description": "Includere filetti archiviati nei risultati di ricerca",
+          "description": "Includi i thread archiviati nei risultati di ricerca",
           "schema": {
             "def": {
               "type": "default",
@@ -372341,7 +372341,7 @@
               "headline": {
                 "type": "form_field",
                 "fieldType": "textarea",
-                "label": "Snippet",
+                "label": "Estratto",
                 "description": "Estratto evidenziato che mostra i termini abbinati",
                 "schema": {
                   "def": {
@@ -372440,7 +372440,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Risultati totali",
-          "description": "Numero totale di filetti corrispondenti alla query di ricerca",
+          "description": "Numero totale di thread corrispondenti alla ricerca",
           "schema": {
             "def": {
               "type": "number",
@@ -383525,7 +383525,7 @@
               },
               "supportedAspectRatios": {
                 "type": "text",
-                "label": "Aspect Ratios",
+                "label": "Proporzioni",
                 "columns": 6,
                 "schema": {
                   "def": {
@@ -432088,7 +432088,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "abilità Nome",
-          "description": "Dare alla vostra abilità un nome memorabile. Questo è il modo in cui voi e gli altri li identificherete.",
+          "description": "Dai alla tua skill un nome facile da ricordare. È così che la riconoscerete tu e gli altri.",
           "placeholder": "Inserisci il nome dell'abilità",
           "columns": 6,
           "order": 0,
@@ -432286,7 +432286,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Rendere pubblico",
-          "description": "Abilitare questo per condividere la vostra abilità con la comunità. Quando disattivato, l'abilità rimane privata e solo visibile a voi.",
+          "description": "Attiva questa opzione per condividere la tua skill con la community. Se disattivata, resta privata e visibile solo a te.",
           "columns": 6,
           "order": 5,
           "theme": {
@@ -432313,7 +432313,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Prompt di sistema",
-          "description": "Definire il comportamento, la personalità e l'esperienza della vostra abilità. Questa è l'istruzione di base che modella come lo AI risponde. Siate dettagliati su tono, aree di conoscenza e stile di conversazione.",
+          "description": "Definisci comportamento, personalità e competenze della tua skill. È l'istruzione principale che guida le risposte dell'IA. Indica con precisione tono, ambiti di conoscenza e stile di conversazione.",
           "placeholder": "Sei un assistente utile che si specializza in...",
           "columns": 12,
           "order": 7,
@@ -551815,7 +551815,7 @@
             "errorTypes": {
               "validation_failed": {
                 "title": "Errore di convalida",
-                "description": "Si prega di controllare il vostro input e riprovare"
+                "description": "Controlla i dati inseriti e riprova"
               },
               "network_error": {
                 "title": "Errore di rete",
@@ -701623,8 +701623,8 @@
   },
   {
     "toolName": "favorites-reorder",
-    "title": "Reorder Favorites",
-    "titleShort": "Reorder",
+    "title": "Riordina preferiti",
+    "titleShort": "Riordina",
     "description": "Aggiorna l'ordine delle tue configurazioni preferite",
     "fields": {
       "type": "container",
