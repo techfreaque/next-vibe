@@ -42,7 +42,7 @@ import type {
   ImageCropPostResponseOutput,
 } from "./definition";
 import type { ImageCropT } from "./i18n";
-import { planImageCrop } from "./plan";
+import { imageCropRatioConflicts, planImageCrop } from "./plan";
 
 const BYTES_PER_MB = 1024 * 1024;
 const LOG_TAG = "[ImageCrop]";
@@ -64,6 +64,24 @@ export class ImageCropRepository {
         message: t("post.errors.badRatio", { ratio: data.aspectRatio }),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
+    }
+
+    if (
+      imageCropRatioConflicts({
+        ratio,
+        targetWidth: data.targetWidth,
+        targetHeight: data.targetHeight,
+      })
+    ) {
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.ratioConflict"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "image-crop-invalid-plan",
+        { reason: "ratioConflict" },
+      );
     }
 
     let referenceFailure = "unavailable";

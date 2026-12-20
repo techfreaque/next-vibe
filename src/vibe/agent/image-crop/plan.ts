@@ -62,6 +62,20 @@ function sameRatio(a: number, b: number): boolean {
   return Math.abs(Math.log(a) - Math.log(b)) < 0.01;
 }
 
+/** An exact size must agree with the requested shape before reading media. */
+export function imageCropRatioConflicts({
+  ratio,
+  targetWidth,
+  targetHeight,
+}: Pick<ImageCropOptions, "ratio" | "targetWidth" | "targetHeight">): boolean {
+  return (
+    ratio !== null &&
+    targetWidth !== undefined &&
+    targetHeight !== undefined &&
+    !sameRatio(targetWidth / targetHeight, ratio)
+  );
+}
+
 export function planImageCrop(
   source: { width: number; height: number },
   options: ImageCropOptions,
@@ -105,12 +119,7 @@ export function planImageCrop(
     height = boxHeight;
   }
 
-  if (
-    ratio !== null &&
-    targetWidth !== undefined &&
-    targetHeight !== undefined &&
-    !sameRatio(targetWidth / targetHeight, ratio)
-  ) {
+  if (imageCropRatioConflicts(options)) {
     return { ok: false, reason: "ratioConflict" };
   }
   const current = width / height;

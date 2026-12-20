@@ -5,11 +5,12 @@
  * files open, nothing is billed.
  */
 
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { httpFailureSource } from "next-vibe/logger/security-event";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import sharp from "sharp";
 
@@ -21,6 +22,7 @@ import { servePublicMedia } from "../ai-stream/testing/public-media-server";
 import { getStorageAdapter } from "../chat/storage/index";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
+import * as ownMediaFile from "../shared/own-media-file";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import { planImageCrop } from "./plan";
@@ -158,6 +160,44 @@ describe("planImageCrop", () => {
       }),
     ).toEqual({ ok: false, reason: "ratioConflict" });
   });
+});
+
+it("rejects conflicting output dimensions before opening the source image", async () => {
+  const load = spyOn(ownMediaFile, "loadOwnMediaFile").mockResolvedValue(null);
+  try {
+    const result = await ImageCropRepository.crop(
+      {
+        inputMediaUrl: "https://example.test/fixture.png",
+        aspectRatio: "1:1",
+        targetWidth: 1080,
+        targetHeight: 1920,
+        cropHeight: 100,
+      },
+      {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      defaultLocale,
+      logger,
+      t,
+      makeHeadlessContext(undefined, undefined, "UTC"),
+    );
+    expect(result).toMatchObject({
+      success: false,
+      message: t("post.errors.ratioConflict"),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    if (!result.success) {
+      expect(httpFailureSource(result)).toMatchObject({
+        denialCode: "image-crop-invalid-plan",
+        evidence: { reason: "ratioConflict" },
+      });
+    }
+    expect(load).not.toHaveBeenCalled();
+  } finally {
+    load.mockRestore();
+  }
 });
 
 describe("crop_image (repository + storage + sharp)", () => {
