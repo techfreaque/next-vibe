@@ -266,10 +266,8 @@ const { GET } = createEndpoint({
         timeElapsed: 2345,
       },
       saveFile: {
-        message:
-          "Saved /documents/data/shops.csv (482133 bytes, text/csv). Process it with run_code.",
-        content:
-          "Saved /documents/data/shops.csv (482133 bytes, text/csv). Process it with run_code.",
+        message: "Saved /documents/data/shops.csv (482133 bytes, text/csv).",
+        content: "Saved /documents/data/shops.csv (482133 bytes, text/csv).",
         fetchedUrl: "https://data.example.org/dataset/shops.csv",
         statusCode: 200,
         timeElapsed: 1840,
