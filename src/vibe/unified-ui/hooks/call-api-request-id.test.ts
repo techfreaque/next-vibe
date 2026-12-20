@@ -2914,10 +2914,8 @@ describe("request id propagation", () => {
         }),
       );
 
-      // 2. Non-persisted pagehide within TEARDOWN_LEAD_MS of an online
-      // GET network-loss abort (prod uaFJD3Dx_KpOGALA, 471758e9) counts as
-      // HTTP_READ_ABORTED_ON_PAGEHIDE with retryOutcome: "pending" instead of
-      // logging an error.
+      // 2. Leaving while an active retry is pending retains the first
+      // failure, even when pagehide followed it almost immediately.
       rows.length = 0;
       fetchFailures = 1;
       queuedResponses.push(pagehideRetry.promise);
@@ -2937,22 +2935,16 @@ describe("request id propagation", () => {
       page.dispatchEvent(
         Object.assign(new Event("pagehide"), { persisted: false }),
       );
-      expect(rows.filter((row) => row.message === message)).toHaveLength(0);
-      const teardownReports = rows.filter(
-        (row) =>
-          row.level === "info" &&
-          row.message === OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
-      );
-      expect(teardownReports).toHaveLength(1);
-      expect(teardownReports[0]?.metadata).toContainEqual(
+      const pendingReports = rows.filter((row) => row.message === message);
+      expect(pendingReports).toHaveLength(1);
+      expect(pendingReports[0]?.metadata).toContainEqual(
         expect.objectContaining({ retryOutcome: "pending", retryStatus: null }),
       );
       finishPagehideRetry();
       expect((await interruptedResult).success).toBe(true);
-      expect(rows.filter((row) => row.message === message)).toHaveLength(0);
+      expect(rows.filter((row) => row.message === message)).toHaveLength(1);
 
-      // 3. Pagehide > TEARDOWN_LEAD_MS after the initial failure while
-      // retry is still pending still reports the error once with retryOutcome: "pending".
+      // 3. Leaving later during the retry retains the same evidence.
       rows.length = 0;
       const slowPagehideRetry = Promise.withResolvers<Response>();
       fetchFailures = 1;
@@ -3052,8 +3044,8 @@ describe("request id propagation", () => {
       expect((await duplicateCheckResult).success).toBe(false);
       expect(rows.filter((row) => row.message === message)).toHaveLength(1);
 
-      // 5. The retry still waits for the network when the page, hidden
-      // again, unloads (prod YhzBprLC / 3o-uGXOe): counted, not an error.
+      // 5. Hiding before unload also cannot erase a read that failed while
+      // the page was visible and whose retry never completed.
       rows.length = 0;
       const hiddenUnloadRetry = Promise.withResolvers<Response>();
       fetchFailures = 1;
@@ -3083,12 +3075,7 @@ describe("request id propagation", () => {
       }
       hiddenUnloadRetry.reject(new TypeError("Failed to fetch"));
       expect((await hiddenUnloadResult).success).toBe(false);
-      expect(rows.filter((row) => row.message === message)).toHaveLength(0);
-      expect(
-        rows.filter(
-          (row) => row.message === OperationalOutcome.HTTP_READ_LEFT_UNSEEN,
-        ),
-      ).toHaveLength(1);
+      expect(rows.filter((row) => row.message === message)).toHaveLength(1);
     } finally {
       finishSlowRetry();
       finishPagehideRetry();
@@ -3111,7 +3098,7 @@ describe("request id propagation", () => {
     [12_000, 0],
     [1_876, 20_000],
   ])(
-    "counts a read body the browser aborted for a navigation that unloaded %i ms later (prod T5cqRuBWRGiv88t3)",
+    "retains a body abort when pagehide leaves a retry pending %i ms later",
     async (unloadAfterMs, clockOffsetMs) => {
       const originalWindow = Object.getOwnPropertyDescriptor(
         globalThis,
@@ -3135,8 +3122,6 @@ describe("request id propagation", () => {
         },
       });
       const { callApi } = await import("./call-api");
-      const { OperationalOutcome } =
-        await import("../../logger/operational-outcomes");
       const dom = await import("next-vibe/ui/lib/dom");
       const media = await import("next-vibe/ui/lib/media");
       const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
@@ -3195,29 +3180,13 @@ describe("request id propagation", () => {
             row.level !== "debug" &&
             row.message.startsWith("Endpoint call"),
         );
-        const counted = rows.filter(
-          (row) =>
-            row.level === "info" &&
-            row.message === OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+        expect(errors).toHaveLength(1);
+        expect(errors[0]?.metadata).toContainEqual(
+          expect.objectContaining({
+            failurePhase: "response-body",
+            retryOutcome: "pending",
+          }),
         );
-        if (unloadAfterMs <= 10_000) {
-          expect(errors).toHaveLength(0);
-          expect(counted).toHaveLength(1);
-          expect(counted[0]?.metadata).toContainEqual(
-            expect.objectContaining({
-              failurePhase: "response-body",
-              retryOutcome: "pending",
-            }),
-          );
-          // The report names the reason the page lifecycle decided.
-          expect(JSON.stringify(counted[0]?.metadata)).toContain(
-            '"lifecycle":{"reason":"teardown"',
-          );
-        } else {
-          // Too long for the navigation that cancelled it: stays an error.
-          expect(counted).toHaveLength(0);
-          expect(errors).toHaveLength(1);
-        }
         retry.resolve(
           Response.json({
             success: true,
@@ -4520,19 +4489,9 @@ describe("request id propagation", () => {
       const unloadResult = await unloadPromise;
       expect(unloadResult.success).toBe(false);
       expect(sentHeaders.length - beforeUnload).toBe(1);
-      // The unload within TEARDOWN_LEAD_MS of the abort is page
-      // teardown (prod uaFJD3Dx_KpOGALA 2026-12-09), not a transport error.
-      expect(unloadRows.filter((row) => row.level === "error")).toHaveLength(0);
-      expect(
-        unloadRows.filter(
-          (row) =>
-            row.level === "info" &&
-            row.message === OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
-        ),
-      ).toHaveLength(1);
+      expect(unloadRows.filter((row) => row.level === "error")).toHaveLength(1);
 
-      // 3b. An unload later than TEARDOWN_LEAD_MS into the backoff
-      // keeps the error: the abort is not provably caused by the teardown.
+      // 3b. A later unload during backoff also retains the original error.
       // Start after 3a's pagehide millisecond: a request that starts in the
       // same millisecond counts that unload as its own (`at >= startedAt`),
       // which made this step fail about half the time.

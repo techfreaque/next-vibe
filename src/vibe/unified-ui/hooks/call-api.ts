@@ -709,8 +709,6 @@ function hasConcurrentTransportDrop(
 
 interface RetryBackoffResult {
   outcome: "retry" | "page-unloaded" | "unavailable";
-  /** When the non-persisted pagehide that ended the backoff fired. */
-  unloadedAt: number | null;
 }
 
 function waitForRetryBackoff(
@@ -720,19 +718,17 @@ function waitForRetryBackoff(
   canRetry = browserCanRetryRead,
 ): Promise<RetryBackoffResult> {
   if (signal?.aborted) {
-    return Promise.resolve({ outcome: "unavailable", unloadedAt: null });
+    return Promise.resolve({ outcome: "unavailable" });
   }
   const unloadedAfterMs = pageLifecycle().pageUnloadedSince(startedAt);
   if (unloadedAfterMs !== null) {
     return Promise.resolve({
       outcome: "page-unloaded",
-      unloadedAt: startedAt + unloadedAfterMs,
     });
   }
   if (delayMs <= 0) {
     return Promise.resolve({
       outcome: canRetry() ? "retry" : "unavailable",
-      unloadedAt: null,
     });
   }
   return new Promise<RetryBackoffResult>((resolve) => {
@@ -748,20 +744,19 @@ function waitForRetryBackoff(
       resolve(result);
     };
     const cancel = (): void => {
-      finish({ outcome: "unavailable", unloadedAt: null });
+      finish({ outcome: "unavailable" });
     };
     const removePageHide = pageLifecycle().onPageLifecycle(
       "pagehide",
       (event) => {
         if (!event.persisted) {
-          finish({ outcome: "page-unloaded", unloadedAt: event.at });
+          finish({ outcome: "page-unloaded" });
         }
       },
     );
     const timer = setTimeout(() => {
       finish({
         outcome: canRetry() ? "retry" : "unavailable",
-        unloadedAt: null,
       });
     }, delayMs);
     signal?.addEventListener("abort", cancel, { once: true });
@@ -2221,11 +2216,6 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         result: ErrorResponseType;
         diag: CallDiagnostics;
         durationMs: number;
-        failedAt: number;
-        isIdempotentRead: boolean;
-        interruptedResponse: boolean;
-        abortedReadBody: boolean;
-        onlineAtFailure: boolean;
         waitedForVisibleMs?: number;
       }
     | undefined;
@@ -2325,30 +2315,9 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         if (event.persisted === true) {
           return;
         }
-        // Firefox aborts in-flight GET fetches during a reload/navigation
-        // shortly before `pagehide` fires (`uaFJD3Dx_KpOGALA`, `471758e9`):
-        // the page lifecycle names that read abort `teardown` while Retry 1
-        // is still in flight, instead of an unhandled transport error.
-        if (
-          isReadTornDownByPageUnload({
-            isIdempotentRead: previous.isIdempotentRead,
-            isBrowserNetworkLoss: previous.interruptedResponse,
-            abortedReadBody: previous.abortedReadBody,
-            cause: readFailureLifecycle(previous),
-          })
-        ) {
-          previous.diag.unloadedReadTeardown = true;
-        } else if (
-          previous.isIdempotentRead &&
-          previous.interruptedResponse &&
-          currentVisibility() === "hidden"
-        ) {
-          // Prod YhzBprLC / 3o-uGXOe 2026-12-17 (Android Chrome, cellular):
-          // a read lost in a hidden tab waited for the return, its retry
-          // hung without a request start, the tab hid again and unloaded
-          // 20.6 s into the retry. The page showed it loading, never failed.
-          previous.diag.unloadedHiddenPendingRead = true;
-        }
+        // The retry is still in flight. Leaving the document ends our
+        // observation of it, but provides no cancellation receipt for the
+        // first attempt, which failed before the retry began.
         reportedOnPagehide = true;
         reportPrevious("pending", false);
       });
@@ -2621,11 +2590,6 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
             result,
             diag,
             durationMs,
-            failedAt,
-            isIdempotentRead,
-            interruptedResponse,
-            abortedReadBody,
-            onlineAtFailure,
             waitedForVisibleMs,
           };
         }
@@ -2819,7 +2783,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       let backoff: RetryBackoffResult =
         backoffDelayMs > 0
           ? await waitForRetryBackoff(backoffDelayMs, diag.startedAt, signal)
-          : { outcome: "retry", unloadedAt: null };
+          : { outcome: "retry" };
       if (
         backoff.outcome === "unavailable" &&
         !signal?.aborted &&
@@ -2828,11 +2792,10 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       ) {
         const readiness = await waitForRequestRetry(diag.startedAt, signal);
         if (readiness.outcome === "retry") {
-          backoff = { outcome: "retry", unloadedAt: null };
+          backoff = { outcome: "retry" };
         } else if (readiness.outcome === "page-unloaded") {
           backoff = {
             outcome: "page-unloaded",
-            unloadedAt: pageLifecycle().lastPagehide()?.at ?? null,
           };
         }
       }
@@ -2845,11 +2808,6 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
           result,
           diag,
           durationMs,
-          failedAt,
-          isIdempotentRead,
-          interruptedResponse,
-          abortedReadBody,
-          onlineAtFailure,
         };
         if (retryableTrackingReceipt) {
           // Both keepalive attempts can get a response with no app receipt.
@@ -2858,29 +2816,6 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         }
         retryOf = previous ? previous.diag.requestId : requestId;
         continue;
-      }
-      // The document unloaded during the concurrent-drop backoff, before the
-      // retry went out (prod uaFJD3Dx_KpOGALA 2026-12-09: Firefox aborted a
-      // credits GET 812 ms after its WebSocket dropped; the non-persisted
-      // pagehide came 810 ms into the 1 s backoff). Same teardown rule as an
-      // unload while the retry is in flight.
-      if (
-        backoff.unloadedAt !== null &&
-        isReadTornDownByPageUnload({
-          isIdempotentRead,
-          isBrowserNetworkLoss: interruptedResponse,
-          abortedReadBody,
-          cause: readFailureLifecycle({ diag, failedAt, abortedReadBody }),
-        })
-      ) {
-        diag.unloadedReadTeardown = true;
-        if (previous) {
-          previous.diag.unloadedReadTeardown = true;
-          reportPrevious("pending");
-        } else {
-          reportFailure(result, diag, durationMs);
-        }
-        return result;
       }
     }
     const truncatedKeepaliveTelemetryJson =
