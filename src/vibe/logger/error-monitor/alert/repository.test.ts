@@ -63,6 +63,7 @@ beforeAll(async () => {
       error_type text,
       stack_trace text,
       metadata jsonb,
+      recent_evidence jsonb NOT NULL DEFAULT '[]'::jsonb,
       occurrences integer NOT NULL DEFAULT 1,
       resolved boolean NOT NULL DEFAULT false,
       resolution_note text,
