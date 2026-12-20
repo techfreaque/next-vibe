@@ -739558,7 +739558,7 @@
     "toolName": "fetch-url-content",
     "title": "Récupérer le contenu d'une URL",
     "titleShort": "Récupérer une URL",
-    "description": "Lisez le contenu en Markdown ou téléchargez le fichier original depuis une adresse HTTP ou HTTPS connue. Pour trouver une page, utilisez d’abord web-search, puis indiquez ici l’URL du résultat. Le filtre facultatif s’applique à cette page. Pour télécharger plutôt un fichier de données (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, jusqu'à 50 Mo), passez saveTo avec un chemin Cortex comme /documents/data/ (garde le nom du fichier) ou /documents/data/shops.csv : le fichier brut est enregistré tel quel. Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
+    "description": "Lisez le contenu en Markdown ou téléchargez le fichier original depuis une adresse HTTP ou HTTPS connue. Pour trouver une page, utilisez d’abord web-search, puis indiquez ici l’URL du résultat. Le filtre facultatif s’applique à cette page. Pour télécharger un fichier de données après vous être connecté (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, jusqu'à 50 Mo), passez saveTo avec un chemin Cortex comme /documents/data/ (garde le nom du fichier) ou /documents/data/shops.csv : le fichier brut est enregistré tel quel. Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -739626,7 +739626,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Enregistrer comme fichier (facultatif)",
-          "description": "Chemin Cortex où enregistrer le fichier brut au lieu de le lire comme texte, par ex. /documents/data/ ou /documents/data/shops.csv. Jusqu'à 50 Mo.",
+          "description": "Chemin Cortex où enregistrer le fichier brut au lieu de le lire comme texte, par ex. /documents/data/ ou /documents/data/shops.csv. Jusqu'à 50 Mo. Connectez-vous pour enregistrer des fichiers. Pour lire une page sans vous connecter, laissez saveTo vide.",
           "placeholder": "/documents/data/",
           "columns": 12,
           "schema": {

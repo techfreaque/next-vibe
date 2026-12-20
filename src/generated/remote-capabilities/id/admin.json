@@ -739529,7 +739529,7 @@
     "toolName": "fetch-url-content",
     "title": "Ambil konten URL",
     "titleShort": "Ambil URL",
-    "description": "Baca konten dalam Markdown atau unduh file asli dari alamat HTTP atau HTTPS yang sudah diketahui. Untuk menemukan halaman, gunakan web-search terlebih dahulu, lalu masukkan URL hasilnya di sini. Filter opsional hanya berlaku pada halaman yang dipilih. Untuk mengunduh file data (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hingga 50 MB), berikan saveTo dengan path Cortex seperti /documents/data/ (nama file tetap) atau /documents/data/shops.csv: file mentah disimpan apa adanya. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.",
+    "description": "Baca konten dalam Markdown atau unduh file asli dari alamat HTTP atau HTTPS yang sudah diketahui. Untuk menemukan halaman, gunakan web-search terlebih dahulu, lalu masukkan URL hasilnya di sini. Filter opsional hanya berlaku pada halaman yang dipilih. Setelah masuk, Anda bisa mengunduh file data (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hingga 50 MB). Isi saveTo dengan path Cortex seperti /documents/data/ (nama file tetap) atau /documents/data/shops.csv: file mentah disimpan apa adanya. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -739597,7 +739597,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Simpan sebagai file (opsional)",
-          "description": "Path Cortex untuk menyimpan file mentah alih-alih membacanya sebagai teks, misalnya /documents/data/ atau /documents/data/shops.csv. Hingga 50 MB.",
+          "description": "Path Cortex untuk menyimpan file mentah alih-alih membacanya sebagai teks, misalnya /documents/data/ atau /documents/data/shops.csv. Hingga 50 MB. Masuk ke akun untuk menyimpan file. Untuk membaca halaman tanpa masuk, jangan isi saveTo.",
           "placeholder": "/documents/data/",
           "columns": 12,
           "schema": {

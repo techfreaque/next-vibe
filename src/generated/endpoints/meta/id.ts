@@ -53655,7 +53655,7 @@ const chunk5: EndpointMeta[] = [
     title: "Ambil konten URL",
     titleShort: "Ambil URL",
     description:
-      "Baca konten dalam Markdown atau unduh file asli dari alamat HTTP atau HTTPS yang sudah diketahui. Untuk menemukan halaman, gunakan web-search terlebih dahulu, lalu masukkan URL hasilnya di sini. Filter opsional hanya berlaku pada halaman yang dipilih. Untuk mengunduh file data (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hingga 50 MB), berikan saveTo dengan path Cortex seperti /documents/data/ (nama file tetap) atau /documents/data/shops.csv: file mentah disimpan apa adanya. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.",
+      "Baca konten dalam Markdown atau unduh file asli dari alamat HTTP atau HTTPS yang sudah diketahui. Untuk menemukan halaman, gunakan web-search terlebih dahulu, lalu masukkan URL hasilnya di sini. Filter opsional hanya berlaku pada halaman yang dipilih. Setelah masuk, Anda bisa mengunduh file data (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hingga 50 MB). Isi saveTo dengan path Cortex seperti /documents/data/ (nama file tetap) atau /documents/data/shops.csv: file mentah disimpan apa adanya. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.",
     icon: "globe",
     category: "ai",
     subCategory: "Tools",

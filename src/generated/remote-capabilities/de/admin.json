@@ -739529,7 +739529,7 @@
     "toolName": "fetch-url-content",
     "title": "URL-Inhalt Abrufen",
     "titleShort": "URL abrufen",
-    "description": "Lies Inhalte als Markdown oder lade die Originaldatei von einer bekannten HTTP- oder HTTPS-Adresse herunter. Suche Seiten zuerst mit web-search und übergib dann die gefundene URL. Der optionale Suchausdruck filtert den Inhalt dieser Seite. Um stattdessen eine Datendatei herunterzuladen (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, bis 50 MB), übergeben Sie saveTo mit einem Cortex-Pfad wie /documents/data/ (behält den Dateinamen) oder /documents/data/shops.csv: Die Rohdatei wird unverändert gespeichert. Download-Links: Zeige jeden Link immer als Markdown-Link [Dateiname](url), nie in Backticks oder im Codeblock. Ein Link funktioniert im angemeldeten Browser des Nutzers (Cookie-Login), per Klick oder im neuen Tab; für Fetch-Tools oder andere Sitzungen ist er nicht gedacht.",
+    "description": "Lies Inhalte als Markdown oder lade die Originaldatei von einer bekannten HTTP- oder HTTPS-Adresse herunter. Suche Seiten zuerst mit web-search und übergib dann die gefundene URL. Der optionale Suchausdruck filtert den Inhalt dieser Seite. Wenn du angemeldet bist, kannst du stattdessen eine Datendatei herunterladen (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, bis 50 MB). Gib dafür saveTo mit einem Cortex-Pfad wie /documents/data/ (behält den Dateinamen) oder /documents/data/shops.csv: Die Rohdatei wird unverändert gespeichert. Download-Links: Zeige jeden Link immer als Markdown-Link [Dateiname](url), nie in Backticks oder im Codeblock. Ein Link funktioniert im angemeldeten Browser des Nutzers (Cookie-Login), per Klick oder im neuen Tab; für Fetch-Tools oder andere Sitzungen ist er nicht gedacht.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -739597,7 +739597,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Als Datei speichern (optional)",
-          "description": "Cortex-Pfad, unter dem die Rohdatei gespeichert wird, statt sie als Text zu lesen, z. B. /documents/data/ oder /documents/data/shops.csv. Bis 50 MB.",
+          "description": "Cortex-Pfad, unter dem die Rohdatei gespeichert wird, statt sie als Text zu lesen, z. B. /documents/data/ oder /documents/data/shops.csv. Bis 50 MB. Zum Speichern von Dateien musst du angemeldet sein. Lass saveTo weg, wenn du eine Seite ohne Anmeldung lesen möchtest.",
           "placeholder": "/documents/data/",
           "columns": 12,
           "schema": {

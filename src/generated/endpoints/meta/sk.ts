@@ -53656,7 +53656,7 @@ const chunk5: EndpointMeta[] = [
     title: "Získať obsah URL",
     titleShort: "Načítať adresu URL",
     description:
-      "Prečítaj si obsah vo formáte Markdown alebo stiahni pôvodný súbor zo známej adresy HTTP alebo HTTPS. Ak chceš stránku najprv nájsť, použi web-search a sem zadaj adresu URL z výsledkov. Voliteľný filter sa použije na obsah vybranej stránky. Ak chceš namiesto toho stiahnuť dátový súbor (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), zadaj saveTo s cestou v Cortexe, napríklad /documents/data/ (ponechá názov súboru) alebo /documents/data/shops.csv: pôvodný súbor sa uloží bez zmien. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.",
+      "Prečítaj si obsah vo formáte Markdown alebo stiahni pôvodný súbor zo známej adresy HTTP alebo HTTPS. Ak chceš stránku najprv nájsť, použi web-search a sem zadaj adresu URL z výsledkov. Voliteľný filter sa použije na obsah vybranej stránky. Ak si prihlásený a chceš stiahnuť dátový súbor (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), zadaj saveTo s cestou v Cortexe, napríklad /documents/data/ (ponechá názov súboru) alebo /documents/data/shops.csv: pôvodný súbor sa uloží bez zmien. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.",
     icon: "globe",
     category: "ai",
     subCategory: "Tools",
