@@ -49,7 +49,11 @@ export interface VeniceSoundResult {
 }
 
 export type VeniceSoundFailure =
-  | { kind: "contentRejected" }
+  | {
+      kind: "contentRejected";
+      stage: "queue" | "retrieve";
+      providerRequestId: string | null;
+    }
   | { kind: "failed"; message: string };
 
 function readError(text: string): string {
@@ -103,15 +107,23 @@ export async function generateSoundWithVenice(params: {
     });
     const queuedText = await queued.text();
     if (!queued.ok) {
-      const message = readError(queuedText);
       if (queued.status === 422) {
+        const providerRequestId = queued.headers.get("x-request-id");
         logger.info("[SoundFX] Venice refused the prompt", {
           model: providerModel,
           status: queued.status,
-          message,
+          providerRequestId,
         });
-        return success({ ok: false, failure: { kind: "contentRejected" } });
+        return success({
+          ok: false,
+          failure: {
+            kind: "contentRejected",
+            stage: "queue",
+            providerRequestId,
+          },
+        });
       }
+      const message = readError(queuedText);
       logger.error("[SoundFX] Venice queue failed", {
         model: providerModel,
         status: queued.status,
@@ -160,15 +172,24 @@ export async function generateSoundWithVenice(params: {
       const contentType =
         res.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
       if (!res.ok) {
-        const message = readError(await res.text());
+        const errorText = await res.text();
         if (res.status === 422) {
+          const providerRequestId = res.headers.get("x-request-id");
           logger.info("[SoundFX] Venice refused the prompt while rendering", {
             model: providerModel,
             queueId,
-            message,
+            providerRequestId,
           });
-          return success({ ok: false, failure: { kind: "contentRejected" } });
+          return success({
+            ok: false,
+            failure: {
+              kind: "contentRejected",
+              stage: "retrieve",
+              providerRequestId,
+            },
+          });
         }
+        const message = readError(errorText);
         logger.error("[SoundFX] Venice retrieve failed", {
           model: providerModel,
           queueId,

@@ -95,6 +95,11 @@ const PROVIDER_KEYS: ReadonlySet<string> = new Set([
   ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
   ErrorResponseTypes.TOO_MANY_REQUESTS.errorKey,
 ]);
+const PROVIDER_CONTENT_DENIALS: ReadonlySet<string> = new Set([
+  "image-provider-content-rejected",
+  "sound-effect-provider-content-rejected",
+  "video-provider-content-rejected",
+]);
 
 export function toolFailureClass(errorKey: string): ToolFailureClass {
   if (MODEL_INPUT_KEYS.has(errorKey)) {
@@ -185,8 +190,12 @@ export function logToolCallFailure(params: {
     return;
   }
   const errorKey = error.errorType.errorKey;
-  const failureClass = toolFailureClass(errorKey);
   const source = httpFailureSource(error);
+  const providerContentDenial = source?.denialCode;
+  const failureClass =
+    providerContentDenial && PROVIDER_CONTENT_DENIALS.has(providerContentDenial)
+      ? "provider"
+      : toolFailureClass(errorKey);
   const denialCode =
     source?.denialCode ?? error.cause?.errorType.errorKey ?? null;
   logger.error(TOOL_CALL_FAILED, {

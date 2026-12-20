@@ -20,6 +20,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import {
   httpCallerForLogger,
   markHttpRefusalReported,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -172,24 +173,36 @@ export class SoundEffectRepository {
       }
       if (!generated.data.ok) {
         const { failure } = generated.data;
-        const refusal = fail({
-          message:
-            failure.kind === "contentRejected"
-              ? t("post.errors.contentRejected")
-              : t("post.errors.generationFailed", { error: failure.message }),
-          errorType:
-            failure.kind === "contentRejected"
-              ? ErrorResponseTypes.BAD_REQUEST
-              : ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+        if (failure.kind !== "contentRejected") {
+          return fail({
+            message: t("post.errors.generationFailed", {
+              error: failure.message,
+            }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
+        const refusal = withRouteFailureSource(
+          fail({
+            message: t("post.errors.contentRejected"),
+            errorType: ErrorResponseTypes.BAD_REQUEST,
+          }),
+          "handler-result",
+          "sound-effect-provider-content-rejected",
+          {
+            apiProvider: model.apiProvider,
+            model: model.id,
+            stage: failure.stage,
+            providerJobId: providerJobId ?? null,
+            providerRequestId: failure.providerRequestId,
+          },
+        );
         // Venice's 422 for the prompt is logged at info by the provider,
         // nothing is billed (the hold is released below), and Studio shows
         // "the provider refused this description, rewrite it". The HTTP 400
         // warning only repeated it (prod 2026-12-09 UNcNJb).
         if (
-          failure.kind === "contentRejected" &&
           httpCallerForLogger(logger)?.requestContext?.fetchSite ===
-            "same-origin"
+          "same-origin"
         ) {
           markHttpRefusalReported(refusal);
         }

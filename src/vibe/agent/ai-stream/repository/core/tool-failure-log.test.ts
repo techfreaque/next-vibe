@@ -141,6 +141,32 @@ describe("logToolCallFailure", () => {
     expect(JSON.stringify(parsed)).not.toContain("image-reference-unavailable");
   });
 
+  it("classifies a typed media content denial as a provider decision", () => {
+    const { logger, error } = recordingLogger();
+    const refusal = withRouteFailureSource(
+      fail({
+        message: t("errors.toolExecutionError"),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      }),
+      "handler-result",
+      "sound-effect-provider-content-rejected",
+      { apiProvider: "venice-ai" },
+    );
+    logToolCallFailure({
+      ...base,
+      toolName: "execute-tool",
+      targetToolName: "generate_sound_effect",
+      logger,
+      toolCallId: `call-${crypto.randomUUID()}`,
+      error: refusal,
+    });
+    expect(error.mock.calls[0]?.[1]).toMatchObject({
+      failureClass: "provider",
+      denialCode: "sound-effect-provider-content-rejected",
+      denialEvidence: { apiProvider: "venice-ai" },
+    });
+  });
+
   it("skips a call whose own error row was written in its scope", () => {
     const { logger, error } = recordingLogger();
     const toolCallId = `call-${crypto.randomUUID()}`;
