@@ -6,7 +6,7 @@ import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { toast } from "next-vibe/ui/hooks/use-toast";
+import { useToast } from "next-vibe/ui/hooks/use-toast";
 import { storage } from "next-vibe/ui/lib/storage";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
@@ -60,6 +60,7 @@ export function useThreadSelection(params: {
   locale: CountryLanguage;
 }): ComposerSelectionScope | null {
   const { threadId, rootFolderId, account, user, logger, locale } = params;
+  const { toast } = useToast();
   const urlPathParams = { threadId: threadId ?? "" };
   const requestData = { rootFolderId };
   const identity = user.isPublic ? user.leadId : user.id;
@@ -243,7 +244,7 @@ export function useThreadSelection(params: {
         });
       }
     },
-    [threadId, scopeKey, writeRoot, localKey, logger, user, locale],
+    [threadId, scopeKey, writeRoot, localKey, logger, user, locale, toast],
   );
   const selectFavorite = useCallback<ComposerSelectionScope["selectFavorite"]>(
     (favorite) =>
