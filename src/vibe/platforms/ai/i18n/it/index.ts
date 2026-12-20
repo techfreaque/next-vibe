@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
         toolName: {
           label: "Nome dello strumento",
           description:
-            "Il nome dello strumento registrato o alias da eseguire (ad esempio ' vibe_agent_skills_GET '). Utilizzare tool-help per scoprire gli strumenti disponibili.",
+            "Nome o alias registrato dello strumento da eseguire (ad esempio 'vibe_agent_skills_GET'). Usa tool-help per vedere gli strumenti disponibili. Mai 'execute-tool' stesso: indica lo strumento a cui appartiene l'input.",
           placeholder: "vibe_agent_skills_GET",
         },
         input: {

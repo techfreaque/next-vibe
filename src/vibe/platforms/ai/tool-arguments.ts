@@ -12,7 +12,7 @@ import {
 } from "../../execute-tool/constants";
 
 export const EXECUTE_TOOL_ENVELOPE_HINT =
-  'Set toolName to the exact target name from the tool catalog. Put its arguments directly inside input. Send both keys in the same call, for example {"toolName":"catalog-name","input":{"field":"value"}}. Use input: {} only for a target that takes no arguments.';
+  'Set toolName to the exact target name from the tool catalog. For a local call, use the final target name and reserve execute-tool for the outer call. Put its arguments directly inside input. Send both keys in the same call, for example {"toolName":"catalog-name","input":{"field":"value"}}. Use input: {} only for a target that takes no arguments.';
 
 type FieldSchema = NonNullable<JSONSchema7["additionalProperties"]>;
 

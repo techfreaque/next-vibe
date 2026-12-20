@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
         toolName: {
           label: "Nama alat",
           description:
-            "Nama alat atau alias terdaftar yang akan dijalankan (mis. 'vibe_agent_skills_GET'). Gunakan tool-help untuk melihat daftar alat yang tersedia.",
+            "Nama alat atau alias terdaftar yang akan dijalankan (mis. 'vibe_agent_skills_GET'). Gunakan tool-help untuk melihat daftar alat yang tersedia. Jangan 'execute-tool' itu sendiri: sebutkan alat pemilik input tersebut.",
           placeholder: "vibe_agent_skills_GET",
         },
         input: {

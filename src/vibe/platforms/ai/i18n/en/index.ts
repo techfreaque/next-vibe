@@ -14,7 +14,7 @@ export const translations = {
         toolName: {
           label: "Tool Name",
           description:
-            "The registered tool name or alias to execute (e.g. 'vibe_agent_skills_GET'). Use tool-help to discover available tools.",
+            "The registered tool name or alias to execute (e.g. 'vibe_agent_skills_GET'). Use tool-help to discover available tools. Never 'execute-tool' itself: name the tool the input belongs to.",
           placeholder: "vibe_agent_skills_GET",
         },
         input: {

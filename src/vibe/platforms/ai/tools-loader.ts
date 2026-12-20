@@ -105,6 +105,24 @@ const LOCAL_CATALOG_SLICE_MS = 8;
 const SLOW_TOOL_IMPORT_MS = 20;
 const LOCAL_EXECUTE_TOOL_HINT =
   "Use the local tool name exactly as listed, without an instance prefix. Omit instanceId.";
+/** Help the model identify the target when only its arguments were supplied. */
+function selfTargetDetail(input: WidgetData | undefined): string {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    Object.hasOwn(input, "toolName")
+  ) {
+    return "";
+  }
+  const fields = Object.keys(input)
+    .filter((key) => /^[a-z][a-z0-9_-]{0,47}$/i.test(key))
+    .slice(0, 8);
+  return fields.length
+    ? `input holds ${fields.join(", ")}. Set toolName to the tool that accepts those fields. `
+    : "";
+}
+
 function yieldEventLoopTurn(): Promise<void> {
   return new Promise<void>((resolve) => {
     setTimeout(resolve, 0);
@@ -265,7 +283,7 @@ export function createToolFromEndpoint(
       ctx.addIssue({
         code: "custom",
         path: ["toolName"],
-        message: `Nested execute-tool envelope is ambiguous. ${EXECUTE_TOOL_ENVELOPE_HINT}`,
+        message: `Nested execute-tool envelope is ambiguous. ${selfTargetDetail(input)}${EXECUTE_TOOL_ENVELOPE_HINT}`,
       });
       return;
     }

@@ -225,7 +225,11 @@ describe("model tool arguments", () => {
     ).toContain("not skillId");
     // prod Zlvoe8ma: glm-5.3 sent fetch-url { query } for a web search.
     expect(
-      await modelTargetIssues(FETCH_URL_ALIAS, { query: "train schedules" }, signed),
+      await modelTargetIssues(
+        FETCH_URL_ALIAS,
+        { query: "train schedules" },
+        signed,
+      ),
     ).toEqual([
       expect.stringContaining(
         `To search the web, call ${WEB_SEARCH_ALIAS} with {"query":...}`,
@@ -238,7 +242,9 @@ describe("model tool arguments", () => {
       ),
     ]);
     expect(await modelTargetIssues(WEB_SEARCH_ALIAS, {}, signed)).toEqual([
-      expect.stringContaining(`input is empty. ${WEB_SEARCH_ALIAS} needs query.`),
+      expect.stringContaining(
+        `input is empty. ${WEB_SEARCH_ALIAS} needs query.`,
+      ),
     ]);
     // An empty rename is a "title unchanged" no-op, not a refusal.
     expect(await modelTargetIssues(THREAD_RENAME_ALIAS, {}, signed)).toEqual(
@@ -318,9 +324,9 @@ describe("model tool arguments", () => {
     expect(toolSchemaSummary(toolInputToJsonSchema(schema))).toBe(
       "{ availableTools?: Array<{ toolId: string, requiresConfirmation?: boolean }>|null }",
     );
-    expect(
-      schema.safeParse({ availableTools: ["web-search"] }).success,
-    ).toBe(false);
+    expect(schema.safeParse({ availableTools: ["web-search"] }).success).toBe(
+      false,
+    );
     expect(
       schema.safeParse({ availableTools: [{ toolId: "web-search" }] }).success,
     ).toBe(true);
@@ -355,7 +361,9 @@ describe("model tool arguments", () => {
   });
 
   it("shows numeric limits before the model submits an argument", () => {
-    const schema = z.object({ maxResults: z.number().min(1).max(10).optional() });
+    const schema = z.object({
+      maxResults: z.number().min(1).max(10).optional(),
+    });
 
     expect(toolSchemaSummary(toolInputToJsonSchema(schema))).toBe(
       "{ maxResults?: number (>= 1, <= 10) }",
@@ -603,6 +611,48 @@ describe("model tool arguments", () => {
     ).toMatchObject({ success: false });
   });
 
+  it("names the input fields when toolName is execute-tool itself", async () => {
+    const user: JwtPayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const readInferenceState = spyOn(
+      inferenceState,
+      "getInstanceInferenceState",
+    ).mockResolvedValue({ hasSystem: false, forceSystem: false });
+    const result = await loadTools({
+      requestedTools: ["ai-run"],
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      systemPrompt: "offline fixture",
+      toolExecutionContext: rootlessToolExecutionContext(),
+      user,
+    }).finally(() => readInferenceState.mockRestore());
+    const schema = asSchema(result.tools?.["execute-tool"]?.inputSchema);
+    const targetField = (await schema.jsonSchema).properties?.["toolName"];
+    expect(
+      typeof targetField === "object" && targetField.description,
+    ).toContain("name the tool the input belongs to");
+    const invalid = await schema.validate?.({
+      toolName: "execute-tool",
+      input: {
+        model: "fixture",
+        prompt: "A lighthouse",
+        aspectRatio: "1:1",
+        "some misplaced prose": "not a field name",
+      },
+    });
+    expect(invalid).toMatchObject({ success: false });
+    if (invalid?.success === false) {
+      expect(invalid.error.message).toContain(
+        "input holds model, prompt, aspectRatio. Set toolName to the tool that accepts those fields.",
+      );
+      expect(invalid.error.message).not.toContain("some misplaced prose");
+    }
+  });
+
   it("reports an unrecognized flag without silently changing it to wait", () => {
     const bad = {
       toolName: "rename-thread",
@@ -641,10 +691,19 @@ describe("model tool arguments", () => {
   it("explains unsupported speech arguments without repeating the voice catalog", () => {
     const schema = z.object({
       text: z.string(),
-      voiceId: z.enum([
-        "voice-a", "voice-b", "voice-c", "voice-d", "voice-e",
-        "voice-f", "voice-g", "voice-h", "voice-i",
-      ]).optional(),
+      voiceId: z
+        .enum([
+          "voice-a",
+          "voice-b",
+          "voice-c",
+          "voice-d",
+          "voice-e",
+          "voice-f",
+          "voice-g",
+          "voice-h",
+          "voice-i",
+        ])
+        .optional(),
     });
     const jsonSchema = toolInputToJsonSchema(schema);
     const [issue] = unknownToolFields(
@@ -655,7 +714,9 @@ describe("model tool arguments", () => {
 
     expect(issue).toContain("Unknown keys 'voice', 'rate', 'pitch'");
     expect(issue).toContain("voiceId?: one of 9 values");
-    expect(issue).toContain("Use voiceId for a catalog voice or omit it to use the default");
+    expect(issue).toContain(
+      "Use voiceId for a catalog voice or omit it to use the default",
+    );
     expect(issue).toContain("Omit rate. Omit pitch");
     expect(issue).not.toContain("voice-i");
     expect(toolSchemaSummary(jsonSchema)).toContain("voice-i");
@@ -703,7 +764,10 @@ describe("model tool arguments", () => {
       aspectRatio: z.enum(["1:1", "16:9", "9:16"]).optional(),
       resolution: z.string().optional(),
     });
-    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
     const message = validator.safeParse({
       prompt: "Offline video fixture",
       targetWidth: 1920,
@@ -726,7 +790,10 @@ describe("model tool arguments", () => {
       query: z.string().optional(),
       toolName: z.string().optional(),
     });
-    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
     expect(
       validator.safeParse({
         toolName: "describe_video",
@@ -740,16 +807,24 @@ describe("model tool arguments", () => {
       fileUrl: z.string(),
       context: z.string().optional(),
     });
-    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
     expect(
       validator.safeParse({ fileUrl: "https://a.b/v.mp4", model: "x" }).error
         ?.message,
-    ).toContain("Omit model. This tool uses the model set in the user's settings");
+    ).toContain(
+      "Omit model. This tool uses the model set in the user's settings",
+    );
   });
 
   it("tells a model the tool has no sort option", () => {
     const schema = z.object({ query: z.string().optional() });
-    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
     expect(
       validator.safeParse({ query: "glm", sort: "price" }).error?.message,
     ).toContain("Omit sort. This tool has no sort option");
@@ -761,7 +836,10 @@ describe("model tool arguments", () => {
       path: z.string().min(1),
       newContent: z.string().optional(),
     });
-    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
     const message = validator.safeParse({ path: "", newContent: "x" }).error
       ?.message;
     expect(message).toContain("path is empty. Send the path itself");
@@ -774,11 +852,16 @@ describe("model tool arguments", () => {
       title: z.string().optional(),
       description: z.string().optional(),
     });
-    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
     expect(
       validator.safeParse({ threadId: "t-1", description: "Trip plans" }).error
         ?.message,
-    ).toContain("Omit threadId. This tool always renames the current conversation");
+    ).toContain(
+      "Omit threadId. This tool always renames the current conversation",
+    );
   });
 
   it("points malformed video reference fields to the supported duration and frame roles", () => {
@@ -788,7 +871,10 @@ describe("model tool arguments", () => {
       duration: z.number().optional(),
       frameReferences: z.array(z.object({ url: z.string() })).optional(),
     });
-    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
     const result = validator.safeParse({
       prompt: "Offline video fixture",
       durationSeconds: 4,
@@ -934,7 +1020,11 @@ describe("matchEnumKeyValues", () => {
   const properties = {
     provider: {
       type: "string" as const,
-      enum: ["enums.provider.AUTO", "enums.provider.MOJEEK", "enums.provider.KAGI"],
+      enum: [
+        "enums.provider.AUTO",
+        "enums.provider.MOJEEK",
+        "enums.provider.KAGI",
+      ],
     },
     maxResults: { type: "number" as const },
   };
@@ -952,7 +1042,10 @@ describe("matchEnumKeyValues", () => {
     expect(matchEnumKeyValues(properties, unknown)).toBe(unknown);
     const plain = { mode: "fast" };
     expect(
-      matchEnumKeyValues({ mode: { type: "string", enum: ["Fast", "slow"] } }, plain),
+      matchEnumKeyValues(
+        { mode: { type: "string", enum: ["Fast", "slow"] } },
+        plain,
+      ),
     ).toBe(plain);
   });
 });

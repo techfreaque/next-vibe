@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
         toolName: {
           label: "टूल का नाम",
           description:
-            "चलाने के लिए रजिस्टर्ड टूल का नाम या अलायस (जैसे 'vibe_agent_skills_GET')। उपलब्ध टूल खोजने के लिए tool-help इस्तेमाल करें।",
+            "चलाने के लिए रजिस्टर्ड टूल का नाम या अलायस (जैसे 'vibe_agent_skills_GET')। उपलब्ध टूल खोजने के लिए tool-help इस्तेमाल करें। कभी खुद 'execute-tool' नहीं: वह टूल लिखें जिसका input है।",
           placeholder: "vibe_agent_skills_GET",
         },
         input: {

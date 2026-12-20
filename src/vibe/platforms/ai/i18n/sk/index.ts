@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
         toolName: {
           label: "Názov nástroja",
           description:
-            "Názov alebo alias registrovaného nástroja, napríklad vibe_agent_skills_GET. Dostupné nástroje zobrazíte pomocou tool-help.",
+            "Názov alebo alias registrovaného nástroja, napríklad vibe_agent_skills_GET. Dostupné nástroje zobrazíte pomocou tool-help. Nikdy nie samotný execute-tool: uveďte nástroj, ku ktorému patrí input.",
           placeholder: "vibe_agent_skills_GET",
         },
         input: {
