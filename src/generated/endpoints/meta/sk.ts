@@ -8210,7 +8210,7 @@ const chunk0: EndpointMeta[] = [
     title: "Automaticky vyriešiť tikety bez odpovede",
     titleShort: "Automatické riešenie tiketov",
     description:
-      "Označí ako vyriešené tikety, ktoré čakajú na zákazníka a 7 dní nemajú odpoveď. Ak zákazník napíše neskôr, tiket sa znova otvorí. Beží denne.",
+      "Vyrieši tikety bez odpovede po dokončení všetkých prepojených úloh.",
     icon: "check-circle",
     category: "devTools",
     subCategory: "tasksCron",

@@ -129581,11 +129581,11 @@
     "toolName": "support-tickets-auto-resolve",
     "title": "Automatycznie zamykaj zgłoszenia bez odpowiedzi",
     "titleShort": "Autozamykanie zgłoszeń",
-    "description": "Oznacza jako rozwiązane zgłoszenia, które czekają na klienta i od 7 dni nie mają odpowiedzi. Gdy klient napisze później, zgłoszenie otworzy się ponownie. Działa codziennie.",
+    "description": "Zamyka zgłoszenia bez odpowiedzi po ukończeniu wszystkich powiązanych zadań.",
     "fields": {
       "type": "container",
       "title": "Automatycznie zamykaj zgłoszenia bez odpowiedzi",
-      "description": "Oznacza jako rozwiązane zgłoszenia, które czekają na klienta i od 7 dni nie mają odpowiedzi. Gdy klient napisze później, zgłoszenie otworzy się ponownie. Działa codziennie.",
+      "description": "Zamyka zgłoszenia bez odpowiedzi po ukończeniu wszystkich powiązanych zadań.",
       "layoutType": "grid",
       "columns": 12,
       "usage": {

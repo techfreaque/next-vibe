@@ -129577,11 +129577,11 @@
     "toolName": "support-tickets-auto-resolve",
     "title": "Selesaikan otomatis tiket tanpa balasan",
     "titleShort": "Selesaikan tiket otomatis",
-    "description": "Menandai selesai tiket yang menunggu pelanggan dan sudah 7 hari tanpa balasan. Jika pelanggan menulis lagi, tiket terbuka kembali. Berjalan setiap hari.",
+    "description": "Menyelesaikan tiket yang belum dibalas setelah semua tugas terkait selesai.",
     "fields": {
       "type": "container",
       "title": "Selesaikan otomatis tiket tanpa balasan",
-      "description": "Menandai selesai tiket yang menunggu pelanggan dan sudah 7 hari tanpa balasan. Jika pelanggan menulis lagi, tiket terbuka kembali. Berjalan setiap hari.",
+      "description": "Menyelesaikan tiket yang belum dibalas setelah semua tugas terkait selesai.",
       "layoutType": "grid",
       "columns": 12,
       "usage": {

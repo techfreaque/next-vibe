@@ -129580,11 +129580,11 @@
     "toolName": "support-tickets-auto-resolve",
     "title": "Resolver automaticamente chamados sem resposta",
     "titleShort": "Resolver chamados automaticamente",
-    "description": "Marca como resolvidos os chamados que aguardam o cliente há 7 dias sem resposta. Se o cliente escrever depois, o chamado é reaberto. Roda todo dia.",
+    "description": "Resolve os chamados sem resposta após a conclusão de todas as tarefas vinculadas.",
     "fields": {
       "type": "container",
       "title": "Resolver automaticamente chamados sem resposta",
-      "description": "Marca como resolvidos os chamados que aguardam o cliente há 7 dias sem resposta. Se o cliente escrever depois, o chamado é reaberto. Roda todo dia.",
+      "description": "Resolve os chamados sem resposta após a conclusão de todas as tarefas vinculadas.",
       "layoutType": "grid",
       "columns": 12,
       "usage": {

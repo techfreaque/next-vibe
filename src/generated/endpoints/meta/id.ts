@@ -8214,7 +8214,7 @@ const chunk0: EndpointMeta[] = [
     title: "Selesaikan otomatis tiket tanpa balasan",
     titleShort: "Selesaikan tiket otomatis",
     description:
-      "Menandai selesai tiket yang menunggu pelanggan dan sudah 7 hari tanpa balasan. Jika pelanggan menulis lagi, tiket terbuka kembali. Berjalan setiap hari.",
+      "Menyelesaikan tiket yang belum dibalas setelah semua tugas terkait selesai.",
     icon: "check-circle",
     category: "devTools",
     subCategory: "tasksCron",

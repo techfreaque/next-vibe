@@ -8215,7 +8215,7 @@ const chunk0: EndpointMeta[] = [
     title: "Ruhende Support-Tickets automatisch lösen",
     titleShort: "Tickets automatisch lösen",
     description:
-      "Setzt Tickets, die seit 7 Tagen ohne Antwort auf den Kunden warten, auf gelöst. Schreibt der Kunde später, öffnet sich das Ticket wieder. Läuft täglich.",
+      "Schließt Supporttickets ohne Antwort, sobald alle verknüpften Aufgaben erledigt sind.",
     icon: "check-circle",
     category: "devTools",
     subCategory: "tasksCron",

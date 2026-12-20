@@ -8206,7 +8206,7 @@ const chunk0: EndpointMeta[] = [
     title: "Automatycznie zamykaj zgłoszenia bez odpowiedzi",
     titleShort: "Autozamykanie zgłoszeń",
     description:
-      "Oznacza jako rozwiązane zgłoszenia, które czekają na klienta i od 7 dni nie mają odpowiedzi. Gdy klient napisze później, zgłoszenie otworzy się ponownie. Działa codziennie.",
+      "Zamyka zgłoszenia bez odpowiedzi po ukończeniu wszystkich powiązanych zadań.",
     icon: "check-circle",
     category: "devTools",
     subCategory: "tasksCron",

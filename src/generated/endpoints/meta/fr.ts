@@ -8225,7 +8225,7 @@ const chunk0: EndpointMeta[] = [
     title: "Résoudre d'office les tickets sans réponse",
     titleShort: "Résolution auto des tickets",
     description:
-      "Passe en résolu les tickets qui attendent le client sans réponse depuis 7 jours. Un message ultérieur du client les rouvre. Tourne chaque jour.",
+      "Résout les tickets sans réponse une fois toutes les tâches associées terminées.",
     icon: "check-circle",
     category: "devTools",
     subCategory: "tasksCron",

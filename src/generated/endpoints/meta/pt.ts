@@ -8214,7 +8214,7 @@ const chunk0: EndpointMeta[] = [
     title: "Resolver automaticamente chamados sem resposta",
     titleShort: "Resolver chamados automaticamente",
     description:
-      "Marca como resolvidos os chamados que aguardam o cliente há 7 dias sem resposta. Se o cliente escrever depois, o chamado é reaberto. Roda todo dia.",
+      "Resolve os chamados sem resposta após a conclusão de todas as tarefas vinculadas.",
     icon: "check-circle",
     category: "devTools",
     subCategory: "tasksCron",

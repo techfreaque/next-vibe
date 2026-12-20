@@ -129577,11 +129577,11 @@
     "toolName": "support-tickets-auto-resolve",
     "title": "Automaticky vyriešiť tikety bez odpovede",
     "titleShort": "Automatické riešenie tiketov",
-    "description": "Označí ako vyriešené tikety, ktoré čakajú na zákazníka a 7 dní nemajú odpoveď. Ak zákazník napíše neskôr, tiket sa znova otvorí. Beží denne.",
+    "description": "Vyrieši tikety bez odpovede po dokončení všetkých prepojených úloh.",
     "fields": {
       "type": "container",
       "title": "Automaticky vyriešiť tikety bez odpovede",
-      "description": "Označí ako vyriešené tikety, ktoré čakajú na zákazníka a 7 dní nemajú odpoveď. Ak zákazník napíše neskôr, tiket sa znova otvorí. Beží denne.",
+      "description": "Vyrieši tikety bez odpovede po dokončení všetkých prepojených úloh.",
       "layoutType": "grid",
       "columns": 12,
       "usage": {

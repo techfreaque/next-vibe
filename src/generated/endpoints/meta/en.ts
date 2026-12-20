@@ -8198,7 +8198,7 @@ const chunk0: EndpointMeta[] = [
     title: "Auto-resolve quiet support tickets",
     titleShort: "Auto-resolve tickets",
     description:
-      "Resolves tickets that wait for the customer and got no answer for 7 days. A later customer message opens them again. Runs daily.",
+      "Resolves quiet support tickets after all linked tasks are complete.",
     icon: "check-circle",
     category: "devTools",
     subCategory: "tasksCron",

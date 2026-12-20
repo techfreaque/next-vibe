@@ -129581,11 +129581,11 @@
     "toolName": "support-tickets-auto-resolve",
     "title": "Résoudre d'office les tickets sans réponse",
     "titleShort": "Résolution auto des tickets",
-    "description": "Passe en résolu les tickets qui attendent le client sans réponse depuis 7 jours. Un message ultérieur du client les rouvre. Tourne chaque jour.",
+    "description": "Résout les tickets sans réponse une fois toutes les tâches associées terminées.",
     "fields": {
       "type": "container",
       "title": "Résoudre d'office les tickets sans réponse",
-      "description": "Passe en résolu les tickets qui attendent le client sans réponse depuis 7 jours. Un message ultérieur du client les rouvre. Tourne chaque jour.",
+      "description": "Résout les tickets sans réponse une fois toutes les tâches associées terminées.",
       "layoutType": "grid",
       "columns": 12,
       "usage": {

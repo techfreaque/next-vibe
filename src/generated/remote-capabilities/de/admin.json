@@ -129577,11 +129577,11 @@
     "toolName": "support-tickets-auto-resolve",
     "title": "Ruhende Support-Tickets automatisch lösen",
     "titleShort": "Tickets automatisch lösen",
-    "description": "Setzt Tickets, die seit 7 Tagen ohne Antwort auf den Kunden warten, auf gelöst. Schreibt der Kunde später, öffnet sich das Ticket wieder. Läuft täglich.",
+    "description": "Schließt Supporttickets ohne Antwort, sobald alle verknüpften Aufgaben erledigt sind.",
     "fields": {
       "type": "container",
       "title": "Ruhende Support-Tickets automatisch lösen",
-      "description": "Setzt Tickets, die seit 7 Tagen ohne Antwort auf den Kunden warten, auf gelöst. Schreibt der Kunde später, öffnet sich das Ticket wieder. Läuft täglich.",
+      "description": "Schließt Supporttickets ohne Antwort, sobald alle verknüpften Aufgaben erledigt sind.",
       "layoutType": "grid",
       "columns": 12,
       "usage": {

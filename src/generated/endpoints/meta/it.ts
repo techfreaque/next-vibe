@@ -8219,7 +8219,7 @@ const chunk0: EndpointMeta[] = [
     title: "Chiudere da soli i ticket senza risposta",
     titleShort: "Risoluzione automatica ticket",
     description:
-      "Segna come risolti i ticket in attesa del cliente senza risposta da 7 giorni. Se il cliente scrive dopo, il ticket si riapre. Gira ogni giorno.",
+      "Risolve i ticket senza risposta dopo il completamento di tutte le attività collegate.",
     icon: "check-circle",
     category: "devTools",
     subCategory: "tasksCron",

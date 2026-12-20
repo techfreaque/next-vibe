@@ -129581,11 +129581,11 @@
     "toolName": "support-tickets-auto-resolve",
     "title": "Chiudere da soli i ticket senza risposta",
     "titleShort": "Risoluzione automatica ticket",
-    "description": "Segna come risolti i ticket in attesa del cliente senza risposta da 7 giorni. Se il cliente scrive dopo, il ticket si riapre. Gira ogni giorno.",
+    "description": "Risolve i ticket senza risposta dopo il completamento di tutte le attività collegate.",
     "fields": {
       "type": "container",
       "title": "Chiudere da soli i ticket senza risposta",
-      "description": "Segna come risolti i ticket in attesa del cliente senza risposta da 7 giorni. Se il cliente scrive dopo, il ticket si riapre. Gira ogni giorno.",
+      "description": "Risolve i ticket senza risposta dopo il completamento di tutte le attività collegate.",
       "layoutType": "grid",
       "columns": 12,
       "usage": {
