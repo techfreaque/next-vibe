@@ -304,9 +304,26 @@ export function addErrorMessageToChat(
   failedUserMessageId: string | null = null,
 ): string {
   const cached = getCachedMessages(threadId, rootFolderId, logger);
-  const unsent = cached.filter((m) =>
-    isUnsentUserMessage(m, cached, failedUserMessageId),
-  );
+  // Incognito saves the user message to local storage before the POST so a
+  // transport loss never drops the prompt (T-170, prod MC8EMYt1tqiS9GYk:
+  // Android WiFi upload cut mid-body while hidden). Keep that user message in
+  // the thread, hang the error card off it so Retry targets this exact turn,
+  // and persist the card in incognito storage so it survives tab reloads.
+  const preservedIncognitoUserMessage =
+    rootFolderId === DefaultFolderId.INCOGNITO &&
+    failedUserMessageId !== null &&
+    clientStreamFailure?.reportedByTransport === true
+      ? cached.find(
+          (m) =>
+            m.id === failedUserMessageId &&
+            m.role === ChatMessageRole.USER &&
+            !m.metadata?.isTranscribing,
+        )
+      : undefined;
+
+  const unsent = preservedIncognitoUserMessage
+    ? []
+    : cached.filter((m) => isUnsentUserMessage(m, cached, failedUserMessageId));
   for (const m of cached) {
     if (m.metadata?.isOptimistic) {
       removeMessage(threadId, rootFolderId, logger, m.id);
@@ -324,7 +341,10 @@ export function addErrorMessageToChat(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   )[0];
 
-  if (leafMsg?.role === ChatMessageRole.ERROR) {
+  if (
+    !preservedIncognitoUserMessage &&
+    leafMsg?.role === ChatMessageRole.ERROR
+  ) {
     patchMessage(threadId, rootFolderId, logger, leafMsg.id, {
       content,
       errorType,
@@ -338,14 +358,22 @@ export function addErrorMessageToChat(
     return leafMsg.id;
   }
 
-  let errorParentId: string | null = unsent[0]?.parentId ?? leafMsg?.id ?? null;
-  if (!unsent[0] && leafMsg?.role === ChatMessageRole.USER) {
+  let errorParentId: string | null =
+    preservedIncognitoUserMessage?.id ??
+    unsent[0]?.parentId ??
+    leafMsg?.id ??
+    null;
+  if (
+    !preservedIncognitoUserMessage &&
+    !unsent[0] &&
+    leafMsg?.role === ChatMessageRole.USER
+  ) {
     errorParentId = leafMsg.parentId;
     removeMessage(threadId, rootFolderId, logger, leafMsg.id);
   }
 
   const errorMessageId = crypto.randomUUID();
-  upsertMessage(threadId, rootFolderId, logger, {
+  const errorMessage: ChatMessage = {
     id: errorMessageId,
     threadId,
     role: ChatMessageRole.ERROR,
@@ -367,6 +395,14 @@ export function addErrorMessageToChat(
     downvotes: 0,
     createdAt: new Date(),
     updatedAt: new Date(),
-  });
+  };
+  upsertMessage(threadId, rootFolderId, logger, errorMessage);
+  if (preservedIncognitoUserMessage) {
+    void import("../../../../incognito/storage")
+      .then(({ saveMessage }) => saveMessage(errorMessage, logger))
+      .catch(() => {
+        /* local storage unavailable; in-memory error bubble still shows */
+      });
+  }
   return errorMessageId;
 }

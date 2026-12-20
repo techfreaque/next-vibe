@@ -314,6 +314,82 @@ describe("addErrorMessageToChat", () => {
     expect(ids).not.toContain(unsentVoiceId);
     expect(ids).toContain(laterClipId);
   });
+
+  it("keeps the failed incognito user message and hangs a local error card off it on transport loss (T-170)", () => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const threadId = crypto.randomUUID();
+    const priorAssistantId = crypto.randomUUID();
+    const failedUserId = crypto.randomUUID();
+    const optimisticAssistantId = crypto.randomUUID();
+
+    upsertMessage(
+      threadId,
+      DefaultFolderId.INCOGNITO,
+      logger,
+      makeMessage({
+        id: priorAssistantId,
+        threadId,
+        role: ChatMessageRole.ASSISTANT,
+        parentId: null,
+        createdAt: new Date("2026-12-20T12:20:00.000Z"),
+      }),
+    );
+    upsertMessage(
+      threadId,
+      DefaultFolderId.INCOGNITO,
+      logger,
+      makeMessage({
+        id: failedUserId,
+        threadId,
+        role: ChatMessageRole.USER,
+        parentId: priorAssistantId,
+        createdAt: new Date("2026-12-20T12:23:11.000Z"),
+      }),
+    );
+    upsertMessage(
+      threadId,
+      DefaultFolderId.INCOGNITO,
+      logger,
+      makeMessage({
+        id: optimisticAssistantId,
+        threadId,
+        role: ChatMessageRole.ASSISTANT,
+        parentId: failedUserId,
+        createdAt: new Date("2026-12-20T12:23:11.001Z"),
+        isOptimistic: true,
+      }),
+    );
+
+    const errorId = addErrorMessageToChat(
+      threadId,
+      DefaultFolderId.INCOGNITO,
+      "Your connection dropped. Check it and try again.",
+      "HTTP_ERROR",
+      null,
+      null,
+      logger,
+      {
+        key: "errorTypes.internal_error",
+        status: 500,
+        requestId: "78239efc-3b99-451b-af98-4e2ef7d4405c",
+        reportedByTransport: true,
+      },
+      failedUserId,
+    );
+
+    const messages = getCachedMessages(
+      threadId,
+      DefaultFolderId.INCOGNITO,
+      logger,
+    );
+    const ids = messages.map((m) => m.id);
+    expect(ids).toContain(failedUserId);
+    expect(ids).not.toContain(optimisticAssistantId);
+    const errorMsg = messages.find((m) => m.id === errorId);
+    expect(errorMsg?.role).toBe(ChatMessageRole.ERROR);
+    expect(errorMsg?.parentId).toBe(failedUserId);
+    expect(errorMsg?.metadata?.isLocalOnly).toBe(true);
+  });
 });
 
 describe("AI reply keeps a stale tab from reloading", () => {
