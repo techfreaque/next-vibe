@@ -2956,13 +2956,17 @@ export class FetchUrlContentRepository {
   ): Promise<ErrorResponseType | null> {
     const path = cortexReadUrlPath(url, coreEnv.NEXT_PUBLIC_APP_URL);
     if (path) {
-      return fail({
-        message: t("get.errors.privateCortexFile", {
-          tool: CORTEX_READ_ALIAS,
-          path,
+      return withRouteFailureSource(
+        fail({
+          message: t("get.errors.privateCortexFile", {
+            tool: CORTEX_READ_ALIAS,
+            path,
+          }),
+          errorType: ErrorResponseTypes.FORBIDDEN,
         }),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+        "handler-result",
+        "fetch-target-private-cortex-file",
+      );
     }
     if (isLocalStorageUrl(url, coreEnv.NEXT_PUBLIC_APP_URL)) {
       // Name only tools this caller can run: guests were sent to run_code, a
@@ -2979,20 +2983,24 @@ export class FetchUrlContentRepository {
         callable(CORTEX_READ_ALIAS),
         callable(RUN_CODE_ALIAS),
       ]);
-      return fail({
-        message:
-          canRead && canProcess
-            ? t("get.errors.privateStorageFile", {
-                reader: CORTEX_READ_ALIAS,
-                processor: RUN_CODE_ALIAS,
-              })
-            : canRead
-              ? t("get.errors.privateStorageFileNoProcessor", {
+      return withRouteFailureSource(
+        fail({
+          message:
+            canRead && canProcess
+              ? t("get.errors.privateStorageFile", {
                   reader: CORTEX_READ_ALIAS,
+                  processor: RUN_CODE_ALIAS,
                 })
-              : t("get.errors.privateStorageFileNoTools"),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+              : canRead
+                ? t("get.errors.privateStorageFileNoProcessor", {
+                    reader: CORTEX_READ_ALIAS,
+                  })
+                : t("get.errors.privateStorageFileNoTools"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "handler-result",
+        "fetch-target-private-storage-file",
+      );
     }
     return null;
   }
@@ -3190,16 +3198,26 @@ export class FetchUrlContentRepository {
       target.origin === URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin &&
       /^\/(?:[a-z-]+\/)?threads\/private(?:\/|$)/i.test(target.pathname)
     ) {
-      return fail({
-        message: t("get.errors.privateThread", { tool: THREAD_MESSAGES_ALIAS }),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("get.errors.privateThread", {
+            tool: THREAD_MESSAGES_ALIAS,
+          }),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "handler-result",
+        "fetch-target-private-thread",
+      );
     }
     if (isOwnInstanceUrl(url, coreEnv.NEXT_PUBLIC_APP_URL)) {
-      return fail({
-        message: t("get.errors.ownInstanceUrl"),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("get.errors.ownInstanceUrl"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "handler-result",
+        "fetch-target-own-instance-url",
+      );
     }
 
     if (!url || typeof url !== "string" || url.trim() === "") {

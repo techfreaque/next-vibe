@@ -9,6 +9,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { VibeMode } from "next-vibe/env/env-util";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { getStorageAdapter } from "../chat/storage";
@@ -60,6 +61,9 @@ it("keeps private chat links off the scraper and points to the authenticated rea
       success: false,
       errorType: ErrorResponseTypes.FORBIDDEN,
     });
+    expect(httpFailureSource(result)).toMatchObject({
+      denialCode: "fetch-target-private-thread",
+    });
     if (!result.success) {
       expect(result.message).toContain("thread-messages");
     }
@@ -87,13 +91,14 @@ it("directs Cortex and attachment links to account-scoped tools before fetching"
     typeof FetchUrlContentRepository.saveToFile
   >[0]["user"];
   try {
-    for (const [url, guidance] of [
+    for (const [url, guidance, denialCode] of [
       [
         cortexDownloadUrl(coreEnv.NEXT_PUBLIC_APP_URL, defaultLocale, path),
         path,
+        "fetch-target-private-cortex-file",
       ],
-      [cortexDownloadUrl("", defaultLocale, path), path],
-      [buildStorageFilePath("fixture", "manifest.txt"), "run_code"],
+      [cortexDownloadUrl("", defaultLocale, path), path, "fetch-target-private-cortex-file"],
+      [buildStorageFilePath("fixture", "manifest.txt"), "run_code", "fetch-target-private-storage-file"],
     ]) {
       expect(publicFetchUrlSchema.safeParse(url).success).toBe(true);
       for (const result of [
@@ -118,6 +123,7 @@ it("directs Cortex and attachment links to account-scoped tools before fetching"
           success: false,
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
+        expect(httpFailureSource(result)).toMatchObject({ denialCode });
         if (!result.success) {
           expect(result.message).toContain("cortex-read");
           expect(result.message).toContain(guidance);
