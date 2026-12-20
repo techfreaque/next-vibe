@@ -1,16 +1,22 @@
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, expect, it } from "bun:test";
+import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { fillPlaceholders, type SQL, sql } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
+import { drizzle } from "drizzle-orm/pglite";
 
 import {
   guestPoolLeadIdsSql,
+  guestPoolWalkLeadIdsSql,
+  guestPoolWalletLeadIdsSql,
   peerGuestPoolLeadIdsSql,
+  peerGuestPoolWalkLeadIdsSql,
+  peerGuestPoolWalletLeadIdsSql,
   userPoolLeadIdsSql,
 } from "./pool-members";
 
 const pg = new PGlite();
 const dialect = new PgDialect();
+void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 
 function id(number: number): string {
   return `00000000-0000-0000-0000-${String(number).padStart(12, "0")}`;
@@ -18,10 +24,22 @@ function id(number: number): string {
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE leads (id uuid PRIMARY KEY, converted_user_id uuid, is_bot boolean NOT NULL DEFAULT false);
-    CREATE TABLE lead_lead_links (lead_id_1 uuid, lead_id_2 uuid, link_reason text NOT NULL);
-    CREATE TABLE user_lead_links (user_id uuid, lead_id uuid);
+    CREATE TABLE users (id uuid PRIMARY KEY);
+    CREATE TABLE leads (
+      id uuid PRIMARY KEY, converted_user_id uuid REFERENCES users,
+      is_bot boolean NOT NULL DEFAULT false, ip_address text
+    );
+    CREATE TABLE lead_lead_links (
+      lead_id_1 uuid REFERENCES leads ON DELETE CASCADE,
+      lead_id_2 uuid REFERENCES leads ON DELETE CASCADE,
+      link_reason text NOT NULL
+    );
+    CREATE TABLE user_lead_links (
+      user_id uuid REFERENCES users ON DELETE CASCADE,
+      lead_id uuid REFERENCES leads ON DELETE CASCADE
+    );
     CREATE TABLE credit_wallets (lead_id uuid NOT NULL);
+    INSERT INTO users VALUES ('${id(20)}'), ('${id(21)}'), ('${id(22)}');
     INSERT INTO leads (id)
       SELECT ('00000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid
       FROM generate_series(1, 13) AS i;
@@ -41,6 +59,9 @@ beforeAll(async () => {
     INSERT INTO credit_wallets (lead_id) VALUES
       ('${id(3)}'), ('${id(4)}'), ('${id(6)}'), ('${id(9)}');
   `);
+  await pg.exec(
+    await Bun.file("drizzle/20261220002617_public_onslaught.sql").text(),
+  );
 });
 
 afterAll(async () => {
@@ -67,6 +88,9 @@ it("uses both edge indexes for a small guest pool beside a large unrelated graph
   await pg.exec(`
     CREATE INDEX credit_pool_fixture_lead1 ON lead_lead_links (lead_id_1);
     CREATE INDEX credit_pool_fixture_lead2 ON lead_lead_links (lead_id_2);
+    INSERT INTO leads (id, is_bot)
+      SELECT ('00000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, true
+      FROM generate_series(1000, 11001) AS i;
     INSERT INTO lead_lead_links
       SELECT
         ('00000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid,
@@ -76,7 +100,7 @@ it("uses both edge indexes for a small guest pool beside a large unrelated graph
     ANALYZE lead_lead_links;
   `);
 
-  const query = guestPoolLeadIdsSql(id(3));
+  const query = guestPoolWalkLeadIdsSql(id(3));
   const statement = dialect.sqlToQuery(query);
   const plan = await pg.query<{ "QUERY PLAN": string }>(
     `EXPLAIN (COSTS OFF) ${statement.sql}`,
@@ -111,7 +135,12 @@ it("keeps all account seeds and follows only strong links through eligible leads
 });
 
 it.each([
-  { pool: "guest", leadIds: guestPoolLeadIdsSql, owner: 3, wallets: [3, 6] },
+  {
+    pool: "guest",
+    leadIds: guestPoolWalletLeadIdsSql,
+    owner: 3,
+    wallets: [3, 6],
+  },
   { pool: "account", leadIds: userPoolLeadIdsSql, owner: 20, wallets: [3, 9] },
 ])(
   "binds a $pool pool placeholder inside the wallet query",
@@ -128,3 +157,111 @@ it.each([
     expect(result.rows.map((row) => row.lead_id)).toEqual(wallets.map(id));
   },
 );
+
+async function expectEquivalent(
+  seedNumbers: number[],
+  peerNumbers: number[],
+): Promise<void> {
+  for (const seed of seedNumbers) {
+    expect(await members(guestPoolLeadIdsSql(id(seed)))).toEqual(
+      await members(guestPoolWalkLeadIdsSql(id(seed))),
+    );
+  }
+  const peerSeeds = sql`VALUES ${sql.join(
+    peerNumbers.map((seed) => sql`(${id(seed)}::uuid)`),
+    sql`, `,
+  )}`;
+  expect(await members(peerGuestPoolLeadIdsSql(peerSeeds))).toEqual(
+    await members(peerGuestPoolWalkLeadIdsSql(peerSeeds)),
+  );
+  expect(await members(peerGuestPoolWalletLeadIdsSql(peerSeeds))).toEqual(
+    await members(sql`
+      SELECT lead_id FROM credit_wallets
+      WHERE lead_id IN (${peerGuestPoolWalkLeadIdsSql(peerSeeds)})
+    `),
+  );
+}
+
+it("keeps the original membership during backfill, unions, account merges, and splits", async () => {
+  const { maintainGuestPools } = await import("./guest-pool/repository");
+  const counts = async (): Promise<{ missing: number; dirty: number }> => {
+    const { rows } = await pg.query<{ missing: number; dirty: number }>(`
+      SELECT (
+        SELECT count(*)::int FROM leads l
+        WHERE NOT l.is_bot AND l.converted_user_id IS NULL
+          AND NOT EXISTS (SELECT 1 FROM guest_pool_members m WHERE m.lead_id = l.id)
+          AND NOT EXISTS (SELECT 1 FROM user_lead_links ull WHERE ull.lead_id = l.id)
+      ) AS missing, (
+        SELECT count(*)::int FROM guest_pools WHERE dirty_since IS NOT NULL
+      ) AS dirty
+    `);
+    return rows[0] ?? { missing: -1, dirty: -1 };
+  };
+  const seeds = [
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+  ];
+  const peerSeeds = [1, 3, 9, 14, 16, 19];
+  const repair = async (): Promise<void> => {
+    await expectEquivalent(seeds, peerSeeds);
+    await maintainGuestPools();
+    expect(await counts()).toEqual({ missing: 0, dirty: 0 });
+    await expectEquivalent(seeds, peerSeeds);
+  };
+  expect((await counts()).missing).toBeGreaterThan(0);
+
+  // The new guest connects to a legacy pool before backfill reaches it.
+  await pg.exec(`
+    INSERT INTO leads (id, ip_address) VALUES
+      ('${id(14)}', '192.0.2.1'), ('${id(15)}', '192.0.2.1'),
+      ('${id(16)}', '192.0.2.2'), ('${id(17)}', '192.0.2.3'),
+      ('${id(18)}', '192.0.2.4'), ('${id(19)}', '192.0.2.5');
+    INSERT INTO lead_lead_links VALUES ('${id(14)}', '${id(3)}', 'ip_match');
+  `);
+  await repair();
+
+  // Same-IP edges and same-device page tracking merge components. Distinct
+  // guests on the same subnet are separate peer seeds until linked.
+  await pg.exec(`
+    INSERT INTO lead_lead_links VALUES
+      ('${id(15)}', '${id(14)}', 'ip_match'),
+      ('${id(16)}', '${id(17)}', 'track_page'),
+      ('${id(17)}', '${id(18)}', 'referral'),
+      ('${id(15)}', '${id(16)}', 'manual');
+  `);
+  expect((await counts()).dirty).toBe(0);
+  await expectEquivalent(seeds, peerSeeds);
+  expect(await members(guestPoolLeadIdsSql(id(19)))).toEqual([id(19)]);
+
+  await pg.exec(
+    `INSERT INTO user_lead_links VALUES ('${id(22)}', '${id(16)}')`,
+  );
+  expect((await counts()).dirty).toBeGreaterThan(0);
+  await repair();
+  await pg.exec(`DELETE FROM users WHERE id = '${id(22)}'`);
+  await repair();
+
+  await pg.exec(
+    `UPDATE leads SET converted_user_id = '${id(20)}' WHERE id = '${id(15)}'`,
+  );
+  await repair();
+  await pg.exec(
+    `UPDATE leads SET converted_user_id = NULL WHERE id = '${id(15)}'`,
+  );
+  await repair();
+
+  await pg.exec(`UPDATE leads SET is_bot = true WHERE id = '${id(17)}'`);
+  await repair();
+  await pg.exec(`UPDATE leads SET is_bot = false WHERE id = '${id(17)}'`);
+  await repair();
+
+  await pg.exec(
+    `DELETE FROM lead_lead_links WHERE lead_id_1 = '${id(15)}' AND lead_id_2 = '${id(16)}'`,
+  );
+  await repair();
+  await pg.exec(
+    `UPDATE lead_lead_links SET lead_id_2 = '${id(19)}' WHERE lead_id_1 = '${id(16)}'`,
+  );
+  await repair();
+  await pg.exec(`DELETE FROM leads WHERE id = '${id(14)}'`);
+  await repair();
+}, 15_000);

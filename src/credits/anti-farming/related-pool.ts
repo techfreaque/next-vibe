@@ -34,7 +34,10 @@ import { emailDomain } from "@/user/public/signup/email-identity";
 
 import { creditHolds, creditTransactions, creditWallets } from "../db";
 import { CreditTransactionType } from "../enum";
-import { peerGuestPoolLeadIdsSql, userPoolLeadIdsSql } from "../pool-members";
+import {
+  peerGuestPoolWalletLeadIdsSql,
+  userPoolLeadIdsSql,
+} from "../pool-members";
 import { notSignupCarryover } from "../usage-filter";
 import { IP_LINK_WINDOW_DAYS } from "./config";
 import { crawlerUserAgent } from "./crawler";
@@ -729,7 +732,7 @@ export async function readRelatedFreeUsage(
       CROSS JOIN LATERAL (${userPoolLeadIdsSql(sql`members.id`)}) related
       WHERE members.prefix = 'user'
       UNION ALL
-      (${peerGuestPoolLeadIdsSql(sql`SELECT id FROM members WHERE prefix = 'lead'`)})
+      (${peerGuestPoolWalletLeadIdsSql(sql`SELECT id FROM members WHERE prefix = 'lead'`)})
     )
     SELECT coalesce(sum((${creditTransactions.metadata}->>'freeCreditsUsed')::numeric), 0)::float8 AS spent,
       ${carryover} AS carryover

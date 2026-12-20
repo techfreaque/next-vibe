@@ -3,13 +3,17 @@ import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { GraphResolution } from "next-vibe/dataflow/enum";
-import { EngagementTypes, LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
+import {
+  EngagementTypes,
+  LeadSource,
+  LeadStatus,
+} from "next-vibe/identity/lead/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { BotFamily, TrafficFilter } from "./enum";
 
 const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 
 const id = (n: number): string =>
   `00000000-0000-4000-9000-${n.toString().padStart(12, "0")}`;
@@ -251,6 +255,9 @@ beforeAll(async () => {
       ('guest', '198.51.100.0/24', '2026-11-27', 'lead:${id(1)}', true, '${nowTs}'),
       ('guest', '66.249.66.0/24', '2026-11-27', 'lead:${id(3)}', true, '${nowTs}');
   `);
+  await pg.exec(
+    await Bun.file("drizzle/20261220002617_public_onslaught.sql").text(),
+  );
 });
 
 afterAll(async () => {
@@ -261,7 +268,8 @@ test("leads list hides is_bot leads by default and shows them with includeBots o
   const { LeadsListRepository } = await import("@/leads/list/repository");
   const { default: listDef } = await import("@/leads/list/definition");
   const logger = createEndpointLogger(false, defaultLocale);
-  const { t } = listDef.GET.scopedTranslation.scopedT(defaultLocale);
+  const translations = listDef.GET.scopedTranslation.scopedT(defaultLocale);
+  const t = translations.t.bind(translations);
 
   const defaultResult = await LeadsListRepository.listLeads(
     listDef.GET.requestSchema.parse({}),
@@ -387,7 +395,8 @@ test("leads dashboard, data sources, guest pools and credit reports exclude is_b
     await import("@/credits/anti-farming/report/repository");
 
   const logger = createEndpointLogger(false, defaultLocale);
-  const { t } = dashDef.GET.scopedTranslation.scopedT(defaultLocale);
+  const translations = dashDef.GET.scopedTranslation.scopedT(defaultLocale);
+  const t = translations.t.bind(translations);
 
   // The 7-day analytics window covers complete UTC days and ends yesterday,
   // so the two crawler leads are moved one day back for the dashboard calls
@@ -483,9 +492,7 @@ test("leads dashboard, data sources, guest pools and credit reports exclude is_b
       resolution: GraphResolution.ONE_DAY,
       range,
     });
-  expect(
-    wallets.success && wallets.data.result.at(-1)?.value,
-  ).toBe(1);
+  expect(wallets.success && wallets.data.result.at(-1)?.value).toBe(1);
 
   // Anti-farming guest pool claims report excludes flagged bot leads
   const afReport = await AntiFarmingReportRepository.getReport(

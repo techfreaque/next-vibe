@@ -27,10 +27,14 @@ import "server-only";
 
 import { type SQL, sql } from "drizzle-orm";
 import {
+  guestPoolMembers,
+  guestPools,
   leadLeadLinks,
   leads,
   userLeadLinks,
 } from "next-vibe/identity/lead/db";
+
+import { creditWallets } from "./db";
 
 /**
  * Subquery returning `lead_id` for every lead in the account's free pool.
@@ -111,7 +115,7 @@ const isGuest = sql`(
  * plus guest leads connected through any lead_lead_links (incl. ip_match),
  * never entering a lead that belongs to an account.
  */
-export function guestPoolLeadIdsSql(
+export function guestPoolWalkLeadIdsSql(
   leadId: string | SQL | ReturnType<typeof sql.placeholder>,
 ): SQL {
   return sql`
@@ -148,7 +152,7 @@ export function guestPoolLeadIdsSql(
 
 /** Walk the union of peer guest pools once. Each seed keeps the single-pool
  * start-lead exception, including when it has since converted to an account. */
-export function peerGuestPoolLeadIdsSql(seeds: SQL): SQL {
+export function peerGuestPoolWalkLeadIdsSql(seeds: SQL): SQL {
   const canShare = sql`(
     gl.lead_id IN (SELECT lead_id FROM seed_leads) OR ${isGuest}
   )`;
@@ -172,5 +176,95 @@ export function peerGuestPoolLeadIdsSql(seeds: SQL): SQL {
       ) nxt
     )
     SELECT gl.lead_id FROM guest_leads gl WHERE ${canShare}
+  `;
+}
+
+export function guestPoolLeadIdsSql(
+  leadId: string | SQL | ReturnType<typeof sql.placeholder>,
+): SQL {
+  return peerGuestPoolLeadIdsSql(sql`SELECT ${leadId}::uuid`);
+}
+
+/**
+ * An owned or bot seed contributes itself and the guest components immediately
+ * adjacent to it. Missing and dirty components are read from the live graph.
+ */
+export function peerGuestPoolLeadIdsSql(seeds: SQL): SQL {
+  return readGuestPoolLeadIdsSql(seeds, false);
+}
+
+export function guestPoolWalletLeadIdsSql(
+  leadId: string | SQL | ReturnType<typeof sql.placeholder>,
+): SQL {
+  return peerGuestPoolWalletLeadIdsSql(sql`SELECT ${leadId}::uuid`);
+}
+
+export function peerGuestPoolWalletLeadIdsSql(seeds: SQL): SQL {
+  return readGuestPoolLeadIdsSql(seeds, true);
+}
+
+function readGuestPoolLeadIdsSql(seeds: SQL, walletsOnly: boolean): SQL {
+  // Keep the clean wallet branch free to join from either index. Most members
+  // of a large shared-IP pool have never created a wallet.
+  const cleanMembers = walletsOnly
+    ? sql`
+      SELECT wallet.lead_id FROM ${creditWallets} wallet
+      JOIN ${guestPoolMembers} member USING (lead_id)
+      JOIN clean_pools USING (pool_id)
+    `
+    : sql`
+      SELECT member.lead_id
+      FROM clean_pools
+      CROSS JOIN LATERAL (
+        SELECT lead_id FROM ${guestPoolMembers} member
+        WHERE member.pool_id = clean_pools.pool_id
+        OFFSET 0
+      ) member
+    `;
+  const filterWallets = (lead: SQL): SQL =>
+    walletsOnly
+      ? sql`WHERE EXISTS (SELECT 1 FROM ${creditWallets} wallet WHERE wallet.lead_id = ${lead})`
+      : sql``;
+  return sql`
+    /* credit-materialized-guest-pool */
+    WITH seeds(lead_id) AS MATERIALIZED (${seeds}),
+    entry_points AS MATERIALIZED (
+      SELECT s.lead_id FROM seeds s
+      UNION
+      SELECT neighbor.lead_id
+      FROM seeds gl
+      LEFT JOIN ${guestPoolMembers} member ON member.lead_id = gl.lead_id
+      CROSS JOIN LATERAL (
+        SELECT gl.lead_id WHERE member.lead_id IS NULL AND NOT ${isGuest}
+        OFFSET 0
+      ) blocked
+      CROSS JOIN LATERAL (
+        SELECT ll.lead_id_2 AS lead_id FROM ${leadLeadLinks} ll
+        WHERE ll.lead_id_1 = blocked.lead_id
+        UNION ALL
+        SELECT ll.lead_id_1 AS lead_id FROM ${leadLeadLinks} ll
+        WHERE ll.lead_id_2 = blocked.lead_id
+        OFFSET 0
+      ) neighbor
+    ), guest_entries AS MATERIALIZED (
+      SELECT gl.lead_id, pool.pool_id, pool.dirty_since
+      FROM entry_points gl
+      LEFT JOIN ${guestPoolMembers} member ON member.lead_id = gl.lead_id
+      LEFT JOIN ${guestPools} pool ON pool.pool_id = member.pool_id
+      WHERE member.lead_id IS NOT NULL OR ${isGuest}
+    ), clean_pools AS (
+      SELECT DISTINCT pool_id FROM guest_entries
+      WHERE pool_id IS NOT NULL AND dirty_since IS NULL
+    )
+    SELECT lead_id FROM seeds ${filterWallets(sql`seeds.lead_id`)}
+    UNION
+    ${cleanMembers}
+    UNION
+    SELECT lead_id FROM (
+      ${peerGuestPoolWalkLeadIdsSql(sql`
+        SELECT lead_id FROM guest_entries
+        WHERE pool_id IS NULL OR dirty_since IS NOT NULL
+      `)}
+    ) fallback ${filterWallets(sql`fallback.lead_id`)}
   `;
 }

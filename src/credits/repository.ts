@@ -226,7 +226,11 @@ import {
   recordNativeWalletDebit,
   recordNativeWalletHold,
 } from "./native-wallet/settlement";
-import { guestPoolLeadIdsSql, userPoolLeadIdsSql } from "./pool-members";
+import {
+  guestPoolLeadIdsSql,
+  guestPoolWalletLeadIdsSql,
+  userPoolLeadIdsSql,
+} from "./pool-members";
 import {
   type PublicCapAllowance,
   type PublicCapFreeHistory,
@@ -541,7 +545,7 @@ export class CreditRepository {
         .select()
         .from(creditWallets)
         .where(
-          sql`${creditWallets.leadId} IN (${guestPoolLeadIdsSql(leadId)})`,
+          sql`${creditWallets.leadId} IN (${guestPoolWalletLeadIdsSql(leadId)})`,
         );
 
       if (leadWallets.length === 0) {
@@ -580,7 +584,7 @@ export class CreditRepository {
   }
 
   /**
-   * Get pool for a lead - uses graph traversal to find all connected leads
+   * Get the guest pool for a lead or resolve the owning account's pool.
    * If lead is linked to a user, returns the full user pool (user wallet + lead wallets)
    * This is used for internal operations where we want full pool behavior
    * NEW ARCHITECTURE: Creates wallet for primary lead if needed, but not for connected leads
@@ -611,7 +615,7 @@ export class CreditRepository {
         .select()
         .from(creditWallets)
         .where(
-          sql`${creditWallets.leadId} IN (${guestPoolLeadIdsSql(leadId)})`,
+          sql`${creditWallets.leadId} IN (${guestPoolWalletLeadIdsSql(leadId)})`,
         );
 
       // If no wallets exist, create wallet for the PRIMARY lead only
@@ -680,17 +684,6 @@ export class CreditRepository {
       poolWaiting: rawPool.waitingCount,
       poolEnding: rawPool.ending,
     });
-  }
-
-  /**
-   * Leads in a guest pool: connected through any lead_lead_links (incl. same IP
-   * within 24 h), never entering an account's lead (credits/pool-members.ts).
-   */
-  private static async findGuestPoolLeadIds(leadId: string): Promise<string[]> {
-    const result = await db.execute<{ lead_id: string }>(
-      guestPoolLeadIdsSql(leadId),
-    );
-    return result.rows.map((r) => r.lead_id);
   }
 
   /**
@@ -1442,14 +1435,26 @@ export class CreditRepository {
             ...(await CreditRepository.findUserPoolLeadIds(ownerUserId)),
           ]),
         ]
-      : await CreditRepository.findGuestPoolLeadIds(leadId);
+      : [];
+    const guestPool = db
+      .$with("wallet_guest_pool")
+      .as(
+        db
+          .select({ leadId: sql<string>`pool.lead_id`.as("lead_id") })
+          .from(sql`(${guestPoolLeadIdsSql(leadId)}) pool`),
+      );
     const existingPoolWallets =
-      connectedLeadIds.length > 1
+      ownerUserId && connectedLeadIds.length > 1
         ? await db
             .select()
             .from(creditWallets)
             .where(inArray(creditWallets.leadId, connectedLeadIds))
-        : [];
+        : ownerUserId
+          ? []
+          : await db.with(guestPool).select().from(creditWallets).where(sql`
+                ${creditWallets.leadId} IN (SELECT lead_id FROM ${guestPool})
+                AND EXISTS (SELECT 1 FROM ${guestPool} WHERE lead_id <> ${leadId}::uuid)
+              `);
     const poolFreeCredits = existingPoolWallets.reduce(
       (sum, w) => sum + (w.freeCreditsRemaining ?? 0),
       0,
@@ -2417,7 +2422,7 @@ export class CreditRepository {
 
       if (poolResult.data.poolType === "LEAD_POOL") {
         // Reuse the lead wallets resolved by getLeadPool instead of re-walking
-        // guestPoolLeadIdsSql inside getPoolBalance.
+        // guestPoolWalletLeadIdsSql inside getPoolBalance.
         const balance = await CreditRepository.calculatePoolBalance(
           poolResult.data,
           cap,
@@ -2601,7 +2606,7 @@ export class CreditRepository {
 
       if (poolResult.data.poolType === "LEAD_POOL") {
         // Reuse the lead wallets resolved by getLeadPool instead of re-walking
-        // guestPoolLeadIdsSql inside getPoolBalance.
+        // guestPoolWalletLeadIdsSql inside getPoolBalance.
         stage = "read-pool-balance";
         const balance = await CreditRepository.calculatePoolBalance(
           poolResult.data,

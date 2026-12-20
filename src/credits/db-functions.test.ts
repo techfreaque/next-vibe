@@ -42,10 +42,45 @@ beforeAll(async () => {
       amount numeric(16, 6), balance_after numeric(16, 6), pack_id uuid
     );
   `);
+  await pg.exec(
+    await Bun.file("drizzle/20261220002617_public_onslaught.sql").text(),
+  );
 });
 
 afterAll(async () => {
   await pg.close();
+});
+
+it("reads the materialized guest balance and drops the disconnected wallet after a split", async () => {
+  const seed = crypto.randomUUID();
+  const bridge = crypto.randomUUID();
+  const peer = crypto.randomUUID();
+  await pg.query("INSERT INTO leads (id) VALUES ($1), ($2), ($3)", [
+    seed,
+    bridge,
+    peer,
+  ]);
+  await pg.query(
+    "INSERT INTO lead_lead_links VALUES ($1, $2, 'ip_match'), ($2, $3, 'track_page')",
+    [seed, bridge, peer],
+  );
+  await pg.query(
+    "INSERT INTO credit_wallets (id, lead_id, free_credits_remaining) VALUES (gen_random_uuid(), $1, 3.25)",
+    [peer],
+  );
+
+  const { getPoolBalance } = await import("./db-functions");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const params = { p_user_id: null, p_lead_id: seed, p_free_cap: 10 };
+  expect(await getPoolBalance.call(params, logger)).toMatchObject({
+    total: 3.25,
+    free: 3.25,
+  });
+  await pg.query("UPDATE leads SET is_bot = true WHERE id = $1", [bridge]);
+  expect(await getPoolBalance.call(params, logger)).toMatchObject({
+    total: 0,
+    free: 0,
+  });
 });
 
 it("adds raw fractional wallet and pack numerics and counts legacy free usage", async () => {
