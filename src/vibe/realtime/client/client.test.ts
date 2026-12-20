@@ -963,6 +963,33 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         dropReportTrigger: "pagehide",
       },
     });
+    // Prod biboKKYYaizjKUSa (12-20 05:40): socket closes in front, tab hides
+    // under a second later before any retry starts, and iOS suspends timers
+    // for >100 s. Neither the hidden drop check nor the first tick after wake
+    // may report a wall-clock outage; the woken tab gets its full visible-online
+    // recovery budget.
+    fakeWindow.dispatchEvent(new Event("pageshow"));
+    TestSocket.sockets.at(-1)?.open();
+    const errorsBeforeShortHiddenDrop = errors.length;
+    const shortHiddenDropSocket = TestSocket.sockets.at(-1);
+    shortHiddenDropSocket?.dispatchEvent(new Event("error"));
+    shortHiddenDropSocket?.drop(1006, "", false);
+    // Hide 50 ms after close (before the 100-500 ms reconnect timer fires).
+    jest.advanceTimersByTime(50);
+    fakeDocument.visibilityState = "hidden";
+    fakeDocument.dispatchEvent(new Event("visibilitychange"));
+    // Simulate >100 s wall-clock jump while hidden so dropCheckTimer sees
+    // offlineMs > DROP_REPORT_AFTER_MS with 0 attempts and <1 s visible.
+    jest.setSystemTime(Date.now() + 110_000);
+    jest.advanceTimersByTime(1_000);
+    expect(errors).toHaveLength(errorsBeforeShortHiddenDrop);
+    // Waking the tab keeps the outage on the visible-online clock and lets the
+    // reconnect succeed without tripping the wall deadline.
+    fakeDocument.visibilityState = "visible";
+    fakeDocument.dispatchEvent(new Event("visibilitychange"));
+    jest.advanceTimersByTime(500);
+    TestSocket.sockets.at(-1)?.open();
+    expect(errors).toHaveLength(errorsBeforeShortHiddenDrop);
   } finally {
     for (const unsubscribe of replayUnsubscribers) {
       unsubscribe();

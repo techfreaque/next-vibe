@@ -897,7 +897,8 @@ function updateDropVisibility(): void {
       isOnline() &&
       (hasOnlyHiddenFailedRetries() ||
         isHiddenRetryAwaitingWake(pendingDrop) ||
-        isStarvedHiddenStreamRetry(pendingDrop, now))
+        isStarvedHiddenStreamRetry(pendingDrop, now) ||
+        isUnattemptedShortHiddenDrop(pendingDrop))
     ) {
       // Every failed retry so far ran while hidden. Grant the foreground wake
       // the full visible-online recovery budget instead of letting background
@@ -1067,6 +1068,27 @@ function isHiddenRetryAwaitingWake(drop: DropInfo): boolean {
   );
 }
 
+/**
+ * The socket closed shortly before the tab hid (under a second of visible
+ * downtime) and no reconnect attempt has started yet while the remaining
+ * background stream window (if any) is shorter than the outage deadline
+ * (prod `biboKKYYaizjKUSa` 12-20 05:40: iOS Chrome, 1006 in front, tab hid
+ * 430 ms later with 6.3 s of stream window left, iOS suspended timers for
+ * 109 s, and the drop check reported 110 s of wall time while still hidden
+ * with 0 attempts and 430 ms visible). Keep the outage on the visible-online
+ * clock and grant the wake its full recovery budget.
+ */
+function isUnattemptedShortHiddenDrop(drop: DropInfo): boolean {
+  const retryUntil = drop.backgroundStreamRetryUntil;
+  return (
+    dropReconnectCount === 0 &&
+    failedHandshakesDuringDrop === 0 &&
+    currentNoticeableDownMs() < UNSEEN_OUTAGE_MAX_VISIBLE_MS &&
+    (retryUntil === null ||
+      retryUntil - dropWallStartedAt(drop) < DROP_REPORT_AFTER_MS)
+  );
+}
+
 function usesVisibleDropClock(): boolean {
   const drop = pendingDrop;
   if (drop !== null && (!drop.online || drop.sawOfflineDuringDrop)) {
@@ -1089,7 +1111,11 @@ function usesVisibleDropClock(): boolean {
     // time a user could see the outage counts.
     return true;
   }
-  if (drop !== null && !isTabVisible() && isHiddenRetryAwaitingWake(drop)) {
+  if (
+    drop !== null &&
+    !isTabVisible() &&
+    (isHiddenRetryAwaitingWake(drop) || isUnattemptedShortHiddenDrop(drop))
+  ) {
     return true;
   }
   const retryUntil = drop?.backgroundStreamRetryUntil ?? null;
@@ -3399,8 +3425,11 @@ if (typeof document !== "undefined") {
     noticeableDownMs = currentNoticeableDownMs();
     noticeableSince = null;
     if (lastLogger) {
+      // Report before the pending retry is cleared, so `retryScheduled` and
+      // `reconnectDueInMs` show whether a retry was still due.
       reportDrop(lastLogger, "pagehide");
     }
+    clearReconnectTimer();
     // Close before the document is frozen or discarded. The next pageshow
     // opens a fresh socket and replays gaps from the existing channel cursors.
     const socket = sharedWs;
@@ -3441,7 +3470,6 @@ if (typeof document !== "undefined") {
     ) {
       connecting.hiddenBeforeDeadlineAt = lastVisibilityChangeAt;
     }
-    clearReconnectTimer();
     updateDropVisibility();
     updateSubscriptionRecoveryVisibility();
     refreshHandshakeDeadline();
