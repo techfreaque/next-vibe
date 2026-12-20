@@ -1174,6 +1174,7 @@ function buildToolCatalog(
     );
     if (e.preferredName === TOOL_HELP_ALIAS) {
       lines.push(
+        "Look up each exact name in a separate tool-help call.",
         e.native
           ? 'To inspect a tool, call tool-help with {"toolName":"catalog-name"}. Then call the target separately with its arguments.'
           : 'To inspect a tool, send {"toolName":"tool-help","input":{"toolName":"catalog-name"}}. Then make a separate call with the target as the outer toolName and its arguments directly in input.',

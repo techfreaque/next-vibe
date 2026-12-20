@@ -339,6 +339,16 @@ export function unknownToolFields(
           `This tool only describes tools. To run ${loggedToolName(value["toolName"])}, call ${EXECUTE_TOOL_ALIAS} with this toolName and input`,
         );
       } else if (
+        /^toolName\d+$/.test(key) &&
+        typeof value["toolName"] === "string" &&
+        properties &&
+        Object.hasOwn(properties, "toolName") &&
+        Object.hasOwn(properties, "query")
+      ) {
+        hints.push(
+          "Send one toolName per lookup. Call tool-help separately for each exact name",
+        );
+      } else if (
         key === "model" &&
         properties &&
         !Object.hasOwn(properties, "model") &&

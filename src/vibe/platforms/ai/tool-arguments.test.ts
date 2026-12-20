@@ -450,6 +450,9 @@ describe("model tool arguments", () => {
     expect(guestTools.systemPrompt).toContain(
       '{"toolName":"tool-help","input":{"toolName":"catalog-name"}}',
     );
+    expect(guestTools.systemPrompt).toContain(
+      "Look up each exact name in a separate tool-help call.",
+    );
     expect(privateTools.systemPrompt).toContain(
       "Put the exact taskId returned by a detach call in input.taskId.",
     );
@@ -863,6 +866,26 @@ describe("model tool arguments", () => {
         input: { fileUrl: "https://a.b/v.mp4" },
       }).error?.message,
     ).toContain("This tool only describes tools. To run describe_video");
+  });
+
+  it("explains how to look up two exact tool names separately", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    expect(
+      await modelTargetIssues(
+        "tool-help",
+        { toolName: "cortex-read", toolName2: "cortex-list" },
+        user,
+      ),
+    ).toEqual([
+      expect.stringContaining(
+        "Send one toolName per lookup. Call tool-help separately for each exact name",
+      ),
+    ]);
   });
 
   it("tells a model to omit a model field the tool does not take", () => {
