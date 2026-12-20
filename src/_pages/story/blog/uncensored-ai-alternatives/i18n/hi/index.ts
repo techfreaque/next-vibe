@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "uncensored.ai के विकल्प (2026): फ्री चैट, मॉडल और API",
+    title: "uncensored.ai के विकल्प (2026): चैट, मीडिया और API",
     description:
-      "uncensored.ai के विकल्प तुलना: {{appName}} (UncensoredLM, abliterated मॉडल, मीडिया स्टूडियो, फ्री क्रेडिट), Venice, NanoGPT, FreedomGPT और LM Studio।",
+      "uncensored.ai के विकल्प तुलना: {{appName}} (UncensoredLM, abliterated मॉडल, इमेज व वीडियो टूल, फ्री क्रेडिट), Venice, NanoGPT और LM Studio देखें।",
     category: "तुलना",
     imageAlt: "uncensored.ai विकल्पों की सीधी तुलना",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस जाएँ",
     category: "तुलना",
     readTime: "8 मिनट पढ़ने का समय",
-    title: "ज़्यादा मॉडल और मीडिया के साथ uncensored.ai के विकल्प",
+    title: "uncensored.ai के विकल्प: ज़्यादा मॉडल, मीडिया और API",
     subtitle:
       "{{count}} विकल्प और {{appName}}, हर प्लेटफ़ॉर्म के अपने प्राइसिंग, API और प्राइवेसी पेजों के आधार पर तुलना।",
   },

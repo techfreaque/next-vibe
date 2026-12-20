@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatif uncensored.ai (2026): Chat Gratis, Model & API",
+    title: "Alternatif uncensored.ai (2026): Chat, Media & API",
     description:
-      "Bandingkan alternatif uncensored.ai: {{appName}} (UncensoredLM, model abliterated, studio media, kredit gratis), Venice, NanoGPT, FreedomGPT, dan LM Studio.",
+      "Bandingkan alternatif uncensored.ai: {{appName}} (UncensoredLM, model abliterated, gambar, video, kredit gratis), Venice, NanoGPT, dan LM Studio.",
     category: "Perbandingan",
     imageAlt: "Alternatif uncensored.ai dibandingkan berdampingan",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke Blog",
     category: "Perbandingan",
     readTime: "8 menit baca",
-    title: "Alternatif uncensored.ai dengan lebih banyak model dan media",
+    title: "Alternatif uncensored.ai: lebih banyak model, media, dan API",
     subtitle:
       "{{count}} alternatif dan {{appName}}, dibandingkan berdasarkan halaman harga, API, dan privasi milik setiap platform.",
   },

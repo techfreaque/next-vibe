@@ -813,6 +813,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "claude-without-filters": {
     hub: "uncensored",
     related: [
+      "claude-alternatives",
       "uncensored-ai-writer",
       "chatgpt-jailbreak-alternative",
       "ai-roleplay-without-filter",
@@ -831,10 +832,12 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "best-uncensored-llm": {
     hub: "uncensored",
     related: [
-      "best-unrestricted-ai",
+      "qwen-uncensored-model-guide",
+      "kimi-k3-uncensored-guide",
       "best-abliterated-models",
       "uncensored-ai-assistant",
       "uncensored-llm-leaderboard",
+      "claude-alternatives",
     ],
   },
   "uncensored-ai-writer": {
@@ -928,6 +931,8 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     related: [
       "private-uncensored-ai",
       "best-abliterated-models",
+      "qwen-uncensored-model-guide",
+      "kimi-k3-uncensored-guide",
       "uncensored-llm-leaderboard",
       "best-uncensored-llm",
     ],
@@ -976,6 +981,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "lustify-v8-image-guide",
       "seedream-uncensored-guide",
       "z-image-turbo-uncensored",
+      "uncensored-ai-video-generator",
     ],
   },
   "ai-video-generators-compared": {

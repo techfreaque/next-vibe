@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatif Claude (2026): Chat AI Tanpa Sensor & Limit",
+    title: "Alternatif Claude (2026): AI Tanpa Sensor & Tanpa Limit",
     description:
-      "Kena batas pemakaian atau penolakan fiksi di Claude? Bandingkan {{appName}}, DeepSeek, Kimi, GLM, GPT, Gemini, Venice, dan OpenRouter soal harga & filter.",
+      "Kena batas 5 jam atau penolakan fiksi di Claude? Bandingkan {{appName}}, DeepSeek, Kimi, GLM, Venice, dan GPT soal chat tanpa sensor, konteks, dan kredit.",
     category: "Perbandingan",
     imageAlt: "Perbandingan alternatif Claude, mainstream dan tanpa sensor",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke blog",
     category: "Perbandingan",
     readTime: "10 menit baca",
-    title: "Alternatif Claude, mainstream dan tanpa sensor",
+    title: "Alternatif Claude tanpa sensor dan tanpa batas pakai",
     subtitle:
       "{{count}} alternatif plus {{appName}}, dari asisten mainstream hingga model tanpa sensor. Dicek di halaman masing-masing pada {{date}}.",
   },

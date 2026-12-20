@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Claude के विकल्प (2026): अनसेंसर्ड और बिना सीमा चैट",
+    title: "Claude के विकल्प (2026): बिना सीमा अनसेंसर्ड AI चैट",
     description:
-      "Claude की उपयोग सीमा या फिक्शन इनकार से परेशान हैं? {{appName}}, DeepSeek, Kimi, GLM, GPT, Gemini, Venice और OpenRouter की कीमत व फिल्टर तुलना देखें।",
+      "Claude की 5-घंटे सीमा या फिक्शन इनकार से परेशान? {{appName}}, DeepSeek, Kimi, GLM, Venice और GPT की अनसेंसर्ड चैट, कॉन्टेक्स्ट और फ्री क्रेडिट तुलना देखें।",
     category: "तुलना",
     imageAlt: "Claude के विकल्प, मेनस्ट्रीम और अनसेंसर्ड, तुलना में",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस",
     category: "तुलना",
     readTime: "10 मिनट पढ़ें",
-    title: "Claude के विकल्प, मेनस्ट्रीम और अनसेंसर्ड",
+    title: "बिना उपयोग सीमा के अनसेंसर्ड Claude विकल्प",
     subtitle:
       "{{count}} विकल्प और {{appName}}, मुख्यधारा असिस्टेंट से लेकर अनसेंसर्ड मॉडल तक। {{date}} को उनके अपने पेज पर जाँचे गए।",
   },

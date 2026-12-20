@@ -336,9 +336,9 @@ export const translations: typeof enTranslations = {
         "Na start nie potrzebujesz ani pobierania, ani konta: dostajesz {{freeCreditsGuest}} darmowych kredytów miesięcznie w przeglądarce. Darmowe konto podnosi pulę do {{freeCreditsSignedIn}} kredytów i synchronizuje rozmowy między urządzeniami; plan dodaje więcej kredytów, niewygasające doładowania i dostęp do API.",
     },
     qwen: {
-      title: "Qwen bez cenzury (2026): Qwen 4 35B i 3.8 w praktyce",
+      title: "Najlepsze modele Qwen bez cenzury (2026): Qwen 4 i 3.8",
       description:
-        "Porównaj {{showcaseCount}} działających modeli Qwen bez cenzury: Qwen 4 35B Uncensored, DealignAI po abliteracji, TEE, Qwen 3.8 27B i Qwen 3.6 Plus. Kontekst i ceny.",
+        "Porównaj {{showcaseCount}} modeli Qwen bez cenzury online: Qwen 4 35B, DealignAI abliterowany, TEE, Qwen 3.8 27B i Qwen 3.6 Plus. Realne ceny, zero odmów.",
       lead: "Rodzina Qwen od Alibaby udostępnia otwarte wagi, które niezależni twórcy poddają abliteracji lub dostrajają pod brak odmów. W jednym czacie w przeglądarce masz {{showcaseCount}} modeli Qwen bez cenzury, od szybkiego MoE {{model}} po warianty z kontekstem {{showcaseMaxContext}} do kodu i trasy TEE.",
       workflowTitle: "Porównaj dwa warianty Qwen na tym samym zadaniu",
       prepare:

@@ -331,9 +331,9 @@ export const translations: typeof enTranslations = {
         "Na začiatok netreba nič sťahovať ani zakladať účet: dostávate {{freeCreditsGuest}} bezplatných kreditov mesačne priamo v prehliadači. Bezplatný účet limit zvýši na {{freeCreditsSignedIn}} kreditov a synchronizuje vlákna medzi zariadeniami; plán pridá viac kreditov, dobitia bez expirácie a prístup k API.",
     },
     qwen: {
-      title: "Qwen bez cenzúry (2026): Qwen 4 35B a 3.8 v praxi",
+      title: "Najlepšie modely Qwen bez cenzúry (2026): Qwen 4 a 3.8",
       description:
-        "Porovnaj {{showcaseCount}} živých modelov Qwen bez cenzúry: Qwen 4 35B Uncensored, abliterovaný DealignAI, TEE, Qwen 3.8 27B a Qwen 3.6 Plus. Kontext a ceny.",
+        "Porovnaj {{showcaseCount}} modelov Qwen bez cenzúry online: Qwen 4 35B, abliterovaný DealignAI, TEE, Qwen 3.8 27B a Qwen 3.6 Plus. Reálne ceny, bez odmietnutí.",
       lead: "Rodina Qwen od Alibaby prináša otvorené váhy, ktoré nezávislí vývojári abliterujú alebo dolaďujú bez odmietaní. V jednom čete v prehliadači máš {{showcaseCount}} necenzurovaných modelov Qwen, od svižného MoE {{model}} až po {{showcaseMaxContext}} kontext pre kód a TEE trasy.",
       workflowTitle: "Porovnaj dva varianty Qwen na tej istej úlohe",
       prepare:

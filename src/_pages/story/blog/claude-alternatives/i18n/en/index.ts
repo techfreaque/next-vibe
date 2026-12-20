@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Claude Alternatives (2026): Uncensored & No-Limit Chat",
+    title: "Claude Alternatives (2026): Uncensored AI Without Limits",
     description:
-      "Hit Claude usage caps or fiction refusals? Compare {{appName}}, DeepSeek, Kimi, GLM, GPT, Gemini, Venice and OpenRouter on context, filters and free credits.",
+      "Hit Claude 5-hour caps or fiction refusals? Compare {{appName}}, DeepSeek, Kimi, GLM, Venice and GPT on uncensored chat, context and free browser credits.",
     category: "Comparison",
     imageAlt: "Claude alternatives, mainstream and uncensored, compared",
     keywords:
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Comparison",
     readTime: "10 min read",
-    title: "Claude alternatives, mainstream and uncensored",
+    title: "Uncensored Claude alternatives without usage limits",
     subtitle:
       "{{count}} alternatives and {{appName}}, from mainstream assistants to uncensored models. Checked on their own pages on {{date}}.",
   },

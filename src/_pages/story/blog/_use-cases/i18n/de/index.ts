@@ -341,9 +341,9 @@ export const translations: typeof enTranslations = {
         "Weder Download noch Konto sind zum Start nötig: Du bekommst {{freeCreditsGuest}} Gratis-Credits pro Monat direkt im Browser. Ein kostenloses Konto hebt das auf {{freeCreditsSignedIn}} Credits und synchronisiert Chats zwischen Geräten; ein Abo bringt mehr Credits, Aufladepakete ohne Verfall und API-Zugang.",
     },
     qwen: {
-      title: "Qwen unzensiert (2026): Qwen 4 35B & 3.8 im Vergleich",
+      title: "Beste unzensierte Qwen-Modelle (2026): Qwen 4 & 3.8",
       description:
-        "{{showcaseCount}} unzensierte Qwen-Modelle im Überblick: Qwen 4 35B Uncensored, DealignAI abliteriert, TEE, Qwen 3.8 27B und Qwen 3.6 Plus mit Kontext und Preis.",
+        "Vergleiche {{showcaseCount}} unzensierte Qwen-Modelle online: Qwen 4 35B, DealignAI abliteriert, TEE, Qwen 3.8 27B und Qwen 3.6 Plus mit Kontext und Preis.",
       lead: "Alibabas Qwen-Familie liefert offene Gewichte, die unabhängige Entwickler abliterieren oder gezielt nachschärfen. Im Browser laufen {{showcaseCount}} unzensierte Qwen-Varianten nebeneinander, vom schnellen MoE-Modell {{model}} bis zu {{showcaseMaxContext}}-Kontext für Code und TEE-Routen, immer mit sichtbarem Preis pro Nachricht.",
       workflowTitle: "Zwei Qwen-Varianten direkt gegeneinander testen",
       prepare:

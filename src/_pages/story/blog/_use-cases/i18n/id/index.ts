@@ -334,9 +334,9 @@ export const translations: typeof enTranslations = {
         "Tidak perlu unduhan maupun akun untuk memulai: Anda menerima {{freeCreditsGuest}} kredit gratis setiap bulan langsung di browser. Akun gratis menaikkannya menjadi {{freeCreditsSignedIn}} kredit dan menyinkronkan utas antarperangkat; langganan menambah kredit, isi ulang tanpa kedaluwarsa, dan akses API.",
     },
     qwen: {
-      title: "Panduan Qwen Tanpa Sensor (2026): Qwen 4 35B & 3.8",
+      title: "Model Qwen Tanpa Sensor Terbaik (2026): Qwen 4 & 3.8",
       description:
-        "Bandingkan {{showcaseCount}} model Qwen tanpa sensor aktif: Qwen 4 35B Uncensored, DealignAI abliterated, TEE, Qwen 3.8 27B, dan Qwen 3.6 Plus. Konteks dan harga.",
+        "Bandingkan {{showcaseCount}} model Qwen tanpa sensor online: Qwen 4 35B, DealignAI abliterated, TEE, Qwen 3.8 27B, dan Qwen 3.6 Plus. Harga asli, tanpa tolak.",
       lead: "Keluarga Qwen dari Alibaba merilis bobot terbuka yang di-abliterate atau disetel ulang oleh pengembang independen agar bebas penolakan. Di sini Anda bisa menjalankan {{showcaseCount}} model Qwen tanpa sensor dalam satu chat browser, mulai dari MoE cepat {{model}} hingga konteks {{showcaseMaxContext}} untuk koding dan rute TEE.",
       workflowTitle: "Bandingkan dua versi Qwen pada satu tugas",
       prepare:

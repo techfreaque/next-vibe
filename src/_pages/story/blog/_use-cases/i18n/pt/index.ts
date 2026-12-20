@@ -333,9 +333,9 @@ export const translations: typeof enTranslations = {
         "Não precisa baixar nada nem criar conta para começar: você ganha {{freeCreditsGuest}} créditos grátis por mês direto no navegador. Uma conta gratuita sobe isso para {{freeCreditsSignedIn}} créditos e sincroniza conversas entre aparelhos; um plano traz mais créditos, recargas que não expiram e acesso à API.",
     },
     qwen: {
-      title: "Guia Qwen sem censura (2026): Qwen 4 35B e 3.8",
+      title: "Melhores modelos Qwen sem censura (2026): Qwen 4 e 3.8",
       description:
-        "Compare {{showcaseCount}} modelos Qwen sem censura ao vivo: Qwen 4 35B Uncensored, DealignAI abliterado, TEE, Qwen 3.8 27B e Qwen 3.6 Plus. Contexto e preços.",
+        "Compare {{showcaseCount}} modelos Qwen sem censura online: Qwen 4 35B, DealignAI abliterado, TEE, Qwen 3.8 27B e Qwen 3.6 Plus. Preços reais, zero recusas.",
       lead: "A família Qwen da Alibaba oferece pesos abertos que desenvolvedores independentes abliteram ou ajustam para zero recusas. Aqui você usa {{showcaseCount}} modelos Qwen sem censura no mesmo chat no navegador, do MoE ágil {{model}} até {{showcaseMaxContext}} de contexto para código e rotas TEE.",
       workflowTitle: "Compare duas versões do Qwen na mesma tarefa",
       prepare:

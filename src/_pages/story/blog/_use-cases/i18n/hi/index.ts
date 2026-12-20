@@ -325,9 +325,9 @@ export const translations: typeof enTranslations = {
         "शुरू करने के लिए न डाउनलोड चाहिए और न खाता: ब्राउज़र में सीधे हर महीने {{freeCreditsGuest}} मुफ़्त क्रेडिट मिलते हैं। मुफ़्त खाता इसे {{freeCreditsSignedIn}} क्रेडिट तक बढ़ाता है और डिवाइसों के बीच चैट सिंक करता है; प्लान ज़्यादा क्रेडिट, कभी एक्सपायर न होने वाले टॉप-अप पैक और API एक्सेस जोड़ता है।",
     },
     qwen: {
-      title: "Qwen अनसेंसर्ड गाइड (2026): Qwen 4 35B और 3.8 मॉडल",
+      title: "बेस्ट अनसेंसर्ड Qwen मॉडल (2026): Qwen 4 और 3.8 ऑनलाइन",
       description:
-        "{{showcaseCount}} लाइव अनसेंसर्ड Qwen मॉडल की तुलना: Qwen 4 35B Uncensored, DealignAI abliterated, TEE, Qwen 3.8 27B और Qwen 3.6 Plus। कॉन्टेक्स्ट और कीमत।",
+        "{{showcaseCount}} अनसेंसर्ड Qwen मॉडल ऑनलाइन तुलना करें: Qwen 4 35B, DealignAI abliterated, TEE, Qwen 3.8 27B और Qwen 3.6 Plus। लाइव कीमतें, बिना इनकार।",
       lead: "Alibaba की Qwen सीरीज़ ओपन वेट्स देती है जिन्हें स्वतंत्र डेवलपर abliterate या फ़ाइन-ट्यून करके बिना इनकार के चलाते हैं। यहाँ एक ही ब्राउज़र चैट में {{showcaseCount}} अनसेंसर्ड Qwen मॉडल मिलते हैं, तेज़ MoE {{model}} से लेकर {{showcaseMaxContext}} कॉन्टेक्स्ट कोडिंग और TEE रूट तक।",
       workflowTitle: "एक ही काम पर दो Qwen मॉडल आज़माएँ",
       prepare:

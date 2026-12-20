@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternativas a Claude (2026): Sin Censura y Sin Límites",
+    title: "Alternativas a Claude (2026): IA sin censura ni límites",
     description:
-      "¿Límites de uso o rechazos de ficción en Claude? Compara {{appName}}, DeepSeek, Kimi, GLM, GPT, Gemini, Venice y OpenRouter en contexto, precio y filtros.",
+      "¿Topes de 5 horas o rechazos en Claude? Compara {{appName}}, DeepSeek, Kimi, GLM, Venice y GPT en chat sin censura, ventana de contexto y créditos gratis.",
     category: "Comparativa",
     imageAlt: "Alternativas a Claude, convencionales y sin censura, comparadas",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Volver al blog",
     category: "Comparativa",
     readTime: "10 min de lectura",
-    title: "Alternativas a Claude, convencionales y sin censura",
+    title: "Alternativas a Claude sin censura ni límites de uso",
     subtitle:
       "{{count}} alternativas y {{appName}}, desde asistentes convencionales hasta modelos sin censura. Comprobadas en sus propias páginas el {{date}}.",
   },

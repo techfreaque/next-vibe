@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "uncensored.ai-Alternativen (2026): Chat, Modelle & API",
+    title: "uncensored.ai-Alternativen (2026): Chat, Medien & API",
     description:
-      "Vergleiche uncensored.ai-Alternativen: {{appName}} mit UncensoredLM, abliterierten Modellen, Bildstudio & Gratis-Credits, Venice, NanoGPT, FreedomGPT & lokal.",
+      "Vergleiche uncensored.ai-Alternativen: {{appName}} mit UncensoredLM, abliterierten Modellen, Bild- und Videostudio, Gratis-Credits, Venice und NanoGPT.",
     category: "Vergleich",
     imageAlt: "uncensored.ai Alternativen im direkten Vergleich",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Vergleich",
     readTime: "8 Min. Lesezeit",
-    title: "uncensored.ai Alternativen mit mehr Modellen und Medien",
+    title: "uncensored.ai-Alternativen: mehr Modelle, Medien und API",
     subtitle:
       "{{count}} Alternativen und {{appName}} im Vergleich, geprüft anhand der eigenen Preis-, API- und Datenschutzseiten.",
   },

@@ -328,9 +328,9 @@ export const translations = {
         "No download and no account are required to start: you get {{freeCreditsGuest}} free credits a month straight in the browser. A free account raises that to {{freeCreditsSignedIn}} credits and syncs threads across devices; a plan adds more credits, top-up packs that never expire and API access.",
     },
     qwen: {
-      title: "Qwen Uncensored Guide (2026): Qwen 4 35B & 3.8 Models",
+      title: "Best Uncensored Qwen Models (2026): Qwen 4 & 3.8 Online",
       description:
-        "Compare {{showcaseCount}} live uncensored Qwen models on context, privacy and price: Qwen 4 35B Uncensored, DealignAI abliterated, TEE, Qwen 3.8 27B and Qwen 3.6 Plus.",
+        "Compare {{showcaseCount}} uncensored Qwen models online: Qwen 4 35B, DealignAI abliterated, TEE, Qwen 3.8 27B and Qwen 3.6 Plus. Live prices, zero refusals.",
       lead: "Alibaba's Qwen family ships open weights that independent builders abliterate or fine-tune for zero refusals. Here you can run {{showcaseCount}} uncensored Qwen models in one browser chat, from fast MoE builds like {{model}} to {{showcaseMaxContext}}-context coding and TEE-hosted routes, with live prices shown before you send.",
       workflowTitle: "Compare two Qwen builds on one task",
       prepare:
