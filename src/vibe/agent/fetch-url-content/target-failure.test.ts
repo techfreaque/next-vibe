@@ -65,6 +65,28 @@ const outcomes: [Outcome, string, string][] = [
     "body-deadline",
     t("get.errors.target.network.timeout"),
   ],
+  [
+    {
+      ok: false,
+      error: "Scraper failed",
+      failureStage: "proxy-status",
+      upstreamStatus: 500,
+      proxyErrorCode: "CODE-0002",
+      scraperAttempts: [
+        { ...browser, failureStage: "proxy-status", upstreamStatus: 500 },
+      ],
+      directLane: {
+        outcome: "robots-disallowed",
+        phase: "robots-body",
+        robotsStatus: 200,
+        robotsPolicy: { scope: "wildcard", decision: "disallow-pattern" },
+        deadlineMs: 100,
+        elapsedMs: 100,
+      },
+    },
+    "http-500-CODE-0002",
+    t("get.errors.robotsDisallowed"),
+  ],
 ];
 
 it.each(outcomes)(

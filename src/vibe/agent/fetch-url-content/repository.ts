@@ -3485,6 +3485,34 @@ export class FetchUrlContentRepository {
           scraperFailureKind(result, result.isTimeout === true),
       };
 
+      if (isRetrievedRobotsDisallow(result.directLane)) {
+        // A retrieved policy is conclusive even when scraper lanes already
+        // returned errors. Keep their evidence and present the site's policy.
+        const robotsEvidence = {
+          ...evidence,
+          refusalDetail: {
+            ...evidence.refusalDetail,
+            targetRefusalPresented: true,
+          },
+        };
+        if (
+          phases.some((attempt) => !attempt.ok && !attempt.cancelledByHedge)
+        ) {
+          logger.error("Fetch URL error", robotsEvidence);
+        }
+        logger.info(OperationalOutcome.FETCH_ROBOTS_DISALLOWED, robotsEvidence);
+        recordLaneTiming(lastCompletedLane, undefined);
+        return success(
+          {
+            message: t("get.errors.robotsDisallowed"),
+            content: "",
+            fetchedUrl: url,
+            timeElapsed: Date.now() - startedAt,
+          },
+          { isErrorResponse: true },
+        );
+      }
+
       const verifiedChallenge =
         phases.length > 0 &&
         phases.every(
@@ -3630,26 +3658,6 @@ export class FetchUrlContentRepository {
             content: "",
             fetchedUrl: url,
             statusCode: presentedStatusCode,
-            timeElapsed: Date.now() - startedAt,
-          },
-          { isErrorResponse: true },
-        );
-      }
-
-      if (
-        phases.length === 0 &&
-        failureStage === "direct-fetch" &&
-        isRetrievedRobotsDisallow(result.directLane)
-      ) {
-        // A retrieved policy answered this request before any supplier or
-        // target content was requested. Keep the refusal as the tool result.
-        logger.info(OperationalOutcome.FETCH_ROBOTS_DISALLOWED, evidence);
-        recordLaneTiming(undefined, undefined);
-        return success(
-          {
-            message: t("get.errors.robotsDisallowed"),
-            content: "",
-            fetchedUrl: url,
             timeElapsed: Date.now() - startedAt,
           },
           { isErrorResponse: true },
