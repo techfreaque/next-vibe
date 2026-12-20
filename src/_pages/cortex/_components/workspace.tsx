@@ -73,6 +73,7 @@ const SEARCH_MAX_RESULTS = 30;
 type SidebarMode = "files" | "search";
 
 interface CortexWorkspaceProps {
+  initialFile: string | null;
   locale: CountryLanguage;
   user: JwtPayloadType;
 }
@@ -84,6 +85,7 @@ interface CortexWorkspaceProps {
  * (cortex-search). Ctrl/Cmd+S saves, Ctrl/Cmd+P opens a file by name.
  */
 export function CortexWorkspace({
+  initialFile,
   locale,
   user,
 }: CortexWorkspaceProps): JSX.Element {
@@ -165,12 +167,15 @@ export function CortexWorkspace({
       setExpanded(
         Object.fromEntries(session.expanded.map((path) => [path, true])),
       );
-      if (session.tabs.length > 0) {
-        setTabs(session.tabs.map((path) => ({ path, draft: undefined })));
-        setActivePath(session.active ?? session.tabs[0] ?? null);
+      const paths = initialFile
+        ? [...new Set([...session.tabs, initialFile])]
+        : session.tabs;
+      if (paths.length > 0) {
+        setTabs(paths.map((path) => ({ path, draft: undefined })));
+        setActivePath(initialFile ?? session.active ?? paths[0] ?? null);
       }
     })();
-  }, [loadFolder, logger]);
+  }, [initialFile, loadFolder, logger]);
 
   const sessionValue = writeWorkspaceSession({
     tabs: tabs.map((tab) => tab.path),

@@ -4,6 +4,8 @@ import { expect, it, mock } from "bun:test";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { LoggerProvider } from "../hooks/logger-provider";
+
 const fileRoot = "/api/en-GLOBAL/vibe/agent/chat/threads/files";
 const chatVideo = `${fileRoot}/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/clip.mp4`;
 const signedVideo = `${chatVideo}?fileExpires=1&fileSig=x`;
@@ -31,9 +33,11 @@ void mock.module("next-vibe/agent/chat/storage/use-signed-file-url", () => ({
 async function render(content: string): Promise<string> {
   const { Markdown, MarkdownFileLinkProvider } = await import("./markdown");
   return renderToStaticMarkup(
-    <MarkdownFileLinkProvider>
-      <Markdown content={content} />
-    </MarkdownFileLinkProvider>,
+    <LoggerProvider locale="en-US">
+      <MarkdownFileLinkProvider>
+        <Markdown content={content} />
+      </MarkdownFileLinkProvider>
+    </LoggerProvider>,
   );
 }
 
@@ -55,4 +59,22 @@ it("renders no file link or video source while the signed link is pending", asyn
   expect(html).toContain("the file");
   expect(html).not.toContain(`href="${chatVideo}`);
   expect(html).not.toContain(`src="${chatVideo}`);
+});
+
+it("links Cortex paths in prose, inline code and markdown, and leaves code blocks and external URLs alone", async () => {
+  const path = "/documents/reports/weekly.md";
+  const download = `/api/en-US/vibe/agent/cortex/read?download=true&path=${encodeURIComponent(path)}`;
+  const html = await render([
+    `The report is at ${path}.`,
+    `\`${path}\``,
+    `[Weekly report](${path})`,
+    `[Download](${download})`,
+    `[External](https://example.com${path})`,
+    ["\`\`\`text", "/documents/sample.md", "\`\`\`"].join("\n"),
+  ].join("\n\n"));
+
+  expect(html.match(/href="\/[^/]+\/cortex\?path=%2Fdocuments%2Freports%2Fweekly\.md"/g)).toHaveLength(4);
+  expect(html).toContain(`href="https://example.com${path}"`);
+  expect(html).toContain("/documents/sample.md");
+  expect(html).not.toContain("path=%2Fdocuments%2Fsample.md");
 });

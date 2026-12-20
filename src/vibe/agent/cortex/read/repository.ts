@@ -78,7 +78,8 @@ export class CortexReadRepository {
       | "resolved-file-missing"
       | "no-filename-match"
       | "candidate-paths"
-      | "virtual-target-missing",
+      | "virtual-target-missing"
+      | "directory",
     candidateCount?: number,
   ): ErrorResponseType {
     return withRouteFailureSource(
@@ -279,6 +280,21 @@ export class CortexReadRepository {
     );
   }
 
+  static normalizeReadPath(rawPath: string, locale: CountryLanguage): string {
+    const filePath = cortexReadUrlPath(rawPath, coreEnv.NEXT_PUBLIC_APP_URL);
+    return normalizeToCanonicalPath(normalizePath(filePath ?? rawPath), locale);
+  }
+
+  private static preview(
+    content: string,
+    range: ReadLineRange,
+    fileProbe: boolean,
+  ): ReturnType<typeof readLineRange> {
+    return fileProbe
+      ? { content: "", truncated: content.length > 0, totalLines: 0 }
+      : readLineRange(content, range);
+  }
+
   static async readFile({
     userId,
     user,
@@ -290,6 +306,7 @@ export class CortexReadRepository {
     logger,
     t,
     resolveByName = true,
+    fileProbe = false,
     toolExecutionContext,
   }: {
     userId: string;
@@ -302,12 +319,10 @@ export class CortexReadRepository {
     toolExecutionContext?: ToolExecutionContext;
     /** Look a missing path up by its filename (off for the resolved retry). */
     resolveByName?: boolean;
+    /** Resolve a file without rendering a directory listing or line preview. */
+    fileProbe?: boolean;
   } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
-    const filePath = cortexReadUrlPath(rawPath, coreEnv.NEXT_PUBLIC_APP_URL);
-    const path = normalizeToCanonicalPath(
-      normalizePath(filePath ?? rawPath),
-      locale,
-    );
+    const path = CortexReadRepository.normalizeReadPath(rawPath, locale);
     const range = { startLine, maxLines, maxChars };
 
     const pathError = getPathValidationError(path);
@@ -346,6 +361,7 @@ export class CortexReadRepository {
         t,
         isAdmin,
         locale,
+        fileProbe,
       );
     }
 
@@ -371,7 +387,7 @@ export class CortexReadRepository {
           const content = template.content;
           return success({
             responsePath: path,
-            ...readLineRange(content, range),
+            ...CortexReadRepository.preview(content, range, fileProbe),
             size: Buffer.byteLength(content, "utf8"),
             readonly: false,
             nodeType: "file",
@@ -387,7 +403,7 @@ export class CortexReadRepository {
           const content = template.content;
           return success({
             responsePath: path,
-            ...readLineRange(content, range),
+            ...CortexReadRepository.preview(content, range, fileProbe),
             size: Buffer.byteLength(content, "utf8"),
             readonly: false,
             nodeType: "file",
@@ -395,7 +411,10 @@ export class CortexReadRepository {
           });
         }
       }
-      if (resolveByName) {
+      if (
+        resolveByName &&
+        (!fileProbe || parentPath(path) === (mountPrefix ?? "/"))
+      ) {
         return CortexReadRepository.readByFileName({
           userId,
           user,
@@ -405,6 +424,7 @@ export class CortexReadRepository {
           startLine,
           maxLines,
           maxChars,
+          fileProbe,
           logger,
           t,
         });
@@ -416,6 +436,12 @@ export class CortexReadRepository {
     }
 
     if (node.nodeType === CortexNodeType.DIR) {
+      if (fileProbe) {
+        return CortexReadRepository.notFound(
+          t("get.errors.notFound.title"),
+          "directory",
+        );
+      }
       // A folder has no content to read. The answer says so and names the
       // tool that lists it (prod 2026-12-11 06:22: the caller got a bare
       // "Bad Input" and could not tell why).
@@ -438,7 +464,7 @@ export class CortexReadRepository {
 
     return success({
       responsePath: path,
-      ...readLineRange(node.content ?? "", range),
+      ...CortexReadRepository.preview(node.content ?? "", range, fileProbe),
       size: node.size,
       readonly: false,
       nodeType: "file",
@@ -463,6 +489,7 @@ export class CortexReadRepository {
     startLine,
     maxLines,
     maxChars,
+    fileProbe,
     logger,
     t,
   }: {
@@ -471,6 +498,7 @@ export class CortexReadRepository {
     locale: CountryLanguage;
     path: string;
     mountPrefix: string | null;
+    fileProbe: boolean;
     logger: EndpointLogger;
     t: CortexReadT;
   } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
@@ -524,6 +552,7 @@ export class CortexReadRepository {
         logger,
         t,
         resolveByName: false,
+        fileProbe,
       });
       if (!resolved.success) {
         return resolved;
@@ -570,6 +599,7 @@ export class CortexReadRepository {
     t: CortexReadT,
     isAdmin: boolean,
     locale: CountryLanguage,
+    fileProbe: boolean,
   ): Promise<ResponseType<CortexReadResponseOutput>> {
     try {
       // Dynamic import to avoid pulling in all mount code at module load
@@ -581,6 +611,13 @@ export class CortexReadRepository {
         isAdmin,
         locale,
       );
+
+      if (fileProbe && (!result || result.nodeType !== "file")) {
+        return CortexReadRepository.notFound(
+          t("get.errors.notFound.title"),
+          result ? "directory" : "virtual-target-missing",
+        );
+      }
 
       if (!result) {
         // Path may be a directory in the virtual mount - render a listing summary
@@ -623,7 +660,7 @@ export class CortexReadRepository {
 
       return success({
         responsePath: path,
-        ...readLineRange(result.content, range),
+        ...CortexReadRepository.preview(result.content, range, fileProbe),
         size: Buffer.byteLength(result.content, "utf8"),
         readonly: !isVirtualWritable(path),
         nodeType: result.nodeType,

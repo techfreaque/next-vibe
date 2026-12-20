@@ -17,8 +17,14 @@ import { Copy } from "next-vibe/ui/components/icons/Copy";
 import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
 import { ExternalLink as ExternalLinkComponent } from "next-vibe/ui/components/link";
 import { Video } from "next-vibe/ui/components/video";
-import { getCurrentUrl } from "next-vibe/ui/lib/location";
-import type { Context, CSSProperties, JSX, ReactNode } from "react";
+import { getCurrentOrigin, getCurrentUrl } from "next-vibe/ui/lib/location";
+import type {
+  ComponentProps,
+  Context,
+  CSSProperties,
+  JSX,
+  ReactNode,
+} from "react";
 import React, {
   createContext,
   memo,
@@ -43,11 +49,16 @@ import { scopedTranslation } from "../i18n";
 import { copyToClipboard } from "../lib/clipboard";
 import { inlineCodeLinkUrl } from "../lib/inline-code-url";
 import { type CodeChunk, splitCodeChunks } from "../lib/markdown-code-chunks";
+import { rehypeCortexLinks } from "../lib/markdown-cortex-links";
 import {
   isIncompleteMarkdownUploadPath,
   isRenderableMarkdownMediaSrc,
 } from "../lib/markdown-media";
 import type { StyleType } from "../utils/style-type";
+import {
+  CortexMarkdownFiles,
+  CortexMarkdownLink,
+} from "./markdown-cortex-links";
 
 // Constants for non-translatable values
 const DECORATIVE_QUOTE = String.fromCodePoint(0x201c); // Left double quotation mark
@@ -430,6 +441,17 @@ export const Markdown = memo(function Markdown({
 
   // Server render budget (ServerRenderBudget): plain text until mounted.
   const mounted = useMounted();
+  const chatFileLinks = useContext(MarkdownFileLinkContext);
+  const origin = mounted && chatFileLinks ? getCurrentOrigin() : undefined;
+  const cortexPlugins = useMemo<
+    ComponentProps<typeof ReactMarkdown>["rehypePlugins"]
+  >(
+    () =>
+      chatFileLinks
+        ? [[rehypeCortexLinks, locale, origin, isMessageStreaming]]
+        : undefined,
+    [chatFileLinks, locale, origin, isMessageStreaming],
+  );
   const deferredIds = useContext(ServerMarkdownDeferredContext);
   const parseNow =
     mounted ||
@@ -651,10 +673,11 @@ export const Markdown = memo(function Markdown({
         ({
           children,
           className: codeClassName,
-          ...props
+          "data-cortex-linked": cortexLinked,
         }: {
           children?: React.ReactNode;
           className?: string;
+          "data-cortex-linked"?: string;
         }) => {
           const match = /language-(\w+)/.exec(codeClassName || "");
           // eslint-disable-next-line @typescript-eslint/no-base-to-string
@@ -674,25 +697,30 @@ export const Markdown = memo(function Markdown({
 
           // Inline code
           const inlineCode = (
-            <code
-              className="bg-slate-100 dark:bg-slate-800/80 text-primary dark:text-primary px-2 py-0.5 rounded-md text-sm font-mono border border-slate-200 dark:border-slate-700/50 font-medium"
-              {...props}
-            >
+            <code className="bg-slate-100 dark:bg-slate-800/80 text-primary dark:text-primary px-2 py-0.5 rounded-md text-sm font-mono border border-slate-200 dark:border-slate-700/50 font-medium">
               {children}
             </code>
           );
           // A lone URL in backticks (models do this with download links) stays
           // code-styled but is clickable.
-          const codeUrl = inlineCodeLinkUrl(codeString);
+          const codeUrl = cortexLinked ? null : inlineCodeLinkUrl(codeString);
           return codeUrl ? (
-            <ExternalLinkComponent
-              href={codeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="break-all underline-offset-2 hover:underline"
-            >
-              {inlineCode}
-            </ExternalLinkComponent>
+            <MarkdownFileLink src={codeUrl}>
+              {(href) =>
+                href ? (
+                  <ExternalLinkComponent
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="break-all underline-offset-2 hover:underline"
+                  >
+                    {inlineCode}
+                  </ExternalLinkComponent>
+                ) : (
+                  inlineCode
+                )
+              }
+            </MarkdownFileLink>
           ) : (
             inlineCode
           );
@@ -717,9 +745,39 @@ export const Markdown = memo(function Markdown({
       )),
 
       a: memo(
-        ({ href, children }: { href?: string; children?: React.ReactNode }) => (
-          <MarkdownLink href={href}>{children}</MarkdownLink>
-        ),
+        ({
+          href,
+          children,
+          "data-cortex-path": path,
+        }: {
+          href?: string;
+          children?: React.ReactNode;
+          "data-cortex-path"?: string;
+        }) =>
+          path ? (
+            <CortexMarkdownLink path={path}>{children}</CortexMarkdownLink>
+          ) : (
+            <MarkdownLink href={href}>{children}</MarkdownLink>
+          ),
+      ),
+
+      div: memo(
+        ({
+          children,
+          "data-cortex-paths": batch,
+          "data-cortex-streaming": streaming,
+        }: {
+          children?: React.ReactNode;
+          "data-cortex-paths"?: string;
+          "data-cortex-streaming"?: string;
+        }) =>
+          batch ? (
+            <CortexMarkdownFiles batch={batch} streaming={streaming === "true"}>
+              {children}
+            </CortexMarkdownFiles>
+          ) : (
+            <div>{children}</div>
+          ),
       ),
 
       img: memo(({ src, alt }: { src?: string | Blob; alt?: string }) => (
@@ -832,6 +890,7 @@ export const Markdown = memo(function Markdown({
         <ReactMarkdown
           remarkPlugins={[remarkGfm, remarkBreaks]}
           components={mainComponents}
+          rehypePlugins={cortexPlugins}
         >
           {contentWithoutThinking}
         </ReactMarkdown>

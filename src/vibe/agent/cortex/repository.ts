@@ -8,27 +8,19 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 
+import {
+  DOCUMENTS_PREFIX,
+  getLocaleRootsSync,
+  MEMORIES_PREFIX,
+  NATIVE_WRITABLE_PREFIXES,
+  VIRTUAL_MOUNTS,
+} from "./_shared/roots";
+import { CORTEX_MAX_PATH_LENGTH } from "./constants";
 import { type CortexNode, cortexNodes } from "./db";
 import { CortexNodeType, type CortexNodeTypeValue } from "./enum";
-import { scopedTranslation } from "./i18n";
-
-/** Maximum path length */
-const MAX_PATH_LENGTH = 1024;
 
 /** Maximum nesting depth */
 const MAX_DEPTH = 20;
-
-/** Reserved mount prefixes - these paths resolve to existing tables, not cortex_nodes */
-export const VIRTUAL_MOUNTS = [
-  "/threads",
-  "/skills",
-  "/favorites",
-  "/tasks",
-  "/uploads",
-  "/searches",
-  "/gens",
-  "/ssh",
-] as const;
 
 /** Virtual mounts that support write-through (write/edit/delete/move) */
 export const WRITABLE_MOUNTS = ["/skills", "/ssh"] as const;
@@ -63,33 +55,13 @@ export function isEmbeddableMount(path: string): boolean {
   );
 }
 
-/** The document workspace prefix - canonical English, stored in cortex_nodes */
-export const DOCUMENTS_PREFIX = "/documents";
-
-/** The memories prefix - canonical English, stored in cortex_nodes */
-export const MEMORIES_PREFIX = "/memories";
-
-/** All native writable prefixes (stored in cortex_nodes, not virtual mounts) */
-export const NATIVE_WRITABLE_PREFIXES = [
+export {
   DOCUMENTS_PREFIX,
+  getLocaleRootsSync,
   MEMORIES_PREFIX,
-] as const;
-
-/**
- * Get the locale-aware roots for memories and documents.
- * These are the paths users and AI should use in their locale.
- * Cached per-locale to avoid repeated i18n lookups.
- */
-export function getLocaleRootsSync(locale: CountryLanguage): {
-  memories: string;
-  documents: string;
-} {
-  const { t } = scopedTranslation.scopedT(locale);
-  return {
-    memories: `/${t("scaffold.roots.memories")}`,
-    documents: `/${t("scaffold.roots.documents")}`,
-  };
-}
+  NATIVE_WRITABLE_PREFIXES,
+  VIRTUAL_MOUNTS,
+};
 
 /**
  * Check if a path is under a native writable prefix, accepting both canonical
@@ -189,7 +161,7 @@ export function normalizePath(raw: string): string {
  * Identify the first invalid path condition without including the path in logs.
  */
 export function getPathValidationError(path: string): string | null {
-  if (path.length > MAX_PATH_LENGTH) {
+  if (path.length > CORTEX_MAX_PATH_LENGTH) {
     return "path-too-long";
   }
   if (!path.startsWith("/")) {

@@ -1,7 +1,9 @@
 "use client";
 
+import { cortexDownloadUrl } from "next-vibe/agent/cortex/_shared/document-download";
 import { formatBytes } from "next-vibe/agent/cortex/_shared/format-bytes";
 import readDefinitions from "next-vibe/agent/cortex/read/definition";
+import { scopedTranslation as readTranslation } from "next-vibe/agent/cortex/read/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -9,10 +11,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { Download } from "next-vibe/ui/components/icons/Download";
 import { History } from "next-vibe/ui/components/icons/History";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Lock } from "next-vibe/ui/components/icons/Lock";
 import { Save } from "next-vibe/ui/components/icons/Save";
+import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { Textarea } from "next-vibe/ui/components/textarea";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -58,6 +62,7 @@ export function EditorPane({
   onToggleHistory,
 }: EditorPaneProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: readT } = readTranslation.scopedT(locale);
   const file = useEndpoint(
     readDefinitions,
     useMemo(
@@ -111,6 +116,18 @@ export function EditorPane({
           <History className="h-3.5 w-3.5" />
           {t("workspace.history")}
         </Button>
+        {data?.nodeType === "file" && data.downloadUrl ? (
+          <Button asChild variant="outline" size="xs">
+            <ExternalLink
+              href={cortexDownloadUrl("", locale, data.responsePath)}
+              className="gap-1.5"
+              download
+            >
+              <Download className="h-3.5 w-3.5" />
+              {readT("get.download.label")}
+            </ExternalLink>
+          </Button>
+        ) : null}
         {editable ? (
           <Button
             type="button"

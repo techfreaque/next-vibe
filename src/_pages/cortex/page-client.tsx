@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  cortexViewerHref,
+  cortexViewerPath,
+  cortexViewerRoots,
+} from "next-vibe/agent/cortex/_shared/viewer-link";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
@@ -11,6 +16,7 @@ import { LogIn } from "next-vibe/ui/components/icons/LogIn";
 import { UserPlus } from "next-vibe/ui/components/icons/UserPlus";
 import { Link } from "next-vibe/ui/components/link";
 import { H1, H3, P } from "next-vibe/ui/components/typography";
+import { useSearchParams } from "next-vibe/ui/hooks/use-navigation";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
@@ -30,6 +36,13 @@ export function CortexPageClient({
   user,
 }: CortexPageClientProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const linkedPath = useSearchParams().get("path");
+  const file = linkedPath
+    ? cortexViewerPath(linkedPath, cortexViewerRoots(locale))
+    : null;
+  const callbackUrl = file
+    ? cortexViewerHref(locale, file)
+    : `/${locale}/cortex`;
 
   if (!user.isPublic) {
     // Workspace: one compact header row, the editor fills the viewport.
@@ -54,7 +67,7 @@ export function CortexPageClient({
           </P>
         </Div>
         <Div className="min-h-0 flex-1">
-          <CortexWorkspace locale={locale} user={user} />
+          <CortexWorkspace locale={locale} user={user} initialFile={file} />
         </Div>
       </Div>
     );
@@ -94,14 +107,16 @@ export function CortexPageClient({
           <Div className="flex w-full flex-col gap-2">
             <Button asChild className="h-11 w-full gap-2">
               <Link
-                href={`/${locale}/user/login?callbackUrl=${encodeURIComponent(`/${locale}/cortex`)}`}
+                href={`/${locale}/user/login?callbackUrl=${encodeURIComponent(callbackUrl)}`}
               >
                 <LogIn className="h-4 w-4" />
                 {t("signIn.logIn")}
               </Link>
             </Button>
             <Button asChild variant="outline" className="h-11 w-full gap-2">
-              <Link href={`/${locale}/user/signup`}>
+              <Link
+                href={`/${locale}/user/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`}
+              >
                 <UserPlus className="h-4 w-4" />
                 {t("signIn.signUp")}
               </Link>
