@@ -94,8 +94,8 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
     CREATE TABLE newsletter_subscriptions (email text, status text);
     CREATE TABLE emails (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), recipient_email text, sender_email text, subject text,
-      message_id text, channel text, uid int, sent_at timestamp, bounced_at timestamp, status text, error text,
-      template_id text
+      message_id text, channel text, uid int, sent_at timestamp, delivered_at timestamp, bounced_at timestamp,
+      status text, error text, template_id text, metadata json
     );
     CREATE TABLE pending_signups (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), lead_id uuid REFERENCES leads, email text,
@@ -1323,6 +1323,112 @@ it("preserves outbound delivery and suppression state when a report names two me
   expect((await pg.query(
     "SELECT status, error FROM emails WHERE recipient_email = $1", [recipient],
   )).rows).toEqual([{ status: null, error: null }, { status: null, error: null }]);
+});
+
+it("keeps relay delay separate from final queue expiry on the same dispatch", async () => {
+  const { MessageChannel } = await import("@/messenger/accounts/enum");
+  const { MessageStatus } = await import("@/messenger/messages/enum");
+  const { parseDeliveryReport } = await import("./bounces/delivery-report");
+  const { recordOutgoingDeliveryFailures } = await import("./bounces/repository");
+  const recipient = "queue-expiry@example.com";
+  const mailbox = "sender@example.com";
+  const messageId = "delivery-queue-expiry@example.com";
+  const receivedAt = new Date();
+  await pg.query(
+    `INSERT INTO emails (recipient_email, sender_email, message_id, channel, sent_at, status, metadata)
+     VALUES ($1, $2, $3, $4, $5, $6, '{"campaignType":"system"}')`,
+    [recipient, mailbox, `<${messageId}>`, MessageChannel.EMAIL, receivedAt, MessageStatus.SENT],
+  );
+  const logger = createEndpointLogger(false, defaultLocale);
+  const errors = spyOn(logger, "error");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const apply = async (action: "delayed" | "failed", status: string): Promise<number> => {
+    const report = await parseDeliveryReport(
+      Buffer.from(
+        [
+          "From: Mail Delivery System <mailer-daemon@example.com>",
+          'Content-Type: multipart/report; report-type=delivery-status; boundary="dsn"',
+          "",
+          "--dsn",
+          "Content-Type: text/plain",
+          "",
+          "Delivery report",
+          "--dsn",
+          "Content-Type: message/delivery-status",
+          "",
+          "Reporting-MTA: dns; example.com",
+          `Original-Envelope-Id: ${messageId}`,
+          "",
+          `Final-Recipient: rfc822; ${recipient}`,
+          `Action: ${action}`,
+          `Status: ${status}`,
+          "--dsn--",
+          "",
+        ].join("\r\n"),
+      ),
+    );
+    if (!report) {
+      return expect.unreachable("Expected a parsed delivery report");
+    }
+    return recordOutgoingDeliveryFailures(
+      report,
+      receivedAt,
+      mailbox,
+      null,
+      defaultLocale,
+      t,
+      logger,
+    );
+  };
+  const read = async (): Promise<
+    {
+      status: string;
+      delivered_at: Date | null;
+      bounced_at: Date | null;
+      metadata: Record<string, string | boolean>;
+    }[]
+  > =>
+    (
+      await pg.query<{
+        status: string;
+        delivered_at: Date | null;
+        bounced_at: Date | null;
+        metadata: Record<string, string | boolean>;
+      }>(
+        "SELECT status, delivered_at, bounced_at, metadata FROM emails WHERE recipient_email = $1",
+        [recipient],
+      )
+    ).rows;
+
+  expect(await apply("delayed", "4.4.1")).toBe(1);
+  expect(await read()).toEqual([
+    {
+      status: MessageStatus.SENT,
+      delivered_at: null,
+      bounced_at: null,
+      metadata: { campaignType: "system", smtpDeliveryDelayed: true },
+    },
+  ]);
+  expect(await apply("failed", "5.4.7")).toBe(1);
+  expect(await apply("failed", "5.4.7")).toBe(0);
+  expect(await apply("delayed", "4.4.1")).toBe(1);
+  expect(await read()).toEqual([
+    {
+      status: MessageStatus.FAILED,
+      delivered_at: null,
+      bounced_at: null,
+      metadata: { campaignType: "system" },
+    },
+  ]);
+  expect(errors).toHaveBeenCalledTimes(1);
+  expect(errors).toHaveBeenCalledWith(
+    "SMTP delivery failed after relay acceptance",
+    expect.objectContaining({ temporaryCause: true }),
+  );
+  expect(
+    (await pg.query("SELECT email FROM recipient_delivery_failures WHERE email = $1", [recipient]))
+      .rows,
+  ).toEqual([]);
 });
 
 it("keeps an explicit sender block on the dispatch without adding recipient suppression", async () => {

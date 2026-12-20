@@ -519,6 +519,7 @@ export async function recordOutgoingDeliveryFailures(
   for (const failure of report.failures) {
     const recipient = normalizeRecipientAddress(failure.recipient);
     const policy = deliveryPolicy(failure);
+    const recipientFailure = isRecipientDeliveryFailure(failure);
     const match = and(
       eq(emails.channel, MessageChannel.EMAIL),
       isNull(emails.uid),
@@ -554,11 +555,7 @@ export async function recordOutgoingDeliveryFailures(
       continue;
     }
     if (!outbound) {
-      if (
-        !failure.delayed ||
-        !ids.length ||
-        !isRecipientDeliveryFailure(failure)
-      ) {
+      if (!failure.delayed || !ids.length || !recipientFailure) {
         continue;
       }
       // The challenge can retain the SMTP Message-ID even when the outbound
@@ -608,7 +605,7 @@ export async function recordOutgoingDeliveryFailures(
     }
     // Keep an explicit sender block on the failed message and its provider
     // alert. It does not establish an address-level delivery failure.
-    if (isRecipientDeliveryFailure(failure)) {
+    if (recipientFailure) {
       await recordRecipientDeliveryFailure(
         recipient,
         receivedAt,
@@ -623,31 +620,69 @@ export async function recordOutgoingDeliveryFailures(
         },
       );
     }
-    if (
-      failure.temporary ||
-      failure.reason === SignupBounceReason.MAILBOX_FULL
-    ) {
+    if (failure.delayed) {
+      // The relay is still responsible for this accepted message. A delay
+      // receipt records queue state without terminating the dispatch.
+      await db
+        .update(emails)
+        .set({
+          metadata: sql`(coalesce(${emails.metadata}::jsonb, '{}'::jsonb) || '{"smtpDeliveryDelayed":true}'::jsonb)::json`,
+        })
+        .where(
+          and(
+            eq(emails.id, outbound.id),
+            eq(emails.status, MessageStatus.SENT),
+            isNull(emails.bouncedAt),
+            isNull(emails.deliveredAt),
+            sql`${emails.metadata}->>'smtpDeliveryDelayed' is distinct from 'true'`,
+          ),
+        );
       marked++;
       continue;
     }
+    // Action: failed is final for this dispatch, even if the underlying
+    // cause was temporary (for example 5.4.7 after the relay stopped retrying).
+    const soft =
+      failure.temporary === true ||
+      failure.reason === SignupBounceReason.MAILBOX_FULL;
+    const status = soft ? MessageStatus.FAILED : MessageStatus.BOUNCED;
     const reason = policy
       ? `${policy.prefix}${policy.reason}`
       : (failure.reason.split(".").at(-1) ?? failure.reason);
     const updated = await db
       .update(emails)
       .set({
-        status: MessageStatus.BOUNCED,
-        bouncedAt: sql`coalesce(${emails.bouncedAt}, ${receivedAt.toISOString()}::timestamp)`,
+        status,
+        ...(soft
+          ? {}
+          : {
+              bouncedAt: sql`coalesce(${emails.bouncedAt}, ${receivedAt.toISOString()}::timestamp)`,
+            }),
         error: reason,
+        metadata: sql`(coalesce(${emails.metadata}::jsonb, '{}'::jsonb) - 'smtpDeliveryDelayed')::json`,
       })
       .where(
         and(
           eq(emails.id, outbound.id),
-          sql`(${emails.bouncedAt} is null or ${emails.status} is distinct from ${MessageStatus.BOUNCED} or ${emails.error} is distinct from ${reason})`,
+          isNull(emails.deliveredAt),
+          soft ? isNull(emails.bouncedAt) : undefined,
+          or(
+            soft ? undefined : isNull(emails.bouncedAt),
+            sql`${emails.status} is distinct from ${status}`,
+            sql`${emails.error} is distinct from ${reason}`,
+          ),
         ),
       )
       .returning({ templateId: emails.templateId });
     const [receipt] = updated;
+    if (receipt && !recipientFailure) {
+      logger.error("SMTP delivery failed after relay acceptance", {
+        reason: failure.reason,
+        temporaryCause: soft,
+        smtpStatus: failure.policy?.status,
+        smtpPolicyBlock: failure.policy?.block,
+      });
+    }
     if (receipt && policy && alerts) {
       await alertOnDeliveryBlock(
         policy,

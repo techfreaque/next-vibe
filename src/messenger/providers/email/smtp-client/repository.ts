@@ -8,7 +8,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Countries, Languages } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import type {
@@ -109,6 +109,7 @@ export interface SmtpAccountOverride {
 }
 
 export interface SmtpSendResult {
+  /** The SMTP submission result. Recipient delivery is asynchronous. */
   messageId: string;
   accountId: string;
   accountName: string;
@@ -1122,7 +1123,7 @@ export class SmtpRepository {
         t,
       );
     }
-    logger.info("Email sent through explicit account", {
+    logger.info("SMTP relay accepted email through explicit account", {
       messageId: result.messageId,
       accountName: account.name,
       to: params.to,
@@ -1291,7 +1292,7 @@ export class SmtpRepository {
       await this.updateAccountUsage(account.id, logger);
       await SmtpRepository.updateAccountHealth(account.id, true, logger);
 
-      logger.info("Email sent successfully", {
+      logger.info("SMTP relay accepted email", {
         messageId: result.messageId,
         accountId: account.id,
         accountName: account.name,
@@ -1434,7 +1435,9 @@ export class SmtpRepository {
           and(
             eq(emails.accountId, account.id),
             gte(emails.sentAt, currentHour),
-            eq(emails.status, MessageStatus.SENT),
+            eq(emails.channel, MessageChannel.EMAIL),
+            isNull(emails.uid),
+            isNotNull(emails.messageId),
           ),
         );
 
