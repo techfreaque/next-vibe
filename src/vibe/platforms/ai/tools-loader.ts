@@ -1203,6 +1203,9 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === IMAGE_GEN_ALIAS) {
       lines.push(
+        "Describe the visual style in prompt. Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
+      );
+      lines.push(
         e.native
           ? 'Call generate_image with {"prompt":"A goldfinch on a garden fence"}.'
           : 'Example arguments: {"toolName":"generate_image","input":{"prompt":"A goldfinch on a garden fence"}}',

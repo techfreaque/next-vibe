@@ -411,6 +411,7 @@ describe("model tool arguments", () => {
       requestedTools: [
         "rename-thread",
         "ai-run",
+        "generate_image",
         "cortex-write",
         "cortex-edit",
         "cortex-read",
@@ -433,6 +434,10 @@ describe("model tool arguments", () => {
     expect(guestTools.systemPrompt).toContain("Omit callbackMode.");
     expect(guestTools.systemPrompt).not.toContain("callbackMode?");
     expect(guestTools.systemPrompt).toContain(EXECUTE_TOOL_ENVELOPE_HINT);
+    expect(guestTools.systemPrompt).toContain(
+      "Describe the visual style in prompt.",
+    );
+    expect(guestTools.systemPrompt).toContain("Omit style and nsfw fields.");
     expect(guestTools.tools?.["execute-tool"]?.description).toContain(
       EXECUTE_TOOL_ENVELOPE_HINT,
     );
