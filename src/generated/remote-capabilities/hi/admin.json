@@ -241032,6 +241032,14 @@
                                       "type": "number",
                                       "isFinite": true
                                     },
+                                    "absorbedUsd": {
+                                      "def": {
+                                        "type": "number",
+                                        "checks": []
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    },
                                     "deltaUsd": {
                                       "def": {
                                         "type": "number",
@@ -241085,6 +241093,14 @@
                                     "isFinite": true
                                   },
                                   "ledgerUsd": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  },
+                                  "absorbedUsd": {
                                     "def": {
                                       "type": "number",
                                       "checks": []
@@ -241218,6 +241234,14 @@
                                     "type": "number",
                                     "isFinite": true
                                   },
+                                  "absorbedUsd": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  },
                                   "deltaUsd": {
                                     "def": {
                                       "type": "number",
@@ -241271,6 +241295,14 @@
                                   "isFinite": true
                                 },
                                 "ledgerUsd": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": []
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                "absorbedUsd": {
                                   "def": {
                                     "type": "number",
                                     "checks": []
