@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Model AI abliterated: arti, contoh, dan batasannya",
+    title: "Abliterated vs Tanpa Sensor: Arti, Contoh & Uji Online",
     description:
-      "Pahami arti abliterated, mengapa model ini lebih jarang menolak, dan cara membandingkannya dengan model yang disetel untuk menjawab tanpa sensor.",
+      "Model abliterated menghapus penolakan langsung dari bobotnya. Bandingkan abliteration vs fine-tune tanpa sensor dan coba dengan {{guestCredits}} kredit gratis.",
     category: "Panduan model",
     imageAlt: "Tiga jenis model AI tanpa sensor, dijelaskan",
     keywords:
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke blog",
     category: "Panduan model",
     readTime: "8 menit baca",
-    title: "Apa arti abliterated pada model AI?",
+    title:
+      "Model AI abliterated vs tanpa sensor: apa yang berubah di bobotnya?",
     subtitle:
       "Lihat apa yang terjadi pada penolakan, gaya tulisan, dan akurasi saat bobot model diubah. Bandingkan abliteration, fine-tuning, dan pendekatan di balik {{ownName}}.",
   },

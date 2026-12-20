@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Modèles d'IA",
     index: {
-      title: "Modèles {{appName}} : IA sans censure, tarifs et contexte",
+      title: "Modèles IA sans censure ({{count}}) : tarifs | {{appName}}",
       description:
-        "Cherchez un modèle {{appName}} par nom ou fournisseur. Comparez les modèles de chat classiques et sans censure, consultez leur tarif et essayez-les en ligne.",
+        "Comparez {{count}} modèles d’IA sans censure, ablitérés et classiques sur {{appName}} : prix réels par message, contexte et API. Essai gratuit en ligne.",
       imageAlt: "Catalogue des modèles d'IA sur {{appName}}",
       keywords:
         "modèles d'IA, comparatif LLM, IA non censurée, IA open source, prix IA, {{appName}}",
@@ -526,7 +526,7 @@ export const translations: typeof enTranslations = {
   index: {
     eyebrow:
       "{{chat}} modèles de chat, plus {{image}} modèles d'image, {{video}} de vidéo, {{music}} de musique et {{voice}} de voix",
-    title: "Les modèles d’IA sur {{appName}}",
+    title: "Modèles d’IA sans censure et classiques sur {{appName}}",
     subtitle:
       "Grand public, ouverts et non censurés. Prix réels par message, tailles de contexte réelles. Le filtre, c'est vous qui le choisissez. Pas nous.",
     searchLabel: "Rechercher des modèles",

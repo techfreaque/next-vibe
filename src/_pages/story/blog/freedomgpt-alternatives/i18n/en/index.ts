@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "FreedomGPT Alternatives: Uncensored Chat and Offline AI",
+    title: "FreedomGPT Alternatives (2026): Free Uncensored AI Chat",
     description:
-      "Choose a FreedomGPT alternative for uncensored browser chat, an API or offline use. Compare free access, local setup and how each option handles chat history.",
+      "Compare FreedomGPT alternatives for uncensored browser chat, API and local AI: {{appName}}, Venice and Ollama side by side on price, privacy and free access.",
     category: "Comparison",
     imageAlt: "FreedomGPT alternatives, compared side by side",
     keywords:
@@ -12,7 +12,8 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Comparison",
     readTime: "9 min read",
-    title: "Which FreedomGPT alternative fits how you use AI?",
+    title:
+      "FreedomGPT alternatives (2026): uncensored chat, API and offline AI",
     subtitle:
       "{{count}} alternatives and {{appName}}, compared on what their own pricing, privacy and filter pages say.",
   },

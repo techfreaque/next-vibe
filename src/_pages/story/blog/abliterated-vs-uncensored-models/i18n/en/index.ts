@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Abliterated AI Models: Meaning, Examples and Limits",
+    title: "Abliterated vs Uncensored AI Models: Meaning & Examples",
     description:
-      "What does abliterated mean in AI? Learn why these models refuse less, how they differ from uncensored fine-tunes, and how to compare both.",
+      "Abliterated models have refusals edited out of their weights. Compare abliteration vs uncensored fine-tunes and try online with {{guestCredits}} free credits.",
     category: "Model Guide",
     imageAlt: "Three kinds of uncensored AI model, explained",
     keywords:
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Model Guide",
     readTime: "8 min read",
-    title: "What does abliterated mean for an AI model?",
+    title: "Abliterated vs uncensored AI models: what changes in the weights?",
     subtitle:
       "See what happens to refusals, writing style, and accuracy when model weights change. Compare abliteration, fine-tuning, and the approach behind {{ownName}}.",
   },

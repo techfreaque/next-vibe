@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatives à FreedomGPT : chat sans censure et IA locale",
+    title: "Alternatives à FreedomGPT (2026) : chat IA sans censure",
     description:
-      "Trouvez une alternative à FreedomGPT pour discuter sans censure, utiliser une API ou travailler hors ligne. Comparez accès gratuit, installation et historique.",
+      "Comparez les alternatives à FreedomGPT pour le chat sans censure, l’API et le local : {{appName}}, Venice et Ollama sur les prix, la vie privée et le gratuit.",
     category: "Comparatif",
     imageAlt: "Alternatives à FreedomGPT comparées côte à côte",
     keywords:
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Retour au blog",
     category: "Comparatif",
     readTime: "9 min de lecture",
-    title: "Quelle alternative à FreedomGPT choisir selon votre usage ?",
+    title:
+      "Alternatives à FreedomGPT (2026) : chat sans censure, API et IA locale",
     subtitle:
       "{{count}} alternatives et {{appName}}, comparées sur ce que disent leurs propres pages de tarifs, de confidentialité et de filtrage.",
   },

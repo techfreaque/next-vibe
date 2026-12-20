@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modelos de IA abliterados: significado, exemplos e limites",
+    title: "Abliterado vs sem censura: modelos de IA explicados",
     description:
-      "Entenda o que é um modelo abliterado, por que ele recusa menos pedidos e como compará-lo a modelos ajustados para responder sem censura.",
+      "Um modelo abliterado remove a recusa direto dos pesos. Compare abliteração com fine-tunes sem censura e teste online com {{guestCredits}} créditos grátis.",
     category: "Guia de modelos",
     imageAlt: "Os três tipos de modelo de IA sem censura, explicados",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Voltar ao blog",
     category: "Guia de modelos",
     readTime: "8 min de leitura",
-    title: "O que significa um modelo de IA ser abliterado?",
+    title: "Modelos de IA abliterados vs sem censura: o que muda nos pesos?",
     subtitle:
       "Veja o que acontece com recusas, estilo de escrita e precisão quando os pesos de um modelo mudam. Compare abliteração, fine-tuning e a abordagem por trás do {{ownName}}.",
   },

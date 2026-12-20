@@ -7,9 +7,9 @@ export const translations = {
   meta: {
     category: "AI Models",
     index: {
-      title: "{{appName}} Models: Uncensored AI, Prices & Context",
+      title: "Uncensored AI Models ({{count}}): Prices & API | {{appName}}",
       description:
-        "Find a model on {{appName}} by name or provider. Compare uncensored and mainstream chat models, check the price and context, then try one in your browser.",
+        "Compare {{count}} uncensored, abliterated and mainstream AI models on {{appName}}: live prices per message, context sizes and API access. Try free online.",
       imageAlt: "AI model directory on {{appName}}",
       keywords:
         "AI models, LLM comparison, uncensored AI, open source AI, AI pricing, {{appName}}",
@@ -512,7 +512,7 @@ export const translations = {
   index: {
     eyebrow:
       "{{chat}} chat models, plus {{image}} image, {{video}} video, {{music}} music and {{voice}} voice models",
-    title: "AI models on {{appName}}",
+    title: "Uncensored & mainstream AI models on {{appName}}",
     subtitle:
       "Mainstream, open and uncensored. Real prices per message, real context sizes. You choose the filter. Not us.",
     searchLabel: "Search models",

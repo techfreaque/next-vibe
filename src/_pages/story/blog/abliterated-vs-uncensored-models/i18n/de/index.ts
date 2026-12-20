@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Abliterierte KI-Modelle: Bedeutung, Beispiele und Grenzen",
+    title: "Abliteriert vs. unzensiert: Bedeutung, Beispiele & Test",
     description:
-      "Was bedeutet abliteriert? Erfahre, warum diese Modelle seltener ablehnen, wie sie sich von unzensierten Fine-Tunes unterscheiden und wie du beide vergleichst.",
+      "Was heißt abliteriert? Erfahre, wie Abliteration Ablehnungen aus KI-Gewichten entfernt, im Vergleich zu Fine-Tunes. Mit {{guestCredits}} Gratis-Credits testen.",
     category: "Modell-Ratgeber",
     imageAlt: "Drei Arten unzensierter KI-Modelle, erklärt",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modell-Ratgeber",
     readTime: "8 Min. Lesezeit",
-    title: "Was heißt „abliteriert“ bei KI-Modellen?",
+    title: "Abliteriert vs. unzensiert: Was ändert sich bei KI-Modellen?",
     subtitle:
       "Wie wirken sich geänderte Modellgewichte auf Ablehnungen, Schreibstil und Genauigkeit aus? Vergleiche Abliteration, Fine-Tuning und den Ansatz hinter {{ownName}}.",
   },

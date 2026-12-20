@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "ChatGPT जेलब्रेक विकल्प: अनसेंसर्ड AI चैट | {{appName}}",
+    title: "ChatGPT जेलब्रेक विकल्प (2026): अनसेंसर्ड AI चैट",
     description:
-      "टूटने वाले ChatGPT जेलब्रेक प्रॉम्प्ट छोड़ें। अनसेंसर्ड और abliterated मॉडल {{appName}} या Venice पर ऑनलाइन चलाएँ, या Ollama और LM Studio में लोकल।",
+      "टूटने वाले ChatGPT जेलब्रेक प्रॉम्प्ट छोड़ें। {{appName}} या Venice पर अनसेंसर्ड और एब्लिटरेटेड मॉडल से फ्री चैट करें, या Ollama में लोकल चलाएँ।",
     category: "मॉडल गाइड",
     imageAlt: "ChatGPT जेलब्रेक प्रॉम्प्ट बनाम अनसेंसर्ड मॉडल",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस",
     category: "मॉडल गाइड",
     readTime: "7 मिनट पढ़ें",
-    title: "ChatGPT जेलब्रेक के विकल्पों की तुलना",
+    title: "ChatGPT जेलब्रेक विकल्प: बिना प्रॉम्प्ट ट्रिक के अनसेंसर्ड AI",
     subtitle:
       "होस्टेड चैट और लोकल मॉडल की सीमाएँ, लागत और प्राइवेसी की तुलना करें। लेखन और रोलप्ले के लिए {{count}} मॉडल पिक देखें।",
   },

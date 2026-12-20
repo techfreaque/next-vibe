@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Modely AI",
     index: {
-      title: "Modely {{appName}}: AI bez cenzúry, ceny a kontext",
+      title: "Modely AI bez cenzúry ({{count}}): ceny a API | {{appName}}",
       description:
-        "Vyhľadaj model na {{appName}} podľa názvu alebo poskytovateľa. Porovnaj bežné modely aj modely bez cenzúry, over ceny a vyskúšaj ich v prehliadači.",
+        "Porovnaj {{count}} modelov AI bez cenzúry, abliterovaných aj bežných na {{appName}}: reálne ceny za správu, kontext a API. Vyskúšaj zadarmo v prehliadači.",
       imageAlt: "Katalóg modelov AI na {{appName}}",
       keywords:
         "modely AI, porovnanie LLM, AI bez cenzúry, AI s otvoreným zdrojovým kódom, ceny AI, {{appName}}",
@@ -525,7 +525,7 @@ export const translations: typeof enTranslations = {
   index: {
     eyebrow:
       "Modely podľa použitia: chat {{chat}}, obrázky {{image}}, video {{video}}, hudba {{music}}, hlas {{voice}}",
-    title: "Modely AI na {{appName}}",
+    title: "Modely AI bez cenzúry a bežné na {{appName}}",
     subtitle:
       "Bežné, otvorené aj bez cenzúry. Skutočné ceny za správu a veľkosti kontextového okna. Filtre si vyberáš ty.",
     searchLabel: "Vyhľadať modely",

@@ -200,6 +200,9 @@ export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
     "character-ai-alternatives",
     "venice-ai-alternatives",
     "uncensored-ai-alternatives",
+    "my-uncensored-ai-alternatives",
+    "openuncensored-alternatives",
+    "openrouter-alternatives",
     "nanogpt-alternatives",
     "nofiltergpt-alternatives",
     "freedomgpt-alternatives",
@@ -212,6 +215,7 @@ export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
     "bedrock-alternatives",
     "uncensored-ai-image-generator",
     "ai-video-generators-compared",
+    "ai-music-and-voice-generators",
     "model-refresh-uncensored-providers",
   ],
   abliterated: [
@@ -240,6 +244,8 @@ export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
     "chatgpt-jailbreak-alternative",
     "ai-chat-no-sign-up",
     "uncensored-llm-api",
+    "openuncensored-alternatives",
+    "openrouter-alternatives",
   ],
 };
 
@@ -474,6 +480,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     related: [
       "unblocked-ai-chat",
       "chatgpt-alternative-without-filters",
+      "chatgpt-jailbreak-alternative",
       "free-uncensored-ai",
     ],
   },
@@ -776,6 +783,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "chatgpt-alternative-without-filters",
       "ai-with-no-restrictions",
       "nofiltergpt-alternatives",
+      "uncensored-ai-alternatives",
     ],
   },
   "gab-ai-alternatives": {
@@ -793,6 +801,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "chatgpt-alternative-without-filters",
       "freedomgpt-alternatives",
       "venice-ai-alternatives",
+      "uncensored-ai-alternatives",
     ],
   },
   "deepseek-uncensored": {
@@ -829,6 +838,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "uncensored-ai-pricing-guide",
       "uncensored-llm-api",
       "openai-anthropic-compatible-api",
+      "uncensored-models-for-claude-code",
     ],
   },
   "best-uncensored-llm": {
@@ -889,6 +899,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "uncensored-ai-pricing-guide",
       "openai-anthropic-compatible-api",
       "deepseek-uncensored-api-quickstart",
+      "uncensored-models-for-claude-code",
     ],
   },
   "chatgpt-jailbreak-alternative": {
@@ -985,6 +996,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "seedream-uncensored-guide",
       "z-image-turbo-uncensored",
       "uncensored-ai-video-generator",
+      "ai-music-and-voice-generators",
     ],
   },
   "ai-video-generators-compared": {
@@ -993,6 +1005,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "uncensored-ai-video-generator",
       "seedance-vs-wan",
       "grok-video-alternatives",
+      "ai-music-and-voice-generators",
     ],
   },
   "openai-anthropic-compatible-api": {

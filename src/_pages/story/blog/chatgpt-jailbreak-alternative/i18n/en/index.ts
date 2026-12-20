@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "ChatGPT Jailbreak Alternative: Uncensored AI | {{appName}}",
+    title: "ChatGPT Jailbreak Alternative (2026): Uncensored AI Chat",
     description:
-      "Skip broken ChatGPT jailbreak prompts. Use uncensored and abliterated models online on {{appName}} or Venice, or run them locally with Ollama or LM Studio.",
+      "Skip broken ChatGPT jailbreak prompts. Chat with uncensored and abliterated models free online on {{appName}} or Venice, or run locally with Ollama.",
     category: "Model Guide",
     imageAlt: "ChatGPT jailbreak prompts compared with uncensored models",
     keywords:
@@ -12,7 +12,8 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Model Guide",
     readTime: "7 min read",
-    title: "Compare ChatGPT jailbreak alternatives",
+    title:
+      "ChatGPT jailbreak alternatives: uncensored AI without prompt tricks",
     subtitle:
       "Compare hosted chat and local models on limits, cost and privacy. See {{count}} model picks for writing and roleplay.",
   },

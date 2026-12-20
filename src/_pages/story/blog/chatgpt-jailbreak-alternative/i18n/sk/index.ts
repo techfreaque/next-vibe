@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatíva k jailbreaku ChatGPT: AI bez cenzúry",
+    title: "Alternatíva k jailbreaku ChatGPT (2026): AI bez cenzúry",
     description:
-      "Zabudni na nefunkčné jailbreaky ChatGPT. Používaj modely bez cenzúry a abliterované online na {{appName}} či Venice, alebo lokálne v Ollama či LM Studio.",
+      "Zabudni na nefunkčné jailbreaky ChatGPT. Četuj zadarmo s modelmi bez cenzúry a abliterovanými na {{appName}} či Venice, alebo lokálne cez Ollama.",
     category: "Sprievodca modelmi",
     imageAlt: "Porovnanie jailbreakov v ChatGPT s modelmi bez cenzúry",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Sprievodca modelmi",
     readTime: "Čítanie na 7 minút",
-    title: "Porovnanie alternatív k jailbreakom v ChatGPT",
+    title: "Alternatívy k jailbreaku ChatGPT: AI bez cenzúry a trikov",
     subtitle:
       "Porovnaj hostovaný čet a lokálne modely podľa limitov, ceny a súkromia. Pridávame výber modelov na písanie a hranie rolí ({{count}}).",
   },

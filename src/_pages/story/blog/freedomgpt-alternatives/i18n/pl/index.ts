@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatywy dla FreedomGPT: czat bez cenzury i AI offline",
+    title: "Alternatywy dla FreedomGPT (2026): czat AI bez cenzury",
     description:
-      "Wybierz zamiennik FreedomGPT do czatu bez cenzury w przeglądarce, API lub pracy offline. Porównaj darmowy dostęp, konfigurację i historię rozmów.",
+      "Porównaj alternatywy dla FreedomGPT do czatu bez cenzury, API i AI offline: {{appName}}, Venice i Ollama pod kątem cen, prywatności i darmowego startu.",
     category: "Porównanie",
     imageAlt: "Alternatywy dla FreedomGPT porównane obok siebie",
     keywords:
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Porównanie",
     readTime: "9 min czytania",
-    title: "Która alternatywa dla FreedomGPT pasuje do Twoich potrzeb?",
+    title:
+      "Alternatywy dla FreedomGPT (2026): czat bez cenzury, API i AI offline",
     subtitle:
       "{{count}} alternatyw i {{appName}}, porównanych na podstawie ich własnych stron z cennikiem, prywatnością i zasadami filtrowania.",
   },

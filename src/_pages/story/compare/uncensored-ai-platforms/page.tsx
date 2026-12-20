@@ -471,6 +471,8 @@ export function TanstackPage({
               "venice-uncensored-1-2-guide",
               "venice-uncensored-roleplay",
               "venice-vs-openrouter",
+              "abliterated-vs-uncensored-models",
+              "uncensored-models-for-claude-code",
             ]}
           />
         </ArticleSection>

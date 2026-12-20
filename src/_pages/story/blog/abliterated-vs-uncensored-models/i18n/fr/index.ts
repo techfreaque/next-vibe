@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modèles d’IA ablitérés : définition, exemples et limites",
+    title: "Ablitéré vs sans censure : modèles IA expliqués & essai",
     description:
-      "Découvrez ce que signifie « ablitéré », pourquoi ces modèles refusent moins souvent et comment les comparer aux modèles ajustés pour répondre sans censure.",
+      "Un modèle ablitéré retire le refus directement dans ses poids. Comparez abliteration et fine-tuning sans censure, puis testez avec {{guestCredits}} crédits gratuits.",
     category: "Guide des modèles",
     imageAlt: "Les trois types de modèles d'IA non censurés, expliqués",
     keywords:
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Retour au blog",
     category: "Guide des modèles",
     readTime: "8 min de lecture",
-    title: "Qu’est-ce qu’un modèle d’IA ablitéré ?",
+    title:
+      "Modèles IA ablitérés vs sans censure : ce qui change dans les poids",
     subtitle:
       "Voyez comment la modification des poids peut agir sur les refus, le style et la précision. Comparez l’ablitération, le fine-tuning et l’approche suivie pour {{ownName}}.",
   },

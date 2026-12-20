@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Abliterované modely AI: význam, príklady a hranice",
+    title: "Abliterované vs bez cenzúry: modely AI, príklady a test",
     description:
-      "Zisti, čo znamená abliterácia, prečo takéto modely menej odmietajú a ako ich porovnať s modelmi doladenými na odpovede bez cenzúry.",
+      "Abliterovaný model má z váh odstránený smer odmietania. Porovnaj abliteráciu s doladením bez cenzúry a vyskúšaj online s {{guestCredits}} kreditmi zadarmo.",
     category: "Sprievodca modelmi",
     imageAlt: "Vysvetlenie troch druhov modelov AI bez cenzúry",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Sprievodca modelmi",
     readTime: "8 min čítania",
-    title: "Čo znamená, že je model AI abliterovaný?",
+    title: "Modely AI abliterované vs bez cenzúry: čo sa mení vo váhach?",
     subtitle:
       "Čo zmena váh urobí s odmietaním odpovedí, štýlom písania a presnosťou? Porovnaj abliteráciu, doladenie a prístup modelu {{ownName}}.",
   },

@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "AI मॉडल",
     index: {
-      title: "{{appName}} मॉडल: बिना सेंसर वाली AI, कीमत और कॉन्टेक्स्ट",
+      title: "अनसेंसर्ड AI मॉडल ({{count}}): कीमत व API | {{appName}}",
       description:
-        "{{appName}} पर नाम या प्रदाता से मॉडल खोजें। आम और बिना सेंसर वाले चैट मॉडल की कीमत और कॉन्टेक्स्ट की तुलना करें, फिर ब्राउज़र में आज़माएँ।",
+        "{{appName}} पर {{count}} अनसेंसर्ड, एब्लिटरेटेड और मुख्य AI मॉडल की तुलना करें: प्रति संदेश असली कीमत, कॉन्टेक्स्ट और API एक्सेस। ब्राउज़र में फ्री आज़माएँ।",
       imageAlt: "{{appName}} पर AI मॉडल डायरेक्टरी",
       keywords:
         "AI मॉडल, LLM तुलना, अनसेंसर्ड AI, ओपन सोर्स AI, AI कीमत, हिंदी में AI, {{appName}}",
@@ -507,7 +507,7 @@ export const translations: typeof enTranslations = {
   index: {
     eyebrow:
       "{{chat}} चैट मॉडल, साथ में {{image}} इमेज, {{video}} वीडियो, {{music}} म्यूज़िक और {{voice}} वॉइस मॉडल",
-    title: "{{appName}} पर AI मॉडल",
+    title: "{{appName}} पर अनसेंसर्ड और मुख्य AI मॉडल",
     subtitle:
       "मेनस्ट्रीम, ओपन और अनसेंसर्ड। हर मैसेज की असली कीमत, असली कॉन्टेक्स्ट साइज़। फ़िल्टर आप चुनें। हम नहीं।",
     searchLabel: "मॉडल सर्च करें",

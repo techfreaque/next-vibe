@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatywa dla jailbreaku ChatGPT: AI bez cenzury",
+    title: "Alternatywa dla jailbreaku ChatGPT (2026): AI bez cenzury",
     description:
-      "Zamiast jailbreaków ChatGPT: użyj modeli bez cenzury i abliterowanych online na {{appName}} lub Venice albo lokalnie w Ollama lub LM Studio.",
+      "Zamiast łamliwych jailbreaków ChatGPT: czatuj za darmo z modelami bez cenzury i abliterowanymi w {{appName}} lub Venice albo lokalnie w Ollama.",
     category: "Przewodnik po modelach",
     imageAlt: "Prompty jailbreak ChatGPT kontra nieocenzurowane modele",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Przewodnik po modelach",
     readTime: "7 min czytania",
-    title: "Porównanie alternatyw dla jailbreaka ChatGPT",
+    title: "Alternatywy dla jailbreaku ChatGPT: AI bez cenzury i sztuczek",
     subtitle:
       "Porównaj czaty w chmurze i modele lokalne pod kątem limitów, kosztów i prywatności. Zobacz {{count}} modeli do pisania i odgrywania ról.",
   },

@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "KI-Modelle",
     index: {
-      title: "{{appName}}: KI-Modelle, Preise und Kontextfenster",
+      title: "Unzensierte KI-Modelle ({{count}}): Preise & API | {{appName}}",
       description:
-        "Alle Modelle auf {{appName}} nach Name oder Anbieter durchsuchen: unzensierte und gängige Chatmodelle, Preis und Kontextfenster. Direkt im Browser testen.",
+        "Vergleiche {{count}} unzensierte, abliterierte und gängige KI-Modelle auf {{appName}}: echte Preise pro Nachricht, Kontextfenster und API. Gratis testen.",
       imageAlt: "KI-Modellverzeichnis auf {{appName}}",
       keywords:
         "KI-Modelle, LLM-Vergleich, unzensierte KI, Open-Source-KI, KI-Preise, {{appName}}",
@@ -524,7 +524,7 @@ export const translations: typeof enTranslations = {
   index: {
     eyebrow:
       "{{chat}} Chat-Modelle, dazu {{image}} Bild-, {{video}} Video-, {{music}} Musik- und {{voice}} Sprachmodelle",
-    title: "KI-Modelle auf {{appName}}",
+    title: "Unzensierte & gängige KI-Modelle auf {{appName}}",
     subtitle:
       "Mainstream, offen und unzensiert. Echte Preise pro Nachricht, echte Kontextgrößen. Den Filter bestimmst du. Nicht wir.",
     searchLabel: "Modelle durchsuchen",

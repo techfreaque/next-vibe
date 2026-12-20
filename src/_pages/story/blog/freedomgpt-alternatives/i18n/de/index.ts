@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "FreedomGPT-Alternativen: Unzensierter Chat und Offline-KI",
+    title: "FreedomGPT-Alternativen (2026): Unzensierter KI-Chat",
     description:
-      "Wähle eine FreedomGPT-Alternative für unzensierten Browser-Chat, API oder Offline-Nutzung. Vergleiche Gratis-Zugang, Einrichtung und Chatverlauf.",
+      "FreedomGPT-Alternativen für unzensierten Chat, API und Offline-KI: {{appName}}, Venice und Ollama im Vergleich bei Preisen, Datenschutz und Gratis-Start.",
     category: "Vergleich",
     imageAlt: "FreedomGPT-Alternativen im direkten Vergleich",
     keywords:
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Vergleich",
     readTime: "9 Min. Lesezeit",
-    title: "Welche FreedomGPT-Alternative passt zu dir?",
+    title:
+      "FreedomGPT-Alternativen (2026): unzensierter Chat, API und Offline-KI",
     subtitle:
       "{{count}} Alternativen und {{appName}}, verglichen mit dem, was ihre eigenen Preis-, Datenschutz- und Filterseiten sagen.",
   },

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatif FreedomGPT: chat tanpa sensor dan AI offline",
+    title: "Alternatif FreedomGPT (2026): Chat AI Tanpa Sensor",
     description:
-      "Pilih pengganti FreedomGPT untuk chat tanpa sensor, API, atau penggunaan offline. Bandingkan akses gratis, pemasangan, dan penyimpanan riwayat chat.",
+      "Bandingkan alternatif FreedomGPT untuk chat tanpa sensor, API, dan AI lokal: {{appName}}, Venice, dan Ollama soal harga asli, privasi, dan akses gratis.",
     category: "Perbandingan",
     imageAlt: "Alternatif FreedomGPT, dibandingkan berdampingan",
     keywords:
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke blog",
     category: "Perbandingan",
     readTime: "9 menit baca",
-    title: "Alternatif FreedomGPT mana yang cocok untuk Anda?",
+    title:
+      "Alternatif FreedomGPT (2026): chat tanpa sensor, API, dan AI offline",
     subtitle:
       "{{count}} alternatif plus {{appName}}, dibandingkan berdasarkan isi halaman harga, privasi, dan filter mereka sendiri.",
   },

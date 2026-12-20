@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "FreedomGPT के विकल्प: बिना सेंसर वाली चैट और ऑफ़लाइन AI",
+    title: "FreedomGPT के विकल्प (2026): अनसेंसर्ड AI चैट व API",
     description:
-      "ब्राउज़र में बिना सेंसर वाली चैट, API या ऑफ़लाइन काम के लिए FreedomGPT का विकल्प चुनें। मुफ़्त इस्तेमाल, सेटअप और चैट हिस्ट्री की तुलना करें।",
+      "अनसेंसर्ड ब्राउज़र चैट, API और ऑफ़लाइन AI के लिए FreedomGPT के विकल्पों की तुलना करें: {{appName}}, Venice और Ollama की कीमत, गोपनीयता और फ्री एक्सेस।",
     category: "तुलना",
     imageAlt: "FreedomGPT के विकल्प, आमने-सामने तुलना",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस",
     category: "तुलना",
     readTime: "9 मिनट में पढ़ें",
-    title: "आपके काम के लिए कौन-सा FreedomGPT विकल्प सही है?",
+    title: "FreedomGPT के विकल्प (2026): अनसेंसर्ड चैट, API और ऑफ़लाइन AI",
     subtitle:
       "{{count}} विकल्प और {{appName}}, उनके अपने प्राइसिंग, प्राइवेसी और फ़िल्टर पेज जो कहते हैं उसी के आधार पर तुलना।",
   },

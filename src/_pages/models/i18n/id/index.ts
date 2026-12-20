@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Model AI",
     index: {
-      title: "Model {{appName}}: AI tanpa sensor, harga, dan konteks",
+      title: "Model AI Tanpa Sensor ({{count}}): Harga & API | {{appName}}",
       description:
-        "Cari model {{appName}} berdasarkan nama atau penyedia. Bandingkan model chat umum dan tanpa sensor, cek harganya, lalu coba di browser.",
+        "Bandingkan {{count}} model AI tanpa sensor, abliterated, dan umum di {{appName}}: harga asli per pesan, konteks, dan akses API. Coba gratis di browser.",
       imageAlt: "Direktori model AI di {{appName}}",
       keywords:
         "model AI, perbandingan LLM, AI tanpa sensor, AI open source, harga AI, {{appName}}",
@@ -519,7 +519,7 @@ export const translations: typeof enTranslations = {
   index: {
     eyebrow:
       "{{chat}} model chat, plus {{image}} model gambar, {{video}} video, {{music}} musik, dan {{voice}} suara",
-    title: "Model AI di {{appName}}",
+    title: "Model AI tanpa sensor dan umum di {{appName}}",
     subtitle:
       "Populer, open source, dan tanpa sensor. Harga asli per pesan, ukuran context asli. Filternya Anda yang pilih. Bukan kami.",
     searchLabel: "Cari model",

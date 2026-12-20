@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatif Jailbreak ChatGPT: AI Tanpa Sensor | {{appName}}",
+    title: "Alternatif Jailbreak ChatGPT (2026): Chat AI Tanpa Sensor",
     description:
-      "Tinggalkan prompt jailbreak ChatGPT yang terus gagal. Pakai model tanpa sensor dan abliterated di {{appName}} atau Venice, atau lokal lewat Ollama.",
+      "Tinggalkan prompt jailbreak ChatGPT yang terus gagal. Chat gratis dengan model tanpa sensor dan abliterated di {{appName}} atau Venice, atau lokal di Ollama.",
     category: "Panduan Model",
     imageAlt: "Prompt jailbreak ChatGPT dibandingkan dengan model tanpa sensor",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke Blog",
     category: "Panduan Model",
     readTime: "7 menit baca",
-    title: "Bandingkan alternatif jailbreak ChatGPT",
+    title: "Alternatif jailbreak ChatGPT: AI tanpa sensor tanpa trik prompt",
     subtitle:
       "Bandingkan chat online dan model lokal dari sisi batasan, biaya, dan privasi. Lihat {{count}} pilihan model untuk menulis dan roleplay.",
   },

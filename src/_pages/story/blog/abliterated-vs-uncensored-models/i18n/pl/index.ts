@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Abliterowane modele AI: znaczenie, przykłady i ograniczenia",
+    title: "Abliterowane vs bez cenzury: modele AI, przykłady i test",
     description:
-      "Co znaczy abliteracja w AI? Sprawdź, czemu te modele rzadziej odmawiają, czym różnią się od modeli dostrojonych bez cenzury i jak je porównać.",
+      "Model abliterowany ma usunięty kierunek odmowy z wag. Porównaj abliterację z dostrajaniem bez cenzury i przetestuj online z {{guestCredits}} darmowymi kredytami.",
     category: "Przewodnik po modelach",
     imageAlt: "Trzy rodzaje modeli AI bez cenzury, wyjaśnione",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Przewodnik po modelach",
     readTime: "8 min czytania",
-    title: "Co znaczy, że model AI jest abliterowany?",
+    title: "Modele AI abliterowane vs bez cenzury: co zmienia się w wagach?",
     subtitle:
       "Sprawdź, jak zmiana wag wpływa na odmowy, styl i trafność odpowiedzi. Porównaj abliterację, dostrajanie i metodę użytą w modelu {{ownName}}.",
   },

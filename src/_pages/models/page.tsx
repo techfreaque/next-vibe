@@ -110,7 +110,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     path: "models",
     title: t("meta.index.title", { appName, count }),
     category: t("meta.category"),
-    description: t("meta.index.description", { appName }),
+    description: t("meta.index.description", { appName, count }),
     imageAlt: t("meta.index.imageAlt", { appName }),
     keywords: [t("meta.index.keywords", { appName })],
   });
