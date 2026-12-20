@@ -6,6 +6,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { onChannelResync } from "next-vibe/realtime/client/client";
 import { buildUserWsChannel } from "next-vibe/realtime/core/channel";
+import { useWidgetUser } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { flushCacheWrites } from "next-vibe/unified-ui/hooks/coalesced-cache-writes";
 import { buildKey } from "next-vibe/unified-ui/hooks/query-key-builder";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
@@ -23,6 +24,7 @@ export function useIncognitoReplayRecovery(
   logger: EndpointLogger,
   locale: CountryLanguage,
 ): void {
+  const user = useWidgetUser();
   useEffect((): (() => void) | undefined => {
     if (!threadId || !ownerId) {
       return undefined;
@@ -67,6 +69,7 @@ export function useIncognitoReplayRecovery(
           {},
           logger,
           locale,
+          user,
         );
         if (runSettled || !saved.success) {
           return;
@@ -110,5 +113,5 @@ export function useIncognitoReplayRecovery(
         }
       });
     };
-  }, [threadId, ownerId, logger, locale]);
+  }, [threadId, ownerId, logger, locale, user]);
 }

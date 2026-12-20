@@ -14,8 +14,13 @@ import {
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { incognitoVideoFilePrefix } from "../../../../video-generation/incognito-video-file";
+import { getStorageAdapter } from "../../../storage";
 import { signChatFileUrl } from "../../../storage/signed-file-url";
-import { parseStorageFileRef } from "../../../storage/storage-url";
+import {
+  buildStorageFilePath,
+  parseStorageFileRef,
+} from "../../../storage/storage-url";
 import { ChatFileRepository } from "../[threadId]/[filename]/repository";
 import type {
   SignedChatFileUrlsRequestOutput,
@@ -51,6 +56,40 @@ export class SignedChatFileUrlsRepository {
         urls.push({ path, url: signed.url, expiresAt: signed.expiresAt });
       }
     }
-    return success({ urls });
+    const recovery = data.incognitoVideoResults;
+    if (!recovery) {
+      return success({ urls });
+    }
+
+    const storage = getStorageAdapter();
+    const recoveredVideos: NonNullable<
+      SignedChatFileUrlsResponseOutput["recoveredVideos"]
+    > = [];
+    for (const messageId of new Set(recovery.messageIds)) {
+      const fileIdPrefix = incognitoVideoFilePrefix(messageId);
+      if (!fileIdPrefix) {
+        continue;
+      }
+      const files = await storage.listFilesByThread(recovery.threadId, {
+        fileIdPrefix,
+      });
+      const video = files.find(
+        (file) =>
+          file.leadId === user.leadId &&
+          !file.uploadedBy &&
+          file.messageId === messageId &&
+          file.mimeType.startsWith("video/"),
+      );
+      const stat = video
+        ? await storage.getFileStat(recovery.threadId, video.filename)
+        : null;
+      if (video && stat && stat.size > 0) {
+        recoveredVideos.push({
+          messageId,
+          videoUrl: buildStorageFilePath(recovery.threadId, video.filename),
+        });
+      }
+    }
+    return success({ urls, recoveredVideos });
   }
 }

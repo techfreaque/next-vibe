@@ -1,7 +1,7 @@
 /**
  * Incognito Storage Adapter
  * Handles storage operations for incognito mode
- * All data stays in browser, never sent to server
+ * Message text and tool arguments stay in the browser.
  */
 
 "use client";
@@ -12,8 +12,10 @@ import { largeStorage } from "next-vibe/ui/lib/storage";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import { z } from "zod";
 
+import { EXECUTE_TOOL_ALIAS } from "../../../execute-tool/constants";
 import { reportStorageFailure } from "../../../logger/storage-failure";
 import type { EndpointLogger } from "../../../logger/types";
+import { VIDEO_GEN_ALIAS } from "../../video-generation/constants";
 import type { ChatFolder, ChatMessage, ChatThread } from "../db";
 import {
   ChatMessageRole,
@@ -625,6 +627,14 @@ export async function saveMessage(
   }
 
   await writeMessages(logger, { threadId: message.threadId }, (messages) => {
+    const savedTool = messages[message.id]?.metadata?.toolCall;
+    if (
+      savedTool?.status === "completed" &&
+      savedTool.toolCallId === message.metadata?.toolCall?.toolCallId &&
+      hasPendingVideo(message)
+    ) {
+      return { changed: false, result: undefined };
+    }
     messages[message.id] = message;
     return { changed: true, result: undefined };
   });
@@ -931,6 +941,23 @@ function isInterruptedTool(message: ChatMessage): boolean {
   );
 }
 
+function hasPendingVideo(message: ChatMessage): boolean {
+  const tool = message.metadata?.toolCall;
+  if (!tool || !isInterruptedTool(message)) {
+    return false;
+  }
+  const args = tool.args;
+  return (
+    tool.toolName === VIDEO_GEN_ALIAS ||
+    (tool.toolName === EXECUTE_TOOL_ALIAS &&
+      args !== null &&
+      typeof args === "object" &&
+      !Array.isArray(args) &&
+      !(args instanceof Date) &&
+      args["toolName"] === VIDEO_GEN_ALIAS)
+  );
+}
+
 function parseMessage(message: ChatMessage): ChatMessage {
   const now = new Date();
   const rawCreatedAt = message.createdAt as Date | string | number | null;
@@ -1016,19 +1043,60 @@ export async function getIncognitoThread(
 export async function getMessagesForThread(
   threadId: string,
   logger: EndpointLogger,
+  recoverVideos?: (
+    messageIds: string[],
+  ) => Promise<ReadonlyArray<{ messageId: string; videoUrl: string }>>,
 ): Promise<ChatMessage[]> {
-  const messages = await inMessageQueue(logger, async () => {
-    const store = await prepareMessageStore(logger);
-    const stored = await getItem(
-      messageThreadKey(threadId),
-      messagesMapSchema,
-      {},
-      logger,
-    );
-    return store.mode === "legacy"
-      ? mergeMessageMaps(stored, store.messages)
-      : stored;
-  });
+  const readMessages = async (): Promise<Record<string, ChatMessage>> =>
+    inMessageQueue(logger, async () => {
+      const store = await prepareMessageStore(logger);
+      const stored = await getItem(
+        messageThreadKey(threadId),
+        messagesMapSchema,
+        {},
+        logger,
+      );
+      return store.mode === "legacy"
+        ? mergeMessageMaps(stored, store.messages)
+        : stored;
+    });
+  let messages = await readMessages();
+  if (recoverVideos) {
+    const pending = Object.values(messages)
+      .filter(
+        (message) => message.threadId === threadId && hasPendingVideo(message),
+      )
+      .map((message) => message.id);
+    const recovered = pending.length > 0 ? await recoverVideos(pending) : [];
+    if (recovered.length > 0) {
+      await writeMessages(logger, { threadId }, (stored) => {
+        let changed = false;
+        for (const { messageId, videoUrl } of recovered) {
+          const message = stored[messageId];
+          const tool = message?.metadata?.toolCall;
+          if (!message || !tool || !hasPendingVideo(message)) {
+            continue;
+          }
+          stored[messageId] = {
+            ...message,
+            metadata: {
+              ...message.metadata,
+              toolCall: {
+                ...tool,
+                status: "completed",
+                isInputStreaming: false,
+                isPartial: false,
+                result: { videoUrl },
+              },
+            },
+          };
+          changed = true;
+        }
+        return { changed, result: undefined };
+      });
+      messages = await readMessages();
+    }
+  }
 
   const threadMessages = Object.values(messages).filter(
     (msg) => msg.threadId === threadId,

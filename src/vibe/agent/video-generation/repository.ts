@@ -31,7 +31,7 @@ import {
   trackOpenRouterFetch,
 } from "../ai-stream/provider-costs/recorder";
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
-import { getStorageAdapter } from "../chat/storage/index";
+import { type FileMetadata, getStorageAdapter } from "../chat/storage/index";
 import { getEnvAvailability } from "../env-availability";
 import { ASPECT_RATIO_AUTO } from "../image-generation/aspect-ratio";
 import {
@@ -97,6 +97,7 @@ import {
   type VideoGenerationPostResponseOutput,
 } from "./definition";
 import type { VideoGenerationT } from "./i18n";
+import { incognitoVideoFilePrefix } from "./incognito-video-file";
 import {
   filterVideoGenModels,
   getVideoGenModelById,
@@ -1407,9 +1408,18 @@ export class VideoGenerationRepository {
       // browser. They get a fresh thread-less namespace: owned by the account
       // when logged in (never swept as guest media), by the leadId for guests.
       const scThreadId = toolExecutionContext.threadId ?? crypto.randomUUID();
+      const toolMessageId = toolExecutionContext.currentToolMessageId;
       const isLeadOwned = toolExecutionContext.threadId
         ? toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO
         : user.isPublic;
+      const recoverableVideo =
+        isLeadOwned && toolExecutionContext.threadId && toolMessageId
+          ? {
+              messageId: toolMessageId,
+              fileIdPrefix: incognitoVideoFilePrefix(toolMessageId),
+            }
+          : undefined;
+      let recoveredFileMetadata: FileMetadata | undefined;
       // Provider URL fallback for a failed upload; byte results have none.
       let videoUrl: string | undefined = generated.videoUrl;
       // Measured clip length (mp4 mvhd) of what was actually delivered.
@@ -1494,7 +1504,11 @@ export class VideoGenerationRepository {
             threadId: scThreadId,
             userId: isLeadOwned ? undefined : user.id,
             leadId: isLeadOwned ? user.leadId : undefined,
+            fileIdPrefix: recoverableVideo?.fileIdPrefix,
           });
+          if (recoverableVideo?.fileIdPrefix) {
+            recoveredFileMetadata = uploadResult.metadata;
+          }
           storageMs = Math.round(performance.now() - storageStartedAt);
           videoUrl = uploadResult.url;
         } else if (!undelivered) {
@@ -1596,13 +1610,32 @@ export class VideoGenerationRepository {
       }
       holdSettled = true;
 
+      if (recoverableVideo && recoveredFileMetadata) {
+        // The output may outlive the browser's socket. Associate the exact
+        // tool message only after payment settles, without saving its args
+        // or any incognito transcript.
+        await getStorageAdapter()
+          .writeFileMetadata({
+            ...recoveredFileMetadata,
+            messageId: recoverableVideo.messageId,
+          })
+          .catch((error: Error) => {
+            logger.error(
+              "[VideoGen] Failed to record incognito video delivery",
+              {
+                providerJobId: generated.providerJobId ?? null,
+                errorName: error.name,
+              },
+            );
+          });
+      }
+
       logger.debug("[VideoGen] Video generated successfully", {
         model: data.model,
         creditCost: finalCreditCost,
         durationSeconds: finalDurationSeconds,
       });
 
-      const toolMessageId = toolExecutionContext.currentToolMessageId;
       if (toolMessageId && !user.isPublic) {
         const month = new Date().toISOString().slice(0, 7);
         const slug = `${data.prompt

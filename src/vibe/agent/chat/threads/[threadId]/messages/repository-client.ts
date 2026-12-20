@@ -14,13 +14,19 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { z } from "zod";
 
 import { ThreadStreamingState } from "../../../enum";
 import {
   createIncognitoMessage,
   getMessagesForThread,
 } from "../../../incognito/storage";
+import signedUrls, {
+  MAX_INCOGNITO_VIDEO_RECOVERY_MESSAGES,
+} from "../../files/signed-urls/definition";
 import type {
   MessageCreateRequestOutput,
   MessageCreateResponseOutput,
@@ -47,10 +53,58 @@ export class ChatMessagesRepositoryClient {
     data: MessagePageRequest,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    user?: JwtPayloadType,
   ): Promise<ResponseType<MessageListResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
-      const messages = await getMessagesForThread(threadId, logger);
+      const messages = await getMessagesForThread(
+        threadId,
+        logger,
+        user && z.uuid().safeParse(threadId).success
+          ? async (
+              messageIds,
+            ): Promise<Array<{ messageId: string; videoUrl: string }>> => {
+              const validIds = messageIds.filter(
+                (id) => z.uuid().safeParse(id).success,
+              );
+              const recovered: Array<{ messageId: string; videoUrl: string }> =
+                [];
+              for (
+                let offset = 0;
+                offset < validIds.length;
+                offset += MAX_INCOGNITO_VIDEO_RECOVERY_MESSAGES
+              ) {
+                const ids = validIds.slice(
+                  offset,
+                  offset + MAX_INCOGNITO_VIDEO_RECOVERY_MESSAGES,
+                );
+                try {
+                  const result = await apiClient.mutate(
+                    signedUrls.POST,
+                    logger,
+                    user,
+                    {
+                      paths: [],
+                      incognitoVideoResults: { threadId, messageIds: ids },
+                    },
+                    undefined,
+                    locale,
+                  );
+                  if (result.success && result.data.recoveredVideos) {
+                    recovered.push(...result.data.recoveredVideos);
+                  }
+                } catch (error) {
+                  logger.warn(
+                    "Incognito video recovery request failed",
+                    parseError(error),
+                  );
+                  break;
+                }
+              }
+              return recovered;
+            }
+          : undefined,
+      );
 
       const limit = messagePageSize(data.limit);
       const candidates = pageLocalMessages(messages, data);

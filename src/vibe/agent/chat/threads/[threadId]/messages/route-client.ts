@@ -16,12 +16,13 @@ import { ChatMessagesRepositoryClient } from "./repository-client";
 export const { GET, POST } = clientEndpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ data, urlPathParams, logger, locale }) =>
+    handler: ({ data, urlPathParams, logger, locale, user }) =>
       ChatMessagesRepositoryClient.listMessages(
         urlPathParams.threadId,
         data,
         logger,
         locale,
+        user,
       ),
   },
   [Methods.POST]: {

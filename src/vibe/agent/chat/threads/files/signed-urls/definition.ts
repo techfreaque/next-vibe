@@ -28,6 +28,20 @@ import { scopedTranslation } from "./i18n";
 
 /** Most links one request may ask for (one page of chat media). */
 export const SIGNED_URLS_MAX_PATHS = 50;
+export const MAX_INCOGNITO_VIDEO_RECOVERY_MESSAGES = 10;
+
+const incognitoVideoResultsSchema = z.object({
+  threadId: z.uuid(),
+  messageIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(MAX_INCOGNITO_VIDEO_RECOVERY_MESSAGES),
+});
+
+const recoveredVideoSchema = z.object({
+  messageId: z.uuid(),
+  videoUrl: z.string(),
+});
 
 const signedUrlSchema = z.object({
   /** The storage path as the caller sent it. */
@@ -69,15 +83,23 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         label: "post.paths.label",
         description: "post.paths.description",
-        schema: z
-          .array(z.string().min(1).max(512))
-          .min(1)
-          .max(SIGNED_URLS_MAX_PATHS),
+        schema: z.array(z.string().min(1).max(512)).max(SIGNED_URLS_MAX_PATHS),
+      }),
+      incognitoVideoResults: requestField(scopedTranslation, {
+        hidden: true,
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        schema: incognitoVideoResultsSchema.optional(),
       }),
       urls: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.urls",
         schema: z.array(signedUrlSchema),
+      }),
+      recoveredVideos: responseField(scopedTranslation, {
+        hidden: true,
+        type: WidgetType.TEXT,
+        schema: z.array(recoveredVideoSchema).optional(),
       }),
     },
   }),
