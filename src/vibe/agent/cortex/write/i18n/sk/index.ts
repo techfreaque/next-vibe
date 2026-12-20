@@ -40,6 +40,7 @@ export const translations: typeof enTranslations = {
       updatedAt: { content: "Aktualizované" },
       revisionId: { content: "Revízia" },
       diff: { content: "Čo sa zmenilo" },
+      downloadUrl: { content: "Odkaz na stiahnutie" },
       content: { content: "Obsah" },
     },
     errors: {

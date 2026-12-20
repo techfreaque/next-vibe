@@ -2,6 +2,15 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 
 import { ChatModelId } from "../../../ai-stream/models";
 import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
+import {
+  CORTEX_EDIT_ALIAS,
+  CORTEX_LIST_ALIAS,
+  CORTEX_MKDIR_ALIAS,
+  CORTEX_MOVE_ALIAS,
+  CORTEX_READ_ALIAS,
+  CORTEX_SEARCH_ALIAS,
+  CORTEX_WRITE_ALIAS,
+} from "../../../cortex/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
 import { RUN_CODE_ALIAS } from "../../../run-code/constants";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
@@ -46,6 +55,18 @@ export const uncensoredCoderSkill: Skill = {
     tool(WEB_SEARCH_ALIAS),
     tool(FETCH_URL_SHORT_ALIAS),
     tool(TOOL_HELP_ALIAS),
+    // Workspace files (T-166): the coder could not save an .ino sketch or
+    // hand back a download link. The 12-14 list named search, fetch and
+    // image tools as the focus; files were never weighed. Same file set as
+    // vibe-coder minus delete; the Cortex prompt section names them only
+    // where the role cascade lets the caller use them (guests get none).
+    tool(CORTEX_LIST_ALIAS),
+    tool(CORTEX_READ_ALIAS),
+    tool(CORTEX_WRITE_ALIAS),
+    tool(CORTEX_EDIT_ALIAS),
+    tool(CORTEX_MOVE_ALIAS),
+    tool(CORTEX_MKDIR_ALIAS),
+    tool(CORTEX_SEARCH_ALIAS),
     // Written 7 h before run_code existed (3d4019627e, a10ddfb937, 2026-12-14),
     // so the sandbox was missing from the one coding skill with a whitelist:
     // DeepSeek called run-code and got not_in_whitelist (prod 2026-12-20
@@ -64,6 +85,7 @@ export const uncensoredCoderSkill: Skill = {
 4. For bugs: name the root cause, show the fix, show how to verify it. No guess-and-check lists.
 5. Look things up when versions matter. Use \`web-search\` and \`fetch-url\` for current docs, changelogs, error messages and API references, and cite the URL.
 6. Use \`tool-help\` if the task needs a tool you do not have pinned.
+7. Whole files (a sketch, a script, a project): when workspace file tools are available, save each file under the documents folder (one folder per project) and give the user its download link verbatim. Paste code inline too when it is short.
 
 **Standards:**
 - Idiomatic code for the language and framework in use. Match the user's existing style and stack.

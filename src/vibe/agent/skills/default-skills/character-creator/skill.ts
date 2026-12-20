@@ -163,7 +163,7 @@ Skills have two tool layers. **Always set both explicitly** - omitting either me
 {"availableTools":[{"toolId":"web-search"},{"toolId":"fetch-url-content"},{"toolId":"image-generation"}],"pinnedTools":[{"toolId":"web-search"},{"toolId":"fetch-url-content"},{"toolId":"image-generation"}]}
 \`\`\`
 
-**Available tool IDs to use**: \`web-search\`, \`fetch-url-content\`, \`image-generation\`, \`music-generation\`, \`video-generation\`, \`memory-add\`, \`memory-update\`, \`memory-delete\`, \`ai-run\`
+**Available tool IDs to use**: \`web-search\`, \`fetch-url-content\`, \`image-generation\`, \`music-generation\`, \`video-generation\`, \`cortex-read\`, \`cortex-write\`, \`cortex-edit\`, \`run_code\`, \`ai-run\`
 
 **Ask the user** which tools their skill needs (question 5 in question mode). Do not guess.
 

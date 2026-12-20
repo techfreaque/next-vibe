@@ -149,6 +149,14 @@ const { POST } = createEndpoint({
         label: "post.response.diff.content" as const,
         schema: cortexDiffSchema.nullish(),
       }),
+      // The file's stable download link, as cortex-read returns it: a coder
+      // that saved a sketch had no link to hand back (T-166). Optional: older
+      // results and virtual mounts have none.
+      downloadUrl: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.downloadUrl.content" as const,
+        schema: z.string().optional(),
+      }),
     },
   }),
 

@@ -71,6 +71,10 @@ describe("Cortex Write E2E", () => {
     expect(res.data.responsePath).toBe(path);
     expect(res.data.created).toBe(true);
     expect(res.data.size).toBeGreaterThan(0);
+    // The link a coder hands back for a saved file (T-166).
+    expect(res.data.downloadUrl).toContain(
+      `/vibe/agent/cortex/read?download=true&path=${encodeURIComponent(path)}`,
+    );
   });
 
   it("round-trips: READ after write returns identical content incl. frontmatter", async () => {

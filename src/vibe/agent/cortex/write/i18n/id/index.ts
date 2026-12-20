@@ -40,6 +40,7 @@ export const translations: typeof enTranslations = {
       updatedAt: { content: "Diperbarui" },
       revisionId: { content: "Revisi" },
       diff: { content: "Yang berubah" },
+      downloadUrl: { content: "Tautan unduhan" },
       content: { content: "Isi" },
     },
     errors: {

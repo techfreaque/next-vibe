@@ -1,5 +1,6 @@
 import "server-only";
 
+import { coreEnv } from "next-vibe/core/env";
 import {
   makeHeadlessContext,
   type ToolExecutionContext,
@@ -30,6 +31,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import type { CortexDiff } from "../_shared/content-diff";
+import { cortexDownloadUrl } from "../_shared/document-download";
 import { cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
 import type {
@@ -399,6 +401,11 @@ export class CortexWriteRepository {
         responseContent: content,
         revisionId,
         diff: before === null ? null : buildCortexDiff(before, content),
+        downloadUrl: cortexDownloadUrl(
+          coreEnv.NEXT_PUBLIC_APP_URL,
+          locale,
+          path,
+        ),
       });
     } catch (error) {
       logger.error("Cortex write failed", parseError(error), { path });

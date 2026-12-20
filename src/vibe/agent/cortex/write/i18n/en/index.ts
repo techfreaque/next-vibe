@@ -38,6 +38,7 @@ export const translations = {
       updatedAt: { content: "Updated" },
       revisionId: { content: "Revision" },
       diff: { content: "What changed" },
+      downloadUrl: { content: "Download link" },
       content: { content: "Content" },
     },
     errors: {
