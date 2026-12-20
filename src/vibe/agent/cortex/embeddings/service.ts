@@ -106,14 +106,14 @@ export function embeddingUpstreamCost(
 }
 
 /**
- * Minimum credits billed for any positive-cost embedding call
- * (`listedCostToCredits` rounds up to 0.01-credit increments).
+ * Minimum hold for an embedding request. The debit uses the final cost at
+ * ledger precision and releases the rest of the hold.
  */
 export const MIN_EMBEDDING_CREDITS = 0.01;
 
 /**
  * Credits billed for an embedding whose upstream cost was `costUsd`: real
- * cost with funding and platform markup, rounded UP to 0.01 credit.
+ * cost with funding and platform markup at ledger precision.
  */
 export function embeddingCreditsForCost(costUsd: number): number {
   if (!(costUsd > 0) || !Number.isFinite(costUsd)) {
@@ -185,8 +185,8 @@ const embeddingResponseSchema: z.ZodType<EmbeddingResponse> = z.object({
 /**
  * Upstream USD cost of one embedding response: OpenRouter's reported
  * `usage.cost`, else the reported prompt tokens (or our estimate) at the
- * listed bge-m3 price. Never 0 for a successful call, so billed callers
- * always charge at least one 0.01-credit step.
+ * listed bge-m3 price. A successful response with no usage counts at least
+ * one input token for the estimate.
  */
 function responseCostUsd(
   data: EmbeddingResponse,

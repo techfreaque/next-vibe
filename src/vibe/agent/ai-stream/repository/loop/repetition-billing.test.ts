@@ -34,8 +34,8 @@ describe("repetitionDeliveredShare", () => {
     expect(deliveredAnswerText("<think>a</think> Hi <think>b")).toBe("Hi");
   });
 
-  it("prices a delivered share in whole cents of a credit", () => {
-    expect(deliveredShareCredits(8.2, 2359 / (2359 + 819))).toBe(6.09);
+  it("prices a delivered share at ledger precision", () => {
+    expect(deliveredShareCredits(8.2, 2359 / (2359 + 819))).toBe(6.086784);
     expect(deliveredShareCredits(8.2, 0)).toBe(0);
     expect(deliveredShareCredits(8.2, 1.5)).toBe(8.2);
   });

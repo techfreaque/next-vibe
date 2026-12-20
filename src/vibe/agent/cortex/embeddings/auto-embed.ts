@@ -353,7 +353,7 @@ async function embedNode(
 
 /**
  * Deduct credits for an embedding API call: its real upstream cost x markup,
- * rounded up to 0.01 credit (embeddingCreditsForCost).
+ * recorded at ledger precision (embeddingCreditsForCost).
  * Fire-and-forget - failures are logged but don't block.
  */
 export async function deductEmbeddingCredits(

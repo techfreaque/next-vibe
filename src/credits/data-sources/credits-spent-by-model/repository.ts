@@ -24,6 +24,8 @@ import type {
 import { resolutionBucketExpr } from "next-vibe/dataflow/shared/query-utils";
 import { fillGaps } from "next-vibe/dataflow/shared/range";
 
+import { toLedgerCredits } from "@/credits/precision";
+
 import { creditTransactions } from "../../db";
 import { CreditTransactionType } from "../../enum";
 import { notSignupCarryover } from "../../usage-filter";
@@ -75,7 +77,7 @@ export class QueryCreditsSpentByModelRepository {
     }
     const raw = [...totals].map(([ts, value]): DataPoint => ({
       timestamp: new Date(ts),
-      value: Math.round(value * 100) / 100,
+      value: toLedgerCredits(value),
     }));
 
     return success({

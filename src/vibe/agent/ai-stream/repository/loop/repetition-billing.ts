@@ -14,6 +14,8 @@
  * attempts (OpenUncensored) apply the same rule as the generic abort path.
  */
 
+import { toLedgerCredits } from "@/credits/precision";
+
 /** The answer text the user saw: content without reasoning blocks. */
 export function deliveredAnswerText(content: string): string {
   return content
@@ -38,8 +40,8 @@ export function repetitionDeliveredShare(
   return kept + cutChars > 0 ? kept / (kept + cutChars) : 0;
 }
 
-/** Credits for a delivered share of a step (2 decimals, like every charge). */
+/** Credits for a delivered share of a step at ledger precision. */
 export function deliveredShareCredits(credits: number, share: number): number {
   const bounded = Math.min(1, Math.max(0, share));
-  return Math.round(credits * bounded * 100) / 100;
+  return toLedgerCredits(credits * bounded);
 }

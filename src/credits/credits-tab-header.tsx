@@ -42,6 +42,7 @@ import {
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
+import { formatCreditAmount } from "@/products/credit-money";
 import {
   getPricingParams,
   ProductIds,
@@ -72,14 +73,6 @@ type TabId = "overview" | "buy" | "history" | "remote";
 
 interface CreditsTabHeaderProps {
   activeTab: TabId;
-}
-
-function formatCredits(amount: number): string {
-  const rounded = Math.round(amount * 100) / 100;
-  if (rounded === Math.floor(rounded)) {
-    return rounded.toString();
-  }
-  return rounded.toFixed(2);
 }
 
 export function CreditsTabHeader({
@@ -216,6 +209,8 @@ export function CreditsTabHeaderContent({
     max: FREE_CREDIT_MAX_TOTAL,
   };
 
+  const formatCredits = (amount: number): string =>
+    formatCreditAmount(amount, locale);
   const totalFormatted = data ? formatCredits(data.total) : "—";
   const totalLabel = data
     ? data.total === 1

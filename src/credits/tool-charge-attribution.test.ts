@@ -21,7 +21,7 @@ import { TOOL_COST_PROVIDERS } from "./tool-cost-providers";
 
 describe("tool charge cost recording", () => {
   it("derives raw provider USD for every fixed billable tool service", () => {
-    // The fallback reverses the markup on credits already rounded to cents.
+    // The fallback reverses the markup on credits normalized to ledger precision.
     const brave = resolveToolChargeCost(
       resolveToolChargeAttribution(BRAVE_SEARCH_ALIAS, undefined),
       FEATURE_COSTS.BRAVE_SEARCH,
@@ -47,11 +47,9 @@ describe("tool charge cost recording", () => {
       resolveToolChargeAttribution(YEP_SEARCH_ALIAS, undefined),
       FEATURE_COSTS.YEP_SEARCH,
     );
-    // $2 per 1,000 requests x standard markup, rounded to 0.01 credit.
+    // $2 per 1,000 requests x standard markup, at ledger precision.
     expect(FEATURE_COSTS.YEP_SEARCH).toBe(
-      Math.round(
-        ((0.002 * (1 + STANDARD_MARKUP_PERCENTAGE)) / CREDIT_VALUE_USD) * 100,
-      ) / 100,
+      Number(((0.002 * (1 + STANDARD_MARKUP_PERCENTAGE)) / CREDIT_VALUE_USD).toFixed(6)),
     );
     expect(yep?.fallbackCostUsd).toBeCloseTo(0.002, 4);
 
@@ -83,8 +81,7 @@ describe("tool charge cost recording", () => {
     // Kagi: $0.005 on pre-charge row + $0.010 on settleCharge delta = $0.015 total
     const prechargeUsd = resolveSearchReattributionCostUsd(SearchProvider.KAGI);
     const settleDeltaCredits =
-      Math.round((FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH) * 100) /
-      100;
+      Number((FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH).toFixed(6));
     const settleUsd = resolveToolChargeCost(
       TOOL_COST_PROVIDERS.KAGI,
       settleDeltaCredits,

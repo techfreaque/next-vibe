@@ -24,6 +24,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { isAgentPlatform, type Platform } from "next-vibe/platforms/platforms";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { toLedgerCredits } from "@/credits/precision";
 import { PublicCapRepository } from "@/credits/public-cap/repository";
 import {
   CREDIT_HOLD_KEEPALIVE_MS,
@@ -502,10 +503,7 @@ export class WebSearchRepository {
     config: SearchProviderConfig,
     includedCredits: number,
   ): number {
-    return Math.max(
-      0,
-      Math.round((config.creditCost - includedCredits) * 100) / 100,
-    );
+    return Math.max(0, toLedgerCredits(config.creditCost - includedCredits));
   }
 
   /**

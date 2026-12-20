@@ -39,6 +39,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { toLedgerCredits } from "@/credits/precision";
 import { PublicCapRepository } from "@/credits/public-cap/repository";
 import {
   CREDIT_HOLD_KEEPALIVE_MS,
@@ -77,10 +78,10 @@ const LOG_TAG = "[RunCode]";
  */
 const FIXTURE_SANDBOX_CLOCK_MS = Date.UTC(2026, 0, 1);
 
-/** Credits for CPU time past the included seconds (2 decimals). */
+/** Credits for CPU time past the included seconds at ledger precision. */
 export function runCodeOvertimeCredits(cpuSeconds: number): number {
   const extraSeconds = Math.max(0, cpuSeconds - RUN_CODE_INCLUDED_CPU_SECONDS);
-  return Math.round(extraSeconds * RUN_CODE_COST_PER_CPU_SECOND * 100) / 100;
+  return toLedgerCredits(extraSeconds * RUN_CODE_COST_PER_CPU_SECOND);
 }
 
 export class RunCodeRepository {

@@ -166,6 +166,13 @@ describe("calculateCreditCost cache handling", () => {
     );
   });
 
+  it("keeps a listed-rate debit below a hundredth of a credit", () => {
+    const charge = calculateCreditCost(pricedModel(), 1, 0);
+    expect(charge).toBe(expectedCredits(2 / 1_000_000));
+    expect(charge).toBeGreaterThan(0);
+    expect(charge).toBeLessThan(0.01);
+  });
+
   it("never bills below zero when cached exceeds the passed input", () => {
     // The old finalize call passed the already-uncached count: 2k "input"
     // with 42k cached went to -40k uncached tokens => negative credits.

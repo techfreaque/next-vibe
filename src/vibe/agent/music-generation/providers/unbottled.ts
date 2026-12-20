@@ -52,7 +52,7 @@ export async function generateMusicWithUnbottled(params: {
   }
 
   const remoteCreditCost = remoteResult.data.creditCost ?? 0;
-  // Rounded UP to 0.1 credit (never under-bills).
+  // Normalize the converted amount to ledger precision.
   const creditCost = roundMediaCost(
     remoteCreditCost * (1 + STANDARD_MARKUP_PERCENTAGE),
   );

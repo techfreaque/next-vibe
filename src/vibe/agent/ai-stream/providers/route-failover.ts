@@ -29,6 +29,7 @@ import type {
   UsageRequestType,
   UsageUpstreamCost,
 } from "@/credits/db";
+import { toLedgerCredits } from "@/credits/precision";
 
 import {
   ApiProvider,
@@ -431,7 +432,7 @@ export class RouteFailoverAttempts {
         credits += this.price(attempt, operation, false)?.credits ?? 0;
       }
     }
-    return Math.round(credits * 100) / 100;
+    return toLedgerCredits(credits);
   }
 
   /** One charge row per failover request with charge evidence; clears them. */

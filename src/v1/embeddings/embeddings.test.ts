@@ -407,7 +407,7 @@ describe("POST /v1/embeddings", () => {
     const debited = rows
       .filter((row) => row.amount < 0)
       .reduce((sum, row) => sum - row.amount, 0);
-    expect(Math.round(debited * 100) / 100).toBe(expected);
+    expect(Number(debited.toFixed(6))).toBe(expected);
     expect(rows.every((row) => row.feature === V1_EMBEDDINGS_ALIAS)).toBe(true);
     expect(
       rows.every((row) => row.modelId === "openai/text-embedding-3-small"),

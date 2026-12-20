@@ -168,7 +168,7 @@ describe("web search settlement", () => {
     const attributions = deduct.mock.calls.map((call) => call[6]);
     expect(attributions).toEqual([TOOL_COST_PROVIDERS.MOJEEK]);
     expect(deduct.mock.calls[0]?.[1]).toBe(
-      Math.round(FEATURE_COSTS.MOJEEK_SEARCH * 100) / 100,
+      FEATURE_COSTS.MOJEEK_SEARCH,
     );
   });
 
@@ -366,7 +366,7 @@ describe("web search settlement", () => {
     expect(error).not.toHaveBeenCalled();
     expect(deduct.mock.calls.map((call) => [call[1], call[6]])).toEqual([
       [
-        Math.round((FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH) * 100) / 100,
+        Number((FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH).toFixed(6)),
         TOOL_COST_PROVIDERS.KAGI,
       ],
     ]);
@@ -408,9 +408,7 @@ describe("web search settlement", () => {
     expect(deduct.mock.calls[0]?.[6]).toBe(TOOL_COST_PROVIDERS.KAGI);
     expect(deduct.mock.calls[0]?.[8]).toEqual(["search-hold"]);
     expect(deduct.mock.calls[0]?.[1]).toBe(
-      Math.round(
-        (FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH) * 100,
-      ) / 100,
+      Number((FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH).toFixed(6)),
     );
   });
 

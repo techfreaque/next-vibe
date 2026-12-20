@@ -254,7 +254,11 @@ async function recordedAttempt(
   };
 }
 
-async function chargedSince(user: JwtPrivatePayloadType, since: Date): Promise<number> {
+async function chargedSince(
+  user: JwtPrivatePayloadType,
+  since: Date,
+  modelId?: VideoGenModelId,
+): Promise<number> {
   // The account's pool: its user wallet AND every linked lead wallet. The free
   // allowance lives on the lead wallets and is spent first (one free pool per
   // account, 94002a48bd), so a user-wallet-only query misses those debits.
@@ -274,11 +278,12 @@ async function chargedSince(user: JwtPrivatePayloadType, since: Date): Promise<n
           ? or(eq(creditWallets.userId, user.id), inArray(creditWallets.leadId, leadIds))
           : eq(creditWallets.userId, user.id),
         gte(creditTransactions.createdAt, since),
+        modelId ? eq(creditTransactions.modelId, modelId) : undefined,
       ),
     )
     .orderBy(desc(creditTransactions.createdAt));
   const total = rows.reduce((sum, row) => sum + (row.amount < 0 ? -row.amount : 0), 0);
-  return Math.round(total * 100) / 100;
+  return Number(total.toFixed(6));
 }
 
 /** Store a file the way a media tool does and return its storage URL. */
@@ -1135,10 +1140,11 @@ describe("OpenAI-compatible media API", () => {
 
     it("videos: cheapest model, 1 second, completes and bills only when ready", async () => {
       const since = new Date();
+      const model = VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE;
       const created = await V1VideosRepository.create({
         ...(await call("/videos", aliceKey, await fixtureContext("v1-media-videos"))),
         data: {
-          model: VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE,
+          model,
           prompt: "A red ball bouncing once on a white floor",
           seconds: 1,
           size: "1280x720",
@@ -1146,7 +1152,7 @@ describe("OpenAI-compatible media API", () => {
       });
       expect(created.response.status, await created.response.clone().text()).toBe(200);
       const queued = jobSchema.parse(await created.response.json());
-      expect(await chargedSince(alice.user, since)).toBe(0);
+      expect(await chargedSince(alice.user, since, model)).toBe(0);
       const job = await waitForJob(
         async () =>
           (await V1VideosRepository.get({ ...(await call(`/videos/${queued.id}`, aliceKey)), id: queued.id })).response,
@@ -1154,10 +1160,10 @@ describe("OpenAI-compatible media API", () => {
       );
       expect(job.status, JSON.stringify(job.error)).toBe("completed");
       expect(job.credits_charged).toBeGreaterThan(0);
-      expect(await chargedSince(alice.user, since)).toBe(job.credits_charged);
+      expect(await chargedSince(alice.user, since, model)).toBe(job.credits_charged);
       // Submit and terminal poll make one attempt with the job's id and cost.
       expect(
-        await recordedAttempt(VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE, since),
+        await recordedAttempt(model, since),
       ).toEqual({
         generationId: "gen-vid-1794921311-YcqxGYRHWCZ2BRm6yg90",
         reportedCostUsd: 0.03,

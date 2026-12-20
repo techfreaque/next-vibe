@@ -15,6 +15,8 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useWidgetNavigation } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type React from "react";
 
+import { formatCreditAmount } from "@/products/credit-money";
+
 import { mayStreamInRoot } from "../../../../../ai-stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
 import { DEFAULT_TTS_VOICE_ID } from "../../../../../text-to-speech/constants";
@@ -152,7 +154,7 @@ export function UserMessageActions({
                   ? `${t("widget.common.userMessageActions.stopAudio")} (${currentChunk}/${totalChunks})`
                   : t("widget.common.userMessageActions.stopAudio")
                 : t("widget.common.userMessageActions.playAudio", {
-                    cost: ttsCreditCost.toFixed(2),
+                    cost: formatCreditAmount(ttsCreditCost, locale),
                   })
           }
           className={cn(

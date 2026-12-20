@@ -14,6 +14,7 @@ import {
   toIntlLocale,
 } from "next-vibe/core/i18n/core/language-utils";
 
+import { toLedgerCredits } from "@/credits/precision";
 import type { SubscriptionPlanValue } from "@/subscription/enum";
 import { SubscriptionPlan } from "@/subscription/enum";
 
@@ -50,8 +51,6 @@ export { CREDIT_VALUE_USD, STANDARD_MARKUP_PERCENTAGE };
 /**
  * Brave Search Pricing
  * Base: $5.00/1,000 requests
- *
- * NOTE: Rounded to 2 decimal places to avoid floating point display issues
  */
 const BRAVE_SEARCH_BASE_COST_PER_1000_USD = 5.0;
 const BRAVE_SEARCH_COST_WITH_MARKUP_USD =
@@ -60,44 +59,41 @@ const BRAVE_SEARCH_COST_PER_REQUEST_USD =
   BRAVE_SEARCH_COST_WITH_MARKUP_USD / 1000;
 const BRAVE_SEARCH_COST_CALCULATED =
   BRAVE_SEARCH_COST_PER_REQUEST_USD / CREDIT_VALUE_USD;
-export const BRAVE_SEARCH_COST_PER_REQUEST =
-  Math.round(BRAVE_SEARCH_COST_CALCULATED * 100) / 100;
+export const BRAVE_SEARCH_COST_PER_REQUEST = toLedgerCredits(
+  BRAVE_SEARCH_COST_CALCULATED,
+);
 
 /**
  * Mojeek Search Pricing
  * Base: GBP 3.00/1,000 requests (Business plan) = about $4.00/1,000
  * With the standard markup applied per request, like Brave.
- *
- * NOTE: Rounded to 2 decimal places to avoid floating point display issues
  */
 const MOJEEK_SEARCH_BASE_COST_PER_1000_USD = 4.0;
 const MOJEEK_SEARCH_COST_CALCULATED =
   (MOJEEK_SEARCH_BASE_COST_PER_1000_USD * (1 + STANDARD_MARKUP_PERCENTAGE)) /
   1000 /
   CREDIT_VALUE_USD;
-export const MOJEEK_SEARCH_COST_PER_REQUEST =
-  Math.round(MOJEEK_SEARCH_COST_CALCULATED * 100) / 100;
+export const MOJEEK_SEARCH_COST_PER_REQUEST = toLedgerCredits(
+  MOJEEK_SEARCH_COST_CALCULATED,
+);
 
 /**
  * Yep (Ahrefs) Search Pricing
  * Balanced ranking, billed per completed request.
  * With the standard markup applied per request, like Brave.
- *
- * NOTE: Rounded to 2 decimal places to avoid floating point display issues
  */
 const YEP_SEARCH_BASE_COST_PER_1000_USD = 2.0; // updated: 2026-12-07 from platform.yep.com
 const YEP_SEARCH_COST_CALCULATED =
   (YEP_SEARCH_BASE_COST_PER_1000_USD * (1 + STANDARD_MARKUP_PERCENTAGE)) /
   1000 /
   CREDIT_VALUE_USD;
-export const YEP_SEARCH_COST_PER_REQUEST =
-  Math.round(YEP_SEARCH_COST_CALCULATED * 100) / 100;
+export const YEP_SEARCH_COST_PER_REQUEST = toLedgerCredits(
+  YEP_SEARCH_COST_CALCULATED,
+);
 
 /**
  * Scrappey (URL Fetcher) Pricing
  * Base: $10.00/10,000 requests
- *
- * NOTE: Rounded to 2 decimal places to avoid floating point display issues
  */
 const SCRAPPEY_BASE_COST_PER_10K_USD = 10.0;
 const SCRAPPEY_COST_WITH_MARKUP_USD =
@@ -105,22 +101,22 @@ const SCRAPPEY_COST_WITH_MARKUP_USD =
 const SCRAPPEY_COST_PER_REQUEST_USD = SCRAPPEY_COST_WITH_MARKUP_USD / 10000;
 const SCRAPPEY_COST_CALCULATED =
   SCRAPPEY_COST_PER_REQUEST_USD / CREDIT_VALUE_USD;
-export const SCRAPPEY_COST_PER_REQUEST =
-  Math.round(SCRAPPEY_COST_CALCULATED * 100) / 100;
+export const SCRAPPEY_COST_PER_REQUEST = toLedgerCredits(
+  SCRAPPEY_COST_CALCULATED,
+);
 
 /**
  * Kagi Search Pricing
  * Base: $0.015 per request (1.5 cents)
- *
- * NOTE: Rounded to 2 decimal places to avoid floating point display issues
  */
 const KAGI_SEARCH_BASE_COST_PER_REQUEST_USD = 0.015;
 const KAGI_SEARCH_COST_WITH_MARKUP_USD =
   KAGI_SEARCH_BASE_COST_PER_REQUEST_USD * (1 + STANDARD_MARKUP_PERCENTAGE);
 const KAGI_SEARCH_COST_CALCULATED =
   KAGI_SEARCH_COST_WITH_MARKUP_USD / CREDIT_VALUE_USD;
-export const KAGI_SEARCH_COST_PER_REQUEST =
-  Math.round(KAGI_SEARCH_COST_CALCULATED * 100) / 100;
+export const KAGI_SEARCH_COST_PER_REQUEST = toLedgerCredits(
+  KAGI_SEARCH_COST_CALCULATED,
+);
 
 /**
  * run_code (Python sandbox on our own servers, no provider):

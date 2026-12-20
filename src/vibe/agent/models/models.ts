@@ -1377,7 +1377,7 @@ export function ttsBilledCharacters(
 
 /**
  * Credits billed for speaking `characterCount` characters with a voice route:
- * that route's own per-character rate x standard markup, rounded up to 0.1.
+ * that route's own per-character rate plus markup at ledger precision.
  * Single source for billing, pre-flight checks and price hints.
  */
 export function calculateTtsCreditCost(
@@ -1393,7 +1393,7 @@ export function calculateTtsCreditCost(
 /**
  * Credits billed for transcribing `seconds` of audio in one request with an
  * STT route: that route's own per-second rate (never below its per-request
- * floor) x standard markup, rounded up to 0.1.
+ * floor) plus markup at ledger precision.
  * Single source for billing, pre-flight checks and price hints.
  */
 export function calculateSttCreditCost(
