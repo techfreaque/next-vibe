@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { reconcileOpenRouterActivity } from "./openrouter-reconciliation";
+import {
+  ttsModelDefinitions,
+  TtsModelId,
+} from "@/vibe/agent/text-to-speech/models";
+import { PRIMARY_VOICE_CLONE_ROUTE } from "@/vibe/agent/text-to-speech/voices/clone-models";
+
+import {
+  type OpenRouterLedgerCost,
+  reconcileOpenRouterActivity,
+} from "./openrouter-reconciliation";
 import openRouterActivity from "./sources/fixtures/openrouter-activity.json";
 import type { FinanceHttp, HttpRequest } from "./sources/http";
 
@@ -13,7 +22,79 @@ const keyResponse = { status: 200, json: { data: { hash: inferenceHash } } };
 const model = "openai/gpt-4.1";
 const modelSlugs = new Map([["internal-model", "openai/gpt-4.1-2025-04-14"]]);
 
+const unexpectedLedgerRead = async (): Promise<OpenRouterLedgerCost[]> => {
+  expect.unreachable("A failed activity response must not be compared");
+  return [];
+};
+
 describe("OpenRouter billing reconciliation", () => {
+  it("joins speech voices and clone debits to the models reported by activity", async () => {
+    const day = "2025-08-25";
+    const voice = TtsModelId.MAI_TR_TR_ELIF;
+    const voiceRoute =
+      ttsModelDefinitions[voice].providers[0]?.providerModel ?? "";
+    expect(voiceRoute).not.toBe("");
+    const voiceModel = "microsoft/mai-voice-2.1";
+    const clone = PRIMARY_VOICE_CLONE_ROUTE;
+    const result = await reconcileOpenRouterActivity(
+      async ({ url }) =>
+        url === keyUrl
+          ? keyResponse
+          : {
+              status: 200,
+              json: {
+                data: [
+                  {
+                    date: day,
+                    model: clone.providerModel,
+                    usage: 0.086445,
+                    requests: 5,
+                  },
+                  {
+                    date: day,
+                    model: voiceModel,
+                    usage: 0.052294,
+                    requests: 4,
+                  },
+                  {
+                    date: day,
+                    model: "fixture/other-model:variant",
+                    usage: 0.03,
+                    requests: 1,
+                  },
+                ],
+              },
+            },
+      "fixture-key",
+      inferenceKey,
+      now,
+      1,
+      async () => [
+        { day, modelId: clone.id, ledgerUsd: 0.085845 },
+        { day, modelId: voice, ledgerUsd: 0.051744 },
+        { day, modelId: "fixture/other-model:variant", ledgerUsd: 0.03 },
+      ],
+      new Map([[voice, voiceRoute]]),
+    );
+
+    expect(result).toMatchObject({
+      status: "ok",
+      rows: [
+        {
+          model: clone.providerModel,
+          ledgerUsd: 0.085845,
+          outsideTolerance: false,
+        },
+        {
+          model: "fixture/other-model:variant",
+          ledgerUsd: 0.03,
+          outsideTolerance: false,
+        },
+        { model: voiceModel, ledgerUsd: 0.051744, outsideTolerance: false },
+      ],
+    });
+  });
+
   it("sums endpoints, joins ledger aliases and keeps both sides of missing evidence by UTC day", async () => {
     const calls: HttpRequest[] = [];
     const http: FinanceHttp = async (request) => {
@@ -134,10 +215,6 @@ describe("OpenRouter billing reconciliation", () => {
   });
 
   it("rejects unsuccessful or out-of-window activity before comparing the ledger", async () => {
-    const loadLedger = async () => {
-      expect.unreachable("A failed activity response must not be compared");
-      return [];
-    };
     expect(
       await reconcileOpenRouterActivity(
         async ({ url }) =>
@@ -146,7 +223,7 @@ describe("OpenRouter billing reconciliation", () => {
         inferenceKey,
         now,
         1,
-        loadLedger,
+        unexpectedLedgerRead,
         modelSlugs,
       ),
     ).toEqual({
@@ -158,12 +235,14 @@ describe("OpenRouter billing reconciliation", () => {
     expect(
       await reconcileOpenRouterActivity(
         async ({ url }) =>
-          url === keyUrl ? keyResponse : { status: 200, json: openRouterActivity },
+          url === keyUrl
+            ? keyResponse
+            : { status: 200, json: openRouterActivity },
         "fixture-key",
         inferenceKey,
         now,
         1,
-        loadLedger,
+        unexpectedLedgerRead,
         modelSlugs,
       ),
     ).toEqual({

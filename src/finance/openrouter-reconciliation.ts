@@ -2,6 +2,13 @@ import { createHash } from "node:crypto";
 
 import { z } from "zod";
 
+import { ApiProvider } from "@/vibe/agent/models/models";
+import {
+  ttsFamily,
+  ttsModelDefinitions,
+} from "@/vibe/agent/text-to-speech/models";
+import { VOICE_CLONE_ROUTES } from "@/vibe/agent/text-to-speech/voices/clone-models";
+
 import { FINANCE_CONFIG } from "./config";
 import { dayKey, startOfUtcDay } from "./logic";
 import type { FinanceHttp } from "./sources/http";
@@ -10,6 +17,11 @@ const ACTIVITY_URL = "https://openrouter.ai/api/v1/activity";
 const KEYS_URL = "https://openrouter.ai/api/v1/keys";
 const MINIMUM_TOLERANCE_USD = 0.01;
 const RELATIVE_TOLERANCE = 0.05;
+const openRouterVoiceCloneSlugs: ReadonlyMap<string, string> = new Map(
+  VOICE_CLONE_ROUTES.filter(
+    ({ apiProvider }) => apiProvider === ApiProvider.OPENROUTER,
+  ).map(({ id, providerModel }) => [id, providerModel]),
+);
 
 const activitySchema = z.object({
   data: z.array(
@@ -188,9 +200,17 @@ export async function reconcileOpenRouterActivity(
         day: row.day,
       };
     }
-    const model = row.modelId
-      ? (modelSlugs.get(row.modelId) ?? row.modelId)
+    const slug = row.modelId
+      ? (modelSlugs.get(row.modelId) ??
+        openRouterVoiceCloneSlugs.get(row.modelId) ??
+        row.modelId)
       : "(unattributed)";
+    // The speech API sends the voice separately; activity is keyed by the
+    // base model. Other routes can have a meaningful suffix in their model ID.
+    const model =
+      row.modelId !== null && Object.hasOwn(ttsModelDefinitions, row.modelId)
+        ? ttsFamily(slug)
+        : slug;
     const key = `${row.day}/${model}`;
     const aliases = modelAliases.get(key);
     const canonical =
