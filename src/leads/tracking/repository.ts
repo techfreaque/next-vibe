@@ -46,6 +46,7 @@ import type { NextRequest } from "next-vibe/ui/lib/request";
 import { recordCrawlerLeadSignal } from "@/credits/anti-farming/crawler";
 import { linkHostingGuestPool } from "@/credits/anti-farming/related-pool";
 import { geoCountryForIp } from "@/leads/geo/lookup";
+import { lifecycleCopyIdFromUrl } from "@/leads/lifecycle/utm";
 import { emails } from "@/messenger/messages/db";
 import { authPageHref } from "@/user/public/login/callback-url";
 
@@ -1138,7 +1139,12 @@ export class LeadTrackingRepository {
       }
 
       let engagementRecorded = false;
-      if (trackingLeadId && campaignId) {
+      // Lifecycle mails carry no campaign: their CTA names the mail in its
+      // UTM tags, so the click is recorded per lifecycle mail variant.
+      const lifecycleMail = campaignId
+        ? null
+        : lifecycleCopyIdFromUrl(destination);
+      if (trackingLeadId && (campaignId || lifecycleMail)) {
         const clickResult = await this.recordEngagement(
           {
             leadId: trackingLeadId,
@@ -1147,6 +1153,7 @@ export class LeadTrackingRepository {
             metadata: {
               destinationUrl: sanitizeTelemetryUrl(url) ?? "",
               trackingMethod: "redirect",
+              ...(lifecycleMail ? { lifecycleMail } : {}),
             },
           },
           {
