@@ -945,6 +945,88 @@ it("counts a scripted signup refused by the hourly budget and keeps the browser 
   ).toEqual({ reported: true, counted: false, warned: false });
 });
 
+it("counts email-window refusal when correcting a bounced challenge to a different address", async () => {
+  // Prod 2026-12-20 TB05gDMa7q2TOE1t: user's first address bounced
+  // (bounceMailboxMissing), then they edited the email to a different address
+  // that had already hit its email-window budget. The bounce belonged to the
+  // old address, not the new one.
+  const { issueSignupChallenge } = await import("./pending");
+  const { OperationalOutcome } =
+    await import("next-vibe/logger/operational-outcomes");
+  const { setHttpSecurityContext } =
+    await import("next-vibe/logger/security-event");
+  const leadId = randomUUID();
+  await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+  const deliver = mock(async () => "fixture");
+  const t = scopedTranslation.scopedT(defaultLocale).t;
+  const oldEmail = `bounced-${leadId}@example.invalid`;
+  const newEmail = `windowed-${leadId}@example.invalid`;
+  const first = await issueSignupChallenge(
+    {
+      leadId,
+      email: oldEmail,
+      passwordHash: "fixture",
+      privateName: "Fixture",
+      publicName: "Fixture",
+      subscribeToNewsletter: false,
+      locale: defaultLocale,
+    },
+    null,
+    null,
+    createEndpointLogger(false, defaultLocale),
+    t,
+    deliver,
+  );
+  expect(first.success).toBe(true);
+  if (!first.success) {
+    return;
+  }
+  await pg.query(
+    `INSERT INTO signup_mail_attempts (scope, sent_at) VALUES
+      ($1, now() - interval '3 hours'),
+      ($1, now() - interval '2 hours')`,
+    [`email:${newEmail}`],
+  );
+  const logger = createEndpointLogger(false, defaultLocale);
+  const request = new NextRequest("https://example.test/api/en-US/signup", {
+    method: "PATCH",
+    headers: {
+      "user-agent":
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "cors",
+      "sec-fetch-dest": "empty",
+    },
+  });
+  setHttpSecurityContext(logger, request.headers, undefined, request);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+
+  const refused = await issueSignupChallenge(
+    {
+      leadId,
+      email: newEmail,
+      passwordHash: "fixture",
+      privateName: "Fixture",
+      publicName: "Fixture",
+      subscribeToNewsletter: false,
+      locale: defaultLocale,
+    },
+    { ...first.data, bounced: true },
+    null,
+    logger,
+    t,
+    deliver,
+  );
+  expect(refused.success).toBe(false);
+  expect(
+    info.mock.calls.some(
+      ([message]) => message === OperationalOutcome.SIGNUP_SEND_RATE_LIMITED,
+    ),
+  ).toBe(true);
+  expect(warn).not.toHaveBeenCalled();
+});
+
 it("defers a due reminder without charging the budget and sends once when it clears", async () => {
   const { SignupReminderRepository } =
     await import("../../signup-reminder/repository");

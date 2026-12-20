@@ -367,6 +367,10 @@ export async function issueSignupChallenge(
       const scriptedOutcome = browserResendInCooldown
         ? null
         : foreignScriptRejectionOutcome(caller);
+      const previousFailedSameAddress =
+        previous !== null &&
+        previous.email === input.email &&
+        (previous.bounced || previous.deliveryFailed);
       if (repeatSignupLimited) {
         logger.info(OperationalOutcome.SIGNUP_REPEAT_ACCOUNT_RATE_LIMITED, {
           ...rateLimitEvidence,
@@ -385,8 +389,7 @@ export async function issueSignupChallenge(
         hourlyLimits.length > 0 &&
         httpCallerForLogger(logger)?.requestContext?.fetchSite ===
           "same-origin" &&
-        previous?.bounced !== true &&
-        previous?.deliveryFailed !== true
+        !previousFailedSameAddress
       ) {
         // A browser refused by an hourly send budget (address, lead or
         // network) with no failed delivery behind it: the form shows
