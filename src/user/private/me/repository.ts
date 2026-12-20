@@ -52,12 +52,10 @@ import { SubscriptionStatus } from "../../../subscription/enum";
 import { SubscriptionRepository } from "../../../subscription/repository";
 import { withTransaction } from "../../../vibe/database/utils/repository-helpers";
 import { passwordResets } from "../../public/reset-password/db";
-import { isDisposableEmailByMx } from "../../public/signup/disposable-mx";
+import { screenEmailAddress } from "../../public/signup/disposable-mx";
 import { findUserByEmail } from "../../public/signup/email-guard";
-import {
-  emailDomain,
-  isDisposableEmail,
-} from "../../public/signup/email-identity";
+import { emailDomain } from "../../public/signup/email-identity";
+import { scopedTranslation as signupScopedTranslation } from "../../public/signup/i18n";
 import { isSignupVerificationDeferred } from "../../public/signup/verification-deferred";
 import type {
   MeDeleteResponseOutput,
@@ -355,12 +353,20 @@ export class UserProfileRepository {
       // can only move to an inbox it really controls.
       let requestedEmail: string | null = null;
       if (data.basicInfo?.email && data.basicInfo.email !== currentUser.email) {
-        // Same throwaway-inbox block as signup (listed domain or temp-mail MX)
+        // The same address screen as signup: throwaway inboxes (listed
+        // domain or temp-mail MX) and domains that cannot receive mail.
         const newEmail = data.basicInfo.email;
-        if (
-          isDisposableEmail(newEmail) ||
-          (await isDisposableEmailByMx(newEmail))
-        ) {
+        const screen = await screenEmailAddress(newEmail);
+        if (screen === "undeliverable") {
+          return fail({
+            message: signupScopedTranslation
+              .scopedT(locale)
+              .t("confirmation.domain"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            expected: true,
+          });
+        }
+        if (screen === "disposable") {
           logger.info("Email change blocked: disposable email", {
             userId,
             emailDomain: emailDomain(newEmail),

@@ -7,8 +7,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   hasDisposableMx,
   mailNetworkKey,
+  screenEmailAddress,
   setMxResolverForTests,
   signupDomainStatus,
+  type UndeliverableDomainReason,
 } from "./disposable-mx";
 import { DISPOSABLE_MX_IPS } from "./disposable-mx-hosts";
 
@@ -62,5 +64,44 @@ describe("mail network keys", () => {
     expect(await mailNetworkKey("silent.example")).toBeNull();
     setMxResolverForTests(async () => Promise.reject(new Error("timeout")));
     expect(await mailNetworkKey("farm-a.example")).toBeNull();
+  });
+});
+
+describe("domains that cannot receive mail", () => {
+  it("refuses a domain without MX even when it has an address record", async () => {
+    // prod 2026-12-19 mail queue: iclound.com, sharefile.site, ghoat.com
+    // (A records, no MX) held signup codes for days.
+    setMxResolverForTests(async () => []);
+    const reasons: UndeliverableDomainReason[] = [];
+    expect(
+      await signupDomainStatus(
+        "parked.example",
+        async () => true,
+        (reason) => reasons.push(reason),
+      ),
+    ).toBe("undeliverable");
+    expect(
+      await signupDomainStatus(
+        "gone.example",
+        async () => false,
+        (reason) => reasons.push(reason),
+      ),
+    ).toBe("undeliverable");
+    expect(reasons).toEqual(["no-mx", "no-mx-or-address"]);
+  });
+
+  it("refuses an explicit null MX and fails open when the MX lookup errors", async () => {
+    setMxResolverForTests(async () => ["."]);
+    expect(await signupDomainStatus("nullmx.example")).toBe("undeliverable");
+    setMxResolverForTests(async () => Promise.reject(new Error("SERVFAIL")));
+    expect(await signupDomainStatus("flaky.example")).toBe("ok");
+  });
+
+  it("screens an address the same way for signup and address changes", async () => {
+    perDomainMx({ "mail.own.example": [OWN_IP] });
+    expect(await screenEmailAddress("a@own.example")).toBe("ok");
+    setMxResolverForTests(async () => []);
+    expect(await screenEmailAddress("a@parked.example")).toBe("undeliverable");
+    expect(await screenEmailAddress("no-domain")).toBe("undeliverable");
   });
 });

@@ -21,6 +21,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import userDeleteDefinitions from "@/users/user/[id]/definition";
 
+import { setMxResolverForTests } from "../../public/signup/disposable-mx";
 import verifyEmailDefinition from "../../public/verify-email/definition";
 import { createVerificationToken } from "../../public/verify-email/token";
 import meEndpoints from "./definition";
@@ -121,9 +122,13 @@ describe("email change via confirm link", () => {
 
   beforeAll(async () => {
     admin = await resolveTestAdminUser();
+    // The test addresses use the reserved .invalid TLD: give them an MX so
+    // the shared address screen lets them through (no real DNS in tests).
+    setMxResolverForTests(async () => ["mx.fixture.invalid"]);
   });
 
   afterAll(async () => {
+    setMxResolverForTests(null);
     for (const id of created) {
       await sendTestRequest({
         endpoint: userDeleteDefinitions.DELETE,

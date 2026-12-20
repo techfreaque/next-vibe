@@ -555,17 +555,18 @@ describe("signup email checks", () => {
     expect(suggestSignupEmail("Sam@company.co")).toBeNull();
     expect(suggestSignupEmail("Sam@ordinary.com")).toBeNull();
   });
-  it("accepts MX or implicit address records, rejects null MX and missing hosts, and fails open on DNS timeouts", async () => {
+  it("accepts MX, rejects null MX and domains without MX (address-only parked or typo domains), and fails open on DNS timeouts", async () => {
     const report = vi.fn();
     setMxResolverForTests(async () => ["."]);
     expect(await signupDomainStatus("fixture.invalid", undefined, report)).toBe("undeliverable");
     expect(report).toHaveBeenLastCalledWith("null-mx");
     setMxResolverForTests(async () => []);
-    expect(await signupDomainStatus("fixture.invalid", async () => true, report)).toBe("ok");
+    expect(await signupDomainStatus("fixture.invalid", async () => true, report)).toBe("undeliverable");
+    expect(report).toHaveBeenLastCalledWith("no-mx");
     expect(await signupDomainStatus("fixture.invalid", async () => false, report)).toBe("undeliverable");
     expect(report).toHaveBeenLastCalledWith("no-mx-or-address");
     setMxResolverForTests(async () => new Promise<string[]>(() => undefined));
     expect(await signupDomainStatus("fixture.invalid", undefined, report)).toBe("ok");
-    expect(report).toHaveBeenCalledTimes(2);
+    expect(report).toHaveBeenCalledTimes(3);
   });
 });

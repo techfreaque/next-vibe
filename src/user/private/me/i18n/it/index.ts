@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       isActive: "Stato attivo",
       emailVerified: "Email verificata",
       emailConfirmationDeferred: "Conferma dell'e-mail non ancora necessaria",
-      pendingEmail: "E-mail di pagamento",
+      pendingEmail: "E-mail da confermare",
       requireTwoFactor: "Autenticazione a due fattori richiesta",
       marketingConsent: "Consenso di marketing",
       userRoles: "Ruoli utente",
@@ -290,7 +290,7 @@ export const translations: typeof enTranslations = {
       locale: "Locale",
       isActive: "Stato attivo",
       emailVerified: "Email verificata",
-      pendingEmail: "E-mail di pagamento",
+      pendingEmail: "E-mail da confermare",
       emailChangePending:
         "Quasi fatto. Clicca sul link che abbiamo inviato a {{email}} per completare il cambio. Fino ad allora continui ad accedere con {{current}}.",
       requireTwoFactor: "Autenticazione a due fattori richiesta",

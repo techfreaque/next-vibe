@@ -1,5 +1,5 @@
 /** Cached MX lookups for disposable mail and signup deliverability.
- * Transient errors fail open. Without MX, an A or AAAA record permits mail. */
+ * Transient MX lookup errors fail open. A domain without MX is undeliverable. */
 
 import "server-only";
 
@@ -8,6 +8,7 @@ import { resolve4, resolve6, resolveMx } from "node:dns/promises";
 import { DISPOSABLE_MX_IPS } from "./disposable-mx-hosts";
 import {
   emailDomain,
+  isDisposableEmail,
   isDisposableMxHost,
   isMajorMxHost,
 } from "./email-identity";
@@ -188,9 +189,19 @@ async function hasAddress(domain: string): Promise<boolean> {
   });
 }
 
-export type UndeliverableDomainReason = "null-mx" | "no-mx-or-address";
+export type UndeliverableDomainReason =
+  | "null-mx"
+  | "no-mx"
+  | "no-mx-or-address";
 
-/** Explicit null MX rejects mail. A domain without MX can receive via A/AAAA. */
+/**
+ * Explicit null MX rejects mail, and so does a domain without MX. RFC 5321
+ * lets an A/AAAA record stand in for MX, but in practice those are parked or
+ * typo domains: of 339 domains with a confirmed account on 2026-12-20 only
+ * one (a temp-mail domain) had no MX, while the codes queued for days went to
+ * A-only typo and parked domains (iclound.com, sharefile.site, ghoat.com).
+ * The A/AAAA lookup only names the reason. DNS errors still fail open.
+ */
 export async function signupDomainStatus(
   domain: string,
   addressLookup = hasAddress,
@@ -218,13 +229,11 @@ export async function signupDomainStatus(
         timer = setTimeout(() => resolve(true), MX_LOOKUP_TIMEOUT_MS);
       }),
     ]);
-    if (implicitMx) {
-      return "ok";
-    }
-    reportUndeliverable?.("no-mx-or-address");
+    reportUndeliverable?.(implicitMx ? "no-mx" : "no-mx-or-address");
     return "undeliverable";
   } catch {
-    return "ok";
+    reportUndeliverable?.("no-mx");
+    return "undeliverable";
   } finally {
     clearTimeout(timer);
   }
@@ -234,4 +243,22 @@ export async function signupDomainStatus(
 export async function isDisposableEmailByMx(email: string): Promise<boolean> {
   const domain = emailDomain(email);
   return domain ? hasDisposableMx(domain) : false;
+}
+
+/**
+ * The one address screen for signup and every address change: a listed or
+ * temp-mail domain is "disposable", a domain that cannot receive mail
+ * (null MX, no MX) is "undeliverable". Nothing is mailed before it passes.
+ */
+export async function screenEmailAddress(
+  email: string,
+  reportUndeliverable?: (reason: UndeliverableDomainReason) => void,
+): Promise<"ok" | "disposable" | "undeliverable"> {
+  if (isDisposableEmail(email)) {
+    return "disposable";
+  }
+  const domain = emailDomain(email);
+  return domain
+    ? signupDomainStatus(domain, undefined, reportUndeliverable)
+    : "undeliverable";
 }

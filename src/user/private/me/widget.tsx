@@ -122,6 +122,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useWatch } from "react-hook-form";
 
 import { LocalePickerDialog } from "@/_pages/_components/locale-picker";
 import {
@@ -143,6 +144,8 @@ import exportDef from "@/user/private/me/export/definition";
 import passwordDef from "@/user/private/me/password/definition";
 import twoFactorDef from "@/user/private/me/two-factor/definition";
 import sessionsDef from "@/user/private/sessions/definition";
+import { suggestSignupEmail } from "@/user/public/signup/email-suggestion";
+import { scopedTranslation as signupScopedTranslation } from "@/user/public/signup/i18n";
 import verifyEmailDef from "@/user/public/verify-email/definition";
 
 import avatarDef from "./avatar/definition";
@@ -1064,6 +1067,14 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
   const subscriptionT = subscriptionScopedTranslation.scopedT(locale).t;
   const form = useWidgetForm<typeof meDefinition.POST>();
   const onSubmit = useWidgetOnSubmit();
+  // Same "Did you mean ...?" as signup for a mistyped provider domain.
+  const typedEmail = useWatch({
+    control: form.control,
+    name: "basicInfo.email",
+  });
+  const suggestedEmail =
+    typeof typedEmail === "string" ? suggestSignupEmail(typedEmail) : null;
+  const signupT = signupScopedTranslation.scopedT(locale).t;
   const {
     user: profileRaw,
     refetch,
@@ -1495,6 +1506,23 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                   fieldName="basicInfo.email"
                   field={basicInfo.email}
                 />
+                {suggestedEmail && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto justify-start p-0"
+                    onClick={() =>
+                      form.setValue("basicInfo.email", suggestedEmail, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
+                  >
+                    {signupT("confirmation.suggestion", {
+                      email: suggestedEmail,
+                    })}
+                  </Button>
+                )}
                 <BooleanFieldWidget
                   fieldName="privacySettings.marketingConsent"
                   field={privacySettings.marketingConsent}
