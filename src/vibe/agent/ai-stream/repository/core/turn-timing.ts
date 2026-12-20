@@ -67,6 +67,7 @@ type WireOutputTiming = {
   lastKind: WireOutputKind;
   events: number;
   toolInputEvents: number;
+  toolInputTailAtMs?: number;
   longestGap?: {
     startingAtMs: number;
     ms: number;
@@ -915,6 +916,7 @@ export class TurnTiming {
             lastKind: kind,
             events: 1,
             toolInputEvents: kind === "tool-input" ? 1 : 0,
+            ...(kind === "tool-input" && { toolInputTailAtMs: receivedAtMs }),
           });
         } else {
           const gapMs = receivedAtMs - observed.lastOutputAtMs;
@@ -930,12 +932,15 @@ export class TurnTiming {
               controlFrames: gapControlFrames,
             };
           }
+          if (kind === "tool-input") {
+            observed.toolInputEvents++;
+            observed.toolInputTailAtMs ??= receivedAtMs;
+          } else {
+            delete observed.toolInputTailAtMs;
+          }
           observed.lastOutputAtMs = receivedAtMs;
           observed.lastKind = kind;
           observed.events++;
-          if (kind === "tool-input") {
-            observed.toolInputEvents++;
-          }
         }
         readsAtOutput = reads;
         bytesAtOutput = bytes;
@@ -2431,7 +2436,30 @@ export class TurnTiming {
           outputGapMs !== undefined && vendorOutputGapMs !== undefined
             ? outputGapMs - vendorOutputGapMs
             : 0;
-        consider("held-output", Math.max(heldOutputMs, heldGapMs), step.index);
+        // The SDK receives a validated native call after its last fragment.
+        // A continuous final run of wire argument fragments is productive
+        // generation, even when it fills most of the SDK's longest pause.
+        // Bound our share by the time outside that run, retaining any time
+        // the assembly actually took after the last fragment.
+        const nativeArgumentTailMs =
+          completion?.finishReason === "tool-calls" &&
+          !completion.hasText &&
+          singleWire?.toolInputTailAtMs !== undefined &&
+          (wireGapMs ?? 0) < SLOW_PHASE_MS
+            ? singleWire.lastOutputAtMs - singleWire.toolInputTailAtMs
+            : 0;
+        const heldOutsideArgumentTailMs =
+          nativeArgumentTailMs > 0
+            ? Math.min(
+                heldGapMs,
+                Math.max(0, step.sdkProviderMs - nativeArgumentTailMs),
+              )
+            : heldGapMs;
+        consider(
+          "held-output",
+          Math.max(heldOutputMs, heldOutsideArgumentTailMs),
+          step.index,
+        );
         consider(
           "provider-output-gap",
           vendorOutputGapMs,

@@ -1566,8 +1566,10 @@ function logWiredProviderStep(sample: {
   firstWireKind?: "reasoning" | "text" | "tool-input";
   longestReadWaitMs?: number;
   toolInputEvents: number;
+  toolInputSpacingMs?: number;
   chars: { text: number; reasoning: number; toolInput: number };
   completion: {
+    hasText?: boolean;
     finishReason: "stop" | "tool-calls" | "error";
     outputTokens?: number;
     reasoningTokens: number;
@@ -1591,6 +1593,7 @@ function logWiredProviderStep(sample: {
       attempt?.observeRead(4_104, readStartedAt, "chunk");
     }
     for (let event = 0; event < sample.toolInputEvents; event++) {
+      now += sample.toolInputSpacingMs ?? 0;
       attempt?.wireOutput("tool-input");
     }
     now = sample.sdkProviderMs;
@@ -2368,6 +2371,35 @@ it("measures first output from the first tool fragment, before tool assembly", (
     "[AI Stream] Slow upstream wait: venice-ai",
     expect.anything(),
   );
+});
+
+it.each([false, true])("distinguishes sustained native tool fragments from assembly lag: %s", (lag) => {
+  const { warn } = logWiredProviderStep({
+    provider: "openrouter",
+    model: ChatModelId.KIMI_K3,
+    sdkProviderMs: lag ? 72_426 : 42_426,
+    firstByteMs: 1_512,
+    firstWireKind: "reasoning",
+    toolInputEvents: 150,
+    toolInputSpacingMs: 203,
+    chars: { text: 0, reasoning: 3_518, toolInput: 6_235 },
+    completion: {
+      hasText: false,
+      finishReason: "tool-calls",
+      outputTokens: 3_349,
+      reasoningTokens: 760,
+      firstOutputMs: 1_518,
+      longestOutputGapMs: lag ? 60_628 : 30_628,
+    },
+  });
+  if (lag) {
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({ slowPhase: "held-output" }),
+    );
+  } else {
+    expect(warn).not.toHaveBeenCalled();
+  }
 });
 
 it("names text we held back as our slow phase, not the vendor's first output", () => {

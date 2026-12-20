@@ -375,6 +375,7 @@ it("keeps the slow supplier attempt receipt out of the public timing snapshot", 
             lastKind: "tool-input",
             events: 2,
             toolInputEvents: 1,
+            toolInputTailAtMs: expect.any(Number),
             longestGap: {
               startingAtMs: expect.any(Number),
               ms: expect.any(Number),
