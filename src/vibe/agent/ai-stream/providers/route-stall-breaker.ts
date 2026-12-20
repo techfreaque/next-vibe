@@ -31,6 +31,8 @@
 
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import type { HeldRoute } from "../../route-availability";
+
 /** How long a route with an evidenced stall is skipped by new turns. */
 export const ROUTE_STALL_HOLD_MS = 15 * 60_000;
 /** Cap for stepped hold backoff when consecutive re-probes stall immediately. */
@@ -366,6 +368,19 @@ export function activeProviderAccountHold(
   // An ended hold stays stored so a refusal right after it continues the
   // same episode; it no longer holds requests.
   return hold && now < hold.until ? hold : undefined;
+}
+
+/** Active account holds, without the provider's raw refusal or account details. */
+export function activeProviderAccountRouteHolds(
+  now: number = Date.now(),
+): HeldRoute[] {
+  const holds: HeldRoute[] = [];
+  for (const [apiProvider, hold] of accountHolds) {
+    if (now < hold.until) {
+      holds.push({ apiProvider, until: hold.until, code: hold.reason });
+    }
+  }
+  return holds;
 }
 
 /** Whole seconds until the hold ends (Retry-After). */

@@ -1,7 +1,10 @@
 import "server-only";
 
 import { isDegradedPublicDocument } from "../platforms/web/middleware/public-document.server";
-import { activeProviderModelHolds } from "./ai-stream/providers/route-stall-breaker";
+import {
+  activeProviderAccountRouteHolds,
+  activeProviderModelHolds,
+} from "./ai-stream/providers/route-stall-breaker";
 import {
   agentPublicFlags,
   getUncensoredAiApiKeyEnvName,
@@ -62,7 +65,7 @@ export interface AgentEnvAvailability {
   /** True when any active connection has forceSystemProvider — overrides all user model choices */
   unbottledForce: boolean;
   /**
-   * Routes the provider reported down right now (model holds on this node),
+   * Routes the provider reported down right now (account and model holds on this node),
    * read with isRouteProviderPaused (route-availability.ts). Optional so
    * hand-built availability objects (tests, fixtures) list none.
    */
@@ -273,18 +276,21 @@ export async function getEnvAvailability(): Promise<AgentEnvAvailability> {
   const withHeldRoutes = (
     availability: AgentEnvAvailability,
   ): AgentEnvAvailability => {
-    const holds = activeProviderModelHolds();
-    return holds.length === 0
+    const now = Date.now();
+    const heldRoutes = [
+      ...activeProviderAccountRouteHolds(now),
+      ...activeProviderModelHolds(now).map(
+        ({ apiProvider, providerModel, until, code }) => ({
+          apiProvider,
+          providerModel,
+          until,
+          code,
+        }),
+      ),
+    ];
+    return heldRoutes.length === 0
       ? availability
-      : {
-          ...availability,
-          heldRoutes: holds.map((hold) => ({
-            apiProvider: hold.apiProvider,
-            providerModel: hold.providerModel,
-            until: hold.until,
-            code: hold.code,
-          })),
-        };
+      : { ...availability, heldRoutes };
   };
   if (await isDegradedPublicDocument()) {
     return withHeldRoutes(envAvailability);

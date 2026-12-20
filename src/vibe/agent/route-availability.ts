@@ -1,5 +1,5 @@
 /**
- * Routes the provider reported down right now (route-stall-breaker.ts model
+ * Routes the provider reported down right now (route-stall-breaker.ts account and model
  * holds), as the page passes them to the client in AgentEnvAvailability.
  * Client-safe: the picker and the server's route filters ask the same
  * question with the same data. Evidence only: a route is listed while the
@@ -8,10 +8,11 @@
 
 export interface HeldRoute {
   readonly apiProvider: string;
-  readonly providerModel: string;
+  /** Omitted when the provider refused the whole account. */
+  readonly providerModel?: string;
   /** Epoch ms the hold ends; the first request after it probes the provider. */
   readonly until: number;
-  /** The provider's error code ("tee_verification_unavailable"). */
+  /** The provider model error code or the recorded account hold reason. */
   readonly code: string;
 }
 
@@ -25,10 +26,16 @@ export function isRouteProviderPaused(
   availability: { readonly heldRoutes?: readonly HeldRoute[] },
   now: number = Date.now(),
 ): HeldRoute | undefined {
-  return availability.heldRoutes?.find(
-    (held) =>
+  let latest: HeldRoute | undefined;
+  for (const held of availability.heldRoutes ?? []) {
+    if (
       held.apiProvider === route.apiProvider &&
-      held.providerModel === route.providerModel &&
-      now < held.until,
-  );
+      (held.providerModel === undefined ||
+        held.providerModel === route.providerModel) &&
+      (latest?.until ?? now) < held.until
+    ) {
+      latest = held;
+    }
+  }
+  return latest;
 }

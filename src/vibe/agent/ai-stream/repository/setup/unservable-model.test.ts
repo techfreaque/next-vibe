@@ -8,24 +8,42 @@
  * swap, never a request to a provider that cannot run the model.
  */
 
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { resolveRequestedModel } from "@/v1/shared/models";
+
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
-import type { AgentEnvAvailability } from "../../../env-availability";
+import * as agentEnvironment from "../../../env";
+import {
+  type AgentEnvAvailability,
+  getEnvAvailability,
+} from "../../../env-availability";
+import { ApiProvider } from "../../../models/models";
+import {
+  resolveManualPick,
+  unservableManualPick,
+} from "../../../models/widget/model-lookup";
+import { isRouteProviderPaused } from "../../../route-availability";
 import { ModelSelectionType } from "../../../skills/enum";
 import {
   ChatModelId,
   chatModelDefinitions,
   filterChatModels,
+  getChatModelForUser,
   isChatModelServable,
   resolveChatModelForUser,
 } from "../../models";
+import {
+  clearRouteStalls,
+  recordProviderAccountHold,
+  recordProviderModelHold,
+} from "../../providers/route-stall-breaker";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
 import { runModelCreditPhase } from "./model-credit-phase";
@@ -174,4 +192,88 @@ describe("image-output chat models without an unbottled connection", () => {
       );
     }
   });
+});
+
+it("shares a confirmed supplier account hold across the picker, exact API quote and chat admission", async () => {
+  const model = ChatModelId.UNCENSORED_LM_V1_2;
+  const primary = getChatModelForUser(model, customer, prodLike);
+  const until = Date.now() + 60_000;
+  const refusal = {
+    status: 402,
+    statusText: "Payment Required",
+    body: "synthetic supplier refusal",
+    contentType: "text/plain",
+  };
+  recordProviderAccountHold(primary.apiProvider, {
+    reason: "insufficient-balance",
+    until,
+    refusal,
+  });
+  const providerKey = spyOn(agentEnvironment, "resolveUncensoredAiApiKey")
+    .mockReturnValue("fixture-provider-key");
+
+  try {
+    const snapshot = await getEnvAvailability();
+    const paused = { ...prodLike, heldRoutes: snapshot.heldRoutes };
+    expect(snapshot.heldRoutes).toEqual([
+      { apiProvider: ApiProvider.UNCENSORED_AI, until, code: "insufficient-balance" },
+    ]);
+    expect(isRouteProviderPaused(primary, paused, until)).toBeUndefined();
+    expect(resolveManualPick(model, ["llm"], customer, paused)).toBeNull();
+    expect(unservableManualPick(
+      { selectionType: ModelSelectionType.MANUAL, manualModelId: model },
+      null,
+      ["llm"],
+      paused,
+    )).toMatchObject({ model: { id: model }, reason: "providerPaused", until });
+    expect(resolveRequestedModel(model, customer, paused)).toBeUndefined();
+    expect(resolveRequestedModel(model, customer, { ...paused, unbottledSystem: true })).toMatchObject({
+      id: model,
+      apiProvider: ApiProvider.UNBOTTLED,
+    });
+
+    const result = await runModelCreditPhase({
+      data: request(model),
+      user: customer,
+      userId: customer.id,
+      leadId: customer.leadId,
+      ipAddress: undefined,
+      isIncognito: false,
+      relayReceiver: false,
+      locale: defaultLocale,
+      logger,
+      aiStreamT,
+      availability: paused,
+      onCreditRefusal: () => expect.unreachable("A held model does not reach credit admission"),
+    });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.BAD_REQUEST,
+      message: aiStreamT("route.errors.modelUnavailableHere", { model: primary.name }),
+    });
+  } finally {
+    providerKey.mockRestore();
+    clearRouteStalls();
+  }
+  const recovered = { ...prodLike, heldRoutes: (await getEnvAvailability()).heldRoutes };
+  expect(resolveRequestedModel(model, customer, recovered)).toMatchObject({
+    id: model,
+    apiProvider: ApiProvider.UNCENSORED_AI,
+  });
+});
+
+it("keeps a model paused until its last applicable provider hold expires", async () => {
+  const route = getChatModelForUser(ChatModelId.UNCENSORED_LM_V1_2, customer, prodLike);
+  const now = Date.now();
+  const refusal = { status: 503, statusText: "Unavailable", body: "synthetic", contentType: null };
+  recordProviderAccountHold(route.apiProvider, { reason: "spend-cap", until: now + 60_000, refusal }, now);
+  recordProviderModelHold(route.apiProvider, route.providerModel, { code: "tee_verification_unavailable", holdMs: 120_000, refusal }, now);
+  try {
+    const snapshot = await getEnvAvailability();
+    expect(isRouteProviderPaused(route, snapshot, now)?.code).toBe("tee_verification_unavailable");
+    expect(isRouteProviderPaused({ ...route, providerModel: "other-model" }, snapshot, now)?.code).toBe("spend-cap");
+    expect(isRouteProviderPaused({ ...route, apiProvider: ApiProvider.UNBOTTLED }, snapshot, now)).toBeUndefined();
+  } finally {
+    clearRouteStalls();
+  }
 });
