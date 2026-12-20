@@ -194,14 +194,23 @@ export function SignupConfirmationStep({
             signupStatusKnown: hasStatus.current,
           }),
           options: {
-            retryIdempotentTransport: statusPoll,
+            // Code and magic-link confirmations are safe to resend after a
+            // transport loss (prod ewcoFKdhwNHS5FCe 12-20 06:01Z: iOS Safari
+            // 25 ms "Load failed" after switching back from Mail, serverReceipt
+            // none-recorded): if the first attempt never reached us, the resend
+            // confirms and signs the user in; if it already succeeded, the
+            // server answers 409 alreadyConfirmed (handled as
+            // confirmedElsewhere) and callApi treats clean 4xx as transport
+            // recovery.
+            retryIdempotentTransport:
+              statusPoll ||
+              Boolean((data.code || data.token) && data.pendingId),
             // The poll reads again every 15 s and on return to the tab: a
             // lost poll waits for that read instead of reporting at once.
             refetchesOnReconnect: statusPoll,
-            // A magic-link token is consumed once: not idempotent.
-            retryPreRequestTransport: data.token
-              ? { idempotent: false }
-              : false,
+            // A resend or email-change write without a code/token stays
+            // non-retried on transport loss.
+            retryPreRequestTransport: false,
             // A code the server accepted while the browser lost the answer
             // (prod 2026-12-09 B6HWKh: confirmed at 00:05:25, the tab was
             // hidden and the PATCH failed 49.7 s later) is not a failed
