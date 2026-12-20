@@ -24,6 +24,7 @@
 
 import "server-only";
 
+import { parseJsonData } from "../../../core/utils/json";
 import {
   type EdgeServedStore,
   readEdgeServedWindow,
@@ -33,6 +34,12 @@ import type { ClientLogRequestOutput } from "./definition";
 
 export const WS_OUTAGE_DEADLINE_MESSAGE =
   "[WS Client] Connection did not recover by the outage deadline";
+export const WS_FAST_RECONNECT_EXHAUSTED_MESSAGE =
+  "[WS Client] Fast reconnect attempts exhausted";
+export const WS_VISITOR_NETWORK_CHECK_MESSAGES: ReadonlySet<string> = new Set([
+  WS_OUTAGE_DEADLINE_MESSAGE,
+  WS_FAST_RECONNECT_EXHAUSTED_MESSAGE,
+]);
 /** The reclassified row. Kept to zero like every warning. */
 export const VISITOR_NETWORK_OUTAGE_MESSAGE =
   "[WS Client] Outage on the visitor's network while our edge served others";
@@ -58,7 +65,20 @@ function isRecord(value: LoggerMetadata | undefined): value is MetaRecord {
 }
 
 function asRecord(value: LoggerMetadata | undefined): MetaRecord | null {
-  return isRecord(value) ? value : null;
+  if (isRecord(value)) {
+    return value;
+  }
+  // Older browser builds stringified httpAcrossClose / httpAfterClose before
+  // they joined STRUCTURED_TRANSPORT_EVIDENCE in logger/client.ts.
+  if (typeof value === "string" && value.startsWith("{")) {
+    try {
+      const parsed = parseJsonData(value);
+      return isRecord(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 function num(value: LoggerMetadata | undefined): number | null {
@@ -110,16 +130,47 @@ export async function checkVisitorNetworkOutage(
   }
 
   const handshake = asRecord(drop["handshakeContext"]);
-  const rtt = num(handshake?.["connectionRttMs"]);
-  const downlink = num(handshake?.["connectionDownlinkMbps"]);
-  const effectiveType = str(handshake?.["connectionEffectiveType"]);
-  const linkReported =
-    rtt !== null || downlink !== null || effectiveType !== null;
-  const weakLink =
-    (rtt !== null && rtt >= WEAK_RTT_MS) ||
-    (downlink !== null && downlink <= WEAK_DOWNLINK_MBPS) ||
-    (effectiveType !== null && WEAK_EFFECTIVE_TYPES.has(effectiveType));
-  const network = { rtt, downlink, effectiveType };
+  const lastFailed = asRecord(drop["lastFailedHandshakeContext"]);
+  // A mobile wake can still carry the pre-sleep 4g link in handshakeContext
+  // while the retries during the outage observe the degraded link in
+  // lastFailedHandshakeContext (prod NhUReZgdh_PnN18B 12-20 04:09Z: 4g/200ms
+  // -> 3g/1000ms). Check both snapshots.
+  const readLink = (
+    ctx: MetaRecord | null,
+  ): {
+    rtt: number | null;
+    downlink: number | null;
+    effectiveType: string | null;
+    reported: boolean;
+    weak: boolean;
+  } => {
+    const rtt = num(ctx?.["connectionRttMs"]);
+    const downlink = num(ctx?.["connectionDownlinkMbps"]);
+    const effectiveType = str(ctx?.["connectionEffectiveType"]);
+    const reported =
+      rtt !== null || downlink !== null || effectiveType !== null;
+    const weak =
+      (rtt !== null && rtt >= WEAK_RTT_MS) ||
+      (downlink !== null && downlink <= WEAK_DOWNLINK_MBPS) ||
+      (effectiveType !== null && WEAK_EFFECTIVE_TYPES.has(effectiveType));
+    return { rtt, downlink, effectiveType, reported, weak };
+  };
+  const startLink = readLink(handshake);
+  const lastLink = readLink(lastFailed);
+  const linkReported = startLink.reported || lastLink.reported;
+  const weakLink = startLink.weak || lastLink.weak;
+  const chosenLink = lastLink.weak
+    ? lastLink
+    : startLink.weak
+      ? startLink
+      : lastLink.reported
+        ? lastLink
+        : startLink;
+  const network = {
+    rtt: chosenLink.rtt,
+    downlink: chosenLink.downlink,
+    effectiveType: chosenLink.effectiveType,
+  };
   if (linkReported && !weakLink) {
     return kept("link-not-weak", { network });
   }
@@ -129,6 +180,7 @@ export async function checkVisitorNetworkOutage(
     ...new Set(
       [
         str(handshake?.["documentEdgeTimingNode"]),
+        str(lastFailed?.["documentEdgeTimingNode"]),
         str(asRecord(transport?.["edgeResponse"])?.["node"]),
         str(asRecord(transport?.["precedingEdgeResponse"])?.["node"]),
       ].filter((node): node is string => node !== null),

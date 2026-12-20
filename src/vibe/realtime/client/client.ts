@@ -2975,14 +2975,17 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
       }
       if (!reconnectExhaustionReported) {
         reconnectExhaustionReported = true;
+        const reportedAt = Date.now();
         logger.error("[WS Client] Fast reconnect attempts exhausted", {
           requestId,
           firstDropRequestId: pendingDrop?.requestId ?? null,
           attempts: reconnectAttempts,
           lastCode: event.code,
           lastReason: event.reason.slice(0, 200),
+          closedAtMs: pendingDrop?.closedAtMs ?? disconnectedAt,
+          reportedAtMs: reportedAt,
           offlineMs:
-            disconnectedAt === null ? null : Date.now() - disconnectedAt,
+            disconnectedAt === null ? null : reportedAt - disconnectedAt,
           noticeableDownMs: currentNoticeableDownMs(),
           firstDropCode: pendingDrop?.code ?? null,
           failedHandshakesDuringDrop,
@@ -2993,6 +2996,9 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
           lastFailedHandshakeMs,
           lastFailedHandshakeCode,
           lastFailedHandshakeContext,
+          handshakeContext: pendingDrop?.handshakeContext ?? null,
+          httpAcrossClose: httpAcrossCloseEvidence(reportedAt),
+          httpAfterClose: httpAfterCloseEvidence(),
           maxReconnectTimerOverrunMs,
           hiddenAtClose: pendingDrop?.hiddenAtClose ?? null,
           channelCount: channels.size,

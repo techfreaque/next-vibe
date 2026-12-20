@@ -51,7 +51,7 @@ import {
 import {
   checkVisitorNetworkOutage,
   VISITOR_NETWORK_OUTAGE_MESSAGE,
-  WS_OUTAGE_DEADLINE_MESSAGE,
+  WS_VISITOR_NETWORK_CHECK_MESSAGES,
 } from "./visitor-network-outage";
 
 const WEBSOCKET_FAILURE_MESSAGES = new Set([
@@ -173,13 +173,15 @@ export class ClientLogRepository {
     )
       ? await resourceResponseReceiptEvidence(data.metadata, "script")
       : null;
-    // A deadline outage is the visitor's network only with proof from both
-    // the browser and our edge (visitor-network-outage.ts); otherwise the row
-    // stays the error and says which proof was missing.
-    const visitorNetworkCheck =
-      data.message === WS_OUTAGE_DEADLINE_MESSAGE
-        ? await checkVisitorNetworkOutage(data.metadata)
-        : null;
+    // A deadline outage or fast-reconnect exhaustion is the visitor's network
+    // only with proof from both the browser and our edge
+    // (visitor-network-outage.ts); otherwise the row stays the error and says
+    // which proof was missing.
+    const visitorNetworkCheck = WS_VISITOR_NETWORK_CHECK_MESSAGES.has(
+      data.message,
+    )
+      ? await checkVisitorNetworkOutage(data.metadata)
+      : null;
     const visitorNetwork = visitorNetworkCheck?.verdict === "visitor-network";
     const message = `[client] ${
       visitorNetwork ? VISITOR_NETWORK_OUTAGE_MESSAGE : data.message

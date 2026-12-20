@@ -202,6 +202,17 @@ describe("client logger dedup", () => {
     logger.error(message, {
       code: 1006,
       handshakeContext: { backgroundActivityRemainingMs: 0 },
+      httpAcrossClose: {
+        requestId: "fixture-http",
+        responded: false,
+        settledAfterCloseMs: 1200,
+        edgeAnsweredSinceClose: false,
+      },
+      httpAfterClose: {
+        lastFailureRequestId: "fixture-after",
+        lastFailureAfterCloseMs: 1500,
+        edgeAnsweredSinceClose: false,
+      },
       retryHandshakes: [{ requestId: "fixture-retry", durationMs: 37 }],
       closeObservation: { source: "native-close", token: "fixture-secret" },
     });
@@ -210,6 +221,17 @@ describe("client logger dedup", () => {
     expect(report?.metadata).toContainEqual(
       expect.objectContaining({
         handshakeContext: { backgroundActivityRemainingMs: 0 },
+        httpAcrossClose: {
+          requestId: "fixture-http",
+          responded: false,
+          settledAfterCloseMs: 1200,
+          edgeAnsweredSinceClose: false,
+        },
+        httpAfterClose: {
+          lastFailureRequestId: "fixture-after",
+          lastFailureAfterCloseMs: 1500,
+          edgeAnsweredSinceClose: false,
+        },
         retryHandshakes: [{ requestId: "fixture-retry", durationMs: 37 }],
         closeObservation: expect.objectContaining({ source: "native-close" }),
       }),

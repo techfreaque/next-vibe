@@ -193,4 +193,58 @@ describe("visitor network outage check", () => {
     );
     expect(check.verdict).toBe("visitor-network");
   });
+
+  it("parses JSON-stringified HTTP evidence and reads the degraded link from lastFailedHandshakeContext (prod NhUReZgdh_PnN18B 12-20 04:09Z)", async () => {
+    const check = await checkVisitorNetworkOutage(
+      report({
+        handshakeContext: {
+          connectionRttMs: 200,
+          connectionDownlinkMbps: 2.35,
+          connectionEffectiveType: "4g",
+          documentEdgeTimingNode: "s2",
+        },
+        lastFailedHandshakeContext: {
+          connectionRttMs: 1000,
+          connectionDownlinkMbps: 1.45,
+          connectionEffectiveType: "3g",
+          documentEdgeTimingNode: "s2",
+        },
+        httpAcrossClose: JSON.stringify({
+          requestId: "f625bdaa-afe7-45d3-8c6a-13da68fa9afa",
+          startedBeforeCloseMs: 723,
+          settledAfterCloseMs: 28_121,
+          responded: false,
+          edgeAnsweredSinceClose: false,
+          heldForMs: 0,
+        }),
+        httpAfterClose: JSON.stringify({
+          lastFailureRequestId: "ec742edc-50e6-41a8-90ab-ea57059d2139",
+          lastFailureAfterCloseMs: 28_523,
+          edgeAnsweredSinceClose: false,
+        }),
+      }),
+      store(null),
+    );
+    expect(check.verdict).toBe("visitor-network");
+    expect(check.evidence).toMatchObject({
+      network: { rtt: 1000, downlink: 1.45, effectiveType: "3g" },
+    });
+  });
+
+  it("reads the edge node from lastFailedHandshakeContext when handshakeContext is absent (fast reconnect exhausted)", async () => {
+    const check = await checkVisitorNetworkOutage(
+      report({
+        handshakeContext: null,
+        browserTransportDetail: null,
+        lastFailedHandshakeContext: {
+          connectionRttMs: 1200,
+          connectionDownlinkMbps: 0.3,
+          connectionEffectiveType: "3g",
+          documentEdgeTimingNode: "s2",
+        },
+      }),
+      store(null),
+    );
+    expect(check.verdict).toBe("visitor-network");
+  });
 });
