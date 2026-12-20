@@ -19,13 +19,13 @@ def verify(driver, outcome):
         (root / "bin").mkdir()
         running = "candidate" if outcome == "same" else "prior"
         (root / "running").write_text(running)
-        (root / "tag").write_text("candidate")
+        (root / "tag").write_text("prior" if outcome == "stopped-old-tag" else "candidate")
         (root / "rollback").write_text("older")
         write(root / "bin/docker", """
 case "$*" in
   *'{{.State.Running}}'*) echo true ;;
   *'{{.Image}}'*) cat running ;;
-  *'{{.State.Status}}'*) echo running ;;
+  *'{{.State.Status}}'*) if [[ "$OUTCOME" == stopped-* && $(cat running) == prior ]]; then echo exited; else echo running; fi ;;
   *'{{.Id}}'*' fixture/app:candidate') printf candidate ;;
   'inspect '*"{{.Id}}"*) printf 'container-%s' "$(cat running)" ;;
   *'{{.Id}}'*) cat tag ;;
@@ -44,12 +44,14 @@ esac
 live=$(cat running)
 echo "$live" >> canaries
 case "$OUTCOME:$live" in
-  baseline:prior|reject:candidate) exit 1 ;;
+  baseline:prior|reject:candidate|stopped-*:prior|stopped-reject:candidate) exit 1 ;;
 esac
 """)
+        write(root / "scripts/ha-node-drain.sh", 'echo "$1" >> drain-calls\n')
         env = {
             **os.environ, "PATH": str(root / "bin") + ":" + os.environ["PATH"],
-            "NO_GIT_RESET": "1", "HA_DRAIN_WAIT": "0", "HA_NO_ROLLBACK": "0",
+            "NO_GIT_RESET": "1", "HA_DRAIN_WAIT": "1" if outcome.startswith("stopped-") else "0",
+            "HA_NO_ROLLBACK": "0",
             "HA_EDGE_CANARY_REQUIRED": "1", "DOCKER_IMAGE_NAME": "fixture/app",
             "TAG": "latest" if driver == "install-docker.sh" or outcome == "shared-tag" else "fixture-edge",
             "HA_IMAGE_TAG": "latest" if outcome == "shared-tag" else "fixture-edge",
@@ -59,10 +61,18 @@ esac
         proc = subprocess.run(["bash", SCRIPTS / driver], cwd=root, env=env, timeout=10,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         rolls = (root / "rolls").read_text().splitlines() if (root / "rolls").exists() else []
-        healthy = outcome in ("success", "same")
+        healthy = outcome in ("success", "same", "stopped-success")
         expected = {"baseline": [], "shared-tag": [], "success": ["candidate"], "reject": ["candidate", "prior"],
-                    "same": ["candidate"]}[outcome]
+                    "same": ["candidate"], "stopped-success": ["candidate"], "stopped-reject": ["candidate"],
+                    "stopped-old-tag": []}[outcome]
         assert rolls == expected and (proc.returncode == 0) == healthy, (driver, outcome, proc.stdout)
+        if outcome == "stopped-old-tag":
+            assert "requires the transferred candidate image" in proc.stdout
+            return
+        if outcome.startswith("stopped-"):
+            assert (root / "canaries").read_text().splitlines() == ["candidate"]
+            assert (root / "drain-calls").read_text().splitlines() == ["app-wait"]
+            return
         assert (root / "canaries").read_text().splitlines() == [running, *expected]
         assert (root / "running").read_text() == ("candidate" if healthy else "prior")
         assert (root / "rollback").read_text() == ("older" if outcome in ("baseline", "same", "shared-tag") else "prior")
@@ -174,4 +184,7 @@ for driver in ("install-docker.sh", "deploy-ha-node.sh"):
     for outcome in ("baseline", "success", "reject", "same"):
         verify(driver, outcome)
 verify("deploy-ha-node.sh", "shared-tag")
+verify("install-docker.sh", "stopped-success")
+verify("install-docker.sh", "stopped-reject")
+verify("install-docker.sh", "stopped-old-tag")
 print("PASS release drivers: healthy roll, rollback, redeploy and rejection of unsafe starting states")

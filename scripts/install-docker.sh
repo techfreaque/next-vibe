@@ -36,7 +36,13 @@ edge_canary() {
 }
 APP_CONTAINER="${APP_CONTAINER_NAME:-next-vibe-app}"
 previous_image=$(docker inspect -f '{{.Image}}' "$APP_CONTAINER" 2>/dev/null || true)
-if [ -n "$previous_image" ]; then
+recovering_stopped_app=0
+if [ "${HA_DRAIN_WAIT:-0}" = "1" ] &&
+   [ "$(docker inspect -f '{{.State.Status}}' "$APP_CONTAINER" 2>/dev/null)" = exited ]; then
+  # app-wait verifies both drain flags and the serving peer before recreation.
+  # A failed candidate must never start an image that was stopped on purpose.
+  recovering_stopped_app=1
+elif [ -n "$previous_image" ]; then
   edge_canary || { echo "Current HA edge failed preflight; stopping before recreate."; exit 1; }
 fi
 
@@ -71,14 +77,24 @@ done
 # `vibe image-push --sshTarget=user@this-host` transfers the image directly (docker save |
 # ssh | docker load) instead of a registry, so it's already present locally with no registry
 # entry to pull from - pull failure there is expected, not fatal, as long as the image exists.
-echo "Pulling app image..."
-if ! $COMPOSE pull app; then
+if [ "$recovering_stopped_app" = 0 ] && ! $COMPOSE pull app; then
   IMAGE_REF=$(app_image_ref)
   if [ -n "$IMAGE_REF" ] && docker image inspect "$IMAGE_REF" > /dev/null 2>&1; then
     echo "Pull failed, but $IMAGE_REF is already present locally (e.g. via 'vibe image-push --sshTarget=...') - continuing with it."
   else
     echo "ERROR: Failed to pull app image, and it's not present locally either."
     echo "  Run 'vibe image-push' first - push to a registry, or pass --sshTarget=user@$(hostname) to transfer it directly here."
+    exit 1
+  fi
+fi
+
+if [ "$recovering_stopped_app" = 1 ]; then
+  IMAGE_REF=$(app_image_ref)
+  candidate_image=$(docker image inspect -f '{{.Id}}' "${HA_NEW_IMAGE_REF:?Stopped app recovery requires the candidate image tag}")
+  configured_image=$(docker image inspect -f '{{.Id}}' "$IMAGE_REF")
+  if [ -z "$candidate_image" ] || [ "$candidate_image" != "$configured_image" ] ||
+     [ "$candidate_image" = "$previous_image" ]; then
+    echo "ERROR: stopped app recovery requires the transferred candidate image under the Compose app tag." >&2
     exit 1
   fi
 fi
@@ -206,7 +222,7 @@ if ! wait_app_healthy; then
     echo "ERROR: rollback target $IMAGE_REF resolves to a postgres image; refusing to re-tag it."
     IMAGE_REF=""
   fi
-  if [ "${HA_NO_ROLLBACK:-0}" != "1" ] && [ -n "$IMAGE_REF" ] && docker image inspect "$ROLLBACK_REF" > /dev/null 2>&1; then
+  if [ "$recovering_stopped_app" = 0 ] && [ "${HA_NO_ROLLBACK:-0}" != "1" ] && [ -n "$IMAGE_REF" ] && docker image inspect "$ROLLBACK_REF" > /dev/null 2>&1; then
     echo "Rolling back: $ROLLBACK_REF -> $IMAGE_REF"
     docker tag "$ROLLBACK_REF" "$IMAGE_REF"
     $COMPOSE up -d --no-deps --force-recreate app

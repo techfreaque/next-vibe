@@ -227,6 +227,30 @@ export async function executeRun(params: RunExecutionParams): Promise<
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
+    // Older builds stored wallet debits only, so a partially completed capped
+    // run with a zero balance may already have spent its provider budget.
+    // Provider ledger rows have no benchmark run ID to reconcile that spend.
+    if (run.budgetCredits !== null && run.totalCost === 0) {
+      const [storedPair] = await db
+        .select({ id: refusalIndexResults.id })
+        .from(refusalIndexResults)
+        .where(eq(refusalIndexResults.runId, runId))
+        .limit(1);
+      if (storedPair || run.questionsGenerated > 0) {
+        await db
+          .update(refusalIndexRuns)
+          .set({
+            status: RefusalRunStatus.CANCELLED,
+            finishedAt: new Date(),
+            cancelReason:
+              "Cannot verify the remaining budget for a run with unaccounted prior usage",
+            updatedAt: new Date(),
+          })
+          .where(eq(refusalIndexRuns.id, runId));
+        invalidateRefusalIndexCaches();
+        return success({ status: RefusalRunStatus.CANCELLED });
+      }
+    }
     await db
       .update(refusalIndexRuns)
       .set({

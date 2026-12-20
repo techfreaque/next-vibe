@@ -294,8 +294,11 @@ class DrainShellFixture(unittest.TestCase):
             docker = root / "bin" / "docker"
             docker.write_text("""#!/bin/bash
 case "$1" in
-  inspect) exit 0 ;;
+  inspect)
+    if [ "$SCENARIO" = stopped ] && [ "${2:-}" = -f ]; then echo exited; fi
+    exit 0 ;;
   exec)
+    [ "$SCENARIO" != stopped ] || { touch "$FIXTURE_ROOT/unexpected-exec"; exit 1; }
     shift 2
     [ "$1" = sh ] && shift 2
     case "$*" in
@@ -426,6 +429,7 @@ class SoftDrainShellTest(DrainShellFixture):
 
     def assert_existing_drain(self, root):
         self.assertEqual((root / "polls").read_text(), "0")
+        self.assertFalse((root / "unexpected-exec").exists())
         for marker, content in (
             ("caddy-drain/s2", "full drain"),
             ("caddy-drain/ai-drain.s2", "soft drain"),
@@ -441,6 +445,19 @@ class SoftDrainShellTest(DrainShellFixture):
         )
         self.assertEqual(proc.returncode, 0, proc.stdout)
         self.assertIn("already fully drained and held by CPU steal shedding", proc.stdout)
+
+    def test_stopped_app_skips_both_drains_only_if_isolated(self):
+        for verb in ("soft-drain", "app-wait"):
+            with self.subTest(verb=verb):
+                proc = self.run_wait(
+                    "stopped", self.SOFT_ENV, verb=verb,
+                    setup=self.prepare_existing_drain, inspect=self.assert_existing_drain,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stdout)
+                self.assertIn("is stopped and s1 is serving", proc.stdout)
+                proc = self.run_wait("stopped", self.SOFT_ENV, verb=verb)
+                self.assertEqual(proc.returncode, 1, proc.stdout)
+                self.assertIn("is not drained at both Caddy and DNS", proc.stdout)
 
     def test_full_drain_without_shed_still_refuses_soft_drain(self):
         proc = self.run_wait(

@@ -612,6 +612,7 @@ export class ImagePushRepository {
           password: imagePushEnv.SSH_SERVER_PWD,
           envPrefix: [
             "NO_GIT_RESET=1",
+            `HA_NEW_IMAGE_REF=${shellQuote(refs[0] ?? "")}`,
             !data.sshTarget && imagePushEnv.SSH_SERVER2
               ? "HA_EDGE_CANARY_REQUIRED=1"
               : "",

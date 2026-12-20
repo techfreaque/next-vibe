@@ -501,8 +501,17 @@ db_streaming() {
     "select count(*) from chat_threads where id in ($1) and streaming_state in ('streaming','aborting')" 2>/dev/null
 }
 
+app_intentionally_stopped() {
+  [ "$(docker inspect -f '{{.State.Status}}' "$APP" 2>/dev/null)" = exited ] || return 1
+  [ -f "$CADDY_DRAIN_DIR/$NODE" ] && [ -f "$ZONE_DIR/drain.$NODE" ] ||
+    die "app is stopped but $NODE is not drained at both Caddy and DNS"
+  peer_edge_serves_own_retry || die "app is stopped and $PEER is not serving its own traffic"
+  log "app: $APP is stopped and $PEER is serving; no work to drain"
+}
+
 cmd_app_wait() {
   docker inspect "$APP" >/dev/null 2>&1 || { log "no $APP container: nothing to drain"; return 0; }
+  if app_intentionally_stopped; then return 0; fi
   [ -f "$DRAIN_POLICY" ] || die "missing $DRAIN_POLICY (sync it with this script)"
   app_exec "mkdir -p $APP_DRAIN_DIR && rm -f $APP_DRAIN_DIR/ws-close && date -u +%FT%TZ > $APP_DRAIN_DIR/request" ||
     die "cannot write the drain request into $APP"
@@ -669,6 +678,7 @@ soft_abort() {
 # Keep serving, hand new AI runs to the peer, wait for the older AI work.
 cmd_soft_drain() {
   docker inspect "$APP" >/dev/null 2>&1 || { log "no $APP container: nothing to soft-drain"; return 0; }
+  if app_intentionally_stopped; then return 0; fi
   [ -f "$DRAIN_POLICY" ] || die "missing $DRAIN_POLICY (sync it with this script)"
   if [ -f "$STEAL_SHED_MARKER" ] && [ -f "$CADDY_DRAIN_DIR/$NODE" ] &&
     [ -f "$ZONE_DIR/drain.$NODE" ]; then
