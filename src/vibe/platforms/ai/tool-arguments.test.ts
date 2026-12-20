@@ -465,6 +465,9 @@ describe("model tool arguments", () => {
     expect(privateTools.systemPrompt).toContain(
       'call thread-media-list with type "image". Copy the returned url exactly into inputMediaUrl.',
     );
+    expect(privateTools.systemPrompt).toContain(
+      "The dimensions already define the shape, so omit aspectRatio.",
+    );
     expect(guestTools.systemPrompt).toContain(
       "Describe the visual style in prompt.",
     );

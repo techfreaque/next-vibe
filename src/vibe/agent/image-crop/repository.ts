@@ -136,15 +136,20 @@ export class ImageCropRepository {
         height: source.height,
         limit: IMAGE_TOOL_MAX_SIDE,
       };
-      return fail({
-        message:
-          plan.reason === "boxOutside"
-            ? t("post.errors.boxOutside", sizes)
-            : plan.reason === "ratioConflict"
-              ? t("post.errors.ratioConflict")
-              : t("post.errors.tooLarge", sizes),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return withRouteFailureSource(
+        fail({
+          message:
+            plan.reason === "boxOutside"
+              ? t("post.errors.boxOutside", sizes)
+              : plan.reason === "ratioConflict"
+                ? t("post.errors.ratioConflict")
+                : t("post.errors.tooLarge", sizes),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "image-crop-invalid-plan",
+        { reason: plan.reason },
+      );
     }
 
     let encoded: { bytes: Buffer; width: number; height: number };

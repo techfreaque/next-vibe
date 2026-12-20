@@ -1256,15 +1256,19 @@ function buildToolCatalog(
       lines.push(
         "Omit threadId to list media in the current saved chat. Only use an explicit threadId for another chat the caller can read. Incognito media is stored in the browser and cannot be listed by this server tool.",
       );
-    } else if (
-      e.preferredName === IMAGE_CROP_ALIAS &&
-      localEntries.some(
-        ({ preferredName }) => preferredName === THREAD_MEDIA_LIST_ALIAS,
-      )
-    ) {
+    } else if (e.preferredName === IMAGE_CROP_ALIAS) {
       lines.push(
-        'If you need to find an earlier image in this saved chat, call thread-media-list with type "image". Copy the returned url exactly into inputMediaUrl.',
+        "For an exact output width and height, send targetWidth and targetHeight. The dimensions already define the shape, so omit aspectRatio. For a requested shape without exact dimensions, send aspectRatio with at most one target dimension.",
       );
+      if (
+        localEntries.some(
+          ({ preferredName }) => preferredName === THREAD_MEDIA_LIST_ALIAS,
+        )
+      ) {
+        lines.push(
+          'If you need to find an earlier image in this saved chat, call thread-media-list with type "image". Copy the returned url exactly into inputMediaUrl.',
+        );
+      }
     } else if (e.preferredName === IMAGE_GEN_ALIAS) {
       lines.push(
         "Describe the visual style in prompt. Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
