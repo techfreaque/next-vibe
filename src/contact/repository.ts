@@ -21,6 +21,7 @@ import { sanitizeTelemetryUrl } from "next-vibe/core/utils/telemetry-url";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
@@ -137,10 +138,14 @@ export class ContactRepository {
       ? withCurrentChatThread(input, currentChat)
       : input;
     if (data.shareThread && !data.threadId) {
-      return fail({
-        message: t("threadAttachment.errors.invalidUpload"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("threadAttachment.errors.invalidUpload"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "contact-missing-shared-thread",
+      );
     }
     // An attached thread speaks for itself: the message is optional then.
     if (isContactMessageEmpty(data.message) && !data.shareThread) {
@@ -148,10 +153,14 @@ export class ContactRepository {
         leadId: user.leadId,
         subject: data.subject,
       });
-      return fail({
-        message: t("errors.validation.messageEmpty"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("errors.validation.messageEmpty"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "contact-empty-message",
+      );
     }
     try {
       const { id: userId, leadId } = user;
