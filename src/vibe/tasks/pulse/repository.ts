@@ -84,6 +84,15 @@ function noPhase(): void {
 
 const PULSE_DISCOVERY_SLICE_MS = 8;
 
+/**
+ * Cap simultaneous cron tasks inside one pulse. On the first pulse after boot
+ * (or at an hour/day boundary) 20+ tasks can be due at once; launching all of
+ * them in one Promise.all saturates the single JS event loop with concurrent
+ * route imports, Zod validation and DB queries and starves readiness probes
+ * (prod Rn26w0nqfdaFIzbj / 7cQ2Lst7hvYYTbGX 2026-12-20 13:23Z, uptimeS 64-67).
+ */
+export const MAX_CONCURRENT_PULSE_TASKS = 3;
+
 function yieldPulseDiscoveryTurn(): Promise<void> {
   return new Promise<void>((resolve) => {
     setTimeout(resolve, 0);
@@ -208,6 +217,8 @@ export class PulseHealthRepository {
     // Attribute discovery and health bookkeeping to the pulse in the lag probe.
     const endPulsePhase = RunningTaskRegistry.beginPhase("pulse");
     const runs: Promise<void>[] = [];
+    const pendingClaims: Array<{ row: CronTaskRow; claimedAt: Date }> = [];
+    let activeWorkers = 0;
     try {
       locale = options.systemLocale;
       const startTime = Date.now();
@@ -261,6 +272,52 @@ export class PulseHealthRepository {
           // A run-once task waits for the next scheduled time after creation.
           task.runOnce ? task.createdAt : null,
         );
+
+      const adminUser = adminAuthResult?.success ? adminAuthResult.data : null;
+      const runResults = {
+        tasksExecuted,
+        tasksSucceeded,
+        tasksSkipped,
+        tasksFailed,
+      };
+      const spawnWorkerIfNeeded = (): void => {
+        if (
+          activeWorkers >= MAX_CONCURRENT_PULSE_TASKS ||
+          pendingClaims.length === 0
+        ) {
+          return;
+        }
+        activeWorkers += 1;
+        const worker = (async (): Promise<void> => {
+          try {
+            while (pendingClaims.length > 0) {
+              const next = pendingClaims.shift();
+              if (!next) {
+                break;
+              }
+              await yieldPulseDiscoveryTurn();
+              await PulseHealthRepository.runClaimedTask(
+                next,
+                options.systemLocale,
+                adminUser,
+                runResults,
+                logger,
+              ).catch((error: Error) => {
+                logger.error("Pulse: failed to finalize a claimed task", {
+                  taskId: next.row.id,
+                  error: parseError(error),
+                });
+              });
+            }
+          } finally {
+            activeWorkers -= 1;
+            if (pendingClaims.length > 0) {
+              spawnWorkerIfNeeded();
+            }
+          }
+        })();
+        runs.push(worker);
+      };
 
       // Discover scheduled rows first, then pick up rows created by their
       // executions. Each pass applies the same schedule and claim checks.
@@ -460,24 +517,12 @@ export class PulseHealthRepository {
             continue;
           }
 
-          if (runs.length > 0) {
+          if (pendingClaims.length > 0 || activeWorkers > 0) {
             await yieldPulseDiscoveryTurn();
             discoverySliceStartedAt = performance.now();
           }
-          runs.push(
-            PulseHealthRepository.runClaimedTask(
-              claimed,
-              options.systemLocale,
-              adminAuthResult?.success ? adminAuthResult.data : null,
-              { tasksExecuted, tasksSucceeded, tasksSkipped, tasksFailed },
-              logger,
-            ).catch((error: Error) => {
-              logger.error("Pulse: failed to finalize a claimed task", {
-                taskId: dbTask.id,
-                error: parseError(error),
-              });
-            }),
-          );
+          pendingClaims.push(claimed);
+          spawnWorkerIfNeeded();
         }
         if (
           pass === 0 &&
@@ -517,8 +562,10 @@ export class PulseHealthRepository {
 
         // Every due task in this pass has been dispatched. Await outcomes for
         // the summary and for pass two, which discovers tasks they created.
-        await Promise.all(runs);
-        runs.length = 0;
+        while (runs.length > 0) {
+          const batch = runs.splice(0);
+          await Promise.all(batch);
+        }
       }
 
       const summary = {
@@ -559,7 +606,10 @@ export class PulseHealthRepository {
     } finally {
       // A failed discovery query can leave tasks already dispatched. Keep
       // their work attached to the pulse so shutdown can still drain it.
-      await Promise.allSettled(runs);
+      while (runs.length > 0) {
+        const batch = runs.splice(0);
+        await Promise.allSettled(batch);
+      }
       endPulsePhase();
     }
   }

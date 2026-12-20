@@ -59,6 +59,9 @@ const nextTickTaskId = "pulse-concurrency-next-tick";
 const slowRoute = "storage-purge";
 const sameTickRoute = "db-health";
 const nextTickRoute = "guest-media-cleanup";
+const burstRoute = "geo-ip-update";
+let burstInFlight = 0;
+let burstPeak = 0;
 const slowStarted = Promise.withResolvers<void>();
 const releaseSlow = Promise.withResolvers<void>();
 const sameTickStarted = Promise.withResolvers<void>();
@@ -82,6 +85,17 @@ mock.module("@/generated/routes/handlers", () => ({
     }
     if (path === nextTickRoute) {
       return async () => success({ ran: true });
+    }
+    if (path === burstRoute) {
+      return async () => {
+        burstInFlight += 1;
+        burstPeak = Math.max(burstPeak, burstInFlight);
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 15);
+        });
+        burstInFlight -= 1;
+        return success({ ran: true });
+      };
     }
     if (path === sameTickRoute) {
       return async () => {
@@ -568,5 +582,44 @@ test("pulse logs rejected history and health writes while preserving the task re
     `);
     await db.delete(pulseHealth).where(eq(pulseHealth.id, healthFixtureId));
     await db.delete(cronTasks).where(eq(cronTasks.id, taskId));
+  }
+});
+
+test("pulse bounds concurrent due tasks to prevent post-boot event-loop stampedes", async () => {
+  const { MAX_CONCURRENT_PULSE_TASKS, PulseHealthRepository } =
+    await import("./repository");
+  const ids = Array.from({ length: 7 }, (_, i) => `pulse-burst-task-${i}`);
+  burstInFlight = 0;
+  burstPeak = 0;
+  await db.insert(cronTasks).values(
+    ids.map((id) => ({
+      id,
+      shortId: id,
+      routeId: burstRoute,
+      displayName: `Burst fixture ${id}`,
+      category: TaskCategory.MONITORING,
+      priority: CronTaskPriority.LOW,
+      schedule: "* * * * *",
+      userId: admin.id,
+      outputMode: TaskOutputMode.STORE_ONLY,
+    })),
+  );
+  try {
+    const result = await PulseHealthRepository.executePulse(
+      { force: true, taskNames: [burstRoute], systemLocale: defaultLocale },
+      logger,
+      defaultLocale,
+    );
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.summary.tasksSucceeded.sort()).toEqual(ids.sort());
+    }
+    expect(burstPeak).toBeGreaterThan(1);
+    expect(burstPeak).toBeLessThanOrEqual(MAX_CONCURRENT_PULSE_TASKS);
+  } finally {
+    await db
+      .delete(cronTaskExecutions)
+      .where(inArray(cronTaskExecutions.taskId, ids));
+    await db.delete(cronTasks).where(inArray(cronTasks.id, ids));
   }
 });
