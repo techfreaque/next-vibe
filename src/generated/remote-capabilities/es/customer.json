@@ -80568,6 +80568,127 @@
           },
           "schemaType": "primitive"
         },
+        "supportTickets": {
+          "type": "text",
+          "label": "Modificado",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "ticketRef": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "status": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "status.new": "status.new",
+                          "status.inProgress": "status.inProgress",
+                          "status.waitingForUser": "status.waitingForUser",
+                          "status.resolved": "status.resolved",
+                          "status.closed": "status.closed"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "status.new": "status.new",
+                        "status.inProgress": "status.inProgress",
+                        "status.waitingForUser": "status.waitingForUser",
+                        "status.resolved": "status.resolved",
+                        "status.closed": "status.closed"
+                      },
+                      "options": [
+                        "status.new",
+                        "status.inProgress",
+                        "status.waitingForUser",
+                        "status.resolved",
+                        "status.closed"
+                      ]
+                    },
+                    "lastActivityAt": {
+                      "def": {
+                        "type": "string",
+                        "format": "datetime",
+                        "check": "string_format",
+                        "offset": false,
+                        "local": false,
+                        "precision": null,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "ticketRef": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "status": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "status.new": "status.new",
+                        "status.inProgress": "status.inProgress",
+                        "status.waitingForUser": "status.waitingForUser",
+                        "status.resolved": "status.resolved",
+                        "status.closed": "status.closed"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "status.new": "status.new",
+                      "status.inProgress": "status.inProgress",
+                      "status.waitingForUser": "status.waitingForUser",
+                      "status.resolved": "status.resolved",
+                      "status.closed": "status.closed"
+                    },
+                    "options": [
+                      "status.new",
+                      "status.inProgress",
+                      "status.waitingForUser",
+                      "status.resolved",
+                      "status.closed"
+                    ]
+                  },
+                  "lastActivityAt": {
+                    "def": {
+                      "type": "string",
+                      "format": "datetime",
+                      "check": "string_format",
+                      "offset": false,
+                      "local": false,
+                      "precision": null,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "quoteCount": {
           "type": "text",
           "label": "Presupuestos",
@@ -105402,6 +105523,127 @@
                       "type": "boolean"
                     },
                     "type": "boolean"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "supportTickets": {
+          "type": "text",
+          "label": "Actividades",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "ticketRef": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "status": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "status.new": "status.new",
+                          "status.inProgress": "status.inProgress",
+                          "status.waitingForUser": "status.waitingForUser",
+                          "status.resolved": "status.resolved",
+                          "status.closed": "status.closed"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "status.new": "status.new",
+                        "status.inProgress": "status.inProgress",
+                        "status.waitingForUser": "status.waitingForUser",
+                        "status.resolved": "status.resolved",
+                        "status.closed": "status.closed"
+                      },
+                      "options": [
+                        "status.new",
+                        "status.inProgress",
+                        "status.waitingForUser",
+                        "status.resolved",
+                        "status.closed"
+                      ]
+                    },
+                    "lastActivityAt": {
+                      "def": {
+                        "type": "string",
+                        "format": "datetime",
+                        "check": "string_format",
+                        "offset": false,
+                        "local": false,
+                        "precision": null,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "ticketRef": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "status": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "status.new": "status.new",
+                        "status.inProgress": "status.inProgress",
+                        "status.waitingForUser": "status.waitingForUser",
+                        "status.resolved": "status.resolved",
+                        "status.closed": "status.closed"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "status.new": "status.new",
+                      "status.inProgress": "status.inProgress",
+                      "status.waitingForUser": "status.waitingForUser",
+                      "status.resolved": "status.resolved",
+                      "status.closed": "status.closed"
+                    },
+                    "options": [
+                      "status.new",
+                      "status.inProgress",
+                      "status.waitingForUser",
+                      "status.resolved",
+                      "status.closed"
+                    ]
+                  },
+                  "lastActivityAt": {
+                    "def": {
+                      "type": "string",
+                      "format": "datetime",
+                      "check": "string_format",
+                      "offset": false,
+                      "local": false,
+                      "precision": null,
+                      "pattern": {}
+                    },
+                    "type": "string"
                   }
                 }
               },
@@ -347214,6 +347456,2833 @@
     "instanceId": "local",
     "category": "ai",
     "tags": ["Folders", "Permissions"],
+    "credits": 0
+  },
+  {
+    "toolName": "project-story-canon",
+    "title": "Canon narrativo",
+    "titleShort": "Canon narrativo",
+    "description": "Consulta el canon actual, el registro de historias y los cambios del proyecto.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "subFolderId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Carpeta del proyecto",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "page": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Página",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "canManage": {
+          "type": "text",
+          "label": "Canon narrativo",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "rootFolderId": {
+          "type": "text",
+          "label": "Carpeta del proyecto",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sources": {
+          "type": "text",
+          "label": "Historias originales",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "title": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "title": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "stories": {
+          "type": "text",
+          "label": "Registro de historias",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "threadId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "messageId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "title": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "def": {
+                        "type": "string",
+                        "format": "datetime",
+                        "check": "string_format",
+                        "offset": false,
+                        "local": false,
+                        "precision": null,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "detailed": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "keepSummary": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "summary": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "proposal": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "kind": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "kind.character": "kind.character",
+                                    "kind.relationship": "kind.relationship",
+                                    "kind.world": "kind.world",
+                                    "kind.timeline": "kind.timeline"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "kind.character": "kind.character",
+                                  "kind.relationship": "kind.relationship",
+                                  "kind.world": "kind.world",
+                                  "kind.timeline": "kind.timeline"
+                                },
+                                "options": [
+                                  "kind.character",
+                                  "kind.relationship",
+                                  "kind.world",
+                                  "kind.timeline"
+                                ]
+                              },
+                              "key": {
+                                "def": {
+                                  "type": "string",
+                                  "checks": [{}, {}, {}]
+                                },
+                                "type": "string"
+                              },
+                              "after": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string",
+                                      "checks": [{}, {}, {}]
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "before": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "revision": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "kind": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "kind.character": "kind.character",
+                                  "kind.relationship": "kind.relationship",
+                                  "kind.world": "kind.world",
+                                  "kind.timeline": "kind.timeline"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "kind.character": "kind.character",
+                                "kind.relationship": "kind.relationship",
+                                "kind.world": "kind.world",
+                                "kind.timeline": "kind.timeline"
+                              },
+                              "options": [
+                                "kind.character",
+                                "kind.relationship",
+                                "kind.world",
+                                "kind.timeline"
+                              ]
+                            },
+                            "key": {
+                              "def": {
+                                "type": "string",
+                                "checks": [{}, {}, {}]
+                              },
+                              "type": "string"
+                            },
+                            "after": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "checks": [{}, {}, {}]
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "before": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "revision": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "reviewedAt": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "datetime",
+                            "check": "string_format",
+                            "offset": false,
+                            "local": false,
+                            "precision": null,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "accepted": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "array",
+                            "element": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "array",
+                          "element": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "threadId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "messageId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "title": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "createdAt": {
+                    "def": {
+                      "type": "string",
+                      "format": "datetime",
+                      "check": "string_format",
+                      "offset": false,
+                      "local": false,
+                      "precision": null,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "detailed": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  },
+                  "keepSummary": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  },
+                  "summary": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "proposal": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "kind": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "kind.character": "kind.character",
+                                  "kind.relationship": "kind.relationship",
+                                  "kind.world": "kind.world",
+                                  "kind.timeline": "kind.timeline"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "kind.character": "kind.character",
+                                "kind.relationship": "kind.relationship",
+                                "kind.world": "kind.world",
+                                "kind.timeline": "kind.timeline"
+                              },
+                              "options": [
+                                "kind.character",
+                                "kind.relationship",
+                                "kind.world",
+                                "kind.timeline"
+                              ]
+                            },
+                            "key": {
+                              "def": {
+                                "type": "string",
+                                "checks": [{}, {}, {}]
+                              },
+                              "type": "string"
+                            },
+                            "after": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "checks": [{}, {}, {}]
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "before": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "revision": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "kind": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "kind.character": "kind.character",
+                                "kind.relationship": "kind.relationship",
+                                "kind.world": "kind.world",
+                                "kind.timeline": "kind.timeline"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "kind.character": "kind.character",
+                              "kind.relationship": "kind.relationship",
+                              "kind.world": "kind.world",
+                              "kind.timeline": "kind.timeline"
+                            },
+                            "options": [
+                              "kind.character",
+                              "kind.relationship",
+                              "kind.world",
+                              "kind.timeline"
+                            ]
+                          },
+                          "key": {
+                            "def": {
+                              "type": "string",
+                              "checks": [{}, {}, {}]
+                            },
+                            "type": "string"
+                          },
+                          "after": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string",
+                                  "checks": [{}, {}, {}]
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "before": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "revision": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": [
+                                    {
+                                      "def": {
+                                        "type": "number",
+                                        "check": "number_format",
+                                        "abort": false,
+                                        "format": "safeint"
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    },
+                                    {}
+                                  ]
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "reviewedAt": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "format": "datetime",
+                          "check": "string_format",
+                          "offset": false,
+                          "local": false,
+                          "precision": null,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "accepted": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "array",
+                          "element": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      }
+                    },
+                    "type": "nullable"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "events": {
+          "type": "text",
+          "label": "Historial del canon",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "sequence": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "storyId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "undoOf": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "at": {
+                      "def": {
+                        "type": "string",
+                        "format": "datetime",
+                        "check": "string_format",
+                        "offset": false,
+                        "local": false,
+                        "precision": null,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "changes": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "kind": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "kind.character": "kind.character",
+                                    "kind.relationship": "kind.relationship",
+                                    "kind.world": "kind.world",
+                                    "kind.timeline": "kind.timeline"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "kind.character": "kind.character",
+                                  "kind.relationship": "kind.relationship",
+                                  "kind.world": "kind.world",
+                                  "kind.timeline": "kind.timeline"
+                                },
+                                "options": [
+                                  "kind.character",
+                                  "kind.relationship",
+                                  "kind.world",
+                                  "kind.timeline"
+                                ]
+                              },
+                              "key": {
+                                "def": {
+                                  "type": "string",
+                                  "checks": [{}, {}, {}]
+                                },
+                                "type": "string"
+                              },
+                              "after": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string",
+                                      "checks": [{}, {}, {}]
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "before": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "revision": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "kind": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "kind.character": "kind.character",
+                                  "kind.relationship": "kind.relationship",
+                                  "kind.world": "kind.world",
+                                  "kind.timeline": "kind.timeline"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "kind.character": "kind.character",
+                                "kind.relationship": "kind.relationship",
+                                "kind.world": "kind.world",
+                                "kind.timeline": "kind.timeline"
+                              },
+                              "options": [
+                                "kind.character",
+                                "kind.relationship",
+                                "kind.world",
+                                "kind.timeline"
+                              ]
+                            },
+                            "key": {
+                              "def": {
+                                "type": "string",
+                                "checks": [{}, {}, {}]
+                              },
+                              "type": "string"
+                            },
+                            "after": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "checks": [{}, {}, {}]
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "before": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "revision": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "canUndo": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "sequence": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "storyId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "undoOf": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "at": {
+                    "def": {
+                      "type": "string",
+                      "format": "datetime",
+                      "check": "string_format",
+                      "offset": false,
+                      "local": false,
+                      "precision": null,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "changes": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "kind": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "kind.character": "kind.character",
+                                  "kind.relationship": "kind.relationship",
+                                  "kind.world": "kind.world",
+                                  "kind.timeline": "kind.timeline"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "kind.character": "kind.character",
+                                "kind.relationship": "kind.relationship",
+                                "kind.world": "kind.world",
+                                "kind.timeline": "kind.timeline"
+                              },
+                              "options": [
+                                "kind.character",
+                                "kind.relationship",
+                                "kind.world",
+                                "kind.timeline"
+                              ]
+                            },
+                            "key": {
+                              "def": {
+                                "type": "string",
+                                "checks": [{}, {}, {}]
+                              },
+                              "type": "string"
+                            },
+                            "after": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "checks": [{}, {}, {}]
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "before": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "revision": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "kind": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "kind.character": "kind.character",
+                                "kind.relationship": "kind.relationship",
+                                "kind.world": "kind.world",
+                                "kind.timeline": "kind.timeline"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "kind.character": "kind.character",
+                              "kind.relationship": "kind.relationship",
+                              "kind.world": "kind.world",
+                              "kind.timeline": "kind.timeline"
+                            },
+                            "options": [
+                              "kind.character",
+                              "kind.relationship",
+                              "kind.world",
+                              "kind.timeline"
+                            ]
+                          },
+                          "key": {
+                            "def": {
+                              "type": "string",
+                              "checks": [{}, {}, {}]
+                            },
+                            "type": "string"
+                          },
+                          "after": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string",
+                                  "checks": [{}, {}, {}]
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "before": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "revision": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": [
+                                    {
+                                      "def": {
+                                        "type": "number",
+                                        "check": "number_format",
+                                        "abort": false,
+                                        "format": "safeint"
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    },
+                                    {}
+                                  ]
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "canUndo": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "entries": {
+          "type": "text",
+          "label": "Canon actual",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "kind": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "kind.character": "kind.character",
+                          "kind.relationship": "kind.relationship",
+                          "kind.world": "kind.world",
+                          "kind.timeline": "kind.timeline"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "kind.character": "kind.character",
+                        "kind.relationship": "kind.relationship",
+                        "kind.world": "kind.world",
+                        "kind.timeline": "kind.timeline"
+                      },
+                      "options": [
+                        "kind.character",
+                        "kind.relationship",
+                        "kind.world",
+                        "kind.timeline"
+                      ]
+                    },
+                    "key": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}, {}, {}]
+                      },
+                      "type": "string"
+                    },
+                    "after": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "kind": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "kind.character": "kind.character",
+                        "kind.relationship": "kind.relationship",
+                        "kind.world": "kind.world",
+                        "kind.timeline": "kind.timeline"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "kind.character": "kind.character",
+                      "kind.relationship": "kind.relationship",
+                      "kind.world": "kind.world",
+                      "kind.timeline": "kind.timeline"
+                    },
+                    "options": [
+                      "kind.character",
+                      "kind.relationship",
+                      "kind.world",
+                      "kind.timeline"
+                    ]
+                  },
+                  "key": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "after": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "nextPage": {
+          "type": "text",
+          "label": "Página",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Canon narrativo"],
+    "aliases": ["project-story-canon"],
+    "credits": 0
+  },
+  {
+    "toolName": "project-story-closeout",
+    "title": "Proponer el cierre de una historia",
+    "titleShort": "Proponer el cierre de una historia",
+    "description": "Guarda un resumen con su fuente y los cambios pendientes de revisión.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "subFolderId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Carpeta del proyecto",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "threadId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Historia original",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "messageId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Mensaje original",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "detail": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Nivel de detalle",
+          "options": [
+            {
+              "value": "detail.brief",
+              "label": "detail.brief"
+            },
+            {
+              "value": "detail.detailed",
+              "label": "detail.detailed"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "detail.brief": "detail.brief",
+                    "detail.detailed": "detail.detailed"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "detail.brief": "detail.brief",
+                  "detail.detailed": "detail.detailed"
+                },
+                "options": ["detail.brief", "detail.detailed"]
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "retention": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Conservación del resumen",
+          "options": [
+            {
+              "value": "retention.keep",
+              "label": "retention.keep"
+            },
+            {
+              "value": "retention.reviewOnly",
+              "label": "retention.reviewOnly"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "retention.keep": "retention.keep",
+                    "retention.reviewOnly": "retention.reviewOnly"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "retention.keep": "retention.keep",
+                  "retention.reviewOnly": "retention.reviewOnly"
+                },
+                "options": ["retention.keep", "retention.reviewOnly"]
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "summary": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Resumen de la historia",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "changes": {
+          "type": "form_field",
+          "fieldType": "json",
+          "label": "Cambios propuestos",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "kind": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "kind.character": "kind.character",
+                              "kind.relationship": "kind.relationship",
+                              "kind.world": "kind.world",
+                              "kind.timeline": "kind.timeline"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "kind.character": "kind.character",
+                            "kind.relationship": "kind.relationship",
+                            "kind.world": "kind.world",
+                            "kind.timeline": "kind.timeline"
+                          },
+                          "options": [
+                            "kind.character",
+                            "kind.relationship",
+                            "kind.world",
+                            "kind.timeline"
+                          ]
+                        },
+                        "key": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}, {}, {}]
+                          },
+                          "type": "string"
+                        },
+                        "after": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string",
+                                "checks": [{}, {}, {}]
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "kind": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "kind.character": "kind.character",
+                            "kind.relationship": "kind.relationship",
+                            "kind.world": "kind.world",
+                            "kind.timeline": "kind.timeline"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "kind.character": "kind.character",
+                          "kind.relationship": "kind.relationship",
+                          "kind.world": "kind.world",
+                          "kind.timeline": "kind.timeline"
+                        },
+                        "options": [
+                          "kind.character",
+                          "kind.relationship",
+                          "kind.world",
+                          "kind.timeline"
+                        ]
+                      },
+                      "key": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}, {}, {}]
+                        },
+                        "type": "string"
+                      },
+                      "after": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string",
+                              "checks": [{}, {}, {}]
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "story": {
+          "type": "text",
+          "label": "Registro de la historia",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "id": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "threadId": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "messageId": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "title": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "createdAt": {
+                  "def": {
+                    "type": "string",
+                    "format": "datetime",
+                    "check": "string_format",
+                    "offset": false,
+                    "local": false,
+                    "precision": null,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "detailed": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "keepSummary": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "summary": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "proposal": {
+                  "def": {
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "kind": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "kind.character": "kind.character",
+                                "kind.relationship": "kind.relationship",
+                                "kind.world": "kind.world",
+                                "kind.timeline": "kind.timeline"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "kind.character": "kind.character",
+                              "kind.relationship": "kind.relationship",
+                              "kind.world": "kind.world",
+                              "kind.timeline": "kind.timeline"
+                            },
+                            "options": [
+                              "kind.character",
+                              "kind.relationship",
+                              "kind.world",
+                              "kind.timeline"
+                            ]
+                          },
+                          "key": {
+                            "def": {
+                              "type": "string",
+                              "checks": [{}, {}, {}]
+                            },
+                            "type": "string"
+                          },
+                          "after": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string",
+                                  "checks": [{}, {}, {}]
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "before": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "revision": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": [
+                                    {
+                                      "def": {
+                                        "type": "number",
+                                        "check": "number_format",
+                                        "abort": false,
+                                        "format": "safeint"
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    },
+                                    {}
+                                  ]
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "kind": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "kind.character": "kind.character",
+                              "kind.relationship": "kind.relationship",
+                              "kind.world": "kind.world",
+                              "kind.timeline": "kind.timeline"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "kind.character": "kind.character",
+                            "kind.relationship": "kind.relationship",
+                            "kind.world": "kind.world",
+                            "kind.timeline": "kind.timeline"
+                          },
+                          "options": [
+                            "kind.character",
+                            "kind.relationship",
+                            "kind.world",
+                            "kind.timeline"
+                          ]
+                        },
+                        "key": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}, {}, {}]
+                          },
+                          "type": "string"
+                        },
+                        "after": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string",
+                                "checks": [{}, {}, {}]
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        },
+                        "before": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        },
+                        "revision": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "def": {
+                                      "type": "number",
+                                      "check": "number_format",
+                                      "abort": false,
+                                      "format": "safeint"
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  },
+                                  {}
+                                ]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "reviewedAt": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "datetime",
+                        "check": "string_format",
+                        "offset": false,
+                        "local": false,
+                        "precision": null,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "accepted": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    }
+                  },
+                  "type": "nullable"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Canon narrativo"],
+    "aliases": ["project-story-closeout"],
+    "credits": 0
+  },
+  {
+    "toolName": "project-story-review",
+    "title": "Revisar cambios del canon",
+    "titleShort": "Revisar cambios del canon",
+    "description": "Aplica los cambios seleccionados o deshaz un conjunto desde el historial.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "subFolderId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Carpeta del proyecto",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "decision": {
+          "type": "form_field",
+          "fieldType": "json",
+          "label": "Decisión de revisión",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "action": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "review": "review",
+                      "undo": "undo"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "review": "review",
+                    "undo": "undo"
+                  },
+                  "options": ["review", "undo"]
+                },
+                "storyId": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "accepted": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "checks": [{}]
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    }
+                  },
+                  "type": "optional"
+                },
+                "sequence": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          {}
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "optional"
+                }
+              },
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "object"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "story": {
+          "type": "text",
+          "label": "Registro de la historia",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "threadId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "messageId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "title": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "def": {
+                        "type": "string",
+                        "format": "datetime",
+                        "check": "string_format",
+                        "offset": false,
+                        "local": false,
+                        "precision": null,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "detailed": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "keepSummary": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "summary": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "proposal": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "kind": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "kind.character": "kind.character",
+                                    "kind.relationship": "kind.relationship",
+                                    "kind.world": "kind.world",
+                                    "kind.timeline": "kind.timeline"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "kind.character": "kind.character",
+                                  "kind.relationship": "kind.relationship",
+                                  "kind.world": "kind.world",
+                                  "kind.timeline": "kind.timeline"
+                                },
+                                "options": [
+                                  "kind.character",
+                                  "kind.relationship",
+                                  "kind.world",
+                                  "kind.timeline"
+                                ]
+                              },
+                              "key": {
+                                "def": {
+                                  "type": "string",
+                                  "checks": [{}, {}, {}]
+                                },
+                                "type": "string"
+                              },
+                              "after": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string",
+                                      "checks": [{}, {}, {}]
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "before": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "revision": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "kind": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "kind.character": "kind.character",
+                                  "kind.relationship": "kind.relationship",
+                                  "kind.world": "kind.world",
+                                  "kind.timeline": "kind.timeline"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "kind.character": "kind.character",
+                                "kind.relationship": "kind.relationship",
+                                "kind.world": "kind.world",
+                                "kind.timeline": "kind.timeline"
+                              },
+                              "options": [
+                                "kind.character",
+                                "kind.relationship",
+                                "kind.world",
+                                "kind.timeline"
+                              ]
+                            },
+                            "key": {
+                              "def": {
+                                "type": "string",
+                                "checks": [{}, {}, {}]
+                              },
+                              "type": "string"
+                            },
+                            "after": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "checks": [{}, {}, {}]
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "before": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "revision": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "reviewedAt": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "datetime",
+                            "check": "string_format",
+                            "offset": false,
+                            "local": false,
+                            "precision": null,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "accepted": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "array",
+                            "element": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "array",
+                          "element": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "event": {
+          "type": "text",
+          "label": "Historial del canon",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "sequence": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "storyId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "undoOf": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "at": {
+                      "def": {
+                        "type": "string",
+                        "format": "datetime",
+                        "check": "string_format",
+                        "offset": false,
+                        "local": false,
+                        "precision": null,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "changes": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "kind": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "kind.character": "kind.character",
+                                    "kind.relationship": "kind.relationship",
+                                    "kind.world": "kind.world",
+                                    "kind.timeline": "kind.timeline"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "kind.character": "kind.character",
+                                  "kind.relationship": "kind.relationship",
+                                  "kind.world": "kind.world",
+                                  "kind.timeline": "kind.timeline"
+                                },
+                                "options": [
+                                  "kind.character",
+                                  "kind.relationship",
+                                  "kind.world",
+                                  "kind.timeline"
+                                ]
+                              },
+                              "key": {
+                                "def": {
+                                  "type": "string",
+                                  "checks": [{}, {}, {}]
+                                },
+                                "type": "string"
+                              },
+                              "after": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string",
+                                      "checks": [{}, {}, {}]
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "before": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "revision": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "kind": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "kind.character": "kind.character",
+                                  "kind.relationship": "kind.relationship",
+                                  "kind.world": "kind.world",
+                                  "kind.timeline": "kind.timeline"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "kind.character": "kind.character",
+                                "kind.relationship": "kind.relationship",
+                                "kind.world": "kind.world",
+                                "kind.timeline": "kind.timeline"
+                              },
+                              "options": [
+                                "kind.character",
+                                "kind.relationship",
+                                "kind.world",
+                                "kind.timeline"
+                              ]
+                            },
+                            "key": {
+                              "def": {
+                                "type": "string",
+                                "checks": [{}, {}, {}]
+                              },
+                              "type": "string"
+                            },
+                            "after": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "checks": [{}, {}, {}]
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "before": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "revision": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "canUndo": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Canon narrativo"],
+    "aliases": ["project-story-review"],
     "credits": 0
   },
   {
