@@ -2979,6 +2979,15 @@ function openSocket(logger: EndpointLogger, ticket: string | null): void {
       clearReconnectTimer();
       return;
     }
+    // Browser reports offline after a retry already failed: pause retries until
+    // the `online` event fires instead of burning all fast reconnect attempts
+    // offline and logging exhaustion (prod 0ZQxdN_BQOI_GbQU 12-20 06:12: iOS
+    // Safari burned attempts 2-6 in 46-107 ms each with onlineAtClose: false).
+    if (!isOnline() && reconnectAttempts > 0) {
+      reconnectPaused = true;
+      clearReconnectTimer();
+      return;
+    }
     // Report the end of the fast retries once. A foreground tab can still
     // recover after a longer outage without waiting for another user action.
     if (reconnectAttempts >= MAX_FAST_RECONNECT_ATTEMPTS) {

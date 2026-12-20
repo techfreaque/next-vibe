@@ -992,20 +992,24 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     expect(errors).toHaveLength(errorsBeforeShortHiddenDrop);
 
     // Prod 8YJqDpD3i5wDO2Mv (12-20 06:05): socket drops in front, a foreground
-    // retry starts, then the device sleeps 48 s during the drop. On wake,
-    // absorbDeviceSleep must expire the overdue pre-sleep handshake immediately
-    // and holdPostWakeOutage must grant WAKE_SETTLE_MS so the woken tab can
-    // reconnect instead of reporting an outage 16 ms after wake.
+    // retry is still connecting when the device sleeps 48 s during the drop. On
+    // wake, absorbDeviceSleep must expire the overdue pre-sleep handshake
+    // immediately and holdPostWakeOutage must grant WAKE_SETTLE_MS so the woken
+    // tab can reconnect instead of reporting an outage right after wake.
     const errorsBeforeMidDropSleep = errors.length;
     const midDropSleepSocket = TestSocket.sockets.at(-1);
     midDropSleepSocket?.dispatchEvent(new Event("error"));
     midDropSleepSocket?.drop(1006, "", false);
     jest.advanceTimersByTime(500);
+    // First retry fails quickly so the second retry gets the 15 s handshake
+    // timeout (HANDSHAKE_TIMEOUT_MS), keeping it CONNECTING until the sleep.
+    TestSocket.sockets.at(-1)?.drop(1006, "", false);
+    jest.advanceTimersByTime(2_100);
     const preSleepRetry = TestSocket.sockets.at(-1);
     expect(preSleepRetry).not.toBe(midDropSleepSocket);
-    // Simulate 16 s awake + 48 s device sleep (wall clock jumps 48 s past the
-    // 5 s lifecycle tick) so noticeableDownMs crosses 20 s on wake.
-    jest.advanceTimersByTime(16_000);
+    // Advance 14 s awake (still inside the 15 s handshake timeout), then jump
+    // wall clock 48 s for device sleep so noticeableDownMs crosses 20 s on wake.
+    jest.advanceTimersByTime(14_000);
     jest.setSystemTime(Date.now() + 48_000);
     jest.advanceTimersByTime(1_000);
     expect(errors).toHaveLength(errorsBeforeMidDropSleep);
@@ -1013,11 +1017,41 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     // retry opens and recovers cleanly without an error.
     expect(preSleepRetry?.closeRequest?.code).toBe(4003);
     preSleepRetry?.drop(4003, "handshake-deadline");
-    jest.advanceTimersByTime(2_500);
+    jest.advanceTimersByTime(4_500);
     const postWakeRetry = TestSocket.sockets.at(-1);
     expect(postWakeRetry).not.toBe(preSleepRetry);
     postWakeRetry?.open();
     expect(errors).toHaveLength(errorsBeforeMidDropSleep);
+
+    // Prod 0ZQxdN_BQOI_GbQU (12-20 06:12): visible tab goes offline and
+    // stays offline. After the first retry fails offline, pause reconnects
+    // until `online` fires instead of burning all 6 fast retries offline and
+    // logging "[WS Client] Fast reconnect attempts exhausted".
+    const errorsBeforeOfflinePause = errors.length;
+    const offlineDropSocket = TestSocket.sockets.at(-1);
+    offlineDropSocket?.drop(1006, "", false);
+    jest.advanceTimersByTime(500);
+    const offlineProbe = TestSocket.sockets.at(-1);
+    expect(offlineProbe).not.toBe(offlineDropSocket);
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: false,
+    });
+    fakeWindow.dispatchEvent(new Event("offline"));
+    offlineProbe?.drop(1006, "", false);
+    const socketsAfterOfflinePause = TestSocket.sockets.length;
+    jest.advanceTimersByTime(60_000);
+    expect(TestSocket.sockets).toHaveLength(socketsAfterOfflinePause);
+    expect(errors).toHaveLength(errorsBeforeOfflinePause);
+    // Coming back online resumes immediately and recovers cleanly.
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: true,
+    });
+    fakeWindow.dispatchEvent(new Event("online"));
+    expect(TestSocket.sockets).toHaveLength(socketsAfterOfflinePause + 1);
+    TestSocket.sockets.at(-1)?.open();
+    expect(errors).toHaveLength(errorsBeforeOfflinePause);
   } finally {
     for (const unsubscribe of replayUnsubscribers) {
       unsubscribe();
