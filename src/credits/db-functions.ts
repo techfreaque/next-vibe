@@ -17,7 +17,7 @@ import { db } from "next-vibe/database/index";
 
 import { creditPacks, creditTransactions, creditWallets } from "./db";
 import { spendablePacks } from "./funding";
-import { guestPoolWalletLeadIdsSql, userPoolLeadIdsSql } from "./pool-members";
+import { guestPoolLeadIdsSql, userPoolLeadIdsSql } from "./pool-members";
 
 // plv8 is a global injected by PostgreSQL's V8 engine at runtime.
 // Declared here for type safety inside the logic function body.
@@ -68,15 +68,15 @@ export const getPoolBalance = defineDbFunction({
       .where(eq(creditWallets.leadId, p.p_lead_id)),
 
     /**
-     * Wallets in the guest pool, with the original walk for dirty or
-     * unmaterialized components.
+     * Connected leads via graph traversal (WITH RECURSIVE).
+     * Uses sql`` subquery in WHERE to avoid the array-param limitation.
      */
     connectedLeadWallets: db
       .select({ id: creditWallets.id })
       .from(creditWallets)
       .where(
         sql`${creditWallets.leadId} IN (
-          ${guestPoolWalletLeadIdsSql(p.p_lead_id)}
+          ${guestPoolLeadIdsSql(p.p_lead_id)}
         )`,
       ),
 
@@ -146,7 +146,7 @@ export const getPoolBalance = defineDbFunction({
       .from(creditWallets)
       .where(
         sql`${creditWallets.leadId} IN (
-          ${guestPoolWalletLeadIdsSql(p.p_lead_id)}
+          ${guestPoolLeadIdsSql(p.p_lead_id)}
         )`,
       ),
 

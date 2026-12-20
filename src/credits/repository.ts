@@ -139,7 +139,7 @@ import {
 import { creditPolicyReason } from "./anti-farming/reason";
 import {
   isHostingFreePool,
-  lockCurrentRelatedFreePool,
+  lockRelatedFreePool,
   readRelatedFreeUsage,
   type RelatedFreePool,
   resolveRelatedFreePool,
@@ -226,11 +226,7 @@ import {
   recordNativeWalletDebit,
   recordNativeWalletHold,
 } from "./native-wallet/settlement";
-import {
-  guestPoolLeadIdsSql,
-  guestPoolWalletLeadIdsSql,
-  userPoolLeadIdsSql,
-} from "./pool-members";
+import { guestPoolLeadIdsSql, userPoolLeadIdsSql } from "./pool-members";
 import {
   type PublicCapAllowance,
   type PublicCapFreeHistory,
@@ -545,7 +541,7 @@ export class CreditRepository {
         .select()
         .from(creditWallets)
         .where(
-          sql`${creditWallets.leadId} IN (${guestPoolWalletLeadIdsSql(leadId)})`,
+          sql`${creditWallets.leadId} IN (${guestPoolLeadIdsSql(leadId)})`,
         );
 
       if (leadWallets.length === 0) {
@@ -584,7 +580,7 @@ export class CreditRepository {
   }
 
   /**
-   * Get the guest pool for a lead or resolve the owning account's pool.
+   * Get pool for a lead - uses graph traversal to find all connected leads
    * If lead is linked to a user, returns the full user pool (user wallet + lead wallets)
    * This is used for internal operations where we want full pool behavior
    * NEW ARCHITECTURE: Creates wallet for primary lead if needed, but not for connected leads
@@ -615,7 +611,7 @@ export class CreditRepository {
         .select()
         .from(creditWallets)
         .where(
-          sql`${creditWallets.leadId} IN (${guestPoolWalletLeadIdsSql(leadId)})`,
+          sql`${creditWallets.leadId} IN (${guestPoolLeadIdsSql(leadId)})`,
         );
 
       // If no wallets exist, create wallet for the PRIMARY lead only
@@ -684,6 +680,17 @@ export class CreditRepository {
       poolWaiting: rawPool.waitingCount,
       poolEnding: rawPool.ending,
     });
+  }
+
+  /**
+   * Leads in a guest pool: connected through any lead_lead_links (incl. same IP
+   * within 24 h), never entering an account's lead (credits/pool-members.ts).
+   */
+  private static async findGuestPoolLeadIds(leadId: string): Promise<string[]> {
+    const result = await db.execute<{ lead_id: string }>(
+      guestPoolLeadIdsSql(leadId),
+    );
+    return result.rows.map((r) => r.lead_id);
   }
 
   /**
@@ -1435,26 +1442,14 @@ export class CreditRepository {
             ...(await CreditRepository.findUserPoolLeadIds(ownerUserId)),
           ]),
         ]
-      : [];
-    const guestPool = db
-      .$with("wallet_guest_pool")
-      .as(
-        db
-          .select({ leadId: sql<string>`pool.lead_id`.as("lead_id") })
-          .from(sql`(${guestPoolLeadIdsSql(leadId)}) pool`),
-      );
+      : await CreditRepository.findGuestPoolLeadIds(leadId);
     const existingPoolWallets =
-      ownerUserId && connectedLeadIds.length > 1
+      connectedLeadIds.length > 1
         ? await db
             .select()
             .from(creditWallets)
             .where(inArray(creditWallets.leadId, connectedLeadIds))
-        : ownerUserId
-          ? []
-          : await db.with(guestPool).select().from(creditWallets).where(sql`
-                ${creditWallets.leadId} IN (SELECT lead_id FROM ${guestPool})
-                AND EXISTS (SELECT 1 FROM ${guestPool} WHERE lead_id <> ${leadId}::uuid)
-              `);
+        : [];
     const poolFreeCredits = existingPoolWallets.reduce(
       (sum, w) => sum + (w.freeCreditsRemaining ?? 0),
       0,
@@ -2422,7 +2417,7 @@ export class CreditRepository {
 
       if (poolResult.data.poolType === "LEAD_POOL") {
         // Reuse the lead wallets resolved by getLeadPool instead of re-walking
-        // guestPoolWalletLeadIdsSql inside getPoolBalance.
+        // guestPoolLeadIdsSql inside getPoolBalance.
         const balance = await CreditRepository.calculatePoolBalance(
           poolResult.data,
           cap,
@@ -2606,7 +2601,7 @@ export class CreditRepository {
 
       if (poolResult.data.poolType === "LEAD_POOL") {
         // Reuse the lead wallets resolved by getLeadPool instead of re-walking
-        // guestPoolWalletLeadIdsSql inside getPoolBalance.
+        // guestPoolLeadIdsSql inside getPoolBalance.
         stage = "read-pool-balance";
         const balance = await CreditRepository.calculatePoolBalance(
           poolResult.data,
@@ -3568,9 +3563,10 @@ export class CreditRepository {
           return { kind: "native-run-unavailable" } as const;
         }
         if (pool.relatedFreePool) {
-          pool.relatedFreePool = await lockCurrentRelatedFreePool(
+          await lockRelatedFreePool(
             tx,
-            pool.relatedFreePool,
+            pool.relatedFreePool.anchor,
+            pool.relatedFreePool.period,
           );
         }
         const now = new Date();
@@ -4083,6 +4079,9 @@ export class CreditRepository {
       // and can wrongly block free users. (withTransaction does not retry, so a
       // single-pass accumulator is safe.)
       let freeCreditsDeducted = 0;
+      const publicCapPoolKey =
+        pool.relatedFreePool?.anchor ??
+        `${pool.userWallet ? "user" : "lead"}:${pool.poolId}`;
       const limitedModel = restrictedModel(modelId);
       const paidOnly =
         limitedModel && protectionEnv.FREE_MODEL_MODE === "enforce";
@@ -4197,14 +4196,12 @@ export class CreditRepository {
           return settleDebit(0, false);
         }
         if (pool.relatedFreePool) {
-          pool.relatedFreePool = await lockCurrentRelatedFreePool(
+          await lockRelatedFreePool(
             tx,
-            pool.relatedFreePool,
+            pool.relatedFreePool.anchor,
+            pool.relatedFreePool.period,
           );
         }
-        const publicCapPoolKey =
-          pool.relatedFreePool?.anchor ??
-          `${pool.userWallet ? "user" : "lead"}:${pool.poolId}`;
         // Refunds and pack revocations lock the wallet before its packs. Read
         // their post-refund balance before calculating what other holds protect.
         if (pool.userWallet) {

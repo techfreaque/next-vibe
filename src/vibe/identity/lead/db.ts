@@ -439,43 +439,6 @@ export const userLeadLinks = pgTable(
   ],
 );
 
-export const guestPools = pgTable(
-  "guest_pools",
-  {
-    poolId: uuid("pool_id").primaryKey(),
-    size: integer("size").notNull(),
-    dirtySince: timestamp("dirty_since", { withTimezone: true }),
-  },
-  (table) => [
-    index("idx_guest_pools_dirty")
-      .on(table.dirtySince)
-      .where(sql`${table.dirtySince} IS NOT NULL`),
-  ],
-);
-
-export const guestPoolMembers = pgTable(
-  "guest_pool_members",
-  {
-    leadId: uuid("lead_id")
-      .primaryKey()
-      .references(() => leads.id, { onDelete: "cascade" }),
-    poolId: uuid("pool_id")
-      .notNull()
-      .references(() => guestPools.poolId),
-  },
-  (table) => [
-    index("idx_guest_pool_members_pool").on(table.poolId, table.leadId),
-  ],
-);
-
-// SQL triggers update the generation when the guest graph changes. The worker
-// uses it to publish a walk computed outside the graph writer lock.
-export const guestPoolMaintenance = pgTable("guest_pool_maintenance", {
-  id: boolean("id").primaryKey(),
-  generation: uuid("generation").notNull().defaultRandom(),
-  backfillComplete: boolean("backfill_complete").notNull().default(false),
-});
-
 /**
  * Relations
  */

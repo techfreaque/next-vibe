@@ -7,10 +7,7 @@ import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { creditTransactions, creditWallets } from "./db";
 import { CreditTransactionType } from "./enum";
 import type { IncognitoUsage } from "./incognito-usage.schema";
-import {
-  peerGuestPoolWalletLeadIdsSql,
-  userPoolLeadIdsSql,
-} from "./pool-members";
+import { peerGuestPoolLeadIdsSql, userPoolLeadIdsSql } from "./pool-members";
 import { CreditUsageChannel } from "./usage-channel";
 import { notSignupCarryover } from "./usage-filter";
 
@@ -36,7 +33,7 @@ export async function readIncognitoUsage(
     ), pool_leads(id) AS (
       ${userPoolLeadIdsSql(userId)}
       UNION
-      SELECT lead_id FROM (${peerGuestPoolWalletLeadIdsSql(sql`SELECT id FROM linked_leads`)}) guest_pool
+      SELECT lead_id FROM (${peerGuestPoolLeadIdsSql(sql`SELECT id FROM linked_leads`)}) guest_pool
     ), turns AS MATERIALIZED (
       SELECT message_id, max(model_id) AS model_id,
         max(nullif(metadata->>'threadId', '')) AS thread_id,
