@@ -373499,6 +373499,41 @@
           },
           "schemaType": "primitive"
         },
+        "protectionMode": {
+          "type": "badge",
+          "text": "get.response.writable.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.protectionMode.none": "enums.protectionMode.none",
+                    "enums.protectionMode.confirm": "enums.protectionMode.confirm",
+                    "enums.protectionMode.block": "enums.protectionMode.block"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.protectionMode.none": "enums.protectionMode.none",
+                  "enums.protectionMode.confirm": "enums.protectionMode.confirm",
+                  "enums.protectionMode.block": "enums.protectionMode.block"
+                },
+                "options": [
+                  "enums.protectionMode.none",
+                  "enums.protectionMode.confirm",
+                  "enums.protectionMode.block"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "entries": {
           "type": "container",
           "child": {
@@ -373698,6 +373733,41 @@
                     },
                     "type": "transform"
                   }
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "protectionMode": {
+                "type": "badge",
+                "text": "get.response.writable.text",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.protectionMode.none": "enums.protectionMode.none",
+                          "enums.protectionMode.confirm": "enums.protectionMode.confirm",
+                          "enums.protectionMode.block": "enums.protectionMode.block"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.protectionMode.none": "enums.protectionMode.none",
+                        "enums.protectionMode.confirm": "enums.protectionMode.confirm",
+                        "enums.protectionMode.block": "enums.protectionMode.block"
+                      },
+                      "options": [
+                        "enums.protectionMode.none",
+                        "enums.protectionMode.confirm",
+                        "enums.protectionMode.block"
+                      ]
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true
@@ -374011,6 +374081,138 @@
     "credits": 0
   },
   {
+    "toolName": "cortex-protect",
+    "title": "Chranit cestu Cortex",
+    "titleShort": "Ochrana",
+    "description": "Nastav ochranu proti zapisu AI pre subor alebo priecinok Cortex. Chranene cesty blokuju upravy AI alebo vyzaduju potvrdenie v chate.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "path": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Cesta",
+          "description": "Cesta k suboru alebo priecinku Cortex (v /memories alebo /documents)",
+          "placeholder": "/documents/rules",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "protectionMode": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Rezim ochrany",
+          "description": "Ziadna povoluje upravy AI. Potvrdenie vyzaduje schvalenie v chate. Blokovat zakazuje vsetky upravy AI.",
+          "options": [
+            {
+              "value": "enums.protectionMode.none",
+              "label": "post.modes.none"
+            },
+            {
+              "value": "enums.protectionMode.confirm",
+              "label": "post.modes.confirm"
+            },
+            {
+              "value": "enums.protectionMode.block",
+              "label": "post.modes.block"
+            }
+          ],
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.protectionMode.none": "enums.protectionMode.none",
+                "enums.protectionMode.confirm": "enums.protectionMode.confirm",
+                "enums.protectionMode.block": "enums.protectionMode.block"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.protectionMode.none": "enums.protectionMode.none",
+              "enums.protectionMode.confirm": "enums.protectionMode.confirm",
+              "enums.protectionMode.block": "enums.protectionMode.block"
+            },
+            "options": [
+              "enums.protectionMode.none",
+              "enums.protectionMode.confirm",
+              "enums.protectionMode.block"
+            ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "responsePath": {
+          "type": "text",
+          "label": "Cesta",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "fieldName": "path",
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "responseProtectionMode": {
+          "type": "badge",
+          "text": "post.response.protectionMode.text",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.protectionMode.none": "enums.protectionMode.none",
+                "enums.protectionMode.confirm": "enums.protectionMode.confirm",
+                "enums.protectionMode.block": "enums.protectionMode.block"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.protectionMode.none": "enums.protectionMode.none",
+              "enums.protectionMode.confirm": "enums.protectionMode.confirm",
+              "enums.protectionMode.block": "enums.protectionMode.block"
+            },
+            "options": [
+              "enums.protectionMode.none",
+              "enums.protectionMode.confirm",
+              "enums.protectionMode.block"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "cortex",
+    "tags": ["Cortex"],
+    "aliases": ["cortex-protect"],
+    "credits": 0
+  },
+  {
     "toolName": "cortex-read",
     "title": "Načítať súbor",
     "titleShort": "Načítať súbor",
@@ -374282,6 +374484,41 @@
               "type": "boolean"
             },
             "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "protectionMode": {
+          "type": "badge",
+          "text": "get.response.readonly.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.protectionMode.none": "enums.protectionMode.none",
+                    "enums.protectionMode.confirm": "enums.protectionMode.confirm",
+                    "enums.protectionMode.block": "enums.protectionMode.block"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.protectionMode.none": "enums.protectionMode.none",
+                  "enums.protectionMode.confirm": "enums.protectionMode.confirm",
+                  "enums.protectionMode.block": "enums.protectionMode.block"
+                },
+                "options": [
+                  "enums.protectionMode.none",
+                  "enums.protectionMode.confirm",
+                  "enums.protectionMode.block"
+                ]
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
@@ -386995,6 +387232,567 @@
               }
             },
             "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "toolGuardrails": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "forbiddenTools": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "toolId": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "checks": [{}]
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "toolId": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "forbiddenArgPatterns": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "toolId": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "field": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      },
+                                      "pattern": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "caseInsensitive": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "boolean"
+                                            },
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "checks": [{}]
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "toolId": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "field": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    },
+                                    "pattern": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "caseInsensitive": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "boolean"
+                                          },
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "requiredOrder": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "toolId": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "mustFollow": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "checks": [{}]
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "toolId": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "mustFollow": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "protectedPaths": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "pathPrefix": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "mode": {
+                                        "def": {
+                                          "type": "enum",
+                                          "entries": {
+                                            "block": "block",
+                                            "confirm": "confirm"
+                                          }
+                                        },
+                                        "type": "enum",
+                                        "enum": {
+                                          "block": "block",
+                                          "confirm": "confirm"
+                                        },
+                                        "options": ["block", "confirm"]
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "checks": [{}]
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "pathPrefix": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "mode": {
+                                      "def": {
+                                        "type": "enum",
+                                        "entries": {
+                                          "block": "block",
+                                          "confirm": "confirm"
+                                        }
+                                      },
+                                      "type": "enum",
+                                      "enum": {
+                                        "block": "block",
+                                        "confirm": "confirm"
+                                      },
+                                      "options": ["block", "confirm"]
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "verbatimFragments": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "label": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      },
+                                      "fragment": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "toolIds": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "array",
+                                              "element": {
+                                                "def": {
+                                                  "type": "string",
+                                                  "checks": [{}, {}]
+                                                },
+                                                "type": "string"
+                                              },
+                                              "checks": [{}]
+                                            },
+                                            "type": "array",
+                                            "element": {
+                                              "def": {
+                                                "type": "string",
+                                                "checks": [{}, {}]
+                                              },
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "type": "optional"
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "checks": [{}]
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "label": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    },
+                                    "fragment": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "toolIds": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "array",
+                                            "element": {
+                                              "def": {
+                                                "type": "string",
+                                                "checks": [{}, {}]
+                                              },
+                                              "type": "string"
+                                            },
+                                            "checks": [{}]
+                                          },
+                                          "type": "array",
+                                          "element": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}, {}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "type": "optional"
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
@@ -469930,6 +470728,569 @@
           },
           "schemaType": "primitive"
         },
+        "toolGuardrails": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Ochrannne pravidla nastrojov",
+          "description": "Brany vynucovane platformou pred kazdym volanim nastroja AI. Porusenia su zablokovane chybou.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "forbiddenTools": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "toolId": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "checks": [{}]
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "toolId": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "forbiddenArgPatterns": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "toolId": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "field": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      },
+                                      "pattern": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "caseInsensitive": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "boolean"
+                                            },
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "checks": [{}]
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "toolId": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "field": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    },
+                                    "pattern": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "caseInsensitive": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "boolean"
+                                          },
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "requiredOrder": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "toolId": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "mustFollow": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "checks": [{}]
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "toolId": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "mustFollow": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "protectedPaths": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "pathPrefix": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "mode": {
+                                        "def": {
+                                          "type": "enum",
+                                          "entries": {
+                                            "block": "block",
+                                            "confirm": "confirm"
+                                          }
+                                        },
+                                        "type": "enum",
+                                        "enum": {
+                                          "block": "block",
+                                          "confirm": "confirm"
+                                        },
+                                        "options": ["block", "confirm"]
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "checks": [{}]
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "pathPrefix": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "mode": {
+                                      "def": {
+                                        "type": "enum",
+                                        "entries": {
+                                          "block": "block",
+                                          "confirm": "confirm"
+                                        }
+                                      },
+                                      "type": "enum",
+                                      "enum": {
+                                        "block": "block",
+                                        "confirm": "confirm"
+                                      },
+                                      "options": ["block", "confirm"]
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "verbatimFragments": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "label": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      },
+                                      "fragment": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "toolIds": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "array",
+                                              "element": {
+                                                "def": {
+                                                  "type": "string",
+                                                  "checks": [{}, {}]
+                                                },
+                                                "type": "string"
+                                              },
+                                              "checks": [{}]
+                                            },
+                                            "type": "array",
+                                            "element": {
+                                              "def": {
+                                                "type": "string",
+                                                "checks": [{}, {}]
+                                              },
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "type": "optional"
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "checks": [{}]
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "label": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    },
+                                    "fragment": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "toolIds": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "array",
+                                            "element": {
+                                              "def": {
+                                                "type": "string",
+                                                "checks": [{}, {}]
+                                              },
+                                              "type": "string"
+                                            },
+                                            "checks": [{}]
+                                          },
+                                          "type": "array",
+                                          "element": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}, {}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "type": "optional"
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "backButton": {
           "schemaType": "widget",
           "usage": {
@@ -524718,6 +526079,569 @@
                       },
                       "type": "object"
                     }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "toolGuardrails": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Ochrannne pravidla nastrojov",
+          "description": "Brany vynucovane platformou pred kazdym volanim nastroja AI. Porusenia su zablokovane chybou.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "forbiddenTools": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "toolId": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "checks": [{}]
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "toolId": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "forbiddenArgPatterns": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "toolId": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "field": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      },
+                                      "pattern": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "caseInsensitive": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "boolean"
+                                            },
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "checks": [{}]
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "toolId": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "field": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    },
+                                    "pattern": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "caseInsensitive": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "boolean"
+                                          },
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "requiredOrder": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "toolId": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "mustFollow": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "checks": [{}]
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "toolId": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "mustFollow": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "protectedPaths": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "pathPrefix": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "mode": {
+                                        "def": {
+                                          "type": "enum",
+                                          "entries": {
+                                            "block": "block",
+                                            "confirm": "confirm"
+                                          }
+                                        },
+                                        "type": "enum",
+                                        "enum": {
+                                          "block": "block",
+                                          "confirm": "confirm"
+                                        },
+                                        "options": ["block", "confirm"]
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "checks": [{}]
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "pathPrefix": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "mode": {
+                                      "def": {
+                                        "type": "enum",
+                                        "entries": {
+                                          "block": "block",
+                                          "confirm": "confirm"
+                                        }
+                                      },
+                                      "type": "enum",
+                                      "enum": {
+                                        "block": "block",
+                                        "confirm": "confirm"
+                                      },
+                                      "options": ["block", "confirm"]
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "verbatimFragments": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "label": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      },
+                                      "fragment": {
+                                        "def": {
+                                          "type": "string",
+                                          "checks": [{}, {}]
+                                        },
+                                        "type": "string"
+                                      },
+                                      "toolIds": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "array",
+                                              "element": {
+                                                "def": {
+                                                  "type": "string",
+                                                  "checks": [{}, {}]
+                                                },
+                                                "type": "string"
+                                              },
+                                              "checks": [{}]
+                                            },
+                                            "type": "array",
+                                            "element": {
+                                              "def": {
+                                                "type": "string",
+                                                "checks": [{}, {}]
+                                              },
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "type": "optional"
+                                      },
+                                      "reason": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "checks": [{}]
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "label": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    },
+                                    "fragment": {
+                                      "def": {
+                                        "type": "string",
+                                        "checks": [{}, {}]
+                                      },
+                                      "type": "string"
+                                    },
+                                    "toolIds": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "array",
+                                            "element": {
+                                              "def": {
+                                                "type": "string",
+                                                "checks": [{}, {}]
+                                              },
+                                              "type": "string"
+                                            },
+                                            "checks": [{}]
+                                          },
+                                          "type": "array",
+                                          "element": {
+                                            "def": {
+                                              "type": "string",
+                                              "checks": [{}, {}]
+                                            },
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "type": "optional"
+                                    },
+                                    "reason": {
+                                      "def": {
+                                        "type": "optional",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string",
+                                            "checks": [{}]
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "optional"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        }
+                      }
+                    },
+                    "type": "object"
                   }
                 },
                 "type": "nullable"
