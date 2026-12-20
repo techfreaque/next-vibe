@@ -6,14 +6,28 @@ export const translations: typeof enTranslations = {
     title: "Odvolania proti vráteniu platieb",
     description:
       "Pozrite si platby vrátené z bezpečnostných dôvodov a sledujte stav svojich odvolaní.",
-    appeal: "Odvolať sa proti vráteniu platby",
+    appeal: "Požiadať o prehodnotenie s dokladom",
     decidedOn: "Rozhodnutie z {{date}}",
-    identity: "Spravovať overenie totožnosti pre API",
+    reason:
+      "Peniaze sme vrátili, lebo sme nevedeli potvrdiť, že platil držiteľ karty.",
+    notStarted: "Žiadosť ešte nebola odoslaná",
+    approved: "Kartou môžeš opäť zaplatiť.",
+    denied: "Naďalej môžeš platiť kryptomenou a používať bezplatný plán.",
   },
   submit: {
     title: "Odvolanie proti vráteniu platby",
     description:
-      "Napíšte nám, čo sa stalo. Vynechajte čísla kariet a doklady totožnosti.",
+      "Vyplň údaje karty použitej na túto platbu. Nahraj doklad na meno držiteľa karty a selfie, na ktorom držíš doklad aj ručne napísaný kód. Na doklade môžeš zakryť všetko okrem mena a fotografie.",
+    cardLast4: "Posledné štyri číslice karty",
+    issuerCountry: "Krajina vydania karty",
+    countryHelp: "Zadaj dvojpísmenový kód krajiny, napríklad SK alebo CZ.",
+    documentType: "Druh dokladu",
+    document: "Fotografia dokladu",
+    selfie: "Selfie s dokladom a kódom",
+    privacy:
+      "Žiadosť posúdi človek a porovná fotografie. V databáze ich držíme do rozhodnutia, potom ich vymažeme. Fotografie neposielame poskytovateľom AI.",
+    consent:
+      "Súhlasím, aby pri posúdení tejto žiadosti človek porovnal moju tvár na selfie s fotografiou na doklade.",
     message: "Čo sa stalo?",
     send: "Odoslať odvolanie",
     done: "Vaše odvolanie sme prijali.",
@@ -26,7 +40,12 @@ export const translations: typeof enTranslations = {
     clearFilters: "Zrušiť filtre",
     empty: "Zadaným filtrom nezodpovedá žiadne odvolanie.",
     customer: "ID účtu",
-    identity: "Overenie totožnosti pre API",
+    identity: "Overenie totožnosti pri tejto vrátenej platbe",
+    openProof: "Zobraziť doklady",
+    proofInstructions:
+      "Pred rozhodnutím skontroluj meno držiteľa na doklade, porovnaj fotografie a over ručne napísaný kód.",
+    cardMatched: "Číslice karty a krajina vydania sa zhodujú.",
+    cardUnverified: "Údaje karty sa nepodarilo overiť.",
     noIdentity: "Bez záznamu o overení",
     submittedAt: "Dátum prijatia",
     decidedAt: "Dátum rozhodnutia",
@@ -61,6 +80,10 @@ export const translations: typeof enTranslations = {
     next: "Nasledujúca strana",
   },
   errors: {
+    webOnly: "Ak chceš pokračovať, otvor žiadosť v aplikácii.",
+    cardUnavailable:
+      "Nepodarilo sa získať údaje karty použitej na túto platbu.",
+    proofRequired: "Na schválenie treba doklad, selfie a zhodné údaje karty.",
     validation: "Skontrolujte údaje a skúste to znova.",
     network: "Spojenie sa prerušilo. Skúste to znova.",
     unauthorized: "Ak chcete pokračovať, prihláste sa.",

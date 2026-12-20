@@ -17,13 +17,14 @@ export const translations: typeof enTranslations = {
   mailPending: "E-mail zákazníkovi čaká na odoslanie",
   mailUnconfirmed: "Doručenie e-mailu zákazníkovi nie je potvrdené",
   email: {
-    subject: "Vrátili sme vaše platby",
+    subject: "Vrátili sme ti peniaze za platbu kartou",
     refunded:
-      "Platbu kartou sa nám nepodarilo overiť, preto sme vám vrátili celých {{amount}}.",
-    free: "Bezplatný plán môžete používať ďalej.",
+      "Každú platbu kartou overujeme, aby sme držiteľov kariet chránili pred podvodmi. Pri tejto platbe sa nám nepodarilo potvrdiť, že ju vykonal držiteľ karty. Preto sme ti vrátili celú sumu {{amount}}.",
+    refundedAndEnded:
+      "Každú platbu kartou overujeme, aby sme držiteľov kariet chránili pred podvodmi. Pri tejto platbe sa nám nepodarilo potvrdiť, že ju vykonal držiteľ karty. Preto sme ti vrátili celú sumu {{amount}} a ukončili predplatné uhradené touto kartou.",
+    options:
+      "Z ničoho ťa neobviňujeme. Ak je karta tvoja, v účte môžeš požiadať o prehodnotenie a preukázať svoju totožnosť. Kryptomenou môžeš zaplatiť hneď a bezplatný plán môžeš používať ďalej.",
     crypto: "Zaplatiť kryptomenou",
-    appeal: "Podať odvolanie vo vašom účte",
-    reply:
-      "Ak to bola vaša karta, odpovedzte na tento e-mail a prípad preveríme.",
+    appeal: "Požiadať o prehodnotenie s dokladom",
   },
 };

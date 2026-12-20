@@ -15,12 +15,14 @@ export const translations = {
   mailPending: "Customer email pending",
   mailUnconfirmed: "Customer email delivery unconfirmed",
   email: {
-    subject: "We refunded your payments",
+    subject: "We refunded your card payment",
     refunded:
-      "We couldn’t verify the card payment, so we sent {{amount}} back in full.",
-    free: "You can keep using the free plan.",
+      "To protect cardholders from fraud, we check every card payment. We couldn't confirm that this payment was made by the cardholder, so we refunded {{amount}} in full.",
+    refundedAndEnded:
+      "To protect cardholders from fraud, we check every card payment. We couldn't confirm that this payment was made by the cardholder, so we refunded {{amount}} in full and ended the plan it paid for.",
+    options:
+      "This is not an accusation. If it was your card, you can appeal with an ID check in your account. You can also pay with crypto right away, and you can keep using the free plan.",
     crypto: "Pay with crypto",
-    appeal: "Appeal in your account",
-    reply: "If this was your card, reply to this email and we’ll review it.",
+    appeal: "Appeal with ID check",
   },
 };

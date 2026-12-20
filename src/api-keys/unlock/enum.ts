@@ -61,11 +61,13 @@ export const {
 } = createEnumOptions(scopedTranslation, {
   ID_CHECK: "enums.verificationKind.idCheck",
   APPEAL: "enums.verificationKind.appeal",
+  REFUND_APPEAL: "enums.verificationKind.refundAppeal",
 });
 
 export const ApiVerificationKindDB = [
   ApiVerificationKind.ID_CHECK,
   ApiVerificationKind.APPEAL,
+  ApiVerificationKind.REFUND_APPEAL,
 ] as const;
 
 /**

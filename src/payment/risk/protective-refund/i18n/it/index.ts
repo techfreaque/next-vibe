@@ -17,13 +17,14 @@ export const translations: typeof enTranslations = {
   mailPending: "Email al cliente in attesa",
   mailUnconfirmed: "Consegna dell’email al cliente non confermata",
   email: {
-    subject: "Abbiamo rimborsato i tuoi pagamenti",
+    subject: "Abbiamo rimborsato il tuo pagamento con carta",
     refunded:
-      "Non abbiamo potuto verificare il pagamento con carta, quindi abbiamo rimborsato per intero {{amount}}.",
-    free: "Puoi continuare a usare il piano gratuito.",
+      "Verifichiamo ogni pagamento con carta per tutelare i titolari dalle frodi. Non siamo riusciti a confermare che questo pagamento sia stato fatto dal titolare, quindi ti abbiamo rimborsato l’intero importo di {{amount}}.",
+    refundedAndEnded:
+      "Verifichiamo ogni pagamento con carta per tutelare i titolari dalle frodi. Non siamo riusciti a confermare che questo pagamento sia stato fatto dal titolare. Ti abbiamo quindi rimborsato l’intero importo di {{amount}} e chiuso l’abbonamento pagato con la carta.",
+    options:
+      "Non è un’accusa. Se la carta è tua, dal tuo account puoi chiedere un riesame e verificare la tua identità. Puoi pagare subito in criptovaluta e continuare a usare il piano gratuito.",
     crypto: "Paga in criptovaluta",
-    appeal: "Fai ricorso dal tuo account",
-    reply:
-      "Se la carta era tua, rispondi a questa email e riesamineremo il caso.",
+    appeal: "Chiedi un riesame con un documento",
   },
 };

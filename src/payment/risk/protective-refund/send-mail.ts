@@ -14,7 +14,7 @@ import {
 } from "@/messenger/system-mailbox/platform-send";
 
 import { buildProtectiveRefundAppealPath } from "../appeal/constants";
-import { protectiveRefundCases } from "./db";
+import { protectiveRefundCases, protectiveRefundMemberships } from "./db";
 import { ProtectiveRefundEmail, type RefundMailAmount } from "./email";
 import type { ProtectiveRefundResult } from "./engine";
 import { scopedTranslation } from "./i18n";
@@ -40,6 +40,16 @@ export async function sendProtectiveRefundNotice(
     if (!buyer?.email) {
       return "pending";
     }
+    const [endedMembership] = await db
+      .select({ id: protectiveRefundMemberships.id })
+      .from(protectiveRefundMemberships)
+      .where(
+        and(
+          eq(protectiveRefundMemberships.caseId, caseId),
+          eq(protectiveRefundMemberships.status, "canceled"),
+        ),
+      )
+      .limit(1);
     const [claimed] = await db
       .update(protectiveRefundCases)
       .set({ mailClaimedAt: new Date() })
@@ -81,10 +91,11 @@ export async function sendProtectiveRefundNotice(
             envClient.NEXT_PUBLIC_APP_URL,
           ).href,
           appealUrl: new URL(
-            buildProtectiveRefundAppealPath(locale),
+            buildProtectiveRefundAppealPath(locale, caseId),
             envClient.NEXT_PUBLIC_APP_URL,
           ).href,
           refunds,
+          endedPlan: !!endedMembership,
         }),
       },
       logger,

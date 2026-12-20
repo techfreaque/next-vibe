@@ -16,6 +16,7 @@ export const translations = {
     verificationKind: {
       idCheck: "ID check",
       appeal: "Review request",
+      refundAppeal: "Refund appeal",
     },
     unlockHold: {
       paymentRisk: "ID check required for card payment",

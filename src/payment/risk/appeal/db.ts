@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   pgTable,
@@ -10,6 +11,7 @@ import {
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { users } from "next-vibe/identity/user/db";
 
+import { apiUnlockVerifications } from "@/api-keys/unlock/db";
 import { paymentTransactions } from "@/payment/db";
 
 import { RefundAppealStatus, RefundAppealStatusDB } from "./enum";
@@ -29,7 +31,12 @@ export const paymentRiskAppeals = pgTable(
     status: text("status", { enum: RefundAppealStatusDB })
       .notNull()
       .default(RefundAppealStatus.PENDING),
-    message: text("message").notNull(),
+    /** Legacy appeal text. New appeals use a dedicated ID check. */
+    message: text("message").notNull().default(""),
+    cardDetailsMatch: boolean("card_details_match").notNull().default(false),
+    verificationId: uuid("verification_id")
+      .unique()
+      .references(() => apiUnlockVerifications.id, { onDelete: "set null" }),
     reviewNote: text("review_note"),
     decidedBy: uuid("decided_by").references(() => users.id, {
       onDelete: "set null",

@@ -114,6 +114,7 @@ const { GET } = createEndpoint({
           reviewedAppealSchema.extend(appealPaymentSchema.shape).extend({
             message: z.string(),
             identityStatus: z.enum(ApiVerificationStatusDB).nullable(),
+            verificationId: z.uuid().nullable(),
           }),
         ),
       }),
@@ -144,6 +145,7 @@ const { GET } = createEndpoint({
             paymentCreatedAt: "2026-01-02T10:00:00.000Z",
             message: "I made this purchase and would like a review.",
             identityStatus: null,
+            verificationId: null,
           },
         ],
         currentPage: 1,
@@ -165,7 +167,13 @@ const { POST } = createEndpoint({
   subCategory: "Transactions",
   tags: ["tag"],
   icon: "shield",
-  allowedRoles: roles,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.AI_TOOL_OFF,
+    UserRole.CLI_OFF,
+    UserRole.MCP_OFF,
+    UserRole.SKILL_OFF,
+  ] as const,
   ui: { kind: "action", job: "get-paid", scope: "platform" },
   options: {
     formOptions: { persistForm: false },

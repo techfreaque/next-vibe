@@ -6,14 +6,28 @@ export const translations: typeof enTranslations = {
     title: "Contestações de reembolsos",
     description:
       "Veja quais pagamentos foram reembolsados por segurança e acompanhe suas contestações.",
-    appeal: "Contestar este reembolso",
+    appeal: "Pedir revisão com verificação de identidade",
     decidedOn: "Decisão registrada em {{date}}",
-    identity: "Gerenciar a verificação de identidade para a API",
+    reason:
+      "Estornamos o valor porque não conseguimos confirmar que o titular do cartão fez o pagamento.",
+    notStarted: "Pedido ainda não enviado",
+    approved: "Você pode voltar a pagar com cartão.",
+    denied: "Você ainda pode pagar com criptomoeda e usar o plano gratuito.",
   },
   submit: {
     title: "Contestar um reembolso",
     description:
-      "Conte o que aconteceu. Deixe de fora números de cartão e documentos de identidade.",
+      "Informe os dados do cartão usado nesse pagamento. Envie um documento com o nome do titular e uma selfie segurando o documento e o código escrito à mão. No documento, você pode cobrir tudo, exceto seu nome e sua foto.",
+    cardLast4: "Quatro últimos dígitos do cartão",
+    issuerCountry: "País de emissão do cartão",
+    countryHelp: "Use o código do país com duas letras, como BR ou PT.",
+    documentType: "Tipo de documento",
+    document: "Foto do seu documento",
+    selfie: "Selfie com o documento e o código",
+    privacy:
+      "Uma pessoa analisa o pedido e compara as fotos. Guardamos as fotos no nosso banco de dados até a decisão e depois apagamos os arquivos. Nenhum fornecedor de IA recebe as fotos.",
+    consent:
+      "Concordo que uma pessoa compare meu rosto na selfie com a foto do documento para analisar este pedido.",
     message: "O que aconteceu?",
     send: "Enviar contestação",
     done: "Recebemos sua contestação.",
@@ -26,7 +40,12 @@ export const translations: typeof enTranslations = {
     clearFilters: "Limpar filtros",
     empty: "Nenhuma contestação corresponde a esses filtros.",
     customer: "ID da conta",
-    identity: "Verificação de identidade para a API",
+    identity: "Verificação de identidade para este estorno",
+    openProof: "Ver comprovantes",
+    proofInstructions:
+      "Confira o nome do titular no documento, compare as fotos e verifique o código manuscrito antes de decidir.",
+    cardMatched: "Os dígitos e o país de emissão coincidem.",
+    cardUnverified: "Não foi possível verificar os dados do cartão informados.",
     noIdentity: "Sem verificação registrada",
     submittedAt: "Recebimento da contestação",
     decidedAt: "Data da decisão",
@@ -62,6 +81,11 @@ export const translations: typeof enTranslations = {
     next: "Próxima página",
   },
   errors: {
+    webOnly: "Abra o pedido no aplicativo para continuar.",
+    cardUnavailable:
+      "Não conseguimos obter os dados do cartão usado nesse pagamento.",
+    proofRequired:
+      "Para aprovar o pedido, é preciso ter documento, selfie e dados do cartão que coincidam.",
     validation: "Confira os campos e tente de novo.",
     network: "A conexão caiu. Tente de novo.",
     unauthorized: "Entre na sua conta para continuar.",

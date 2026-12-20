@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
     verificationKind: {
       idCheck: "Overenie dokladu",
       appeal: "Žiadosť o preskúmanie",
+      refundAppeal: "Žiadosť o prehodnotenie vrátenej platby",
     },
     unlockHold: {
       paymentRisk: "Platba kartou vyžaduje overenie totožnosti",

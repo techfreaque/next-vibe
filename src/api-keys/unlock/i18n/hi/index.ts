@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
     verificationKind: {
       idCheck: "ID जाँच",
       appeal: "दोबारा जाँच का अनुरोध",
+      refundAppeal: "रिफ़ंड पर अपील",
     },
     unlockHold: {
       paymentRisk: "कार्ड से भुगतान के बाद पहचान की पुष्टि ज़रूरी है",

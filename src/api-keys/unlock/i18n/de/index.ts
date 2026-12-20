@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
     verificationKind: {
       idCheck: "Ausweisprüfung",
       appeal: "Überprüfungsantrag",
+      refundAppeal: "Einspruch gegen Erstattung",
     },
     unlockHold: {
       paymentRisk: "Identitätsprüfung nach Kartenzahlung erforderlich",

@@ -33,6 +33,8 @@ beforeAll(async () => {
     CREATE TABLE payment_protective_refund_cases (
       id uuid PRIMARY KEY, user_id uuid, mail_claimed_at timestamptz, mail_sent_at timestamptz
     );
+    CREATE TABLE payment_protective_refund_memberships (id uuid, case_id uuid, status text);
+    INSERT INTO payment_protective_refund_memberships VALUES (gen_random_uuid(), '${caseId}', 'canceled');
     INSERT INTO users VALUES ('${owner}', 'buyer@example.test', 'en-GB');
     INSERT INTO payment_protective_refund_cases (id,user_id) VALUES ('${caseId}', '${owner}');
   `);
@@ -56,10 +58,15 @@ it("claims one grouped customer notice and shows the confirmed GBP amounts", asy
   const [message] = messages;
   expect(message).toMatchObject({
     to: "buyer@example.test",
+    subject: "We refunded your card payment",
     replyToEmail: "billing@example.test",
   });
   const body = message?.jsx ? await render(message.jsx) : "";
   expect(body).toContain("£12.50");
   expect(body).toContain("£9.75");
   expect(body).toContain("subscription/buy");
+  expect(body).toContain(`subscription/history?refundCase=${caseId}#protective-refund-appeals`);
+  expect(body).toContain("Appeal with ID check");
+  expect(body).toContain("ended the plan it paid for");
+  expect(body).not.toContain("reply to this email");
 });

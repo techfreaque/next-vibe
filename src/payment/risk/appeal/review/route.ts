@@ -13,7 +13,13 @@ export const { GET, POST, tools } = endpointsHandler({
       await RefundAppealReviewRepository.list(user, data, logger, t),
   },
   [Methods.POST]: {
-    handler: async ({ user, data, logger, t }) =>
-      await RefundAppealReviewRepository.decide(user, data, logger, t),
+    handler: async ({ user, data, logger, t, platform }) =>
+      await RefundAppealReviewRepository.decide(
+        user,
+        data,
+        logger,
+        t,
+        platform,
+      ),
   },
 });

@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
     verificationKind: {
       idCheck: "Vérification d’identité",
       appeal: "Demande de réexamen",
+      refundAppeal: "Réexamen du remboursement",
     },
     unlockHold: {
       paymentRisk:

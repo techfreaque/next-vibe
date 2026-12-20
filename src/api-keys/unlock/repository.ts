@@ -34,6 +34,9 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { scopedTranslation as systemMailboxTranslation } from "@/messenger/system-mailbox/i18n";
 import { deleteMailByMessageId } from "@/messenger/system-mailbox/imap-ops";
 import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
+import { paymentTransactions } from "@/payment/db";
+import { loadRefundAppealCard } from "@/payment/risk/appeal/card-evidence";
+import { paymentRiskAppeals } from "@/payment/risk/appeal/db";
 import {
   cardPaymentBlockReasons,
   setCardPaymentsBlock,
@@ -160,7 +163,7 @@ export function decodeUpload(raw: string): Buffer | null {
  * The mandatory selfie (user + document + handwritten code slip) and the
  * live one-time code it must show. Errors are translation keys.
  */
-async function readSelfieWithCode(
+export async function readSelfieWithCode(
   userId: string,
   raw: string | undefined,
   now: Date,
@@ -257,6 +260,7 @@ export class ApiUnlockRepository {
           and(
             eq(apiUnlockVerifications.userId, user.id),
             eq(apiUnlockVerifications.status, ApiVerificationStatus.PENDING),
+            ne(apiUnlockVerifications.kind, ApiVerificationKind.REFUND_APPEAL),
           ),
         )
         .limit(1);
@@ -720,7 +724,12 @@ export class ApiUnlockRepository {
         })
         .from(apiUnlockVerifications)
         .innerJoin(users, eq(users.id, apiUnlockVerifications.userId))
-        .where(eq(apiUnlockVerifications.status, ApiVerificationStatus.PENDING))
+        .where(
+          and(
+            eq(apiUnlockVerifications.status, ApiVerificationStatus.PENDING),
+            ne(apiUnlockVerifications.kind, ApiVerificationKind.REFUND_APPEAL),
+          ),
+        )
         .orderBy(asc(apiUnlockVerifications.createdAt))
         .limit(100);
       const pending = await Promise.all(
@@ -774,7 +783,7 @@ export class ApiUnlockRepository {
         .from(apiUnlockVerifications)
         .where(eq(apiUnlockVerifications.id, data.verificationId))
         .limit(1);
-      if (!target) {
+      if (!target || target.kind === ApiVerificationKind.REFUND_APPEAL) {
         return fail({
           message: t("review.decide.errors.notPending"),
           errorType: ErrorResponseTypes.NOT_FOUND,
@@ -953,9 +962,28 @@ export class ApiUnlockRepository {
           email: users.email,
           accountName: users.privateName,
           accountCreatedAt: users.createdAt,
+          refundAppealId: paymentRiskAppeals.id,
+          cardDetailsMatch: paymentRiskAppeals.cardDetailsMatch,
+          payment: {
+            provider: paymentTransactions.provider,
+            providerPaymentIntentId:
+              paymentTransactions.providerPaymentIntentId,
+            status: paymentTransactions.status,
+            createdAt: paymentTransactions.createdAt,
+            amount: paymentTransactions.amount,
+            currency: paymentTransactions.currency,
+          },
         })
         .from(apiUnlockVerifications)
         .innerJoin(users, eq(users.id, apiUnlockVerifications.userId))
+        .leftJoin(
+          paymentRiskAppeals,
+          eq(paymentRiskAppeals.verificationId, apiUnlockVerifications.id),
+        )
+        .leftJoin(
+          paymentTransactions,
+          eq(paymentTransactions.id, paymentRiskAppeals.paymentTransactionId),
+        )
         .where(
           and(
             eq(apiUnlockVerifications.id, verificationId),
@@ -997,6 +1025,23 @@ export class ApiUnlockRepository {
               ),
             )
         : [];
+      const refundAppeal = row.kind === ApiVerificationKind.REFUND_APPEAL;
+      const verifiedCard =
+        refundAppeal && row.payment
+          ? await loadRefundAppealCard(row.payment, logger)
+          : null;
+      const payments = !refundAppeal
+        ? await loadCardPaymentDetails(row.userId, logger)
+        : row.payment && verifiedCard
+          ? [
+              {
+                ...row.payment,
+                holderName: verifiedCard.holderName,
+                card: `****${verifiedCard.last4}, issued in ${verifiedCard.issuerCountry}`,
+                checks: null,
+              },
+            ]
+          : [];
       const lines = buildPersonReviewNoticeLines({
         verificationId,
         kind: row.kind,
@@ -1008,7 +1053,7 @@ export class ApiUnlockRepository {
         document,
         selfie,
         sameDocumentAccounts: same?.accounts ?? 0,
-        payments: await loadCardPaymentDetails(row.userId, logger),
+        payments,
         appealMessage: null,
         lastRejectReason: null,
         selfieCode: row.selfieCode,
@@ -1019,6 +1064,10 @@ export class ApiUnlockRepository {
         userId: row.userId,
       });
       return success({
+        refundAppealId: row.refundAppealId,
+        cardDetailsMatch: refundAppeal
+          ? !!row.cardDetailsMatch && !!verifiedCard
+          : null,
         document: encodeReviewImage(document),
         selfie: encodeReviewImage(selfie),
         // The intro and the closing deadline/link/deletion lines are for

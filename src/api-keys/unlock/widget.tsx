@@ -58,6 +58,7 @@ import {
   ApiVerificationReviewer,
   ApiVerificationStatus,
 } from "./enum";
+import { scopedTranslation } from "./i18n";
 import type { ApiUnlockStatus } from "./schema";
 
 function formatDate(value: string | Date, locale: string): string {
@@ -84,8 +85,8 @@ export function SelfieCodeHint({
   code: string;
   expiresAt: string | Date | null;
 }): JSX.Element {
-  const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
   return (
     <Div
       data-testid="api-unlock-selfie-code"

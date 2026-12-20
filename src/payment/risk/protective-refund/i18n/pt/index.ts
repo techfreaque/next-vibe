@@ -17,13 +17,14 @@ export const translations: typeof enTranslations = {
   mailPending: "E-mail ao cliente pendente",
   mailUnconfirmed: "Entrega do e-mail ao cliente não confirmada",
   email: {
-    subject: "Reembolsamos seus pagamentos",
+    subject: "Estornamos sua compra no cartão",
     refunded:
-      "Não conseguimos verificar o pagamento com cartão. Por isso, devolvemos {{amount}} na íntegra.",
-    free: "Você pode continuar usando o plano gratuito.",
-    crypto: "Pagar com cripto",
-    appeal: "Contestar na sua conta",
-    reply:
-      "Se o cartão era seu, responda a este e-mail e vamos analisar o caso.",
+      "Conferimos todos os pagamentos com cartão para proteger os titulares contra fraudes. Como não conseguimos confirmar que o titular fez esse pagamento, estornamos o valor integral de {{amount}}.",
+    refundedAndEnded:
+      "Conferimos todos os pagamentos com cartão para proteger os titulares contra fraudes. Como não conseguimos confirmar que o titular fez esse pagamento, estornamos o valor integral de {{amount}} e encerramos a assinatura paga com o cartão.",
+    options:
+      "Isso não é uma acusação. Se o cartão era seu, você pode pedir uma revisão pela sua conta e confirmar sua identidade. Você já pode pagar com criptomoeda e continuar usando o plano gratuito.",
+    crypto: "Pagar com criptomoeda",
+    appeal: "Pedir revisão com verificação de identidade",
   },
 };

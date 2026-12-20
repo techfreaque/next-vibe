@@ -76,6 +76,16 @@ const { GET } = createEndpoint({
         variant: "outline",
         usage: { response: true },
       }),
+      refundAppealId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "review.files.response.details",
+        schema: z.uuid().nullable(),
+      }),
+      cardDetailsMatch: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "review.files.response.details",
+        schema: z.boolean().nullable(),
+      }),
       document: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "review.files.response.document",
@@ -105,6 +115,8 @@ const { GET } = createEndpoint({
     },
     responses: {
       default: {
+        refundAppealId: null,
+        cardDetailsMatch: null,
         document: {
           mime: "image/png",
           base64:

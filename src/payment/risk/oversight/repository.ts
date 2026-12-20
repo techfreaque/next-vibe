@@ -188,6 +188,9 @@ export class PaymentRiskOversightRepository {
               decidedAt: appeal.decidedAt,
             })
             .from(appeal)
+            .where(
+              sql`${appeal.status} <> ${RefundAppealStatus.PENDING} or ${appeal.verificationId} is not null`,
+            )
             .orderBy(
               desc(sql`${appeal.status} = ${RefundAppealStatus.PENDING}`),
               desc(appeal.createdAt),

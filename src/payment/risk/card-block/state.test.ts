@@ -47,7 +47,10 @@ void mock.module("../card-identity/resolver", () => ({
   }),
 }));
 void mock.module("@/api-keys/unlock/review-mail", () => ({
+  buildPersonReviewNoticeLines: mock(),
   loadCardPaymentDetails: mock(),
+  PERSON_NOTICE_CLOSING_LINES: 3,
+  sendPersonReviewNotice: mock(),
   sendDecisionMail: mock<() => Promise<void>>().mockResolvedValue(),
   sendReviewMail: mock(),
 }));
@@ -80,7 +83,7 @@ beforeAll(async () => {
     );
     CREATE TABLE api_unlock_verifications (
       id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES users(id),
-      kind text NOT NULL, status text NOT NULL, review_mail_id text,
+      kind text NOT NULL, status text NOT NULL, review_mail_id text, reviewer text,
       document_type text, decided_at timestamp, decided_by uuid REFERENCES users(id),
       reject_reason text, updated_at timestamp
     );
@@ -235,7 +238,7 @@ test("subscription and credit-pack entry points return the typed refusal before 
   }
 });
 
-test("an approved identity check clears an older hold and replaying the same case preserves the clear", async () => {
+test("an approved API check does not clear a protective refund hold", async () => {
   const buyer = await account();
   const reviewer = await account(UserRole.ADMIN);
   const sourceId = crypto.randomUUID();
@@ -271,7 +274,8 @@ test("an approved identity check clears an older hold and replaying the same cas
   });
   expect(await state.setCardPaymentsBlock(hold)).toEqual(firstWrite);
   expect(await state.loadCardPaymentsBlock(buyer.id)).toEqual({
-    blocked: false,
+    blocked: true,
+    reason: state.cardPaymentBlockReasons.protectiveRefund,
   });
   expect(
     await testDb
@@ -371,4 +375,38 @@ test("related anchors respect clears on either account and preserve deleted-acco
   expect(
     await state.findBlockedCardPaymentAnchors({ userIds: [cleared.id] }),
   ).toEqual([]);
+});
+
+test("linked accounts inherit the protective hold until that appeal is approved", async () => {
+  const buyer = await account();
+  const linked = await account();
+  const reviewer = await account(UserRole.ADMIN);
+  const hold = {
+    userId: buyer.id,
+    blocked: true,
+    reason: state.cardPaymentBlockReasons.protectiveRefund,
+    actorUserId: null,
+    decidedAt: new Date("2026-12-20T08:00:00Z"),
+  };
+  await state.setCardPaymentsBlock(hold);
+  await state.setCardPaymentsBlock({
+    userId: linked.id,
+    blocked: false,
+    reason: state.cardPaymentBlockReasons.identityApproval,
+    actorUserId: reviewer.id,
+    decidedAt: new Date("2026-12-20T09:00:00Z"),
+  });
+  const checkLinked = (): ReturnType<typeof state.checkCardCheckout> =>
+    state.checkCardCheckout(linked.id, PaymentProvider.WHOP, defaultLocale, logger, async () => ({
+      userIds: [buyer.id],
+    }));
+  expect(await checkLinked()).toMatchObject(blockedError);
+  await state.setCardPaymentsBlock({
+    ...hold,
+    blocked: false,
+    reason: state.cardPaymentBlockReasons.refundAppealApproval,
+    actorUserId: reviewer.id,
+    decidedAt: new Date("2026-12-20T10:00:00Z"),
+  });
+  expect(await checkLinked()).toBeNull();
 });

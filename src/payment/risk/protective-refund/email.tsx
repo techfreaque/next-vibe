@@ -1,4 +1,4 @@
-import { Link } from "@react-email/link";
+import { Button } from "@react-email/button";
 import { Text } from "@react-email/text";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
@@ -12,6 +12,15 @@ import type { TrackingContext } from "@/messenger/providers/email/smtp-client/co
 import type { EmailTemplateDefinition } from "@/messenger/registry/template";
 
 import { scopedTranslation } from "./i18n";
+
+const buttonStyle = {
+  backgroundColor: "#2563eb",
+  color: "#ffffff",
+  borderRadius: "8px",
+  padding: "12px 20px",
+  fontSize: "15px",
+  fontWeight: "700",
+} as const;
 
 export interface RefundMailAmount {
   amountMinor: number;
@@ -37,6 +46,7 @@ export function ProtectiveRefundEmail({
   cryptoUrl,
   appealUrl,
   refunds,
+  endedPlan,
 }: {
   locale: CountryLanguage;
   tracking: TrackingContext;
@@ -44,6 +54,7 @@ export function ProtectiveRefundEmail({
   cryptoUrl: string;
   appealUrl: string;
   refunds: readonly RefundMailAmount[];
+  endedPlan: boolean;
 }): ReactElement {
   const { t } = scopedTranslation.scopedT(locale);
   const amount = new Intl.ListFormat(toIntlLocale(locale), {
@@ -59,15 +70,20 @@ export function ProtectiveRefundEmail({
       recipientEmail={recipientEmail}
       tracking={tracking}
     >
-      <Text>{t("email.refunded", { amount })}</Text>
-      <Text>{t("email.free")}</Text>
       <Text>
-        <Link href={cryptoUrl}>{t("email.crypto")}</Link>
+        {t(endedPlan ? "email.refundedAndEnded" : "email.refunded", { amount })}
+      </Text>
+      <Text>{t("email.options")}</Text>
+      <Text>
+        <Button href={appealUrl} style={buttonStyle}>
+          {t("email.appeal")}
+        </Button>
       </Text>
       <Text>
-        <Link href={appealUrl}>{t("email.appeal")}</Link>
+        <Button href={cryptoUrl} style={buttonStyle}>
+          {t("email.crypto")}
+        </Button>
       </Text>
-      <Text>{t("email.reply")}</Text>
     </EmailTemplate>
   );
 }
@@ -108,6 +124,7 @@ export const protectiveRefundEmailTemplate: EmailTemplateDefinition<
           currency: props.refundCurrency,
         },
       ],
+      endedPlan: true,
       locale,
       recipientEmail,
       tracking,
@@ -115,7 +132,7 @@ export const protectiveRefundEmailTemplate: EmailTemplateDefinition<
   exampleProps: {
     cryptoUrl: "https://example.test/en-GB/subscription/buy",
     appealUrl:
-      "https://example.test/en-GB/subscription/history#protective-refund-appeals",
+      "https://example.test/en-GB/subscription/history?refundCase=00000000-0000-4000-8000-000000000001#protective-refund-appeals",
     refundAmountMinor: 1250,
     refundCurrency: "GBP",
   },

@@ -17,13 +17,14 @@ export const translations: typeof enTranslations = {
   mailPending: "Email ke pelanggan tertunda",
   mailUnconfirmed: "Pengiriman email ke pelanggan belum terkonfirmasi",
   email: {
-    subject: "Dana pembayaranmu sudah dikembalikan",
+    subject: "Kami telah mengembalikan pembayaran kartu Anda",
     refunded:
-      "Kami tidak dapat memverifikasi pembayaran kartu, jadi kami mengembalikan {{amount}} sepenuhnya.",
-    free: "Kamu masih bisa menggunakan paket gratis.",
+      "Kami memeriksa setiap pembayaran kartu untuk melindungi pemilik kartu dari penipuan. Karena kami tidak dapat memastikan bahwa pembayaran ini dilakukan oleh pemilik kartu, kami mengembalikan seluruh dana sebesar {{amount}}.",
+    refundedAndEnded:
+      "Kami memeriksa setiap pembayaran kartu untuk melindungi pemilik kartu dari penipuan. Karena kami tidak dapat memastikan bahwa pembayaran ini dilakukan oleh pemilik kartu, kami mengembalikan seluruh dana sebesar {{amount}} dan menghentikan langganan yang dibayar dengan kartu tersebut.",
+    options:
+      "Ini bukan tuduhan. Jika kartu itu milik Anda, ajukan keberatan lewat akun Anda dengan memverifikasi identitas. Anda bisa langsung membayar dengan kripto dan tetap menggunakan paket gratis.",
     crypto: "Bayar dengan kripto",
-    appeal: "Ajukan banding dari akunmu",
-    reply:
-      "Kalau kartu itu milikmu, balas email ini dan kami akan meninjaunya.",
+    appeal: "Ajukan keberatan dengan verifikasi identitas",
   },
 };

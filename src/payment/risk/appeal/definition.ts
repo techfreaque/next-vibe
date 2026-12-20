@@ -4,6 +4,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -16,8 +17,14 @@ import {
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { z } from "zod";
 
+import { API_UNLOCK_MAX_FILE_BASE64_CHARS } from "@/api-keys/unlock/constants";
 import {
-  appealMessageSchema,
+  IdDocumentTypeDB,
+  IdDocumentTypeOptions,
+} from "@/api-keys/unlock/enum";
+import { scopedTranslation as identityTranslation } from "@/api-keys/unlock/i18n";
+
+import {
   appealPageSchema,
   appealPaymentSchema,
   appealSummarySchema,
@@ -57,6 +64,22 @@ const { GET } = createEndpoint({
     render: listWidget,
     usage: { request: "data", response: true },
     children: {
+      paymentTransactionId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "fields.transaction",
+        hidden: true,
+        includeInCacheKey: true,
+        schema: z.uuid().optional(),
+      }),
+      caseId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "customer.title",
+        hidden: true,
+        includeInCacheKey: true,
+        schema: z.uuid().optional(),
+      }),
       page: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
@@ -73,6 +96,13 @@ const { GET } = createEndpoint({
             appeal: appealSummarySchema.nullable(),
           }),
         ),
+      }),
+      selfieCode: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "submit.selfie",
+        schema: z
+          .object({ code: z.string(), expiresAt: z.iso.datetime() })
+          .nullable(),
       }),
       currentPage: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -104,6 +134,7 @@ const { GET } = createEndpoint({
             appeal: null,
           },
         ],
+        selfieCode: null,
         currentPage: 1,
         hasMore: false,
       },
@@ -122,7 +153,12 @@ const { POST } = createEndpoint({
   category: "account",
   tags: ["tag"],
   icon: "shield",
-  allowedRoles: roles,
+  allowedRoles: [
+    ...roles,
+    UserRole.CLI_OFF,
+    UserRole.MCP_OFF,
+    UserRole.SKILL_OFF,
+  ] as const,
   options: {
     formOptions: { persistForm: false },
     mutationOptions: {
@@ -142,19 +178,64 @@ const { POST } = createEndpoint({
         prefillDisplay: { variant: "card" },
         schema: z.uuid(),
       }),
-      message: requestField(scopedTranslation, {
+      cardLast4: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXTAREA,
-        label: "submit.message",
-        description: "submit.description",
-        schema: appealMessageSchema,
+        fieldType: FieldDataType.TEXT,
+        label: "submit.cardLast4",
+        schema: z.string().regex(/^\d{4}$/u),
+      }),
+      issuerCountry: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "submit.issuerCountry",
+        description: "submit.countryHelp",
+        schema: z
+          .string()
+          .trim()
+          .toUpperCase()
+          .regex(/^[A-Z]{2}$/u),
+      }),
+      documentType: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "submit.documentType",
+        options: IdDocumentTypeOptions.map(({ value, label }) => ({
+          value,
+          label: "submit.documentType" as const,
+          translateLabel: (locale: CountryLanguage): string =>
+            identityTranslation.scopedT(locale).t(label),
+        })),
+        schema: z.enum(IdDocumentTypeDB),
+      }),
+      document: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.FILE,
+        label: "submit.document",
+        accept: "image/jpeg,image/png,image/webp,image/heic,application/pdf",
+        schema: z.string().min(16).max(API_UNLOCK_MAX_FILE_BASE64_CHARS),
+      }),
+      selfie: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.FILE,
+        label: "submit.selfie",
+        accept: "image/jpeg,image/png,image/webp,image/heic",
+        schema: z.string().min(16).max(API_UNLOCK_MAX_FILE_BASE64_CHARS),
+      }),
+      biometricConsent: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "submit.consent",
+        schema: z.boolean().refine(Boolean),
       }),
       appeal: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "tag",
         schema: appealSummarySchema,
       }),
-      back: backButton(scopedTranslation, { usage: { response: true } }),
+      back: backButton(scopedTranslation, {
+        label: "customer.title",
+        usage: { response: true },
+      }),
       submit: submitButton(scopedTranslation, {
         label: "submit.send",
         usage: { request: "data" },
@@ -167,7 +248,12 @@ const { POST } = createEndpoint({
     requests: {
       default: {
         paymentTransactionId: exampleTransactionId,
-        message: "I made this purchase and would like a review.",
+        cardLast4: "0123",
+        issuerCountry: "US",
+        documentType: IdDocumentTypeDB[0],
+        document: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB",
+        selfie: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB",
+        biometricConsent: true,
       },
     },
     responses: {

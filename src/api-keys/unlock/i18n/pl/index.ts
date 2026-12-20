@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
     verificationKind: {
       idCheck: "Weryfikacja dokumentu",
       appeal: "Prośba o ponowne sprawdzenie",
+      refundAppeal: "Odwołanie od zwrotu",
     },
     unlockHold: {
       paymentRisk: "Płatność kartą wymaga potwierdzenia tożsamości",

@@ -16,13 +16,14 @@ export const translations: typeof enTranslations = {
   mailPending: "Wiadomość do klienta oczekuje",
   mailUnconfirmed: "Dostarczenie wiadomości niepotwierdzone",
   email: {
-    subject: "Zwróciliśmy Twoje płatności",
+    subject: "Zwróciliśmy pieniądze za płatność kartą",
     refunded:
-      "Nie udało nam się potwierdzić płatności kartą, dlatego zwróciliśmy w całości {{amount}}.",
-    free: "Nadal możesz korzystać z bezpłatnego planu.",
+      "Sprawdzamy każdą płatność kartą, by chronić posiadaczy kart przed oszustwami. Tym razem nie udało się potwierdzić, że płaciła osoba, do której należy karta. Dlatego zwróciliśmy całą kwotę: {{amount}}.",
+    refundedAndEnded:
+      "Sprawdzamy każdą płatność kartą, by chronić posiadaczy kart przed oszustwami. Tym razem nie udało się potwierdzić, że płaciła osoba, do której należy karta. Zwróciliśmy więc całą kwotę, {{amount}}, i zakończyliśmy abonament opłacony tą kartą.",
+    options:
+      "Nie jest to oskarżenie. Jeśli to Twoja karta, możesz się odwołać i potwierdzić swoją tożsamość w ustawieniach konta. Możesz od razu zapłacić kryptowalutą i nadal korzystać z bezpłatnego planu.",
     crypto: "Zapłać kryptowalutą",
-    appeal: "Odwołaj się w swoim koncie",
-    reply:
-      "Jeśli to Twoja karta, odpowiedz na tę wiadomość. Sprawdzimy sprawę.",
+    appeal: "Odwołaj się i potwierdź tożsamość",
   },
 };

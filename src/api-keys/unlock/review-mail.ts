@@ -19,6 +19,7 @@ import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createElement } from "react";
@@ -317,7 +318,43 @@ export async function sendPersonReviewNotice(
   params: ReviewMailParams,
   logger: EndpointLogger,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
-  const lines = buildPersonReviewNoticeLines(params);
+  return await sendPersonNotice(
+    `API unlock ID check for a person ${params.verificationId}`,
+    buildPersonReviewNoticeLines(params),
+    logger,
+  );
+}
+
+/** The refund queue already holds the uploads and remains actionable if mail fails. */
+export async function sendRefundAppealReviewNotice(
+  appealId: string,
+  logger: EndpointLogger,
+): Promise<void> {
+  const subject = `Protective refund appeal ${appealId}`;
+  try {
+    const result = await sendPersonNotice(
+      subject,
+      [
+        `Review appeal ${appealId} in Payment Risk Appeals. The ID and selfie are available in the admin view and will be deleted when you decide.`,
+      ],
+      logger,
+    );
+    if (!result.ok) {
+      logger.error("Protective refund review notice failed", { appealId });
+    }
+  } catch (error) {
+    logger.error("Protective refund review notice failed", {
+      appealId,
+      error: parseError(error).message,
+    });
+  }
+}
+
+async function sendPersonNotice(
+  subject: string,
+  lines: string[],
+  logger: EndpointLogger,
+): Promise<{ ok: true } | { ok: false; message: string }> {
   const { EmailSendingRepository } =
     await import("@/messenger/providers/email/smtp-client/email-sending/repository");
   const { CampaignType } = await import("@/messenger/accounts/enum");
@@ -331,7 +368,7 @@ export async function sendPersonReviewNotice(
         ),
       ),
       text: lines.join("\n\n"),
-      subject: `API unlock ID check for a person ${params.verificationId}`,
+      subject,
       toEmail: API_UNLOCK_PERSON_REVIEW_RECIPIENT,
       toName: API_UNLOCK_PERSON_REVIEW_RECIPIENT,
       locale: defaultLocale,

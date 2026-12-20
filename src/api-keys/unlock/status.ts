@@ -9,7 +9,17 @@ import "server-only";
 
 import { randomInt } from "node:crypto";
 
-import { and, desc, eq, gt, inArray, isNotNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
@@ -138,6 +148,7 @@ async function loadApiUnlockFacts(
     .where(
       and(
         eq(apiUnlockVerifications.userId, userId),
+        ne(apiUnlockVerifications.kind, ApiVerificationKind.REFUND_APPEAL),
         manualRequiredAt
           ? gt(verificationDecidedAt, manualRequiredAt.toISOString())
           : undefined,
@@ -399,6 +410,7 @@ export async function hasPendingVerification(userId: string): Promise<boolean> {
     .where(
       and(
         eq(apiUnlockVerifications.userId, userId),
+        ne(apiUnlockVerifications.kind, ApiVerificationKind.REFUND_APPEAL),
         eq(apiUnlockVerifications.status, ApiVerificationStatus.PENDING),
       ),
     )
@@ -540,6 +552,7 @@ export async function getApiUnlockStatus(
     .where(
       and(
         eq(apiUnlockVerifications.userId, user.id),
+        ne(apiUnlockVerifications.kind, ApiVerificationKind.REFUND_APPEAL),
         requirement.manualRequiredAt
           ? or(
               eq(apiUnlockVerifications.status, ApiVerificationStatus.PENDING),

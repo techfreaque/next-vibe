@@ -16,6 +16,7 @@ import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useWidgetForm,
+  useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
@@ -24,6 +25,9 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import type { JSX } from "react";
 import { useMemo } from "react";
+
+import { RefundAppealDecision } from "@/payment/risk/appeal/enum";
+import { scopedTranslation as refundAppealTranslation } from "@/payment/risk/appeal/i18n";
 
 import {
   ApiVerificationDecision,
@@ -78,6 +82,7 @@ export function ApiUnlockReviewFilesWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
+  const { t: refundT } = refundAppealTranslation.scopedT(useWidgetLocale());
   const form = useWidgetForm<typeof definition.GET>();
   const navigation = useWidgetNavigation();
   const emptyField = useMemo(() => ({}), []);
@@ -88,6 +93,21 @@ export function ApiUnlockReviewFilesWidget({
       return;
     }
     void (async (): Promise<void> => {
+      if (data?.refundAppealId) {
+        const { default: endpoints } =
+          await import("@/payment/risk/appeal/review/definition");
+        navigation.push(endpoints.POST, {
+          data: {
+            appealId: data.refundAppealId,
+            decision:
+              decision === ApiVerificationDecision.APPROVE
+                ? RefundAppealDecision.APPROVE
+                : RefundAppealDecision.REJECT,
+          },
+          popNavigationOnSuccess: 2,
+        });
+        return;
+      }
       const reviewDefinition = await import("../definition");
       navigation.push(reviewDefinition.default.POST, {
         data: {
@@ -111,7 +131,9 @@ export function ApiUnlockReviewFilesWidget({
       ) : (
         <>
           <P className="m-0 text-sm text-muted-foreground">
-            {t("review.files.widget.personOnly")}
+            {data.refundAppealId
+              ? refundT("review.proofInstructions")
+              : t("review.files.widget.personOnly")}
           </P>
           <SectionGroup title={t("review.files.response.details")}>
             <Div className="flex flex-col gap-1">
@@ -144,9 +166,22 @@ export function ApiUnlockReviewFilesWidget({
               <P className="m-0 text-sm">{t("review.files.widget.missing")}</P>
             )}
           </SectionGroup>
+          {data.refundAppealId && (
+            <P className="m-0 text-sm">
+              {refundT(
+                data.cardDetailsMatch
+                  ? "review.cardMatched"
+                  : "review.cardUnverified",
+              )}
+            </P>
+          )}
           <Div className="flex gap-2">
             <Button
               type="button"
+              disabled={
+                !!data.refundAppealId &&
+                (!data.cardDetailsMatch || !data.document || !data.selfie)
+              }
               onClick={open(ApiVerificationDecision.APPROVE)}
             >
               {t("review.list.widget.approve")}

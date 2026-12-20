@@ -4,8 +4,8 @@ import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { Link } from "next-vibe/ui/components/link";
 import { ListItem } from "next-vibe/ui/components/list-item";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -13,20 +13,25 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useWidgetForm,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { UuidFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/uuid-field/widget";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { FileFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/file-field/widget";
+import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { API_KEYS_PAGE_PATH } from "@/api-keys/constants";
+import { SelfieCodeHint } from "@/api-keys/unlock/widget";
 
-import type definitions from "./definition";
+import definitions from "./definition";
 import { RefundAppealStatus, type RefundAppealStatusDB } from "./enum";
 
 export function RefundAppealStatusPill({
@@ -58,7 +63,9 @@ export function CustomerRefundAppealsWidget(): JSX.Element | null {
   const locale = useWidgetLocale();
   const navigation = useWidgetNavigation();
   if (!data || (data.payments.length === 0 && data.currentPage === 1)) {
-    return null;
+    return data && form?.getValues("caseId") ? (
+      <P className="m-0 p-4 text-sm">{t("errors.ineligible")}</P>
+    ) : null;
   }
   const date = new Intl.DateTimeFormat(toIntlLocale(locale), {
     dateStyle: "medium",
@@ -77,37 +84,47 @@ export function CustomerRefundAppealsWidget(): JSX.Element | null {
           )}
           subtitle={date.format(new Date(payment.paymentCreatedAt))}
           badges={
-            payment.appeal && (
+            payment.appeal ? (
               <RefundAppealStatusPill
                 status={payment.appeal.status}
                 label={t(payment.appeal.status)}
               />
+            ) : (
+              <StatusPill
+                status="not-started"
+                label={t("customer.notStarted")}
+                variant="muted"
+              />
             )
           }
           meta={
-            payment.appeal?.decidedAt &&
-            t("customer.decidedOn", {
-              date: date.format(new Date(payment.appeal.decidedAt)),
-            })
-          }
-          actions={
-            !payment.appeal && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={async () => {
-                  const { default: endpoints } = await import("./definition");
-                  navigation.push(endpoints.POST, {
-                    data: {
-                      paymentTransactionId: payment.paymentTransactionId,
-                    },
-                  });
-                }}
-              >
-                {t("customer.appeal")}
-              </Button>
-            )
+            <Div className="flex flex-col gap-1">
+              <P className="m-0">{t("customer.reason")}</P>
+              {payment.appeal?.status === RefundAppealStatus.APPROVED && (
+                <P className="m-0">{t("customer.approved")}</P>
+              )}
+              {payment.appeal?.status === RefundAppealStatus.REJECTED && (
+                <P className="m-0">{t("customer.denied")}</P>
+              )}
+              {!payment.appeal && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="self-start"
+                  onClick={async () => {
+                    const { default: endpoints } = await import("./definition");
+                    navigation.push(endpoints.POST, {
+                      data: {
+                        paymentTransactionId: payment.paymentTransactionId,
+                      },
+                    });
+                  }}
+                >
+                  {t("customer.appeal")}
+                </Button>
+              )}
+            </Div>
           }
         />
       ))}
@@ -141,12 +158,6 @@ export function CustomerRefundAppealsWidget(): JSX.Element | null {
           </Button>
         </Div>
       )}
-      <Link
-        href={`/${locale}/${API_KEYS_PAGE_PATH}`}
-        className="text-sm text-primary hover:underline"
-      >
-        {t("customer.identity")}
-      </Link>
     </WidgetShell>
   );
 }
@@ -159,6 +170,25 @@ export function SubmitRefundAppealWidget({
   const data = useWidgetValue<typeof definitions.POST>();
   const t = useWidgetTranslation<typeof definitions.POST>();
   const { children } = field;
+  const form = useWidgetForm<typeof definitions.POST>();
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const paymentTransactionId = form?.watch("paymentTransactionId");
+  const challenge = useEndpoint(
+    { GET: definitions.GET },
+    {
+      read: {
+        initialState: { page: 1, paymentTransactionId },
+        queryOptions: {
+          enabled: !!paymentTransactionId && !data?.appeal,
+          staleTime: 0,
+        },
+      },
+    },
+    logger,
+    user,
+  ).read;
+  const code = challenge.data?.selfieCode;
   return (
     <WidgetShell>
       <WidgetHeader title={t("submit.title")} />
@@ -174,14 +204,40 @@ export function SubmitRefundAppealWidget({
       ) : (
         <>
           <FormAlertWidget field={{}} />
-          <UuidFieldWidget
-            fieldName="paymentTransactionId"
-            field={children.paymentTransactionId}
-          />
-          <TextareaFieldWidget fieldName="message" field={children.message} />
-          <SubmitButtonWidget<typeof definitions.POST>
-            field={children.submit}
-          />
+          <P className="m-0 text-sm">{t("submit.description")}</P>
+          {code ? (
+            <>
+              <TextFieldWidget
+                fieldName="cardLast4"
+                field={children.cardLast4}
+              />
+              <TextFieldWidget
+                fieldName="issuerCountry"
+                field={children.issuerCountry}
+              />
+              <SelectFieldWidget
+                fieldName="documentType"
+                field={children.documentType}
+              />
+              <FileFieldWidget fieldName="document" field={children.document} />
+              <SelfieCodeHint code={code.code} expiresAt={code.expiresAt} />
+              <FileFieldWidget fieldName="selfie" field={children.selfie} />
+              <P className="m-0 text-sm text-muted-foreground">
+                {t("submit.privacy")}
+              </P>
+              <BooleanFieldWidget
+                fieldName="biometricConsent"
+                field={children.biometricConsent}
+              />
+              <SubmitButtonWidget<typeof definitions.POST>
+                field={children.submit}
+              />
+            </>
+          ) : challenge.data || challenge.error ? (
+            <P className="m-0 text-sm">{t("errors.ineligible")}</P>
+          ) : (
+            <LoadingBlock />
+          )}
         </>
       )}
     </WidgetShell>

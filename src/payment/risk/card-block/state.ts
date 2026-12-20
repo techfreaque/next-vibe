@@ -1,6 +1,7 @@
 import "server-only";
 
-import { desc, eq, inArray, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, or, type SQL, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ErrorResponseType,
@@ -13,7 +14,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { PaymentProvider, type PaymentProviderValue } from "../../enum";
 import { paymentEnv } from "../../env";
 import { resolveRelatedCardPaymentAnchors } from "../card-identity/resolver";
-import { cardPaymentBlockDecisions } from "./db";
+import { cardPaymentBlockDecisions, cardPaymentBlockReasons } from "./db";
 import { scopedTranslation } from "./i18n";
 
 type CardPaymentDb = Pick<typeof db, "insert" | "select">;
@@ -58,6 +59,37 @@ export async function setCardPaymentsBlock(
   return existing;
 }
 
+/**
+ * An API-only identity approval cannot override a protective refund hold.
+ * Apply the same rule to a direct account and to every linked anchor.
+ */
+function effectiveCardDecision(
+  anchor: "userId" | "deletedUserRef",
+): SQL | undefined {
+  const prior = alias(decisions, "non_api_card_decision");
+  const latestProtectiveDecisionReason = db
+    .select({ reason: prior.reason })
+    .from(prior)
+    .where(
+      and(
+        eq(prior[anchor], decisions[anchor]),
+        or(
+          eq(prior.reason, cardPaymentBlockReasons.protectiveRefund),
+          and(
+            eq(prior.blocked, false),
+            ne(prior.reason, cardPaymentBlockReasons.identityApproval),
+          ),
+        ),
+      ),
+    )
+    .orderBy(desc(prior.decidedAt), desc(prior.blocked), desc(prior.id))
+    .limit(1);
+  return or(
+    ne(decisions.reason, cardPaymentBlockReasons.identityApproval),
+    sql`(${latestProtectiveDecisionReason}) is distinct from ${cardPaymentBlockReasons.protectiveRefund}`,
+  );
+}
+
 async function loadLatestCardPaymentDecision(
   userId: string,
 ): Promise<
@@ -71,7 +103,7 @@ async function loadLatestCardPaymentDecision(
       decidedAt: decisions.decidedAt,
     })
     .from(decisions)
-    .where(eq(decisions.userId, userId))
+    .where(and(eq(decisions.userId, userId), effectiveCardDecision("userId")))
     .orderBy(...decisionOrder)
     .limit(1);
   return decision;
@@ -98,7 +130,7 @@ export async function findBlockedCardPaymentAnchors({
 }: CardPaymentAnchors): Promise<
   Pick<
     typeof decisions.$inferSelect,
-    "userId" | "deletedUserRef" | "decidedAt"
+    "userId" | "deletedUserRef" | "decidedAt" | "reason"
   >[]
 > {
   const columns = {
@@ -106,20 +138,31 @@ export async function findBlockedCardPaymentAnchors({
     deletedUserRef: decisions.deletedUserRef,
     decidedAt: decisions.decidedAt,
     blocked: decisions.blocked,
+    reason: decisions.reason,
   };
   const [active, deleted] = await Promise.all([
     userIds.length
       ? db
           .selectDistinctOn([decisions.userId], columns)
           .from(decisions)
-          .where(inArray(decisions.userId, userIds))
+          .where(
+            and(
+              inArray(decisions.userId, userIds),
+              effectiveCardDecision("userId"),
+            ),
+          )
           .orderBy(decisions.userId, ...decisionOrder)
       : [],
     deletedUserRefs.length
       ? db
           .selectDistinctOn([decisions.deletedUserRef], columns)
           .from(decisions)
-          .where(inArray(decisions.deletedUserRef, deletedUserRefs))
+          .where(
+            and(
+              inArray(decisions.deletedUserRef, deletedUserRefs),
+              effectiveCardDecision("deletedUserRef"),
+            ),
+          )
           .orderBy(decisions.deletedUserRef, ...decisionOrder)
       : [],
   ]);
@@ -150,7 +193,13 @@ export async function checkCardCheckout(
     const anchors = await resolveRelatedAnchors(userId, logger);
     const blocked = await findBlockedCardPaymentAnchors(anchors);
     if (
-      !blocked.some(({ decidedAt }) => !latest || decidedAt >= latest.decidedAt)
+      !blocked.some(
+        ({ decidedAt, reason }) =>
+          !latest ||
+          decidedAt >= latest.decidedAt ||
+          (reason === cardPaymentBlockReasons.protectiveRefund &&
+            latest.reason === cardPaymentBlockReasons.identityApproval),
+      )
     ) {
       return null;
     }

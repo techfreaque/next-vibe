@@ -94,6 +94,7 @@ export function ReviewRefundAppealsWidget({
       {data?.appeals.map((appeal) => (
         <Div
           key={appeal.id}
+          data-testid="refund-appeal-review-row"
           className="flex flex-col gap-3 rounded-lg border p-3"
         >
           <Div className="flex flex-wrap items-center justify-between gap-2">
@@ -107,6 +108,7 @@ export function ReviewRefundAppealsWidget({
               />
             </Div>
             {appeal.status === RefundAppealStatus.PENDING &&
+              appeal.verificationId !== null &&
               appeal.userId !== null &&
               appeal.userId !== reviewer.id && (
                 <Button
@@ -114,13 +116,16 @@ export function ReviewRefundAppealsWidget({
                   size="sm"
                   variant="outline"
                   onClick={async () => {
-                    const { default: endpoints } = await import("./definition");
-                    navigation.push(endpoints.POST, {
-                      data: { appealId: appeal.id },
+                    const { default: endpoints } =
+                      await import("@/api-keys/unlock/review/files/definition");
+                    navigation.push(endpoints.GET, {
+                      data: {
+                        verificationId: appeal.verificationId ?? undefined,
+                      },
                     });
                   }}
                 >
-                  {t("review.decide")}
+                  {t("review.openProof")}
                 </Button>
               )}
           </Div>
@@ -161,11 +166,13 @@ export function ReviewRefundAppealsWidget({
               />
             )}
           </DetailGrid>
-          <DetailField
-            label={t("submit.message")}
-            value={appeal.message}
-            className="whitespace-pre-wrap"
-          />
+          {appeal.message && (
+            <DetailField
+              label={t("submit.message")}
+              value={appeal.message}
+              className="whitespace-pre-wrap"
+            />
+          )}
           {appeal.reviewNote && (
             <DetailField
               label={t("review.note")}

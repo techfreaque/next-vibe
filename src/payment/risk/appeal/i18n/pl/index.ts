@@ -6,14 +6,28 @@ export const translations: typeof enTranslations = {
     title: "Odwołania od zwrotów",
     description:
       "Sprawdź płatności zwrócone ze względów bezpieczeństwa i zobacz, na jakim etapie są Twoje odwołania.",
-    appeal: "Odwołaj się od zwrotu",
+    appeal: "Odwołaj się i potwierdź tożsamość",
     decidedOn: "Data decyzji: {{date}}",
-    identity: "Zarządzaj weryfikacją tożsamości na potrzeby API",
+    reason:
+      "Zwróciliśmy pieniądze, bo nie udało się potwierdzić, że płaciła osoba, do której należy karta.",
+    notStarted: "Nie złożono",
+    approved: "Możesz znów zapłacić kartą.",
+    denied: "Nadal możesz płacić kryptowalutą i korzystać z bezpłatnego planu.",
   },
   submit: {
     title: "Odwołaj się od zwrotu",
     description:
-      "Opisz nam sytuację. Pomiń numery kart i dokumenty tożsamości.",
+      "Podaj dane karty użytej do tej płatności. Prześlij zdjęcie dokumentu z imieniem i nazwiskiem posiadacza karty oraz selfie, na którym trzymasz dokument i odręcznie zapisany kod. Na dokumencie możesz zasłonić wszystko poza imieniem, nazwiskiem i zdjęciem.",
+    cardLast4: "Ostatnie cztery cyfry karty",
+    issuerCountry: "Kraj wydania karty",
+    countryHelp: "Podaj dwuliterowy kod kraju, na przykład PL lub DE.",
+    documentType: "Rodzaj dokumentu",
+    document: "Zdjęcie dokumentu",
+    selfie: "Selfie z dokumentem i kodem",
+    privacy:
+      "Twoje odwołanie rozpatrzy osoba, która porówna zdjęcia. Przechowamy je w naszej bazie do czasu decyzji, a potem usuniemy. Zdjęcia nie trafią do dostawcy AI.",
+    consent:
+      "Zgadzam się, by osoba rozpatrująca to odwołanie porównała moją twarz na selfie ze zdjęciem w dokumencie.",
     message: "Co się stało?",
     send: "Wyślij odwołanie",
     done: "Twoje odwołanie wpłynęło.",
@@ -26,7 +40,12 @@ export const translations: typeof enTranslations = {
     clearFilters: "Wyczyść filtry",
     empty: "Brak odwołań spełniających te warunki.",
     customer: "Identyfikator konta",
-    identity: "Weryfikacja tożsamości na potrzeby API",
+    identity: "Weryfikacja tożsamości przy tym zwrocie",
+    openProof: "Zobacz dowody",
+    proofInstructions:
+      "Przed decyzją sprawdź nazwisko na dokumencie i nazwisko posiadacza karty, porównaj zdjęcia i zweryfikuj odręczny kod.",
+    cardMatched: "Cyfry karty i kraj jej wydania się zgadzają.",
+    cardUnverified: "Nie udało się potwierdzić podanych danych karty.",
     noIdentity: "Brak weryfikacji",
     submittedAt: "Data wpływu",
     decidedAt: "Data decyzji",
@@ -62,6 +81,10 @@ export const translations: typeof enTranslations = {
     next: "Następna strona",
   },
   errors: {
+    webOnly: "Otwórz odwołanie w aplikacji, aby przejść dalej.",
+    cardUnavailable: "Nie udało się pobrać danych karty dla tej płatności.",
+    proofRequired:
+      "Do uznania odwołania potrzebne są dokument, selfie i zgodne dane karty.",
     validation: "Sprawdź pola i spróbuj ponownie.",
     network: "Połączenie zostało przerwane. Spróbuj ponownie.",
     unauthorized: "Zaloguj się, aby kontynuować.",

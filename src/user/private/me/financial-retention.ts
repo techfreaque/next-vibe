@@ -166,7 +166,14 @@ export async function retainDeletedAccountFinances(
     .where(eq(paymentInvoices.userId, userId));
   await tx
     .update(paymentRiskAppeals)
-    .set({ userId: null, deletedUserRef, message: "", reviewNote: null })
+    .set({
+      userId: null,
+      deletedUserRef,
+      message: "",
+      reviewNote: null,
+      verificationId: null,
+      cardDetailsMatch: false,
+    })
     .where(eq(paymentRiskAppeals.userId, userId));
   const retainedCardBlockReason = sql`CASE
     WHEN ${inArray(cardPaymentBlockDecisions.reason, Object.values(cardPaymentBlockReasons))}

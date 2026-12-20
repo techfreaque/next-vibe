@@ -6,14 +6,29 @@ export const translations: typeof enTranslations = {
     title: "Ricorsi sui rimborsi",
     description:
       "Consulta i pagamenti rimborsati per motivi di sicurezza e segui l’esito dei tuoi ricorsi.",
-    appeal: "Contesta il rimborso",
+    appeal: "Chiedi un riesame con un documento",
     decidedOn: "Decisione del {{date}}",
-    identity: "Gestisci la verifica dell’identità per l’API",
+    reason:
+      "Abbiamo rimborsato il pagamento perché non siamo riusciti a confermare che l’avesse fatto il titolare della carta.",
+    notStarted: "Richiesta non inviata",
+    approved: "Puoi tornare a pagare con carta.",
+    denied:
+      "Puoi continuare a pagare in criptovaluta e usare il piano gratuito.",
   },
   submit: {
     title: "Contesta un rimborso",
     description:
-      "Raccontaci cos’è successo. Ometti numeri di carte e documenti d’identità.",
+      "Inserisci i dati della carta usata per il pagamento. Carica un documento intestato al titolare della carta e un selfie in cui tieni il documento e il codice scritto a mano. Puoi coprire tutto sul documento tranne il nome e la foto.",
+    cardLast4: "Ultime quattro cifre della carta",
+    issuerCountry: "Paese di emissione della carta",
+    countryHelp: "Usa il codice di due lettere del Paese, ad esempio IT o CH.",
+    documentType: "Tipo di documento",
+    document: "Foto del documento",
+    selfie: "Selfie con documento e codice",
+    privacy:
+      "Una persona esamina la richiesta e confronta le foto. Le conserviamo nel nostro database fino alla decisione e poi le cancelliamo. Nessun fornitore di IA le riceve.",
+    consent:
+      "Acconsento che una persona confronti il mio volto nel selfie con la foto sul documento per riesaminare questo rimborso.",
     message: "Cos’è successo?",
     send: "Invia il ricorso",
     done: "Abbiamo ricevuto il tuo ricorso.",
@@ -26,7 +41,12 @@ export const translations: typeof enTranslations = {
     clearFilters: "Azzera i filtri",
     empty: "Nessun ricorso corrisponde ai filtri.",
     customer: "ID account",
-    identity: "Verifica dell’identità per l’API",
+    identity: "Verifica dell’identità per questo rimborso",
+    openProof: "Vedi i documenti",
+    proofInstructions:
+      "Prima di decidere, verifica il nome del titolare sul documento, confronta le foto e controlla il codice scritto a mano.",
+    cardMatched: "Le cifre e il Paese di emissione della carta coincidono.",
+    cardUnverified: "Non è stato possibile verificare i dati della carta.",
     noIdentity: "Nessuna verifica registrata",
     submittedAt: "Ricorso ricevuto il",
     decidedAt: "Data della decisione",
@@ -62,6 +82,11 @@ export const translations: typeof enTranslations = {
     next: "Pagina successiva",
   },
   errors: {
+    webOnly: "Apri la richiesta nell’app per continuare.",
+    cardUnavailable:
+      "Non abbiamo potuto recuperare i dati della carta usata per questo pagamento.",
+    proofRequired:
+      "Per approvare la richiesta servono un documento, un selfie e dati della carta corrispondenti.",
     validation: "Controlla i campi e riprova.",
     network: "Connessione interrotta. Riprova.",
     unauthorized: "Accedi per continuare.",

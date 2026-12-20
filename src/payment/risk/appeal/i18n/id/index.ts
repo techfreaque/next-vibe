@@ -6,14 +6,28 @@ export const translations: typeof enTranslations = {
     title: "Banding pengembalian dana",
     description:
       "Lihat pembayaran yang dikembalikan demi keamanan dan pantau status banding Anda.",
-    appeal: "Ajukan banding atas pengembalian ini",
+    appeal: "Ajukan keberatan dengan verifikasi identitas",
     decidedOn: "Keputusan dicatat pada {{date}}",
-    identity: "Kelola verifikasi identitas untuk API",
+    reason:
+      "Kami mengembalikan dana karena tidak dapat memastikan bahwa pemilik kartu yang melakukan pembayaran ini.",
+    notStarted: "Belum diajukan",
+    approved: "Anda bisa kembali membayar dengan kartu.",
+    denied: "Anda masih bisa membayar dengan kripto dan memakai paket gratis.",
   },
   submit: {
     title: "Ajukan banding pengembalian dana",
     description:
-      "Ceritakan apa yang terjadi. Jangan sertakan nomor kartu atau dokumen identitas.",
+      "Masukkan informasi kartu yang dipakai untuk pembayaran ini. Unggah foto identitas atas nama pemilik kartu dan swafoto saat Anda memegang identitas serta kode yang ditulis tangan. Anda boleh menutupi semua informasi pada identitas kecuali nama dan foto.",
+    cardLast4: "Empat digit terakhir kartu",
+    issuerCountry: "Negara penerbit kartu",
+    countryHelp: "Gunakan kode negara dua huruf, misalnya ID atau SG.",
+    documentType: "Jenis identitas",
+    document: "Foto identitas",
+    selfie: "Swafoto dengan identitas dan kode",
+    privacy:
+      "Petugas akan meninjau keberatan dan membandingkan foto Anda. Kami menyimpan foto di basis data hingga keputusan dibuat, lalu menghapusnya. Foto tidak dikirim ke penyedia layanan AI.",
+    consent:
+      "Saya setuju petugas membandingkan wajah saya di swafoto dengan foto pada identitas untuk meninjau pengembalian dana ini.",
     message: "Apa yang terjadi?",
     send: "Kirim banding",
     done: "Banding Anda sudah kami terima.",
@@ -26,7 +40,12 @@ export const translations: typeof enTranslations = {
     clearFilters: "Hapus filter",
     empty: "Tidak ada banding yang cocok dengan filter ini.",
     customer: "ID akun",
-    identity: "Verifikasi identitas untuk API",
+    identity: "Verifikasi identitas untuk pengembalian dana ini",
+    openProof: "Lihat bukti",
+    proofInstructions:
+      "Cocokkan nama pemilik kartu dengan identitas, bandingkan foto, lalu periksa kode tulisan tangan sebelum mengambil keputusan.",
+    cardMatched: "Digit dan negara penerbit kartu cocok.",
+    cardUnverified: "Informasi kartu yang diberikan tidak dapat diverifikasi.",
     noIdentity: "Belum ada catatan verifikasi",
     submittedAt: "Banding diterima",
     decidedAt: "Keputusan dicatat",
@@ -63,6 +82,11 @@ export const translations: typeof enTranslations = {
     next: "Halaman berikutnya",
   },
   errors: {
+    webOnly: "Buka keberatan ini di aplikasi untuk melanjutkan.",
+    cardUnavailable:
+      "Kami tidak dapat mengambil informasi kartu untuk pembayaran ini.",
+    proofRequired:
+      "Persetujuan memerlukan foto identitas, swafoto, dan informasi kartu yang cocok.",
     validation: "Periksa isian formulir, lalu coba lagi.",
     network: "Koneksi terputus. Coba lagi.",
     unauthorized: "Masuk untuk melanjutkan.",

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, exists, ne, sql } from "drizzle-orm";
+import { and, desc, eq, exists, isNotNull, ne, or, sql } from "drizzle-orm";
 import {
   ErrorResponseTypes,
   fail,
@@ -13,8 +13,18 @@ import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 
-import { apiUnlockVerifications } from "@/api-keys/unlock/db";
+import { isPersonReviewPlatform } from "@/api-keys/unlock/constants";
+import {
+  apiUnlockReviewFiles,
+  apiUnlockVerifications,
+} from "@/api-keys/unlock/db";
+import {
+  ApiVerificationKind,
+  ApiVerificationReviewer,
+  ApiVerificationStatus,
+} from "@/api-keys/unlock/enum";
 import { paymentTransactions } from "@/payment/db";
 import {
   cardPaymentBlockReasons,
@@ -59,16 +69,6 @@ export class RefundAppealReviewRepository {
       });
     }
     try {
-      const latestIdentity = db
-        .select({ status: apiUnlockVerifications.status })
-        .from(apiUnlockVerifications)
-        .where(eq(apiUnlockVerifications.userId, paymentRiskAppeals.userId))
-        .orderBy(
-          desc(apiUnlockVerifications.createdAt),
-          desc(apiUnlockVerifications.id),
-        )
-        .limit(1)
-        .as("latest_identity");
       const rows = await db
         .select({
           ...this.auditFields,
@@ -77,16 +77,24 @@ export class RefundAppealReviewRepository {
           currency: paymentTransactions.currency,
           paymentCreatedAt: paymentTransactions.createdAt,
           message: paymentRiskAppeals.message,
-          identityStatus: latestIdentity.status,
+          identityStatus: apiUnlockVerifications.status,
+          verificationId: paymentRiskAppeals.verificationId,
         })
         .from(paymentRiskAppeals)
         .innerJoin(
           paymentTransactions,
           eq(paymentTransactions.id, paymentRiskAppeals.paymentTransactionId),
         )
-        .leftJoinLateral(latestIdentity, sql`true`)
+        .leftJoin(
+          apiUnlockVerifications,
+          eq(apiUnlockVerifications.id, paymentRiskAppeals.verificationId),
+        )
         .where(
           and(
+            or(
+              ne(paymentRiskAppeals.status, RefundAppealStatus.PENDING),
+              isNotNull(paymentRiskAppeals.verificationId),
+            ),
             data.status === undefined
               ? undefined
               : eq(paymentRiskAppeals.status, data.status),
@@ -129,10 +137,17 @@ export class RefundAppealReviewRepository {
     data: RefundAppealReviewPostRequest,
     logger: EndpointLogger,
     t: RefundAppealT,
+    platform: Platform = Platform.NEXT_API,
   ): Promise<ResponseType<RefundAppealReviewPostResponse>> {
     if (!reviewer.roles.includes(UserRole.ADMIN)) {
       return fail({
         message: t("errors.forbidden"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    if (!isPersonReviewPlatform(platform)) {
+      return fail({
+        message: t("errors.webOnly"),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
@@ -143,10 +158,57 @@ export class RefundAppealReviewRepository {
           : RefundAppealStatus.REJECTED;
       const decided = await db.transaction(async (tx) => {
         const approvalTime = sql`transaction_timestamp()`;
+        const [proof] = await tx
+          .select({
+            verificationId: apiUnlockVerifications.id,
+            cardDetailsMatch: paymentRiskAppeals.cardDetailsMatch,
+          })
+          .from(paymentRiskAppeals)
+          .innerJoin(
+            apiUnlockVerifications,
+            eq(apiUnlockVerifications.id, paymentRiskAppeals.verificationId),
+          )
+          .where(
+            and(
+              eq(paymentRiskAppeals.id, data.appealId),
+              eq(paymentRiskAppeals.status, RefundAppealStatus.PENDING),
+              ne(paymentRiskAppeals.userId, reviewer.id),
+              eq(apiUnlockVerifications.userId, paymentRiskAppeals.userId),
+              eq(
+                apiUnlockVerifications.kind,
+                ApiVerificationKind.REFUND_APPEAL,
+              ),
+              eq(
+                apiUnlockVerifications.reviewer,
+                ApiVerificationReviewer.PERSON,
+              ),
+              eq(apiUnlockVerifications.status, ApiVerificationStatus.PENDING),
+            ),
+          )
+          .for("update", { of: [paymentRiskAppeals, apiUnlockVerifications] });
+        if (!proof) {
+          return null;
+        }
+        if (status === RefundAppealStatus.APPROVED) {
+          const files = await tx
+            .select({ role: apiUnlockReviewFiles.role })
+            .from(apiUnlockReviewFiles)
+            .where(
+              eq(apiUnlockReviewFiles.verificationId, proof.verificationId),
+            );
+          if (
+            !proof.cardDetailsMatch ||
+            !files.some(({ role }) => role === "document") ||
+            !files.some(({ role }) => role === "selfie")
+          ) {
+            return false;
+          }
+        }
         const [row] = await tx
           .update(paymentRiskAppeals)
           .set({
             status,
+            cardDetailsMatch: false,
             reviewNote: data.reviewNote,
             decidedAt: sql`${approvalTime} AT TIME ZONE 'UTC'`,
             decidedBy: reviewer.id,
@@ -176,6 +238,26 @@ export class RefundAppealReviewRepository {
             ),
           )
           .returning(this.auditFields);
+        if (row) {
+          await tx
+            .delete(apiUnlockReviewFiles)
+            .where(
+              eq(apiUnlockReviewFiles.verificationId, proof.verificationId),
+            );
+          await tx
+            .update(apiUnlockVerifications)
+            .set({
+              status:
+                status === RefundAppealStatus.APPROVED
+                  ? ApiVerificationStatus.APPROVED
+                  : ApiVerificationStatus.REJECTED,
+              decidedBy: reviewer.id,
+              decidedAt: row.decidedAt,
+              documentDeletedAt: row.decidedAt,
+              updatedAt: row.decidedAt ?? new Date(),
+            })
+            .where(eq(apiUnlockVerifications.id, proof.verificationId));
+        }
         if (row?.userId && status === RefundAppealStatus.APPROVED) {
           await setCardPaymentsBlock(
             {
@@ -191,6 +273,12 @@ export class RefundAppealReviewRepository {
         }
         return row;
       });
+      if (decided === false) {
+        return fail({
+          message: t("errors.proofRequired"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
       if (decided) {
         logger.info("Protective refund appeal decided", {
           appealId: decided.id,
