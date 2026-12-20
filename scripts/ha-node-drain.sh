@@ -650,17 +650,19 @@ cmd_soft_drain() {
   docker inspect "$APP" >/dev/null 2>&1 || { log "no $APP container: nothing to soft-drain"; return 0; }
   if app_intentionally_stopped; then return 0; fi
   [ -f "$DRAIN_POLICY" ] || die "missing $DRAIN_POLICY (sync it with this script)"
-  if [ -f "$STEAL_SHED_MARKER" ] && [ -f "$CADDY_DRAIN_DIR/$NODE" ] &&
-    [ -f "$ZONE_DIR/drain.$NODE" ]; then
+  # A previous rollout may have left these flags after the independent CPU
+  # steal hold cleared. Keep them in place and use the normal full app drain.
+  if [ -f "$CADDY_DRAIN_DIR/$NODE" ]; then
+    [ -f "$ZONE_DIR/drain.$NODE" ] ||
+      die "soft drain needs $NODE serving or drained at both Caddy and DNS"
     peer_edge_serves_own_retry || die "cannot reuse the existing drain: $PEER is not serving its own traffic"
-    log "soft drain skipped: $NODE is already fully drained and held by CPU steal shedding; the full drain waits for existing work"
+    log "soft drain skipped: $NODE is already drained at Caddy and DNS; the full drain waits for existing work"
     return 0
   fi
   if ! ai_drain_supported; then
     log "soft drain skipped: this edge's active config has no ai-drain route (install edge-lb/routing/ingress.caddy); the full drain waits for the AI work"
     return 0
   fi
-  [ -f "$CADDY_DRAIN_DIR/$NODE" ] && die "soft drain needs $NODE serving, but it is fully drained at Caddy"
   peer_edge_serves_own_retry || die "soft drain refused: $PEER is not serving its own traffic; $NODE keeps everything"
   mkdir -p "$CADDY_DRAIN_DIR"
   date -u +%FT%TZ > "$AI_DRAIN_MARKER"

@@ -359,16 +359,20 @@ class SoftDrainShellTest(DrainShellFixture):
         (root / "zones").mkdir()
         (root / "zones" / "drain.s2").write_text("DNS drain")
 
-    def assert_existing_drain(self, root):
+    def assert_existing_drain(self, root, shed=True):
         self.assertEqual((root / "polls").read_text(), "0")
         self.assertFalse((root / "unexpected-exec").exists())
         for marker, content in (
             ("caddy-drain/s2", "full drain"),
             ("caddy-drain/ai-drain.s2", "soft drain"),
-            ("caddy-drain/shed.s2", "CPU steal"),
             ("zones/drain.s2", "DNS drain"),
         ):
             self.assertEqual((root / marker).read_text(), content)
+        shed_marker = root / "caddy-drain/shed.s2"
+        if shed:
+            self.assertEqual(shed_marker.read_text(), "CPU steal")
+        else:
+            self.assertFalse(shed_marker.exists())
 
     def test_existing_full_drain_under_shed_skips_soft_drain(self):
         proc = self.run_wait(
@@ -376,7 +380,7 @@ class SoftDrainShellTest(DrainShellFixture):
             setup=self.prepare_existing_drain, inspect=self.assert_existing_drain,
         )
         self.assertEqual(proc.returncode, 0, proc.stdout)
-        self.assertIn("already fully drained and held by CPU steal shedding", proc.stdout)
+        self.assertIn("already drained at Caddy and DNS", proc.stdout)
 
     def test_stopped_app_skips_both_drains_only_if_isolated(self):
         for verb in ("soft-drain", "app-wait"):
@@ -391,13 +395,39 @@ class SoftDrainShellTest(DrainShellFixture):
                 self.assertEqual(proc.returncode, 1, proc.stdout)
                 self.assertIn("is not drained at both Caddy and DNS", proc.stdout)
 
-    def test_full_drain_without_shed_still_refuses_soft_drain(self):
+    def test_existing_full_drain_without_shed_skips_soft_drain(self):
         proc = self.run_wait(
             "leak", self.SOFT_ENV, verb="soft-drain",
             setup=lambda root: self.prepare_existing_drain(root, shed=False),
+            inspect=lambda root: self.assert_existing_drain(root, shed=False),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("already drained at Caddy and DNS", proc.stdout)
+
+    def test_caddy_only_drain_refuses_soft_drain(self):
+        def partial_drain(root):
+            self.prepare_existing_drain(root, shed=False)
+            (root / "zones" / "drain.s2").unlink()
+
+        proc = self.run_wait("leak", self.SOFT_ENV, verb="soft-drain", setup=partial_drain)
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        self.assertIn("drained at both Caddy and DNS", proc.stdout)
+
+    def test_existing_full_drain_requires_a_serving_peer(self):
+        def unavailable_peer(root):
+            self.prepare_existing_drain(root, shed=False)
+            for name, result in (("curl", 1), ("sleep", 0)):
+                command = root / "bin" / name
+                command.write_text(f"#!/bin/bash\nexit {result}\n")
+                command.chmod(0o700)
+
+        proc = self.run_wait(
+            "leak", {**self.SOFT_ENV, "HA_DRAIN_SKIP_PEER_CHECK": "0"},
+            verb="soft-drain", setup=unavailable_peer,
+            inspect=lambda root: self.assert_existing_drain(root, shed=False),
         )
         self.assertEqual(proc.returncode, 1, proc.stdout)
-        self.assertIn("soft drain needs s2 serving", proc.stdout)
+        self.assertIn("cannot reuse the existing drain", proc.stdout)
 
     def test_reapplying_full_drain_keeps_existing_markers(self):
         proc = self.run_wait(
