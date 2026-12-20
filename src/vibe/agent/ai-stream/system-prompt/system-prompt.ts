@@ -492,7 +492,14 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
                 mc.imageGenPromptLimit?.maxChars,
                 mc.imageGenPromptLimit?.maxEditChars,
               ),
-              "To edit an image, set `inputMediaUrl` to its exact returned `imageUrl`, an absolute HTTP(S) image URL, or a storage or Cortex upload path.",
+              // Prod 2026-12-20 pX4qwO0C (after r1219v): uncensored-lm still
+              // sent a reference image to chroma. The prompt told it "To edit
+              // an image, set inputMediaUrl" and, one line later, that the
+              // configured model takes none. Name the field as the way to edit
+              // only with a model that takes a reference image.
+              mc.imageGenReference && !mc.imageGenReference.accepted
+                ? "With a model that takes a reference image, `inputMediaUrl` is its exact returned `imageUrl`, an absolute HTTP(S) image URL, or a storage or Cortex upload path."
+                : "To edit an image, set `inputMediaUrl` to its exact returned `imageUrl`, an absolute HTTP(S) image URL, or a storage or Cortex upload path.",
               buildImageReferenceDetail(
                 mc.imageGenModelName,
                 mc.imageGenReference,

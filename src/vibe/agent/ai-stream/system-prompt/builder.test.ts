@@ -132,6 +132,8 @@ describe("system prompt tool availability", () => {
       "The configured image model (Chroma) takes no reference image",
     );
     expect(systemPrompt).toContain("(flux-2-pro, qwen-edit)");
+    // Never "To edit an image, set inputMediaUrl" next to that (pX4qwO0C).
+    expect(systemPrompt).not.toContain("To edit an image, set `inputMediaUrl`");
 
     const { systemPrompt: accepting } = await buildSystemPrompt({
       ...params,
@@ -141,6 +143,7 @@ describe("system prompt tool availability", () => {
       },
     });
     expect(accepting).not.toContain("takes no reference image");
+    expect(accepting).toContain("To edit an image, set `inputMediaUrl`");
   });
 
   it("names only tools the skill whitelist lets the model call", async () => {
