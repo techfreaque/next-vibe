@@ -192479,7 +192479,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Pilih metode pembayaran",
-          "description": "Pilih cara membayar paket kredit Anda",
+          "description": "Pilih cara membayar paket kredit Anda.",
           "placeholder": "Pilih penyedia pembayaran",
           "options": [
             {

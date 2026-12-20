@@ -192487,7 +192487,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Choisissez un moyen de paiement",
-          "description": "Choisissez comment payer votre pack de crédits",
+          "description": "Choisissez comment payer votre pack de crédits.",
           "placeholder": "Choisir un prestataire de paiement",
           "options": [
             {

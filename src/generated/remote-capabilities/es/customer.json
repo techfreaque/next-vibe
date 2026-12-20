@@ -102595,7 +102595,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Elige un método de pago",
-          "description": "Elige cómo pagar tu paquete de créditos",
+          "description": "Elige cómo pagar tu paquete de créditos.",
           "placeholder": "Selecciona el proveedor de pagos",
           "options": [
             {

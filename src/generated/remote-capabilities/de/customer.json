@@ -102587,7 +102587,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Zahlungsmethode wählen",
-          "description": "Wählen Sie, wie Sie für Ihr Credit-Paket bezahlen möchten",
+          "description": "Wählen Sie, wie Sie für Ihr Credit-Paket bezahlen möchten.",
           "placeholder": "Zahlungsanbieter auswählen",
           "options": [
             {
