@@ -327469,7 +327469,7 @@
         },
         "pendingEmail": {
           "type": "text",
-          "label": "E-mail di pagamento",
+          "label": "E-mail da confermare",
           "schema": {
             "def": {
               "type": "optional",
@@ -330907,7 +330907,7 @@
             },
             "pendingEmail": {
               "type": "text",
-              "label": "E-mail di pagamento",
+              "label": "E-mail da confermare",
               "schema": {
                 "def": {
                   "type": "optional",
