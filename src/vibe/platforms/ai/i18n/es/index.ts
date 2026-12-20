@@ -94,6 +94,10 @@ export const translations: typeof enTranslations = {
           defaultReason:
             "Este archivo o carpeta esta bloqueado contra ediciones de la IA.",
         },
+        paidSubstituteApproval: {
+          title:
+            "No se pudo obtener la fuente solicitada. Pide al usuario que apruebe {{toolName}} como alternativa antes de gastar créditos.",
+        },
         guardrailProtectedPathConfirmRequired: {
           title:
             'Bloqueado por proteccion de Cortex: "{{toolName}}" en "{{path}}" requiere confirmacion explicita del usuario en un chat interactivo.',

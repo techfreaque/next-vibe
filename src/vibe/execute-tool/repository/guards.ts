@@ -34,6 +34,7 @@ import type {
   RouteExecuteRequestOutput,
   RouteExecuteResponseOutput,
 } from "../definition";
+import { needsPaidSubstituteApproval } from "./paid-substitute";
 import type { RouteExecuteContext } from "./types";
 
 /** Structurally identical to chat/settings' ToolConfigItem — redeclared here so
@@ -61,6 +62,51 @@ export type AvailableToolsSource = "run" | "favorite" | "skill";
 const REFUSAL_ALLOWED_IDS_LIMIT = 20;
 
 export class ExecuteToolGuards {
+  static async requirePaidSubstituteApproval(
+    ctx: RouteExecuteContext,
+    input: Record<string, WidgetData>,
+  ): Promise<ResponseType<{
+    result: { status: string; toolName: string; hint: string };
+  }> | null> {
+    const { toolName, toolExecutionContext, logger, t, platform, user } = ctx;
+    if (
+      platform !== Platform.AI ||
+      !needsPaidSubstituteApproval(toolExecutionContext, toolName) ||
+      !(await ExecuteToolGuards.isToolCallable({
+        toolName,
+        toolExecutionContext,
+        user,
+        logger,
+      }))
+    ) {
+      return null;
+    }
+    const hint = t("executeTool.post.errors.paidSubstituteApproval.title", {
+      toolName,
+    });
+    if (toolExecutionContext.headless && !toolExecutionContext.relayReceiver) {
+      return fail({
+        message: hint,
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    const { validateBeforeConfirmation } = await import("./confirm-validate");
+    const invalid = await validateBeforeConfirmation({ ctx, input });
+    if (invalid) {
+      return invalid;
+    }
+    return success({
+      result: {
+        ...ExecuteToolGuards.parkForConfirmation({
+          toolName,
+          toolExecutionContext,
+          logger,
+        }),
+        hint,
+      },
+    });
+  }
+
   /**
    * Revival circuit-breaker: headless revival streams (resume-stream after a
    * wakeUp task completed) must not create new remote WAIT dispatches — each
@@ -338,10 +384,9 @@ export class ExecuteToolGuards {
     logger: EndpointLogger;
   }): { status: string; toolName: string } {
     const { toolName, toolExecutionContext, logger } = params;
-    logger.debug(
-      "[RouteExecute] Parking tool call for confirmation (protected Cortex path)",
-      { toolName },
-    );
+    logger.debug("[RouteExecute] Parking tool call for confirmation", {
+      toolName,
+    });
     const callerToolCallId = toolExecutionContext.callerToolCallId;
     if (callerToolCallId && toolExecutionContext.pendingToolMessages) {
       const pending =

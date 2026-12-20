@@ -94,6 +94,10 @@ export const translations: typeof enTranslations = {
           defaultReason:
             "Questo file o cartella e bloccato contro le modifiche dell'IA.",
         },
+        paidSubstituteApproval: {
+          title:
+            "Non è stato possibile recuperare la fonte richiesta. Chiedi all’utente di approvare {{toolName}} come alternativa prima di spendere crediti.",
+        },
         guardrailProtectedPathConfirmRequired: {
           title:
             'Bloccato dalla protezione Cortex: "{{toolName}}" su "{{path}}" richiede conferma esplicita dell\'utente in una chat interattiva.',

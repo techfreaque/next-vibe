@@ -94,6 +94,10 @@ export const translations: typeof enTranslations = {
           defaultReason:
             "Ten plik lub folder jest zablokowany przed edycja przez AI.",
         },
+        paidSubstituteApproval: {
+          title:
+            "Nie udało się pobrać wskazanego źródła. Przed wydaniem kredytów poproś użytkownika o zgodę na użycie {{toolName}} jako rozwiązania zastępczego.",
+        },
         guardrailProtectedPathConfirmRequired: {
           title:
             'Zablokowane przez ochrone Cortex: "{{toolName}}" dla "{{path}}" wymaga wyraznego potwierdzenia uzytkownika na czacie.',

@@ -94,6 +94,10 @@ export const translations: typeof enTranslations = {
           defaultReason:
             "Ce fichier ou dossier est verrouille contre les modifications IA.",
         },
+        paidSubstituteApproval: {
+          title:
+            "La source demandée est inaccessible. Demandez à l’utilisateur d’approuver {{toolName}} comme solution de remplacement avant de dépenser des crédits.",
+        },
         guardrailProtectedPathConfirmRequired: {
           title:
             'Bloque par la protection Cortex : "{{toolName}}" sur "{{path}}" exige une confirmation explicite dans un chat interactif.',

@@ -91,6 +91,10 @@ export const translations = {
             'Blocked by Cortex protection: "{{toolName}}" cannot modify protected path "{{path}}". Reason: {{reason}}',
           defaultReason: "This file or folder is locked against AI edits.",
         },
+        paidSubstituteApproval: {
+          title:
+            "The requested source could not be retrieved. Ask the user to approve {{toolName}} as an alternative before spending credits.",
+        },
         guardrailProtectedPathConfirmRequired: {
           title:
             'Blocked by Cortex protection: "{{toolName}}" on "{{path}}" requires explicit user confirmation in an interactive chat.',

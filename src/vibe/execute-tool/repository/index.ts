@@ -51,6 +51,7 @@ import { logToolLine } from "./log-line";
 // system, no remote instances) points this single import at ./orchestration-local
 // and drops orchestration.ts + remote.ts + completion.ts + local-async.ts.
 import { orchestrateNonLocal, resolveModelIdIfNeeded } from "./orchestration";
+import { recordSourceRead } from "./paid-substitute";
 import type { RouteExecuteDispatchContext } from "./types-dispatch";
 
 export class RouteExecuteRepository {
@@ -176,6 +177,18 @@ export class RouteExecuteRepository {
         urlPathParams,
       };
 
+      const pendingSubstitute =
+        await ExecuteToolGuards.requirePaidSubstituteApproval(ctx, input);
+      if (pendingSubstitute !== null) {
+        recordToolRefusal(pendingSubstitute, {
+          toolName,
+          dispatch: stage,
+          isPublic: user.isPublic,
+          platform,
+        });
+        return pendingSubstitute;
+      }
+
       // Everything that is NOT "run it here, now, inline" — remote dispatch,
       // APPROVE, DETACH/WAKE_UP — lives behind this one seam. Returns a response
       // to short-circuit, or null to fall through to the local WAIT path below.
@@ -191,6 +204,18 @@ export class RouteExecuteRepository {
         toolName,
       });
       if (nonLocal) {
+        if (platform === Platform.AI) {
+          recordSourceRead(
+            toolExecutionContext,
+            toolName,
+            input,
+            nonLocal.success
+              ? success(nonLocal.data.result, {
+                  isErrorResponse: nonLocal.isErrorResponse,
+                })
+              : nonLocal,
+          );
+        }
         recordToolRefusal(nonLocal, {
           toolName,
           dispatch: stage,
@@ -217,6 +242,9 @@ export class RouteExecuteRepository {
         instanceId,
         callbackMode,
       });
+      if (platform === Platform.AI) {
+        recordSourceRead(toolExecutionContext, toolName, input, waitResult);
+      }
       recordToolRefusal(waitResult, {
         toolName,
         dispatch: stage,

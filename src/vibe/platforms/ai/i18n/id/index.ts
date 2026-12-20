@@ -93,6 +93,10 @@ export const translations: typeof enTranslations = {
             'Diblokir oleh perlindungan Cortex: "{{toolName}}" tidak dapat mengubah jalur terlindungi "{{path}}". Alasan: {{reason}}',
           defaultReason: "Berkas atau folder ini dikunci dari suntingan AI.",
         },
+        paidSubstituteApproval: {
+          title:
+            "Sumber yang diminta tidak dapat diambil. Minta persetujuan pengguna untuk memakai {{toolName}} sebagai alternatif sebelum membelanjakan kredit.",
+        },
         guardrailProtectedPathConfirmRequired: {
           title:
             'Diblokir oleh perlindungan Cortex: "{{toolName}}" pada "{{path}}" memerlukan konfirmasi eksplisit pengguna di obrolan interaktif.',

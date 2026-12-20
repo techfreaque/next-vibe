@@ -92,6 +92,10 @@ export const translations: typeof enTranslations = {
             'Cortex सुरक्षा द्वारा अवरुद्ध: "{{toolName}}" सुरक्षित पथ "{{path}}" को संशोधित नहीं कर सकता। कारण: {{reason}}',
           defaultReason: "यह फ़ाइल या फ़ोल्डर AI संपादन के लिए लॉक है।",
         },
+        paidSubstituteApproval: {
+          title:
+            "माँगा गया स्रोत नहीं मिल सका। क्रेडिट खर्च करने से पहले उपयोगकर्ता से पूछें कि क्या वह विकल्प के तौर पर {{toolName}} को मंज़ूरी देता है।",
+        },
         guardrailProtectedPathConfirmRequired: {
           title:
             'Cortex सुरक्षा द्वारा अवरुद्ध: "{{path}}" पर "{{toolName}}" के लिए इंटरैक्टिव चैट में उपयोगकर्ता की स्पष्ट पुष्टि आवश्यक है।',

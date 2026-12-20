@@ -94,6 +94,10 @@ export const translations: typeof enTranslations = {
           defaultReason:
             "Diese Datei oder dieser Ordner ist gegen KI-Bearbeitungen gesperrt.",
         },
+        paidSubstituteApproval: {
+          title:
+            "Die angeforderte Quelle konnte nicht abgerufen werden. Lass {{toolName}} als Alternative bestätigen, bevor Guthaben verbraucht wird.",
+        },
         guardrailProtectedPathConfirmRequired: {
           title:
             'Durch Cortex-Schutz blockiert: "{{toolName}}" auf "{{path}}" erfordert eine ausdrueckliche Bestaetigung im interaktiven Chat.',
