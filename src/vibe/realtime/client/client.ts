@@ -1554,31 +1554,6 @@ function reportDrop(
       reconnectHandshakeMs: lateOpen.handshakeMs,
     }),
   };
-  // Firefox aborts connecting sockets cleanly (code 1006, wasClean: true, no
-  // error event) during a reload/navigation shortly before `pagehide` fires
-  // (prod `iT-2azRJU5o_pPou`: 650-733 ms before `pagehide`, 0 failed retries).
-  const isCleanUnloadClose =
-    pendingDrop !== null &&
-    pendingDrop.wasClean &&
-    (pendingDrop.code === 1001 ||
-      (pendingDrop.code === WS_ABNORMAL_CLOSE_CODE &&
-        pendingDrop.connectedForMs === null &&
-        pendingDrop.socketErrorPhase === null &&
-        !pendingDrop.handshakeTimedOut &&
-        failedHandshakesDuringDrop === 0));
-  // The browser ends the page's socket or event stream as it tears the page
-  // down, a few ms before pagehide reaches us (prod VU0sKgSl7Ak0Lh7s 12-19
-  // 09:49: Android, event stream ended 3 ms before pagehide, tab hidden
-  // 771 ms, nothing visible down, no retry failed). The page lifecycle
-  // decides it, with the same window as every other transport.
-  const closedByPageTeardown =
-    dropReportTrigger === "pagehide" &&
-    pendingDrop !== null &&
-    failedHandshakesDuringDrop === 0 &&
-    pageLifecycle().lifecycleCause({
-      startedAt: pendingDrop.closedAtMs,
-      failedAt: pendingDrop.closedAtMs,
-    })?.reason === "teardown";
   const isPlannedRestartBeforeFailure =
     (pendingDrop?.plannedRestart === true ||
       pendingDrop?.code === WS_SERVICE_RESTART_CODE) &&
@@ -1647,15 +1622,10 @@ function reportDrop(
   if (
     dropReportTrigger === "pagehide" &&
     pendingDrop !== null &&
-    (isCleanUnloadClose ||
-      isPlannedRestartBeforeFailure ||
-      closedByPageTeardown) &&
+    isPlannedRestartBeforeFailure &&
     reportedAt - pendingDrop.closedAtMs < FIRST_RESTART_HANDSHAKE_MS
   ) {
-    logger.info(OperationalOutcome.WS_CLOSED_ON_UNLOAD, {
-      ...evidence,
-      ...(closedByPageTeardown ? { closedByPageTeardown: true } : {}),
-    });
+    logger.info(OperationalOutcome.WS_CLOSED_ON_UNLOAD, evidence);
     return;
   }
   if (
@@ -3121,7 +3091,7 @@ function openSocket(
           lastWakeAtClose === null ? null : closedAt - lastWakeAtClose,
         lifecycleReason:
           pageLifecycle().lifecycleCause({
-            startedAt: socketOpenedAt ?? closedAt,
+            startedAt: socketOpenedAt ?? connectStartedAt,
             failedAt: closedAt,
           })?.reason ?? null,
       };
@@ -4025,22 +3995,28 @@ export function onChannelResync(
  * socket. The widgets re-subscribe for the new identity as their user prop
  * changes; channels from before the switch that are still mounted after a
  * short grace period resubscribe too (with `since`, so shared channels keep a
- * gap-free stream). Without a socket (parked in the background, or between
- * retries) the next socket already carries the new cookies: only mark the
- * channels so it defers the pre-switch ones the same way.
+ * gap-free stream). Without a socket, mark the channels for the next
+ * connection. If the socket is paused after cookie loss, resume it as soon
+ * as the recovered session cookies are readable and the tab can connect.
  */
 export function reconnectForIdentityChange(logger: EndpointLogger): void {
   clearVisibilityResumeTimer();
   clearSubscriptionRecovery();
   backgroundParkedAt = null;
-  reconnectHeldForCookieLoss = false;
   const old = sharedWs;
   if (!old) {
     for (const state of channels.values()) {
       state.identityStale = true;
     }
+    if (reconnectHeldForCookieLoss) {
+      // A server-confirmed identity recovery can arrive over HTTP while
+      // the socket is parked. Resume existing subscriptions without waiting
+      // for an unrelated visibility or subscription event.
+      resumeReconnect();
+    }
     return;
   }
+  reconnectHeldForCookieLoss = false;
   sharedWs = null;
   checkSocketHeartbeat = null;
   pendingHandshake = null;

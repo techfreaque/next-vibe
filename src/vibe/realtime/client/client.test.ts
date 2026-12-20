@@ -515,19 +515,19 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       },
     });
 
-    // A close in the same moment as the page's own pagehide is its teardown,
-    // named by the page lifecycle, not a connection that stayed down.
+    // A server or proxy can send Going Away immediately before pagehide.
+    // The original close remains visible when neither a retry nor recovery
+    // has been observed.
     const errorsBeforeTeardown = errors.length;
     TestSocket.sockets.at(-1)?.drop(1001, "going away");
     fakeWindow.dispatchEvent(new Event("pagehide"));
-    expect(errors).toHaveLength(errorsBeforeTeardown);
-    expect(info.at(-1)).toMatchObject({
-      message: "[WS Client] Socket closed on page unload",
+    expect(errors).toHaveLength(errorsBeforeTeardown + 1);
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection was still down when the page left",
       context: {
         code: 1001,
-        closedByPageTeardown: true,
         dropReportTrigger: "pagehide",
-        lifecycle: { reason: "teardown" },
+        closeObservation: { source: "native-event" },
       },
     });
     // The first upgrade on a restored page can stall before any drop exists.
@@ -918,10 +918,8 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       },
     });
 
-    // Firefox navigation/reload teardown (prod iT-2azRJU5o_pPou): a connecting
-    // socket closes cleanly (1006, wasClean: true, no error event) shortly
-    // before pagehide while Retry 1 is still in flight (0 failed retries).
-    // Count it as WS_CLOSED_ON_UNLOAD rather than a page-leave error.
+    // Firefox can surface 1006 with wasClean and no error event. Those
+    // fields do not say who initiated the close.
     fakeWindow.dispatchEvent(new Event("pagehide"));
     fakeWindow.dispatchEvent(new Event("pageshow"));
     const errorsBeforeFirefoxUnload = errors.length;
@@ -929,9 +927,9 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     firefoxConnecting?.drop(1006, "", true);
     jest.advanceTimersByTime(650);
     fakeWindow.dispatchEvent(new Event("pagehide"));
-    expect(errors).toHaveLength(errorsBeforeFirefoxUnload);
-    expect(info.at(-1)).toMatchObject({
-      message: "[WS Client] Socket closed on page unload",
+    expect(errors).toHaveLength(errorsBeforeFirefoxUnload + 1);
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection was still down when the page left",
       context: {
         code: 1006,
         wasClean: true,
@@ -942,9 +940,6 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       },
     });
 
-    // A connecting socket that fired an error event and closed more than the
-    // page lifecycle's teardown lead (1 s) before pagehide still reports a
-    // page-leave error: the page did not tear it down.
     fakeWindow.dispatchEvent(new Event("pageshow"));
     TestSocket.sockets.at(-1)?.open();
     fakeWindow.dispatchEvent(new Event("pagehide"));
@@ -954,7 +949,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     uncleanConnecting?.drop(1006, "", true);
     jest.advanceTimersByTime(1_500);
     fakeWindow.dispatchEvent(new Event("pagehide"));
-    expect(errors).toHaveLength(errorsBeforeFirefoxUnload + 1);
+    expect(errors).toHaveLength(errorsBeforeFirefoxUnload + 2);
     expect(errors.at(-1)).toMatchObject({
       message: "[WS Client] Connection was still down when the page left",
       context: {

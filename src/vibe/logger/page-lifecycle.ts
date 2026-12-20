@@ -1,11 +1,9 @@
 /**
  * Page lifecycle: what the page and the device went through, recorded in one
- * place. Every client failure reporter (callApi, the WebSocket client and its
- * event-stream fallback, resource and badge checks, the outage reporter) asks
- * `lifecycleCause()` whether a failure was caused by page teardown, a BFCache
- * store, the browser being offline, a device sleep or a frozen page, and
- * attaches `lifecycleEvidence()` to its report. The time windows that decide
- * this live here and nowhere else.
+ * place. Client failure reporters attach `lifecycleEvidence()` to connect a
+ * transport result with nearby page, network and suspension events. Temporal
+ * proximity alone cannot identify who closed a socket or cancelled a read.
+ * The timing of those observations is calculated here.
  *
  * Why: until 2026-12-19 each transport kept its own window (call-api read
  * abort 1 s / 10 s before pagehide, WS close 1 s before pagehide, a 20 s hold
@@ -58,9 +56,8 @@ export const TEARDOWN_LEAD_MS = 1_000;
  */
 export const NAVIGATION_LEAD_MS = 10_000;
 /**
- * After a device wake or a frozen page's resume, the network needs this long
- * to come back (Wi-Fi reassociation, a Mac's dark wake without network,
- * prod `76VcMk1v9iafeBT3`). A failure inside it is caused by the sleep.
+ * Record a nearby wake when an ongoing operation spanned the suspension.
+ * Operations started after resume have their own transport evidence.
  */
 export const WAKE_SETTLE_MS = 20_000;
 
@@ -322,7 +319,9 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
     const sleep = sleeps()
       .filter(
         (s) =>
-          s.startedAt <= failedAt && failedAt - s.endedAt <= WAKE_SETTLE_MS,
+          s.startedAt <= failedAt &&
+          s.endedAt > startedAt &&
+          failedAt - s.endedAt <= WAKE_SETTLE_MS,
       )
       .at(-1);
     if (sleep) {
@@ -337,26 +336,23 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
       };
     }
 
-    const frozenAt = events.find(
-      (event) =>
-        event.kind === "freeze" &&
-        event.at >= startedAt &&
-        event.at <= failedAt,
-    )?.at;
+    const frozenAt = lastAtOrBefore("freeze", failedAt);
     const resumedAt = lastAtOrBefore("resume", failedAt);
     if (
-      frozenAt !== undefined ||
-      (resumedAt !== null &&
-        failedAt - resumedAt <= WAKE_SETTLE_MS &&
-        (lastAtOrBefore("freeze", resumedAt) ?? Infinity) <= failedAt)
+      frozenAt !== null &&
+      (resumedAt === null ||
+        resumedAt < frozenAt ||
+        (resumedAt > startedAt && failedAt - resumedAt <= WAKE_SETTLE_MS))
     ) {
       return {
         reason: "frozen",
         evidence: {
           frozenAfterStartMs:
-            frozenAt === undefined ? null : frozenAt - startedAt,
+            frozenAt < startedAt ? null : frozenAt - startedAt,
           resumedBeforeFailureMs:
-            resumedAt === null ? null : failedAt - resumedAt,
+            resumedAt === null || resumedAt < frozenAt
+              ? null
+              : failedAt - resumedAt,
         },
       };
     }

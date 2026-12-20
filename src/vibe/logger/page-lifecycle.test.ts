@@ -187,15 +187,22 @@ describe("page lifecycle", () => {
     expect(hidden.lifecycle.checkDeviceSleep()).toBeNull();
   });
 
-  it("attributes a failure within the wake settle time to the sleep, later ones not", () => {
+  it("associates a wake only with an operation that spanned the sleep", () => {
     const page = fakePage();
     page.advance(LIFECYCLE_TICK_MS);
+    const startedAt = page.now();
     page.sleep(DEVICE_SLEEP_MIN_MS * 3);
     page.advance(15_000);
-    const startedAt = page.now() - 15_000;
+    const failedAt = page.now();
+    expect(page.lifecycle.lifecycleCause({ startedAt, failedAt })?.reason).toBe(
+      "device-sleep",
+    );
     expect(
-      page.lifecycle.lifecycleCause({ startedAt, failedAt: page.now() })?.reason,
-    ).toBe("device-sleep");
+      page.lifecycle.lifecycleCause({
+        startedAt: failedAt - 14_000,
+        failedAt,
+      }),
+    ).toBeNull();
     page.advance(10_000);
     expect(
       page.lifecycle.lifecycleCause({ startedAt, failedAt: page.now() }),
@@ -228,6 +235,12 @@ describe("page lifecycle", () => {
     expect(
       page.lifecycle.lifecycleCause({ startedAt, failedAt: page.now() })?.reason,
     ).toBe("frozen");
+    expect(
+      page.lifecycle.lifecycleCause({
+        startedAt: page.now() - 100,
+        failedAt: page.now(),
+      }),
+    ).toBeNull();
   });
 
   it("puts the reason and a relative trail in every report", () => {

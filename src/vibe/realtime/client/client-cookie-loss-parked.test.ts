@@ -1,9 +1,9 @@
-import { expect, it, jest, spyOn } from "bun:test";
+import { expect, it, jest } from "bun:test";
 
 import { CSRF_TOKEN_COOKIE_NAME } from "@/env/constants";
 
 import { OperationalOutcome } from "../../logger/operational-outcomes";
-import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
+import type { EndpointLogger } from "../../logger/types";
 
 class FakeSocket extends EventTarget {
   static readonly CONNECTING = 0;
@@ -55,7 +55,7 @@ class FakeSocket extends EventTarget {
  * cookie loss is the cause: reconnects pause until cookies return, and it
  * counts once as WS_SESSION_COOKIES_CLEARED, not as a connection error.
  */
-it("pauses on cookies cleared while the socket was parked and never logs the page leaving as an error", async () => {
+it("resumes a cookie-loss hold when HTTP restores the session", async () => {
   const originalSocket = globalThis.WebSocket;
   const fakeWindow = Object.assign(new EventTarget(), {
     location: { protocol: "https:", host: "example.com" },
@@ -101,7 +101,8 @@ it("pauses on cookies cleared while the socket was parked and never logs the pag
     value: true,
   });
   try {
-    const { subscribeToChannel } = await import("./client");
+    const { reconnectForIdentityChange, subscribeToChannel } =
+      await import("./client");
     subscribeToChannel<{ payload: { reply?: string } }>(
       "thread",
       "__event__",
@@ -140,14 +141,23 @@ it("pauses on cookies cleared while the socket was parked and never logs the pag
     resume?.drop(1006, "");
     const afterRefusal = FakeSocket.sockets.length;
 
-    // No doomed retries while the cookies stay gone; the page then leaves.
-    jest.advanceTimersByTime(500);
-    setVisibility("hidden");
-    jest.advanceTimersByTime(1_000);
-    fakeWindow.dispatchEvent(new Event("pagehide"));
-    expect(FakeSocket.sockets.length).toBe(afterRefusal);
+    // Neither timers nor an identity notification with unreadable cookies
+    // can start an upgrade during the hold.
+    jest.advanceTimersByTime(1_500);
+    reconnectForIdentityChange(logger);
+    expect(FakeSocket.sockets).toHaveLength(afterRefusal);
     expect(errors).toEqual([]);
     expect(infos).toContain(OperationalOutcome.WS_SESSION_COOKIES_CLEARED);
+
+    // The HTTP recovery callback already calls reconnectForIdentityChange.
+    // No visibility change, new channel or timer is needed to start the dial.
+    fakeDocument.cookie = `${CSRF_TOKEN_COOKIE_NAME}=recovered-csrf`;
+    reconnectForIdentityChange(logger);
+    expect(FakeSocket.sockets).toHaveLength(afterRefusal + 1);
+    const recovered = FakeSocket.sockets.at(-1);
+    recovered?.open();
+    jest.advanceTimersByTime(1_000);
+    expect(errors).toEqual([]);
   } finally {
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {

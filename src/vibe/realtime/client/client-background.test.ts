@@ -387,14 +387,14 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       },
     });
 
-    // Firefox clean 1001 Going Away followed immediately by pagehide is part
-    // of normal navigation/unload, not a mid-session error.
+    // Preserve a peer close observed before pagehide. A clean close code
+    // alone does not identify a local teardown.
     afterHeldWake?.drop(1001, "", true);
     jest.advanceTimersByTime(50);
     fakeWindow.dispatchEvent(new Event("pagehide"));
-    expect(errors).toHaveLength(0);
-    expect(infos.at(-1)).toMatchObject({
-      message: "[WS Client] Socket closed on page unload",
+    expect(errors).toHaveLength(1);
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection was still down when the page left",
       context: {
         code: 1001,
         dropReportTrigger: "pagehide",
