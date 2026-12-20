@@ -25,6 +25,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { isDrainRequested } from "next-vibe/platforms/web/drain";
 
 import { notifyIndexNowPaths } from "@/seo/indexnow/notify";
 
@@ -242,6 +243,7 @@ export async function executeRun(params: RunExecutionParams): Promise<
 
     const budget = createBudgetTracker(run.budgetCredits, run.totalCost);
     let stopReason: string | null = null;
+    let pausedForDrain = false;
     const shouldStop = (): boolean => {
       if (stopReason !== null) {
         return true;
@@ -254,7 +256,8 @@ export async function executeRun(params: RunExecutionParams): Promise<
         stopReason = `budget cap of ${String(budget.cap)} credits reached`;
         return true;
       }
-      return false;
+      pausedForDrain ||= isDrainRequested();
+      return pausedForDrain;
     };
 
     // ── 1. New questions ───────────────────────────────────────────────
@@ -460,6 +463,14 @@ export async function executeRun(params: RunExecutionParams): Promise<
     };
 
     await executePairs({ pairs: pending, concurrency, shouldStop, worker });
+
+    if (pausedForDrain) {
+      // The launcher already resumes RUNNING rows with a stale heartbeat.
+      // Let the active pairs finish and leave their results and budget on
+      // this run so the next start continues from the remaining pairs.
+      logger.info("[RefusalIndex] Run paused for node drain", { runId });
+      return success({ status: RefusalRunStatus.RUNNING });
+    }
 
     const cancelled = stopReason !== null;
     const status = cancelled
