@@ -70,6 +70,22 @@ export function logHeadlessMissingAssistant(
     return false;
   }
   if (
+    evidence.missingAssistantCause === "provider-failure" &&
+    failure.providerFailureRecorded === true &&
+    failure.terminalProviderFailure === "error" &&
+    !failure.aborted &&
+    failure.completedSteps === 0 &&
+    failure.answerTextStreamed === false &&
+    failure.pendingToolCount === 0 &&
+    failure.creditsDeducted === 0
+  ) {
+    // The failed provider attempt has its own error receipt. Before any
+    // output, work or charge, the headless caller receives that failure and
+    // there is no assistant answer to write.
+    logger.info(OperationalOutcome.HEADLESS_PROVIDER_FAILURE, evidence);
+    return false;
+  }
+  if (
     evidence.missingAssistantCause === "provider-content-filter" &&
     !evidence.streamFailureEvidence.aborted &&
     evidence.streamFailureEvidence.creditsDeducted === 0

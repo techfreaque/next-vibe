@@ -368,6 +368,8 @@ export const OperationalOutcome = {
   ROUTE_FAILOVER_STEP_BILLED_ON_WIRE:
     "[AI Stream] Step served by the failover route, billed from its own charge row",
   HEADLESS_CONTENT_FILTER: "Headless run ended with a provider content refusal",
+  HEADLESS_PROVIDER_FAILURE:
+    "Headless run returned the recorded provider failure before producing output",
   // The prompt does not fit the chosen model and the refusal named models
   // that can read all of it (nothing sent, nothing charged). The log line
   // carries tokens needed, the window and the suggested models. No model

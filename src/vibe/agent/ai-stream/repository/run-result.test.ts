@@ -30,7 +30,7 @@ const turn: HeadlessAiStreamResult = {
 
 beforeAll(async () => {
   const originalDatabase = { ...(await import("next-vibe/database")) };
-  mock.module("next-vibe/database", () => ({
+  await mock.module("next-vibe/database", () => ({
     ...originalDatabase,
     db: drizzle(pg),
   }));
@@ -220,6 +220,48 @@ it("counts no-charge headless refusals and warns on lost writes or charged runs"
       );
     }
     expect(info).toHaveBeenCalledTimes(1);
+  } finally {
+    info.mockRestore();
+    warn.mockRestore();
+  }
+});
+
+it("keeps a headless failure with a provider receipt distinct from an unwritten answer", async () => {
+  const { logHeadlessMissingAssistant } = await import("./run-result");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const failure = {
+    aborted: false,
+    creditsDeducted: 0,
+    completedSteps: 0,
+    answerTextStreamed: false,
+    pendingToolCount: 0,
+    terminalProviderFailure: "error",
+    providerFailureRecorded: true,
+  };
+  const evidence = {
+    missingAssistantCause: "provider-failure",
+    streamFailureEvidence: failure,
+  };
+  try {
+    expect(logHeadlessMissingAssistant(logger, evidence)).toBe(false);
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.HEADLESS_PROVIDER_FAILURE,
+      evidence,
+    );
+    expect(warn).not.toHaveBeenCalled();
+
+    for (const fields of [
+      { providerFailureRecorded: false },
+      { answerTextStreamed: true },
+      { creditsDeducted: 1 },
+    ]) {
+      logHeadlessMissingAssistant(logger, {
+        ...evidence,
+        streamFailureEvidence: { ...failure, ...fields },
+      });
+    }
+    expect(warn).toHaveBeenCalledTimes(3);
   } finally {
     info.mockRestore();
     warn.mockRestore();

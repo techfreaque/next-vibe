@@ -249,6 +249,8 @@ export class ToolExecutionContextImpl {
    *  transient/real, where it arrived). finalize uses it to avoid re-logging a
    *  finishReason=error that carries no detail of its own. */
   lastProviderErrorText: string | null = null;
+  /** Whether the last provider error part has an error row for this run. */
+  lastProviderErrorRecorded = false;
   /** Normalized finish reason when the loop reached its completion handler. */
   providerFinishReason: FinishReason | null = null;
   /** Terminal provider failure, including a finish with no separate error part. */

@@ -94,11 +94,15 @@ import type { RouteFailoverCharge } from "../../providers/route-failover";
 import {
   activeProviderAccountHold,
   activeProviderFamilyHold,
+  activeProviderModelHold,
 } from "../../providers/route-stall-breaker";
 import { openCancellableStreamReader } from "../../providers/shared/cancellable-reader";
 import { TOOL_ARGUMENT_REPETITION } from "../../providers/shared/file-tool-repetition";
 import { readThoughtSignature } from "../../providers/shared/gemini-thought-signature";
-import { isProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
+import {
+  isProviderFailureLogged,
+  isProviderRequestFailureLogged,
+} from "../../providers/shared/provider-failure-receipt";
 import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
 import { toolInputPreviewSchema } from "../../providers/shared/tool-call-delta-buffer";
 import { readNanoGptStreamReceiptId } from "../../providers/shared/upstream-cost";
@@ -1485,6 +1489,7 @@ export class StreamLoop implements StreamLoopState {
     ctx.requestStartTime = Date.now();
     ctx.stepPricingStartedAt = ctx.requestStartTime;
     ctx.activeProviderRequestId = null;
+    ctx.lastProviderErrorRecorded = false;
 
     // The vendor's sampling (GLM 5, MiMo V2: a colder default made their
     // reasoning loop); none for models that reject temperature.
@@ -1913,6 +1918,7 @@ export class StreamLoop implements StreamLoopState {
             prepareStep: (): PreparedStep => {
               ctx.stepPricingStartedAt = Date.now();
               ctx.activeProviderRequestId = null;
+              ctx.lastProviderErrorRecorded = false;
               ctx.creditBudgetOutputTokens =
                 nextStep?.maxOutputTokens ?? initialMaxOutputTokens ?? null;
               return nextStep?.messages
@@ -2767,18 +2773,32 @@ export class StreamLoop implements StreamLoopState {
         partialOutputChars: this.p.ctx.currentAssistantContent.length,
       };
       this.p.ctx.lastProviderErrorText = errorText;
+      ctx.lastProviderErrorRecorded = false;
       this.lastProviderHttpError = upstreamError
         ? (retryError ?? upstreamError)
         : null;
-      if (isProviderFailureLogged(upstreamError)) {
-        // The provider wrapper already wrote this failure's error row (e.g.
-        // "[UncensoredAI] Upstream concurrency limit persisted after
-        // retries"): one provider event, one error row.
+      const modelHold = lastHttpAttempt?.code
+        ? activeProviderModelHold(
+            this.p.modelConfig.apiProvider,
+            this.p.modelConfig.providerModel,
+          )
+        : null;
+      if (
+        isProviderFailureLogged(upstreamError) ||
+        (!upstreamError &&
+          isProviderRequestFailureLogged(errorMeta.providerRequestId)) ||
+        (modelHold && modelHold.code === lastHttpAttempt?.code)
+      ) {
+        ctx.lastProviderErrorRecorded = true;
+        // The wrapper recorded the terminal SSE request or the HTTP refusal.
+        // For a held route, the matching refusal code identifies the episode
+        // for which the wrapper already wrote the error.
         logger.info(
           "[AI Stream] Provider error part already logged by the provider",
           errorMeta,
         );
       } else if (transient) {
+        ctx.lastProviderErrorRecorded = true;
         logger.error(
           "[AI Stream] Provider emitted transient error part",
           errorMeta,
@@ -2828,6 +2848,7 @@ export class StreamLoop implements StreamLoopState {
           ...errorMeta,
         });
       } else {
+        ctx.lastProviderErrorRecorded = true;
         logger.error("[AI Stream] Provider emitted error part", errorMeta);
       }
       // A context-length overflow names only the total: log where the
@@ -2885,6 +2906,7 @@ export class StreamLoop implements StreamLoopState {
     // The dropped attempt's receipt id no longer identifies the stream in
     // flight; clear it so the replacement attempt's id is captured next.
     ctx.activeProviderRequestId = null;
+    ctx.lastProviderErrorRecorded = false;
     // Discard a half-parsed inline <think> of the dropped attempt.
     ctx.inlineThink.flush();
     // The dropped attempt is absorbed provider cost, not the cut-off step.

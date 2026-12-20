@@ -90,6 +90,7 @@ import { getChatModelById } from "../models";
 import type { ResolvedNativeRunPolicy } from "../providers/native-agent/options/policy";
 import { NativeTurnSession } from "../providers/native-agent/session";
 import { resolveNativeRepository } from "../providers/native-agent/workspace";
+import { isProviderRequestFailureLogged } from "../providers/shared/provider-failure-receipt";
 import { headlessPlacement } from "../run/child-placement";
 import { hasAiRunModelSource } from "../run/constants";
 import type {
@@ -3005,6 +3006,9 @@ export class AiStreamRepository {
                 threadGoneWrites: ctx.dbWriter.threadGoneWrites,
                 creditsDeducted: ctx.dbWriter.totalCreditsDeducted,
                 terminalProviderFailure: ctx.providerFailureFinishReason,
+                providerFailureRecorded:
+                  ctx.lastProviderErrorRecorded ||
+                  isProviderRequestFailureLogged(ctx.activeProviderRequestId),
                 recoveredFrom: lastCommitted ? "stored-thread-tip" : null,
                 lastWriterParentId: ctx.lastParentId,
                 pendingToolCount: ctx.pendingToolMessages.size,
