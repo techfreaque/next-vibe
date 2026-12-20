@@ -9,6 +9,7 @@ import {
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type {
   JwtPayloadType,
@@ -58,7 +59,7 @@ import {
 } from "./runtime/journal";
 import { type AgentMeta, readMeta, writeMeta } from "./runtime/meta";
 import { agentDir, stateDir, transcriptTail } from "./runtime/paths";
-import { AgentError } from "./types";
+import { AgentError, type AgentErrorCode } from "./types";
 
 export interface NativeCodingContext {
   user: JwtPrivatePayloadType;
@@ -343,6 +344,21 @@ export async function interruptNativeCodingAgent(
         );
 }
 
+function agentErrorCodeForResponseType(
+  errorType: ErrorResponseType["errorType"],
+): AgentErrorCode {
+  switch (errorType.errorCode) {
+    case 400:
+      return "invalid";
+    case 404:
+      return "not_found";
+    case 409:
+      return "conflict";
+    default:
+      return "unavailable";
+  }
+}
+
 const partialThreadSchema = z.object({ threadId: z.uuid() });
 
 export async function runNativeCodingAgent(params: {
@@ -569,9 +585,13 @@ export async function runNativeCodingAgent(params: {
           ? streamTranslation.scopedT(locale).t("errors.noResponse")
           : result.message
         : undefined;
+    const errorType = !result.success ? result.errorType : undefined;
+    const errorCode = errorType
+      ? agentErrorCodeForResponseType(errorType)
+      : "unavailable";
     if (!name) {
       return error
-        ? new AgentError("unavailable", error)
+        ? new AgentError(errorCode, error, errorType)
         : { output: message, durationMs: Date.now() - started };
     }
     if (status === AgentStatus.COMPLETED && through !== undefined) {
@@ -588,8 +608,9 @@ export async function runNativeCodingAgent(params: {
     });
     if (error) {
       return new AgentError(
-        "unavailable",
+        errorCode,
         `Agent "${name}" failed: ${error} (thread ${threadId || "not opened"})`,
+        errorType,
       );
     }
     return {

@@ -1,3 +1,4 @@
+import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { z } from "zod";
 
 import {
@@ -68,9 +69,15 @@ export type AgentErrorCode = z.infer<typeof agentErrorCodeSchema>;
 
 export class AgentError extends Error {
   readonly code: AgentErrorCode;
-  constructor(code: AgentErrorCode, message: string) {
+  readonly errorType?: ErrorResponseType["errorType"];
+  constructor(
+    code: AgentErrorCode,
+    message: string,
+    errorType?: ErrorResponseType["errorType"],
+  ) {
     super(message);
     this.name = "AgentError";
     this.code = code;
+    this.errorType = errorType;
   }
 }

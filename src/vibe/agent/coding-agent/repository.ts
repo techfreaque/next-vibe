@@ -629,7 +629,7 @@ function agentFailure(t: CodingAgentT, error: Error): ResponseType<never> {
     message: t("codingAgent.run.post.errors.detail", { detail: error.message }),
     errorType:
       error instanceof AgentError
-        ? ERROR_TYPES[error.code]
+        ? (error.errorType ?? ERROR_TYPES[error.code])
         : ErrorResponseTypes.UNKNOWN_ERROR,
   });
 }

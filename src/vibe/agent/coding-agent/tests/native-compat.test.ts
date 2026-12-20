@@ -657,3 +657,60 @@ it("records a denied Antigravity turn in list and rejects an empty success", asy
     },
   });
 });
+
+it("preserves typed runAndWait errorType (usage-policy 402, forbidden 403, conflict 409) instead of returning 500", async () => {
+  const pacingMessage = t("codingAgent.run.post.errors.detail", {
+    detail:
+      "GPT-6.2 Sol (Codex) Weekly quota is ahead of pace (3% used vs 2.9% target).",
+  });
+  runAi.mockResolvedValueOnce(
+    fail({
+      message: pacingMessage,
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    }),
+  );
+  const pacingResult = await submit({
+    name: "pacing-refusal",
+    provider: CodingAgentProvider.CODEX,
+    prompt: "Resume the pass",
+  });
+  expect(pacingResult).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+  });
+  expect(!pacingResult.success && pacingResult.message).toContain(
+    "Weekly quota is ahead of pace",
+  );
+
+  runAi.mockResolvedValueOnce(
+    fail({
+      message: t("codingAgent.run.post.errors.conflict.description"),
+      errorType: ErrorResponseTypes.CONFLICT,
+    }),
+  );
+  const conflictResult = await submit({
+    name: "conflict-refusal",
+    provider: CodingAgentProvider.CODEX,
+    prompt: "Resume the pass",
+  });
+  expect(conflictResult).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.CONFLICT,
+  });
+
+  runAi.mockResolvedValueOnce(
+    fail({
+      message: t("codingAgent.run.post.errors.forbidden.description"),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    }),
+  );
+  const forbiddenResult = await submit({
+    name: "forbidden-refusal",
+    provider: CodingAgentProvider.CODEX,
+    prompt: "Resume the pass",
+  });
+  expect(forbiddenResult).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
+  });
+});
