@@ -68,6 +68,22 @@ describe("chat composer drafts", () => {
     expect(persistence.files.get("thread")).toEqual([png]);
   });
 
+  it("normalizes typeless and drops disallowed attachments restored from draft storage", async () => {
+    const persistence = createPersistence();
+    const md = new File(["# notes"], "notes.md");
+    const unknown = new File(["bin"], "mystery.bin");
+    const png = new File(["png"], "photo.png", { type: "image/png" });
+    persistence.files.set("thread", [md, unknown, png]);
+    const store = createChatInputStore(persistence);
+    store.getState().openDraft("thread", logger);
+    await Bun.sleep(0);
+    expect(store.getState().attachments.map((file) => [file.name, file.type])).toEqual([
+      ["notes.md", "text/markdown"],
+      ["photo.png", "image/png"],
+    ]);
+    expect(persistence.saveDraftAttachments).toHaveBeenCalledTimes(1);
+  });
+
   it("loads text independently of attachment storage and keeps thread drafts isolated", async () => {
     const persistence = createPersistence();
     const delayedText = Promise.withResolvers<string>();

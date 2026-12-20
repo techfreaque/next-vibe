@@ -68,6 +68,17 @@ export interface ChatInputStore {
   setIsSubmitting: (value: boolean) => void;
 }
 
+function filterAllowedAttachments(files: readonly File[]): File[] {
+  const value: File[] = [];
+  for (const file of files) {
+    const typed = withDeclaredFileType(file);
+    if (typed && isAllowedFileType(typed.type)) {
+      value.push(typed);
+    }
+  }
+  return value;
+}
+
 export function createChatInputStore(
   persistence: typeof draftStorage = draftStorage,
 ): UseBoundStore<StoreApi<ChatInputStore>> {
@@ -148,9 +159,10 @@ export function createChatInputStore(
         persistence.loadDraftAttachments(key, draftLogger),
       ).then((attachments) => {
         if (!draft.attachments) {
-          draft.attachments = { value: attachments };
-          if (draft.moved) {
-            persistAttachments(draft.key, attachments);
+          const allowed = filterAllowedAttachments(attachments);
+          draft.attachments = { value: allowed };
+          if (draft.moved || allowed.length !== attachments.length) {
+            persistAttachments(draft.key, allowed);
           }
           show(draft);
         }
@@ -250,13 +262,7 @@ export function createChatInputStore(
           // (e.g. pasted image/x-icon or dropped text/html) before submit. A
           // typeless file gets its type from the extension; the server refuses
           // an empty type, so one nothing identifies is dropped here too.
-          const value: File[] = [];
-          for (const file of rawValue) {
-            const typed = withDeclaredFileType(file);
-            if (typed && isAllowedFileType(typed.type)) {
-              value.push(typed);
-            }
-          }
+          const value = filterAllowedAttachments(rawValue);
           active.attachments = { value };
           persistAttachments(active.key, value);
           show(active);
