@@ -1,0 +1,239 @@
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, expect, it, mock } from "bun:test";
+import { drizzle } from "drizzle-orm/pglite";
+import { makeHeadlessContext } from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { runEndpoint } from "next-vibe/execute-tool/repository/run-endpoint";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
+
+import { PaymentProvider, PaymentStatus, RefundStatus } from "../../enum";
+import {
+  PaymentRiskAction,
+  PaymentRiskLevel,
+  PaymentRiskSignalCode,
+} from "../enum";
+import type { DossierRequest } from "./definition";
+
+const pg = new PGlite();
+const db = drizzle(pg);
+void mock.module("next-vibe/database", () => ({
+  db,
+  runOnLongRunningPool: <T>(run: () => Promise<T>): Promise<T> => run(),
+}));
+
+const target = crypto.randomUUID();
+const peer = crypto.randomUUID();
+const unlinked = crypto.randomUUID();
+const stalePeer = crypto.randomUUID();
+const whopPayment = crypto.randomUUID();
+const stripePayment = crypto.randomUUID();
+const ambiguousPayment = crypto.randomUUID();
+const unobservedPayment = crypto.randomUUID();
+const refundId = crypto.randomUUID();
+const logger = createEndpointLogger(false, defaultLocale);
+const actor: JwtPrivatePayloadType = {
+  id: crypto.randomUUID(),
+  leadId: crypto.randomUUID(),
+  isPublic: false,
+  roles: [UserRole.ADMIN],
+};
+
+beforeAll(async () => {
+  await pg.exec(`
+    create table users (id uuid primary key, created_at timestamp not null);
+    create table payment_transactions (
+      id uuid primary key, user_id uuid, deleted_user_ref text,
+      provider text not null, provider_payment_intent_id text,
+      status text not null, created_at timestamp not null, failure_code text
+    );
+    create table payment_webhooks (
+      id uuid primary key default gen_random_uuid(), provider_event_id text not null,
+      event_type text not null, data jsonb not null, created_at timestamp not null
+    );
+    create table payment_risk_assessments (
+      payment_transaction_id uuid primary key, score integer not null,
+      level text not null, action text not null, signals jsonb, assessed_at timestamp not null
+    );
+    create table card_payment_block_decisions (
+      id uuid primary key default gen_random_uuid(), user_id uuid, blocked boolean not null,
+      reason text not null, decided_at timestamptz not null
+    );
+    create table payment_refunds (
+      id uuid primary key, user_id uuid, transaction_id uuid not null,
+      status text not null, created_at timestamp not null
+    );
+    create table payment_card_identities (
+      payment_transaction_id uuid, identity_key text, observed_at timestamptz
+    );
+    create table free_pool_claims (
+      pool_key text, kind text, period int, subnet text, created_at timestamptz
+    );
+    create table user_lead_links (
+      lead_id uuid, user_id uuid, link_reason text, linked_at timestamp, created_at timestamp
+    );
+    create table leads (id uuid, tracking_data jsonb, ip_address text, source text, metadata jsonb, user_agent text);
+    insert into users values ('${target}', '2025-01-01'), ('${peer}', '2025-01-01'), ('${unlinked}', '2025-01-01');
+    insert into payment_transactions values
+      ('${whopPayment}', '${target}', null, '${PaymentProvider.WHOP}', 'pay_fixture', '${PaymentStatus.REFUNDED}', '2025-02-05', 'bank_declined'),
+      ('${stripePayment}', '${target}', null, '${PaymentProvider.STRIPE}', 'pi_fixture', '${PaymentStatus.SUCCEEDED}', '2025-02-04', 'private_sentinel'),
+      ('${ambiguousPayment}', '${target}', null, '${PaymentProvider.STRIPE}', 'pi_shared', '${PaymentStatus.FAILED}', '2025-02-03', null),
+      ('${unobservedPayment}', '${target}', null, '${PaymentProvider.WHOP}', null, '${PaymentStatus.PENDING}', '2025-02-02', null),
+      (gen_random_uuid(), '${peer}', null, '${PaymentProvider.STRIPE}', 'pi_shared', '${PaymentStatus.SUCCEEDED}', '2025-02-05', null),
+      (gen_random_uuid(), null, 'private_sentinel', '${PaymentProvider.WHOP}', 'pay_deleted', '${PaymentStatus.SUCCEEDED}', '2025-02-01', null),
+      (gen_random_uuid(), '${target}', null, '${PaymentProvider.NOWPAYMENTS}', 'crypto_fixture', '${PaymentStatus.SUCCEEDED}', '2025-02-01', null);
+    insert into payment_transactions
+      select gen_random_uuid(), '${target}', null, '${PaymentProvider.STRIPE}', null,
+        '${PaymentStatus.FAILED}', '2025-01-15'::date - n, null
+      from generate_series(1, 23) n;
+    insert into free_pool_claims values
+      ('user:${target}', 'related', 0, 'fixture-anchor', '2025-01-01'),
+      ('user:${peer}', 'related', 0, 'fixture-anchor', '2025-01-01'),
+      ('user:${stalePeer}', 'related', 0, 'fixture-anchor', '2025-01-01');
+    insert into payment_risk_assessments values
+      ('${whopPayment}', 42, '${PaymentRiskLevel.HIGH_UNCLEAR}', '${PaymentRiskAction.IDENTITY_REVIEW}',
+        '[{"code":"${PaymentRiskSignalCode.THREE_DS}","points":7,"evidence":{"name":"private_sentinel"}}]', '2025-02-05');
+    insert into card_payment_block_decisions (user_id, blocked, reason, decided_at) values
+      ('${target}', true, 'card_testing', '2025-02-04'),
+      ('${target}', false, 'identity_approval', '2025-02-05');
+    insert into payment_refunds values
+      ('${refundId}', '${target}', '${whopPayment}', '${RefundStatus.SUCCEEDED}', '2025-02-06');
+    insert into payment_webhooks (provider_event_id, event_type, data, created_at) values
+      ('whop_one', 'payment_intent.payment_failed', to_jsonb('{"data":{"id":"pay_fixture","decline_code":"bank_declined","whopAttempt":{"attemptedAt":"2025-02-01T10:00:00Z"},"cardholderMail":"private_sentinel"}}'::text), '2025-02-05 10:00:00'),
+      ('whop_duplicate', 'invoice.payment_failed', '{"data":{"id":"pay_fixture","whopAttempt":{"attemptedAt":"2025-02-01T10:00:00.000Z"}}}', '2025-02-05 11:00:00'),
+      ('whop_two', 'payment_intent.payment_failed', '{"data":{"id":"pay_fixture","decline_code":"insufficient_funds","last_payment_attempt_at":"2025-02-02T10:00:00Z","three_ds_verified":false}}', '2025-02-02'),
+      ('whop_payment_pay_fixture', 'invoice.paid', '{"data":{"id":"pay_fixture","paid_at":"2025-02-03T10:00:00Z","risk_score":0,"three_ds_verified":true,"verification_checks":{"address_line1":"PASS","zip_code":"FAIL"},"billing_address":{"name":"private_sentinel","postal_code":"private_sentinel","address_line1":"private_sentinel"},"payment_instrument":{"card":{"last4":"9999"}}}}', '2025-02-03'),
+      ('evt_one', 'charge.failed', '{"data":{"object":{"id":"ch_1","status":"failed","created":1738519200,"payment_intent":"pi_fixture","failure_code":"card_declined","payment_method_details":{"type":"card","card":{"checks":{"address_postal_code_check":"unavailable"},"three_d_secure":{"result":"failed"}}}}}}', '2025-02-02'),
+      ('evt_two', 'charge.succeeded', '{"data":{"object":{"id":"ch_2","status":"succeeded","created":1738605600,"payment_intent":{"id":"pi_fixture"},"payment_method_details":{"type":"card","card":{"checks":{"address_line1_check":"unchecked","address_postal_code_check":"private_sentinel"},"three_d_secure":{"result":"private_sentinel"}}}}}}', '2025-02-03'),
+      ('evt_three', 'charge.updated', '{"data":{"object":{"id":"ch_2","status":"succeeded","created":1738605600,"payment_intent":"pi_fixture","outcome":{"risk_score":30,"risk_level":"normal"},"payment_method_details":{"type":"card"}}}}', '2025-02-04'),
+      ('evt_peer', 'charge.succeeded', '{"data":{"object":{"id":"ch_peer","status":"succeeded","payment_intent":"pi_shared","payment_method_details":{"type":"card"}}}}', '2025-02-05'),
+      ('evt_invalid', 'charge.updated', to_jsonb('invalid payload'::text), '2025-02-05');
+  `);
+});
+
+afterAll(async () => {
+  await pg.close();
+});
+
+async function lookup(input: DossierRequest, roles = actor.roles) {
+  const { default: definition } = await import("./definition");
+  const { tools } = await import("./route");
+  return await runEndpoint({
+    handler: tools.GET,
+    definition: definition.GET,
+    input,
+    user: { ...actor, roles },
+    platform: Platform.CLI,
+    locale: defaultLocale,
+    logger,
+    toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+  });
+}
+
+it("enforces admin targeting before returning any account evidence", async () => {
+  expect(
+    await lookup({ userId: target, page: 1 }, [UserRole.CUSTOMER]),
+  ).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
+  });
+  expect(await lookup({ userId: stalePeer, page: 1 })).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.NOT_FOUND,
+  });
+  expect(await lookup({ userId: unlinked, page: 1 })).toMatchObject({
+    success: true,
+    data: { payments: [], block: null, relatedUserIds: [] },
+  });
+});
+
+it("retains chronological retries and separates absent, negative and unchecked results", async () => {
+  const result = await lookup({ userId: target, page: 1 });
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      targetUserId: target,
+      relatedUserIds: [peer],
+      block: { blocked: false, reason: "identity_approval" },
+      hasMore: true,
+    },
+  });
+  if (!result.success) {
+    return;
+  }
+  expect(result.data.payments.slice(0, 4).map(({ id }) => id)).toEqual([
+    whopPayment,
+    stripePayment,
+    ambiguousPayment,
+    unobservedPayment,
+  ]);
+  const [whop, stripe, ambiguous, unobserved] = result.data.payments;
+  expect(whop).toMatchObject({
+    assessment: {
+      score: 42,
+      reasons: [{ code: PaymentRiskSignalCode.THREE_DS, points: 7 }],
+    },
+    refunds: [{ id: refundId, status: RefundStatus.SUCCEEDED }],
+    providerAttempts: [
+      {
+        status: "paid",
+        streetAvs: "pass",
+        zipAvs: "fail",
+        threeDs: "authenticated",
+        providerRiskScore: 0,
+      },
+      {
+        status: "failed",
+        reason: "insufficient_funds",
+        streetAvs: null,
+        zipAvs: null,
+        threeDs: "not_verified",
+      },
+      { status: "failed", reason: "bank_declined", threeDs: null },
+    ],
+  });
+  expect(stripe).toMatchObject({
+    latestFailureCode: null,
+    assessment: null,
+    providerAttempts: [
+      {
+        status: "paid",
+        streetAvs: "unchecked",
+        zipAvs: null,
+        threeDs: null,
+        providerRiskScore: 30,
+      },
+      { status: "failed", threeDs: "failed", zipAvs: "unavailable" },
+    ],
+  });
+  expect(ambiguous?.providerAttempts).toEqual([]);
+  expect(unobserved?.providerAttempts).toEqual([]);
+  const serialized = JSON.stringify(result);
+  for (const hidden of [
+    "private_sentinel",
+    "pay_fixture",
+    "pi_fixture",
+    "ch_peer",
+    "9999",
+    "billing_address",
+    "cardholderMail",
+  ]) {
+    expect(serialized).not.toContain(hidden);
+  }
+  const last = await lookup({ userId: target, page: 2 });
+  expect(last).toMatchObject({
+    success: true,
+    data: { currentPage: 2, hasMore: false },
+  });
+  if (last.success) {
+    expect(last.data.payments).toHaveLength(2);
+    expect(
+      last.data.payments.every(
+        ({ id }) => !result.data.payments.some((row) => row.id === id),
+      ),
+    ).toBe(true);
+  }
+});

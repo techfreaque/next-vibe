@@ -1,0 +1,178 @@
+import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import {
+  EndpointErrorTypes,
+  FieldDataType,
+  Methods,
+  WidgetType,
+} from "next-vibe/core/definition/enums";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
+import {
+  requestField,
+  responseField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
+import { z } from "zod";
+
+import { PaymentProvider, PaymentStatusDB, RefundStatusDB } from "../../enum";
+import {
+  assessmentSchema,
+  blockReasonSchema,
+  failureCodeSchema,
+  providerAttemptSchema,
+} from "./evidence";
+import { scopedTranslation } from "./i18n";
+
+export const dossierProviders = [
+  PaymentProvider.STRIPE,
+  PaymentProvider.WHOP,
+] as const;
+export const dossierPageSize = 25;
+
+const widget = lazyWidget(() =>
+  import("./widget").then((module) => ({
+    default: module.PaymentAttemptDossierWidget,
+  })),
+);
+
+const paymentSchema = z.object({
+  id: z.uuid(),
+  provider: z.enum(dossierProviders),
+  status: z.enum(PaymentStatusDB),
+  createdAt: z.iso.datetime(),
+  latestFailureCode: failureCodeSchema.nullable(),
+  assessment: assessmentSchema.nullable(),
+  providerAttempts: z.array(providerAttemptSchema),
+  refunds: z.array(z.object({ id: z.uuid(), status: z.enum(RefundStatusDB) })),
+});
+
+const { GET } = createEndpoint({
+  scopedTranslation,
+  method: Methods.GET,
+  path: ["payment", "risk", "attempt-dossier"],
+  aliases: ["payment-attempt-dossier"],
+  title: "title",
+  titleShort: "title",
+  description: "description",
+  category: "payments",
+  subCategory: "Providers",
+  tags: ["title", "assessment", "providerAttempts"],
+  icon: "shield",
+  allowedRoles: [UserRole.ADMIN, UserRole.MCP_VISIBLE],
+  ui: { kind: "dashboard", job: "get-paid", scope: "platform" },
+  fields: customWidgetObject({
+    render: widget,
+    usage: { request: "data", response: true },
+    children: {
+      userId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "userId",
+        includeInCacheKey: true,
+        schema: z.uuid(),
+      }),
+      page: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "page",
+        includeInCacheKey: true,
+        schema: z.coerce.number().int().min(1).max(1_000_000).default(1),
+      }),
+      targetUserId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "userId",
+        schema: z.uuid(),
+      }),
+      currentPage: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "page",
+        schema: z.number().int().positive(),
+      }),
+      hasMore: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "next",
+        schema: z.boolean(),
+      }),
+      payments: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "payments",
+        schema: z.array(paymentSchema),
+      }),
+      block: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "block",
+        schema: z
+          .object({
+            blocked: z.boolean(),
+            reason: blockReasonSchema.nullable(),
+            decidedAt: z.iso.datetime(),
+          })
+          .nullable(),
+      }),
+      relatedUserIds: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "related",
+        schema: z.array(z.uuid()),
+      }),
+    },
+  }),
+  errorTypes: {
+    [EndpointErrorTypes.VALIDATION_FAILED]: {
+      title: "error.validation",
+      description: "error.validation",
+    },
+    [EndpointErrorTypes.NETWORK_ERROR]: {
+      title: "error.network",
+      description: "error.network",
+    },
+    [EndpointErrorTypes.UNAUTHORIZED]: {
+      title: "error.unauthorized",
+      description: "error.unauthorized",
+    },
+    [EndpointErrorTypes.FORBIDDEN]: {
+      title: "error.forbidden",
+      description: "error.forbidden",
+    },
+    [EndpointErrorTypes.NOT_FOUND]: {
+      title: "error.notFound",
+      description: "error.notFound",
+    },
+    [EndpointErrorTypes.SERVER_ERROR]: {
+      title: "error.server",
+      description: "error.server",
+    },
+    [EndpointErrorTypes.UNKNOWN_ERROR]: {
+      title: "error.unknown",
+      description: "error.unknown",
+    },
+    [EndpointErrorTypes.UNSAVED_CHANGES]: {
+      title: "error.unsaved",
+      description: "error.unsaved",
+    },
+    [EndpointErrorTypes.CONFLICT]: {
+      title: "error.conflict",
+      description: "error.conflict",
+    },
+  },
+  successTypes: { title: "title", description: "description" },
+  examples: {
+    requests: {
+      default: { userId: "00000000-0000-4000-8000-000000000001", page: 1 },
+    },
+    responses: {
+      default: {
+        targetUserId: "00000000-0000-4000-8000-000000000001",
+        currentPage: 1,
+        hasMore: false,
+        block: null,
+        relatedUserIds: [],
+        payments: [],
+      },
+    },
+  },
+});
+
+export type DossierRequest = typeof GET.types.RequestOutput;
+export type DossierResponse = typeof GET.types.ResponseOutput;
+
+export default { GET };
