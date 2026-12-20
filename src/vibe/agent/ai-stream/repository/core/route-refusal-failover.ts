@@ -59,7 +59,10 @@ import {
   type ProviderFamilyHold,
   type ProviderModelHold,
 } from "../../providers/route-stall-breaker";
-import { isProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
+import {
+  isProviderFailureLogged,
+  PROVIDER_FAILURE_PENDING_HEADER,
+} from "../../providers/shared/provider-failure-receipt";
 import type { AiStreamT } from "../../stream/i18n";
 import { upstreamHttpAttempt } from "../errors/error-utils";
 import { promptOwesNoAnswer } from "../loop/helpers";
@@ -232,6 +235,20 @@ export function logRouteRefusalOutcome(
         : null,
     },
   };
+  if (
+    outcome.recovered &&
+    outcome.kind === "upstream-overloaded" &&
+    refused.apiProvider === ApiProvider.NANO_GPT &&
+    APICallError.isInstance(outcome.error) &&
+    outcome.error.responseHeaders?.[PROVIDER_FAILURE_PENDING_HEADER] === "1"
+  ) {
+    // The failed request still belongs to the provider's retry receipt.
+    context.logger.info(
+      "[Route failover] Recovered a provider failure with a pending receipt",
+      metadata,
+    );
+    return;
+  }
   if (
     outcome.kind === "insufficient-balance" &&
     outcome.ending === "next-route-failed" &&

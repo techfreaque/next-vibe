@@ -21,6 +21,9 @@ const receipted = new WeakSet<Error>();
  * error part" for the same request). Never sent to a client.
  */
 export const PROVIDER_FAILURE_LOGGED_HEADER = "x-vibe-provider-failure-logged";
+/** The provider owns a deferred receipt that will flush when its retry ends. */
+export const PROVIDER_FAILURE_PENDING_HEADER =
+  "x-vibe-provider-failure-pending";
 
 /** `response` with the logged-failure mark (same status, body, headers). */
 export function markResponseFailureLogged(response: Response): Response {

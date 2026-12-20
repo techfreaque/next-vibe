@@ -85,6 +85,7 @@ import type { ClientPromptCache } from "./shared/prompt-cache";
 import {
   markResponseFailureLogged,
   PROVIDER_FAILURE_LOGGED_HEADER,
+  PROVIDER_FAILURE_PENDING_HEADER,
 } from "./shared/provider-failure-receipt";
 import {
   surfaceRefusalField,
@@ -1218,9 +1219,12 @@ export function createNanoGPT(
             response,
             upstreamError,
           );
-          return unavailableLogged
-            ? markResponseFailureLogged(unavailableResponse)
-            : unavailableResponse;
+          if (unavailableLogged) {
+            return markResponseFailureLogged(unavailableResponse);
+          }
+          // A route failover can finish before the SDK retry's receipt flushes.
+          unavailableResponse.headers.set(PROVIDER_FAILURE_PENDING_HEADER, "1");
+          return unavailableResponse;
         }
         const spendCap =
           response.status === 429 && !upstreamError.isHtmlPage

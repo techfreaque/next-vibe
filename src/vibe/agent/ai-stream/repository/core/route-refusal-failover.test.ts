@@ -729,9 +729,13 @@ describe("NanoGPT paused model family", () => {
     );
   });
 
-  it.each([false, true])(
-    "fails over when NanoGPT exhausts its routes (prefer alternate: %s)",
-    async (preferAlternate) => {
+  it.each([
+    { preferAlternate: false, retryAfter: "60", pendingReceipt: false },
+    { preferAlternate: true, retryAfter: "1", pendingReceipt: false },
+    { preferAlternate: false, retryAfter: "1", pendingReceipt: true },
+  ])(
+    "fails over when NanoGPT exhausts its routes %j",
+    async ({ preferAlternate, retryAfter, pendingReceipt }) => {
       const logger = createEndpointLogger(false, "en-US");
       const error = spyOn(logger, "error").mockImplementation(() => undefined);
       const info = spyOn(logger, "info").mockImplementation(() => undefined);
@@ -757,7 +761,7 @@ describe("NanoGPT paused model family", () => {
               status: 503,
               headers: {
                 "content-type": "application/json",
-                "retry-after": preferAlternate ? "1" : "60",
+                "retry-after": retryAfter,
               },
             },
           ),
@@ -784,19 +788,32 @@ describe("NanoGPT paused model family", () => {
           served.push(option.apiProvider);
         },
       );
-      const result = streamText({ model, prompt: "Offline fixture" });
+      const abortController = new AbortController();
+      const result = streamText({
+        model,
+        prompt: "Offline fixture",
+        abortSignal: abortController.signal,
+      });
       expect(await result.text).toBe("Answer after 503 failover.");
+      // The completed turn ends the SDK request without another NanoGPT attempt.
+      abortController.abort();
       expect(served).toEqual([ApiProvider.GAB_AI]);
       expect(unavailable).toHaveBeenCalledTimes(1);
-      // Held either way: with an alternate, new turns skip the exhausted
-      // route until the re-probe instead of paying a 503 round trip each.
-      expect(isRouteStalled(nanoRoute)).toBe(true);
+      expect(isRouteStalled(nanoRoute)).toBe(!pendingReceipt);
+      expect(error.mock.calls.map(([message]) => message)).not.toContain(
+        "[Route failover] Provider overloaded on route",
+      );
+      expect(
+        error.mock.calls.filter(([message]) => message === "[NanoGPT] API Error"),
+      ).toHaveLength(1);
       expect(error).toHaveBeenCalledWith(
         "[NanoGPT] API Error",
         expect.objectContaining({ recovered: false }),
       );
       expect(info).toHaveBeenCalledWith(
-        "[Route failover] Recovered the recorded provider failure",
+        pendingReceipt
+          ? "[Route failover] Recovered a provider failure with a pending receipt"
+          : "[Route failover] Recovered the recorded provider failure",
         expect.objectContaining({
           kind: "upstream-overloaded",
           source: "chat",
