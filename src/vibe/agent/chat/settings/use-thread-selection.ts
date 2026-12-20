@@ -1,154 +1,274 @@
-/**
- * Keeps the composer's model/skill selection per thread (see thread-selection.ts).
- * Mounted by the thread view (ChatMessages, which holds the open thread's
- * messages) and the new-chat view (ChatEmptyState), shared by web and native.
- */
-
 "use client";
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { useEffect, useRef } from "react";
+import { toast } from "next-vibe/ui/hooks/use-toast";
+import { storage } from "next-vibe/ui/lib/storage";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useCallback, useEffect } from "react";
+import { create } from "zustand";
 
 import { type ChatModelId, isRetiredChatModel } from "../../ai-stream/models";
+import { getClientAvailability } from "../../env-availability-store";
 import { useChatFavorites } from "../../skills/favorites/hooks/hooks";
 import { useChatStore } from "../hooks/store";
-import type { ChatSettingsUpdateRequestOutput } from "./definition";
-import { useChatSettings } from "./hooks";
+import threadById from "../threads/[threadId]/definition";
+import messagesByThread from "../threads/[threadId]/messages/definition";
 import { ChatSettingsRepositoryClient } from "./repository-client";
 import {
   type ChatSelection,
-  planThreadSelection,
-  type SelectionSourceMessage,
-  type ThreadSelectionCursor,
-  toChatSelection,
+  composerSelectionSchema,
+  ownsComposerSelection,
+  resolveComposerSelection,
+  usesBrowserComposerSelection,
 } from "./thread-selection";
 
-const isUsableModel = (modelId: ChatModelId): boolean =>
-  !isRetiredChatModel(modelId);
-
-async function applySelection(params: {
+interface PendingSelection {
   selection: ChatSelection;
-  updateSettings: (
-    updates: Partial<ChatSettingsUpdateRequestOutput>,
-  ) => Promise<ErrorResponseType | null>;
-  logger: EndpointLogger;
-  locale: CountryLanguage;
-  user: JwtPayloadType;
-}): Promise<void> {
-  const { selection, updateSettings, logger, locale, user } = params;
-  if (selection.activeFavoriteId) {
-    await ChatSettingsRepositoryClient.selectFavorite({
-      favoriteId: selection.activeFavoriteId,
-      modelId: selection.selectedModel,
-      skillId: selection.selectedSkill,
-      logger,
-      locale,
-      user,
-    });
-    return;
-  }
-  const error = await updateSettings({
-    activeFavoriteId: null,
-    selectedSkill: selection.selectedSkill,
-    ...(selection.selectedModel && { selectedModel: selection.selectedModel }),
-  });
-  if (error) {
-    logger.error("Thread selection: restoring the skill and model failed", {
-      selectedSkill: selection.selectedSkill,
-      selectedModel: selection.selectedModel,
-      errorMessage: error.message,
-    });
-  }
+  save: Promise<ErrorResponseType | null>;
+}
+
+// The composer and inline message editors share picks and their pending saves.
+const useComposerSelections = create<{
+  local: Record<string, ChatSelection | null | undefined>;
+  pending: Record<string, PendingSelection | undefined>;
+}>(() => ({ local: {}, pending: {} }));
+
+export interface ComposerSelectionScope {
+  selection: ChatSelection;
+  ready: boolean;
+  pendingSave: Promise<ErrorResponseType | null> | undefined;
+  select: (selection: ChatSelection) => Promise<ErrorResponseType | null>;
+  selectFavorite: (favorite: {
+    id: string;
+    skillId: string;
+    modelId: ChatModelId | null;
+  }) => Promise<ErrorResponseType | null>;
 }
 
 export function useThreadSelection(params: {
-  /** The open thread, null on the new-chat view. */
   threadId: string | null;
   rootFolderId: DefaultFolderId;
-  /** The open thread's loaded messages, undefined until they load. */
-  messages:
-    | readonly (SelectionSourceMessage & { threadId: string })[]
-    | undefined;
+  account: ChatSelection;
   user: JwtPayloadType;
   logger: EndpointLogger;
   locale: CountryLanguage;
-}): void {
-  const { threadId, rootFolderId, messages, user, logger, locale } = params;
-  // The live settings cache, never the page-load snapshot: a view mounted
-  // later first renders the boot settings, which would read as the default.
-  const { settings, updateSettings } = useChatSettings(user, logger);
-  const { favorites, endpoint: favoritesEndpoint } = useChatFavorites(logger, {
-    activeFavoriteId: settings?.activeFavoriteId ?? null,
-  });
-  const favoritesLoading = favoritesEndpoint.read?.isLoading ?? false;
-  const threadUserId = useChatStore((s) =>
-    threadId ? (s.threads[threadId]?.userId ?? null) : null,
+}): ComposerSelectionScope | null {
+  const { threadId, rootFolderId, account, user, logger, locale } = params;
+  const urlPathParams = { threadId: threadId ?? "" };
+  const requestData = { rootFolderId };
+  const identity = user.isPublic ? user.leadId : user.id;
+  const scopeKey = threadId ? `chat-composer:${identity}:${threadId}` : null;
+  const provisional = useChatStore(
+    (state) => threadId !== null && state.pendingNewThreadIds.has(threadId),
   );
-  // Another member's thread (public feed, shared link): its skill is theirs,
-  // so opening it never changes the viewer's selection.
-  const ownThread =
-    rootFolderId === DefaultFolderId.PRIVATE ||
-    rootFolderId === DefaultFolderId.INCOGNITO ||
-    (!user.isPublic && threadUserId === user.id);
-
-  const cursorRef = useRef<ThreadSelectionCursor>({
-    restoredFor: null,
-    observed: null,
+  const thread = useEndpoint(
+    threadById,
+    {
+      read: {
+        urlPathParams,
+        initialState: requestData,
+        queryOptions: {
+          enabled: !!threadId && !provisional,
+          refetchOnWindowFocus: true,
+        },
+      },
+    },
+    logger,
+    user,
+  ).read;
+  const details = thread?.isLoadingFresh ? undefined : thread?.data;
+  const owned =
+    details !== undefined &&
+    (rootFolderId === DefaultFolderId.INCOGNITO ||
+      ownsComposerSelection(user, details));
+  const localKey =
+    owned && usesBrowserComposerSelection(details.rootFolderId)
+      ? scopeKey
+      : null;
+  const legacy =
+    owned && details.defaultModel === null && details.defaultSkill === null;
+  const messages = useEndpoint(
+    messagesByThread,
+    {
+      read: {
+        urlPathParams,
+        initialState: requestData,
+        queryOptions: { enabled: legacy, staleTime: Infinity },
+      },
+    },
+    logger,
+    user,
+  ).read;
+  const { favorites, endpoint: favoritesEndpoint } = useChatFavorites(logger, {
+    activeFavoriteId: account.activeFavoriteId,
   });
+
+  const local = useComposerSelections((choices) =>
+    scopeKey ? choices.local[scopeKey] : undefined,
+  );
+  const pending = useComposerSelections((choices) =>
+    scopeKey ? choices.pending[scopeKey] : undefined,
+  );
 
   useEffect(() => {
-    if (!settings) {
-      return;
+    if (!localKey || local !== undefined) {
+      return undefined;
     }
-    // Wait for this thread's own messages: a key change briefly keeps the
-    // previous thread's list on screen.
-    const threadMessages =
-      messages === undefined ||
-      favoritesLoading ||
-      messages.some((message) => message.threadId !== threadId)
-        ? undefined
-        : messages;
-    const current = toChatSelection(settings);
-    const { cursor, apply } = planThreadSelection({
-      cursor: cursorRef.current,
-      threadId,
-      ownThread,
-      messages: threadMessages,
-      favorites,
-      current,
-      isUsableModel,
+    let current = true;
+    void storage.getItem(localKey, logger).then((value) => {
+      if (!current) {
+        return undefined;
+      }
+      let selection: ChatSelection | null = null;
+      if (value) {
+        try {
+          selection =
+            composerSelectionSchema.safeParse(JSON.parse(value)).data ?? null;
+        } catch (error) {
+          logger.error(
+            "Could not read the saved thread selection",
+            parseError(error),
+          );
+        }
+      }
+      useComposerSelections.setState((choices) =>
+        choices.local[localKey] === undefined
+          ? { local: { ...choices.local, [localKey]: selection } }
+          : choices,
+      );
+      return undefined;
     });
-    cursorRef.current = cursor;
-    if (!apply) {
-      return;
-    }
-    logger.debug("Thread selection: restoring", {
-      threadId,
-      from: current.selectedSkill,
-      to: apply.selectedSkill,
-      model: apply.selectedModel,
-    });
-    void applySelection({
-      selection: apply,
-      updateSettings,
-      logger,
-      locale,
-      user,
-    });
-  }, [
-    threadId,
-    ownThread,
-    messages,
-    favorites,
-    favoritesLoading,
-    settings,
-    updateSettings,
-    user,
-    logger,
-    locale,
-  ]);
+    return (): void => {
+      current = false;
+    };
+  }, [localKey, local, logger]);
+
+  const waiting =
+    (!provisional && details === undefined) ||
+    (legacy &&
+      (!messages?.response ||
+        messages.isLoadingFresh ||
+        favoritesEndpoint.read?.isLoadingFresh)) ||
+    (!!localKey && local === undefined);
+  const unreadLegacy = legacy && messages?.response?.success === false;
+  const selection =
+    pending?.selection ??
+    (!owned || localKey ? local : null) ??
+    (waiting || unreadLegacy
+      ? { ...account, selectedModel: null }
+      : owned
+        ? resolveComposerSelection({
+            thread: details,
+            account,
+            messages:
+              messages?.data?.messages.filter(
+                (message) => message.threadId === threadId,
+              ) ?? [],
+            favorites,
+            isUsableModel: (model) => !isRetiredChatModel(model),
+          })
+        : account);
+
+  const writeRoot = owned ? details.rootFolderId : null;
+  const select = useCallback<ComposerSelectionScope["select"]>(
+    async (chosen) => {
+      if (!threadId || !scopeKey) {
+        return null;
+      }
+      if (!writeRoot) {
+        // Viewers can choose what they send without changing the owner or their account.
+        useComposerSelections.setState((choices) => ({
+          local: { ...choices.local, [scopeKey]: chosen },
+        }));
+        return null;
+      }
+      const earlier = useComposerSelections.getState().pending[scopeKey]?.save;
+      const save = async (): Promise<ErrorResponseType | null> => {
+        await earlier;
+        if (localKey) {
+          await storage.setItem(localKey, JSON.stringify(chosen), logger);
+          useComposerSelections.setState((choices) => ({
+            local: { ...choices.local, [localKey]: chosen },
+          }));
+          return null;
+        }
+        const defaults = {
+          defaultModel: chosen.selectedModel,
+          defaultSkill: chosen.selectedSkill,
+        };
+        const result = await apiClient.mutate(
+          threadById.PATCH,
+          logger,
+          user,
+          { rootFolderId: writeRoot, ...defaults },
+          { threadId },
+          locale,
+        );
+        if (!result.success) {
+          toast({ title: result.message, variant: "destructive" });
+          return result;
+        }
+        apiClient.updateEndpointData(
+          threadById.GET,
+          logger,
+          (old) =>
+            old?.success ? { ...old, data: { ...old.data, ...defaults } } : old,
+          { urlPathParams: { threadId } },
+        );
+        return null;
+      };
+      const saved = save();
+      useComposerSelections.setState((choices) => ({
+        pending: {
+          ...choices.pending,
+          [scopeKey]: { selection: chosen, save: saved },
+        },
+      }));
+      try {
+        return await saved;
+      } finally {
+        useComposerSelections.setState((choices) => {
+          if (choices.pending[scopeKey]?.save !== saved) {
+            return choices;
+          }
+          const remaining = { ...choices.pending };
+          delete remaining[scopeKey];
+          return { pending: remaining };
+        });
+      }
+    },
+    [threadId, scopeKey, writeRoot, localKey, logger, user, locale],
+  );
+  const selectFavorite = useCallback<ComposerSelectionScope["selectFavorite"]>(
+    (favorite) =>
+      select({
+        activeFavoriteId: favorite.id,
+        selectedSkill: favorite.skillId,
+        selectedModel:
+          favorite.modelId ??
+          ChatSettingsRepositoryClient.resolveVariantModelId({
+            favoriteId: favorite.id,
+            skillId: favorite.skillId,
+            user,
+            availability: getClientAvailability(),
+          }),
+      }),
+    [select, user],
+  );
+
+  return threadId && scopeKey
+    ? {
+        selection,
+        ready: !waiting && !provisional && !pending,
+        pendingSave: pending?.save,
+        select,
+        selectFavorite,
+      }
+    : null;
 }

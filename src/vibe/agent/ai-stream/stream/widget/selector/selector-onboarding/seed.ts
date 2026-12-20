@@ -38,6 +38,9 @@ import { type ChatModelId, getBestChatModel } from "../../../../models";
 type SeedVariant = SkillVariant | SkillVariantData;
 
 export interface SeedDeps {
+  selectFavorite?: (
+    favorite: SeededFavorite & { modelId: ChatModelId | null },
+  ) => Promise<boolean>;
   user: JwtPayloadType;
   logger: EndpointLogger;
   locale: CountryLanguage;
@@ -392,7 +395,10 @@ export async function activateFavorite(
   favorite: SeededFavorite,
   deps: SeedDeps,
   modelId: ChatModelId | null = null,
-): Promise<void> {
+): Promise<boolean> {
+  if (deps.selectFavorite) {
+    return await deps.selectFavorite({ ...favorite, modelId });
+  }
   await ChatSettingsRepositoryClient.selectFavorite({
     favoriteId: favorite.id,
     modelId,
@@ -402,6 +408,7 @@ export async function activateFavorite(
     user: deps.user,
   });
   await apiClient.refetchEndpoint(chatSettingsDefinition.GET, deps.logger);
+  return true;
 }
 
 /** Skill ids in links are slugs, UUIDs or `<skill>__<variant>`. */
@@ -548,6 +555,5 @@ export async function addAndActivateArrival(
           availability,
         )?.id ?? null)
       : null);
-  await activateFavorite(favorite, deps, modelId);
-  return favorite;
+  return (await activateFavorite(favorite, deps, modelId)) ? favorite : null;
 }

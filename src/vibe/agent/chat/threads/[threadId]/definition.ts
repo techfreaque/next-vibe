@@ -530,6 +530,8 @@ const { PATCH: patchEndpoint } = createEndpoint({
         "status",
         "rootFolderId",
         "titleSetByUser",
+        "defaultModel",
+        "defaultSkill",
       ] as const,
       responseFields: ["updatedAt"] as const,
       urlPathParamsFields: ["threadId"] as const,
@@ -538,6 +540,12 @@ const { PATCH: patchEndpoint } = createEndpoint({
 
         const rootFolderId = requestData.rootFolderId;
         const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
+        if (
+          requestData.defaultModel !== undefined ||
+          requestData.defaultSkill !== undefined
+        ) {
+          await apiClient.refetchEndpoint(GET, logger, { urlPathParams });
+        }
         apiClient.updateEndpointData(
           (await import("../definition")).default.GET,
           logger,

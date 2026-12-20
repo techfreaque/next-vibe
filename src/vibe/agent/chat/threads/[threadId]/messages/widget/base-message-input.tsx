@@ -103,7 +103,9 @@ export function BaseMessageInput({
     initialSettingsData,
   );
   const defaults = ChatSettingsRepositoryClient.getDefaults(user, availability);
-  const selectedModel = settings?.selectedModel ?? defaults.selectedModel;
+  const selectedModel = settings
+    ? settings.selectedModel
+    : defaults.selectedModel;
   const selectedSkill = settings?.selectedSkill ?? defaults.selectedSkill;
   const ttsAutoplay = settings?.ttsAutoplay ?? defaults.ttsAutoplay;
 

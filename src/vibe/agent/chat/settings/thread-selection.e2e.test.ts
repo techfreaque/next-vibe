@@ -1,179 +1,310 @@
-/**
- * E2E: each thread keeps its own skill + model.
- *
- * Support report: after a coder new chat, the researcher thread showed coder
- * and the next message ran (and was billed) as coder. Opening the thread must
- * restore researcher, the send must carry researcher, and the next new chat
- * must start from coder again. The stream request is intercepted and aborted:
- * no inference runs.
- * Requires a server (Atlas dev by default): `vibe dev`.
- */
-
+import { eq } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
-import { eq } from "drizzle-orm";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import type { Page } from "playwright";
 import { describe, expect } from "vitest";
+import { z } from "zod";
 
 import { ChatModelId } from "../../ai-stream/models";
-import { getTourSelector, TOUR_DATA_ATTRS } from "../../ai-stream/stream/widget/chat-ui/data-attrs";
+import {
+  getTourSelector,
+  TOUR_DATA_ATTRS,
+} from "../../ai-stream/stream/widget/chat-ui/data-attrs";
+import { ModelSelectionType } from "../../skills/enum";
 import { chatFavorites } from "../../skills/favorites/db";
-import { chatMessages } from "../db";
-import { ChatMessageRole } from "../enum";
+import { chatMessages, chatThreads } from "../db";
+import {
+  ChatMessageRole,
+  ThreadModerationStatus,
+  ThreadStatus,
+  ThreadStreamingState,
+} from "../enum";
 import {
   chatReady,
   createE2EUser,
   deleteE2EUser,
+  promotePublicChatTestAdmin,
   seedThread,
   signInAs,
   suppressOnboarding,
 } from "../testing/e2e-seed";
+import threadById from "../threads/[threadId]/definition";
+import { ThreadByIdRepository } from "../threads/[threadId]/repository";
 import { chatSettings } from "./db";
 import { scopedTranslation as settingsT } from "./i18n";
 import { ChatSettingsRepository } from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const STREAM_PATH = "/vibe/agent/ai-stream/stream";
+const modelSelector = getTourSelector(TOUR_DATA_ATTRS.MODEL_SELECTOR);
+const streamSelection = z.object({
+  skill: z.string(),
+  model: z.enum(ChatModelId),
+});
 
-async function selectedSkill(userId: string): Promise<string | null> {
-  const [row] = await db
-    .select({ skill: chatSettings.selectedSkill })
-    .from(chatSettings)
-    .where(eq(chatSettings.userId, userId));
-  return row?.skill ?? null;
-}
-
-async function waitForSkill(
-  page: Page,
-  userId: string,
-  skill: string,
-): Promise<void> {
-  const deadline = Date.now() + 15_000;
-  let seen = await selectedSkill(userId);
-  while (seen !== skill && Date.now() < deadline) {
-    await page.waitForTimeout(250);
-    seen = await selectedSkill(userId);
-  }
-  expect(seen).toBe(skill);
-}
-
-/**
- * Type and send a message; return the stream request body without running
- * it. Every stream POST stays aborted for the rest of the test (the composer
- * retries a send lost on the wire once).
- */
 async function captureSend(
   page: Page,
-  text: string,
-): Promise<{ skill?: string; model?: string }> {
-  let resolveBody: (body: string) => void = () => undefined;
-  const body = new Promise<string>((resolve) => {
-    resolveBody = resolve;
+  content: string,
+): Promise<z.infer<typeof streamSelection>> {
+  await page.locator(`${modelSelector}:enabled`).first().waitFor();
+  const failedRequest = page.waitForEvent("requestfailed", {
+    predicate: (request) =>
+      new URL(request.url()).pathname.endsWith(STREAM_PATH) &&
+      request.method() === "POST",
   });
-  await page.route(
-    (url) => url.pathname.endsWith(STREAM_PATH),
-    async (route) => {
-      if (route.request().method() === "POST") {
-        resolveBody(route.request().postData() ?? "{}");
-      }
-      await route.abort();
-    },
-  );
   const input = page
     .locator(`${getTourSelector(TOUR_DATA_ATTRS.CHAT_INPUT)} textarea`)
     .first();
-  await input.fill(text);
+  await input.fill(content);
   await input.press("Enter");
-  const parsed: { skill?: string; model?: string } = JSON.parse(await body);
-  return parsed;
+  return streamSelection.parse((await failedRequest).postDataJSON());
 }
 
 describe("E2E: per-thread skill selection", () => {
   const e2e = useE2E("agent/chat-thread-selection");
 
   e2e.it(
-    "reopening a thread restores its skill after a new chat picked another",
-    async ({ page, context, baseUrl, loginAs, uniqueEmail, cleanup, gotoReady }) => {
+    "keeps a pick made before a reply across reload and failed sends without changing a new-chat tab",
+    async ({
+      page,
+      context,
+      baseUrl,
+      loginAs,
+      uniqueEmail,
+      cleanup,
+      gotoReady,
+    }) => {
       const account = await createE2EUser(uniqueEmail("thread-selection"));
       cleanup(() => deleteE2EUser(account));
       await signInAs({ context, baseUrl, loginAs }, account);
       await suppressOnboarding(context);
 
-      await db.insert(chatFavorites).values([
-        {
-          userId: account.user.id,
-          slug: "researcher",
-          skillId: "researcher",
-          position: 0,
-        },
-        {
-          userId: account.user.id,
-          slug: "coder",
-          skillId: "coder",
-          position: 1,
-        },
-      ]);
-
-      const title = "Researcher thread (e2e)";
       const threadId = await seedThread(account, {
         rootFolderId: DefaultFolderId.PRIVATE,
-        title,
+        title: "Synthetic empty chat",
       });
-      const userMessageId = crypto.randomUUID();
-      await db.insert(chatMessages).values([
-        {
-          id: userMessageId,
-          threadId,
-          role: ChatMessageRole.USER,
-          content: "Find sources on this.",
-          authorId: account.user.id,
-          createdAt: new Date(Date.now() - 60_000),
-        },
-        {
-          threadId,
-          parentId: userMessageId,
-          role: ChatMessageRole.ASSISTANT,
-          content: "Here are the sources.",
-          isAI: true,
-          model: ChatModelId.KIMI_K3,
-          skill: "researcher",
-          createdAt: new Date(Date.now() - 55_000),
-        },
-      ]);
-
-      // The user just picked coder for a new chat.
+      const researcher = { skill: "researcher", model: ChatModelId.KIMI_K3 };
+      const coder = { skill: "coder", model: ChatModelId.GEMINI_4_NEON };
+      await db.insert(chatFavorites).values(
+        [researcher, coder].map(({ skill, model }, position) => ({
+          userId: account.user.id,
+          slug: skill,
+          skillId: skill,
+          position,
+          modelSelection: {
+            selectionType: ModelSelectionType.MANUAL,
+            manualModelId: model,
+          },
+        })),
+      );
       const saved = await ChatSettingsRepository.upsertSettings(
         {
-          activeFavoriteId: "coder",
-          selectedSkill: "coder",
-          selectedModel: ChatModelId.GEMINI_4_NEON,
+          activeFavoriteId: coder.skill,
+          selectedSkill: coder.skill,
+          selectedModel: coder.model,
         },
         account.user,
         logger,
         settingsT.scopedT(defaultLocale).t,
       );
-      expect(saved.success, JSON.stringify(saved)).toBe(true);
+      expect(saved.success).toBe(true);
 
-      await gotoReady(`/threads/private/new`, chatReady(page));
+      // Abort every stream in both tabs. No inference can run even on retry.
+      await context.route(
+        (url) => url.pathname.endsWith(STREAM_PATH),
+        (route) => route.abort(),
+      );
+      await gotoReady(`/threads/private/${threadId}`, chatReady(page));
+      const newChat = await context.newPage();
+      await newChat.goto(`/${defaultLocale}/threads/private/new`);
+      await chatReady(newChat)();
 
-      // Back to the researcher thread (in-app navigation, like the sidebar).
-      await page.getByText(title, { exact: true }).first().click();
-      await page.waitForURL(new RegExp(threadId));
-      await waitForSkill(page, account.user.id, "researcher");
-
-      const sent = await captureSend(page, "Next question");
-      expect(sent.skill).toBe("researcher");
-      expect(sent.model).toBe(ChatModelId.KIMI_K3);
-
-      // The next new chat starts from coder, the user's own pick.
+      await page.locator(modelSelector).first().click();
+      const confirmation = page.waitForResponse(
+        (response) =>
+          response.request().method() === "PATCH" &&
+          new URL(response.url()).pathname.endsWith(
+            `/chat/threads/${threadId}`,
+          ),
+      );
       await page
-        .locator(getTourSelector(TOUR_DATA_ATTRS.NEW_CHAT_BUTTON))
+        .locator('[data-favorite-row="researcher"] button')
         .first()
         .click();
-      await waitForSkill(page, account.user.id, "coder");
+      expect((await confirmation).ok()).toBe(true);
+      const [stored] = await db
+        .select({
+          model: chatThreads.defaultModel,
+          skill: chatThreads.defaultSkill,
+        })
+        .from(chatThreads)
+        .where(eq(chatThreads.id, threadId));
+      expect(stored).toEqual(researcher);
+
+      const foreign = await createE2EUser(
+        uniqueEmail("selection-other-editor"),
+      );
+      cleanup(() => deleteE2EUser(foreign));
+      const admin = await promotePublicChatTestAdmin(foreign);
+      const denied = await sendTestRequest({
+        endpoint: threadById.PATCH,
+        user: admin,
+        toolExecutionContext: undefined,
+        urlPathParams: { threadId },
+        data: {
+          rootFolderId: DefaultFolderId.PRIVATE,
+          defaultModel: coder.model,
+          defaultSkill: coder.skill,
+        },
+      });
+      expect(denied.success ? null : denied.errorType).toEqual(
+        ErrorResponseTypes.FORBIDDEN,
+      );
+
+      const mirrorId = await seedThread(account, {
+        rootFolderId: DefaultFolderId.REMOTE,
+        title: "Synthetic remote mirror",
+      });
+      const peer = "synthetic-selection-peer";
+      await db
+        .update(chatThreads)
+        .set({ originInstanceId: peer })
+        .where(eq(chatThreads.id, mirrorId));
+      for (const id of [threadId, mirrorId]) {
+        await ThreadByIdRepository.applyRemoteThreadUpdate({
+          requestData: {
+            rootFolderId: DefaultFolderId.PRIVATE,
+            defaultModel: coder.model,
+            defaultSkill: coder.skill,
+          },
+          responseData: { updatedAt: new Date() },
+          urlPathParams: { threadId: id },
+          payload: undefined,
+          instanceId: peer,
+          originInstanceId: peer,
+          user: account.user,
+          locale: defaultLocale,
+          logger,
+          isServer: true,
+        });
+        const [synced] = await db
+          .select({
+            model: chatThreads.defaultModel,
+            skill: chatThreads.defaultSkill,
+          })
+          .from(chatThreads)
+          .where(eq(chatThreads.id, id));
+        expect(synced).toEqual(id === mirrorId ? coder : researcher);
+      }
+
+      await page.reload();
+      await chatReady(page)();
+      expect(await captureSend(page, "Synthetic refused turn")).toEqual(
+        researcher,
+      );
+      await page.reload();
+      await chatReady(page)();
+      expect(await captureSend(page, "Synthetic follow-up")).toEqual(
+        researcher,
+      );
+
+      const legacyId = await seedThread(account, {
+        rootFolderId: DefaultFolderId.PRIVATE,
+        title: "Synthetic legacy selection",
+      });
+      const parentId = crypto.randomUUID();
+      await db.insert(chatMessages).values([
+        {
+          id: parentId,
+          threadId: legacyId,
+          role: ChatMessageRole.USER,
+          content: "Synthetic legacy prompt",
+          authorId: account.user.id,
+        },
+        {
+          threadId: legacyId,
+          parentId,
+          role: ChatMessageRole.ASSISTANT,
+          content: "Synthetic legacy answer",
+          model: researcher.model,
+          skill: researcher.skill,
+          isAI: true,
+        },
+      ]);
+      await gotoReady(`/threads/private/${legacyId}`, chatReady(page));
+      expect(await captureSend(page, "Synthetic legacy follow-up")).toEqual(
+        researcher,
+      );
+
+      const localThreadId = crypto.randomUUID();
+      const localThread = {
+        id: localThreadId,
+        userId: "incognito",
+        rootFolderId: DefaultFolderId.INCOGNITO,
+        folderId: null,
+        title: "Synthetic incognito selection",
+        status: ThreadStatus.ACTIVE,
+        moderationStatus: ThreadModerationStatus.VISIBLE,
+        streamingState: ThreadStreamingState.IDLE,
+        defaultModel: null,
+        defaultSkill: null,
+        canPost: true,
+        canEdit: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      await page.addInitScript((thread) => {
+        // eslint-disable-next-line restricted/no-browser-globals -- runs in the isolated browser
+        if (
+          !location.pathname.endsWith(thread.id) ||
+          sessionStorage.getItem(thread.id)
+        ) {
+          return;
+        }
+        // eslint-disable-next-line restricted/no-browser-globals -- runs in the isolated browser
+        sessionStorage.setItem(thread.id, "seeded");
+        // eslint-disable-next-line restricted/no-browser-globals -- runs in the isolated browser
+        localStorage.setItem(
+          "incognito_threads",
+          JSON.stringify({ [thread.id]: thread }),
+        );
+      }, localThread);
+      await gotoReady(`/threads/incognito/${localThreadId}`, chatReady(page));
+      await page.locator(modelSelector).first().click();
+      await page
+        .locator('[data-favorite-row="researcher"] button')
+        .first()
+        .click();
+      await page
+        .locator(`${modelSelector}:enabled`)
+        .filter({ hasText: "Researcher" })
+        .first()
+        .waitFor();
+      // Browser-local PATCH has no HTTP response to await. Start a new page in
+      // the same context to read the stored incognito row through its GET.
+      const reopenedIncognito = await context.newPage();
+      await reopenedIncognito.goto(
+        `/${defaultLocale}/threads/incognito/${localThreadId}`,
+      );
+      await chatReady(reopenedIncognito)();
+      expect(
+        await captureSend(reopenedIncognito, "Synthetic incognito follow-up"),
+      ).toEqual(researcher);
+
+      expect(await captureSend(newChat, "Synthetic new chat")).toEqual(coder);
+      const [settings] = await db
+        .select({
+          model: chatSettings.selectedModel,
+          skill: chatSettings.selectedSkill,
+        })
+        .from(chatSettings)
+        .where(eq(chatSettings.userId, account.user.id));
+      expect(settings).toEqual(coder);
     },
     180_000,
   );

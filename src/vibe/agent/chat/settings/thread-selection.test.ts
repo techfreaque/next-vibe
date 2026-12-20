@@ -1,319 +1,203 @@
-/**
- * Per-thread model/skill selection.
- *
- * Support report: a researcher thread, then a new chat with coder, then back
- * to the researcher thread showed coder selected, and the next message ran
- * (and was billed) as coder. Each thread must keep its own selection; a new
- * chat's pick must not change existing threads, and an in-thread change must
- * not change the new-chat default.
- */
-
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { ChatModelId } from "../../ai-stream/models";
 import { ChatMessageRole } from "../enum";
 import {
-  type ChatSelection,
-  planThreadSelection,
-  resolveThreadSelection,
-  type SelectionFavoriteCard,
+  ownsComposerSelection,
+  resolveComposerSelection,
   type SelectionSourceMessage,
-  threadLastSelection,
-  threadSelectionMemory,
-  type ThreadSelectionCursor,
+  usesBrowserComposerSelection,
 } from "./thread-selection";
 
-const RESEARCHER_THREAD = "00000000-0000-4000-8000-0000000000a1";
-const OTHER_THREAD = "00000000-0000-4000-8000-0000000000a2";
-
-const researcherFav: SelectionFavoriteCard = {
-  id: "researcher",
-  skillId: "researcher",
-  modelId: ChatModelId.KIMI_K3,
-};
-const researcherBudgetFav: SelectionFavoriteCard = {
-  id: "researcher-budget",
-  skillId: "researcher__budget",
-  modelId: ChatModelId.GEMINI_4_NEON,
-};
-const coderFav: SelectionFavoriteCard = {
-  id: "coder",
-  skillId: "coder",
-  modelId: ChatModelId.GEMINI_4_NEON,
-};
-const favorites = [coderFav, researcherBudgetFav, researcherFav];
-
-const researcherSelection: ChatSelection = {
+const researcher = {
   activeFavoriteId: "researcher",
   selectedSkill: "researcher",
   selectedModel: ChatModelId.KIMI_K3,
 };
-const coderSelection: ChatSelection = {
+const account = {
   activeFavoriteId: "coder",
   selectedSkill: "coder",
   selectedModel: ChatModelId.GEMINI_4_NEON,
 };
+const legacyReply: SelectionSourceMessage = {
+  role: ChatMessageRole.ASSISTANT,
+  model: researcher.selectedModel,
+  skill: researcher.selectedSkill,
+  createdAt: new Date(1),
+};
+const favorites = [researcher, account].map((selection) => ({
+  id: selection.activeFavoriteId,
+  skillId: selection.selectedSkill,
+  modelId: selection.selectedModel,
+}));
+const legacy = { defaultModel: null, defaultSkill: null };
 
-function reply(
-  skill: string | null,
-  model: ChatModelId,
-  createdAt: string,
-): SelectionSourceMessage {
-  return { role: ChatMessageRole.ASSISTANT, skill, model, createdAt };
-}
+describe("composer selection", () => {
+  it("uses explicit thread defaults before a reply and ahead of another skill's reply", () => {
+    const thread = {
+      defaultModel: account.selectedModel,
+      defaultSkill: account.selectedSkill,
+    };
+    for (const messages of [[], [legacyReply]]) {
+      expect(
+        resolveComposerSelection({
+          thread,
+          account: researcher,
+          messages,
+          favorites,
+          isUsableModel: () => true,
+        }),
+      ).toEqual(account);
+    }
+  });
 
-const researcherThreadMessages: SelectionSourceMessage[] = [
-  {
-    role: ChatMessageRole.USER,
-    skill: null,
-    model: null,
-    createdAt: "2026-12-18T10:00:00.000Z",
-  },
-  reply("researcher", ChatModelId.KIMI_K3, "2026-12-18T10:00:05.000Z"),
-];
+  it("preserves a stored remote skill even when its model is unknown locally", () => {
+    const thread = {
+      defaultModel: "synthetic-remote-model",
+      defaultSkill: "remote-skill",
+    };
+    expect(
+      resolveComposerSelection({
+        thread,
+        account,
+        messages: [legacyReply],
+        favorites,
+        isUsableModel: () => true,
+      }),
+    ).toEqual({
+      ...account,
+      activeFavoriteId: null,
+      selectedSkill: "remote-skill",
+      selectedModel: null,
+    });
+  });
 
-const usable = (): boolean => true;
-
-/** Drives planThreadSelection like the hook: one pass per render. */
-function makeView(): {
-  pass: (p: {
-    threadId: string | null;
-    current: ChatSelection;
-    messages?: SelectionSourceMessage[];
-    ownThread?: boolean;
-  }) => ChatSelection | null;
-} {
-  let cursor: ThreadSelectionCursor = { restoredFor: null, observed: null };
-  return {
-    pass: ({ threadId, current, messages, ownThread }) => {
-      const result = planThreadSelection({
-        cursor,
-        threadId,
-        ownThread: ownThread ?? true,
+  it("infers legacy selection from completed replies, skipping failed and optimistic turns", () => {
+    const messages = [
+      legacyReply,
+      {
+        ...legacyReply,
+        model: account.selectedModel,
+        skill: account.selectedSkill,
+        createdAt: new Date(2),
+        metadata: { isOptimistic: true },
+      },
+      {
+        ...legacyReply,
+        model: account.selectedModel,
+        skill: account.selectedSkill,
+        createdAt: new Date(3),
+        errorType: "error",
+      },
+    ];
+    expect(
+      resolveComposerSelection({
+        thread: legacy,
+        account,
         messages,
         favorites,
-        current,
-        isUsableModel: usable,
-      });
-      cursor = result.cursor;
-      return result.apply;
-    },
+        isUsableModel: () => true,
+      }),
+    ).toEqual(researcher);
+    expect(
+      resolveComposerSelection({
+        thread: legacy,
+        account,
+        messages: messages.slice(1),
+        favorites,
+        isUsableModel: () => true,
+      }),
+    ).toEqual(account);
+  });
+
+  it("keeps a legacy reply's exact skill variant and concrete model", () => {
+    const variant = {
+      id: "researcher-alt",
+      skillId: "researcher__alternate",
+      modelId: account.selectedModel,
+    };
+    expect(
+      resolveComposerSelection({
+        thread: legacy,
+        account,
+        messages: [{ ...legacyReply, skill: variant.skillId }],
+        favorites: [...favorites, variant],
+        isUsableModel: () => true,
+      }),
+    ).toEqual({
+      activeFavoriteId: variant.id,
+      selectedSkill: variant.skillId,
+      selectedModel: researcher.selectedModel,
+    });
+  });
+
+  it("falls back to the matching favorite for a retired legacy reply model", () => {
+    const model = ChatModelId.GEMINI_4_NEON;
+    expect(
+      resolveComposerSelection({
+        thread: legacy,
+        account,
+        messages: [{ ...legacyReply, model }],
+        favorites,
+        isUsableModel: (candidate) => candidate !== model,
+      }),
+    ).toEqual(researcher);
+  });
+});
+
+it("keeps Background execution defaults and Remote mirror defaults origin-authoritative", () => {
+  expect(usesBrowserComposerSelection(DefaultFolderId.BACKGROUND)).toBe(true);
+  expect(usesBrowserComposerSelection(DefaultFolderId.REMOTE)).toBe(true);
+  expect(usesBrowserComposerSelection(DefaultFolderId.PRIVATE)).toBe(false);
+  expect(usesBrowserComposerSelection(DefaultFolderId.INCOGNITO)).toBe(false);
+});
+
+describe("composer selection ownership", () => {
+  const guest: JwtPayloadType = {
+    isPublic: true,
+    leadId: "owner-lead",
+    roles: [UserPermissionRole.PUBLIC],
   };
-}
+  const member: JwtPayloadType = {
+    isPublic: false,
+    id: "owner-account",
+    leadId: guest.leadId,
+    roles: [UserPermissionRole.CUSTOMER],
+  };
 
-afterEach(() => {
-  threadSelectionMemory.reset();
-});
-
-describe("threadLastSelection", () => {
-  it("takes the latest AI reply's skill and model", () => {
-    expect(
-      threadLastSelection([
-        reply("coder", ChatModelId.GEMINI_4_NEON, "2026-12-18T09:00:00.000Z"),
-        ...researcherThreadMessages,
-      ]),
-    ).toEqual({ skill: "researcher", model: ChatModelId.KIMI_K3 });
+  it("requires the account owner even on a shared or remote thread", () => {
+    for (const rootFolderId of [
+      DefaultFolderId.SHARED,
+      DefaultFolderId.REMOTE,
+      DefaultFolderId.PRIVATE,
+    ]) {
+      const thread = { rootFolderId, userId: member.id, leadId: guest.leadId };
+      expect(ownsComposerSelection(member, thread)).toBe(true);
+      expect(
+        ownsComposerSelection(
+          { ...member, id: "other-account", roles: [UserPermissionRole.ADMIN] },
+          thread,
+        ),
+      ).toBe(false);
+      expect(ownsComposerSelection(guest, thread)).toBe(false);
+    }
   });
 
-  it("reads a reply without a skill as the no-skill mode", () => {
+  it("matches the guest lead only on unclaimed rows", () => {
+    const thread = {
+      rootFolderId: DefaultFolderId.PUBLIC,
+      userId: null,
+      leadId: guest.leadId,
+    };
+    expect(ownsComposerSelection(guest, thread)).toBe(true);
     expect(
-      threadLastSelection([
-        reply(null, ChatModelId.KIMI_K3, "2026-12-18T09:00:00.000Z"),
-      ]),
-    ).toEqual({ skill: "default", model: ChatModelId.KIMI_K3 });
-  });
-
-  it("is null for a thread without AI replies", () => {
-    expect(threadLastSelection([researcherThreadMessages[0]!])).toBeNull();
-  });
-});
-
-describe("resolveThreadSelection", () => {
-  it("picks the favorite of the same skill variant", () => {
-    expect(
-      resolveThreadSelection({
-        last: { skill: "researcher__budget", model: ChatModelId.GEMINI_4_NEON },
-        favorites,
-        isUsableModel: usable,
-      }),
-    ).toEqual({
-      activeFavoriteId: "researcher-budget",
-      selectedSkill: "researcher__budget",
-      selectedModel: ChatModelId.GEMINI_4_NEON,
-    });
-  });
-
-  it("keeps the thread's model even when the favorite pins another", () => {
-    expect(
-      resolveThreadSelection({
-        last: { skill: "researcher", model: ChatModelId.GEMINI_4_NEON },
-        favorites: [researcherFav],
-        isUsableModel: usable,
-      }),
-    ).toEqual({
-      activeFavoriteId: "researcher",
-      selectedSkill: "researcher",
-      selectedModel: ChatModelId.GEMINI_4_NEON,
-    });
-  });
-
-  it("falls back to the favorite's model when the thread's model is retired", () => {
-    expect(
-      resolveThreadSelection({
-        last: { skill: "researcher", model: ChatModelId.UNCENSORED_LM_V1_2 },
-        favorites: [researcherFav],
-        isUsableModel: (id) => id !== ChatModelId.UNCENSORED_LM_V1_2,
-      }).selectedModel,
-    ).toBe(ChatModelId.KIMI_K3);
-  });
-
-  it("selects the skill without a favorite when none exists", () => {
-    expect(
-      resolveThreadSelection({
-        last: { skill: "translator", model: ChatModelId.KIMI_K3 },
-        favorites,
-        isUsableModel: usable,
-      }),
-    ).toEqual({
-      activeFavoriteId: null,
-      selectedSkill: "translator",
-      selectedModel: ChatModelId.KIMI_K3,
-    });
-  });
-});
-
-describe("planThreadSelection (support report flow)", () => {
-  it("restores the researcher thread after a coder new chat", () => {
-    // 1. Researcher thread open with researcher selected.
-    const thread = makeView();
-    expect(
-      thread.pass({
-        threadId: RESEARCHER_THREAD,
-        current: researcherSelection,
-        messages: researcherThreadMessages,
-      }),
-    ).toBeNull();
-
-    // 2. New chat, the user picks coder there (becomes the default).
-    const newChat = makeView();
-    expect(
-      newChat.pass({ threadId: null, current: researcherSelection }),
-    ).toBeNull();
-    expect(newChat.pass({ threadId: null, current: coderSelection })).toBeNull();
-
-    // 3. Back to the researcher thread: researcher comes back.
-    const reopened = makeView();
-    expect(
-      reopened.pass({ threadId: RESEARCHER_THREAD, current: coderSelection }),
-    ).toBeNull(); // messages still loading
-    expect(
-      reopened.pass({
-        threadId: RESEARCHER_THREAD,
-        current: coderSelection,
-        messages: researcherThreadMessages,
-      }),
-    ).toEqual(researcherSelection);
-
-    // 4. The next new chat starts from coder, the user's own pick.
-    const nextNewChat = makeView();
-    expect(
-      nextNewChat.pass({ threadId: null, current: researcherSelection }),
-    ).toEqual(coderSelection);
-  });
-
-  it("a change inside a thread stays with that thread", () => {
-    const thread = makeView();
-    thread.pass({
-      threadId: RESEARCHER_THREAD,
-      current: researcherSelection,
-      messages: researcherThreadMessages,
-    });
-    // The user switches to coder inside the researcher thread (not sent yet).
-    expect(
-      thread.pass({ threadId: RESEARCHER_THREAD, current: coderSelection }),
-    ).toBeNull();
-
-    // Another thread restores its own selection.
-    const other = makeView();
-    expect(
-      other.pass({
-        threadId: OTHER_THREAD,
-        current: coderSelection,
-        messages: researcherThreadMessages.map((m) => ({ ...m })),
-      }),
-    ).toEqual(researcherSelection);
-
-    // Back to the first thread: its unsent in-thread choice (coder) returns.
-    const back = makeView();
-    expect(
-      back.pass({
-        threadId: RESEARCHER_THREAD,
-        current: researcherSelection,
-        messages: researcherThreadMessages,
-      }),
-    ).toEqual(coderSelection);
-
-    // New chat: the default from before any thread (researcher) returns,
-    // not the in-thread coder choice.
-    const newChat = makeView();
-    expect(newChat.pass({ threadId: null, current: coderSelection })).toEqual(
-      researcherSelection,
+      ownsComposerSelection({ ...guest, leadId: "other-lead" }, thread),
+    ).toBe(false);
+    expect(ownsComposerSelection(guest, { ...thread, leadId: null })).toBe(
+      false,
     );
-  });
-
-  it("the restore's own settings write does not count as a user change", () => {
-    const reopened = makeView();
-    reopened.pass({
-      threadId: RESEARCHER_THREAD,
-      current: coderSelection,
-      messages: researcherThreadMessages,
-    });
-    // Async apply lands: settings now researcher.
-    reopened.pass({
-      threadId: RESEARCHER_THREAD,
-      current: researcherSelection,
-    });
-    expect(threadSelectionMemory.getThreadChoice(RESEARCHER_THREAD)).toEqual(
-      researcherSelection,
-    );
-  });
-
-  it("a new-chat view that re-runs while a thread opens keeps the default", () => {
-    const newChat = makeView();
-    expect(newChat.pass({ threadId: null, current: coderSelection })).toBeNull();
-    const thread = makeView();
-    expect(
-      thread.pass({
-        threadId: RESEARCHER_THREAD,
-        current: coderSelection,
-        messages: researcherThreadMessages,
-      }),
-    ).toEqual(researcherSelection);
-    // The new-chat view has not unmounted yet and runs again.
-    expect(newChat.pass({ threadId: null, current: coderSelection })).toBeNull();
-    expect(threadSelectionMemory.getNewChatDefault()).toEqual(coderSelection);
-  });
-
-  it("never adopts another member's thread selection", () => {
-    const view = makeView();
-    expect(
-      view.pass({
-        threadId: RESEARCHER_THREAD,
-        current: coderSelection,
-        messages: researcherThreadMessages,
-        ownThread: false,
-      }),
-    ).toBeNull();
-  });
-
-  it("an empty thread keeps the current selection", () => {
-    const view = makeView();
-    expect(
-      view.pass({
-        threadId: RESEARCHER_THREAD,
-        current: coderSelection,
-        messages: [],
-      }),
-    ).toBeNull();
   });
 });

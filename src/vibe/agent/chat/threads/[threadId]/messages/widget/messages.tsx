@@ -69,7 +69,6 @@ import {
 } from "../../../../hooks/use-chat-navigation-store";
 import { useChatSettings } from "../../../../settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../../../settings/repository-client";
-import { useThreadSelection } from "../../../../settings/use-thread-selection";
 import messagesDefinition from "../definition";
 import { loadMessageAttachments } from "../hooks/load-message-attachments";
 import { patchMessage, upsertMessage } from "../hooks/update-messages";
@@ -153,43 +152,31 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   // Settings - pass SSR initialData so no client fetch on hydration
   const availability = useProviderAvailability();
   const { settings } = useChatSettings(user, logger, initialSettingsData);
-  // Each thread keeps the skill + model it runs with: opening it restores its
-  // own selection instead of whatever another chat picked last.
-  useThreadSelection({
-    threadId:
-      activeThreadId && activeThreadId !== NEW_MESSAGE_ID
-        ? activeThreadId
-        : null,
-    rootFolderId: currentRootFolderId,
-    messages: endpointMutations?.read?.isLoadingFresh
-      ? undefined
-      : messagesData?.messages,
-    user,
-    logger,
-    locale,
-  });
   const defaults = ChatSettingsRepositoryClient.getDefaults(user, availability);
   const effectiveSettings = settings ?? defaults;
   const viewMode = effectiveSettings.viewMode;
-  const selectedSkill = effectiveSettings.selectedSkill;
-  const selectedModel =
-    effectiveSettings.selectedModel ?? defaults.selectedModel ?? null;
+  const { selectedSkill } = effectiveSettings;
+  const selectedModel = effectiveSettings.selectedModel ?? null;
 
   // Pre-seed character React Query cache from SSR data so useSkill() callers
   // (grouped-assistant-message, threaded-view, flat-message) find it cached on mount.
   // Only seed once (ref guard) to avoid overwriting user-triggered updates.
   const characterSeedDoneRef = useRef(false);
   useEffect(() => {
-    if (!characterSeedDoneRef.current && initialSkillData && selectedSkill) {
+    if (
+      !characterSeedDoneRef.current &&
+      initialSkillData &&
+      initialSettingsData?.selectedSkill
+    ) {
       characterSeedDoneRef.current = true;
       apiClient.updateEndpointData(
         characterDefinitions.GET,
         logger,
         (old) => old ?? success(initialSkillData),
-        { urlPathParams: { id: selectedSkill } },
+        { urlPathParams: { id: initialSettingsData.selectedSkill } },
       );
     }
-  }, [initialSkillData, selectedSkill, logger]);
+  }, [initialSkillData, initialSettingsData, logger]);
 
   // AI Stream
   const aiStream = useAIStream();
@@ -255,7 +242,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     leafMessageId,
     settings: {
       selectedModel,
-      selectedSkill: effectiveSettings.selectedSkill,
+      selectedSkill,
       ttsAutoplay: effectiveSettings.ttsAutoplay,
     },
     favoriteConfig,

@@ -31,9 +31,17 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
-import { type JSX, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  type JSX,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 import { STORAGE_KEYS } from "../../../../../chat/constants";
+import { ComposerSelectionContext } from "../../../../../chat/settings/hooks";
 import { useProviderAvailability } from "../../../../../env-availability-store";
 import { COMPANION_SKILLS, DEFAULT_SKILLS } from "../../../../../skills/config";
 import { useChatFavorites } from "../../../../../skills/favorites/hooks/hooks";
@@ -48,6 +56,7 @@ import {
   refreshFavorites,
   resolveArrivalSkill,
   seedCompanion,
+  type SeedDeps,
   seedSpecialists,
 } from "./seed";
 import { trackOnboarding } from "./track";
@@ -118,6 +127,7 @@ export function SetupStep({ locale, onDone }: SetupStepProps): JSX.Element {
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const availability = useProviderAvailability();
+  const selectFavorite = useContext(ComposerSelectionContext)?.selectFavorite;
   const { favorites } = useChatFavorites(logger, { activeFavoriteId: null });
   const pendingSkillId = useArrivalStore((s) => s.pendingSkillId);
   const setPendingSkillId = useArrivalStore((s) => s.setPendingSkillId);
@@ -135,9 +145,17 @@ export function SetupStep({ locale, onDone }: SetupStepProps): JSX.Element {
     skill: ArrivalSkill | null;
   } | null>(null);
 
-  const deps = useMemo(
-    () => ({ user, logger, locale }),
-    [user, logger, locale],
+  const deps = useMemo<SeedDeps>(
+    () => ({
+      user,
+      logger,
+      locale,
+      selectFavorite: selectFavorite
+        ? async (favorite): Promise<boolean> =>
+            (await selectFavorite(favorite)) === null
+        : undefined,
+    }),
+    [user, logger, locale, selectFavorite],
   );
   const mode = pendingSkillId ? "arrival" : "full";
 
@@ -236,8 +254,9 @@ export function SetupStep({ locale, onDone }: SetupStepProps): JSX.Element {
         specialistIds.filter((id) => id !== arrivalSkill?.baseId),
         deps,
       );
-      if (!arrivalFavorite) {
-        await activateFavorite(companion, deps);
+      if (!arrivalFavorite && !(await activateFavorite(companion, deps))) {
+        setSeedFailed(true);
+        return;
       }
 
       setLocalItem(STORAGE_KEYS.SELECTOR_ONBOARDING_SHOWN, "true", logger);

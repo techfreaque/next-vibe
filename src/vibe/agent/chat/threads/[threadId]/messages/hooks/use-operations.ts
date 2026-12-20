@@ -17,7 +17,13 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
-import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 
 import { useCredits } from "@/credits/hooks";
 import { sendWallBeacon } from "@/leads/tracking/wall-beacon";
@@ -50,6 +56,7 @@ import { NEW_MESSAGE_ID } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
 import { useChatNavigationStore } from "../../../../hooks/use-chat-navigation-store";
 import { persistMessageIfIncognito } from "../../../../incognito/event-persist";
+import { ComposerSelectionContext } from "../../../../settings/hooks";
 import messageIdDefinitions from "../[messageId]/definition";
 import voteDefinitions from "../[messageId]/vote/definition";
 import { canSendMessageVote } from "../[messageId]/vote/utils";
@@ -211,6 +218,9 @@ export function useMessageOperations(
   deps: MessageOperationsDeps,
 ): MessageOperations {
   const { cancelStream, activeThreadId, currentRootFolderId } = deps;
+  const pendingSelectionSave = useContext(
+    ComposerSelectionContext,
+  )?.pendingSave;
 
   const user = useWidgetUser();
   const logger = useWidgetLogger();
@@ -297,6 +307,9 @@ export function useMessageOperations(
         toastNoModel(t);
         return { success: false, createdThreadId: null };
       }
+      if (pendingSelectionSave && (await pendingSelectionSave)) {
+        return { success: false, createdThreadId: null };
+      }
       if (
         !passesCreditGuard(
           t,
@@ -341,7 +354,7 @@ export function useMessageOperations(
       }
       return result;
     },
-    [logger, user, locale, creditsTotal],
+    [logger, user, locale, creditsTotal, pendingSelectionSave],
   );
 
   const retryMessage = useCallback(
@@ -367,6 +380,9 @@ export function useMessageOperations(
       ) {
         return;
       }
+      if (pendingSelectionSave && (await pendingSelectionSave)) {
+        return;
+      }
       await retryMessageOp(messageId, attachments, {
         logger,
         startStream: d.startStream,
@@ -383,7 +399,14 @@ export function useMessageOperations(
         locale,
       });
     },
-    [logger, user, setLeafMessageId, locale, creditsTotal],
+    [
+      logger,
+      user,
+      setLeafMessageId,
+      locale,
+      creditsTotal,
+      pendingSelectionSave,
+    ],
   );
 
   const branchMessage = useCallback(
@@ -396,6 +419,9 @@ export function useMessageOperations(
       const d = depsRef.current;
       if (!d.settings.selectedModel) {
         toastNoModel(aiStreamScopedTranslation.scopedT(locale).t);
+        return;
+      }
+      if (pendingSelectionSave && (await pendingSelectionSave)) {
         return;
       }
       await branchMessageOp(messageId, newContent, audioInput, attachments, {
@@ -414,7 +440,7 @@ export function useMessageOperations(
         locale,
       });
     },
-    [logger, user, setLeafMessageId, locale],
+    [logger, user, setLeafMessageId, locale, pendingSelectionSave],
   );
 
   const answerAsAI = useCallback(
@@ -426,6 +452,9 @@ export function useMessageOperations(
       const d = depsRef.current;
       if (!d.settings.selectedModel) {
         toastNoModel(aiStreamScopedTranslation.scopedT(locale).t);
+        return;
+      }
+      if (pendingSelectionSave && (await pendingSelectionSave)) {
         return;
       }
       await answerAsAIOp(messageId, content, attachments, {
@@ -442,7 +471,7 @@ export function useMessageOperations(
         executionContext: { mode: "local" as const },
       });
     },
-    [logger, locale],
+    [logger, locale, pendingSelectionSave],
   );
 
   const deleteMessage = useCallback(

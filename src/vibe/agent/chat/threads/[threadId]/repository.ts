@@ -37,6 +37,7 @@ import {
   canViewThread,
 } from "../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../permissions/public-access";
+import { ownsComposerSelection } from "../../settings/thread-selection";
 import {
   purgeDeletedThreadFiles,
   recordThreadDeletion,
@@ -254,6 +255,29 @@ export class ThreadByIdRepository {
         });
       }
 
+      const updatesDefaults =
+        data.defaultModel !== undefined || data.defaultSkill !== undefined;
+      if (updatesDefaults && !ownsComposerSelection(user, existingThread)) {
+        return fail({
+          message: t("patch.errors.forbidden.title"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+
+      const selectionOnly =
+        updatesDefaults &&
+        Object.keys(data).every(
+          (key) =>
+            key === "rootFolderId" ||
+            key === "defaultModel" ||
+            key === "defaultSkill",
+        );
+      if (selectionOnly) {
+        // The root routes the request. A picker save must never move a thread
+        // that another client already moved.
+        data = { ...data, rootFolderId: existingThread.rootFolderId };
+      }
+
       // Guard against empty updates (Drizzle throws "No values to set" if data is empty)
       if (Object.keys(data).length === 0) {
         logger.warn("Empty update request", {
@@ -322,7 +346,19 @@ export class ThreadByIdRepository {
       // Update the thread (user ownership already verified)
       const [updatedThread] = await db
         .update(chatThreads)
-        .set({ ...data, titleSetByUser })
+        .set(
+          selectionOnly
+            ? {
+                defaultModel: data.defaultModel,
+                defaultSkill: data.defaultSkill,
+                updatedAt: new Date(),
+              }
+            : {
+                ...data,
+                titleSetByUser,
+                ...(updatesDefaults && { updatedAt: new Date() }),
+              },
+        )
         .where(eq(chatThreads.id, threadId))
         .returning();
 
@@ -344,6 +380,8 @@ export class ThreadByIdRepository {
             status: updatedThread.status,
             rootFolderId: updatedThread.rootFolderId,
             titleSetByUser: updatedThread.titleSetByUser,
+            defaultModel: data.defaultModel,
+            defaultSkill: data.defaultSkill,
           },
           responseData: {
             updatedAt: updatedThread.updatedAt,
@@ -750,8 +788,15 @@ export class ThreadByIdRepository {
       );
       return;
     }
+    const acceptsDefaults =
+      !existingThread ||
+      existingThread.originInstanceId === props.originInstanceId;
     let data: typeof parsed.data = {
       ...parsed.data,
+      // A peer may set defaults on its mirrors, never on a thread this
+      // instance owns (including a named or scheduled run).
+      defaultModel: acceptsDefaults ? parsed.data.defaultModel : undefined,
+      defaultSkill: acceptsDefaults ? parsed.data.defaultSkill : undefined,
       folderId: undefined,
       rootFolderId: existingThread?.rootFolderId ?? parsed.data.rootFolderId,
       // Mirrors take the owner's flag verbatim. On our OWN thread a peer may

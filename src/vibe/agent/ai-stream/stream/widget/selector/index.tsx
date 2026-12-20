@@ -9,7 +9,7 @@ import {
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
-import { useMemo, useSyncExternalStore } from "react";
+import { useContext, useMemo, useSyncExternalStore } from "react";
 
 // The server and first client render use the same prefetched skill.
 function useIsClient(): boolean {
@@ -29,10 +29,15 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 
 import { useChatBootContext } from "../../../../chat/hooks/context";
 import { useModelSelectorState } from "../../../../chat/model-selector-state";
+import { ComposerSelectionContext } from "../../../../chat/settings/hooks";
 import { isValidSkillLookupId } from "../../../../chat/slugify";
 import type { SkillGetResponseOutput } from "../../../../skills/[id]/definition";
 import { useSkill } from "../../../../skills/[id]/hooks";
 import { NO_SKILL_ID } from "../../../../skills/constants";
+import {
+  FavoriteSelectProvider,
+  useFavoriteSelectOverride,
+} from "../../../../skills/favorites/favorite-select-context";
 import { type ChatModelId, getChatModelById } from "../../../models";
 import { TOUR_DATA_ATTRS } from "../chat-ui/data-attrs";
 import { SelectorContent } from "./selector-content";
@@ -62,6 +67,8 @@ export function Selector({
 }: SelectorProps): JSX.Element {
   const user = useWidgetUser();
   const logger = useWidgetLogger();
+  const composer = useContext(ComposerSelectionContext);
+  const existingOverride = useFavoriteSelectOverride();
 
   const sharedOpen = useModelSelectorState((s) => s.modelSelectorOpen);
   const setModelSelectorOpen = useModelSelectorState(
@@ -102,6 +109,7 @@ export function Selector({
       <PopoverTrigger asChild>
         <Button
           type="button"
+          disabled={composer?.ready === false && !existingOverride}
           variant="ghost"
           size={"sm"}
           className={cn(
@@ -158,7 +166,20 @@ export function Selector({
         collisionPadding={8}
       >
         {/* Only render content when popover is open - so we don't fetch data until needed */}
-        {popoverOpen && <SelectorContent locale={locale} />}
+        {popoverOpen &&
+          (composer && !existingOverride ? (
+            <FavoriteSelectProvider
+              activeSkillId={modelId ? skillId : null}
+              activeModelId={modelId ?? null}
+              onSelectFavorite={(item) => {
+                void composer.selectFavorite(item);
+              }}
+            >
+              <SelectorContent locale={locale} />
+            </FavoriteSelectProvider>
+          ) : (
+            <SelectorContent locale={locale} />
+          ))}
       </PopoverContent>
     </Popover>
   );

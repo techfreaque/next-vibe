@@ -54,7 +54,9 @@ export function ModelSkillSelectorModal({
   const availability = useProviderAvailability();
   const { settings } = useChatSettings(user, logger);
   const defaults = ChatSettingsRepositoryClient.getDefaults(user, availability);
-  const selectedModel = settings?.selectedModel ?? defaults.selectedModel;
+  const selectedModel = settings
+    ? settings.selectedModel
+    : defaults.selectedModel;
   const selectedSkill = settings?.selectedSkill ?? defaults.selectedSkill;
 
   const { t } = scopedTranslation.scopedT(locale);

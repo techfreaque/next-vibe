@@ -12,8 +12,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
+  createContext,
   startTransition,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useState,
@@ -27,6 +29,11 @@ import type {
   ChatSettingsUpdateRequestOutput,
 } from "./definition";
 import settingsDefinition from "./definition";
+import type { ComposerSelectionScope } from "./use-thread-selection";
+
+export const ComposerSelectionContext = createContext<
+  (ComposerSelectionScope & { account: ChatSettingsGetResponseOutput }) | null
+>(null);
 
 interface UseChatSettingsReturn {
   settings: ChatSettingsGetResponseOutput | null;
@@ -58,6 +65,7 @@ export function useChatSettings(
   initialData?: ChatSettingsGetResponseOutput | null,
 ): UseChatSettingsReturn {
   const { locale } = useTranslation();
+  const composer = useContext(ComposerSelectionContext);
   const isAuthenticated = useMemo(
     () => user !== undefined && !user.isPublic,
     [user],
@@ -93,8 +101,12 @@ export function useChatSettings(
       setHydrated(true);
     });
   }, []);
-  const settings =
+  const accountSettings =
     !hydrated && initialData ? initialData : (endpoint.read?.data ?? null);
+
+  const settings = composer
+    ? { ...(accountSettings ?? composer.account), ...composer.selection }
+    : accountSettings;
 
   // Update settings handler - goes through endpoint (API or localStorage)
   // Wrapped in useCallback to provide stable reference for dependent hooks
@@ -102,6 +114,27 @@ export function useChatSettings(
     async (
       updates: Partial<ChatSettingsUpdateRequestOutput>,
     ): Promise<ErrorResponseType | null> => {
+      const { activeFavoriteId, selectedSkill, selectedModel, ...preferences } =
+        updates;
+      if (
+        composer &&
+        (activeFavoriteId !== undefined ||
+          selectedSkill !== undefined ||
+          selectedModel !== undefined)
+      ) {
+        const error = await composer.select({
+          activeFavoriteId:
+            activeFavoriteId === undefined
+              ? composer.selection.activeFavoriteId
+              : activeFavoriteId,
+          selectedSkill: selectedSkill ?? composer.selection.selectedSkill,
+          selectedModel: selectedModel ?? composer.selection.selectedModel,
+        });
+        if (error || Object.keys(preferences).length === 0) {
+          return error;
+        }
+        updates = preferences;
+      }
       // Optimistic update: immediately update cache with submitted values
       apiClient.updateEndpointData(
         settingsDefinition.GET,
@@ -143,7 +176,7 @@ export function useChatSettings(
       }
       return error;
     },
-    [logger, user, locale],
+    [logger, user, locale, composer],
   );
 
   const setTTSAutoplay = useCallback(

@@ -19,12 +19,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { ThreadStatus, ThreadStreamingState } from "../../enum";
 import {
   deleteThread,
-  loadIncognitoState,
+  getIncognitoThread,
   updateIncognitoThread,
 } from "../../incognito/storage";
 import type {
   ThreadDeleteResponseOutput,
   ThreadGetResponseOutput,
+  ThreadPatchRequestOutput,
   ThreadPatchResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -44,8 +45,7 @@ export class ChatThreadByIdRepositoryClient {
   ): Promise<ResponseType<ThreadGetResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
-      const state = await loadIncognitoState(logger);
-      const thread = state.threads[threadId];
+      const thread = await getIncognitoThread(threadId, logger);
 
       if (!thread) {
         return fail({
@@ -97,25 +97,13 @@ export class ChatThreadByIdRepositoryClient {
    */
   static async updateThread(
     threadId: string,
-    data: {
-      title?: string;
-      folderId?: string | null;
-      status?: string;
-      defaultModel?: string | null;
-      defaultSkill?: string | null;
-      systemPrompt?: string;
-      pinned?: boolean;
-      archived?: boolean;
-      tags?: string[];
-      published?: boolean;
-    },
+    data: ThreadPatchRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<ThreadPatchResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
-      const state = await loadIncognitoState(logger);
-      if (!state.threads[threadId]) {
+      if (!(await getIncognitoThread(threadId, logger))) {
         return fail({
           message: t("patch.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
@@ -129,6 +117,12 @@ export class ChatThreadByIdRepositoryClient {
       if (data.folderId !== undefined) {
         updates.folderId = data.folderId;
       }
+      if (data.defaultModel !== undefined) {
+        updates.defaultModel = data.defaultModel;
+      }
+      if (data.defaultSkill !== undefined) {
+        updates.defaultSkill = data.defaultSkill;
+      }
       if (data.pinned !== undefined) {
         updates.pinned = data.pinned;
       }
@@ -140,6 +134,22 @@ export class ChatThreadByIdRepositoryClient {
       }
 
       await updateIncognitoThread(threadId, updates, logger);
+      if (data.defaultModel !== undefined || data.defaultSkill !== undefined) {
+        const saved = await getIncognitoThread(threadId, logger);
+        if (
+          !saved ||
+          (data.defaultModel !== undefined &&
+            saved.defaultModel !== data.defaultModel) ||
+          (data.defaultSkill !== undefined &&
+            saved.defaultSkill !== data.defaultSkill)
+        ) {
+          return fail({
+            message: t("patch.errors.server.title"),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          });
+        }
+        return success({ updatedAt: new Date(saved.updatedAt) });
+      }
       logger.debug("Client: updated incognito thread", { threadId });
 
       return success({ updatedAt: new Date() });
@@ -162,8 +172,7 @@ export class ChatThreadByIdRepositoryClient {
   ): Promise<ResponseType<ThreadDeleteResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
-      const state = await loadIncognitoState(logger);
-      const thread = state.threads[threadId];
+      const thread = await getIncognitoThread(threadId, logger);
 
       if (!thread) {
         return fail({

@@ -35,6 +35,7 @@ import {
   useChatNavigationStore,
   useChatNavigationStoreApi,
 } from "../../../../hooks/use-chat-navigation-store";
+import { ThreadSelectionProvider } from "../../../../settings/thread-selection-provider";
 import type definition from "../definition";
 import messagesDefinition from "../definition";
 import {
@@ -75,7 +76,11 @@ export const MessagesWidget = React.memo(
  */
 function InteractiveMessages(): React.JSX.Element {
   useLeaveGoneThread();
-  return <ChatMessages showBranding />;
+  return (
+    <ThreadSelectionProvider>
+      <ChatMessages showBranding />
+    </ThreadSelectionProvider>
+  );
 }
 
 /**
