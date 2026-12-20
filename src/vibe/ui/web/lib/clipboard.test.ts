@@ -153,6 +153,51 @@ it("recovers via execCommand copy when navigator.clipboard.writeText rejects", a
   expect(warn).not.toHaveBeenCalled();
 });
 
+it("tries synchronous execCommand copy before awaiting writeText when document is unfocused (cDPS9eI3R32Ld-6s)", async () => {
+  hasFocus.mockReturnValue(false);
+  writeText.mockRejectedValue(
+    new DOMException("Document is not focused.", "NotAllowedError"),
+  );
+  const removed = mock(() => undefined);
+  const focus = mock(() => undefined);
+  const fakeTextarea = {
+    value: "",
+    style: {
+      position: "",
+      top: "",
+      left: "",
+      width: "",
+      height: "",
+      opacity: "",
+      pointerEvents: "",
+    },
+    setAttribute: mock(() => undefined),
+    focus,
+    select: mock(() => undefined),
+    setSelectionRange: mock(() => undefined),
+    remove: removed,
+  };
+  const execCommand = mock(() => true);
+  Object.defineProperty(globalThis, "document", {
+    configurable: true,
+    value: {
+      hasFocus,
+      visibilityState: "visible",
+      activeElement: null,
+      body: { appendChild: mock(() => undefined) },
+      createElement: mock(() => fakeTextarea),
+      execCommand,
+    },
+  });
+
+  expect(await copyToClipboard("const x = 1;", logger, "CodeBlock")).toBe(true);
+  expect(execCommand).toHaveBeenCalledWith("copy");
+  expect(writeText).not.toHaveBeenCalled();
+  expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  expect(removed).toHaveBeenCalledTimes(1);
+  expect(warn).not.toHaveBeenCalled();
+});
+
 it("logs a single attributed warning when caller passes component context and copy fails", async () => {
   writeText.mockRejectedValueOnce(new DOMException("denied", "NotAllowedError"));
 

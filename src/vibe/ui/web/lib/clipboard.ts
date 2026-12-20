@@ -27,8 +27,11 @@ function fallbackExecCommandCopy(text: string): boolean {
   textarea.setAttribute("readonly", "");
   textarea.style.position = "fixed";
   textarea.style.top = "0";
-  textarea.style.left = "-9999px";
+  textarea.style.left = "0";
+  textarea.style.width = "1px";
+  textarea.style.height = "1px";
   textarea.style.opacity = "0";
+  textarea.style.pointerEvents = "none";
   doc.body.appendChild(textarea);
   const previousActive =
     typeof HTMLElement !== "undefined" &&
@@ -36,7 +39,7 @@ function fallbackExecCommandCopy(text: string): boolean {
       ? doc.activeElement
       : null;
   try {
-    textarea.focus();
+    textarea.focus({ preventScroll: true });
     textarea.select();
     textarea.setSelectionRange(0, text.length);
     return doc.execCommand("copy");
@@ -72,6 +75,18 @@ export async function copyToClipboard(
   let clipboardWriteTextAvailable: boolean | null = null;
   let errorName: string | undefined;
   let focusRetry: "not-needed" | "failed" = "not-needed";
+  // When the document starts unfocused on mobile Chrome (e.g. browser UI or
+  // virtual keyboard holds focus while the tap still carries user activation,
+  // prod cDPS9eI3R32Ld-6s), try synchronous execCommand copy before awaiting
+  // navigator.clipboard.writeText so the raw click gesture is not lost across
+  // two async rejections.
+  if (
+    !browserContext.documentFocused &&
+    browserContext.documentVisible === true &&
+    fallbackExecCommandCopy(text)
+  ) {
+    return true;
+  }
   try {
     const clipboard = globalThis.navigator?.clipboard;
     if (typeof clipboard?.writeText === "function") {
