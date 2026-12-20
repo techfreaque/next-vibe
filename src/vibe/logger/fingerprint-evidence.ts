@@ -137,6 +137,11 @@ const WS_IDENTITY_MISSING =
   "[WS] Rejected upgrade - no lead id (cookie or query)";
 const NANO_GPT_API_ERROR = "[NanoGPT] API Error";
 const NANO_GPT_WIRE_BUSY = "[NanoGPT] Upstream reported busy mid-stream";
+const NANO_GPT_WIRE_MALFORMED =
+  "[NanoGPT] Upstream reported a malformed tool call";
+const NANO_GPT_WIRE_ERROR_FINISH =
+  "[NanoGPT] Upstream ended the stream with an error finish";
+const PROVIDER_ERROR_PART = "[AI Stream] Provider emitted error part";
 const OPENUNCENSORED_API_ERROR = "[OpenUncensored] API Error";
 const AIML_API_ERROR = "[AI/ML API] API Error";
 const PROVIDER_API_ERROR = /^\[[\w. -]+\] API Error$/;
@@ -149,7 +154,7 @@ function bodyErrorCode(body: LoggerMetadata): string | undefined {
   return /"code"\s*:\s*"([\w.-]{1,64})"/.exec(body)?.[1];
 }
 const PROVIDER_ERROR_PARTS = new Set([
-  "[AI Stream] Provider emitted error part",
+  PROVIDER_ERROR_PART,
   "[AI Stream] Provider emitted transient error part",
 ]);
 const PROVIDER_ERROR_FINISH =
@@ -794,6 +799,30 @@ function getEvidence(
   }
 
   const attemptFailure = field("upstreamFailureKind");
+  if (
+    message === NANO_GPT_WIRE_ERROR_FINISH &&
+    attemptFailure === "error-finish" &&
+    field("upstreamReason") === "errors.providerBillingUncertain"
+  ) {
+    // The gateway's billing failure also arrives as a provider error part.
+    // Receipt timing, output, and the selected model stay in the sample.
+    return ["nano-gpt", "errors.providerBillingUncertain", null];
+  }
+  if (
+    ((message === NANO_GPT_WIRE_ERROR_FINISH &&
+      attemptFailure === "error-finish") ||
+      (message === NANO_GPT_WIRE_MALFORMED &&
+        attemptFailure === "malformed-tool-call")) &&
+    field("upstreamErrorCode") === "malformed_tool_call" &&
+    field("upstreamReason") === "errors.malformedToolCall" &&
+    field("host") === null &&
+    field("responseHost") === null &&
+    field("upstreamStatus") === null
+  ) {
+    // This gateway code describes the same assembly failure on both frames.
+    // A named serving host or explicit HTTP failure keeps its narrower group.
+    return ["malformed_tool_call"];
+  }
   if (
     UPSTREAM_STREAM_ATTEMPT_FAILURE.test(message) &&
     typeof attemptFailure === "string"
@@ -2048,6 +2077,7 @@ export function fingerprintFromEvidence(
     message !== PROXY_BODY_READ_FAILURE &&
     !UPSTREAM_RETRY_OPEN_FAILURE.test(message) &&
     !UPSTREAM_STREAM_ATTEMPT_FAILURE.test(message) &&
+    message !== NANO_GPT_WIRE_ERROR_FINISH &&
     message !== TURN_WITHOUT_ANSWER &&
     message !== CHAT_DELETE_CACHE_MISS &&
     !TTS_PLAYBACK_ERRORS.test(message) &&
@@ -2127,6 +2157,11 @@ export function fingerprintFromEvidence(
     groupMessage = OPENUNCENSORED_INTERRUPTED;
   } else if (message.startsWith(`${STREAM_ERROR}: `)) {
     groupMessage = STREAM_ERROR;
+  } else if (message === NANO_GPT_WIRE_ERROR_FINISH) {
+    groupMessage =
+      evidence[0] === "malformed_tool_call"
+        ? NANO_GPT_WIRE_MALFORMED
+        : PROVIDER_ERROR_PART;
   } else if (
     EDGE_INCOMPLETE_RESPONSE.test(message) &&
     (evidence[0] === EDGE_RELAY_WRITER_CLOSED ||

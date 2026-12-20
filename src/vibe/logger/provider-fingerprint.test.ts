@@ -2,6 +2,57 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("keeps NanoGPT's billing-uncertain error finish with its error-part group", () => {
+  const errorPart = fingerprintFromEvidence(
+    "error",
+    null,
+    "[AI Stream] Provider emitted error part",
+    [{ apiProvider: "nano-gpt", upstreamReason: "errors.providerBillingUncertain" }],
+  );
+  const message = "[NanoGPT] Upstream ended the stream with an error finish";
+  const sample = {
+    upstreamFailureKind: "error-finish",
+    upstreamReason: "errors.providerBillingUncertain",
+  };
+  expect(errorPart).toBeDefined();
+  for (const fixture of [
+    { model: "fixture-a", answerChars: 0 },
+    { model: "fixture-b", answerChars: 276 },
+  ]) {
+    expect(fingerprintFromEvidence("error", null, message, [{
+      ...sample,
+      model: fixture.model,
+      streamFailureEvidence: { answerChars: fixture.answerChars },
+    }])).toBe(errorPart);
+  }
+  expect(fingerprintFromEvidence("error", null, message, [{
+    ...sample,
+    upstreamReason: null,
+  }])).toBeUndefined();
+  expect(fingerprintFromEvidence("error", null, message.replace("NanoGPT", "OpenRouter"), [sample])).toBeUndefined();
+});
+
+it("groups the NanoGPT gateway's coded tool assembly failure across frames", () => {
+  const malformed = "[NanoGPT] Upstream reported a malformed tool call";
+  const sample = {
+    model: "fixture-a",
+    upstreamReason: "errors.malformedToolCall",
+    upstreamErrorCode: "malformed_tool_call",
+    upstreamFailureKind: "malformed-tool-call",
+    recovered: true,
+  };
+  const primary = fingerprintFromEvidence("error", null, malformed, [sample]);
+  expect(primary).toBeDefined();
+  expect(fingerprintFromEvidence(
+    "error",
+    null,
+    "[NanoGPT] Upstream ended the stream with an error finish",
+    [{ ...sample, model: "fixture-b", upstreamFailureKind: "error-finish", recovered: false }],
+  )).toBe(primary);
+  expect(fingerprintFromEvidence("error", null, malformed, [{ ...sample, host: "fixture-host" }])).not.toBe(primary);
+  expect(fingerprintFromEvidence("error", null, malformed, [{ ...sample, upstreamErrorCode: null }])).not.toBe(primary);
+});
+
 it("keeps explicit provider terms and content moderation in separate groups", () => {
   const message = "[AI Stream] Provider emitted error part";
   const sample = {
