@@ -105187,7 +105187,7 @@
           "type": "form_field",
           "fieldType": "json",
           "label": "Dane wejściowe",
-          "description": "Parametry wejściowe jako obiekt JSON. Parametry ścieżki URL są automatycznie wyodrębniane.",
+          "description": "Obiekt JSON zawierający tylko argumenty wskazanego narzędzia. Wywołaj każde kolejne narzędzie osobno. Parametry ścieżki URL, takie jak id, są pobierane z tego obiektu.",
           "columns": 12,
           "schema": {
             "def": {

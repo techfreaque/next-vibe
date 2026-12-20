@@ -105179,7 +105179,7 @@
           "type": "form_field",
           "fieldType": "json",
           "label": "Input",
-          "description": "Parameter input untuk alat dalam bentuk objek JSON. Parameter jalur URL (mis. id) diekstrak otomatis dari objek ini.",
+          "description": "Objek JSON yang hanya berisi argumen untuk alat yang disebutkan. Panggil alat lain secara terpisah. Parameter jalur URL seperti id diambil dari objek ini.",
           "columns": 12,
           "schema": {
             "def": {

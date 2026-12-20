@@ -105179,7 +105179,7 @@
           "type": "form_field",
           "fieldType": "json",
           "label": "Eingabe",
-          "description": "Eingabeparameter als JSON-Objekt. URL-Pfadparameter werden automatisch extrahiert.",
+          "description": "JSON-Objekt mit den Argumenten des genannten Tools. Rufe ein weiteres Tool separat auf. URL-Pfadparameter wie id werden aus diesem Objekt übernommen.",
           "columns": 12,
           "schema": {
             "def": {
