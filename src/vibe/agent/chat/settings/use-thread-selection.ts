@@ -10,13 +10,14 @@ import { useToast } from "next-vibe/ui/hooks/use-toast";
 import { storage } from "next-vibe/ui/lib/storage";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { create } from "zustand";
 
 import { type ChatModelId, isRetiredChatModel } from "../../ai-stream/models";
 import { getClientAvailability } from "../../env-availability-store";
 import { useChatFavorites } from "../../skills/favorites/hooks/hooks";
 import { useChatStore } from "../hooks/store";
+import { getIncognitoThread } from "../incognito/storage";
 import threadById from "../threads/[threadId]/definition";
 import messagesByThread from "../threads/[threadId]/messages/definition";
 import { ChatSettingsRepositoryClient } from "./repository-client";
@@ -68,6 +69,37 @@ export function useThreadSelection(params: {
   const provisional = useChatStore(
     (state) => threadId !== null && state.pendingNewThreadIds.has(threadId),
   );
+  // Incognito threads live only in local browser storage. A restored tab or
+  // bookmarked `/threads/incognito/:id` URL whose thread was cleared is normal
+  // and must not fire `threadById.GET` (404 warning) or stall `waiting` forever
+  // (prod EqRD_5RH8GaYkleH + Eb67Gp6Hl-r35t_c 12-20 18:31Z / 18:49Z).
+  const needsIncognitoCheck =
+    rootFolderId === DefaultFolderId.INCOGNITO &&
+    threadId !== null &&
+    !provisional;
+  const [incognitoLookup, setIncognitoLookup] = useState<{
+    threadId: string;
+    exists: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (!needsIncognitoCheck || !threadId) {
+      return undefined;
+    }
+    let current = true;
+    void getIncognitoThread(threadId, logger).then((stored) => {
+      if (current) {
+        setIncognitoLookup({ threadId, exists: stored !== null });
+      }
+      return undefined;
+    });
+    return (): void => {
+      current = false;
+    };
+  }, [needsIncognitoCheck, threadId, logger]);
+  const incognitoChecked =
+    needsIncognitoCheck && incognitoLookup?.threadId === threadId;
+  const incognitoExists = incognitoChecked && incognitoLookup.exists;
+  const incognitoMissing = incognitoChecked && !incognitoLookup.exists;
   const thread = useEndpoint(
     threadById,
     {
@@ -75,7 +107,10 @@ export function useThreadSelection(params: {
         urlPathParams,
         initialState: requestData,
         queryOptions: {
-          enabled: !!threadId && !provisional,
+          enabled:
+            !!threadId &&
+            !provisional &&
+            (!needsIncognitoCheck || incognitoExists),
           refetchOnWindowFocus: true,
         },
       },
@@ -150,8 +185,12 @@ export function useThreadSelection(params: {
     };
   }, [localKey, local, logger]);
 
+  const threadReadFailed = thread?.response?.success === false;
   const waiting =
-    (!provisional && details === undefined) ||
+    (!provisional &&
+      !incognitoMissing &&
+      !threadReadFailed &&
+      details === undefined) ||
     (legacy &&
       (!messages?.response ||
         messages.isLoadingFresh ||
