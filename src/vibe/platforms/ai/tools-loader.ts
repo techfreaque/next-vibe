@@ -60,12 +60,14 @@ import { ErrorResponseTypes, fail } from "../../core/route/response.schema";
 import type { ServerDefaultContext } from "../../core/route/server-default";
 import { type WidgetData } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
+import { AWAIT_TASK_ALIAS } from "../../execute-tool/await-task/constants";
 import {
   CallbackMode,
   CallbackModeDB,
   type CallbackModeValue,
   EXECUTE_TOOL_ALIAS,
 } from "../../execute-tool/constants";
+import { TOOL_HELP_ALIAS } from "../../help-tool/constants";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { filterUserPermissionRoles, UserRole } from "../../identity/roles/enum";
 import { runWithErrorLogListener } from "../../logger/error-scope";
@@ -1151,7 +1153,7 @@ function buildToolCatalog(
       ? "Omit instanceId for local tools. For remote tools, use the full name shown with its instance prefix."
       : LOCAL_EXECUTE_TOOL_HINT,
     supportsCallbacks
-      ? `Omit callbackMode for a synchronous result. Set it alongside toolName when needed. Use async modes for long tasks whose result can arrive later. Choose from ${callbackModes.map((mode) => `${mode} (${modeDescriptions[mode]})`).join(", ")}.`
+      ? `Omit callbackMode for a synchronous result. When needed, put it at the top level alongside toolName and input. Use async modes for long tasks whose result can arrive later. Choose from ${callbackModes.map((mode) => `${mode} (${modeDescriptions[mode]})`).join(", ")}.`
       : "Tool calls run synchronously in this conversation. Omit callbackMode.",
     "",
   ];
@@ -1166,7 +1168,19 @@ function buildToolCatalog(
     lines.push(
       `${e.preferredName}${native}${confirm} — ${e.description}${sourceHint} | input: ${e.schemaSummary}${credits}`,
     );
-    if (e.preferredName === WEB_SEARCH_ALIAS) {
+    if (e.preferredName === TOOL_HELP_ALIAS) {
+      lines.push(
+        e.native
+          ? 'To inspect a tool, call tool-help with {"toolName":"catalog-name"}. Then call the target separately with its arguments.'
+          : 'To inspect a tool, send {"toolName":"tool-help","input":{"toolName":"catalog-name"}}. Then make a separate call with the target as the outer toolName and its arguments directly in input.',
+      );
+    } else if (e.preferredName === AWAIT_TASK_ALIAS) {
+      lines.push(
+        e.native
+          ? "Pass the exact taskId returned by a detach call. If no taskId was returned, omit this call."
+          : "Put the exact taskId returned by a detach call in input.taskId. If no taskId was returned, omit this call.",
+      );
+    } else if (e.preferredName === WEB_SEARCH_ALIAS) {
       lines.push(
         e.native
           ? 'Call web-search with {"query":"Vienna train schedules"}.'

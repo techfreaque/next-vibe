@@ -416,6 +416,8 @@ describe("model tool arguments", () => {
         "cortex-edit",
         "cortex-read",
         "generate_video",
+        "tool-help",
+        "await-task",
       ],
       locale: defaultLocale,
       logger: createEndpointLogger(false, defaultLocale),
@@ -426,14 +428,28 @@ describe("model tool arguments", () => {
       inferenceState,
       "getInstanceInferenceState",
     ).mockResolvedValue({ hasSystem: false, forceSystem: false });
-    const [guestTools, accountTools] = await Promise.all([
+    const [guestTools, accountTools, privateTools] = await Promise.all([
       loadTools({ ...options, user: guest }),
       loadTools({ ...options, user: account }),
+      loadTools({
+        ...options,
+        user: account,
+        toolExecutionContext: {
+          ...toolExecutionContext,
+          rootFolderId: DefaultFolderId.PRIVATE,
+        },
+      }),
     ]).finally(() => readInferenceState.mockRestore());
 
     expect(guestTools.systemPrompt).toContain("Omit callbackMode.");
     expect(guestTools.systemPrompt).not.toContain("callbackMode?");
     expect(guestTools.systemPrompt).toContain(EXECUTE_TOOL_ENVELOPE_HINT);
+    expect(guestTools.systemPrompt).toContain(
+      '{"toolName":"tool-help","input":{"toolName":"catalog-name"}}',
+    );
+    expect(privateTools.systemPrompt).toContain(
+      "Put the exact taskId returned by a detach call in input.taskId.",
+    );
     expect(guestTools.systemPrompt).toContain(
       "Describe the visual style in prompt.",
     );
@@ -462,7 +478,9 @@ describe("model tool arguments", () => {
         }
       }
     }
-    expect(accountTools.systemPrompt).toContain("Set it alongside toolName");
+    expect(accountTools.systemPrompt).toContain(
+      "put it at the top level alongside toolName and input",
+    );
     expect(accountTools.systemPrompt).toContain(
       "Use the exact skill ID returned by skills",
     );
