@@ -18,7 +18,6 @@ describe("held lost-read reports", () => {
   beforeEach(() => {
     settlements = [];
     globalThis.__vibeLostReadReports = undefined;
-    globalThis.__vibeLostReadUnloadAt = undefined;
     globalThis.__vibeLostReadReturnListeners = undefined;
     Object.defineProperty(globalThis, "document", {
       value: {
@@ -44,21 +43,15 @@ describe("held lost-read reports", () => {
     Object.defineProperty(globalThis, "window", { value: undefined, configurable: true, writable: true });
   });
 
-  it("counts a read lost right before a non-persisted pagehide as the unload's doing", () => {
+  it("reports a visible failure even if pagehide immediately follows", () => {
     expect(holdLostReadReport(KEY, (s) => settlements.push(s))).toBe(true);
-    onPagehide(false, Date.now() + 210);
-    expect(settlements).toMatchObject([{ recovered: false, reason: "page-unloaded" }]);
-  });
-
-  it("still reports a loss the visitor lived with for longer than the window", () => {
-    holdLostReadReport(KEY, (s) => settlements.push(s));
-    onPagehide(false, Date.now() + 5_000);
+    onPagehide(false);
     expect(settlements).toMatchObject([{ recovered: false, reason: "page-left" }]);
   });
 
   it("keeps the report over a persisted pagehide (back-forward cache)", () => {
     holdLostReadReport(KEY, (s) => settlements.push(s));
-    onPagehide(true, Date.now() + 100);
+    onPagehide(true);
     expect(settlements).toEqual([]);
   });
 
@@ -113,7 +106,7 @@ describe("held lost-read reports", () => {
       writable: true,
     });
     expect(holdLostReadReport(KEY, (s) => settlements.push(s))).toBe(true);
-    onPagehide(false, Date.now() + 5_000);
+    onPagehide(false);
     expect(settlements).toMatchObject([
       { recovered: false, reason: "left-unseen" },
     ]);
@@ -122,7 +115,7 @@ describe("held lost-read reports", () => {
   it("reports a seen loss when the hidden page unloads later", () => {
     holdLostReadReport(KEY, (s) => settlements.push(s));
     onPageHidden();
-    onPagehide(false, Date.now() + 5_000);
+    onPagehide(false);
     expect(settlements).toMatchObject([
       { recovered: false, reason: "page-left" },
     ]);

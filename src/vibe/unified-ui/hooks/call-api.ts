@@ -1938,12 +1938,6 @@ function reportApiFailure(
         logger.info(OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS, settled);
         return;
       }
-      if (settlement.reason === "page-unloaded") {
-        // The browser aborted the read for the page's own unload.
-        logger.info(OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE, settled);
-        onTransportFailureReported?.(diag.requestId);
-        return;
-      }
       if (settlement.reason === "left-unseen") {
         // Lost while the page was hidden, and the page unloaded without
         // being shown again: nobody saw this read fail.

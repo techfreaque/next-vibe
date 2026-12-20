@@ -21,10 +21,7 @@
  * - the page came back and nothing read it again before it hid once more:
  *   reported ("not-read-again"), the visitor saw the failed read;
  * - the page unloads (non-persisted pagehide): reported ("page-left"), unless
- *   the visitor never saw the page since the loss ("left-unseen", counted) or
- *   the browser aborted the read for the navigation ("page-unloaded",
- *   counted; prod uaFJD3Dx_KpOGALA: iOS Chrome fires visibilitychange hidden
- *   just before pagehide, and the read had failed 362 ms into the unload).
+ *   the visitor never saw the page since the loss ("left-unseen", counted).
  *   A persisted pagehide (back-forward cache) keeps the report: the page can
  *   come back and read again.
  */
@@ -41,7 +38,6 @@ export type LostReadFailureReason =
   | "failed"
   | "not-read-again"
   | "page-left"
-  | "page-unloaded"
   | "left-unseen";
 
 export type LostReadSettlement =
@@ -62,8 +58,6 @@ export type LostReadSettlement =
 
 interface HeldReport {
   lostAttempts: number;
-  /** When the first loss of this read was held. */
-  heldAt: number;
   /** When the latest loss of this read joined the report. */
   lastLossAt: number;
   /** The page was visible at some moment since the first loss. */
@@ -93,13 +87,6 @@ function returnListeners(): Set<PageReturnListener> {
   return globalThis.__vibeLostReadReturnListeners;
 }
 
-/** A loss this close before a non-persisted pagehide was the unload's doing. */
-export const LOST_READ_UNLOAD_WINDOW_MS = 1_000;
-
-declare global {
-  var __vibeLostReadUnloadAt: number | undefined;
-}
-
 function flushWhere(
   pick: (report: HeldReport) => LostReadFailureReason | null,
 ): void {
@@ -118,22 +105,6 @@ function flushWhere(
       hiddenBeforeSettle: report.hiddenBeforeSettle,
     });
   }
-}
-
-/** The page unloads: every held report ends with how the page left. */
-function flushOnUnload(now: number): void {
-  const unloadedAt = globalThis.__vibeLostReadUnloadAt;
-  flushWhere((report) => {
-    const unloaded =
-      unloadedAt !== undefined &&
-      unloadedAt >= report.heldAt &&
-      unloadedAt - report.heldAt <= LOST_READ_UNLOAD_WINDOW_MS &&
-      now - unloadedAt <= LOST_READ_UNLOAD_WINDOW_MS;
-    if (unloaded) {
-      return "page-unloaded";
-    }
-    return report.seenSinceLoss ? "page-left" : "left-unseen";
-  });
 }
 
 /**
@@ -172,14 +143,13 @@ export function onPageVisible(now: number = Date.now()): void {
 }
 
 /** `pagehide`: a non-persisted one is the page unloading. */
-export function onPagehide(persisted: boolean, now: number = Date.now()): void {
+export function onPagehide(persisted: boolean): void {
   if (persisted) {
     // Back-forward cache: the page can be shown again and read again.
     onPageHidden();
     return;
   }
-  globalThis.__vibeLostReadUnloadAt = now;
-  flushOnUnload(now);
+  flushWhere((report) => (report.seenSinceLoss ? "page-left" : "left-unseen"));
 }
 
 function watchPage(): void {
@@ -249,13 +219,13 @@ export function holdLostReadReport(
   if (earlier) {
     earlier.lostAttempts += 1;
     earlier.lastLossAt = now;
+    earlier.seenSinceLoss ||= visible;
     return true;
   }
   // A read lost while the page is hidden is held too: it is read again
   // once the page is visible (onLostReadPageReturn).
   reports.set(key, {
     lostAttempts: 1,
-    heldAt: now,
     lastLossAt: now,
     seenSinceLoss: visible,
     hiddenBeforeSettle: !visible,
