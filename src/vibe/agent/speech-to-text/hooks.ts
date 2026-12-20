@@ -474,6 +474,10 @@ export function useEdenAISpeech({
   const recordingStoppedAtRef = useRef<number | null>(null);
   // Saved chunks retained on failure so the user can retry without re-recording
   const savedAudioFilesRef = useRef<File[] | null>(null);
+  const lastRecordingMetaRef = useRef<{
+    recordingDurationMs: number | null;
+    recorderChunkCount: number;
+  } | null>(null);
 
   // Use endpoint for type-safe API calls
   // Use a ref so processRecording doesn't need endpoint in its dep array
@@ -637,6 +641,11 @@ export function useEdenAISpeech({
             refusalDetail: {
               audioBytes: audioFiles.reduce((sum, file) => sum + file.size, 0),
               mimeType: audioFiles[0]?.type ?? null,
+              fileNames: audioFiles.map((file) => file.name),
+              recordingDurationMs:
+                lastRecordingMetaRef.current?.recordingDurationMs ?? null,
+              recorderChunkCount:
+                lastRecordingMetaRef.current?.recorderChunkCount ?? null,
               retryAvailable: savedAudioFilesRef.current !== null,
             },
           };
@@ -773,6 +782,10 @@ export function useEdenAISpeech({
 
       // Save chunks so user can retry on failure
       savedAudioFilesRef.current = allChunks;
+      lastRecordingMetaRef.current = {
+        recordingDurationMs: shortRecordingEvidence.recordingDurationMs,
+        recorderChunkCount,
+      };
       setHasSavedAudio(true);
 
       await submitAudioFiles(allChunks);
@@ -1007,7 +1020,7 @@ export function useEdenAISpeech({
           audioChunksRef.current = [];
 
           rec.ondataavailable = (event): void => {
-            if (event.data.size > 0) {
+            if (mediaRecorderRef.current === rec && event.data.size > 0) {
               audioChunksRef.current.push(event.data);
             }
           };
@@ -1143,7 +1156,9 @@ export function useEdenAISpeech({
       // Signal final stop before calling stop() so onstop routes to processRecording
       activeRecordingRef.current = false;
       recordingStoppedAtRef.current = Date.now();
-      mediaRecorderRef.current.stop();
+      if (mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
       setIsProcessing(true);
       setIsRecording(false);
       setIsPaused(false);
