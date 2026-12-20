@@ -2504,6 +2504,20 @@
                       },
                       "type": "number",
                       "isFinite": true
+                    },
+                    "toolOutOfCreditsRefusals": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "optional"
                     }
                   }
                 },
@@ -1094880,8 +1094894,8 @@
         "FREE_IP_LINK_MODE": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Share free credits between accounts created within 7 days on the same exact public IP. off or enforce.",
-          "description": "Share free credits between accounts created within 7 days on the same exact public IP. off or enforce.",
+          "label": "Share free credits between accounts on the same exact public signup IP. off or enforce.",
+          "description": "Share free credits between accounts on the same exact public signup IP. off or enforce.",
           "placeholder": "enforce",
           "columns": 12,
           "schema": {

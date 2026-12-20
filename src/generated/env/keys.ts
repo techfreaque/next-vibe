@@ -212,7 +212,7 @@ export const ENV_KEYS = [
     key: "FREE_IP_LINK_MODE",
     module: "protection",
     comment:
-      "Share free credits between accounts created within 7 days on the same exact public IP. off or enforce.",
+      "Share free credits between accounts on the same exact public signup IP. off or enforce.",
     example: "enforce",
     sensitive: false,
     fieldType: "text",
