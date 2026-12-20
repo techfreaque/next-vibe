@@ -65,6 +65,30 @@ describe("mail network keys", () => {
     setMxResolverForTests(async () => Promise.reject(new Error("timeout")));
     expect(await mailNetworkKey("farm-a.example")).toBeNull();
   });
+
+  it("links catch-all forwarding MX on farmed throwaway TLD families without sweeping regular domains or Google MX", async () => {
+    setMxResolverForTests(async (domain) => {
+      if (domain === "legit-google.my.id") {
+        return ["alt1.aspmx.l.google.com"];
+      }
+      return ["route1.mx.cloudflare.net", "route2.mx.cloudflare.net"];
+    });
+    expect(await mailNetworkKey("wave-a.my.id")).toBe(
+      "mx-fwd:cloudflare:my.id",
+    );
+    expect(await mailNetworkKey("wave-b.my.id")).toBe(
+      "mx-fwd:cloudflare:my.id",
+    );
+    expect(await mailNetworkKey("wave-c.biz.id")).toBe(
+      "mx-fwd:cloudflare:biz.id",
+    );
+    // Regular domains on Cloudflare Email Routing are never linked together.
+    expect(await mailNetworkKey("personal-site.example")).toBeNull();
+    // A .my.id domain backed by a real mailbox provider (Google) is not linked.
+    expect(await mailNetworkKey("legit-google.my.id")).toBeNull();
+    // Signups are never blocked by this signal (only free-pool linked).
+    expect(await signupDomainStatus("wave-a.my.id")).toBe("ok");
+  });
 });
 
 describe("domains that cannot receive mail", () => {

@@ -153,16 +153,73 @@ export async function hasDisposableMx(domain: string): Promise<boolean> {
 }
 
 /**
+ * Free catch-all email forwarding MX services that farms pair with bulk
+ * throwaway domains to pass email verification while evading per-IP MX
+ * linking (`isMajorMxHost` skips them).
+ */
+const CATCH_ALL_FORWARDING_MX_PROVIDERS: readonly {
+  readonly key: string;
+  readonly suffix: string;
+}[] = [
+  { key: "cloudflare", suffix: "mx.cloudflare.net" },
+  { key: "improvmx", suffix: "improvmx.com" },
+  { key: "forwardemail", suffix: "forwardemail.net" },
+];
+
+/**
+ * Second-level TLD families evidenced in bulk catch-all signup waves
+ * (prod 2026-12-20: 254 signups across 125 .my.id / .biz.id domains on
+ * Cloudflare Email Routing; 0 paying or active legitimate users in prior
+ * history). Never blocks signups - only links accounts on these TLD+MX
+ * families into one shared monthly free pool.
+ */
+const FARMED_FORWARDING_DOMAIN_SUFFIXES: readonly string[] = [
+  "my.id",
+  "biz.id",
+];
+
+function forwardingFamilyPoolKey(
+  normalizedDomain: string,
+  hosts: readonly string[],
+): string | null {
+  const tld = FARMED_FORWARDING_DOMAIN_SUFFIXES.find(
+    (suffix) =>
+      normalizedDomain.endsWith(`.${suffix}`) &&
+      normalizedDomain.length > suffix.length + 1,
+  );
+  if (!tld) {
+    return null;
+  }
+  for (const host of hosts) {
+    const clean = host.toLowerCase().replace(/\.$/, "");
+    const provider = CATCH_ALL_FORWARDING_MX_PROVIDERS.find(
+      (candidate) =>
+        clean === candidate.suffix || clean.endsWith(`.${candidate.suffix}`),
+    );
+    if (provider) {
+      return `mx-fwd:${provider.key}:${tld}`;
+    }
+  }
+  return null;
+}
+
+/**
  * Mail network of a domain: `mx:<ip>` for the lowest IPv4 address its MX
  * hosts resolve to, when those hosts are not run by a major provider
  * (major-mx-hosts.ts). Domains that share a self-run mail server share the
  * key, which links their accounts' free credit pools (related-pool.ts).
- * null for major providers, missing MX and DNS failures.
+ * Also links bulk catch-all forwarding domains on evidenced throwaway TLD
+ * families (`mx-fwd:<provider>:<tld>`). null for other major providers,
+ * missing MX and DNS failures.
  */
 export async function mailNetworkKey(domain: string): Promise<string | null> {
-  const hosts = await cachedMx(domain);
-  if (!hosts?.length || hosts.some(isMajorMxHost)) {
+  const normalized = domain.toLowerCase().replace(/\.$/, "");
+  const hosts = await cachedMx(normalized);
+  if (!hosts?.length) {
     return null;
+  }
+  if (hosts.some(isMajorMxHost)) {
+    return forwardingFamilyPoolKey(normalized, hosts);
   }
   const [first] = await independentMxAddresses(hosts);
   return first ? `mx:${first}` : null;
