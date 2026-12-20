@@ -26,14 +26,16 @@ describe("E2E: fetch URL content", () => {
   const e2e = useE2E("vibe/agent/fetch-url-content");
 
   e2e.it(
-    "renders the robots check failure on the fetch form",
+    "renders a robots connection reset on the fetch form",
     async ({ loginAs, open, page }) => {
       const locale = "en-US";
+      const url = new URL(crypto.randomUUID(), PAGE_URL).href;
       const { t } = scopedTranslation.scopedT(locale);
       const service = FetchUrlContentRepository.getFetchUrlService();
       const fetchPage = service.fetchUrl.bind(service);
       const transport: typeof fetch = Object.assign(
-        async () => new Response(null, { status: 521 }),
+        async () =>
+          Promise.reject(Object.assign(new Error("Fixture reset"), { code: "ECONNRESET" })),
         { preconnect: fetch.preconnect },
       );
       const priorMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
@@ -42,7 +44,7 @@ describe("E2E: fetch URL content", () => {
       );
       coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.AGENT;
       const response = await FetchUrlContentRepository.fetchUrl(
-        PAGE_URL,
+        url,
         undefined,
         createEndpointLogger(false, locale),
         t,
@@ -61,10 +63,10 @@ describe("E2E: fetch URL content", () => {
         (address) => address.pathname.endsWith("/vibe/agent/fetch-url-content"),
         (route) => route.fulfill({ json: response }),
       );
-      await form.fill({ url: PAGE_URL });
+      await form.fill({ url });
       await form.submitButton.click();
       await page
-        .getByText(t("get.errors.robotsUnavailable"))
+        .getByText(t("get.errors.target.network.reset"))
         .waitFor({ state: "visible", timeout: 8000 });
     },
   );

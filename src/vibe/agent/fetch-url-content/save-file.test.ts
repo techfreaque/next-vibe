@@ -170,6 +170,39 @@ it("preserves the robots refusal as a separate saveTo failure class", async () =
   }
 });
 
+it("keeps a robots reset distinct from a policy denial and never starts a download", async () => {
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const callId = `call_${crypto.randomUUID()}`;
+  const requests: string[] = [];
+  const result = await FetchUrlSaveRepository.saveToFile({
+    url: "https://example.org/files/clip.mp4",
+    saveTo: "/documents/",
+    user: createCliBypassUser(),
+    locale: defaultLocale,
+    logger: createEndpointLogger(false, defaultLocale),
+    t,
+    toolExecutionContext: incognitoCall(callId),
+    fetchImpl: Object.assign(
+      async (input: string | URL | Request) => {
+        requests.push(input instanceof Request ? input.url : String(input));
+        return Promise.reject(Object.assign(new Error("Fixture reset"), { code: "ECONNRESET" }));
+      },
+      { preconnect: globalThis.fetch.preconnect },
+    ),
+  });
+  const lanes = takeFetchUrlTurnTiming(callId);
+  expect(requests).toEqual(["https://example.org/robots.txt"]);
+  expect(lanes?.winningLane).toBeUndefined();
+  expect(result.success).toBe(false);
+  if (!result.success) {
+    expect(result.message).toBe(t("get.errors.target.network.reset"));
+    expect(httpFailureSource(result)).toMatchObject({
+      denialCode: "fetch-robots-connection-reset",
+      evidence: { phase: "robots-request" },
+    });
+  }
+});
+
 it("reports an empty download when the target responds with HTTP 200", async () => {
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const callId = `call_${crypto.randomUUID()}`;

@@ -176,7 +176,7 @@ it("returns CSS without interpreting stylesheet strings as HTML", async () => {
   });
 });
 
-it.each(["robots-disallowed", "robots-unavailable", "deadline"] as const)(
+it.each(["robots-disallowed", "robots-unavailable", "deadline", "transport-error"] as const)(
   "keeps a direct-first robots %s out of the render providers",
   async (outcome) => {
     coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
@@ -189,6 +189,9 @@ it.each(["robots-disallowed", "robots-unavailable", "deadline"] as const)(
         calls.push(String(input));
         if (outcome === "deadline") {
           return Promise.reject(new DOMException("Fixture deadline", "TimeoutError"));
+        }
+        if (outcome === "transport-error") {
+          return Promise.reject(Object.assign(new Error("Fixture reset"), { code: "ECONNRESET" }));
         }
         if (outcome === "robots-unavailable") {
           return new Response(null, { status: 503 });
@@ -620,14 +623,24 @@ it.each([
             ),
           },
         });
-        expect(error).not.toHaveBeenCalled();
-        expect(info).toHaveBeenCalledWith(
-          "[Fetch URL] Site returned a refusal",
-          expect.objectContaining({
-            failureStage: "target-network",
-            failureKind: "robots-no-response",
-          }),
-        );
+        if (reset) {
+          expect(error).toHaveBeenCalledTimes(1);
+          expect(error).toHaveBeenCalledWith("Fetch URL error", expect.objectContaining({
+            failureStage: "direct-fetch",
+            failureKind: "robots-connection-reset",
+            directLane: expect.objectContaining({ robotsHeadersReceived: 0 }),
+          }));
+          expect(info).not.toHaveBeenCalledWith("[Fetch URL] Site returned a refusal", expect.anything());
+        } else {
+          expect(error).not.toHaveBeenCalled();
+          expect(info).toHaveBeenCalledWith(
+            "[Fetch URL] Site returned a refusal",
+            expect.objectContaining({
+              failureStage: "target-network",
+              failureKind: "robots-no-response",
+            }),
+          );
+        }
         expect(lanes).toMatchObject({
           winningLane: undefined,
           directLaneMs: 25_001,
@@ -4199,25 +4212,45 @@ describe("Quiet browser hedge", () => {
     }
   });
 
-  it("goes straight to the site's answer for a host whose challenge wall beat every scraper lane (prod 01WZYSiY sotwe 14:29)", async () => {
-    const storage = getStorageAdapter();
-    const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
+  it("tries direct first for the observed URL and replans from fresh lane results", async () => {
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
     const host = `challenge-wall-${crypto.randomUUID()}.test`;
-    const seen: ScrapeAttempt["mode"][] = [];
+    const seen: string[] = [];
     const service = FetchUrlContentRepository.getFetchUrlService();
+    const browser = (): Promise<Response> => {
+      seen.push("render");
+      return page("The browser recovered");
+    };
+    const fixture = laneFetch(
+      () => page("Request lane page"),
+      browser,
+      [],
+      (target) => {
+        if (target.pathname === "/robots.txt") {
+          return Promise.resolve(new Response(null, { status: 404 }));
+        }
+        seen.push(target.pathname);
+        return Promise.resolve(new Response("Forbidden", { status: 403 }));
+      },
+    );
     try {
       await service.rememberChallengeWall(`https://${host}/first`);
-      const result = await service.fetchUrl(
-        `https://${host}/second`,
-        laneFetch(() => hanging(null), hanging, seen),
-      );
-      expect(seen).toEqual([]);
-      expect(result).toMatchObject({
-        ok: false,
-        failureStage: "target-status",
-        targetStatusCode: 403,
-        directOnlyReason: "challenge-wall",
+      const other = await service.fetchUrl(`https://${host}/second`, fixture);
+      expect(other).toMatchObject({
+        ok: true,
+        requestModePreference: { directFirst: null },
       });
+      expect(seen).toEqual(["render"]);
+
+      seen.length = 0;
+      const reprobe = await service.fetchUrl(`https://${host}/first`, fixture);
+      expect(reprobe).toMatchObject({
+        ok: true,
+        requestModePreference: {
+          directFirst: { source: "challenge-wall", outcome: "http-status", status: 403 },
+        },
+      });
+      expect(seen).toEqual(["/first", "render"]);
     } finally {
       list.mockRestore();
     }

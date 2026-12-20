@@ -64,6 +64,7 @@ import {
   fetchDirect,
   hostedRenderRedirectBlocked,
   isJsonContentType,
+  isRobotsPolicyReset,
   isTlsCertificateFailure,
   looksLikeText,
   readableContentKind,
@@ -236,7 +237,8 @@ function isRetrievedRobotsDisallow(
  * retrieved disallow, or a 5xx from the site's own server for robots.txt
  * (RFC 9309: a server error makes robots.txt a full disallow). Either one is
  * the site's final answer, so a scraper lane still running cannot change the
- * outcome and the caller is answered at once. Used by the stand-in racing
+ * outcome and the caller is answered at once. A reset also stops further
+ * attempts because no policy was established. Used by the stand-in racing
  * the browser lane and by the secondary-provider gate, like the direct-first
  * lane's robots check (prod yM6fG744NllD3z5M 2026-12-19 10:07: robots.txt
  * 522, origin down, read by our lane while the browser lane still ran).
@@ -244,6 +246,7 @@ function isRetrievedRobotsDisallow(
 function robotsForbidsRead(evidence: DirectLaneEvidence | undefined): boolean {
   return (
     isRetrievedRobotsDisallow(evidence) ||
+    isRobotsPolicyReset(evidence) ||
     (evidence?.outcome === "robots-unavailable" &&
       evidence.robotsUnavailableReason === "server-error")
   );
@@ -500,8 +503,7 @@ type FetchUrlOutcome = FetchResult<FetchUrlResult> & {
     | "instance-mode"
     | "no-render-provider"
     | "robots-policy"
-    | "unsupported-content-type"
-    | "challenge-wall";
+    | "unsupported-content-type";
   /** The direct lane, run only after both scraper lanes failed. */
   directLane?: DirectLaneEvidence;
   cacheLookup?: CacheLookupEvidence;
@@ -836,16 +838,8 @@ class FetchUrlService {
   private browserHosts = laneMemoryStore("browser-host");
   /** Exact URLs where request mode was refused while the browser answered. */
   private browserOnlyUrls = laneMemoryStore("browser-only-url");
-  /**
-   * Hosts whose anti-bot wall beat every scraper lane: our direct lane got a
-   * verified 403/429, the request lanes reported an unsolved challenge and
-   * the browser lane hit its deadline. prod 2026-12-19 14:29 (01WZYSiY,
-   * sotwe.com behind a Cloudflare managed challenge): the person waited
-   * 50 s for the site's own 403. Repeat fetches within the memory only run
-   * our direct lane and present the site's answer; when the site lets the
-   * direct lane in, its page is used.
-   */
-  private challengeWallHosts = laneMemoryStore("challenge-wall-host");
+  /** Exact URLs where a verified challenge made the direct lane worth trying first. */
+  private challengeWallUrls = laneMemoryStore("challenge-wall-url");
   private readonly CHALLENGE_WALL_MEMORY_MS = 6 * 60 * 60 * 1000;
   /**
    * Hosts that answered a verified 403 or 429 in the last
@@ -907,7 +901,7 @@ class FetchUrlService {
     this.browserHosts = laneMemoryStore("browser-host");
     this.browserOnlyUrls = laneMemoryStore("browser-only-url");
     this.requestModeUrls = laneMemoryStore("request-url");
-    this.challengeWallHosts = laneMemoryStore("challenge-wall-host");
+    this.challengeWallUrls = laneMemoryStore("challenge-wall-url");
   }
 
   /** Clear any active Scrappey account hold (tests and explicit resets). */
@@ -1113,10 +1107,16 @@ class FetchUrlService {
 
   private async directFirstSource(
     url: string,
-  ): Promise<"seed" | "learned" | undefined> {
+  ): Promise<DirectFirstEvidence["source"] | undefined> {
     const host = FetchUrlService.hostOf(url);
     if (host === undefined) {
       return undefined;
+    }
+    if (
+      (await this.challengeWallUrls.until(cacheKey(url), Date.now())) !==
+      undefined
+    ) {
+      return "challenge-wall";
     }
     if (DIRECT_FIRST_SEED_HOSTS.has(host)) {
       return "seed";
@@ -1187,22 +1187,10 @@ class FetchUrlService {
     return { statusCode: refusal.statusCode, msSinceRefusal };
   }
 
-  async isChallengeWallHost(url: string): Promise<boolean> {
-    const host = FetchUrlService.hostOf(url);
-    return (
-      host !== undefined &&
-      (await this.challengeWallHosts.until(host, Date.now())) !== undefined
-    );
-  }
-
   async rememberChallengeWall(url: string): Promise<void> {
-    const host = FetchUrlService.hostOf(url);
-    if (host === undefined) {
-      return;
-    }
     const now = Date.now();
-    await this.challengeWallHosts.record(
-      host,
+    await this.challengeWallUrls.record(
+      cacheKey(url),
       now + this.CHALLENGE_WALL_MEMORY_MS,
       now,
     );
@@ -1321,7 +1309,11 @@ class FetchUrlService {
         DIRECT_FIRST_DEADLINE_MS,
       );
       if (directFirstResult.ok) {
-        await this.learnDirectFirstHost(url);
+        if (directFirstSource === "challenge-wall") {
+          await this.challengeWallUrls.forget(urlKey);
+        } else {
+          await this.learnDirectFirstHost(url);
+        }
       } else {
         if (directFirstResult.evidence.outcome === "policy-blocked") {
           return this.policyBlocked();
@@ -1339,7 +1331,8 @@ class FetchUrlService {
         const robotsPolicyFailed =
           directFirstResult.evidence.outcome === "robots-disallowed" ||
           directFirstResult.evidence.outcome === "robots-unavailable" ||
-          robotsPolicyTimedOut(directFirstResult.evidence);
+          robotsPolicyTimedOut(directFirstResult.evidence) ||
+          isRobotsPolicyReset(directFirstResult.evidence);
         const unsupportedFile =
           directFirstResult.evidence.outcome === "unsupported-content-type";
         if (robotsPolicyFailed || unsupportedFile) {
@@ -1368,9 +1361,7 @@ class FetchUrlService {
         remainingMs: Math.max(0, activeHold.until - Date.now()),
       };
     }
-    const challengeWall =
-      !directOnly && useScrappey && (await this.isChallengeWallHost(url));
-    if (directOnly || challengeWall || (holdEvidence && !useScrapingBee)) {
+    if (directOnly || (holdEvidence && !useScrapingBee)) {
       const direct: DirectLaneResult = await fetchDirect(
         url,
         fetchImpl,
@@ -1402,9 +1393,7 @@ class FetchUrlService {
             ? hosted
               ? "no-render-provider"
               : "instance-mode"
-            : challengeWall
-              ? "challenge-wall"
-              : undefined,
+            : undefined,
           scrappeyAccountHold: holdEvidence,
         };
       }
@@ -1585,6 +1574,9 @@ class FetchUrlService {
       }
 
       if (scrappeyResult.ok) {
+        if (directFirstSource === "challenge-wall") {
+          await this.challengeWallUrls.forget(urlKey);
+        }
         scrappeyResponse = scrappeyResult.data;
       } else {
         const { directStandIn: standIn, ...scraped } = scrappeyResult;
@@ -3532,6 +3524,29 @@ export class FetchUrlContentRepository {
         );
       }
 
+      if (isRobotsPolicyReset(result.directLane)) {
+        logger.error("Fetch URL error", {
+          ...evidence,
+          failureStage: "direct-fetch",
+          failureKind: "robots-connection-reset",
+        });
+        recordLaneTiming(
+          lastCompletedLane,
+          undefined,
+          undefined,
+          scrappeyHeadersDeadline,
+        );
+        return success(
+          {
+            message: t("get.errors.target.network.reset"),
+            content: "",
+            fetchedUrl: url,
+            timeElapsed: Date.now() - startedAt,
+          },
+          { isErrorResponse: true },
+        );
+      }
+
       const verifiedChallenge =
         phases.length > 0 &&
         phases.every(
@@ -3727,16 +3742,8 @@ export class FetchUrlContentRepository {
         );
       }
 
-      // The site's server reset our robots.txt connection before any header
-      // (prod yM6fG744NllD3z5M 2026-12-19 15:08: a state government site,
-      // ECONNRESET after 10.5 s here and from outside, both scraper lanes
-      // silent until their deadlines) is the same evidence as silence: the
-      // site did not answer.
-      const robotsReset =
-        result.directLane?.outcome === "transport-error" &&
-        result.directLane.transportError?.code === "ECONNRESET";
       const robotsSilent =
-        (result.directLane?.outcome === "deadline" || robotsReset) &&
+        result.directLane?.outcome === "deadline" &&
         result.directLane?.phase === "robots-request" &&
         result.directLane.robotsHeadersReceived === 0 &&
         result.directLane.robotsUrlChecks?.lastDnsOutcome === "resolved";
@@ -3768,9 +3775,7 @@ export class FetchUrlContentRepository {
         });
         return success(
           {
-            message: robotsReset
-              ? t("get.errors.target.network.reset")
-              : t("get.errors.target.network.timeout"),
+            message: t("get.errors.target.network.timeout"),
             content: "",
             fetchedUrl: url,
             timeElapsed: Date.now() - startedAt,

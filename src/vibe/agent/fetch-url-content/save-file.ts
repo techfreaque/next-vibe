@@ -57,6 +57,7 @@ import {
   DIRECT_FILE_MAX_BYTES,
   type DirectLaneOutcome,
   fetchDirectFile,
+  isRobotsPolicyReset,
 } from "./direct-fetch";
 import { hostedFetchBlock, isHostedFetch } from "./hosted-policy";
 import type { FetchUrlContentT } from "./i18n";
@@ -407,6 +408,17 @@ export class FetchUrlSaveRepository {
       headerType = direct.contentType;
       dispositionName = direct.dispositionName;
       statusCode = direct.statusCode;
+    } else if (isRobotsPolicyReset(direct.evidence)) {
+      recordLanes();
+      return withRouteFailureSource(
+        fail({
+          message: t("get.errors.target.network.reset"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        "handler-result",
+        "fetch-robots-connection-reset",
+        { phase: direct.evidence.phase ?? null },
+      );
     } else if (direct.evidence.outcome === "policy-blocked") {
       return policyRefusal();
     } else if (direct.evidence.outcome === "too-large") {

@@ -113,7 +113,7 @@ export function isHostWideDirectBlock(evidence: DirectLaneEvidence): boolean {
 }
 
 export type DirectFirstEvidence = {
-  source: "seed" | "learned";
+  source: "seed" | "learned" | "challenge-wall";
   outcome: "recovered" | DirectLaneOutcome;
   status: number | null;
   blocked: boolean;

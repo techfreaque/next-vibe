@@ -314,6 +314,17 @@ export interface DirectLaneEvidence {
   transportError?: { name: string; code: string | null };
 }
 
+/** A reset while reading robots.txt left that policy unresolved. */
+export function isRobotsPolicyReset(
+  evidence: DirectLaneEvidence | undefined,
+): boolean {
+  return (
+    evidence?.outcome === "transport-error" &&
+    evidence.transportError?.code === "ECONNRESET" &&
+    (evidence.phase === "robots-request" || evidence.phase === "robots-body")
+  );
+}
+
 export type DirectLaneResult =
   | {
       ok: true;
