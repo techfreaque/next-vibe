@@ -659,6 +659,10 @@ export const translations: typeof enTranslations = {
       "O modelo gastou todo o limite de saída pensando e não chegou a responder. Tente de novo, peça uma resposta mais curta ou escolha um modelo com limite de saída maior.",
     contentFiltered:
       "O filtro de conteúdo do provedor bloqueou a resposta. Tente outro modelo.",
+    contentFilteredByHost:
+      "{{host}} hospeda {{model}} e recusou este pedido pelas próprias regras de conteúdo. Nós não filtramos nada. Estes modelos rodam em outros provedores e podem atendê-lo: {{models}}.",
+    contentFilteredByHostRetry:
+      "{{host}} hospeda {{model}} e recusou este pedido pelas próprias regras de conteúdo. Nós não filtramos nada. Tente de novo, reformule o pedido ou escolha outro modelo.",
     contextTooLong:
       "A mensagem não cabe na janela de contexto deste modelo. Encurte a mensagem, abra um novo chat ou escolha um modelo com uma janela maior.",
     providerRequestTooLarge:

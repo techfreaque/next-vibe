@@ -911,13 +911,21 @@ export function renameToolFieldAliases(
     const source = renamed ?? result;
     if (
       !Object.hasOwn(source, alias) ||
-      Object.hasOwn(source, canonical) ||
       (schemaFields !== null &&
         (schemaFields.includes(alias) || !schemaFields.includes(canonical)))
     ) {
       continue;
     }
     const { [alias]: value, ...rest } = source;
+    if (Object.hasOwn(source, canonical)) {
+      // Both names with the same value say one thing twice: drop the alias
+      // (uncensored-lm sent generate_image { aspectRatio, ratio }, prod
+      // 2026-12-20 efLshwn8). Different values stay a validation error.
+      if (JSON.stringify(source[canonical]) === JSON.stringify(value)) {
+        renamed = rest;
+      }
+      continue;
+    }
     renamed = { ...rest, [canonical]: value };
   }
   return renamed ?? result;

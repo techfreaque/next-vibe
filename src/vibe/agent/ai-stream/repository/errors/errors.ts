@@ -40,6 +40,7 @@ import {
   createMessagesEmitter,
 } from "../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
+import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
 import {
   type ChatModelId,
@@ -67,6 +68,7 @@ import type { NativeMeteredTokens } from "../core/native-run-meter";
 import {
   activeFamilyHoldForModel,
   activeModelHoldForModel,
+  hostContentRefusalMessage,
   modelDownMessage,
   modelFamilyPausedMessage,
 } from "../core/route-refusal-failover";
@@ -1518,7 +1520,14 @@ export class StreamErrorHandler {
           ? modelFamilyPausedMessage(t, familyHold, model)
           : modelHold
             ? modelDownMessage(t, modelHold, model)
-            : t(translationKey),
+            : translationKey === "errors.contentFiltered"
+              ? hostContentRefusalMessage(
+                  t,
+                  { id: model, apiProvider: modelConfig.apiProvider },
+                  user,
+                  await getEnvAvailability(),
+                )
+              : t(translationKey),
       errorType,
     });
     const errorMessageId = crypto.randomUUID();

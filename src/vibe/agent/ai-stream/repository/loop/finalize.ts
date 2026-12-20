@@ -22,6 +22,7 @@ import {
   repairGarbledStorageThreadIdsInText,
   repairMangledStorageUrlsInText,
 } from "../../../chat/storage/storage-url";
+import { getEnvAvailability } from "../../../env-availability";
 import {
   ApiProvider,
   creditsWithoutPlatformMarkup,
@@ -40,6 +41,7 @@ import {
   isStreamAbort,
   StreamErrorType,
 } from "../core/constants";
+import { hostContentRefusalMessage } from "../core/route-refusal-failover";
 import { clearStreamingState } from "../core/stream";
 import {
   explicitUpstreamHttpStatus,
@@ -1168,14 +1170,20 @@ export async function complete(
       },
     );
     const { ctx, user, t } = state.p;
+    const refusalText = hostContentRefusalMessage(
+      t,
+      { id: modelConfig.id, apiProvider: modelConfig.apiProvider },
+      user,
+      await getEnvAvailability(),
+    );
     await ctx.dbWriter.emitErrorMessage({
       threadId,
       errorType: StreamErrorType.CONTENT_FILTERED,
       error: fail({
-        message: t("errors.contentFiltered"),
+        message: refusalText,
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       }),
-      content: t("errors.contentFiltered"),
+      content: refusalText,
       parentId: ctx.lastParentId,
       sequenceId: ctx.lastSequenceId,
       user,

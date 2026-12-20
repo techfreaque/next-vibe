@@ -24,6 +24,8 @@ import { StreamLoop } from "./loop";
 
 afterEach(() => mock.restore());
 
+const HOST_REFUSAL = "under its own content rules. We filter nothing ourselves.";
+
 const completionCases: {
   scenario: string;
   finishReason: "content_filter" | "stop" | "length";
@@ -292,7 +294,14 @@ it.each(completionCases)(
     if (messageKey) {
       expect(reportedError).toHaveBeenCalledTimes(1);
       expect(reportedError).toHaveBeenCalledWith(
-        expect.objectContaining({ content: t(messageKey) }),
+        expect.objectContaining({
+          // A content refusal names the host and the models on other hosts
+          // (hostContentRefusalMessage), not the bare key's sentence.
+          content:
+            messageKey === "errors.contentFiltered"
+              ? expect.stringContaining(HOST_REFUSAL)
+              : t(messageKey),
+        }),
       );
     } else {
       expect(reportedError).not.toHaveBeenCalled();

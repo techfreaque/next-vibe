@@ -648,6 +648,10 @@ export const translations = {
       "The model spent its whole output budget thinking and wrote no answer. Try again, ask for a shorter answer, or pick a model with a larger output budget.",
     contentFiltered:
       "This response was blocked by the provider's content filter. Try a different model.",
+    contentFilteredByHost:
+      "{{host}} runs {{model}} and refused this request under its own content rules. We filter nothing ourselves. These models run on other hosts and can take it: {{models}}.",
+    contentFilteredByHostRetry:
+      "{{host}} runs {{model}} and refused this request under its own content rules. We filter nothing ourselves. Retry, rephrase it, or pick another model.",
     contextTooLong:
       "Too long for this model's context window. Shorten your message, start a new chat, or pick a model with a larger context window.",
     providerRequestTooLarge:

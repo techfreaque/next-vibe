@@ -605,6 +605,10 @@ export const translations: typeof enTranslations = {
       "Model zakończył bez odpowiedzi. Płacisz tylko koszt dostawcy, bez opłaty platformy. Spróbuj ponownie albo wybierz inny model.",
     contentFiltered:
       "Ta odpowiedź została zablokowana przez filtr treści dostawcy. Spróbuj innego modelu.",
+    contentFilteredByHost:
+      "{{host}} obsługuje {{model}} i odrzucił tę prośbę według własnych zasad dotyczących treści. My niczego nie filtrujemy. Te modele działają u innych dostawców i ją przyjmą: {{models}}.",
+    contentFilteredByHostRetry:
+      "{{host}} obsługuje {{model}} i odrzucił tę prośbę według własnych zasad dotyczących treści. My niczego nie filtrujemy. Spróbuj ponownie, sformułuj prośbę inaczej albo wybierz inny model.",
     contextTooLong:
       "Za długie dla okna kontekstu tego modelu. Skróć wiadomość, zacznij nowy czat albo wybierz model z większym oknem kontekstu.",
     providerRequestTooLarge:

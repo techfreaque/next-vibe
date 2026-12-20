@@ -21,32 +21,23 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
 import type { AgentEnvAvailability } from "../../../env-availability";
 import { formatContextWindow } from "../../../models/context-window";
-import {
-  ApiProvider,
-  getModelPrice,
-  isModelProviderAvailable,
-  meetsRangeConstraint,
-} from "../../../models/models";
-import { ContentLevelDB } from "../../../skills/enum";
+import { isModelProviderAvailable } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
 import { chatModelOptionsPool, isLegacyChatModel } from "../../models";
 import {
   CONTEXT_REFUSAL_CAUSES,
   type ContextRefusalCause,
 } from "../core/constants";
+import { suggestChatModels } from "../core/suggest-models";
 import { scopedTranslation } from "./i18n";
 import { minimumOutputTokens, promptFitsContextWindow } from "./token-budget";
 
 export { CONTEXT_REFUSAL_CAUSES } from "../core/constants";
 
-/** How many models the refusal names. */
-const MAX_SUGGESTED_MODELS = 3;
-
 /**
  * Models this user may run here whose window fits `promptTokens` plus the
- * reserved output, one entry per model. Same or less filtered content first
- * (an uncensored chat is not pointed at a mainstream model while an
- * uncensored one fits), then cheapest, one per maker before repeats.
+ * reserved output, ranked by the shared refusal suggestion order
+ * (core/suggest-models.ts).
  */
 export function findLargerContextModels(params: {
   promptTokens: number;
@@ -55,60 +46,17 @@ export function findLargerContextModels(params: {
   availability: AgentEnvAvailability;
   limit?: number;
 }): ChatModelOption[] {
-  const { promptTokens, current, user, availability } = params;
-  const isAdmin =
-    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
-  const byId = new Map<string, ChatModelOption>();
-  for (const option of chatModelOptionsPool) {
-    if (
-      option.id === current.id ||
-      byId.has(option.id) ||
-      isLegacyChatModel(option.id) ||
-      option.apiProvider === ApiProvider.NATIVE_AGENT ||
-      option.apiProvider === ApiProvider.CLAUDE_CODE ||
-      (option.adminOnly === true && !isAdmin) ||
-      !isModelProviderAvailable(option, availability) ||
-      !promptFitsContextWindow(
+  const { promptTokens } = params;
+  return suggestChatModels({
+    ...params,
+    qualifies: (option) =>
+      promptFitsContextWindow(
         promptTokens,
         option.contextWindow,
         minimumOutputTokens(option.maxOutputTokens),
-      )
-    ) {
-      continue;
-    }
-    byId.set(option.id, option);
-  }
-  const keepsContent = (option: ChatModelOption): number =>
-    meetsRangeConstraint(
-      option.content,
-      { min: current.content },
-      ContentLevelDB,
-    )
-      ? 0
-      : 1;
-  const ranked = [...byId.values()].toSorted(
-    (a, b) =>
-      keepsContent(a) - keepsContent(b) ||
-      getModelPrice(a) - getModelPrice(b) ||
-      a.contextWindow - b.contextWindow,
-  );
-  // One model per maker first: three variants of one model read as one
-  // choice, not three.
-  const limit = params.limit ?? MAX_SUGGESTED_MODELS;
-  const makers = new Set<string>();
-  const picked: ChatModelOption[] = [];
-  for (const option of ranked) {
-    if (picked.length < limit && !makers.has(option.provider)) {
-      makers.add(option.provider);
-      picked.push(option);
-    }
-  }
-  for (const option of ranked) {
-    if (picked.length < limit && !picked.includes(option)) {
-      picked.push(option);
-    }
-  }
-  return picked.toSorted((a, b) => ranked.indexOf(a) - ranked.indexOf(b));
+      ),
+    tieBreak: (a, b) => a.contextWindow - b.contextWindow,
+  });
 }
 
 /** Largest window among the models this user may run here. */

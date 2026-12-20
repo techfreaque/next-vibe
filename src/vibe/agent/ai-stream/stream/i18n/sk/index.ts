@@ -642,6 +642,10 @@ export const translations: typeof enTranslations = {
       "Model nevytvoril odpoveď. Platíš iba sumu, ktorú účtoval poskytovateľ, bez poplatku platformy. Skús znova alebo vyber iný model.",
     contentFiltered:
       "Odpoveď zablokoval filter obsahu poskytovateľa. Skús iný model.",
+    contentFilteredByHost:
+      "{{host}} prevádzkuje {{model}} a túto požiadavku odmietol podľa vlastných pravidiel pre obsah. My nič nefiltrujeme. Tieto modely bežia u iných poskytovateľov a požiadavku zvládnu: {{models}}.",
+    contentFilteredByHostRetry:
+      "{{host}} prevádzkuje {{model}} a túto požiadavku odmietol podľa vlastných pravidiel pre obsah. My nič nefiltrujeme. Skús to znova, preformuluj požiadavku alebo vyber iný model.",
     contextTooLong:
       "Správa s históriou presahuje kontextové okno modelu. Skráť správu, otvor nový čet alebo vyber model s väčším kontextovým oknom.",
     providerRequestTooLarge:

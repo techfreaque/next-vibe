@@ -655,6 +655,10 @@ export const translations: typeof enTranslations = {
       "Model menghabiskan seluruh batas output untuk berpikir dan tidak sempat menulis jawaban. Coba lagi, minta jawaban yang lebih singkat, atau pilih model dengan batas output lebih besar.",
     contentFiltered:
       "Filter konten penyedia memblokir respons ini. Coba model lain.",
+    contentFilteredByHost:
+      "{{host}} menjalankan {{model}} dan menolak permintaan ini berdasarkan aturan kontennya sendiri. Kami sendiri tidak memfilter apa pun. Model-model ini berjalan di host lain dan bisa menanganinya: {{models}}.",
+    contentFilteredByHostRetry:
+      "{{host}} menjalankan {{model}} dan menolak permintaan ini berdasarkan aturan kontennya sendiri. Kami sendiri tidak memfilter apa pun. Coba lagi, ubah kalimat permintaan, atau pilih model lain.",
     contextTooLong:
       "Pesan melebihi kapasitas konteks model ini. Persingkat pesan, mulai obrolan baru, atau pilih model dengan kapasitas konteks yang lebih besar.",
     providerRequestTooLarge:

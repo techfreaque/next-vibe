@@ -302,6 +302,24 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
+  it("drops an alias that repeats the canonical value (prod efLshwn8)", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "generate_image",
+        input: { prompt: "p", aspectRatio: "16:9", ratio: "16:9" },
+      }),
+    ).toEqual({
+      toolName: "generate_image",
+      input: { prompt: "p", aspectRatio: "16:9" },
+    });
+    // Two different values stay for validation to name.
+    const conflict = {
+      toolName: "generate_image",
+      input: { prompt: "p", aspectRatio: "16:9", ratio: "9:16" },
+    };
+    expect(normalizeExecuteToolArgs(conflict)).toBe(conflict);
+  });
+
   it("renames a describe tool's media-typed url to fileUrl (prod C9zUL1si)", () => {
     for (const [toolName, field] of [
       ["describe_video", "videoUrl"],

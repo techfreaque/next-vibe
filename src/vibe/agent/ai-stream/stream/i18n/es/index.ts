@@ -651,6 +651,10 @@ export const translations: typeof enTranslations = {
       "El modelo terminó sin escribir una respuesta. Usted pagó sólo lo que el proveedor cobraba, sin cuota de plataforma. Prueba de nuevo o elige otro modelo.",
     contentFiltered:
       "Esta respuesta fue bloqueada por el filtro de contenido del proveedor. Pruebe un modelo diferente.",
+    contentFilteredByHost:
+      "{{host}} aloja {{model}} y rechazó esta solicitud según sus propias normas de contenido. Nosotros no filtramos nada. Estos modelos funcionan en otros proveedores y pueden atenderla: {{models}}.",
+    contentFilteredByHostRetry:
+      "{{host}} aloja {{model}} y rechazó esta solicitud según sus propias normas de contenido. Nosotros no filtramos nada. Vuelva a intentarlo, reformule la solicitud o elija otro modelo.",
     contextTooLong:
       "Demasiado largo para la ventana de contexto de este modelo. Acorta tu mensaje, empieza un chat nuevo o elige un modelo con una ventana de contexto mayor.",
     providerRequestTooLarge:
