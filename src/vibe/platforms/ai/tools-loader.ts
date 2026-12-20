@@ -43,6 +43,7 @@ import {
 import { getEnvAvailability } from "../../agent/env-availability";
 import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
 import { publicFetchUrlSchema } from "../../agent/fetch-url-content/public-url";
+import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
 import { getUnavailableModelIds } from "../../agent/models/all-models";
 import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
@@ -1254,6 +1255,15 @@ function buildToolCatalog(
     } else if (e.preferredName === THREAD_MEDIA_LIST_ALIAS) {
       lines.push(
         "Omit threadId to list media in the current saved chat. Only use an explicit threadId for another chat the caller can read. Incognito media is stored in the browser and cannot be listed by this server tool.",
+      );
+    } else if (
+      e.preferredName === IMAGE_CROP_ALIAS &&
+      localEntries.some(
+        ({ preferredName }) => preferredName === THREAD_MEDIA_LIST_ALIAS,
+      )
+    ) {
+      lines.push(
+        'If you need to find an earlier image in this saved chat, call thread-media-list with type "image". Copy the returned url exactly into inputMediaUrl.',
       );
     } else if (e.preferredName === IMAGE_GEN_ALIAS) {
       lines.push(

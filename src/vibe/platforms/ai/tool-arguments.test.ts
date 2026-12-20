@@ -412,6 +412,7 @@ describe("model tool arguments", () => {
         "rename-thread",
         "ai-run",
         "generate_image",
+        "crop_image",
         "cortex-write",
         "cortex-edit",
         "cortex-list",
@@ -460,6 +461,9 @@ describe("model tool arguments", () => {
     );
     expect(privateTools.systemPrompt).toContain(
       "Omit threadId to list media in the current saved chat.",
+    );
+    expect(privateTools.systemPrompt).toContain(
+      'call thread-media-list with type "image". Copy the returned url exactly into inputMediaUrl.',
     );
     expect(guestTools.systemPrompt).toContain(
       "Describe the visual style in prompt.",
