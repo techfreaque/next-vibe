@@ -371,8 +371,11 @@ it("a clip the video model fails on is described from still frames by the same m
     "[NanoGPT] API Error",
   ]);
   expect(warn).toHaveBeenCalledWith(
+    "[DescribeVideo] Vision model failed",
+    expect.objectContaining({ continuesWith: "still frames" }),
+  );
+  expect(warn.mock.calls.map(([message]) => message)).not.toContain(
     "[DescribeVideo] Vision models gave no description, trying still frames",
-    expect.objectContaining({ reason: expect.any(String) }),
   );
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.VIDEO_DESCRIBED_FROM_FRAMES,

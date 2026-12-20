@@ -189,6 +189,7 @@ export async function describeWithVisionFallback<
   const flushPrimary = (
     fallbackModel: TOption | null,
     replacement?: { elapsedMs: number; requestId?: string },
+    continuesWith?: string,
   ): void => {
     if (!pendingPrimary) {
       return;
@@ -196,7 +197,10 @@ export async function describeWithVisionFallback<
     const held = pendingPrimary;
     pendingPrimary = undefined;
     if (!replacement || !fallbackModel) {
-      logger.warn(held.message, held.metadata);
+      logger.warn(held.message, {
+        ...held.metadata,
+        ...(continuesWith && { continuesWith }),
+      });
       return;
     }
     const metadata = {
@@ -449,11 +453,15 @@ export async function describeWithVisionFallback<
     }
     isFallback = true;
     current = resolveFallback(triedRoutes);
-    if (!current) {
-      flushPrimary(null);
-    }
   }
 
+  // When the primary was the only failed attempt, put the next step on its
+  // supplier receipt. Another warning would count the same failure twice.
+  const primaryContinuation =
+    pendingPrimary?.outcome === "provider-error"
+      ? params.continuesWith
+      : undefined;
+  flushPrimary(null, undefined, primaryContinuation);
   const reason = reasons.join("; ");
   const exhausted = {
     reason,
@@ -469,7 +477,7 @@ export async function describeWithVisionFallback<
     // never continued (Max 2026-12-18): each refusal already has its own
     // row, and a "trying still frames" line would claim a step that never
     // runs (prod 2026-12-19 mEFvJgNRde5s9d3-).
-    if (!contentRefused) {
+    if (!contentRefused && !primaryContinuation) {
       logger.warn(
         `${logTag} Vision models gave no description, trying ${params.continuesWith}`,
         exhausted,

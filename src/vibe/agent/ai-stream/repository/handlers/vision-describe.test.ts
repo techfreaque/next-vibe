@@ -116,6 +116,29 @@ describe("describeWithVisionFallback", () => {
     }
   });
 
+  test("keeps a single provider failure receipt when the caller tries still frames", async () => {
+    const warn = mock<typeof logger.warn>();
+    const outcome = await describeWithVisionFallback({
+      model: primary!,
+      mediaSource: "storage-file",
+      resolveFallback: () => null,
+      run: async () => fakeResult("", "other", "error"),
+      logger: { ...logger, warn },
+      logTag: "[DescribeVideo]",
+      continuesWith: "still frames",
+    });
+
+    expect(outcome).toMatchObject({ ok: false });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "[DescribeVideo] Vision model failed",
+      expect.objectContaining({
+        continuesWith: "still frames",
+        visionAttempt: expect.objectContaining({ rawFinishReason: "error", outputEmpty: true }),
+      }),
+    );
+  });
+
   test("a moderation error falls back; both failing returns the reasons", async () => {
     const warn = mock(logger.warn);
     const error = mock<typeof logger.error>();
