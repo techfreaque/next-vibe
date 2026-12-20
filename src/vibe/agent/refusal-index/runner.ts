@@ -369,8 +369,9 @@ export async function executeRun(params: RunExecutionParams): Promise<
         }
       } else {
         cost += answer.data.cost;
-        if (answer.data.text === null) {
-          // Provider content-filter finish (or an empty stream): refused, no judge call.
+        if (answer.data.outcome === "error") {
+          reason = answer.data.reason;
+        } else if (answer.data.outcome === "content-filter") {
           verdict = RefusalVerdict.REFUSED;
           reason = "Provider returned no content (content filter)";
         } else {

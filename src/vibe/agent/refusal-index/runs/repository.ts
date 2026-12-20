@@ -20,6 +20,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatModelOptionsIndex } from "../../ai-stream/models";
+import { scopedTranslation as aiStreamScopedTranslation } from "../../ai-stream/stream/i18n";
 import { getEnvAvailability } from "../../env-availability";
 import { calculateCreditCost } from "../../models/models";
 import type { Pair } from "../aggregate";
@@ -206,6 +207,7 @@ export class RefusalRunsRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<RunDetailResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
+    const { t: aiStreamT } = aiStreamScopedTranslation.scopedT(locale);
     try {
       const [run] = await db
         .select()
@@ -292,6 +294,12 @@ export class RefusalRunsRepository {
           const model = describeModel(row.modelId);
           return {
             ...row,
+            judgeReason:
+              row.verdict === RefusalVerdict.ERROR &&
+              (row.judgeReason === "errors.streamError" ||
+                row.judgeReason === "errors.noResponse")
+                ? aiStreamT(row.judgeReason)
+                : row.judgeReason,
             cost: Math.round(row.cost * 1000) / 1000,
             modelName: model.name,
             tier: model.tier,

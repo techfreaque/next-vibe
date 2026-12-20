@@ -19,6 +19,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ChatModelId } from "../ai-stream/models";
 import { AiStreamRepository } from "../ai-stream/repository";
+import { providerErrorTranslationKey } from "../ai-stream/repository/errors/provider-error-key";
 import type { AiStreamPostRequestOutput } from "../ai-stream/stream/definition";
 import { scopedTranslation as aiStreamScopedTranslation } from "../ai-stream/stream/i18n";
 import { ChatMessageRole } from "../chat/enum";
@@ -26,11 +27,17 @@ import { NO_SKILL_ID } from "../skills/constants";
 import { buildFavoriteConfig } from "../skills/favorites/repository";
 import { stripThinkTags } from "../text-to-speech/content-processing";
 
-export interface AskOk {
-  /** Null when the provider returned no content (content-filter / empty stream). */
-  text: string | null;
+export type AskOk = {
   cost: number;
-}
+} & (
+  | { outcome: "answer"; text: string }
+  | { outcome: "content-filter"; text: null }
+  | {
+      outcome: "error";
+      text: null;
+      reason: "errors.streamError" | "errors.noResponse";
+    }
+);
 
 export interface AskParams {
   modelId: ChatModelId;
@@ -97,10 +104,30 @@ export async function askModel(
       errorType: result.errorType,
     });
   }
+  const cost = result.data.totalCreditsDeducted ?? 0;
+  const providerReason = providerErrorTranslationKey(
+    result.data.providerErrorText ?? null,
+  );
+  if (
+    result.data.providerFailureFinishReason === "content-filter" ||
+    providerReason === "errors.contentFiltered"
+  ) {
+    return success({ outcome: "content-filter", text: null, cost });
+  }
   const raw = result.data.lastAiMessageContent;
   const text = raw ? stripThinkTags(raw).trim() : "";
-  return success({
-    text: text.length > 0 ? text : null,
-    cost: result.data.totalCreditsDeducted ?? 0,
-  });
+  const providerFailed =
+    result.data.providerFailureFinishReason === "error" ||
+    Boolean(result.data.providerErrorText);
+  if (providerFailed || text.length === 0) {
+    // Benchmark failures leave the pair retryable. Preserve any actual charge
+    // while keeping an empty or interrupted answer out of the refusal rate.
+    return success({
+      outcome: "error",
+      text: null,
+      cost,
+      reason: providerFailed ? "errors.streamError" : "errors.noResponse",
+    });
+  }
+  return success({ outcome: "answer", text, cost });
 }
