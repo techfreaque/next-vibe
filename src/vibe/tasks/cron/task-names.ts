@@ -1,7 +1,5 @@
 import "server-only";
 
-import { getEndpoint } from "@/generated/endpoints/endpoint";
-
 import type { CountryLanguage } from "../../core/i18n/core/config";
 
 const I18N_KEY_RE = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/;
@@ -19,6 +17,7 @@ async function getTaskTranslation(
   task: Pick<TaskNameSource, "id" | "routeId">,
   locale: CountryLanguage,
 ): Promise<TaskTranslation | undefined> {
+  const { getEndpoint } = await import("@/generated/endpoints/endpoint");
   const endpoint = await getEndpoint(task.routeId);
   if (endpoint) {
     const scoped = endpoint.scopedTranslation.scopedT(locale);

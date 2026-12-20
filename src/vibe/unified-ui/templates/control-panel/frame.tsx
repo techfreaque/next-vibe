@@ -13,14 +13,14 @@ import { cn } from "../../_shared/cn";
 import {
   type ToolPageFrame as ToolPageFrameValue,
   ToolPageFrameContext,
-  ToolPageNestedContext,
   type ToolPageSlots,
   toolPageTokens,
   type ToolPageWidth,
   useToolPageFrame,
-  useToolPageNested,
 } from "./context";
 import { ControlPanelView } from "./index";
+
+export { ToolPageFrameReset } from "./frame-reset";
 
 const emptySlots: ToolPageSlots = {
   primary: null,
@@ -148,21 +148,4 @@ export function ToolPageCaption({
   return frame ? (
     <SlotPortal target={frame.slots.caption}>{children}</SlotPortal>
   ) : null;
-}
-
-/** Nested endpoint pages render their own panels inline, never into the parent's frame. */
-export function ToolPageFrameReset({
-  children,
-}: {
-  children: ReactNode;
-}): JSX.Element {
-  const parent = useToolPageFrame();
-  const parentNested = useToolPageNested();
-  return (
-    <ToolPageNestedContext.Provider value={parent !== null || parentNested}>
-      <ToolPageFrameContext.Provider value={null}>
-        {children}
-      </ToolPageFrameContext.Provider>
-    </ToolPageNestedContext.Provider>
-  );
 }

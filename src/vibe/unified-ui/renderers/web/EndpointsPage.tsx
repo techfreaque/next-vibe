@@ -5,7 +5,6 @@
 
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +21,7 @@ import {
 } from "next-vibe/ui/components/select";
 import { P } from "next-vibe/ui/components/typography";
 import {
+  lazy,
   type ReactElement,
   type ReactNode,
   useContext,
@@ -31,24 +31,17 @@ import {
 import type { FieldValues, UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 
-import {
-  useToolCompanyId,
-  useWorkspaceCompany,
-} from "@/companies/_shared/workspace-company-context";
-
 import { endpointToUrlSegment } from "../../../core/core-utils/path";
 import type { NavigationStackEntry } from "../../../core/definition/endpoint";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import { ALL_METHODS, Methods } from "../../../core/definition/enums";
 import { resolveResourceView } from "../../../core/definition/resource-view-resolver";
-import type { UiKind } from "../../../core/definition/ui-metadata";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type {
   ErrorResponseType,
   ResponseType,
 } from "../../../core/route/response.schema";
 import type { WidgetData } from "../../../core/utils/json";
-import { resolveUiMeta } from "../../../help-tool/ui-meta";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { filterUserPermissionRoles } from "../../../identity/roles/enum";
 import type { EndpointLogger } from "../../../logger/types";
@@ -81,46 +74,32 @@ import {
   NavigationStackProvider,
   useNavigationStack,
 } from "../../hooks/use-navigation-stack";
-import { CollectionCanvas } from "../../templates/collection";
 import {
   readResourceField,
   readResourceRecord,
   readResourceRows,
 } from "../../templates/collection/projection";
 import { useResourceRead } from "../../templates/collection/resource-request";
-import {
-  type ToolPageWidth,
-  ToolTrailContext,
-  useToolPageFrame,
-} from "../../templates/control-panel/context";
-import {
-  ToolPageCaption,
-  ToolPageFrame,
-  ToolPageFrameReset,
-} from "../../templates/control-panel/frame";
-import { endpointTemplates } from "../../templates/registry";
-import {
-  needsEndpointArgument,
-  readLegacyQueueFacts,
-} from "../../templates/states/legacy-facts";
-import {
-  readCollectionFacts,
-  readSenseFreshness,
-  resolveToolPageState,
-} from "../../templates/states/model";
-import { ToolReadCaption } from "../../templates/states/read-caption";
-import {
-  ToolReadCaptionContext,
-  type ToolReadCaptionData,
-} from "../../templates/states/read-caption-context";
-import {
-  hasInlineReadScope,
-  readToolScope,
-} from "../../templates/states/read-scope";
-import { ToolPageStateView } from "../../templates/states/view";
+import { ToolTrailContext } from "../../templates/control-panel/context";
+import { ToolPageFrameReset } from "../../templates/control-panel/frame-reset";
 import { EndpointRenderer, type SubmitButtonConfig } from "./EndpointRenderer";
+import type { ToolEndpointTemplateProps } from "./ToolEndpointTemplate";
 
-interface ResolvedReadOperation {
+// Embedded endpoint pages, including chat, share this renderer with admin
+// pages. Load the admin frame and collection workspace only when selected.
+const ToolEndpointTemplate = lazy(() =>
+  import("./ToolEndpointTemplate").then((module) => ({
+    default: module.ToolEndpointTemplate,
+  })),
+);
+
+const CollectionCanvas = lazy(() =>
+  import("../../templates/collection").then((module) => ({
+    default: module.CollectionCanvas,
+  })),
+);
+
+export interface ResolvedReadOperation {
   form: UseFormReturn;
   response: ResponseType<WidgetData> | undefined;
   data: WidgetData | undefined;
@@ -214,32 +193,6 @@ function formatPickerText(value: WidgetData): string {
   return JSON.stringify(value);
 }
 
-interface ToolEndpointTemplateProps {
-  endpoint: CreateApiEndpointAny;
-  locale: CountryLanguage;
-  response?: ResponseType<WidgetData>;
-  data: WidgetData;
-  pathParams: WidgetData;
-  initialRequest: WidgetData;
-  values: WidgetData;
-  read?: ResolvedReadOperation;
-  resourceCanvas?: boolean;
-  admin: NonNullable<React.ContextType<typeof AdminRecordContext>>;
-  children: ReactNode;
-}
-
-// Collections, records and actions render a full-width control panel and
-// size their own sheet; reports and dashboards keep a reading width.
-// One page frame for every kind: records and actions sit on a centred
-// sheet, lists, boards, reports and dashboards use the full width.
-const pageWidths = {
-  action: "sheet",
-  collection: "full",
-  dashboard: "full",
-  record: "sheet",
-  report: "full",
-} satisfies Record<UiKind, ToolPageWidth>;
-
 function EndpointPageContent({
   template,
   children,
@@ -256,143 +209,6 @@ function EndpointPageContent({
         {children}
       </ToolTrailContext.Provider>
     </ToolPageFrameReset>
-  );
-}
-
-function ToolEndpointTemplate({
-  endpoint,
-  locale,
-  response,
-  data,
-  pathParams,
-  initialRequest,
-  values,
-  read,
-  resourceCanvas,
-  admin,
-  children,
-}: ToolEndpointTemplateProps): React.JSX.Element {
-  const queryClient = useQueryClient();
-  const parentFrame = useToolPageFrame();
-  const pickerMode = usePickerCallback() !== undefined;
-  const toolCompanyId = useToolCompanyId();
-  const workspace = useWorkspaceCompany();
-  const ui = resolveUiMeta(endpoint);
-  const Template = endpointTemplates[ui.kind];
-  const readFailed = read?.status === "error";
-  const showCache =
-    readFailed && read.isCachedData && response?.success === true;
-  const currentData =
-    read && read.response?.success === true && !read.isLoadingFresh;
-  const updatedAt =
-    currentData && "cacheKey" in read && typeof read.cacheKey === "string"
-      ? queryClient.getQueryState([read.cacheKey])?.dataUpdatedAt || undefined
-      : undefined;
-  const empty =
-    !resourceCanvas && currentData && !read.isFetching
-      ? (readLegacyQueueFacts(endpoint.path, initialRequest, data) ??
-        (ui.kind === "collection" ? readCollectionFacts(data) : undefined))
-      : undefined;
-  const state = resolveToolPageState({
-    // The page state describes the record read. A failed action still
-    // belongs to its form, so the user can see the refusal and correct it.
-    response: read?.response,
-    missingArgument:
-      response?.success !== true &&
-      needsEndpointArgument(endpoint, pathParams, values),
-    pending:
-      read?.isFetching && (read.isLoadingFresh || response?.success !== true),
-    allowReadRetry:
-      read !== undefined &&
-      !(ui.readError === "widget" && read.response?.success === false),
-    readFailed,
-    hasCachedData: showCache,
-    cachedAt: showCache ? updatedAt : undefined,
-    empty,
-    sources: currentData ? readSenseFreshness(data) : [],
-  });
-  const actions = {
-    back: { label: admin.browseLabel, onClick: admin.browse },
-    retry: read ? (): void => void read.refetch() : undefined,
-  };
-  const endpointTranslator = endpoint.scopedTranslation.scopedT(locale);
-  // The outermost tool page owns the frame; nested template pages render inline.
-  const framed = (page: React.JSX.Element): React.JSX.Element =>
-    parentFrame || pickerMode ? (
-      <ToolPageFrameReset>{page}</ToolPageFrameReset>
-    ) : (
-      <ToolPageFrame
-        locale={locale}
-        title={endpointTranslator.t(endpoint.titleShort ?? endpoint.title)}
-        width={pageWidths[ui.canvas === "workspace" ? "collection" : ui.kind]}
-        record={ui.kind === "record"}
-      >
-        {page}
-      </ToolPageFrame>
-    );
-  if (state.kind === "unavailable") {
-    return framed(
-      <ToolPageStateView
-        state={state}
-        kind={ui.kind}
-        title=""
-        locale={locale}
-        actions={actions}
-      />,
-    );
-  }
-  const content = (
-    <Template
-      endpoint={endpoint}
-      ui={ui}
-      locale={locale}
-      state={state}
-      actions={actions}
-      data={read?.isLoadingFresh ? undefined : data}
-      pickerMode={pickerMode}
-    >
-      {children}
-    </Template>
-  );
-  if (pickerMode) {
-    return framed(content);
-  }
-  const scope = currentData ? readToolScope(endpoint.path, data) : {};
-  const boundCompany =
-    ui.scope === "company" && toolCompanyId
-      ? workspace?.companies.find(({ id }) => id === toolCompanyId)?.name
-      : undefined;
-  const caption: ToolReadCaptionData = {
-    scope: { ...scope, company: scope.company ?? boundCompany },
-    kind: ui.kind,
-    scopeKind: ui.scope,
-    basis: currentData
-      ? "read"
-      : endpoint.method === Methods.GET
-        ? "unread"
-        : response?.success === true
-          ? "action-result"
-          : "draft",
-    locale,
-    updatedAt,
-  };
-  const inlineScope =
-    ui.kind === "action" ||
-    ui.kind === "collection" ||
-    ui.kind === "record" ||
-    (currentData && hasInlineReadScope(endpoint.path));
-  return framed(
-    <Div className="flex w-full min-w-0 flex-1 flex-col">
-      <ToolReadCaptionContext.Provider value={caption}>
-        {!inlineScope && (
-          // Scope and freshness of reports and dashboards: under the title.
-          <ToolPageCaption>
-            <ToolReadCaption />
-          </ToolPageCaption>
-        )}
-        {content}
-      </ToolReadCaptionContext.Provider>
-    </Div>,
   );
 }
 

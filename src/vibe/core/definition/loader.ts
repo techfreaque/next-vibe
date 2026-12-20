@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-import { getEndpoint as globalGetEndpoint } from "@/generated/endpoints/endpoint";
-
 import type { JwtPayloadType } from "../../identity/auth/types";
 import {
   handleChunkLoadFailure,
@@ -25,6 +23,11 @@ import type { CreateApiEndpointAny } from "./endpoint-base";
 export type GetEndpointFn = (
   path: string,
 ) => Promise<CreateApiEndpointAny | null>;
+
+const loadRegisteredEndpoint: GetEndpointFn = async (path) => {
+  const { getEndpoint } = await import("@/generated/endpoints/endpoint");
+  return getEndpoint(path);
+};
 
 interface LoadEndpointOptions {
   identifier: string;
@@ -57,7 +60,7 @@ export interface IDefinitionLoader {
 export class DefinitionLoader implements IDefinitionLoader {
   private readonly getEndpoint: GetEndpointFn;
 
-  constructor(getEndpoint: GetEndpointFn = globalGetEndpoint) {
+  constructor(getEndpoint: GetEndpointFn = loadRegisteredEndpoint) {
     this.getEndpoint = getEndpoint;
   }
 

@@ -16,33 +16,22 @@ import { isDefaultFolderId } from "next-vibe/agent/chat/config";
 import { NEW_MESSAGE_ID } from "next-vibe/agent/chat/enum";
 import type { FolderContentsResponseOutput } from "next-vibe/agent/chat/folder-contents/[rootFolderId]/definition";
 import { scopedTranslation as folderContentsScopedTranslation } from "next-vibe/agent/chat/folder-contents/[rootFolderId]/i18n";
-import { FolderContentsRepository } from "next-vibe/agent/chat/folder-contents/[rootFolderId]/repository";
 import type { FolderListResponseOutput } from "next-vibe/agent/chat/folders/[rootFolderId]/definition";
 import { scopedTranslation as foldersScopedTranslation } from "next-vibe/agent/chat/folders/[rootFolderId]/i18n";
-import { ChatFoldersRepository } from "next-vibe/agent/chat/folders/[rootFolderId]/repository";
 import { RootFolderPermissionsRepository } from "next-vibe/agent/chat/folders/[rootFolderId]/root-permissions/repository";
-import { FolderRepository } from "next-vibe/agent/chat/folders/subfolders/[subFolderId]/repository";
 import type { RootFolderPermissions } from "next-vibe/agent/chat/hooks/context";
 import { requirePublicFolderConsent } from "next-vibe/agent/chat/permissions/public-access";
 import type { PublicFeedGetResponseOutput } from "next-vibe/agent/chat/public-feed/definition";
-import { FeedSortMode } from "next-vibe/agent/chat/public-feed/definition";
 import { scopedTranslation as publicFeedScopedTranslation } from "next-vibe/agent/chat/public-feed/i18n";
-import { PublicFeedRepository } from "next-vibe/agent/chat/public-feed/repository";
 import type { ChatSettingsGetResponseOutput } from "next-vibe/agent/chat/settings/definition";
 import { scopedTranslation as settingsScopedTranslation } from "next-vibe/agent/chat/settings/i18n";
-import { ChatSettingsRepository } from "next-vibe/agent/chat/settings/repository";
 import type { MessageListResponseOutput } from "next-vibe/agent/chat/threads/[threadId]/messages/definition";
 import { scopedTranslation as messagesScopedTranslation } from "next-vibe/agent/chat/threads/[threadId]/messages/i18n";
 import type { PathGetResponseOutput } from "next-vibe/agent/chat/threads/[threadId]/messages/path/definition";
 import { scopedTranslation as pathScopedTranslation } from "next-vibe/agent/chat/threads/[threadId]/messages/path/i18n";
-import { pathRepository } from "next-vibe/agent/chat/threads/[threadId]/messages/path/repository";
-import { MessagesRepository } from "next-vibe/agent/chat/threads/[threadId]/messages/repository";
-import { ThreadByIdRepository } from "next-vibe/agent/chat/threads/[threadId]/repository";
 import type { ThreadListResponseOutput } from "next-vibe/agent/chat/threads/definition";
 import { scopedTranslation as threadsScopedTranslation } from "next-vibe/agent/chat/threads/i18n";
-import { ThreadsRepository } from "next-vibe/agent/chat/threads/repository";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
-import { SkillsRepository } from "next-vibe/agent/skills/repository";
 import { coreEnv } from "next-vibe/core/env";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -71,8 +60,6 @@ import {
   parseChatUrl,
 } from "@/_pages/chat/lib/url-parser";
 import type { CreditsGetResponseOutput } from "@/credits/definition";
-import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
-import { CreditRepository } from "@/credits/repository";
 import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 
 import { ThreadsPageClient } from "./page-client";
@@ -161,8 +148,6 @@ export async function tanstackLoader({
       ? { requestId }
       : undefined,
   );
-  const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
-
   // Get authenticated user
   const userResponse = await UserRepository.getUserByAuth(
     {
@@ -245,11 +230,16 @@ export async function tanstackLoader({
   }
 
   const creditsResponse = user.leadId
-    ? await CreditRepository.getCreditBalanceForUser(
-        user,
-        locale,
-        logger,
-        creditsT,
+    ? await Promise.all([
+        import("@/credits/repository"),
+        import("@/credits/i18n"),
+      ]).then(([{ CreditRepository }, { scopedTranslation }]) =>
+        CreditRepository.getCreditBalanceForUser(
+          user,
+          locale,
+          logger,
+          scopedTranslation.scopedT(locale).t,
+        ),
       )
     : null;
   const initialCredits = creditsResponse?.success ? creditsResponse.data : null;
@@ -279,6 +269,8 @@ export async function tanstackLoader({
     initialRootFolderId !== DefaultFolderId.INCOGNITO
   ) {
     // Check if it's a thread first
+    const { ThreadByIdRepository } =
+      await import("next-vibe/agent/chat/threads/[threadId]/repository");
     const threadResponse = await ThreadByIdRepository.getThreadById(
       initialThreadId,
       user,
@@ -288,6 +280,8 @@ export async function tanstackLoader({
 
     if (!threadResponse.success) {
       // Not a thread, check if it's a folder
+      const { FolderRepository } =
+        await import("next-vibe/agent/chat/folders/subfolders/[subFolderId]/repository");
       const folderResponse = await FolderRepository.getFolder(
         user,
         { id: initialThreadId },
@@ -360,6 +354,16 @@ export async function tanstackLoader({
   let initialSubFolderContentsData: FolderContentsResponseOutput | null = null;
 
   if (rootAccess.success && initialRootFolderId !== DefaultFolderId.INCOGNITO) {
+    const [
+      { ChatFoldersRepository },
+      { ThreadsRepository },
+      { FolderContentsRepository },
+    ] = await Promise.all([
+      import("next-vibe/agent/chat/folders/[rootFolderId]/repository"),
+      import("next-vibe/agent/chat/threads/repository"),
+      import("next-vibe/agent/chat/folder-contents/[rootFolderId]/repository"),
+    ]);
+
     const { t: foldersT } = foldersScopedTranslation.scopedT(locale);
     const { t: threadsT } = threadsScopedTranslation.scopedT(locale);
     const { t: messagesT } = messagesScopedTranslation.scopedT(locale);
@@ -397,20 +401,26 @@ export async function tanstackLoader({
           locale,
         ),
         activeThreadIdForFetch
-          ? MessagesRepository.listMessages(
-              {
-                threadId: activeThreadIdForFetch,
-                rootFolderId: initialRootFolderId,
-              },
-              user,
-              messagesT,
-              logger,
-              locale,
+          ? import("next-vibe/agent/chat/threads/[threadId]/messages/repository").then(
+              ({ MessagesRepository }) =>
+                MessagesRepository.listMessages(
+                  {
+                    threadId: activeThreadIdForFetch,
+                    rootFolderId: initialRootFolderId,
+                  },
+                  user,
+                  messagesT,
+                  logger,
+                  locale,
+                ),
             )
           : Promise.resolve(null),
         user.isPublic
           ? Promise.resolve(null)
-          : ChatSettingsRepository.getSettings(user, logger, settingsT),
+          : import("next-vibe/agent/chat/settings/repository").then(
+              ({ ChatSettingsRepository }) =>
+                ChatSettingsRepository.getSettings(user, logger, settingsT),
+            ),
       ]);
 
     if (foldersResult.success) {
@@ -450,25 +460,31 @@ export async function tanstackLoader({
 
     const [pathResult, characterResult] = await Promise.all([
       activeThreadIdForFetch
-        ? pathRepository.getPath(
-            { threadId: activeThreadIdForFetch },
-            {
-              rootFolderId: initialRootFolderId,
-              leafMessageId: leafMessageId ?? undefined,
-            },
-            user,
-            pathT,
-            logger,
-            locale,
+        ? import("next-vibe/agent/chat/threads/[threadId]/messages/path/repository").then(
+            ({ pathRepository }) =>
+              pathRepository.getPath(
+                { threadId: activeThreadIdForFetch },
+                {
+                  rootFolderId: initialRootFolderId,
+                  leafMessageId: leafMessageId ?? undefined,
+                },
+                user,
+                pathT,
+                logger,
+                locale,
+              ),
           )
         : Promise.resolve(null),
       selectedSkill
-        ? SkillsRepository.getSkillById(
-            { id: selectedSkill },
-            user,
-            logger,
-            locale,
-            "chat-selected-skill",
+        ? import("next-vibe/agent/skills/repository").then(
+            ({ SkillsRepository }) =>
+              SkillsRepository.getSkillById(
+                { id: selectedSkill },
+                user,
+                logger,
+                locale,
+                "chat-selected-skill",
+              ),
           )
         : Promise.resolve(null),
     ]);
@@ -485,6 +501,10 @@ export async function tanstackLoader({
       initialRootFolderId === DefaultFolderId.PUBLIC &&
       !activeThreadIdForFetch
     ) {
+      const [{ PublicFeedRepository }, { FeedSortMode }] = await Promise.all([
+        import("next-vibe/agent/chat/public-feed/repository"),
+        import("next-vibe/agent/chat/public-feed/definition"),
+      ]);
       const { t: publicFeedT } = publicFeedScopedTranslation.scopedT(locale);
       const publicFeedResult = await PublicFeedRepository.getFeed(
         { sortMode: FeedSortMode.HOT, page: 1, limit: 20 },
@@ -541,21 +561,10 @@ export async function tanstackLoader({
   // For incognito routes, settings and skill are not fetched above (localStorage-only).
   // But we still need the default skill data so SSR and client render the same
   // Selector button structure - otherwise React hydration fails and causes a blank flash.
-  if (
-    initialSkillData === null &&
-    !initialSettingsData?.selectedSkill &&
-    user
-  ) {
-    const defaultSkillResult = await SkillsRepository.getSkillById(
-      { id: "thea" },
-      user,
-      logger,
-      locale,
-      "chat-default-skill",
-    );
-    if (defaultSkillResult.success) {
-      initialSkillData = defaultSkillResult.data;
-    }
+  if (initialSkillData === null && !initialSettingsData?.selectedSkill) {
+    const { buildDefaultSkillGetResponse } =
+      await import("next-vibe/agent/skills/default-skill-response");
+    initialSkillData = buildDefaultSkillGetResponse("thea", locale);
   }
 
   return {
