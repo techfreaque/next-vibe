@@ -1,7 +1,7 @@
 import "server-only";
 
 import { Resolver } from "node:dns/promises";
-import { connect, isIP } from "node:net";
+import { isIP } from "node:net";
 
 import { isPrivateAddress } from "next-vibe/core/utils/ssrf-guard";
 
@@ -23,22 +23,6 @@ const MAX_DOMAINS = 5000;
 /** Domain checks (DNS lookups and probes) in flight at once. */
 const MAX_CONCURRENT_CHECKS = 4;
 const resolver = new Resolver({ timeout: TIMEOUT_MS, tries: 1 });
-
-function connectToMx(address: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    // Use the checked IP directly so a second DNS answer cannot redirect the probe.
-    const socket = connect({ host: address, port: 25 });
-    const timer = setTimeout(() => finish(false), TIMEOUT_MS);
-    function finish(connected: boolean): void {
-      clearTimeout(timer);
-      socket.destroy();
-      resolve(connected);
-    }
-    socket.once("connect", () => finish(true));
-    socket.once("error", () => finish(false));
-    socket.once("close", () => finish(false));
-  });
-}
 
 /** DNS answers that definitively mean "this name has no such record". */
 const NO_RECORD_CODES: ReadonlySet<string> = new Set(["ENOTFOUND", "ENODATA"]);
@@ -81,13 +65,11 @@ interface DomainCheck {
 export function createLifecycleDomainCheck({
   mx = cachedMx,
   addresses = resolveAddresses,
-  probe = connectToMx,
   disposableMx = hasDisposableMx,
   disposableDomain = isDisposableEmailDomain,
 }: {
   mx?: typeof cachedMx;
   addresses?: typeof resolveAddresses;
-  probe?: typeof connectToMx;
   disposableMx?: typeof hasDisposableMx;
   disposableDomain?: typeof isDisposableEmailDomain;
 } = {}): CheckLifecycleDomain {
@@ -157,11 +139,13 @@ export function createLifecycleDomainCheck({
         );
       },
     );
-    const reachable = (
-      await Promise.all(targets.map((target) => probe(target)))
-    ).some(Boolean);
+    // We do not probe TCP port 25 from the app node: the app node does not
+    // deliver mail (our mail server does), and app-node networks often filter
+    // outbound port 25 or route differently. DNS reachability (MX/A/AAAA with
+    // at least one public routable IP) catches dead/private domains, and real
+    // delivery failures are suppressed via bounce reports (recipient-delivery.ts).
     return {
-      status: reachable ? "reachable" : "unreachable",
+      status: targets.length > 0 ? "reachable" : "unreachable",
       describesDomain: true,
     };
   }

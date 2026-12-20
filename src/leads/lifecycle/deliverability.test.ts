@@ -6,23 +6,22 @@ import {
 } from "./deliverability";
 
 describe("lifecycle mail domain checks", () => {
-  it("uses the disposable lists before opening a socket", async () => {
+  it("uses the disposable lists before resolving mail host addresses", async () => {
     const mx = mock(async () => ["mx.example.com"]);
-    const probe = mock(async () => true);
+    const addresses = mock(async () => ["192.0.2.10"]);
     const check = createLifecycleDomainCheck({
       mx,
-      probe,
+      addresses,
       disposableDomain: (domain) => domain === "listed.example",
       disposableMx: async () => true,
     });
     expect(await check("recipient@listed.example")).toBe("disposable");
     expect(mx).not.toHaveBeenCalled();
     expect(await check("recipient@other.example")).toBe("disposable");
-    expect(probe).not.toHaveBeenCalled();
+    expect(addresses).not.toHaveBeenCalled();
   });
 
   it("skips null MX, missing MX and A/AAAA, and failed DNS", async () => {
-    const probe = mock(async () => true);
     const addresses = mock(async () => []);
     const check = createLifecycleDomainCheck({
       mx: async (domain) => {
@@ -32,37 +31,34 @@ describe("lifecycle mail domain checks", () => {
         return domain === "missing.example" ? [] : null;
       },
       addresses,
-      probe,
       disposableMx: async () => false,
     });
     expect(await check("recipient@null.example")).toBe("unreachable");
     expect(await check("recipient@missing.example")).toBe("unreachable");
     expect(await check("recipient@dns-error.example")).toBe("unreachable");
     expect(addresses.mock.calls).toHaveLength(1);
-    expect(probe).not.toHaveBeenCalled();
   });
 
-  it("rejects unreachable MX, probes only public IPs, and shares concurrent checks by domain", async () => {
+  it("rejects private-only MX targets and shares concurrent checks by domain", async () => {
     const mx = mock(async () => ["mx.example.com"]);
-    const probe = mock(async (_address: string) => false);
     const check = createLifecycleDomainCheck({
       mx,
-      addresses: async () => ["127.0.0.1", "::ffff:7f00:1", "192.0.2.10"],
-      probe,
+      addresses: async () => ["127.0.0.1", "::ffff:7f00:1", "10.0.0.1"],
       disposableMx: async () => false,
     });
-    expect(await Promise.all([check("one@example.com"), check("two@EXAMPLE.COM")]))
-      .toEqual(["unreachable", "unreachable"]);
+    expect(
+      await Promise.all([check("one@example.com"), check("two@EXAMPLE.COM")]),
+    ).toEqual(["unreachable", "unreachable"]);
     expect(await check("three@example.com")).toBe("unreachable");
     expect(mx.mock.calls).toHaveLength(1);
-    expect(probe.mock.calls).toEqual([["192.0.2.10"]]);
   });
 
-  it("accepts an implicit MX and a reachable backup MX", async () => {
+  it("accepts an implicit MX and a backup MX with a public IP without probing port 25", async () => {
     const check = createLifecycleDomainCheck({
-      mx: async (domain) => domain === "implicit.example" ? [] : ["mx1.example", "mx2.example"],
-      addresses: async (host) => host === "mx1.example" ? ["192.0.2.10"] : ["2001:db8::1"],
-      probe: async (ip) => ip === "2001:db8::1",
+      mx: async (domain) =>
+        domain === "implicit.example" ? [] : ["mx1.example", "mx2.example"],
+      addresses: async (host) =>
+        host === "mx1.example" ? ["127.0.0.1"] : ["2001:db8::1"],
       disposableMx: async () => false,
     });
     expect(await check("one@implicit.example")).toBe("reachable");
@@ -75,7 +71,6 @@ describe("lifecycle mail domain checks", () => {
     const check = createLifecycleDomainCheck({
       mx,
       addresses: async () => ["192.0.2.10"],
-      probe: async () => true,
       disposableMx: async () => false,
     });
     expect(await check("one@flaky.example")).toBe("unreachable");
@@ -89,7 +84,6 @@ describe("lifecycle mail domain checks", () => {
     const check = createLifecycleDomainCheck({
       mx: async () => ["mx.example.com"],
       addresses: async () => (dnsUp ? ["192.0.2.10"] : null),
-      probe: async () => true,
       disposableMx: async () => false,
     });
     expect(await check("one@flaky.example")).toBe("unreachable");
@@ -97,17 +91,17 @@ describe("lifecycle mail domain checks", () => {
     expect(await check("two@flaky.example")).toBe("reachable");
   });
 
-  it("accepts mailbox-provider MX without opening a socket", async () => {
-    const probe = mock(async () => false);
+  it("accepts mailbox-provider MX without resolving host addresses", async () => {
     const addresses = mock(async () => ["192.0.2.10"]);
     const check = createLifecycleDomainCheck({
-      mx: async () => ["gmail-smtp-in.l.google.com", "alt1.gmail-smtp-in.l.google.com"],
+      mx: async () => [
+        "gmail-smtp-in.l.google.com",
+        "alt1.gmail-smtp-in.l.google.com",
+      ],
       addresses,
-      probe,
       disposableMx: async () => false,
     });
     expect(await check("recipient@gmail.com")).toBe("reachable");
-    expect(probe).not.toHaveBeenCalled();
     expect(addresses).not.toHaveBeenCalled();
   });
 
@@ -123,7 +117,6 @@ describe("lifecycle mail domain checks", () => {
         return ["mx.example.com"];
       },
       addresses: async () => ["192.0.2.10"],
-      probe: async () => true,
       disposableMx: async () => false,
     });
     const statuses = await Promise.all(
