@@ -1849,6 +1849,57 @@ export function isExternalImageBlockedByClient(details: {
 }
 
 /**
+ * A same-origin image whose retry the browser ended immediately with nothing on
+ * the wire (`never-sent`, `no-request-start`, status 0, 0 bytes, no protocol)
+ * while the same page loaded other assets from our edge with zero HTTP errors
+ * (prod W02o2NYy06N3aZDj 2026-12-20 03:10Z: `/images/badges/launchnest-dark.svg`
+ * retry failed in 1 ms with 52 nearby edge transfers and 0 HTTP errors).
+ * A missing file or edge failure always has a status, protocol, or network time
+ * and stays a warning.
+ */
+export function isSameOriginImageBlockedByClient(details: {
+  tag: string;
+  resourceOrigin: string | null;
+  online: boolean;
+  visibilityAtFailure: DocumentVisibilityState | null;
+  retryOutcome: "load" | "error" | "unobserved" | null;
+  retryElapsedMs: number | null;
+  retryTransfer: {
+    responseSource: string | null;
+    responseStatus: number | null;
+    transferSize: number | null;
+    decodedBodySize: number | null;
+    nextHopProtocol: string | null;
+    durationMs: number | null;
+    resourceTimingPhase: string;
+    nearbyAssetEdgeTransfers?: number | null;
+    nearbyAssetHttpErrors?: number | null;
+  } | null;
+}): boolean {
+  const { retryTransfer } = details;
+  return (
+    details.tag === "img" &&
+    details.resourceOrigin === "same-origin" &&
+    details.online &&
+    details.visibilityAtFailure === "visible" &&
+    details.retryOutcome === "error" &&
+    details.retryElapsedMs !== null &&
+    details.retryElapsedMs <= BLOCKED_BEFORE_REQUEST_MAX_MS &&
+    retryTransfer !== null &&
+    retryTransfer.responseSource === "never-sent" &&
+    retryTransfer.responseStatus === 0 &&
+    retryTransfer.transferSize === 0 &&
+    retryTransfer.decodedBodySize === 0 &&
+    retryTransfer.nextHopProtocol === null &&
+    retryTransfer.resourceTimingPhase === "no-request-start" &&
+    retryTransfer.durationMs !== null &&
+    retryTransfer.durationMs <= BLOCKED_BEFORE_REQUEST_MAX_MS &&
+    (retryTransfer.nearbyAssetEdgeTransfers ?? 0) > 0 &&
+    (retryTransfer.nearbyAssetHttpErrors ?? 0) === 0
+  );
+}
+
+/**
  * A third-party badge failed while the tab was hidden and its self-hosted copy
  * got no answer either: same-origin, status 0, no bytes, no protocol. A hidden
  * Android tab has its network cut (prod 3A6zoOu_8NZ8t4sE 12-19: LaunchNest
@@ -3273,6 +3324,46 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           });
           return;
         }
+        const imageRetryReport =
+          imageRetryStartedAt !== null
+            ? {
+                outcome:
+                  imageRetrySettlement?.outcome ?? ("unobserved" as const),
+                elapsedMs: Math.round(
+                  (imageRetrySettlement?.at ?? performance.now()) -
+                    imageRetryStartedAt,
+                ),
+                transfer: {
+                  ...resourceTiming(src, undefined, {
+                    startedAt: imageRetryStartedAt,
+                    settledAt: imageRetrySettlement?.at ?? performance.now(),
+                    initiators: ["img"],
+                  }),
+                },
+              }
+            : null;
+        if (
+          event.isTrusted &&
+          completed &&
+          imageRetryReport !== null &&
+          isSameOriginImageBlockedByClient({
+            tag,
+            resourceOrigin: details.resourceOrigin,
+            online: isOnline(),
+            visibilityAtFailure,
+            retryOutcome: imageRetryReport.outcome,
+            retryElapsedMs: imageRetryReport.elapsedMs,
+            retryTransfer: imageRetryReport.transfer,
+          })
+        ) {
+          logger.info(OperationalOutcome.IMAGE_BLOCKED_BY_CLIENT, {
+            resource,
+            retryElapsedMs: imageRetryReport.elapsedMs,
+            nearbyAssetEdgeTransfers:
+              imageRetryReport.transfer.nearbyAssetEdgeTransfers ?? null,
+          });
+          return;
+        }
         if (
           completed &&
           image &&
@@ -3423,21 +3514,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               failedTransferAtRecheck: failedTransferAtRecheck
                 ? { ...failedTransferAtRecheck }
                 : null,
-              ...(imageRetryStartedAt !== null && {
-                imageRetry: {
-                  outcome: imageRetrySettlement?.outcome ?? "unobserved",
-                  elapsedMs: Math.round(
-                    (imageRetrySettlement?.at ?? performance.now()) -
-                      imageRetryStartedAt,
-                  ),
-                  transfer: {
-                    ...resourceTiming(src, undefined, {
-                      startedAt: imageRetryStartedAt,
-                      settledAt: imageRetrySettlement?.at ?? performance.now(),
-                      initiators: ["img"],
-                    }),
-                  },
-                },
+              ...(imageRetryReport !== null && {
+                imageRetry: imageRetryReport,
               }),
               nearbyHttpFailure:
                 nearbyBrowserTransportFailure("http", resourceFailedAt) ?? null,

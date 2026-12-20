@@ -37,6 +37,7 @@ import {
   isHiddenAbortedEdgeImage,
   isHiddenAbortedEdgeImagePreload,
   isExternalImageBlockedByClient,
+  isSameOriginImageBlockedByClient,
   isHiddenUnansweredExternalImageCopy,
   isHiddenDecodedExternalImageFallback,
   isHiddenUnansweredSameOriginImage,
@@ -2197,6 +2198,76 @@ describe("isExternalImageBlockedByClient (prod 3A6zoOu_8NZ8t4sE 12-18)", () => {
       isExternalImageBlockedByClient({
         ...blocked,
         externalImageFallback: "fallback-image-loading",
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("isSameOriginImageBlockedByClient (prod W02o2NYy06N3aZDj 12-20)", () => {
+  const blocked = {
+    tag: "img",
+    resourceOrigin: "same-origin",
+    online: true,
+    visibilityAtFailure: "visible" as const,
+    retryOutcome: "error" as const,
+    retryElapsedMs: 1,
+    retryTransfer: {
+      responseSource: "never-sent",
+      responseStatus: 0,
+      transferSize: 0,
+      decodedBodySize: 0,
+      nextHopProtocol: null,
+      durationMs: 1,
+      resourceTimingPhase: "no-request-start",
+      nearbyAssetEdgeTransfers: 52,
+      nearbyAssetHttpErrors: 0,
+    },
+  };
+
+  it("counts a same-origin image whose retry failed immediately before request start while edge assets loaded", () => {
+    expect(isSameOriginImageBlockedByClient(blocked)).toBe(true);
+    expect(
+      isClientOperationalOutcome(OperationalOutcome.IMAGE_BLOCKED_BY_CLIENT),
+    ).toBe(true);
+  });
+
+  it("keeps server errors, slow retries, offline loads, and pages with nearby HTTP errors as warnings", () => {
+    expect(
+      isSameOriginImageBlockedByClient({
+        ...blocked,
+        retryTransfer: {
+          ...blocked.retryTransfer,
+          responseStatus: 404,
+          nextHopProtocol: "h2",
+          responseSource: "network",
+        },
+      }),
+    ).toBe(false);
+    expect(
+      isSameOriginImageBlockedByClient({
+        ...blocked,
+        retryElapsedMs: 500,
+      }),
+    ).toBe(false);
+    expect(
+      isSameOriginImageBlockedByClient({
+        ...blocked,
+        retryTransfer: { ...blocked.retryTransfer, nearbyAssetHttpErrors: 1 },
+      }),
+    ).toBe(false);
+    expect(
+      isSameOriginImageBlockedByClient({
+        ...blocked,
+        retryTransfer: { ...blocked.retryTransfer, nearbyAssetEdgeTransfers: 0 },
+      }),
+    ).toBe(false);
+    expect(
+      isSameOriginImageBlockedByClient({ ...blocked, online: false }),
+    ).toBe(false);
+    expect(
+      isSameOriginImageBlockedByClient({
+        ...blocked,
+        visibilityAtFailure: "hidden",
       }),
     ).toBe(false);
   });
