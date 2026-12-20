@@ -183,8 +183,8 @@ describe("OpenUncensored structured stream interruption", () => {
     const response = withBufferedToolCalls(
       sse([
         toolDelta(0, "{}", { id: "call-cut", name: "execute-tool" }),
+        data({ ou: { request_id: "fixture-terminal-attempt" }, usage: {} }),
         data({
-          ou: { request_id: "fixture-terminal-attempt" },
           choices: [{ index: 0, delta: {}, finish_reason: "error" }],
           usage: { prompt_tokens: 10, completion_tokens: 5 },
         }),

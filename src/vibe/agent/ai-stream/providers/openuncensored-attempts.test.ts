@@ -67,7 +67,7 @@ describe("OpenUncensored attempt settlement", () => {
   it.each([true, false])("retains only parseable usage before a stream reset (%s)", async (complete) => {
     const attempts = new OpenUncensoredAttempts();
     const payload = complete
-      ? 'data: {"usage":{"prompt_tokens":12,"completion_tokens":3},"ou":{"cost_usd":0.01}}'
+      ? 'data: {"error":{"request_id":"reset-usage-fixture"},"usage":{"prompt_tokens":12,"completion_tokens":3},"ou":{"cost_usd":0.01}}'
       : 'data: {"usage":{"prompt_tokens":12,"completion_tokens":';
     const source = new ReadableStream<Uint8Array>({
       start(controller): void {
@@ -78,12 +78,12 @@ describe("OpenUncensored attempt settlement", () => {
       },
     });
     const fetchImpl = attempts.wrap(fakeFetch(() => new Response(source, {
-      headers: { "content-type": "text/event-stream", "x-request-id": "reset-usage-fixture" },
+      headers: { "content-type": "text/event-stream" },
     })));
     const response = await fetchImpl("https://example.test/stream", { method: "POST" });
     await expect(response.text()).rejects.toMatchObject({ code: "ECONNRESET" });
     expect(attempts.take()).toMatchObject([{
-      requestId: "reset-usage-fixture",
+      requestId: complete ? "reset-usage-fixture" : null,
       endedBy: "body-error",
       costUsd: complete ? 0.01 : null,
       usage: complete ? { prompt_tokens: 12, completion_tokens: 3 } : {},

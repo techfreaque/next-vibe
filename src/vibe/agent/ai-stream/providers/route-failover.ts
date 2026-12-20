@@ -52,7 +52,7 @@ import {
   readAimlApiCostUsd,
   readNanoGptCostUsd,
   readNanoGptStreamReceiptId,
-  readOpenUncensoredCostUsd,
+  readOpenUncensoredReceipt,
   readVeniceCostUsd,
 } from "./shared/upstream-cost";
 
@@ -204,6 +204,11 @@ function observeChunk(
   chunk: JSONValue,
   apiProvider: ApiProvider,
 ): void {
+  const ouReceipt =
+    apiProvider === ApiProvider.OPENUNCENSORED
+      ? readOpenUncensoredReceipt(chunk)
+      : undefined;
+  attempt.requestId ??= ouReceipt?.requestId ?? null;
   const receiptId = readNanoGptStreamReceiptId(chunk);
   if (receiptId !== undefined) {
     if (attempt.requestId !== null && receiptId !== attempt.requestId) {
@@ -235,8 +240,8 @@ function observeChunk(
     attempt.sawErrorEvent = true;
   }
   attempt.costUsd =
-    (apiProvider === ApiProvider.OPENUNCENSORED
-      ? readOpenUncensoredCostUsd(chunk)
+    (ouReceipt
+      ? ouReceipt.cost
       : apiProvider === ApiProvider.VENICE_AI
         ? readVeniceCostUsd(chunk)
         : apiProvider === ApiProvider.AIMLAPI

@@ -134,6 +134,7 @@ function setup(
   ouErrorStatus?: number,
   /** Only the first N OU chat requests fail with ouErrorStatus. */
   ouFailingRequests = Number.POSITIVE_INFINITY,
+  nanoBody = NANO_BODY,
 ): Harness {
   if (!OU_ROUTE || !NANO_ROUTE) {
     expect.unreachable("GLM 5.3 Uncensored needs an OpenUncensored and a NanoGPT route");
@@ -149,7 +150,7 @@ function setup(
     if (url.startsWith("https://api.nano-gpt.com/")) {
       nanoBodies.push(typeof init?.body === "string" ? init.body : "");
       return Promise.resolve(
-        new Response(NANO_BODY, {
+        new Response(nanoBody, {
           headers: { "content-type": "text/event-stream", "x-request-id": "nano_fixture_1" },
         }),
       );
@@ -387,20 +388,35 @@ describe("OpenUncensored mid-stream route failover", () => {
     expect(charge?.failoverCharges?.[0]?.upstreamCost.upstreamCostUsd).toBe(NANO_COST_USD);
   }, 20_000);
 
-  it("failed attempts the failover recovered stay one error row that names the route", async () => {
+  it.each([true, false])("preserves the original error when the HTTP failover completes: %s", async (complete) => {
     // Prod 12-05..12-11 (fcEQJtMe empty-body 503s): a vendor failure stays an
     // error for the vendor report even when NanoGPT answered the turn.
-    const harness = setup("interrupted", [], 503);
-    await drain(streamText({ model: harness.model, prompt: "fixture" }));
+    const harness = setup(
+      "interrupted",
+      [],
+      503,
+      Number.POSITIVE_INFINITY,
+      complete ? NANO_BODY : sse(ANSWER),
+    );
+    const response = await drain(streamText({ model: harness.model, prompt: "fixture" }));
 
+    expect(response.errors).toBe(complete ? 0 : 1);
     expect(harness.errorMessages().filter((m) => m === OU_API_ERROR)).toHaveLength(1);
     expect(harness.errorCall(OU_API_ERROR)).toMatchObject({
       status: 503,
-      recovered: true,
+      recovered: complete,
       retryEvidence: {
         failedAttempts: 3,
-        recoveredBy: "failover",
-        recoveredRoute: `${ApiProvider.NANO_GPT}:${NANO_ROUTE?.providerModel}`,
+        ending: complete ? "recovered" : "replacement-failed",
+        replacementStartedBy: "failover",
+        replacementReceipt: {
+          providerRequestId: "nano_fixture_1",
+          terminal: { kind: complete ? "completed" : "incomplete" },
+        },
+        ...(complete && {
+          recoveredBy: "failover",
+          recoveredRoute: `${ApiProvider.NANO_GPT}:${NANO_ROUTE?.providerModel}`,
+        }),
       },
     });
     expect(harness.infoMessages()).not.toContain(
@@ -408,16 +424,25 @@ describe("OpenUncensored mid-stream route failover", () => {
     );
   }, 20_000);
 
-  it("a key-check 429 the SDK retry recovered stays one error row marked recovered", async () => {
+  it("a key-check 429 followed by a truncated 200 stays one unrecovered error row", async () => {
     const harness = setup("eof-before-finish", [ANSWER], 429, 1);
-    await drain(streamText({ model: harness.model, prompt: "fixture" }));
+    const result = await drain(streamText({ model: harness.model, prompt: "fixture" }));
 
-    expect(harness.ouChatRequests()).toBeGreaterThanOrEqual(2);
+    expect(result).toEqual({ text: "Partial", reasoning: "", errors: 1 });
+    expect(harness.ouChatRequests()).toBe(2);
     expect(harness.errorMessages().filter((m) => m === OU_API_ERROR)).toHaveLength(1);
     expect(harness.errorCall(OU_API_ERROR)).toMatchObject({
       status: 429,
-      recovered: true,
-      retryEvidence: { failedAttempts: 1, recoveredBy: "sdk-retry" },
+      recovered: false,
+      retryEvidence: {
+        failedAttempts: 1,
+        ending: "replacement-failed",
+        replacementStartedBy: "sdk-retry",
+        replacementReceipt: {
+          providerRequestId: "ou_fixture_2",
+          terminal: { kind: "incomplete" },
+        },
+      },
     });
   }, 20_000);
 
@@ -1187,6 +1212,7 @@ it("keeps the reported replacement cost when the socket resets before the SSE se
     async () => new Response(new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(new TextEncoder().encode(sse({
+          request_id: "ou_cut_after_usage",
           choices: [],
           usage: { prompt_tokens: 40, completion_tokens: 5, cost: 0.001 },
         }).trimEnd()));
@@ -1197,7 +1223,6 @@ it("keeps the reported replacement cost when the socket resets before the SSE se
     }), {
       headers: {
         "content-type": "text/event-stream",
-        "x-request-id": "ou_cut_after_usage",
       },
     }),
     createEndpointLogger(false, defaultLocale),

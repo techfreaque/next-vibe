@@ -57,7 +57,12 @@ import { AbortReason } from "../repository/core/constants";
 import { readCacheUsage } from "../repository/loop/token-accumulator";
 import { createNanoGPT } from "./nano-gpt";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
-import { applyClientCache, isJsonRecord } from "./openrouter/routing";
+import {
+  applyClientCache,
+  isJsonArray,
+  isJsonRecord,
+  parseJsonValue,
+} from "./openrouter/routing";
 import {
   type OpenUncensoredAttempt,
   OpenUncensoredAttempts,
@@ -79,6 +84,7 @@ import {
 import {
   requestAnswersToolResults,
   requestOwesNoAnswer,
+  type StreamOutcome,
   UPSTREAM_COMPLETION_MISSING,
   withBufferedToolCalls,
 } from "./shared/tool-call-delta-buffer";
@@ -1633,6 +1639,52 @@ interface OuFailedAttempt {
   };
 }
 
+function completedJsonReplacement(payload: JSONValue): boolean {
+  if (
+    !isJsonRecord(payload) ||
+    (payload.error !== undefined && payload.error !== null) ||
+    !isJsonArray(payload.choices)
+  ) {
+    return false;
+  }
+  const choice = payload.choices[0];
+  if (!isJsonRecord(choice) || !isJsonRecord(choice.message)) {
+    return false;
+  }
+  const { content, refusal, tool_calls: toolCalls } = choice.message;
+  if (typeof refusal === "string" && refusal.trim() !== "") {
+    return false;
+  }
+  if (
+    choice.finish_reason === "tool_calls" ||
+    choice.finish_reason === "function_call"
+  ) {
+    return (
+      isJsonArray(toolCalls) &&
+      toolCalls.some(
+        (call) =>
+          isJsonRecord(call) &&
+          isJsonRecord(call.function) &&
+          typeof call.function.name === "string" &&
+          call.function.name !== "" &&
+          typeof call.function.arguments === "string",
+      )
+    );
+  }
+  return (
+    (choice.finish_reason === "stop" || choice.finish_reason === "length") &&
+    (typeof content === "string"
+      ? content.trim() !== ""
+      : isJsonArray(content) &&
+        content.some(
+          (part) =>
+            isJsonRecord(part) &&
+            typeof part.text === "string" &&
+            part.text.trim() !== "",
+        ))
+  );
+}
+
 /** Statuses the AI SDK retries (APICallError.isRetryable). */
 function isSdkRetryableStatus(status: number): boolean {
   return status === 408 || status === 409 || status === 429 || status >= 500;
@@ -1745,6 +1797,10 @@ export function createOpenUncensored(
     let retryableFailures = 0;
     // Responses the next route served after every OU attempt failed.
     const failoverResponses = new WeakSet<Response>();
+    const streamRecoveries = new WeakMap<
+      Response,
+      (outcome: StreamOutcome) => void
+    >();
     // Failed attempts the SDK is still retrying (or the failover may still
     // recover). Every failed request stays ONE error row (a vendor failure,
     // recovered or not: owner 2026-12-11, the vendor report needs them),
@@ -1775,43 +1831,85 @@ export function createOpenUncensored(
       });
       heldFailures = [];
     };
-    const logRecovered = (
-      recoveredBy: "sdk-retry" | "failover" | "mid-stream-retry",
+    const trackReplacement = async (
+      startedBy: "sdk-retry" | "failover" | "mid-stream-retry",
       extra: OuFailedAttempt | undefined,
       response: Response,
       startedAt: number,
-    ): void => {
+      requestBody: RequestInit["body"],
+    ): Promise<void> => {
       const failed = extra ? [...heldFailures, extra] : heldFailures;
       const last = failed.at(-1);
       if (!last) {
         return;
       }
       clearTimeout(retryArrivalTimer);
-      logger.error("[OpenUncensored] API Error", {
-        ...last.metadata,
-        model: modelId,
-        recovered: true,
-        retryEvidence: {
-          failedAttempts: failed.length,
-          ending: "recovered",
-          recoveredBy,
-          recoveredRoute:
-            recoveredBy === "failover"
-              ? (failover?.label ?? null)
-              : `${ApiProvider.OPENUNCENSORED}:${modelId}`,
-          replacementHeaders: {
-            status: response.status,
-            providerRequestId:
-              failureReceiptId.safeParse(response.headers.get("x-request-id"))
-                .data ?? null,
-            elapsedMs: Math.round(performance.now() - startedAt),
-          },
-          earlierAttempts: failed
-            .slice(0, -1)
-            .map(({ summary }) => ({ ...summary })),
-        },
-      });
       heldFailures = [];
+      const replacementHeaders = {
+        status: response.status,
+        providerRequestId:
+          failureReceiptId.safeParse(response.headers.get("x-request-id"))
+            .data ?? null,
+        elapsedMs: Math.round(performance.now() - startedAt),
+      };
+      const log = (
+        recovered: boolean,
+        replacementReceipt?: StreamOutcome,
+      ): void => {
+        const recoveredBy =
+          failover && replacementReceipt?.servingHost === failover.label
+            ? "failover"
+            : replacementReceipt && replacementReceipt.attempt > 1
+              ? "mid-stream-retry"
+              : startedBy;
+        logger.error("[OpenUncensored] API Error", {
+          ...last.metadata,
+          model: modelId,
+          recovered,
+          retryEvidence: {
+            failedAttempts: failed.length,
+            ending: recovered
+              ? "recovered"
+              : replacementReceipt?.cancelled
+                ? "replacement-cancelled"
+                : "replacement-failed",
+            ...(recovered && {
+              recoveredBy,
+              recoveredRoute:
+                recoveredBy === "failover"
+                  ? (failover?.label ?? null)
+                  : `${ApiProvider.OPENUNCENSORED}:${modelId}`,
+            }),
+            replacementStartedBy: startedBy,
+            replacementHeaders,
+            replacementReceipt,
+            earlierAttempts: failed
+              .slice(0, -1)
+              .map(({ summary }) => ({ ...summary })),
+          },
+        });
+      };
+      const contentType = response.headers.get("content-type") ?? "";
+      if (response.body && contentType.includes("text/event-stream")) {
+        streamRecoveries.set(response, (outcome) =>
+          log(outcome.recovered, outcome),
+        );
+        return;
+      }
+      const request =
+        typeof requestBody === "string"
+          ? parseJsonValue(requestBody)
+          : undefined;
+      const streamed = isJsonRecord(request) && request.stream === true;
+      const text =
+        !streamed && response.body && contentType.includes("json")
+          ? await response
+              .clone()
+              .text()
+              .catch(() => "")
+          : "";
+      const json = await safeParseJSON({ text, schema: z.json() });
+      log(json.success && completedJsonReplacement(json.value));
     };
     const holdFailure = (
       attempt: OuFailedAttempt,
@@ -1878,11 +1976,12 @@ export function createOpenUncensored(
           blockingFailures = 0;
           blockingKind = null;
           retryableFailures = 0;
-          logRecovered(
+          await trackReplacement(
             kind === "sdk-request" ? "sdk-retry" : "mid-stream-retry",
             undefined,
             response,
             startedAt,
+            init?.body,
           );
           return response;
         }
@@ -2045,7 +2144,7 @@ export function createOpenUncensored(
             failoverResponse.ok &&
             failoverResponse.body
           ) {
-            // Recovered: the turn continues on the next route.
+            // Headers arrived. The replacement stream will report its outcome.
             logger.info(
               "[OpenUncensored] Every attempt failed before a response: failing over to the next route",
               {
@@ -2056,11 +2155,12 @@ export function createOpenUncensored(
                 lastAttemptElapsedMs: Math.round(performance.now() - startedAt),
               },
             );
-            logRecovered(
+            await trackReplacement(
               "failover",
               failedAttempt,
               failoverResponse,
               failoverStartedAt,
+              init?.body,
             );
             failoverResponses.add(failoverResponse);
             return failoverResponse;
@@ -2101,6 +2201,8 @@ export function createOpenUncensored(
           provider: "OpenUncensored",
           requiresTerminalEvent: true,
           responseHost: failover.label,
+          onStreamOutcome: streamRecoveries.get(response),
+          owesNoAnswer: requestOwesNoAnswer(init?.body),
           logger,
         });
       }
@@ -2120,6 +2222,7 @@ export function createOpenUncensored(
             ? fileToolRepetitionPrompt(modelId, init?.body)
             : undefined,
           requiresTerminalEvent: true,
+          onStreamOutcome: streamRecoveries.get(response),
           responseHost: readResponseHost(response.headers),
           readResponseHost: (retryResponse) =>
             readResponseHost(retryResponse.headers),

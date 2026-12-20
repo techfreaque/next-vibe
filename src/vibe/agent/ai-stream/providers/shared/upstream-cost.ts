@@ -107,7 +107,17 @@ const veniceCostSchema = z.object({
   cost: z.object({ usd: z.number().nullish() }).nullish(),
 });
 
+const openUncensoredRequestId = z
+  .string()
+  .regex(/^[a-z0-9_.:-]{1,128}$/i)
+  .optional()
+  .catch(undefined);
 const openUncensoredReceiptSchema = z.object({
+  request_id: openUncensoredRequestId,
+  error: z
+    .object({ request_id: openUncensoredRequestId })
+    .optional()
+    .catch(undefined),
   usage: z
     .object({
       cost: z.number().nonnegative(),
@@ -116,6 +126,7 @@ const openUncensoredReceiptSchema = z.object({
     .catch(undefined),
   ou: z
     .object({
+      request_id: openUncensoredRequestId,
       cost_usd: z.number().nullish().catch(undefined),
       provider: z
         .string()
@@ -222,18 +233,23 @@ export function readOpenUncensoredCostUsd(
   return readOpenUncensoredReceipt(body).cost;
 }
 
-/** Retain the serving provider even when the response carries no charge. */
+/** Retain the serving provider and receipt ID even without a reported charge. */
 export function readOpenUncensoredReceipt(
   body: Parameters<MetadataExtractor["extractMetadata"]>[0]["parsedBody"],
-): { cost: number | null; host: string | undefined } {
+): {
+  cost: number | null;
+  host: string | undefined;
+  requestId: string | undefined;
+} {
   const parsed = openUncensoredReceiptSchema.safeParse(body);
   if (!parsed.success) {
-    return { cost: null, host: undefined };
+    return { cost: null, host: undefined, requestId: undefined };
   }
-  const { usage, ou } = parsed.data;
+  const { usage, ou, request_id: requestId, error } = parsed.data;
   return {
     cost: usage?.cost ?? positiveCost(ou?.cost_usd),
     host: ou?.provider,
+    requestId: ou?.request_id ?? requestId ?? error?.request_id,
   };
 }
 

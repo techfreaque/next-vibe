@@ -95,6 +95,7 @@ import {
   type ToolArgsJsonFailure,
   type ToolArgsRepair,
 } from "./tool-args-repair";
+import { readOpenUncensoredReceipt } from "./upstream-cost";
 import { recordUpstreamStreamFailure } from "./upstream-failure-window";
 
 export const UPSTREAM_COMPLETION_MISSING =
@@ -352,18 +353,12 @@ const toolCallDeltaSchema = z.looseObject({
     .nullish(),
 });
 
-const streamReceiptId = z.string().regex(/^[a-z0-9_.:-]{1,128}$/i);
 const chunkSchema = z.looseObject({
   id: z.string().nullish(),
   object: z.string().nullish(),
   created: z.number().nullish(),
   model: z.string().nullish(),
   provider: z.string().nullish(),
-  request_id: streamReceiptId.nullish().catch(null),
-  ou: z
-    .looseObject({ request_id: streamReceiptId.nullish().catch(null) })
-    .nullish()
-    .catch(null),
   error: z.looseObject({ message: z.string().nullish() }).nullish(),
   choices: z
     .array(
@@ -506,8 +501,8 @@ const receiptUsageSchema = z.object({
     .catch(undefined),
 });
 
-type StreamTerminal =
-  | { kind: "completed" | "incomplete" | "cancelled" | "provider-error" }
+type StreamFailure =
+  | { kind: "provider-error" }
   | ({ kind: "body-error"; errorName: string } & ReturnType<
       typeof describeProviderTransportError
     >);
@@ -516,7 +511,7 @@ export type StreamOutcome = {
   recovered: boolean;
   /** Body attempt within this stream wrapper, excluding rejected HTTP opens. */
   attempt: number;
-  terminal: StreamTerminal;
+  terminal: StreamFailure | { kind: "completed" | "incomplete" | "cancelled" };
   /** Recovered by a clean empty close the request legitimately allowed. */
   nothingOwed?: true;
   providerRequestId: string | null;
@@ -835,13 +830,12 @@ export function bufferToolCallDeltas(
 
 function newReadProgress(attempt: number): {
   attempt: number;
-  failure?:
-    | Extract<StreamTerminal, { kind: "body-error" }>
-    | { kind: "provider-error" };
+  failure?: StreamFailure;
   lastEventAt: number | null;
   lastOutputAt: number | null;
   bodyBytes: number;
   parsedEvents: number;
+  sawDoneMarker: boolean;
   finishBoundary: ReturnType<typeof finishBoundary> | null;
   answerChars: number;
   reasoningChars: number;
@@ -855,6 +849,7 @@ function newReadProgress(attempt: number): {
     lastOutputAt: null,
     bodyBytes: 0,
     parsedEvents: 0,
+    sawDoneMarker: false,
     finishBoundary: null,
     answerChars: 0,
     reasoningChars: 0,
@@ -1011,7 +1006,9 @@ async function* transformEvents(
       terminal: readProgress.failure ?? {
         kind: cancelled
           ? "cancelled"
-          : responseCompleted
+          : responseCompleted &&
+              (readProgress.finishBoundary !== null ||
+                readProgress.sawDoneMarker)
             ? "completed"
             : "incomplete",
       },
@@ -1763,6 +1760,7 @@ async function* transformEvents(
         continue;
       }
       const event = next.done ? null : parseEvent(next.value);
+      readProgress.sawDoneMarker ||= event?.done === true;
       if (
         event === null ||
         (event.done &&
@@ -1839,6 +1837,12 @@ async function* transformEvents(
         continue;
       }
       readProgress.parsedEvents++;
+      const onOpenUncensored = responseHost?.includes(":")
+        ? responseHost.startsWith("openuncensored:")
+        : opts.provider === "OpenUncensored";
+      if (onOpenUncensored) {
+        providerRequestId ??= readOpenUncensoredReceipt(chunk).requestId;
+      }
       if (chunk.usage !== undefined && chunk.usage !== null) {
         readProgress.usageEvents++;
         const usage = receiptUsageSchema.safeParse(chunk.usage).data;
@@ -1918,17 +1922,10 @@ async function* transformEvents(
       }
       const codedMalformedToolCall = code === "malformed_tool_call";
       const ouGatewayCode =
-        opts.provider === "OpenUncensored" &&
+        onOpenUncensored &&
         (code === "router_restarting" || code === "upstream_unavailable")
           ? code
           : null;
-      if (
-        opts.provider === "OpenUncensored" ||
-        responseHost?.startsWith("openuncensored:")
-      ) {
-        providerRequestId ??=
-          chunk.ou?.request_id ?? chunk.request_id ?? undefined;
-      }
       const knownErrorCode = codedMalformedToolCall ? code : ouGatewayCode;
       const errorMessage =
         chunk.error?.message ??

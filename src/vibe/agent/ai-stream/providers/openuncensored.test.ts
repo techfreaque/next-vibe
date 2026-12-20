@@ -298,7 +298,7 @@ describe("OpenUncensored chat model", () => {
     );
   });
 
-  it("records both receipts when a gateway failure recovers on retry", async () => {
+  it.each(["stop", "error"])("records both receipts when a JSON replacement finishes with %s", async (finishReason) => {
     clearRouteStalls();
     const seen: SeenRequest[] = [];
     const throttleLogger = createEndpointLogger(false, defaultLocale);
@@ -330,7 +330,7 @@ describe("OpenUncensored chat model", () => {
                   {
                     index: 0,
                     message: { role: "assistant", content: "ok" },
-                    finish_reason: "stop",
+                    finish_reason: finishReason,
                   },
                 ],
                 usage: USAGE,
@@ -352,14 +352,15 @@ describe("OpenUncensored chat model", () => {
         "[OpenUncensored] API Error",
         expect.objectContaining({
           status: 502,
-          recovered: true,
+          recovered: finishReason === "stop",
           providerStepEvidence: expect.objectContaining({
             providerRequestId: "fixture-gateway-failure",
             receiptSource: "body",
             upstreamErrorCode: "upstream_unavailable",
           }),
           retryEvidence: expect.objectContaining({
-            recoveredBy: "sdk-retry",
+            ending: finishReason === "stop" ? "recovered" : "replacement-failed",
+            replacementStartedBy: "sdk-retry",
             replacementHeaders: {
               status: 200,
               providerRequestId: "fixture-gateway-replacement",

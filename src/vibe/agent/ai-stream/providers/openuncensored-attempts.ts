@@ -431,15 +431,17 @@ export class OpenUncensoredAttempts {
           ) {
             attempt.wireError ??= wireErrorEvidence(error);
           }
-          if (isJsonRecord(usage) || isJsonRecord(ou)) {
+          if (
+            isJsonRecord(usage) ||
+            isJsonRecord(ou) ||
+            attempt.requestId === null
+          ) {
             const receipt = readOpenUncensoredReceipt(payload);
             attempt.costUsd = receipt.cost ?? attempt.costUsd;
             attempt.reportedHost = receipt.host ?? attempt.reportedHost;
+            attempt.requestId ??= receipt.requestId ?? null;
           }
           if (isJsonRecord(ou)) {
-            if (typeof ou.request_id === "string") {
-              attempt.requestId ??= identifier(ou.request_id);
-            }
             attempt.usageEstimated ||= ou.usage_estimated === true;
           }
           for (const choice of Array.isArray(choices) ? choices : []) {
