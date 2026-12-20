@@ -1261,7 +1261,7 @@ describe("model tool arguments", () => {
     );
   });
 
-  it("distinguishes a Cortex Search match limit from a read line limit", async () => {
+  it("names the Cortex Search fields for limits and folder filters", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
       id: crypto.randomUUID(),
@@ -1279,6 +1279,24 @@ describe("model tool arguments", () => {
         "Use maxResults to limit the number of search matches",
       ),
     ]);
+    expect(
+      await modelTargetIssues(
+        "cortex-search",
+        { query: "example", scope: "workspace-only" },
+        user,
+      ),
+    ).toEqual([
+      expect.stringContaining(
+        "Omit scope. Send the exact Cortex folder path in path",
+      ),
+    ]);
+    expect(
+      await modelTargetIssues(
+        "cortex-search",
+        { query: "example", path: "/documents", maxResults: 5 },
+        user,
+      ),
+    ).toEqual([]);
   });
 
   it("tells a model the tool has no sort option", () => {

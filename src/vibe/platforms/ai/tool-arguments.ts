@@ -485,6 +485,16 @@ export function unknownToolFields(
         Object.hasOwn(properties, "maxResults")
       ) {
         hints.push("Use maxResults to limit the number of search matches");
+      } else if (
+        key === "scope" &&
+        properties &&
+        ["query", "path", "maxResults"].every((fieldName) =>
+          Object.hasOwn(properties, fieldName),
+        )
+      ) {
+        hints.push(
+          "Omit scope. Send the exact Cortex folder path in path to narrow the search, or omit path to search all accessible folders",
+        );
       } else if (speechFields && key === "voice") {
         hints.push(
           "Use voiceId for a catalog voice or omit it to use the default",
