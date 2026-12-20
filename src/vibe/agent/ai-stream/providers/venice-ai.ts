@@ -135,10 +135,12 @@ export function createVeniceAI(
     errorStructure: veniceErrorStructure,
     heldResponse: heldModelResponse,
     observeHttpError: holdOverloadedModel,
-    // Reasoning-only stops on Obliteratus followed a user turn ending in
-    // system context. Keep that context while ending the prompt with the ask.
+    // Obliteratus stopped after reasoning and Venice Uncensored echoed a
+    // tool result when system notes followed the user turn. Move those notes
+    // ahead of the user turn so the tool format reminder can attach to it.
     placeTrailingSystemBeforeUser: (modelId) =>
-      modelId === "obliteratus-kimi-k3-1-pro",
+      modelId === "obliteratus-kimi-k3-1-pro" ||
+      modelId === "venice-uncensored-1-2",
     // Venice reports each call's real cost (cost.usd): bill it x markup.
     upstreamCostProvider: ApiProvider.VENICE_AI,
     // A stream that ends without that cost (stopped, cut) is still billed.

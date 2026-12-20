@@ -1,5 +1,5 @@
 import { expect, it, mock, spyOn } from "bun:test";
-import { generateText, jsonSchema, streamText, tool } from "ai";
+import { generateText, jsonSchema, type ModelMessage, streamText, tool } from "ai";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -7,6 +7,10 @@ import { inlineRecursiveRefs } from "next-vibe/platforms/ai/tool-json-schema";
 
 import { readStepUpstreamCost } from "../repository/loop/token-accumulator";
 import { RESPONSE_SHAPE_METADATA_KEY } from "./shared/streaming-tool-call-processor";
+import {
+  openAiRequestBodySchema,
+  TOOL_FORMAT_REMINDER,
+} from "./shared/tool-calling-prompt-engineering";
 import { createVeniceAI } from "./venice-ai";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -200,6 +204,7 @@ it.each([
   { model: "qwen-3-6-plus", hasTrailingSystem: false, wireEndsWithSystem: false },
   { model: "qwen-3-6-plus", hasTrailingSystem: true, wireEndsWithSystem: true },
   { model: "obliteratus-kimi-k3-1-pro", hasTrailingSystem: true, wireEndsWithSystem: false },
+  { model: "venice-uncensored-1-2", hasTrailingSystem: true, wireEndsWithSystem: false },
 ])("streams reasoning and positions trailing system messages (%j)", async ({ model, hasTrailingSystem, wireEndsWithSystem }) => {
   const chunk = {
     id: "venice-reasoning-fixture",
@@ -232,19 +237,23 @@ it.each([
     },
   ];
   const response = `${events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}data: [DONE]\n\n`;
-  const fetchFixture = mock(() =>
-    Promise.resolve(
+  let sent = "";
+  const fetchFixture = mock((_input: RequestInfo | URL, init?: RequestInit) => {
+    sent = typeof init?.body === "string" ? init.body : "";
+    return Promise.resolve(
       new Response(response, { headers: { "content-type": "text/event-stream" } }),
-    ),
-  );
+    );
+  });
   const provider = createVeniceAI(
     logger,
     Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
   );
-  const result = streamText({
-    model: provider.chat(model),
-    messages: [
-      { role: "user", content: "Think then answer" },
+  const messages: ModelMessage[] = [
+    { role: "user", content: "Think then answer" },
+  ];
+  const hasToolResult = model !== "venice-uncensored-1-2";
+  if (hasToolResult) {
+    messages.push(
       {
         role: "assistant",
         content: [{ type: "tool-call", toolCallId: "fixture-call", toolName: "lookup", input: {} }],
@@ -258,11 +267,21 @@ it.each([
           output: { type: "text", value: "Fixture result" },
         }],
       },
-      ...(hasTrailingSystem
-        ? [{ role: "system" as const, content: "Fixture context." }]
-        : []),
-    ],
+    );
+  }
+  if (hasTrailingSystem) {
+    messages.push(
+      { role: "system", content: "Fixture context." },
+      { role: "system", content: "More fixture context." },
+    );
+  }
+  const result = streamText({
+    model: provider.chat(model),
+    messages,
     allowSystemInMessages: true,
+    tools: {
+      lookup: tool({ inputSchema: jsonSchema({ type: "object" }) }),
+    },
     maxRetries: 0,
   });
 
@@ -280,12 +299,20 @@ it.each([
   const metadata = await result.providerMetadata;
   expect(readStepUpstreamCost(metadata).costUsd).toBe(0.00025);
   expect(metadata?.[RESPONSE_SHAPE_METADATA_KEY]).toMatchObject({
-    requestToolResultCount: 1,
+    requestToolResultCount: hasToolResult ? 1 : 0,
     requestUserMessageCount: 1,
     requestLastRole: hasTrailingSystem ? "system" : "tool",
     wireLastRole: wireEndsWithSystem ? "system" : "user",
     wireLastConversationRole: "user",
-    wireTrailingSystemMessageCount: wireEndsWithSystem ? 1 : 0,
-    requestToolsEnabled: false,
+    wireTrailingSystemMessageCount: wireEndsWithSystem ? 2 : 0,
+    requestToolsEnabled: true,
   });
+  if (!wireEndsWithSystem) {
+    const wire = openAiRequestBodySchema.parse(JSON.parse(sent));
+    expect(wire.messages.at(-1)?.content).toContain(TOOL_FORMAT_REMINDER);
+  }
+  if (hasTrailingSystem) {
+    expect(sent).toContain("Fixture context.");
+    expect(sent).toContain("More fixture context.");
+  }
 });
