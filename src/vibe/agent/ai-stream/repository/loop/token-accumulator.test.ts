@@ -97,7 +97,7 @@ function openRouterMeta(
 }
 
 /**
- * Credits for a turn in USD terms: 1 credit = $0.01, funded markup, ceil to 0.01.
+ * Credits for a turn in USD terms: 1 credit = $0.01, funded markup, at ledger precision.
  * Defaults to OpenRouter (1.134 funding, OPENROUTER_MARKUP_PERCENTAGE: Max
  * 2026-12-13 "OR markup 32%", commit 2352ee743a); pass funding 1 for the
  * standard-markup providers.
@@ -105,15 +105,15 @@ function openRouterMeta(
 function expectedCredits(usd: number, funding = 1.134): number {
   const markup =
     funding === 1.134 ? OPENROUTER_MARKUP_PERCENTAGE : STANDARD_MARKUP_PERCENTAGE;
-  return Math.ceil((usd / 0.01) * funding * (1 + markup) * 100 - 1e-9) / 100;
+  return Number(((usd / 0.01) * funding * (1 + markup)).toFixed(6));
 }
 
 /**
  * Credits for a real upstream (or flat per-request) USD charge at the live
- * markup: provider funding factor, OpenRouter or standard markup, ceil to 0.1
- * credit, at least 0.1. No provider = funding 1 and the standard markup.
+ * markup: provider funding factor, OpenRouter or standard markup, at ledger
+ * precision. No provider = funding 1 and the standard markup.
  */
-function expectedTenths(usd: number, apiProvider?: ApiProvider): number {
+function expectedReceiptCredits(usd: number, apiProvider?: ApiProvider): number {
   const markup =
     apiProvider === ApiProvider.OPENROUTER
       ? OPENROUTER_MARKUP_PERCENTAGE
@@ -122,13 +122,13 @@ function expectedTenths(usd: number, apiProvider?: ApiProvider): number {
     (usd / CREDIT_VALUE_USD) *
     getProviderFundingFactor(apiProvider) *
     (1 + markup);
-  return Math.max(0.1, Math.ceil(credits * 10 - 1e-9) / 10);
+  return Number(credits.toFixed(6));
 }
 
 /** Flat per-request fee of a fixed-price chat model (0 for token-priced). */
 function flatFee(model: ChatModelOption): number {
   return typeof model.creditCost === "number"
-    ? expectedTenths(model.creditCost * CREDIT_VALUE_USD, model.apiProvider)
+    ? expectedReceiptCredits(model.creditCost * CREDIT_VALUE_USD, model.apiProvider)
     : 0;
 }
 
@@ -349,16 +349,12 @@ describe("provider cache accounting", () => {
 });
 
 describe("upstreamCostToCredits", () => {
-  it("applies the standard markup at $0.01 per credit, ceil to 0.1 credit", () => {
-    expect(upstreamCostToCredits(0.01)).toBe(expectedTenths(0.01));
-    expect(upstreamCostToCredits(0.0123)).toBe(expectedTenths(0.0123));
-    // Rounds UP: never below the exact marked-up amount, less than 0.1 above.
-    const exact = (0.0123 / CREDIT_VALUE_USD) * (1 + STANDARD_MARKUP_PERCENTAGE);
-    expect(upstreamCostToCredits(0.0123)).toBeGreaterThanOrEqual(exact);
-    expect(upstreamCostToCredits(0.0123) - exact).toBeLessThan(0.1);
-    // tiny but non-zero still charges the minimum 0.1
-    expect(upstreamCostToCredits(0.000001)).toBe(0.1);
-    expect(upstreamCostToCredits(1)).toBe(expectedTenths(1));
+  it("applies markup at ledger precision without a minimum charge", () => {
+    expect(upstreamCostToCredits(0.01)).toBe(expectedReceiptCredits(0.01));
+    expect(upstreamCostToCredits(0.0123)).toBe(expectedReceiptCredits(0.0123));
+    expect(upstreamCostToCredits(0.000001)).toBe(0.00016);
+    expect(upstreamCostToCredits(0.00000000001)).toBe(0);
+    expect(upstreamCostToCredits(1)).toBe(expectedReceiptCredits(1));
   });
 
   it("charges nothing for zero or invalid cost", () => {
@@ -369,11 +365,10 @@ describe("upstreamCostToCredits", () => {
 });
 
 describe("roundMediaCost (media + fixed-price charges)", () => {
-  it("rounds UP to 0.1 credit, never to nearest", () => {
-    // nearest rounding billed 1.0 for 1.04 (video 8s x 0.1 x 1.3)
-    expect(roundMediaCost(1.04)).toBe(1.1);
-    expect(roundMediaCost(0.01)).toBe(0.1);
-    expect(roundMediaCost(2.0001)).toBe(2.1);
+  it("retains fractional credits down to the ledger scale", () => {
+    expect(roundMediaCost(1.04)).toBe(1.04);
+    expect(roundMediaCost(0.000001)).toBe(0.000001);
+    expect(roundMediaCost(2.00010000001)).toBe(2.0001);
   });
 
   it("keeps exact tenths and whole numbers despite float noise", () => {
@@ -447,7 +442,7 @@ describe("TokenAccumulator actual upstream cost billing", () => {
       cachedInputTokens: 42_000,
       cacheWriteTokens: 0,
     });
-    expect(charge.credits).toBe(expectedTenths(0.12, ApiProvider.OPENROUTER));
+    expect(charge.credits).toBe(expectedReceiptCredits(0.12, ApiProvider.OPENROUTER));
     expect(charge.credits).toBeGreaterThan(expectedCredits(STEPS_USD));
     expect(charge.upstreamCost).toEqual({
       upstreamCostUsd: 0.12,
@@ -682,7 +677,7 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     runSteps(ctx, model, [0.02, null, 0]);
     const charge = TokenAccumulator.resolveCharge(ctx, model, FIRST_STEP);
     // $0.02 reported + one $0.05 flat fee for the step without a cost.
-    expect(charge.credits).toBe(expectedTenths(0.07, ApiProvider.OPENROUTER));
+    expect(charge.credits).toBe(expectedReceiptCredits(0.07, ApiProvider.OPENROUTER));
     expect(charge.upstreamCost).toEqual({
       upstreamCostUsd: 0.02,
       fallbackCostUsd: 0.05,
@@ -868,7 +863,7 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     }
     ctx.tokensBilled = true;
     const charge = TokenAccumulator.resolveCharge(ctx, pricedModel(), steps);
-    expect(charge.credits).toBe(expectedTenths(0.031, ApiProvider.OPENROUTER));
+    expect(charge.credits).toBe(expectedReceiptCredits(0.031, ApiProvider.OPENROUTER));
     expect(charge.upstreamCost?.upstreamCostUsd).toBeCloseTo(0.031, 12);
     // A second early-end path (or complete()) finds nothing left to bill.
     expect(TokenAccumulator.unbilledCompletedSteps(ctx)).toBeNull();
@@ -881,7 +876,7 @@ describe("TokenAccumulator actual upstream cost billing", () => {
       openRouterMeta(0.02),
       logger,
     );
-    expect(charge.credits).toBe(expectedTenths(0.02, ApiProvider.OPENROUTER));
+    expect(charge.credits).toBe(expectedReceiptCredits(0.02, ApiProvider.OPENROUTER));
     expect(charge.upstreamCost?.billingBasis).toBe("upstream_cost");
   });
 });
@@ -1299,7 +1294,7 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
       emptyTokens,
     );
     expect(freedomCharge.credits).toBe(
-      expectedTenths(0.08, freedomModel.apiProvider),
+      expectedReceiptCredits(0.08, freedomModel.apiProvider),
     );
     expect(freedomCharge.upstreamCost).toEqual({
       upstreamCostUsd: 0,
@@ -1394,13 +1389,13 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
 });
 
 describe("resolveMediaCharge (image / video / music)", () => {
-  it("bills a reported real cost x markup, rounded up to 0.1", () => {
+  it("bills a reported real cost plus markup at ledger precision", () => {
     expect(resolveMediaCharge(0.014, 4, ApiProvider.OPENROUTER)).toEqual({
-      credits: expectedTenths(0.014, ApiProvider.OPENROUTER),
+      credits: expectedReceiptCredits(0.014, ApiProvider.OPENROUTER),
       fromUpstreamCost: true,
     });
     expect(resolveMediaCharge(0.5, 40)).toEqual({
-      credits: expectedTenths(0.5),
+      credits: expectedReceiptCredits(0.5),
       fromUpstreamCost: true,
     });
   });
@@ -1415,9 +1410,7 @@ describe("resolveMediaCharge (image / video / music)", () => {
   });
 });
 
-describe("route serving first at a sibling's price", () => {
-  // Max 2026-12-18 (Q84): GLM 5.3 Uncensored serves on OpenUncensored first,
-  // the user keeps paying the NanoGPT tariff, the real OU cost stays recorded.
+describe("pricing the serving route", () => {
   const glmRoute = (apiProvider: ApiProvider): ChatModelOption => {
     const option = chatModelOptionsPool.find(
       (candidate) =>
@@ -1440,8 +1433,7 @@ describe("route serving first at a sibling's price", () => {
     // Every OpenUncensored request settles on takeOpenUncensoredCharge (its
     // receipt), so the live meter and the turn credit limit price it the
     // same way (prod 2026-12-19 T-159: the meter said 52.7 at the NanoGPT
-    // tariff while the ledger charged 33.6). Q84's tariff for this route is
-    // a pending money decision; until then both sides bill the receipt.
+    // tariff while the ledger charged 33.6).
     const ou = glmRoute(ApiProvider.OPENUNCENSORED);
     const ctx: TokenCounters = {
       ...TokenAccumulator.emptyCounters(),

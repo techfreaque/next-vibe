@@ -34,6 +34,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
 import { recordKeySpend } from "@/api-keys/spend";
+import { toLedgerCredits } from "@/credits/precision";
 import { runWithApiKeyUsageChannel } from "@/credits/usage-channel-context";
 
 import type { V1T } from "../i18n";
@@ -462,7 +463,7 @@ export class V1ImagesRepository {
   }
 }
 
-/** Sum of 0.1-credit charges without float noise. */
+/** Sum of charges at ledger precision. */
 export function roundCredits(credits: number): number {
-  return Math.round(credits * 100) / 100;
+  return toLedgerCredits(credits);
 }

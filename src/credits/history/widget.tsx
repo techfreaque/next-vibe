@@ -37,6 +37,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { useState } from "react";
 
+import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
 import {
   DayRangeInputs,
@@ -186,14 +187,16 @@ export function CreditHistoryContainer({
   const transactions = value?.transactions ?? [];
   const pagination = value?.paginationInfo;
   const lang = toIntlLocale(locale);
-  const numbers = new Intl.NumberFormat(lang, { maximumFractionDigits: 6 });
+  const numbers = new Intl.NumberFormat(lang, {
+    maximumFractionDigits: CREDIT_DECIMAL_PLACES,
+  });
   const signedNumbers = new Intl.NumberFormat(lang, {
-    maximumFractionDigits: 6,
+    maximumFractionDigits: CREDIT_DECIMAL_PLACES,
     signDisplay: "exceptZero",
   });
   const ledgerNumbers = new Intl.NumberFormat(lang, {
     minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    maximumFractionDigits: CREDIT_DECIMAL_PLACES,
   });
   const grantedByLabel = (
     grantedBy: NonNullable<(typeof transactions)[number]["grantedBy"]>,

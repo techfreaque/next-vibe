@@ -241,7 +241,7 @@ export const translations: typeof enTranslations = {
         "Każda odpowiedź zawiera `usage.credits_charged`. Saldo znajdziesz w aplikacji w zakładce Kredyty.",
       preflight:
         "Przed wywołaniem porównujemy saldo z oszacowaniem na najgorszy przypadek. Za mało: HTTP 402 `insufficient_credits`, nic się nie wykonuje, nic nie jest pobierane.",
-      real: "Jeśli dostawca poda koszt, doliczamy do niego marżę. W pozostałych przypadkach stosujemy odpowiednie stawki za tokeny. Zaokrągloną opłatę znajdziesz w usage.credits_charged.",
+      real: "Jeśli dostawca poda koszt, doliczamy do niego marżę. W pozostałych przypadkach stosujemy odpowiednie stawki za tokeny. Ostateczną opłatę znajdziesz w usage.credits_charged.",
       media:
         "Wywołania multimedialne rozliczają się tak samo: realny koszt dostawcy plus nasza marża, gdy dostawca go podaje, w innym wypadku cena z listy. Obrazy za sztukę, mowa za znaki, transkrypcja za sekundę nagrania, wideo gdy klip jest gotowy, muzyka za klip.",
       keyCap:

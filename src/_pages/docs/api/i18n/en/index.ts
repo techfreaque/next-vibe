@@ -236,7 +236,7 @@ export const translations = {
         "Every response reports `usage.credits_charged`. Your balance is in the app under Credits.",
       preflight:
         "Before a call runs we check your balance against a worst-case estimate. Not enough: HTTP 402 `insufficient_credits`, nothing runs, nothing is charged.",
-      real: "When the provider reports a charge, billing uses that charge plus markup. Otherwise it uses the applicable token rates. The final rounded charge is in usage.credits_charged.",
+      real: "When the provider reports a charge, billing uses that charge plus markup. Otherwise it uses the applicable token rates. The final charge is in usage.credits_charged.",
       media:
         "Media calls bill the same way: the provider's real cost plus our markup where the provider reports it, the listed per-model price otherwise. Images bill per image, speech per character, transcription per second of audio, video when the clip is ready, music per clip.",
       keyCap:

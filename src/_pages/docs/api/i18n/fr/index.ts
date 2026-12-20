@@ -240,7 +240,7 @@ export const translations: typeof enTranslations = {
         "Chaque réponse indique `usage.credits_charged`. Votre solde se trouve dans l'app, sous Crédits.",
       preflight:
         "Avant chaque appel, nous comparons votre solde à une estimation du pire cas. Solde insuffisant : HTTP 402 `insufficient_credits`, rien ne tourne, rien n'est facturé.",
-      real: "Si le fournisseur communique le coût de l’appel, nous y ajoutons notre marge. Sinon, les tarifs par token s’appliquent. Le montant final arrondi figure dans usage.credits_charged.",
+      real: "Si le fournisseur communique le coût de l’appel, nous y ajoutons notre marge. Sinon, les tarifs par token s’appliquent. Le montant final figure dans usage.credits_charged.",
       media:
         "Les appels média se facturent de la même façon : le coût réel du fournisseur plus notre marge quand il le communique, sinon le prix listé du modèle. Images à l'unité, voix au caractère, transcription à la seconde d'audio, vidéo une fois le clip prêt, musique au clip.",
       keyCap:

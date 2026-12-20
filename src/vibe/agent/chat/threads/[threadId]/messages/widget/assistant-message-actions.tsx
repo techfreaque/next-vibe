@@ -32,6 +32,7 @@ import {
   CreditUsageChannel,
   type CreditUsageChannelValue,
 } from "@/credits/usage-channel";
+import { formatCreditAmount } from "@/products/credit-money";
 
 import { mayStreamInRoot } from "../../../../../ai-stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
@@ -292,7 +293,7 @@ export function AssistantMessageActions({
                 ? `${t("widget.common.assistantMessageActions.stopAudio")} (${currentChunk}/${totalChunks})`
                 : t("widget.common.assistantMessageActions.stopAudio")
               : t("widget.common.assistantMessageActions.playAudio", {
-                  cost: ttsCreditCost.toFixed(2),
+                  cost: formatCreditAmount(ttsCreditCost, locale),
                 })
         }
         className={cn(
@@ -404,7 +405,7 @@ function StatsBar({
     <Div className="text-xs text-muted-foreground ml-auto flex items-center gap-1.5">
       {creditCost !== null && (
         <Span>
-          {creditCost.toFixed(2)}{" "}
+          {formatCreditAmount(creditCost, locale)}{" "}
           {t("widget.common.assistantMessageActions.credits")}
           <Span className="ms-1.5">
             {creditsTranslation

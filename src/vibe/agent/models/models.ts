@@ -2,6 +2,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
+import { toLedgerCredits } from "@/credits/precision";
 import {
   CREDIT_VALUE_USD,
   FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE,
@@ -47,7 +48,6 @@ import type {
 } from "../video-generation/models";
 import type { CommercialUseInfo } from "./commercial-use/enum";
 import { type Modality, ModelUtility, type ModelUtilityValue } from "./enum";
-import { roundUpPrice } from "./model-prices/providers/base";
 import { activeTokenRates, type TokenTariff } from "./token-tariffs";
 
 // ============================================
@@ -1277,28 +1277,12 @@ export function isModelProviderAvailable(
   return isApiProviderAvailable(model.apiProvider, availability);
 }
 
-/**
- * Media / fixed-price charges in credits, rounded UP to 0.1 credit: rounding to
- * nearest under-billed every charge that landed below a .05 boundary. Same
- * float tolerance as roundUpPrice (an exact 0.3 computed as 0.30000000000000004
- * stays 0.3). Zero or invalid stays 0; whole numbers come back as integers.
- */
-export function roundMediaCost(v: number): number {
-  if (!(v > 0)) {
-    return 0;
-  }
-  const up = roundUpPrice(v, 1);
-  // Snap float noise (0.30000000000000004) back onto the 0.1 grid.
-  const r = Math.round(up * 10) / 10;
-  return r % 1 === 0 ? Math.round(r) : r;
+/** Media and fixed-price charges at the precision stored by the wallet. */
+export function roundMediaCost(credits: number): number {
+  return credits > 0 ? toLedgerCredits(credits) : 0;
 }
 
-/**
- * What a user pays for a media call whose upstream cost is `providerCredits`
- * (provider price in credits, no markup): standard markup, rounded UP to 0.1
- * credit like every other media charge. A real provider-reported USD cost goes
- * in as `costUsd / CREDIT_VALUE_USD`.
- */
+/** Retail credits for a media call at the provider's cost plus markup. */
 export function chargeForProviderCredits(
   providerCredits: number,
   route?: PricedRoute,
@@ -1335,7 +1319,7 @@ export function routeRetailCredits(
 
 /**
  * What a user pays for `providerCredits` of a media route's listed price:
- * {@link routeRetailCredits} rounded UP to 0.1 credit like every media charge.
+ * {@link routeRetailCredits} at ledger precision.
  */
 export function chargeForRouteCredits(
   route: RetailPriceRoute,
@@ -1528,38 +1512,20 @@ export function calculateTokenCostUsd(
   return uncachedInputCost + cachedInputCost + cacheWriteCost + outputCost;
 }
 
-/**
- * Credits for a REAL upstream charge (e.g. OpenRouter's per-step
- * `usage.cost`): the same markup as token pricing, converted at the platform
- * credit value, rounded UP to 0.1 credit. Zero stays zero. The 1e-9 epsilon
- * keeps float noise on an exact boundary from ceiling up a full tenth.
- */
+/** Convert a provider receipt to retail credits at ledger precision. */
 export function upstreamCostToCredits(
   costUsd: number,
   route?: PricedRoute,
 ): number {
-  if (!(costUsd > 0)) {
-    return 0;
-  }
-  const credits = providerUsdToCredits(costUsd, route);
-  const rounded = Math.ceil(credits * 10 - 1e-9) / 10;
-  // Every positive provider charge reaches the ledger.
-  return Math.max(0.1, Math.round(rounded * 10) / 10);
+  return listedCostToCredits(costUsd, route);
 }
 
 /**
- * Strip the platform markup from a turn charge: what is left is the provider's
- * real cost in credits. Used for a turn that delivered no answer (empty or
- * reasoning-only output): the provider still charged for the tokens, the
- * platform waives its own share. Rounded UP to 0.01 credit, zero stays zero.
+ * Strip platform markup from a charge for an empty or reasoning-only answer.
+ * The provider's share is still charged at ledger precision.
  */
 export function creditsWithoutPlatformMarkup(credits: number): number {
-  if (!(credits > 0)) {
-    return 0;
-  }
-  const providerCredits = credits / (1 + STANDARD_MARKUP_PERCENTAGE);
-  const rounded = Math.ceil(providerCredits * 100 - 1e-9) / 100;
-  return Math.round(rounded * 100) / 100;
+  return roundMediaCost(credits / (1 + STANDARD_MARKUP_PERCENTAGE));
 }
 
 export function calculateCreditCost(
@@ -1645,7 +1611,7 @@ function routeCostFactor(route: PricedRoute | undefined): number {
     : funding * getRouteFailedJobFactor(route);
 }
 
-/** Unrounded customer credits. Round once after summing all token categories. */
+/** Unrounded retail credits before normalization to ledger precision. */
 export function providerUsdToCredits(usd: number, route?: PricedRoute): number {
   return (
     (usd / CREDIT_VALUE_USD) *
@@ -1671,15 +1637,12 @@ export function listedTokenRateToCredits(
   );
 }
 
-/** Token tariffs and charges use the same USD conversion and hundredth-credit ceiling. */
+/** Convert USD to retail credits at ledger precision. */
 export function listedCostToCredits(
   costUsd: number,
   route?: PricedRoute,
 ): number {
-  const credits = providerUsdToCredits(costUsd, route);
-  return credits > 0
-    ? Math.max(0.01, Math.ceil(credits * 100 - 1e-9) / 100)
-    : 0;
+  return roundMediaCost(providerUsdToCredits(costUsd, route));
 }
 
 // Default features for models without specific features

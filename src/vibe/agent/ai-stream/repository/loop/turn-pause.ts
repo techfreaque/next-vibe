@@ -4,6 +4,8 @@
  * pause offers the same Continue action (finalize.ts).
  */
 
+import { toLedgerCredits } from "@/credits/precision";
+
 import type { ToolExecutionContextImpl } from "../core/stream";
 
 export type TurnPause =
@@ -45,9 +47,9 @@ export function turnPause(
   return null;
 }
 
-/** Credits spent by a turn, to one decimal (what the notice shows). */
+/** Credits spent by a turn, at ledger precision. */
 export function roundTurnCredits(credits: number): number {
-  return Math.round(credits * 10) / 10;
+  return toLedgerCredits(credits);
 }
 
 export function formatTurnCredits(credits: number): string {

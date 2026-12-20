@@ -12,17 +12,14 @@
 import { REFUSAL_DETAIL_LOG_KEY } from "next-vibe/logger/refusal-detail";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { CREDIT_DECIMAL_PLACES, toLedgerCredits } from "@/credits/precision";
+
 import { settledBudgetCredits } from "../../../usage-meter/budget";
 import type { ChatModelOption } from "../../models";
 import { TokenAccumulator, type TokenCounters } from "./token-accumulator";
 
-/**
- * Largest rounding step of one priced request: upstream-cost charges round up
- * to 0.1 credits per request (upstreamCostToCredits), token tariffs to 0.01.
- */
-const REQUEST_ROUNDING_CREDITS = 0.1;
-/** Each charge row is rounded to 0.01 credits on its own. */
-const ROW_ROUNDING_CREDITS = 0.01;
+/** Individual requests and settlement rows can land on adjacent ledger units. */
+const LEDGER_UNIT = 10 ** -CREDIT_DECIMAL_PLACES;
 
 /** The counters the meter reads. */
 export type TurnMeterCounters = TokenCounters & {
@@ -40,15 +37,10 @@ export interface TurnMeterMetadata {
   turnCreditLimit: number | null;
 }
 
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
 /**
  * Credits this turn has spent so far: tools and compacting (deducted as they
  * run) plus the model steps' charge and the finished mid-stream route
  * failover requests (both billed at turn end). The one formula the turn
-  stepCredits = TokenAccumulator.spentCredits(ctx, modelConfig),
  * credit limit and the settlement check both read.
  */
 export function turnCreditsUsed(
@@ -56,6 +48,7 @@ export function turnCreditsUsed(
   modelConfig: ChatModelOption,
   /** Finished route-failover requests, billed as their own rows. */
   failoverCredits: number,
+  stepCredits = TokenAccumulator.spentCredits(ctx, modelConfig),
 ): number {
   return (
     settledBudgetCredits(ctx.dbWriter) +
@@ -82,8 +75,6 @@ export function settleTurnMeter(params: {
   settlement: "completed-turn" | "ended-early";
   /** Model credits of every charge row of the turn (own row + other routes). */
   chargedModelCredits: number;
-  /** Finished steps priced on the routes that actually served them. */
-  meterStepCredits?: number;
   /** A user stop may settle the current request without a metered step. */
   userStoppedCredits?: number;
   /**
@@ -91,6 +82,8 @@ export function settleTurnMeter(params: {
    * and counted by the live meter, outside the step counters.
    */
   meterFailoverCredits: number;
+  /** Finished steps priced on the routes that actually served them. */
+  meterStepCredits?: number;
   /** Provider requests priced into those rows. */
   pricedRequests: number;
   /** Charge rows the model credits are split into. */
@@ -107,16 +100,16 @@ export function settleTurnMeter(params: {
     params.meterFailoverCredits;
   const before = settledBudgetCredits(ctx.dbWriter) - ctx.turnCreditOffset;
   const reading: TurnMeterMetadata = {
-    turnCreditsUsed: round2(before + meterModelCredits),
-    turnCreditsCharged: round2(before + params.chargedModelCredits),
+    turnCreditsUsed: toLedgerCredits(before + meterModelCredits),
+    turnCreditsCharged: toLedgerCredits(before + params.chargedModelCredits),
     turnCreditLimit:
       params.turnCreditLimit !== undefined && params.turnCreditLimit > 0
         ? params.turnCreditLimit
         : null,
   };
   const tolerance =
-    REQUEST_ROUNDING_CREDITS * Math.max(1, params.pricedRequests) +
-    ROW_ROUNDING_CREDITS * Math.max(1, params.chargeRows);
+    LEDGER_UNIT *
+    (Math.max(1, params.pricedRequests) + Math.max(1, params.chargeRows));
   const userStoppedCredits = params.userStoppedCredits ?? 0;
   const drift =
     meterModelCredits - (params.chargedModelCredits - userStoppedCredits);
@@ -137,13 +130,13 @@ export function settleTurnMeter(params: {
         [REFUSAL_DETAIL_LOG_KEY]: {
           threadId: params.threadId,
           providerModel: modelConfig.providerModel,
-          meterModelCredits: round2(meterModelCredits),
-          chargedModelCredits: round2(params.chargedModelCredits),
+          meterModelCredits: toLedgerCredits(meterModelCredits),
+          chargedModelCredits: toLedgerCredits(params.chargedModelCredits),
           ...(userStoppedCredits > 0 && {
-            userStoppedCredits: round2(userStoppedCredits),
+            userStoppedCredits: toLedgerCredits(userStoppedCredits),
           }),
-          driftCredits: round2(drift),
-          toleranceCredits: round2(tolerance),
+          driftCredits: toLedgerCredits(drift),
+          toleranceCredits: toLedgerCredits(tolerance),
           pricedRequests: params.pricedRequests,
           chargeRows: params.chargeRows,
           steps: ctx.tokenStepCount,

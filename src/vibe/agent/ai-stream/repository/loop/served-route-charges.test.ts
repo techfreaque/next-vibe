@@ -30,7 +30,7 @@ import {
 import { createNanoGPT } from "../../providers/nano-gpt";
 import { scopedTranslation } from "../../stream/i18n";
 import * as stream from "../core/stream";
-import { billCompletedSteps, complete } from "./finalize";
+import { accruedModelCreditsForTask, billCompletedSteps, complete } from "./finalize";
 import { StreamLoop } from "./loop";
 import { TokenAccumulator } from "./token-accumulator";
 
@@ -208,13 +208,11 @@ function expectOneRowPerRoute(
 it("bills a turn ended early after a refusal failover once per serving route", async () => {
   const { loop, deduct, refused, serving } = setup();
   expect(priced(refused, firstStep)).not.toBe(priced(serving, firstStep));
+  const expected = Number((priced(serving, secondStep) + priced(refused, firstStep)).toFixed(6));
+  expect(accruedModelCreditsForTask(loop)).toBeCloseTo(expected, 6);
   const billed = await billCompletedSteps(loop);
   expectOneRowPerRoute(deduct, refused, serving);
-  expect(billed?.creditCost).toBe(
-    Math.round(
-      (priced(serving, secondStep) + priced(refused, firstStep)) * 100,
-    ) / 100,
-  );
+  expect(billed?.creditCost).toBe(expected);
 });
 
 it("bills a completed turn after a refusal failover once per serving route", async () => {

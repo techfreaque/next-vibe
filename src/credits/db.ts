@@ -26,6 +26,8 @@ import { leads } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
 
+import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
+
 import type { LedgerTurnTiming } from "../vibe/agent/ai-stream/repository/core/turn-timing-schema";
 import type { ImageUpscaleModelId } from "../vibe/agent/image-upscale/models";
 import type {
@@ -56,7 +58,7 @@ const numericNumber = customType<{
   driverData: string;
 }>({
   dataType() {
-    return "numeric(16, 6)";
+    return `numeric(16, ${CREDIT_DECIMAL_PLACES})`;
   },
   toDriver(value: number): string {
     return value.toString();

@@ -10,6 +10,8 @@ import type {
 } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
+import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
+
 import {
   FREE_CREDIT_SIGNED_IN_TOTAL,
   OPENROUTER_MARKUP_PERCENTAGE,
@@ -87,24 +89,13 @@ export function formatCreditUnitPrice(locale: CountryLanguage): string {
   return formatMoney(amount, currency, locale);
 }
 
-/**
- * A credit count for display: "0.04" (not "0.039999999999992"), "12", "1,250.5".
- * At most 2 decimals; dust below 0.01 keeps 2 significant digits so a real
- * non-zero cost never reads as "0".
- */
+/** Display the stored credit amount without padding trailing zeroes. */
 export function formatCreditAmount(
   credits: number,
   locale: CountryLanguage,
 ): string {
-  const language = toIntlLocale(locale);
-  const abs = Math.abs(credits);
-  if (abs > 0 && abs < 0.01) {
-    return new Intl.NumberFormat(language, {
-      maximumSignificantDigits: 2,
-    }).format(credits);
-  }
-  return new Intl.NumberFormat(language, {
-    maximumFractionDigits: 2,
+  return new Intl.NumberFormat(toIntlLocale(locale), {
+    maximumFractionDigits: CREDIT_DECIMAL_PLACES,
   }).format(credits);
 }
 

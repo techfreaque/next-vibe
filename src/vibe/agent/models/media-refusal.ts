@@ -1,6 +1,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
+import { CREDIT_DECIMAL_PLACES, toLedgerCredits } from "@/credits/precision";
 import {
   CREDIT_VALUE_USD,
   PAID_NET_CASH_PER_CREDIT_USD,
@@ -46,7 +47,7 @@ export function mediaRefusalCredits(
     return 0;
   }
   const cost = upstreamCostUsd * getProviderFundingFactor(apiProvider);
-  return Math.ceil((cost / PAID_NET_CASH_PER_CREDIT_USD) * 100 - 1e-9) / 100;
+  return toLedgerCredits(cost / PAID_NET_CASH_PER_CREDIT_USD);
 }
 
 /** Before submit, use the provider tariff for the chosen or default settings. */
@@ -75,6 +76,6 @@ export function formatMediaRefusalCredits(
   locale: CountryLanguage,
 ): string {
   return credits.toLocaleString(toIntlLocale(locale), {
-    maximumFractionDigits: 2,
+    maximumFractionDigits: CREDIT_DECIMAL_PLACES,
   });
 }

@@ -240,7 +240,7 @@ export const translations: typeof enTranslations = {
         "Toda resposta informa `usage.credits_charged`. Seu saldo fica no app, em Créditos.",
       preflight:
         "Antes de uma chamada rodar, comparamos seu saldo com uma estimativa de pior caso. Se não der: HTTP 402 `insufficient_credits`, nada roda, nada é cobrado.",
-      real: "Quando o provedor informa um custo, a cobrança usa esse custo mais a margem. Caso contrário, usa as tarifas de token aplicáveis. O valor final arredondado está em usage.credits_charged.",
+      real: "Quando o provedor informa um custo, a cobrança usa esse custo mais a margem. Caso contrário, usa as tarifas de token aplicáveis. O valor final está em usage.credits_charged.",
       media:
         "Chamadas de mídia são cobradas do mesmo jeito: o custo real do provedor mais a nossa margem quando o provedor o informa, senão o preço de tabela por modelo. Imagens por imagem, fala por caractere, transcrição por segundo de áudio, vídeo quando o clipe fica pronto, música por clipe.",
       keyCap:

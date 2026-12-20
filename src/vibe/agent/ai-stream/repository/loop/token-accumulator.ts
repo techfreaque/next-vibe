@@ -805,7 +805,7 @@ export class TokenAccumulator {
   /**
    * What the accumulated finished steps are charged. Actual-cost models with
    * at least one costed step: (real cost + fallback token cost of uncosted
-   * steps) x markup, ceil to 0.1 credit. Everything else (other providers,
+   * steps) x markup at ledger precision. Everything else (other providers,
    * or no step reported a cost at all): fallback token rates or one flat
    * charge per finished request.
    */

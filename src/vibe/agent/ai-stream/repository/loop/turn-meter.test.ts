@@ -69,8 +69,8 @@ describe("settleTurnMeter", () => {
     expect(model).toBeGreaterThan(0);
     const reading = settle(model, ctx);
     expect(reading).toEqual({
-      turnCreditsUsed: Math.round(turnCreditsUsed(ctx, ROUTE, 0) * 100) / 100,
-      turnCreditsCharged: Math.round((1 + model) * 100) / 100,
+      turnCreditsUsed: Number((turnCreditsUsed(ctx, ROUTE, 0)).toFixed(6)),
+      turnCreditsCharged: Number(((1 + model)).toFixed(6)),
       turnCreditLimit: 50,
     });
     expect(errors).not.toHaveBeenCalled();
@@ -101,7 +101,7 @@ describe("settleTurnMeter", () => {
       upstreamCostUsd: 0.0027357,
       upstreamCostSteps: 1,
     };
-    expect(TokenAccumulator.spentCredits(ctx, ROUTE)).toBe(0.5);
+    expect(TokenAccumulator.spentCredits(ctx, ROUTE)).toBe(0.438676);
   });
 
   it("accepts a difference within per-request rounding", () => {
@@ -109,7 +109,7 @@ describe("settleTurnMeter", () => {
       expect.unreachable("missing OpenUncensored GLM 5.3 route");
     }
     const model = TokenAccumulator.spentCredits(counters(), ROUTE);
-    settle(model - 0.2);
+    settle(model - 0.000002);
     expect(errors).not.toHaveBeenCalled();
   });
 
@@ -139,7 +139,7 @@ describe("settleTurnMeter", () => {
     const reading = settle(model + 1, ctx, 1);
     expect(errors).not.toHaveBeenCalled();
     expect(reading.turnCreditsUsed).toBe(
-      Math.round(turnCreditsUsed(ctx, ROUTE, 1) * 100) / 100,
+      Number((turnCreditsUsed(ctx, ROUTE, 1)).toFixed(6)),
     );
     expect(
       turnCreditsUsed(ctx, ROUTE, 1) - turnCreditsUsed(ctx, ROUTE, 0),
@@ -169,8 +169,8 @@ describe("settleTurnMeter", () => {
       direction: "meter-above-charge",
       refusalDetail: {
         providerModel: ROUTE.providerModel,
-        meterModelCredits: Math.round(model * 100) / 100,
-        chargedModelCredits: Math.round((model - 19.1) * 100) / 100,
+        meterModelCredits: Number((model).toFixed(6)),
+        chargedModelCredits: Number(((model - 19.1)).toFixed(6)),
         driftCredits: 19.1,
       },
     });

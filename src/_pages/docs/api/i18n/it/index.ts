@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
         "Ogni risposta riporta `usage.credits_charged`. Il tuo saldo è nell'app sotto Credits.",
       preflight:
         "Prima di eseguire una chiamata, verifichiamo se il tuo saldo copre il costo massimo stimato. Se non basta, restituiamo HTTP 402 con `insufficient_credits`. Non eseguiamo la chiamata e non addebitiamo nulla.",
-      real: "Se il fornitore comunica il costo, applichiamo il nostro margine a quell’importo. Altrimenti valgono le tariffe per token applicabili. L’addebito finale arrotondato è indicato in usage.credits_charged.",
+      real: "Se il fornitore comunica il costo, applichiamo il nostro margine a quell’importo. Altrimenti valgono le tariffe per token applicabili. L’addebito finale è indicato in usage.credits_charged.",
       media:
         "Media chiama fattura allo stesso modo: il costo reale del fornitore più il nostro markup dove il fornitore lo riferisce, il prezzo per modello indicato altrimenti. Immagini fattura per immagine, discorso per carattere, trascrizione al secondo di audio, video quando la clip è pronta, musica per clip.",
       keyCap:

@@ -32,6 +32,7 @@ import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 
 import { creditHolds } from "@/credits/db";
 import { nativeWalletRunKey } from "@/credits/native-wallet/identity";
+import { ceilLedgerCredits } from "@/credits/precision";
 import {
   CREDIT_HOLD_KEEPALIVE_MS,
   type CreditHoldHolder,
@@ -54,10 +55,9 @@ import {
   worstCaseOutputTokenCost,
 } from "../core/output-cost-cap";
 import { stepOutputTokenLimit } from "../core/output-token-limit";
-import { finishNativePacingReservation } from "./native-admission";
 import { accruedModelCreditsForTask } from "./finalize";
+import { finishNativePacingReservation } from "./native-admission";
 import type { StreamLoopState } from "./state";
-import { TokenAccumulator } from "./token-accumulator";
 
 /** An output cap the request can run with. */
 export type AffordableCap = Exclude<OutputCap, { kind: "unaffordable" }>;
@@ -82,11 +82,6 @@ const CONSERVATIVE_CHARS_PER_TOKEN = 2;
  * settlement.
  */
 export const REQUEST_HOLD_OUTPUT_TOKENS = 32_000;
-
-/** Invoices round up to a tenth of a credit (see computeOutputCap). */
-function ceilTenth(credits: number): number {
-  return Math.ceil(credits * 10 - 1e-9) / 10;
-}
 
 /**
  * Credits one prepared request reserves: `desired` = worst case under its
@@ -123,10 +118,10 @@ export function requestHoldCredits(params: {
     Math.min(maxOutput, REQUEST_HOLD_OUTPUT_TOKENS),
   );
   return {
-    desired: ceilTenth(
+    desired: ceilLedgerCredits(
       inputCredits + worstCaseOutputCredits(model, heldOutput, inputTokens),
     ),
-    minimum: ceilTenth(
+    minimum: ceilLedgerCredits(
       inputCredits + worstCaseOutputCredits(model, minOutput, inputTokens),
     ),
   };
@@ -177,7 +172,7 @@ export function nativeRequestMinimumCredits(
     return 0;
   }
   const prompt = inputTokens + NATIVE_OVERHEAD_INPUT_TOKENS;
-  return ceilTenth(
+  return ceilLedgerCredits(
     worstCaseInputCredits(model, prompt) +
       worstCaseOutputCredits(model, minAffordableOutputTokens(model), prompt),
   );
@@ -964,7 +959,7 @@ export class TurnCreditHolds {
           minAffordableOutputTokens(budgetModel);
     const estimate = Math.max(
       minimum,
-      ceilTenth(
+      ceilLedgerCredits(
         worstCaseInputCredits(budgetModel, inputTokens) +
           worstCaseOutputCredits(budgetModel, outputTokens, inputTokens),
       ),

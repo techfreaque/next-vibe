@@ -45,6 +45,7 @@ import {
 import { bucketSql } from "next-vibe/unified-ui/analytics/window-sql";
 import type { QueryResultRow } from "pg";
 
+import { CREDIT_DECIMAL_PLACES, toLedgerCredits } from "@/credits/precision";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import {
@@ -136,11 +137,6 @@ function num(value: NumLike | undefined): number {
 function round(value: number, digits = 2): number {
   const factor = 10 ** digits;
   return Math.round(value * factor) / factor;
-}
-
-/** Whole credits from 10 up, one decimal below (small tool charges). */
-function roundCredits(value: number): number {
-  return Math.abs(value) >= 10 ? Math.round(value) : round(value, 1);
 }
 
 function ratio(part: number, whole: number): number {
@@ -609,7 +605,7 @@ export class CreditUsageReportRepository {
           bucket: r.bucket,
           value:
             factor === 1 && key !== "cost"
-              ? roundCredits(num(r[key]))
+              ? toLedgerCredits(num(r[key]))
               : round(num(r[key]) * factor, 4),
         })),
       );
@@ -624,7 +620,7 @@ export class CreditUsageReportRepository {
         return {
           key: r.key,
           metrics: {
-            credits: roundCredits(credits),
+            credits: toLedgerCredits(credits),
             usd: round(credits * CREDIT_VALUE_USD),
             ...(costed > 0 ? { costUsd: round(cost, 4) } : {}),
             costCoverage: round(ratio(costed, credits), 4),
@@ -659,7 +655,11 @@ export class CreditUsageReportRepository {
         includeInternal: filters.includeInternal,
       },
       kpis: {
-        creditsSpent: kpi(cur.credits, prev?.credits ?? null),
+        creditsSpent: kpi(
+          cur.credits,
+          prev?.credits ?? null,
+          CREDIT_DECIMAL_PLACES,
+        ),
         spendUsd: kpi(
           cur.credits * CREDIT_VALUE_USD,
           prev ? prev.credits * CREDIT_VALUE_USD : null,
@@ -689,7 +689,11 @@ export class CreditUsageReportRepository {
           prev ? ratio(prev.unknownCredits, prev.credits) : null,
           4,
         ),
-        freeCredits: kpi(cur.freeCredits, prev?.freeCredits ?? null),
+        freeCredits: kpi(
+          cur.freeCredits,
+          prev?.freeCredits ?? null,
+          CREDIT_DECIMAL_PLACES,
+        ),
         freeCostCoverage: kpi(
           ratio(cur.freeCostedCredits, cur.freeCredits),
           prevCost
@@ -763,7 +767,7 @@ export class CreditUsageReportRepository {
           userId: r.user_id,
           leadId: r.user_id ? null : r.lead_id,
           email: r.email,
-          credits: roundCredits(credits),
+          credits: toLedgerCredits(credits),
           usd: round(credits * CREDIT_VALUE_USD),
           freeShare: round(ratio(num(r.free), credits), 4),
           costUsd: r.cost === null ? null : round(num(r.cost)),

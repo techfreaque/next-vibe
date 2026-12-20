@@ -239,7 +239,7 @@ export const translations: typeof enTranslations = {
         "Setiap response melaporkan `usage.credits_charged`. Saldo Anda ada di aplikasi, di menu Kredit.",
       preflight:
         "Sebelum panggilan berjalan, kami mengecek saldo Anda terhadap estimasi terburuk. Jika kurang: HTTP 402 `insufficient_credits`, tidak ada yang berjalan, tidak ada yang ditagih.",
-      real: "Jika penyedia melaporkan biaya, tagihan memakai biaya itu ditambah markup. Jika tidak, tagihan memakai tarif token yang berlaku. Biaya akhir yang dibulatkan ada di usage.credits_charged.",
+      real: "Jika penyedia melaporkan biaya, tagihan memakai biaya itu ditambah markup. Jika tidak, tagihan memakai tarif token yang berlaku. Biaya akhir tercantum di usage.credits_charged.",
       media:
         "Panggilan media ditagih dengan cara yang sama: biaya nyata penyedia ditambah markup kami jika penyedia melaporkannya, atau harga per model yang tercantum. Gambar ditagih per gambar, suara per karakter, transkripsi per detik audio, video saat klip siap, musik per klip.",
       keyCap:

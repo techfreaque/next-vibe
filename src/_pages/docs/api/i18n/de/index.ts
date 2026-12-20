@@ -240,7 +240,7 @@ export const translations: typeof enTranslations = {
         "Jede Antwort nennt `usage.credits_charged`. Dein Guthaben findest du in der App unter Credits.",
       preflight:
         "Vor jedem Aufruf prüfen wir dein Guthaben gegen eine Worst-Case-Schätzung. Reicht es nicht: HTTP 402 `insufficient_credits`, nichts läuft, nichts wird berechnet.",
-      real: "Meldet der Anbieter Kosten, berechnen wir diese zuzüglich Aufschlag. Sonst gelten die jeweiligen Tokentarife. Den gerundeten Endbetrag enthält usage.credits_charged.",
+      real: "Meldet der Anbieter Kosten, berechnen wir diese zuzüglich Aufschlag. Sonst gelten die jeweiligen Tokentarife. Den Endbetrag enthält usage.credits_charged.",
       media:
         "Medienaufrufe rechnen genauso ab: echte Anbieterkosten plus unser Aufschlag, wo der Anbieter sie meldet, sonst der gelistete Modellpreis. Bilder pro Bild, Sprachausgabe pro Zeichen, Transkription pro Audiosekunde, Video sobald der Clip fertig ist, Musik pro Clip.",
       keyCap:

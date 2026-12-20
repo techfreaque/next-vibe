@@ -16,6 +16,7 @@ import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
 import type { UsageUpstreamCost } from "@/credits/db";
+import { toLedgerCredits } from "@/credits/precision";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import {
@@ -179,7 +180,7 @@ async function routeFailoverCharges(
 /** Credits of the requests a mid-stream route failover sent to the next route. */
 function routeFailoverCredits(charges: readonly RouteChargeRow[]): number {
   const credits = charges.reduce((sum, charge) => sum + charge.credits, 0);
-  return Math.round(credits * 100) / 100;
+  return toLedgerCredits(credits);
 }
 
 /** A charge row of the turn billed to a route other than the turn's own. */
@@ -226,11 +227,11 @@ interface ServedRouteSplit {
   readonly providerJobIds: string[];
 }
 
-/**
 type ServedRouteState = Pick<StreamLoopState, "servedRouteSwitches"> & {
   p: Pick<StreamLoopState["p"], "ctx" | "modelConfig">;
 };
 
+/**
  * A refusal failover (route-refusal-failover.ts) moves the rest of a turn to
  * the model's next route. The steps finished before each switch were served
  * and priced by the route the turn left: they become that route's own charge
@@ -404,8 +405,8 @@ export async function billCompletedSteps(
     chargedModelCredits: creditCost + failoverCredits,
     userStoppedCredits: wireCharge?.userStoppedCredits,
     meterFailoverCredits: routeFailoverCredits(failoverRequests),
-    pricedRequests:
     meterStepCredits: accruedModelCreditsForTask(state),
+    pricedRequests:
       (wireCharge?.requestCount ?? ctx.tokenStepCount) + failoverCharges.length,
     chargeRows: 1 + failoverCharges.length,
     billingBasis: upstreamCost?.billingBasis ?? null,
@@ -447,7 +448,7 @@ export async function billCompletedSteps(
   }
   const turnCreditCost = ctx.dbWriter.toolExecutionContext.ownerUsageRun
     ? 0
-    : Math.round((creditCost + failoverCredits) * 100) / 100;
+    : toLedgerCredits(creditCost + failoverCredits);
   const messageId = ctx.lastAssistantMessageId ?? ctx.currentAssistantMessageId;
   if (messageId) {
     // A native tool result can flush the answer before the user stops the run.
@@ -879,7 +880,7 @@ export async function complete(
   // route failover sent to the next route (billed as their own rows).
   const actualCreditCost =
     failoverCredits > 0
-      ? Math.round((modelCreditCost + failoverCredits) * 100) / 100
+      ? toLedgerCredits(modelCreditCost + failoverCredits)
       : modelCreditCost;
   // Before the empty-answer waiver: the meter prices the steps as served.
   const turnMeter = settleTurnMeter({
@@ -892,8 +893,8 @@ export async function complete(
     settlement: "completed-turn",
     chargedModelCredits: fullCreditCost + routeFailoverCredits(routeCharges),
     meterFailoverCredits: routeFailoverCredits(failoverRequests),
-    pricedRequests:
     meterStepCredits: accruedModelCreditsForTask(state),
+    pricedRequests:
       (wireCharge?.requestCount ?? state.p.ctx.tokenStepCount) +
       routeCharges.length,
     chargeRows: 1 + routeCharges.length,

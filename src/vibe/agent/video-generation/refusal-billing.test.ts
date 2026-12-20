@@ -95,7 +95,7 @@ it.each([0, 0.31])(
       expect(result.success).toBe(false);
       if (cost > 0) {
         expect(!result.success && result.message).toContain(
-          "39.46 credits charged",
+          "39.458974 credits charged",
         );
         await generate();
       }
@@ -111,7 +111,7 @@ it.each([0, 0.31])(
         expect(rows).toEqual([]);
       } else {
         expect(rows.reduce((sum, row) => sum - row.amount, 0)).toBeCloseTo(
-          39.46,
+          39.458974,
           6,
         );
         expect(rows).not.toHaveLength(0);

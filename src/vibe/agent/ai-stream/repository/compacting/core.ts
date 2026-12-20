@@ -22,6 +22,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { ceilLedgerCredits } from "@/credits/precision";
 import {
   CREDIT_HOLD_KEEPALIVE_MS,
   CreditRepository,
@@ -312,10 +313,6 @@ function unrefTimer(handle: number | { unref?: () => void }): void {
   }
 }
 
-/** Holds round up to a tenth of a credit like invoices (credit-holds.ts). */
-function ceilTenth(credits: number): number {
-  return Math.ceil(credits * 10 - 1e-9) / 10;
-}
 const COMPACTING_MIN_REASONING_SUMMARY_TOKENS = 8192;
 
 type CompactingFailureEvidence = {
@@ -694,7 +691,7 @@ export async function runCompactingLLM(params: {
   // request of a turn (loop/credit-holds.ts). The balance check above sees
   // only this turn: a parallel turn, sub-agent or second tab of the same pool
   // could spend the same credits while the summary streams (U72o8f8E).
-  const desiredHold = ceilTenth(
+  const desiredHold = ceilLedgerCredits(
     inputCredits +
       worstCaseOutputCredits(
         budgetModel,
@@ -702,7 +699,7 @@ export async function runCompactingLLM(params: {
         estimatedInputTokens,
       ),
   );
-  const minimumHold = ceilTenth(
+  const minimumHold = ceilLedgerCredits(
     inputCredits +
       worstCaseOutputCredits(
         budgetModel,

@@ -99,7 +99,7 @@ describe("computeOutputCap", () => {
     const worstTurn =
       worstCaseInputCredits(kimi, inputTokens) +
       worstCaseOutputCredits(kimi, cap.maxOutputTokens);
-    // Worst case stays inside the wallet (input rounds up to 0.1 credit).
+    // Worst case stays inside the wallet.
     expect(worstTurn).toBeLessThanOrEqual(30);
   });
 
@@ -139,7 +139,7 @@ describe("computeOutputCap", () => {
     );
   });
 
-  it("leaves room for invoice rounding on a fractional balance", () => {
+  it("uses fractional balances without a tenth-credit floor", () => {
     const inputTokens = 20_000;
     const cap = computeOutputCap({
       model: kimi,
@@ -147,12 +147,12 @@ describe("computeOutputCap", () => {
       remainingCredits: 20.09,
       inputTokens,
     });
-    expect(cap).toEqual(computeOutputCap({
-      model: kimi,
-      modelCost: 2.5,
-      remainingCredits: 20,
-      inputTokens,
-    }));
+    if (cap.kind === "capped") {
+      const cost =
+        worstCaseInputCredits(kimi, inputTokens) +
+        worstCaseOutputCredits(kimi, cap.maxOutputTokens, inputTokens);
+      expect(cost).toBeLessThanOrEqual(20.09);
+    }
   });
 
   it("refuses unpaid input even when the prompt fills the context window", () => {
@@ -264,9 +264,9 @@ describe("requestHoldCredits", () => {
       Math.ceil(
         (worstCaseInputCredits(kimi, inputTokens) +
           worstCaseOutputCredits(kimi, REQUEST_HOLD_OUTPUT_TOKENS, inputTokens)) *
-          10 -
+          1_000_000 -
           1e-9,
-      ) / 10,
+      ) / 1_000_000,
     );
     expect(hold.desired * 4).toBeLessThan(wallet);
     expect(hold.minimum).toBeLessThanOrEqual(hold.desired);

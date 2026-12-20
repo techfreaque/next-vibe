@@ -18,6 +18,8 @@
  * as free-tier-overshoot (provider_generation_attempts), never a debt.
  */
 
+import { ceilLedgerCredits } from "@/credits/precision";
+
 import { ModelUtility } from "../../../models/enum";
 import { ApiProvider, providerUsdToCredits } from "../../../models/models";
 import { activeTokenRates } from "../../../models/token-tariffs";
@@ -179,12 +181,9 @@ export function computeOutputCap(params: {
       ? { kind: "uncapped" }
       : { kind: "unaffordable", requiredCredits: inputCredits };
   }
-  // An invoice rounds up to a tenth of a credit. Budget only the tenths the
-  // wallet can pay so an exact token cap cannot round past the balance.
-  const billableBudget = Math.floor(remainingCredits * 10 + 1e-9) / 10;
   const affordable = affordableOutputTokens(
     model,
-    billableBudget - inputCredits,
+    remainingCredits - inputCredits,
     inputTokens,
   );
   // The model can never write more than its route allows (output-token-limit)
@@ -192,20 +191,16 @@ export function computeOutputCap(params: {
   const maxPossibleOutput =
     stepOutputTokenLimit(model, inputTokens) ??
     Math.max(0, model.contextWindow - inputTokens);
-  if (billableBudget >= inputCredits && affordable >= maxPossibleOutput) {
+  if (remainingCredits >= inputCredits && affordable >= maxPossibleOutput) {
     return { kind: "uncapped" };
   }
   const minOutput = minAffordableOutputTokens(model);
   if (affordable < minOutput) {
     return {
       kind: "unaffordable",
-      requiredCredits:
-        Math.ceil(
-          (inputCredits +
-            worstCaseOutputCredits(model, minOutput, inputTokens)) *
-            10 -
-            1e-9,
-        ) / 10,
+      requiredCredits: ceilLedgerCredits(
+        inputCredits + worstCaseOutputCredits(model, minOutput, inputTokens),
+      ),
     };
   }
   return { kind: "capped", maxOutputTokens: affordable };

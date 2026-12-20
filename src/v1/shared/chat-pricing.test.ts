@@ -23,7 +23,7 @@ describe("fee-adjusted chat rates", () => {
     const rate = chatTokenPricing(option).input_credits_per_million_tokens;
     expect(pack.price / pack.credits).toBe(CREDIT_VALUE_USD);
     expect((rate ?? 0) * (pack.price / pack.credits)).toBeCloseTo(1.603523265, 8);
-    expect(calculateCreditCost(option, 1_000_000, 0)).toBe(160.36);
+    expect(calculateCreditCost(option, 1_000_000, 0)).toBe(160.352327);
   });
 
   it("quotes the cost of funding OpenRouter in each tier", () => {
@@ -51,10 +51,10 @@ describe("fee-adjusted chat rates", () => {
       6,
     );
     expect(calculateCreditCost(option, 1_000_000, 0)).toBe(
-      Math.ceil(perUsd * 2 * 100) / 100,
+      Number((perUsd * 2).toFixed(6)),
     );
     expect(upstreamCostToCredits(1, option.apiProvider)).toBe(
-      Math.ceil(perUsd * 10) / 10,
+      Number(perUsd.toFixed(6)),
     );
   });
 
@@ -66,8 +66,8 @@ describe("fee-adjusted chat rates", () => {
     };
     const pricing = chatTokenPricing(option);
     expect(pricing.input_credits_per_million_tokens).toBeCloseTo(192.4227918, 6);
-    expect(calculateCreditCost(option, 1_000_000, 0)).toBe(192.43);
-    expect(upstreamCostToCredits(1, option.apiProvider)).toBe(160.4);
+    expect(calculateCreditCost(option, 1_000_000, 0)).toBe(192.422792);
+    expect(upstreamCostToCredits(1, option.apiProvider)).toBe(160.352327);
   });
 
   it("publishes the tariff of each serving route", () => {

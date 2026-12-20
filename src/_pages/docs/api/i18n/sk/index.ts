@@ -242,7 +242,7 @@ export const translations: typeof enTranslations = {
         "Každá odpoveď uvádza `usage.credits_charged`. Zostatok nájdeš v aplikácii v sekcii Kredity.",
       preflight:
         "Pred volaním porovnáme zostatok s najvyšším odhadom ceny. Ak nestačí, dostaneš HTTP 402 `insufficient_credits`. Volanie sa nespustí a nič neúčtujeme.",
-      real: "Ak poskytovateľ nahlási skutočnú cenu, pripočítame k nej našu prirážku. Inak použijeme príslušné sadzby za tokeny. Konečnú zaokrúhlenú sumu nájdeš v `usage.credits_charged`.",
+      real: "Ak poskytovateľ nahlási skutočnú cenu, pripočítame k nej našu prirážku. Inak použijeme príslušné sadzby za tokeny. Konečnú sumu nájdeš v `usage.credits_charged`.",
       media:
         "Mediálne volania účtujeme rovnako. Ak poskytovateľ nahlási skutočnú cenu, pripočítame prirážku. Inak použijeme cenníkovú cenu modelu. Obrázky účtujeme za kus, reč za znak, prepis za sekundu zvuku, video po dokončení a hudbu za klip.",
       keyCap:

@@ -87,7 +87,7 @@ function expectedCreditsWithoutReceipt(
   listedInputRate: number,
 ): number {
   if (model.apiProvider !== ApiProvider.OPENROUTER) {
-    return Math.ceil(listedCredits * 100 - 1e-9) / 100;
+    return Number(listedCredits.toFixed(6));
   }
   const maxInputRate = providerUsdToCredits(
     model.maxInputTokenCost ?? 0,
@@ -98,7 +98,7 @@ function expectedCreditsWithoutReceipt(
     listedCredits * OPENROUTER_TOKEN_FALLBACK_MULTIPLIER,
     listedCredits + (uncachedInputTokens * inputPremium) / 1_000_000,
   );
-  return Math.ceil(reservedCredits * 10 - 1e-9) / 10;
+  return Number(reservedCredits.toFixed(6));
 }
 
 function openRouterMeta(cost: number): ProviderMetadata {
@@ -305,7 +305,7 @@ async function balanceOf(user: JwtPrivatePayloadType): Promise<number> {
 /** Charged = sum of the usage rows, rounded off float noise. */
 function charged(rows: UsageRow[]): number {
   return (
-    Math.round(-rows.reduce((sum, row) => sum + row.amount, 0) * 100) / 100
+    Number((-rows.reduce((sum, row) => sum + row.amount, 0)).toFixed(6))
   );
 }
 
@@ -645,7 +645,7 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
       }
       // No second charge at the token price on top of the real cost.
       expect(
-        Math.round((before - (await balanceOf(payer.user))) * 100) / 100,
+        Number((before - (await balanceOf(payer.user))).toFixed(6)),
       ).toBe(expected);
     });
 
@@ -797,7 +797,7 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
     });
     expect(charged(rows)).toBeGreaterThan(0);
     expect(
-      Math.round((before - (await balanceOf(payer.user))) * 100) / 100,
+      Number((before - (await balanceOf(payer.user))).toFixed(6)),
     ).toBe(charged(rows));
   });
 

@@ -3,6 +3,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { z } from "zod";
 
 import type { UsageUpstreamCost } from "@/credits/db";
+import { toLedgerCredits } from "@/credits/precision";
 import { CREDIT_VALUE_USD } from "@/products/repository-client";
 
 import type { AgentEnvAvailability } from "../env-availability";
@@ -16354,7 +16355,7 @@ export function getTtsModelById(
 /**
  * Credits for one TTS request: the provider's real cost when it reported one
  * or the voice route's own per-character rate for unpriced text. Standard
- * markup, rounded up to 0.1 credit.
+ * markup at ledger precision.
  */
 export function calculateTtsCharge(
   option: Pick<ModelOptionTtsBased, "apiProvider" | "creditCostPerCharacter">,
@@ -16415,7 +16416,7 @@ export function calculateTtsUpstreamCost(
  * Billing for TTS spoken in pieces (call mode / streamed replies). Each chunk
  * adds its upstream cost; addChunk returns only the growth of the rounded
  * total, so a reply split into 20 short chunks costs the same as one request
- * of the same length instead of 20 separate 0.1-credit round-ups.
+ * of the same length at ledger precision.
  */
 export class TtsChargeMeter {
   private unroundedCredits = 0;
@@ -16449,7 +16450,7 @@ export class TtsChargeMeter {
     this.pendingUpstreamCostUsd += cost?.upstreamCostUsd ?? 0;
     this.pendingFallbackCostUsd += cost?.fallbackCostUsd ?? 0;
     const target = roundMediaCost(this.unroundedCredits);
-    const due = Math.round((target - this.billed) * 10) / 10;
+    const due = toLedgerCredits(target - this.billed);
     this.billed = target;
     return Math.max(0, due);
   }

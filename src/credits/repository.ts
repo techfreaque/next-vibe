@@ -83,6 +83,7 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { toLedgerCredits } from "@/credits/precision";
 import { geoCountryForIp } from "@/leads/geo/lookup";
 import { paymentInvoices, paymentTransactions } from "@/payment/db";
 import { PaymentProvider } from "@/payment/enum";
@@ -302,7 +303,7 @@ const CREDIT_HOLD_LOCK_NAMESPACE = 7_311_128;
 
 /** Hold amounts: 6 decimals like the ledger, no float noise. */
 function roundHoldCredits(value: number): number {
-  return Math.round(value * 1_000_000) / 1_000_000;
+  return toLedgerCredits(value);
 }
 
 /** Result of CreditRepository.reserveModelRequest. */
@@ -3906,7 +3907,7 @@ export class CreditRepository {
     executionLoad?: UsageExecutionLoad,
   ): Promise<ResponseType<DeductCreditsResult>> {
     // Round amount to 6 decimal places to avoid floating point precision artifacts
-    const roundedAmount = Math.round(amount * 1_000_000) / 1_000_000;
+    const roundedAmount = toLedgerCredits(amount);
 
     if (!user.isPublic && isOwnerMetered(user, executionLoad)) {
       if (!Number.isFinite(roundedAmount) || roundedAmount < 0) {

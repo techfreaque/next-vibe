@@ -3,6 +3,8 @@
  * (shared by the web, CLI and native renderers).
  */
 
+import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
+
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { toIntlLocale } from "../../core/i18n/core/language-utils";
 import { formatMoney } from "../_shared/format-money";
@@ -56,7 +58,7 @@ export function formatAnalyticsValue(
       }).format(value);
     case "credits":
       return new Intl.NumberFormat(loc, {
-        maximumFractionDigits: Math.abs(value) >= 100 ? 0 : 2,
+        maximumFractionDigits: CREDIT_DECIMAL_PLACES,
       }).format(value);
     case "decimal":
       return new Intl.NumberFormat(loc, { maximumFractionDigits: 2 }).format(
