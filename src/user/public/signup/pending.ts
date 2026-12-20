@@ -29,7 +29,10 @@ import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { ipPoolKey } from "next-vibe/identity/lead/ip-key";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
-import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
+import {
+  foreignScriptRejectionOutcome,
+  refusalOccurrenceEvidence,
+} from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpCallerForLogger,
@@ -782,6 +785,7 @@ export async function consumeSignupChallenge(
     if (linkOutcome !== null) {
       logger.info(linkOutcome, { reason, ...challengeEvidence });
     } else if (!isHandledCodeMismatch) {
+      const caller = httpCallerForLogger(logger);
       logger.warn("Signup confirmation challenge rejected", {
         reason,
         ...challengeEvidence,
@@ -789,6 +793,12 @@ export async function consumeSignupChallenge(
           callerPlatform: options.callerPlatform,
         }),
         ...(pendingLookup !== undefined && { pendingLookup }),
+        // Per-occurrence caller signals for the row's evidence ring (prod
+        // BAI-ypAUe3bI0DcG 2026-12-20: a confirmed code replayed from another
+        // lead, Referer of a page that never posts this endpoint).
+        ...(caller !== undefined && {
+          occurrenceEvidence: refusalOccurrenceEvidence(caller),
+        }),
         ...(options?.requestDetail !== undefined && {
           refusalDetail: {
             request: options.requestDetail,
