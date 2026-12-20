@@ -7,6 +7,7 @@ import {
   upstreamHttpFailureClass,
 } from "../agent/ai-stream/repository/errors/provider-error-key";
 import { CORTEX_EDIT_ALIAS } from "../agent/cortex/constants";
+import { IMAGE_GEN_ALIAS } from "../agent/image-generation/constants";
 import { EXECUTE_TOOL_ALIAS } from "../execute-tool/constants";
 import { classifyHubWsFailure } from "../realtime/core/hub-ws-failure";
 import {
@@ -1142,14 +1143,16 @@ function getEvidence(
     const tool = field("toolName");
     const target = field("targetToolName") ?? tool;
     const denial = field("denialCode");
-    // These refusals come from the same Cortex Edit handler after dispatch.
-    // Use the native fingerprint for both call forms and keep the original
-    // call form in the sample. Envelope and permission failures stay distinct.
+    // These typed refusals have the same cause across native and wrapped
+    // calls. Keep the call form in the sample and give envelope or permission
+    // failures their own fingerprints.
     const canonicalTool =
-      target === CORTEX_EDIT_ALIAS &&
       tool === EXECUTE_TOOL_ALIAS &&
-      (denial === "cortex-edit-target-not-found" ||
-        denial === "cortex-edit-text-not-found")
+      ((target === CORTEX_EDIT_ALIAS &&
+        (denial === "cortex-edit-target-not-found" ||
+          denial === "cortex-edit-text-not-found")) ||
+        (target === IMAGE_GEN_ALIAS &&
+          denial === "image-model-does-not-accept-reference"))
         ? target
         : tool;
     return [target, canonicalTool, errorKey, field("field"), denial];

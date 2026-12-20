@@ -2,6 +2,29 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("groups the same reference compatibility refusal across image call forms", () => {
+  const message = "[AI Tool] Tool call failed";
+  const refusal = {
+    errorKey: "errorTypes.bad_request",
+    denialCode: "image-model-does-not-accept-reference",
+    denialEvidence: { model: "z-image-base" },
+  };
+  const native = { ...refusal, toolName: "generate_image" };
+  const wrapped = {
+    ...refusal,
+    toolName: "execute-tool",
+    targetToolName: "generate_image",
+  };
+
+  const nativeKey = fingerprintFromEvidence("error", null, message, [native]);
+  expect(nativeKey).toBeDefined();
+  expect(fingerprintFromEvidence("error", null, message, [wrapped])).toBe(nativeKey);
+  expect(fingerprintFromEvidence("error", null, message, [{
+    ...wrapped,
+    denialCode: "image-reference-download-failed",
+  }])).not.toBe(nativeKey);
+});
+
 it("groups slow replacement waits by the selected serving route", () => {
   const fingerprint = (
     model: string,
