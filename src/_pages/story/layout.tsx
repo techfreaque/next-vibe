@@ -83,7 +83,7 @@ export async function tanstackLoader({
     resolveOnClient
       ? AuthRepository.anonymousPublicUser()
       : AuthRepository.getAuthMinimalUser(
-          [UserRole.PUBLIC, UserRole.CUSTOMER],
+          [UserRole.PUBLIC, UserRole.CUSTOMER, UserRole.ADMIN],
           { platform: Platform.NEXT_PAGE, locale },
           logger,
         ),
