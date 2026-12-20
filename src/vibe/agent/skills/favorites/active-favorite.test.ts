@@ -1,10 +1,15 @@
 import { expect, it, mock } from "bun:test";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
+import { types } from "pg";
+import { z } from "zod";
+
+import { chatSettings } from "../../chat/settings/db";
 
 const limit = mock<
-  () => Promise<Array<{ activeFavoriteId: string | null } | { id: string }>>
+  () => Promise<Array<{ activeFavoriteId: string | number | null } | { id: string }>>
 >();
+const decodedFavoriteId = z.union([z.string(), z.number(), z.null()]);
 const where = mock<(condition: SQL | undefined) => { limit: typeof limit }>();
 where.mockReturnValue({ limit });
 const from = (): { where: typeof where } => ({ where });
@@ -24,6 +29,11 @@ it.each([
     params: ["thea-hacker"],
   },
   {
+    saved: "123",
+    condition: '"chat_favorites"."slug" = $1',
+    params: ["123"],
+  },
+  {
     saved: "thea__hacker",
     condition:
       '"chat_favorites"."character_id" = $1 and "chat_favorites"."variant_id" = $2',
@@ -40,8 +50,15 @@ it.each([
   params,
 }) => {
   where.mockClear();
+  limit.mockReset();
+  const column = chatSettings.activeFavoriteId;
+  const driverValue = types.getTypeParser(types.builtins.JSONB)(
+    column.mapToDriverValue(saved),
+  );
   limit
-    .mockResolvedValueOnce([{ activeFavoriteId: saved }])
+    .mockResolvedValueOnce([
+      { activeFavoriteId: decodedFavoriteId.parse(column.mapFromDriverValue(driverValue)) },
+    ])
     .mockResolvedValueOnce([{ id: rowId }]);
   const { resolveActiveFavoriteConfig } = await import("./repository");
 

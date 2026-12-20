@@ -5,6 +5,7 @@
 
 import { relations } from "drizzle-orm";
 import {
+  customType,
   integer,
   jsonb,
   pgTable,
@@ -14,13 +15,20 @@ import {
 } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { users } from "next-vibe/identity/user/db";
-import type { z } from "zod";
+import { z } from "zod";
 
 import type { ChatModelId } from "../../ai-stream/models";
 import type { SearchProviderValue } from "../../web-search/enum";
 import type { ViewModeValue } from "../enum";
 import { DetailsDisplayDB } from "./enum";
 import type { ToolPreferences } from "./tool-preferences";
+
+// Node Postgres already decodes JSONB. The generic Drizzle JSONB mapper
+// parses strings again, turning a favorite slug such as "123" into a number.
+const favoriteIdJsonb = customType<{ data: string; driverData: string }>({
+  dataType: () => "jsonb",
+  toDriver: (value) => JSON.stringify(value),
+});
 
 /**
  * Chat Settings Table
@@ -40,7 +48,7 @@ export const chatSettings = pgTable("chat_settings", {
   // Selected model and character - only store if different from default
   selectedModel: jsonb("selected_model").$type<ChatModelId>(),
   selectedSkill: jsonb("selected_character").$type<string>(),
-  activeFavoriteId: jsonb("active_favorite_id").$type<string | null>(),
+  activeFavoriteId: favoriteIdJsonb("active_favorite_id"),
 
   // TTS settings - only store if different from default
   ttsAutoplay: jsonb("tts_autoplay").$type<boolean>(),
@@ -113,12 +121,16 @@ export const chatSettingsRelations = relations(chatSettings, ({ one }) => ({
 /**
  * Schema for selecting settings
  */
-export const selectChatSettingsSchema = createSelectSchema(chatSettings);
+export const selectChatSettingsSchema = createSelectSchema(chatSettings, {
+  activeFavoriteId: z.string().nullable(),
+});
 
 /**
  * Schema for inserting settings
  */
-export const insertChatSettingsSchema = createInsertSchema(chatSettings);
+export const insertChatSettingsSchema = createInsertSchema(chatSettings, {
+  activeFavoriteId: z.string().nullable().optional(),
+});
 
 /**
  * Type for settings model - uses $inferSelect to respect .$type<> annotations
