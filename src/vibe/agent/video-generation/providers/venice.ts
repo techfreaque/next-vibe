@@ -7,6 +7,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { parseJsonData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -116,6 +117,7 @@ interface VeniceErrorBody {
   error?: string | { message?: string };
   details?: string | Record<string, string | string[]>;
   message?: string;
+  credits_refunded?: boolean;
 }
 
 const veniceVideoQueueResponseSchema: z.ZodType<VeniceVideoQueueResponse> =
@@ -143,32 +145,35 @@ const veniceErrorBodySchema: z.ZodType<VeniceErrorBody> = z.object({
     ])
     .optional(),
   message: z.string().optional(),
+  credits_refunded: z.boolean().optional(),
 });
+
+function parseVeniceError(rawText: string): VeniceErrorBody | undefined {
+  try {
+    return veniceErrorBodySchema.safeParse(parseJsonData(rawText)).data;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Venice's own error text plus the status, in the provider's words. */
 function veniceErrorText(rawText: string, status: number): string {
-  let detail = rawText.slice(0, 300);
-  try {
-    const parsed = veniceErrorBodySchema.safeParse(JSON.parse(rawText));
-    if (parsed.success) {
-      const body = parsed.data;
-      const base =
-        typeof body.error === "string"
-          ? body.error
-          : (body.error?.message ?? body.message);
-      const details =
-        typeof body.details === "string"
-          ? body.details
-          : body.details
-            ? JSON.stringify(body.details).slice(0, 200)
-            : undefined;
-      if (base) {
-        detail = details ? `${base}: ${details}` : base;
-      }
-    }
-  } catch {
-    // Gateway HTML page (502/503): keep the raw snippet.
-  }
+  const body = parseVeniceError(rawText);
+  const base =
+    typeof body?.error === "string"
+      ? body.error
+      : (body?.error?.message ?? body?.message);
+  const details =
+    typeof body?.details === "string"
+      ? body.details
+      : body?.details
+        ? JSON.stringify(body.details).slice(0, 200)
+        : undefined;
+  const detail = base
+    ? details
+      ? `${base}: ${details}`
+      : base
+    : rawText.slice(0, 300);
   return `${detail} (HTTP ${String(status)})`;
 }
 
@@ -413,8 +418,13 @@ export async function generateVideoWithVenice(params: {
 
       const retrieveText = await retrieveRes.text();
       if (!retrieveRes.ok) {
-        // 503 = model at capacity mid-job: keep polling, Venice retries it.
-        if (retrieveRes.status === 503 || retrieveRes.status === 429) {
+        // A failed job's receipt includes credits_refunded, even when the
+        // upstream refund failed. A bare 503 or 429 can still be capacity.
+        const providerRefund = parseVeniceError(retrieveText)?.credits_refunded;
+        if (
+          providerRefund === undefined &&
+          (retrieveRes.status === 503 || retrieveRes.status === 429)
+        ) {
           pollEvidence.busyPolls++;
           logger.warn("[Venice Video] Busy while polling, retrying", {
             attempt,
@@ -427,6 +437,7 @@ export async function generateVideoWithVenice(params: {
           error: retrieveText.slice(0, 300),
           providerModel: queueData.model ?? model,
           providerJobId,
+          providerCreditsRefunded: providerRefund ?? null,
           ...pollEvidence,
         });
         return veniceHttpFailure(retrieveText, retrieveRes.status, t);
@@ -488,8 +499,19 @@ export async function generateVideoWithVenice(params: {
           providerJobId,
         });
       }
-      // PROCESSING (or COMPLETED without a link: the bytes arrive on the
-      // next retrieve) → keep polling.
+      if (statusData.status !== "PROCESSING") {
+        // Venice serves completed output as inline video or through the
+        // private URL returned by queue. Neither is present on this reply.
+        logger.error("[Venice Video] Poll ended without a video", {
+          providerModel: queueData.model ?? model,
+          providerJobId,
+          ...pollEvidence,
+        });
+        return fail({
+          message: t("post.errors.noVideoUrl"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      }
     }
 
     // The user sees "timed out, not charged"; without this row the server

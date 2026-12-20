@@ -1,6 +1,6 @@
 import { describe, expect, spyOn, test } from "bun:test";
-
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -12,7 +12,7 @@ import { generateVideoWithVenice } from "./venice";
 interface RecordedCall {
   url: string;
   method: string;
-  body: Record<string, string | number | boolean> | undefined;
+  body: Record<string, JsonValue> | undefined;
 }
 
 /** Scripted fetch: each call takes the next response, every call is recorded. */
@@ -26,12 +26,20 @@ function scriptedFetch(responses: Response[]): {
     input: RequestInfo | URL,
     init?: RequestInit,
   ): Promise<Response> => {
-    const body: Record<string, string | number | boolean> | undefined =
-      typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+    const body =
+      typeof init?.body === "string" ? parseJsonData(init.body) : null;
     calls.push({
-      url: String(input),
+      url:
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url,
       method: init?.method ?? "GET",
-      body,
+      body:
+        body !== null && typeof body === "object" && !Array.isArray(body)
+          ? body
+          : undefined,
     });
     return queue.shift() ?? new Response("{}", { status: 500 });
   };
@@ -39,7 +47,7 @@ function scriptedFetch(responses: Response[]): {
   return { fetchImpl, calls };
 }
 
-const json = (body: object, status = 200): Response =>
+const json = (body: JsonValue, status = 200): Response =>
   new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -110,7 +118,10 @@ describe("generateVideoWithVenice", () => {
 
   test("a seed image switches to the image-to-video id, no aspect ratio", async () => {
     const { fetchImpl, calls } = scriptedFetch([
-      json({ model: "seedance-2-5-flash-image-to-video-basic", queue_id: "q2" }),
+      json({
+        model: "seedance-2-5-flash-image-to-video-basic",
+        queue_id: "q2",
+      }),
       mp4(),
     ]);
     const result = await generateVideoWithVenice({
@@ -262,6 +273,42 @@ describe("generateVideoWithVenice", () => {
         ImageProviderFailureKind.CONTENT_POLICY,
       );
     }
+  });
+
+  test.each([true, false])(
+    "ends polling when Venice reports a failed job with credits_refunded=%s",
+    async (creditsRefunded) => {
+      const { fetchImpl, calls } = scriptedFetch([
+        json({ model: baseParams.providerModel, queue_id: "q-failed" }),
+        json(
+          { error: "Generation failed", credits_refunded: creditsRefunded },
+          503,
+        ),
+        mp4(),
+      ]);
+      const result = await generateVideoWithVenice({
+        ...baseParams,
+        logger,
+        fetchImpl,
+      });
+      expect(result.success).toBe(false);
+      expect(calls).toHaveLength(2);
+    },
+  );
+
+  test("ends a completed job that supplied neither inline video nor a download URL", async () => {
+    const { fetchImpl, calls } = scriptedFetch([
+      json({ model: baseParams.providerModel, queue_id: "q-no-output" }),
+      json({ status: "COMPLETED" }),
+      mp4(),
+    ]);
+    const result = await generateVideoWithVenice({
+      ...baseParams,
+      logger,
+      fetchImpl,
+    });
+    expect(result.success).toBe(false);
+    expect(calls).toHaveLength(2);
   });
 
   test("a job still processing at the safety bound leaves an error row with Venice's timing", async () => {
