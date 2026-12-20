@@ -16,7 +16,7 @@ import {
 import type { SystemPromptServerParams } from "./types";
 
 // Prompt rendering uses the model catalog without any remote inference connections.
-mock.module("next-vibe/remote-connection/inference-state", () => ({
+void mock.module("next-vibe/remote-connection/inference-state", () => ({
   getInstanceInferenceState: async (): Promise<{
     hasSystem: boolean;
     forceSystem: boolean;
@@ -52,9 +52,15 @@ const params: SystemPromptParams = {
 it("formats successive history timestamps in the current turn's timezone", () => {
   const winter = new Date("2026-11-29T03:00:00Z");
   const summer = new Date("2026-06-29T03:15:00Z");
-  expect(formatAbsoluteTimestamp(winter, "Europe/Vienna", params.logger)).toBe("Nov 29, 04:00");
-  expect(formatAbsoluteTimestamp(summer, "Europe/Vienna", params.logger)).toBe("Jun 29, 05:15");
-  expect(formatAbsoluteTimestamp(winter, "UTC", params.logger)).toBe("Nov 29, 03:00");
+  expect(formatAbsoluteTimestamp(winter, "Europe/Vienna", params.logger)).toBe(
+    "Nov 29, 04:00",
+  );
+  expect(formatAbsoluteTimestamp(summer, "Europe/Vienna", params.logger)).toBe(
+    "Jun 29, 05:15",
+  );
+  expect(formatAbsoluteTimestamp(winter, "UTC", params.logger)).toBe(
+    "Nov 29, 03:00",
+  );
 });
 
 describe("system prompt tool availability", () => {
@@ -72,7 +78,8 @@ describe("system prompt tool availability", () => {
   });
 
   it("advertises configured tools and renaming when tools are available", async () => {
-    const { systemPrompt, trailingSystemMessage } = await buildSystemPrompt(params);
+    const { systemPrompt, trailingSystemMessage } =
+      await buildSystemPrompt(params);
 
     expect(systemPrompt).toContain("generate_image");
     expect(systemPrompt).toContain("tool-help");
@@ -89,16 +96,24 @@ describe("system prompt tool availability", () => {
     expect(systemPrompt).toContain(
       "set `inputMediaUrl` to its exact returned `imageUrl`",
     );
-    expect(systemPrompt).toContain("uncensored multi-image editing is unavailable");
-    expect(systemPrompt).toContain("Use it when the user asks to place existing images together");
+    expect(systemPrompt).toContain(
+      "uncensored multi-image editing is unavailable",
+    );
+    expect(systemPrompt).toContain(
+      "Use it when the user asks to place existing images together",
+    );
     expect(systemPrompt).toContain('{"prompt":"a description of the video"}');
     expect(systemPrompt).toContain('{"fileUrl":"<image address>"}');
     expect(systemPrompt).toContain(
       "Use `context` for what to inspect. This tool uses the session's configured vision model.",
     );
-    expect(systemPrompt).toContain("only if that tool's schema includes the field");
-    expect(systemPrompt).toContain("Copy the exact attachment path or direct HTTP(S) image URL");
-    expect(systemPrompt).toContain('`text-to-speech`');
+    expect(systemPrompt).toContain(
+      "only if that tool's schema includes the field",
+    );
+    expect(systemPrompt).toContain(
+      "Copy the exact attachment path or direct HTTP(S) image URL",
+    );
+    expect(systemPrompt).toContain("`text-to-speech`");
     expect(systemPrompt).toContain('{"text":"what to say"}');
     expect(systemPrompt).not.toContain("transcribe_audio");
     expect(trailingSystemMessage).toContain("rename-thread");
@@ -132,6 +147,10 @@ describe("system prompt tool availability", () => {
       "The configured image model (Chroma) takes no reference image",
     );
     expect(systemPrompt).toContain("(flux-2-pro, qwen-edit)");
+    expect(systemPrompt).toContain("before calling the tool");
+    expect(systemPrompt.indexOf("takes no reference image")).toBeLessThan(
+      systemPrompt.indexOf('{"prompt":"a description of the image"}'),
+    );
     // Never "To edit an image, set inputMediaUrl" next to that (pX4qwO0C).
     expect(systemPrompt).not.toContain("To edit an image, set `inputMediaUrl`");
 
@@ -167,7 +186,9 @@ describe("system prompt tool availability", () => {
     expect(systemPrompt).not.toContain("generate_image");
     expect(systemPrompt).not.toContain("generate_video");
     expect(systemPrompt).not.toContain("`text-to-speech`");
-    expect(systemPrompt).toContain("- Images: generate natively in your response");
+    expect(systemPrompt).toContain(
+      "- Images: generate natively in your response",
+    );
   });
 
   it("enforces a default skill's whitelist when skillId carries a variant suffix", async () => {
@@ -183,7 +204,9 @@ describe("system prompt tool availability", () => {
     expect(uncensoredPrompt.systemPrompt).toContain("generate_image");
     expect(uncensoredPrompt.systemPrompt).not.toContain("describe_image");
     expect(uncensoredPrompt.systemPrompt).not.toContain("concat_image");
-    expect(uncensoredPrompt.systemPrompt).not.toContain("When writing to Cortex");
+    expect(uncensoredPrompt.systemPrompt).not.toContain(
+      "When writing to Cortex",
+    );
 
     const gameMasterPrompt = await buildSystemPrompt({
       ...params,
@@ -193,11 +216,14 @@ describe("system prompt tool availability", () => {
     expect(gameMasterPrompt.systemPrompt).toContain("generate_image");
     expect(gameMasterPrompt.systemPrompt).not.toContain("describe_image");
     expect(gameMasterPrompt.systemPrompt).not.toContain("concat_image");
-    expect(gameMasterPrompt.systemPrompt).not.toContain("When writing to Cortex");
+    expect(gameMasterPrompt.systemPrompt).not.toContain(
+      "When writing to Cortex",
+    );
   });
 
   it("keeps unsupported dispatch modes out of the guest rename prompt", async () => {
-    const { systemPrompt, trailingSystemMessage } = await buildSystemPrompt(params);
+    const { systemPrompt, trailingSystemMessage } =
+      await buildSystemPrompt(params);
 
     expect(systemPrompt).not.toContain("callbackMode");
     expect(trailingSystemMessage).toContain("include only toolName and input");

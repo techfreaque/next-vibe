@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Bild generieren",
     dynamicTitle: "Bild: {{prompt}}",
     description:
-      "Erstelle ein Bild aus einer Textbeschreibung mit KI. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
+      "Erstelle ein Bild aus einer Textbeschreibung. Im Tool models findest du mit modelType=image die verfügbaren Modelle und ihre Funktionen. Verwende inputMediaUrl nur mit einem Modell, das Bilder als Eingabe akzeptiert. Wenn das Standardmodell nur Text annimmt, lass dir vor dem Aufruf ein Modell mit Bildeingabe bestätigen. Kopiere Dateipfade genau aus der angezeigten imageUrl, videoUrl, audioUrl oder fileUrl. Rekonstruiere keine Datei-ID.",
     form: {
       title: "Bildgenerierung",
       description: "Gib eine Beschreibung ein, um ein Bild zu generieren",

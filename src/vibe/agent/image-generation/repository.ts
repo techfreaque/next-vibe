@@ -595,15 +595,20 @@ export class ImageGenerationRepository {
     // and return nothing, surfacing as a blank "generation failed". Fail loud
     // and name the models that take one; the requested model is never swapped.
     if (data.inputMediaUrl && !imageModel.inputs.includes("image")) {
-      return fail({
-        message: t("post.errors.modelNoReferenceImage", {
-          model: data.model,
-          models: imageGenModelsAcceptingReference()
-            .map((option) => option.id)
-            .join(", "),
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.modelNoReferenceImage", {
+            model: data.model,
+            models: imageGenModelsAcceptingReference()
+              .map((option) => option.id)
+              .join(", "),
+          }),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
         }),
-        errorType: ErrorResponseTypes.BAD_REQUEST,
-      });
+        "handler-result",
+        "image-model-does-not-accept-reference",
+        { model: imageModel.id },
+      );
     }
 
     const { creditCost, catalogProviderCredits } = priceImageGeneration(

@@ -181,7 +181,7 @@ function buildImageReferenceDetail(
     return "";
   }
   const models = reference.referenceModels.join(", ");
-  return `The configured image model${modelName ? ` (${modelName})` : ""} takes no reference image: a call with \`inputMediaUrl\` is rejected before any charge, and the model is never swapped. To edit or restyle an existing image, tell the user and offer a model that takes one (${models}); set \`model\` to it only after the user agrees.`;
+  return `The configured image model${modelName ? ` (${modelName})` : ""} takes no reference image. For an edit or restyle, ask the user to approve a model that accepts an image (${models}) before calling the tool. After approval, set \`model\` to that model's ID and copy the original image's exact URL or file path into \`inputMediaUrl\`.`;
 }
 
 function buildVideoCapabilityDetail(
@@ -487,23 +487,18 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
             genModelName: mc.imageGenModelName,
             isSameAsChatModel: mc.imageGenIsSameAsChatModel,
             extraDetail: [
+              buildImageReferenceDetail(
+                mc.imageGenModelName,
+                mc.imageGenReference,
+              ),
               'When calling the tool, send `{"prompt":"a description of the image"}` in `input`.',
               buildPromptLimitDetail(
                 mc.imageGenPromptLimit?.maxChars,
                 mc.imageGenPromptLimit?.maxEditChars,
               ),
-              // Prod 2026-12-20 pX4qwO0C (after r1219v): uncensored-lm still
-              // sent a reference image to chroma. The prompt told it "To edit
-              // an image, set inputMediaUrl" and, one line later, that the
-              // configured model takes none. Name the field as the way to edit
-              // only with a model that takes a reference image.
               mc.imageGenReference && !mc.imageGenReference.accepted
-                ? "With a model that takes a reference image, `inputMediaUrl` is its exact returned `imageUrl`, an absolute HTTP(S) image URL, or a storage or Cortex upload path."
+                ? ""
                 : "To edit an image, set `inputMediaUrl` to its exact returned `imageUrl`, an absolute HTTP(S) image URL, or a storage or Cortex upload path.",
-              buildImageReferenceDetail(
-                mc.imageGenModelName,
-                mc.imageGenReference,
-              ),
               "Image editing accepts one reference file. For a true edit that blends multiple images and requires an uncensored model, say that uncensored multi-image editing is unavailable. A layout of the originals is a different result. Offer it when helpful and get the user's agreement before substituting it.",
             ]
               .filter(Boolean)

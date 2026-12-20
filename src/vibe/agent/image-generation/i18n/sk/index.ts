@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Vytvoriť obrázok",
     dynamicTitle: "Obrázok: {{prompt}}",
     description:
-      "Vytvorí obrázok podľa textového zadania. V nástroji models s parametrom modelType=image nájdeš dostupné modely a ich možnosti. Zadaj ID modelu alebo nechaj pole prázdne pre predvolený model používateľa. Parametrom aspectRatio (napr. 16:9) nastavíš formát na šírku alebo na výšku. Cez inputMediaUrl môžeš zadať adresu obrázkovej predlohy. Výsledok obsahuje imageUrl, skutočnú šírku a výšku obrázka a pomer strán outputAspectRatio. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+      "Vytvor obrázok podľa textového zadania. V nástroji models s parametrom modelType=image nájdeš dostupné modely a ich možnosti. Parameter inputMediaUrl použi iba s modelom, ktorý prijíma obrázky. Ak predvolený model prijíma iba text, pred odoslaním predlohy si nechaj schváliť model s obrazovým vstupom. Formát výstupu nastav parametrom aspectRatio. Výsledok obsahuje imageUrl a skutočné hodnoty width, height a outputAspectRatio. Cestu skopíruj presne z hodnoty imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal. Identifikátor súboru nikdy neskladaj z pamäti.",
     form: {
       title: "Tvorba obrázkov",
       description: "Zadaj, aký obrázok chceš vytvoriť.",

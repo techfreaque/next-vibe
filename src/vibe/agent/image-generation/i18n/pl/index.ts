@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Generuj obraz",
     dynamicTitle: "Obraz: {{prompt}}",
     description:
-      "Wygeneruj obraz z opisu tekstowego przy użyciu AI. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
+      "Wygeneruj obraz na podstawie opisu. Użyj parametru modelType=image w narzędziu models, aby sprawdzić dostępne modele i ich możliwości. Podaj inputMediaUrl tylko wtedy, gdy wybrany model przyjmuje obraz. Jeśli domyślny model przyjmuje wyłącznie tekst, przed wywołaniem uzyskaj zgodę użytkownika na model obsługujący obrazy. Skopiuj ścieżkę dokładnie z otrzymanego pola imageUrl, videoUrl, audioUrl lub fileUrl. Nie odtwarzaj identyfikatora pliku.",
     form: {
       title: "Generowanie obrazu",
       description: "Wpisz opis, aby wygenerować obraz",
