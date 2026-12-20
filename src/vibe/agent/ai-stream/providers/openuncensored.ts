@@ -1584,6 +1584,7 @@ const failureCode = z.string().regex(/^[a-z][a-z0-9_.-]{0,63}$/i);
  * once to that route (createFetch, retryableFailures).
  */
 const KEYCHECK_THROTTLE_MESSAGE = /unrecogni[sz]ed api keys/i;
+const KEYCHECK_THROTTLE_CODE = "key_lookup_throttled";
 export const OU_KEYCHECK_THROTTLE_ATTEMPTS = 3;
 /** Attempts the AI SDK makes per request (default maxRetries 2). */
 const OU_SDK_ATTEMPTS = 3;
@@ -1638,7 +1639,11 @@ function routeBlockingFailureKind(
   envelopeCode: string | number | null | undefined,
   bodyLength: number,
 ): "keycheck-throttled" | "front-proxy-unavailable" | null {
-  if (status === 429 && KEYCHECK_THROTTLE_MESSAGE.test(envelopeMessage ?? "")) {
+  if (
+    status === 429 &&
+    (envelopeCode === KEYCHECK_THROTTLE_CODE ||
+      KEYCHECK_THROTTLE_MESSAGE.test(envelopeMessage ?? ""))
+  ) {
     return "keycheck-throttled";
   }
   if (
@@ -1891,12 +1896,14 @@ export function createOpenUncensored(
           response.headers.get("x-request-id"),
         ).data;
         const bodyId = envelope?.ou?.request_id ?? envelope?.error?.request_id;
+        const upstreamErrorCode = envelope?.error?.code ?? null;
+        const providerRequestId = headerId ?? bodyId ?? null;
         const failedAttempt: OuFailedAttempt = {
           summary: {
             status: response.status,
-            upstreamErrorCode: envelope?.error?.code ?? null,
+            upstreamErrorCode,
             retryAfter: response.headers.get("retry-after"),
-            providerRequestId: headerId ?? bodyId ?? null,
+            providerRequestId,
             attemptKind: kind,
           },
           metadata: {
@@ -1912,8 +1919,12 @@ export function createOpenUncensored(
             ouProvider: response.headers.get("x-ou-provider"),
             requestAborted: init?.signal?.aborted ?? false,
             retryAfter: response.headers.get("retry-after"),
+            ...(response.status === 429 &&
+              upstreamErrorCode === KEYCHECK_THROTTLE_CODE && {
+                occurrenceEvidence: { model: modelId, providerRequestId },
+              }),
             providerStepEvidence: {
-              providerRequestId: headerId ?? bodyId ?? null,
+              providerRequestId,
               receiptSource: headerId ? "header" : bodyId ? "body" : null,
               requestedModel: modelId,
               attemptKind: kind,
@@ -1936,7 +1947,7 @@ export function createOpenUncensored(
                     ? "empty"
                     : "other",
               upstreamErrorType: envelope?.error?.type ?? null,
-              upstreamErrorCode: envelope?.error?.code ?? null,
+              upstreamErrorCode,
               requestBytes:
                 typeof init?.body === "string"
                   ? Buffer.byteLength(init.body)
@@ -1949,7 +1960,7 @@ export function createOpenUncensored(
             ? routeBlockingFailureKind(
                 response.status,
                 envelope?.error?.message,
-                envelope?.error?.code,
+                upstreamErrorCode,
                 upstreamError.body.length,
               )
             : null;
@@ -1963,7 +1974,7 @@ export function createOpenUncensored(
               modelId,
               {
                 kind: failureKind,
-                providerRequestId: headerId ?? bodyId ?? null,
+                providerRequestId,
                 attemptElapsedMs: Math.round(performance.now() - startedAt),
               },
             );

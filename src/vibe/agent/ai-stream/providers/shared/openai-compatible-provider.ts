@@ -497,8 +497,17 @@ export function createPromptEngineeredProvider(
         statusText: response.statusText,
         body: upstreamError.summary,
         cfRay: upstreamError.cfRay,
-        upstreamResponseKind: upstreamError.isHtmlPage ? "html" : "api",
+        upstreamResponseKind: upstreamError.isHtmlPage ? "edge-html" : "api",
         model: parsedBody.model,
+        ...(response.status === 403 &&
+          upstreamError.isHtmlPage &&
+          upstreamError.cfRay &&
+          /^[a-f0-9]{16,32}-[A-Z]{3}$/.test(upstreamError.cfRay) && {
+            occurrenceEvidence: {
+              model: parsedBody.model,
+              cfRay: upstreamError.cfRay,
+            },
+          }),
         requestChars: bodyString.length,
         providerStepEvidence: {
           requestBytes: Buffer.byteLength(bodyString),

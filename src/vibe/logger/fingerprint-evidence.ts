@@ -1237,7 +1237,8 @@ function getEvidence(
   if (
     PROVIDER_API_ERROR.test(message) &&
     field("status") === 403 &&
-    field("upstreamResponseKind") === "html" &&
+    (field("upstreamResponseKind") === "edge-html" ||
+      field("upstreamResponseKind") === "html") &&
     typeof field("cfRay") === "string"
   ) {
     // The provider's Cloudflare edge denied the request before routing it to

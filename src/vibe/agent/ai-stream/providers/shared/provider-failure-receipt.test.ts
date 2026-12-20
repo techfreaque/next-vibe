@@ -3,7 +3,9 @@ import { expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { ApiProvider } from "../../../models/models";
 import { createOpenUncensored } from "../openuncensored";
+import { isRouteStalled } from "../route-stall-breaker";
 import { createPromptEngineeredProvider } from "./openai-compatible-provider";
 import { isProviderFailureLogged } from "./provider-failure-receipt";
 import { withBufferedToolCalls } from "./tool-call-delta-buffer";
@@ -15,7 +17,7 @@ it("keeps the provider edge receipt on the SDK error", async () => {
     async () =>
       new Response(
         "<!doctype html><html><title>Attention Required! | Cloudflare</title></html>",
-        { status: 403, headers: { "cf-ray": "fixture-edge-ray" } },
+        { status: 403, headers: { "cf-ray": "0123456789abcdef-FRA" } },
       ),
   );
   const error = mock(() => undefined);
@@ -51,10 +53,59 @@ it("keeps the provider edge receipt on the SDK error", async () => {
     "[FreedomGPT] API Error",
     expect.objectContaining({
       status: 403,
-      upstreamResponseKind: "html",
-      cfRay: "fixture-edge-ray",
+      upstreamResponseKind: "edge-html",
+      cfRay: "0123456789abcdef-FRA",
+      occurrenceEvidence: { cfRay: "0123456789abcdef-FRA", model: "liberty" },
     }),
   );
+});
+
+it("applies the existing route hold to repeated key lookup codes regardless of message wording", async () => {
+  const providerModel = "fixture-keycheck-code";
+  const route = { apiProvider: ApiProvider.OPENUNCENSORED, providerModel };
+  const send = mock(async () =>
+    Response.json(
+      {
+        error: {
+          code: "key_lookup_throttled",
+          message: "Key verification is busy.",
+        },
+      },
+      {
+        status: 429,
+        headers: {
+          "x-request-id": "ou_keycheck_fixture",
+          "retry-after-ms": "1",
+        },
+      },
+    ),
+  );
+  const error = mock<typeof logger.error>(() => undefined);
+  const provider = createOpenUncensored(
+    { ...logger, error },
+    Object.assign(send, { preconnect: fetch.preconnect }),
+  );
+
+  expect(isRouteStalled(route)).toBe(false);
+  const result = streamText({
+    model: provider.chat(providerModel),
+    prompt: "offline fixture",
+  });
+  const failures = await Array.fromAsync(result.fullStream);
+  expect(failures.some((part) => part.type === "error")).toBe(true);
+  expect(send).toHaveBeenCalledTimes(3);
+  expect(isRouteStalled(route)).toBe(true);
+  expect(
+    error.mock.calls.find(
+      ([message]) => message === "[OpenUncensored] API Error",
+    )?.[1],
+  ).toMatchObject({
+    occurrenceEvidence: {
+      model: providerModel,
+      providerRequestId: "ou_keycheck_fixture",
+    },
+    retryEvidence: { failedAttempts: 3, ending: "retries-exhausted" },
+  });
 });
 
 it("records a rejected alternate once without waiting for an SDK retry", async () => {

@@ -26,7 +26,12 @@ const keycheckFingerprint = (
   ]);
 
 it("groups provider edge denials without merging API refusals or other providers", () => {
-  const key = edgeDenialFingerprint("FreedomGPT", "liberty", "ray-one", "html");
+  const key = edgeDenialFingerprint(
+    "FreedomGPT",
+    "liberty",
+    "ray-one",
+    "edge-html",
+  );
   expect(key).toBeDefined();
   expect(edgeDenialFingerprint("FreedomGPT", "other", "ray-two", "html")).toBe(
     key,
