@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { ModelMessage } from "ai";
 import { and, asc, eq, inArray, like } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -13,6 +14,10 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import {
+  MID_STREAM_SUMMARY_NOTE,
+  MID_STREAM_SUMMARY_PREFIX,
+} from "../../../../../ai-stream/repository/compacting/mid-stream-partition";
 import {
   fetchAncestorBranch,
   findLatestThreadMessage,
@@ -29,6 +34,7 @@ import {
   chatMessages,
   chatThreads,
 } from "../../../../db";
+import { ChatMessageRole } from "../../../../enum";
 import {
   canManageFolder,
   canViewFolder,
@@ -81,7 +87,14 @@ export interface ProjectContext {
   ownerUserId: string | null;
   /** Primary knowledge directory (the chat's own folder). */
   knowledgeDir: string;
+  readableFolderIds: string[];
   query: ProjectRecallQuery[];
+}
+
+interface ProjectRecallRequest {
+  threadId: string;
+  messageEmbedReady?: Promise<void>;
+  step?: { branchTip: string | null; messages: readonly ModelMessage[] };
 }
 
 /**
@@ -95,9 +108,12 @@ export async function loadProjectContext(
   user: JwtPayloadType,
   logger: EndpointLogger,
   locale: CountryLanguage,
-  recall?: { threadId: string; messageEmbedReady?: Promise<void> },
+  recall?: ProjectRecallRequest,
 ): Promise<ProjectContext | null> {
   try {
+    if (recall?.step) {
+      await recall.messageEmbedReady?.catch(() => undefined);
+    }
     const self = await loadFolder(folderId);
     if (
       !self ||
@@ -169,10 +185,16 @@ export async function loadProjectContext(
     if (instructions.length === 0 && files.length === 0) {
       return null;
     }
-    const query =
-      recall && files.length > 0
-        ? await loadProjectRecallQuery(recall, self, user, logger, locale)
-        : [];
+    const query = recall
+      ? await loadProjectRecallQuery(
+          recall,
+          self,
+          user,
+          logger,
+          locale,
+          files.length > 0,
+        )
+      : [];
     if (!query) {
       return null;
     }
@@ -181,6 +203,7 @@ export async function loadProjectContext(
       files,
       ownerUserId: self.userId,
       knowledgeDir: knowledgePath(self.id),
+      readableFolderIds: ordered.map((folder) => folder.id),
       query,
     };
   } catch (error) {
@@ -192,14 +215,12 @@ export async function loadProjectContext(
 }
 
 async function loadProjectRecallQuery(
-  {
-    threadId,
-    messageEmbedReady,
-  }: { threadId: string; messageEmbedReady?: Promise<void> },
+  { threadId, messageEmbedReady, step }: ProjectRecallRequest,
   folder: ChatFolder,
   user: JwtPayloadType,
   logger: EndpointLogger,
   locale: CountryLanguage,
+  hasFiles: boolean,
 ): Promise<ProjectRecallQuery[] | null> {
   const [thread] = await db
     .select()
@@ -216,8 +237,16 @@ async function loadProjectRecallQuery(
     return null;
   }
 
-  const latest = await findLatestThreadMessage(threadId);
-  const branch = await fetchAncestorBranch(threadId, latest?.id, logger);
+  if (!hasFiles) {
+    return [];
+  }
+  const tip = step
+    ? step.branchTip
+    : (await findLatestThreadMessage(threadId))?.id;
+  if (!step) {
+    await messageEmbedReady?.catch(() => undefined);
+  }
+  const branch = await fetchAncestorBranch(threadId, tip, logger);
   const recent = branch
     .toReversed()
     .filter((message) => !message.metadata?.compactingFailed)
@@ -227,39 +256,106 @@ async function loadProjectRecallQuery(
         ? [
             {
               id: message.id,
+              role: message.role,
               text,
               summary: message.metadata?.isCompacting === true,
             },
           ]
         : [];
     });
-  const messages = recent.filter((message) => !message.summary).slice(0, 4);
-  const summary = recent.find((message) => message.summary);
-  if (messages.length === 0) {
-    return summary ? [{ text: summary.text, embedding: null, weight: 1 }] : [];
+  const storedSummary = recent.find((message) => message.summary)?.text;
+  const storedMessages = recent.filter((message) => !message.summary);
+  let summary = storedSummary;
+  let messages: Array<{ id?: string; text: string }> = storedMessages.slice(
+    0,
+    4,
+  );
+  if (step) {
+    // Use the prepared prompt: a compacting row cuts the stored branch at the
+    // summary, while the provider still receives retained turns and the user
+    // request. Match stored vectors only to identical text on the active branch.
+    messages = [];
+    let cursor = 0;
+    for (const message of step.messages.toReversed()) {
+      if (
+        message.role === "system" &&
+        message.content.startsWith(MID_STREAM_SUMMARY_PREFIX) &&
+        message.content.endsWith(MID_STREAM_SUMMARY_NOTE)
+      ) {
+        summary =
+          buildMessageEmbedText({
+            role: "assistant",
+            content: message.content.slice(
+              MID_STREAM_SUMMARY_PREFIX.length,
+              -MID_STREAM_SUMMARY_NOTE.length,
+            ),
+            metadata: null,
+          }) ?? undefined;
+        continue;
+      }
+      if (
+        messages.length === 4 ||
+        (message.role !== "user" && message.role !== "assistant")
+      ) {
+        continue;
+      }
+      const content =
+        typeof message.content === "string"
+          ? message.content
+          : (message.content.find((part) => part.type === "text")?.text ?? "");
+      const text = buildMessageEmbedText({
+        role: message.role,
+        content,
+        metadata: null,
+      });
+      if (!text || (message.role === "assistant" && text === storedSummary)) {
+        continue;
+      }
+      const role =
+        message.role === "user"
+          ? ChatMessageRole.USER
+          : ChatMessageRole.ASSISTANT;
+      const index = storedMessages.findIndex(
+        (row, position) =>
+          position >= cursor && row.role === role && row.text === text,
+      );
+      const stored = storedMessages[index];
+      if (stored) {
+        cursor = index + 1;
+      }
+      messages.push({ id: stored?.id, text });
+    }
   }
 
-  await messageEmbedReady?.catch(() => undefined);
-  const vectors = await db
-    .select({ id: chatMessages.id, embedding: chatMessages.embedding })
-    .from(chatMessages)
-    .where(
-      and(
-        eq(chatMessages.threadId, threadId),
-        inArray(
-          chatMessages.id,
-          messages.map((message) => message.id),
-        ),
-      ),
-    );
+  const ids = messages.flatMap(({ id }) => (id ? [id] : []));
+  const vectors =
+    ids.length > 0
+      ? await db
+          .select({ id: chatMessages.id, embedding: chatMessages.embedding })
+          .from(chatMessages)
+          .where(
+            and(
+              eq(chatMessages.threadId, threadId),
+              inArray(chatMessages.id, ids),
+            ),
+          )
+      : [];
   const embeddings = new Map(vectors.map((row) => [row.id, row.embedding]));
   return [
     ...messages.map((message, index) => ({
       text: message.text,
-      embedding: embeddings.get(message.id) ?? null,
+      embedding: message.id ? (embeddings.get(message.id) ?? null) : null,
       weight: index === 0 ? 1 : 0.5,
     })),
-    ...(summary ? [{ text: summary.text, embedding: null, weight: 0.25 }] : []),
+    ...(summary
+      ? [
+          {
+            text: summary,
+            embedding: null,
+            weight: messages.length > 0 ? 0.25 : 1,
+          },
+        ]
+      : []),
   ];
 }
 

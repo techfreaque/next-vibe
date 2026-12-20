@@ -28,6 +28,7 @@ import type {
   ModelMessage,
   ProviderMetadata,
   StepResult,
+  SystemModelMessage,
   TextStreamPart,
   ToolSet,
 } from "ai";
@@ -259,6 +260,23 @@ interface PreparedStep {
   messages?: ModelMessage[];
   toolChoice?: "none";
   maxOutputTokens?: number;
+  instructions?: SystemModelMessage[];
+}
+
+function cachedSystemInstructions(systemPrompt: string): SystemModelMessage[] {
+  return systemPrompt
+    ? [
+        {
+          role: "system",
+          content: systemPrompt,
+          providerOptions: {
+            openrouter: {
+              cacheControl: { type: "ephemeral", ttl: "1h" },
+            },
+          },
+        },
+      ]
+    : [];
 }
 
 function validationRejectedToolCalls(step: StepResult<ToolSet>): Set<string> {
@@ -555,6 +573,7 @@ export class StreamLoop implements StreamLoopState {
    *  prepareStep result) - sized in the log on a context-length overflow. */
   private lastPromptMessages: readonly ModelMessage[] = [];
   private lastPromptStep = 0;
+  private lastPromptSystem = "";
   private repetitionRequestSettings: {
     temperature: number | null;
     topP: number | null;
@@ -747,8 +766,11 @@ export class StreamLoop implements StreamLoopState {
   }
 
   /** Estimated input of a step that sends `messages` (step-input-estimate.ts). */
-  private estimateStepInput(messages: ModelMessage[]): Promise<number> {
-    const { modelConfig, systemPrompt, tools } = this.p;
+  private estimateStepInput(
+    messages: ModelMessage[],
+    systemPrompt: string = this.p.systemPrompt,
+  ): Promise<number> {
+    const { modelConfig, tools } = this.p;
     return estimateStepInputTokens(messages, systemPrompt, tools, modelConfig);
   }
 
@@ -818,13 +840,14 @@ export class StreamLoop implements StreamLoopState {
   /** Price a follow-up using the last reported prompt size to correct underestimates. */
   private async checkNextStepBudget(
     messages: ModelMessage[],
+    systemPrompt: string,
     priorPromptEstimate: number,
     stepNumber: number,
     budgetModel: ChatModelOption,
   ): Promise<{ cap: OutputCap; inputTokens: number }> {
     const { modelConfig, modelCost, ctx, logger } = this.p;
     const inputTokens =
-      (await this.estimateStepInput(messages)) +
+      (await this.estimateStepInput(messages, systemPrompt)) +
       Math.max(0, ctx.lastStepInputTokens - priorPromptEstimate);
     const remainingCredits = this.remainingCredits();
     const cap = computeOutputCap({
@@ -869,9 +892,10 @@ export class StreamLoop implements StreamLoopState {
     }
     const stepNumber = steps.length;
     // The SDK uses the previous request plus the tool results after toModelOutput.
-    const priorPromptEstimate = await this.estimateStepInput([
-      ...this.lastPromptMessages,
-    ]);
+    const priorPromptEstimate = await this.estimateStepInput(
+      [...this.lastPromptMessages],
+      this.lastPromptSystem,
+    );
     // A discovered tool the loop ran itself answers with its real outcome,
     // not the SDK's "unavailable tool" error.
     const nextMessages = [
@@ -887,8 +911,12 @@ export class StreamLoop implements StreamLoopState {
           this.p.streamAbortController.signal,
         )
       : this.p.modelConfig;
+    const project = this.p.systemPromptParams?.projectPromptRefresh;
     const beforePrep = await this.checkNextStepBudget(
       nextMessages,
+      // Project changes may remove the previous instructions or excerpts.
+      // Charge for the current authorized fragment at final admission below.
+      project?.withoutProject ?? this.lastPromptSystem,
       priorPromptEstimate,
       stepNumber,
       budgetModel,
@@ -906,8 +934,17 @@ export class StreamLoop implements StreamLoopState {
       stepNumber,
     );
     const messages = prepared.messages ?? nextMessages;
+    const { ctx } = this.p;
+    const systemPrompt = project
+      ? await project.refresh(
+          ctx.pendingQueueParentId ?? ctx.lastParentId ?? ctx.currentParentId,
+          messages,
+          ctx.dbWriter.assistantEmbedPromise ?? undefined,
+        )
+      : this.lastPromptSystem;
     const { cap, inputTokens } = await this.checkNextStepBudget(
       messages,
+      systemPrompt,
       priorPromptEstimate,
       stepNumber,
       budgetModel,
@@ -927,7 +964,7 @@ export class StreamLoop implements StreamLoopState {
       .reserve({ inputTokens, cap, budgetModel })
       .finally(() => endHold?.());
     if (held.kind !== "granted") {
-      const { ctx, logger, modelConfig, threadId, user } = this.p;
+      const { logger, modelConfig, threadId, user } = this.p;
       if (held.kind === "failed") {
         if (held.error.inferenceAccess) {
           this.inferenceRefusal = held.error;
@@ -990,8 +1027,16 @@ export class StreamLoop implements StreamLoopState {
     const maxOutputTokens = this.stepOutputBudget(inputTokens);
     this.lastPromptStep = stepNumber;
     this.lastPromptMessages = messages;
-    this.p.ctx.estimatedInputTokens = inputTokens;
-    return { ...prepared, messages, maxOutputTokens };
+    this.lastPromptSystem = systemPrompt;
+    ctx.estimatedInputTokens = inputTokens;
+    return {
+      ...prepared,
+      messages,
+      maxOutputTokens,
+      ...(project
+        ? { instructions: cachedSystemInstructions(systemPrompt) }
+        : {}),
+    };
   }
 
   /**
@@ -1496,20 +1541,6 @@ export class StreamLoop implements StreamLoopState {
         )
       : undefined;
 
-    const systemWithCacheControl = systemPrompt
-      ? [
-          {
-            role: "system" as const,
-            content: systemPrompt,
-            providerOptions: {
-              openrouter: {
-                cacheControl: { type: "ephemeral" as const, ttl: "1h" },
-              },
-            },
-          },
-        ]
-      : undefined;
-
     // Build generation settings for custom media providers.
     // providerOptions must be Record<string, JSONObject> (provider-keyed
     // objects). We use the "generation" key; custom providers read
@@ -1560,6 +1591,7 @@ export class StreamLoop implements StreamLoopState {
     const temperatureParam = chatSamplingParams(modelConfig.features);
 
     this.lastPromptMessages = messages;
+    this.lastPromptSystem = systemPrompt;
     let nextStep: PreparedStep | null = null;
     // OpenRouter: the garbled-output guard may replace a broken attempt with
     // a retry mid-step; NanoGPT / OpenUncensored: a busy or malformed-tool-call
@@ -1828,7 +1860,7 @@ export class StreamLoop implements StreamLoopState {
         ? { maxOutputTokens: initialMaxOutputTokens }
         : {}),
       abortSignal: streamAbortController.signal,
-      system: systemWithCacheControl,
+      system: systemPrompt ? cachedSystemInstructions(systemPrompt) : undefined,
       allowSystemInMessages: true,
       ...(Object.keys(providerOptions).length > 0 ? { providerOptions } : {}),
       ...(tools
@@ -2789,7 +2821,7 @@ export class StreamLoop implements StreamLoopState {
             upstreamReason === "errors.providerRequestTooLarge"
               ? {
                   ...summarizePromptSize(
-                    this.p.systemPrompt,
+                    this.lastPromptSystem,
                     this.lastPromptMessages,
                   ),
                 }
@@ -2929,7 +2961,7 @@ export class StreamLoop implements StreamLoopState {
       // payload (e.g. media as base64 text) is identifiable from the log.
       if (isContextOverflowText(errorText)) {
         const promptSize = summarizePromptSize(
-          this.p.systemPrompt,
+          this.lastPromptSystem,
           this.lastPromptMessages,
         );
         logger.error("[AI Stream] Context overflow: prompt size breakdown", {

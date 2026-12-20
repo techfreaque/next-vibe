@@ -20,6 +20,7 @@ import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { withNanoGptReceiptId } from "../../../shared/provider-job-id";
 import { TtsSynthesis } from "../../../text-to-speech/synthesis";
 import { settledBudgetCredits } from "../../../usage-meter/budget";
+import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";
 import { shrinkConsumedToolResults } from "../context/old-tool-result-shrink";
 import { truncateToContextWindow } from "../context/token-budget";
 import {
@@ -508,9 +509,14 @@ async function performMidStreamCompacting(
   ) {
     return stepMessages;
   }
+  // The project slot is refreshed on the final prepared messages. A stale
+  // block must not trigger extra truncation during preliminary preparation.
+  const systemPrompt =
+    state.p.systemPromptParams?.projectPromptRefresh?.withoutProject ??
+    state.p.systemPrompt;
   const estimatedInputTokens = await estimateRequestInputTokens({
     messages: stepMessages,
-    systemPrompt: state.p.systemPrompt,
+    systemPrompt,
     tools: state.p.tools,
     route: state.p.modelConfig,
   });
@@ -536,8 +542,7 @@ async function performMidStreamCompacting(
     return stepMessages;
   }
 
-  const { modelConfig, modelCost, creditBalance, tools, systemPrompt } =
-    state.p;
+  const { modelConfig, modelCost, creditBalance, tools } = state.p;
   const remaining =
     creditBalance -
     ctx.dbWriter.totalCreditsDeducted -
@@ -861,7 +866,8 @@ async function refreshCortexContext(
       if (
         msg?.role === "system" &&
         typeof msg.content === "string" &&
-        !isContextLine(msg.content)
+        !isContextLine(msg.content) &&
+        !msg.content.startsWith(MID_STREAM_SUMMARY_PREFIX)
       ) {
         replaceIdx = i;
         break;

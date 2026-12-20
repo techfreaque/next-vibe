@@ -21,6 +21,7 @@
 
 import "server-only";
 
+import type { ModelMessage } from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -33,6 +34,12 @@ import {
 } from "../../../core/execution-context";
 import type { ChatMessage } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
+import { supportsFolderProjects } from "../../chat/folders/subfolders/[subFolderId]/project/project-roots";
+import { createProjectRecallCache } from "../../chat/folders/subfolders/[subFolderId]/project/recall-cache";
+import {
+  buildFolderProjectPrompt,
+  folderProjectFragment,
+} from "../../chat/folders/system-prompt";
 import type {
   MediaCapabilitiesParams,
   SystemPromptServerParams,
@@ -43,14 +50,13 @@ import type {
 export const CONTINUE_CONVERSATION_PROMPT =
   "Continue as the assistant. Address the latest user request directly, following any additional instructions below. If a previous assistant did not complete the request, attempt it yourself with the available tools and original attachments. Do not summarize or critique the previous reply unless the user asks for that.";
 
-function generateSystemPrompt(params: {
-  leadingFragments: Array<{ priority: number; str: string }>;
-}): string {
-  const { leadingFragments } = params;
-  return leadingFragments
-    .toSorted((a, b) => a.priority - b.priority)
-    .map((f) => f.str)
-    .join("\n\n");
+export interface ProjectPromptRefresh {
+  withoutProject: string;
+  refresh: (
+    branchTip: string | null,
+    messages: readonly ModelMessage[],
+    messageEmbedReady?: Promise<void>,
+  ) => Promise<string>;
 }
 
 function buildTrailingSystemMessage(params: {
@@ -98,6 +104,7 @@ function buildTrailingSystemMessage(params: {
 export interface SystemPromptResult {
   systemPrompt: string;
   trailingSystemMessage: string;
+  bindProjectRefresh?: (appendedInstructions: string) => ProjectPromptRefresh;
 }
 
 export interface SystemPromptParams {
@@ -127,6 +134,7 @@ export interface SystemPromptParams {
   mediaCapabilities?: MediaCapabilitiesParams;
   /** Fired user-message embed — awaited by the cortex search (see server params). */
   messageEmbedReady?: Promise<void>;
+  projectPromptRefresh?: ProjectPromptRefresh;
   /** Reports how long one stage of the prompt build took (turn timing). */
   reportPromptStage?: (stage: string, elapsedMs: number) => void;
   threadId: string | null;
@@ -146,6 +154,7 @@ export interface SystemPromptParams {
 export async function buildSystemPrompt(
   params: SystemPromptParams,
   placement?: "trailing",
+  refreshProject = false,
 ): Promise<SystemPromptResult> {
   const {
     skillId,
@@ -178,6 +187,16 @@ export async function buildSystemPrompt(
     callMode,
   });
 
+  const projectRecallCache =
+    refreshProject &&
+    placement !== "trailing" &&
+    supportsFolderProjects(rootFolderId) &&
+    subFolderId &&
+    params.threadId &&
+    !user.isPublic
+      ? createProjectRecallCache()
+      : undefined;
+
   const serverParams: SystemPromptServerParams = {
     toolExecutionContext: params.toolExecutionContext,
     user,
@@ -199,6 +218,7 @@ export async function buildSystemPrompt(
     memoryLimit: memoryLimit ?? null,
     mediaCapabilities,
     messageEmbedReady: params.messageEmbedReady,
+    projectRecallCache,
     reportPromptStage: params.reportPromptStage,
     threadId: params.threadId ?? null,
     threadlessPreview: params.threadlessPreview ?? false,
@@ -217,14 +237,69 @@ export async function buildSystemPrompt(
     performance.now() - fragmentsStartedAt,
   );
 
-  const systemPrompt = generateSystemPrompt({ leadingFragments: leading });
+  const ordered = leading.toSorted((a, b) => a.priority - b.priority);
+  const systemPrompt = ordered.map(({ str }) => str).join("\n\n");
+  let bindProjectRefresh: SystemPromptResult["bindProjectRefresh"];
+  if (projectRecallCache && subFolderId && !user.isPublic) {
+    // Capture the slot structurally, including when it was empty. Other
+    // fragments keep their ordering and exactly the bytes from setup.
+    const before = ordered
+      .filter(({ priority }) => priority < folderProjectFragment.priority)
+      .map(({ str }) => str)
+      .join("\n\n");
+    const after = ordered
+      .filter(
+        ({ priority, id }) =>
+          priority >= folderProjectFragment.priority &&
+          id !== folderProjectFragment.id,
+      )
+      .map(({ str }) => str)
+      .join("\n\n");
+    bindProjectRefresh = (appendedInstructions): ProjectPromptRefresh => {
+      const assemble = (project: string | null): string =>
+        [before, project, after].filter(Boolean).join("\n\n") +
+        appendedInstructions;
+      return {
+        withoutProject: assemble(null),
+        refresh: async (
+          branchTip,
+          messages,
+          messageEmbedReady,
+        ): Promise<string> => {
+          try {
+            return assemble(
+              await buildFolderProjectPrompt(
+                {
+                  ...serverParams,
+                  // Prompt tool permissions are memoized per execution context.
+                  toolExecutionContext: {
+                    ...serverParams.toolExecutionContext,
+                  },
+                  messageEmbedReady,
+                },
+                projectRecallCache,
+                { branchTip, messages },
+              ),
+            );
+          } catch (error) {
+            projectRecallCache(user.id, subFolderId, params.threadId, null);
+            logger.warn("Failed to refresh folder project prompt", {
+              folderId: subFolderId,
+              error: error instanceof Error ? error.message : String(error),
+            });
+            return assemble(null);
+          }
+        },
+      };
+    };
+  }
 
   const trailingSystemMessage = buildTrailingSystemMessage({
     trailingFragments: trailing.map((x) => x.str),
     voiceTranscription,
   });
 
-  return { systemPrompt, trailingSystemMessage };
+  return { systemPrompt, trailingSystemMessage, bindProjectRefresh };
 }
 
 // ─── Message metadata ([Context:] lines) ─────────────────────────────────────

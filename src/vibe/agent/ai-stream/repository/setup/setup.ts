@@ -1449,9 +1449,13 @@ async function prepareAiStream(
         }
       : null,
   };
-  // eslint-disable-next-line prefer-const -- builtSystemPrompt is overridden for remote-folder local loops
-  let { systemPrompt: builtSystemPrompt, trailingSystemMessage } =
-    await buildSystemPrompt(systemPromptParams);
+  const initialPrompt = await buildSystemPrompt(
+    systemPromptParams,
+    undefined,
+    !params.relayReceiver && data.executionContext.mode !== "relay",
+  );
+  let builtSystemPrompt = initialPrompt.systemPrompt;
+  const { trailingSystemMessage } = initialPrompt;
 
   // ── REMOTE-FOLDER thread running its loop LOCALLY ──────────────────────────
   // A REMOTE-rooted stream that reaches setup IS a local loop: it must behave
@@ -1735,6 +1739,10 @@ async function prepareAiStream(
         toolConfirmationResults,
         toolExecutionContext,
       });
+
+  systemPromptParams.projectPromptRefresh = initialPrompt.bindProjectRefresh?.(
+    updatedSystemPrompt.slice(builtSystemPrompt.length),
+  );
 
   endToolCatalog();
   // Pre-flight: the wallet must cover the INPUT of this prompt at the most
