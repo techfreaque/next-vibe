@@ -1143174,6 +1143174,514 @@
     "credits": 0
   },
   {
+    "toolName": "ops-deploy-status",
+    "title": "Estado del despliegue",
+    "titleShort": "Estado del despliegue",
+    "description": "Muestra las revisiones activas, los commits pendientes, el progreso del despliegue y los resultados guardados de las pruebas básicas de navegador.",
+    "fields": {
+      "usage": {
+        "response": true
+      },
+      "children": {
+        "head": {
+          "type": "text",
+          "label": "HEAD local",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "nodes": {
+          "type": "text",
+          "label": "Nodos de producción",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "s1": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "revision": {
+                            "def": {
+                              "type": "string",
+                              "checks": [{}]
+                            },
+                            "type": "string"
+                          },
+                          "startedAt": {
+                            "def": {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "datetime",
+                                    "check": "string_format",
+                                    "offset": false,
+                                    "local": false,
+                                    "precision": null,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "type": "string"
+                          },
+                          "commitsPending": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": [
+                                    {
+                                      "def": {
+                                        "type": "number",
+                                        "check": "number_format",
+                                        "abort": false,
+                                        "format": "safeint"
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    },
+                                    {}
+                                  ]
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "s2": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "revision": {
+                            "def": {
+                              "type": "string",
+                              "checks": [{}]
+                            },
+                            "type": "string"
+                          },
+                          "startedAt": {
+                            "def": {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "datetime",
+                                    "check": "string_format",
+                                    "offset": false,
+                                    "local": false,
+                                    "precision": null,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "type": "string"
+                          },
+                          "commitsPending": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": [
+                                    {
+                                      "def": {
+                                        "type": "number",
+                                        "check": "number_format",
+                                        "abort": false,
+                                        "format": "safeint"
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    },
+                                    {}
+                                  ]
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "nullable"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "activity": {
+          "type": "text",
+          "label": "Actividad de despliegue local",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "stage": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "gate": "gate",
+                      "push": "push",
+                      "smoke": "smoke",
+                      "running": "running",
+                      "idle": "idle",
+                      "unavailable": "unavailable"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "gate": "gate",
+                    "push": "push",
+                    "smoke": "smoke",
+                    "running": "running",
+                    "idle": "idle",
+                    "unavailable": "unavailable"
+                  },
+                  "options": [
+                    "gate",
+                    "push",
+                    "smoke",
+                    "running",
+                    "idle",
+                    "unavailable"
+                  ]
+                },
+                "target": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "smoke": {
+          "type": "text",
+          "label": "Resultados guardados de las pruebas básicas de navegador",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "s1": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "checkedAt": {
+                            "def": {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "datetime",
+                                    "check": "string_format",
+                                    "offset": false,
+                                    "local": false,
+                                    "precision": null,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "type": "string"
+                          },
+                          "ok": {
+                            "def": {
+                              "type": "boolean"
+                            },
+                            "type": "boolean"
+                          },
+                          "passed": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {}
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "failed": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {}
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "s2": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "checkedAt": {
+                            "def": {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "datetime",
+                                    "check": "string_format",
+                                    "offset": false,
+                                    "local": false,
+                                    "precision": null,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "type": "string"
+                          },
+                          "ok": {
+                            "def": {
+                              "type": "boolean"
+                            },
+                            "type": "boolean"
+                          },
+                          "passed": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {}
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "failed": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {}
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "combined": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "checkedAt": {
+                            "def": {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "datetime",
+                                    "check": "string_format",
+                                    "offset": false,
+                                    "local": false,
+                                    "precision": null,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "type": "string"
+                          },
+                          "ok": {
+                            "def": {
+                              "type": "boolean"
+                            },
+                            "type": "boolean"
+                          },
+                          "passed": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {}
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "failed": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {}
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "nullable"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "devTools",
+    "tags": ["Estado del despliegue"],
+    "aliases": ["ops-deploy-status"],
+    "credits": 0
+  },
+  {
     "toolName": "ops-error-counts",
     "title": "Incidencias pendientes",
     "titleShort": "Incidencias pendientes",
@@ -1143249,6 +1143757,378 @@
     "category": "devTools",
     "tags": ["Estado operativo"],
     "aliases": ["ops-error-counts"],
+    "credits": 0
+  },
+  {
+    "toolName": "ops-error-partition-status",
+    "title": "Estado de las particiones de errores",
+    "titleShort": "Estado de las particiones de errores",
+    "description": "Muestra el número de grupos de registros sin resolver por partición y los commits listos para desplegar según los registros.",
+    "fields": {
+      "usage": {
+        "response": true
+      },
+      "children": {
+        "partitions": {
+          "type": "text",
+          "label": "Particiones",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "infra": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "open": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "recent": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "ai": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "open": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "recent": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "client": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "open": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "recent": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "rest": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "open": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "recent": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "registers": {
+          "type": "text",
+          "label": "Commits listos para desplegar",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "partition": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "infra": "infra",
+                              "ai": "ai",
+                              "client": "client",
+                              "rest": "rest"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "infra": "infra",
+                            "ai": "ai",
+                            "client": "client",
+                            "rest": "rest"
+                          },
+                          "options": ["infra", "ai", "client", "rest"]
+                        },
+                        "name": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "ready": {
+                          "def": {
+                            "type": "array",
+                            "element": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "array",
+                          "element": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "partition": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "infra": "infra",
+                            "ai": "ai",
+                            "client": "client",
+                            "rest": "rest"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "infra": "infra",
+                          "ai": "ai",
+                          "client": "client",
+                          "rest": "rest"
+                        },
+                        "options": ["infra", "ai", "client", "rest"]
+                      },
+                      "name": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "ready": {
+                        "def": {
+                          "type": "array",
+                          "element": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "deployedBaseline": {
+          "type": "text",
+          "label": "Último despliegue registrado",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "devTools",
+    "tags": ["Estado de las particiones de errores"],
+    "aliases": ["ops-error-partition-status"],
     "credits": 0
   }
 ]
