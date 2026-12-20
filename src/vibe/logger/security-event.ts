@@ -98,7 +98,7 @@ interface HttpFailureSource {
   evidence?: LoggerMetadata;
 }
 
-const httpFailureSources = new WeakMap<ErrorResponseType, HttpFailureSource>();
+const httpFailureSources = new WeakMap<WeakKey, HttpFailureSource>();
 
 /** Preserve private failure evidence for an HTTP or in-process tool call. */
 export function withRouteFailureSource(
@@ -125,7 +125,7 @@ export function withRouteFailureSource(
 }
 
 export function httpFailureSource(
-  error: ErrorResponseType,
+  error: WeakKey,
 ): HttpFailureSource | undefined {
   return httpFailureSources.get(error);
 }

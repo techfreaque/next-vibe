@@ -18,14 +18,34 @@
 
 import { createHash } from "node:crypto";
 
+import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { TOOL_CALL_FAILED } from "next-vibe/logger/fingerprint-evidence";
-import { httpFailureSource } from "next-vibe/logger/security-event";
+import {
+  httpFailureSource,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
 
 export { TOOL_CALL_FAILED };
+
+/** Preserve in-process refusal metadata when the schema copies the result. */
+export function parseToolFailureOutput(
+  output: WeakKey,
+): ErrorResponseType | undefined {
+  const parsed = errorResponseSchema.safeParse(output).data;
+  const source = httpFailureSource(output);
+  return parsed && source
+    ? withRouteFailureSource(
+        parsed,
+        source.stage,
+        source.denialCode,
+        source.evidence,
+      )
+    : parsed;
+}
 
 /** Who has to act on a failed tool call. */
 export type ToolFailureClass =

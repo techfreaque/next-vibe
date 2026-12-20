@@ -58,7 +58,10 @@ import {
 } from "../context/tool-result-bound";
 import { AbortReason, isStreamAbort } from "../core/constants";
 import type { PendingToolData } from "../core/stream";
-import { markToolFailureLogged } from "../core/tool-failure-log";
+import {
+  markToolFailureLogged,
+  parseToolFailureOutput,
+} from "../core/tool-failure-log";
 import {
   isSdkToolValidationMessage,
   toolValidationReceipt,
@@ -970,9 +973,10 @@ export async function onToolResult(
 
   const effectiveIsError = isError || isErrorResponse;
 
-  const structured = isErrorResponse
-    ? errorResponseSchema.safeParse(output).data
-    : undefined;
+  const structured =
+    isErrorResponse && output !== null && typeof output === "object"
+      ? parseToolFailureOutput(output)
+      : undefined;
   const toolError = effectiveIsError
     ? (structured ??
       fail({

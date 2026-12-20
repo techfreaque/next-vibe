@@ -1,17 +1,18 @@
 import { describe, expect, it, mock } from "bun:test";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
-import { fingerprintFromEvidence } from "next-vibe/logger/fingerprint-evidence";
 import {
-  withRouteFailureSource,
-} from "next-vibe/logger/security-event";
+  noteErrorLogged,
+  runWithErrorLogListener,
+} from "next-vibe/logger/error-scope";
+import { fingerprintFromEvidence } from "next-vibe/logger/fingerprint-evidence";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
-
-import { noteErrorLogged, runWithErrorLogListener } from "next-vibe/logger/error-scope";
 
 import { scopedTranslation } from "../../stream/i18n";
 import {
   logToolCallFailure,
   markToolFailureLogged,
+  parseToolFailureOutput,
   TOOL_CALL_FAILED,
   type ToolFailureClass,
   toolFailureClass,
@@ -19,6 +20,10 @@ import {
 } from "./tool-failure-log";
 
 const { t } = scopedTranslation.scopedT("en-US");
+
+function fingerprint(meta: Record<string, string | null>): string | undefined {
+  return fingerprintFromEvidence("error", null, TOOL_CALL_FAILED, [meta]);
+}
 
 function recordingLogger(): {
   logger: EndpointLogger;
@@ -107,7 +112,8 @@ describe("logToolCallFailure", () => {
   it("keeps an in-process refusal's denial code and evidence (prod rrsUaiaP)", () => {
     const { logger, error } = recordingLogger();
     // No HTTP request behind this logger: the AI loop runs tools in-process.
-    const refusal = withRouteFailureSource(fail({
+    const refusal = withRouteFailureSource(
+      fail({
         message: t("errors.toolExecutionError"),
         errorType: ErrorResponseTypes.NOT_FOUND,
       }),
@@ -115,18 +121,24 @@ describe("logToolCallFailure", () => {
       "image-reference-unavailable",
       { referenceFailure: "not-owned", storedFilesShown: 0 },
     );
+    const parsed = parseToolFailureOutput(refusal);
+    if (!parsed) {
+      expect.unreachable("fixture error must parse");
+      return;
+    }
     logToolCallFailure({
       ...base,
       targetToolName: "generate_image",
       toolName: "execute-tool",
       logger,
       toolCallId: `call-${crypto.randomUUID()}`,
-      error: refusal,
+      error: parsed,
     });
     expect(error.mock.calls[0]?.[1]).toMatchObject({
       denialCode: "image-reference-unavailable",
       denialEvidence: { referenceFailure: "not-owned", storedFilesShown: 0 },
     });
+    expect(JSON.stringify(parsed)).not.toContain("image-reference-unavailable");
   });
 
   it("skips a call whose own error row was written in its scope", () => {
@@ -149,8 +161,6 @@ describe("logToolCallFailure", () => {
   });
 
   it("groups by tool and error class, not by model or message", () => {
-    const fingerprint = (meta: Record<string, string | null>): string | undefined =>
-      fingerprintFromEvidence("error", null, TOOL_CALL_FAILED, [meta]);
     const sample = {
       toolName: "generate_image",
       targetToolName: null,
