@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
         input: {
           label: "Input",
           description:
-            "Parametri di ingresso per lo strumento come oggetto JSON. I param del percorso URL (ad es. id) vengono estratti automaticamente da questo oggetto.",
+            "Oggetto JSON con i soli argomenti dello strumento indicato. Chiama gli altri strumenti separatamente. I parametri del percorso URL, come id, vengono estratti da questo oggetto.",
         },
         instanceId: {
           label: "Articolo ID",

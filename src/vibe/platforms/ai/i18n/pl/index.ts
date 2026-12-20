@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
         input: {
           label: "Dane wejściowe",
           description:
-            "Parametry wejściowe jako obiekt JSON. Parametry ścieżki URL są automatycznie wyodrębniane.",
+            "Obiekt JSON zawierający tylko argumenty wskazanego narzędzia. Wywołaj każde kolejne narzędzie osobno. Parametry ścieżki URL, takie jak id, są pobierane z tego obiektu.",
         },
         instanceId: {
           label: "ID instancji",

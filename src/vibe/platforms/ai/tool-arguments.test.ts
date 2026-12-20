@@ -568,8 +568,10 @@ describe("model tool arguments", () => {
     }).finally(() => readInferenceState.mockRestore());
 
     expect(result.systemPrompt).toContain(
-      "Always provide path. To replace matching text, use find and replace together. " +
-        "To replace a range of lines, use startLine, endLine, and newContent together.",
+      "Send find and replace together for a text change, or startLine, endLine, and newContent together for a line range.",
+    );
+    expect(result.systemPrompt).toContain(
+      "Use cortex-write to create a file or replace the whole file.",
     );
   });
 
@@ -809,6 +811,26 @@ describe("model tool arguments", () => {
       validator.safeParse({ prompt: "x", width: 1000, height: 333 }).error
         ?.message,
     ).toContain("Set the frame shape with aspectRatio instead of pixel sizes");
+  });
+
+  it("rejects a second dispatch nested inside a different tool's arguments", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    expect(
+      await modelTargetIssues(
+        "cortex-list",
+        { toolName: "cortex-read", input: { path: "/documents/example.md" } },
+        user,
+      ),
+    ).toEqual([
+      expect.stringContaining(
+        "A second tool call to cortex-read was placed inside input. Choose one target in the outer toolName",
+      ),
+    ]);
   });
 
   it("tells a model that tool-help never runs the tool it names", () => {

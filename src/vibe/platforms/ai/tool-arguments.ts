@@ -277,6 +277,24 @@ export function unknownToolFields(
   if (!isRecord(value)) {
     return [];
   }
+  const properties = schema.properties;
+  const innerTarget = value["toolName"];
+  if (
+    path === "input" &&
+    typeof innerTarget === "string" &&
+    isRecord(value["input"] ?? null) &&
+    properties &&
+    (schema.additionalProperties === false ||
+      schema.additionalProperties === undefined) &&
+    !Object.hasOwn(properties, "toolName") &&
+    !Object.hasOwn(properties, "input")
+  ) {
+    // Two targets may imply different reads or writes. Ask the model to
+    // choose, leaving both tools unexecuted (prod 05:22 cortex-list/read).
+    return [
+      `input: A second tool call to ${loggedToolName(innerTarget)} was placed inside input. Choose one target in the outer toolName and put its argument fields directly in input. Use a separate execute-tool call for the other tool.`,
+    ];
+  }
   // One message per object, not per key: the expected-shape summary can list
   // dozens of enum values (generate_image models), and a model inventing three
   // keys got it three times (prod 2026-11-26, uncensored-lm style/resolution/nsfw).
@@ -287,7 +305,6 @@ export function unknownToolFields(
     Object.hasOwn(schema.properties, "text") &&
     Object.hasOwn(schema.properties, "voiceId");
   const nestedIssues = Object.entries(value).flatMap(([key, entry]) => {
-    const properties = schema.properties;
     const field =
       properties && Object.hasOwn(properties, key)
         ? properties[key]

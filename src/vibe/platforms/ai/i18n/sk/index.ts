@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
         input: {
           label: "Vstup",
           description:
-            "Vstupné parametre nástroja ako objekt JSON. Parametre cesty URL, napríklad id, sa z objektu načítajú automaticky.",
+            "Objekt JSON s argumentmi uvedeného nástroja. Ďalší nástroj volaj samostatne. Parametre cesty URL, napríklad id, sa načítajú z tohto objektu.",
         },
         instanceId: {
           label: "ID inštancie",

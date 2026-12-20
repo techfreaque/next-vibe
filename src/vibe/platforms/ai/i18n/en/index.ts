@@ -20,7 +20,7 @@ export const translations = {
         input: {
           label: "Input",
           description:
-            "Input parameters for the tool as a JSON object. URL path params (e.g. id) are automatically extracted from this object.",
+            "JSON object containing only the named tool's arguments. Run a second tool in a separate call. URL path parameters such as id are extracted from this object.",
         },
         instanceId: {
           label: "Instance ID",
