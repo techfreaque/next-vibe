@@ -1726,6 +1726,8 @@ const chunk0: EndpointMeta[] = [
       },
       responses: {
         default: {
+          refundAppealId: null,
+          cardDetailsMatch: null,
           document: {
             mime: "image/png",
             base64:
@@ -33847,6 +33849,7 @@ const chunk3: EndpointMeta[] = [
               appeal: null,
             },
           ],
+          selfieCode: null,
           currentPage: 1,
           hasMore: false,
         },
@@ -33861,12 +33864,15 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.customer",
       "enums.userRole.admin",
       "enums.userRole.aiToolOff",
+      "enums.userRole.cliOff",
+      "enums.userRole.mcpOff",
+      "enums.userRole.skillOff",
     ],
     aliases: [],
     title: "Apelar un reembolso",
     titleShort: "Apelar un reembolso",
     description:
-      "Cuéntanos qué pasó. Omite los números de tarjeta y los documentos de identidad.",
+      "Introduce los datos de la tarjeta que se usó para este pago. Sube un documento con el nombre del titular y una selfie en la que sostengas el documento y el código escrito a mano. Puedes tapar todo lo que aparece en el documento salvo tu nombre y tu foto.",
     icon: "shield",
     category: "account",
     subCategory: "",
@@ -33875,7 +33881,12 @@ const chunk3: EndpointMeta[] = [
       inputs: {
         default: {
           paymentTransactionId: "00000000-0000-4000-8000-000000000001",
-          message: "I made this purchase and would like a review.",
+          cardLast4: "0123",
+          issuerCountry: "US",
+          documentType: "enums.documentType.passport",
+          document: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB",
+          selfie: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB",
+          biometricConsent: true,
         },
       },
       responses: {
@@ -33923,6 +33934,7 @@ const chunk3: EndpointMeta[] = [
               paymentCreatedAt: "2026-01-02T10:00:00.000Z",
               message: "I made this purchase and would like a review.",
               identityStatus: null,
+              verificationId: null,
             },
           ],
           currentPage: 1,
@@ -33935,7 +33947,13 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment-risk-appeal-decide",
     method: "POST",
     path: ["payment", "risk", "appeal", "review"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    allowedRoles: [
+      "enums.userRole.admin",
+      "enums.userRole.aiToolOff",
+      "enums.userRole.cliOff",
+      "enums.userRole.mcpOff",
+      "enums.userRole.skillOff",
+    ],
     aliases: [],
     ui: { kind: "action", job: "get-paid", scope: "platform" },
     title: "Resolver apelación",

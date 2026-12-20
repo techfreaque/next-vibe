@@ -607,7 +607,7 @@ export const templateMetadataMap: Record<
     exampleProps: {
       cryptoUrl: "https://example.test/en-GB/subscription/buy",
       appealUrl:
-        "https://example.test/en-GB/subscription/history#protective-refund-appeals",
+        "https://example.test/en-GB/subscription/history?refundCase=00000000-0000-4000-8000-000000000001#protective-refund-appeals",
       refundAmountMinor: 1250,
       refundCurrency: "GBP",
     },

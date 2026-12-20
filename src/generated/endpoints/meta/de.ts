@@ -1728,6 +1728,8 @@ const chunk0: EndpointMeta[] = [
       },
       responses: {
         default: {
+          refundAppealId: null,
+          cardDetailsMatch: null,
           document: {
             mime: "image/png",
             base64:
@@ -33804,6 +33806,7 @@ const chunk3: EndpointMeta[] = [
               appeal: null,
             },
           ],
+          selfieCode: null,
           currentPage: 1,
           hasMore: false,
         },
@@ -33818,12 +33821,15 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.customer",
       "enums.userRole.admin",
       "enums.userRole.aiToolOff",
+      "enums.userRole.cliOff",
+      "enums.userRole.mcpOff",
+      "enums.userRole.skillOff",
     ],
     aliases: [],
     title: "Erstattung prüfen lassen",
     titleShort: "Erstattung prüfen lassen",
     description:
-      "Schilder uns den Vorgang. Bitte gib keine Kartennummern oder Ausweisdokumente an.",
+      "Gib die Kartendaten zu dieser Zahlung ein. Lade einen Ausweis mit dem Namen der Person hoch, der die Karte gehört, und ein Selfie, auf dem du den Ausweis und den handgeschriebenen Code in die Kamera hältst. Auf dem Ausweis darfst du alles außer Name und Foto abdecken.",
     icon: "shield",
     category: "account",
     subCategory: "",
@@ -33832,7 +33838,12 @@ const chunk3: EndpointMeta[] = [
       inputs: {
         default: {
           paymentTransactionId: "00000000-0000-4000-8000-000000000001",
-          message: "I made this purchase and would like a review.",
+          cardLast4: "0123",
+          issuerCountry: "US",
+          documentType: "enums.documentType.passport",
+          document: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB",
+          selfie: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB",
+          biometricConsent: true,
         },
       },
       responses: {
@@ -33880,6 +33891,7 @@ const chunk3: EndpointMeta[] = [
               paymentCreatedAt: "2026-01-02T10:00:00.000Z",
               message: "I made this purchase and would like a review.",
               identityStatus: null,
+              verificationId: null,
             },
           ],
           currentPage: 1,
@@ -33892,7 +33904,13 @@ const chunk3: EndpointMeta[] = [
     toolName: "payment-risk-appeal-decide",
     method: "POST",
     path: ["payment", "risk", "appeal", "review"],
-    allowedRoles: ["enums.userRole.admin", "enums.userRole.mcpVisible"],
+    allowedRoles: [
+      "enums.userRole.admin",
+      "enums.userRole.aiToolOff",
+      "enums.userRole.cliOff",
+      "enums.userRole.mcpOff",
+      "enums.userRole.skillOff",
+    ],
     aliases: [],
     ui: { kind: "action", job: "get-paid", scope: "platform" },
     title: "Über Einspruch entscheiden",
