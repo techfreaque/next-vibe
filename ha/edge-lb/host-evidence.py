@@ -883,11 +883,12 @@ def public_read_ended_cleanly(receipt):
         return None
     if logger == API_READ_LOGGER and status < 500:
         return originating_edge_request_id(receipt)
-    # Caddy records 499 when the incoming request cancels before the
-    # WebSocket upgrade. Match the originating edge's UUID to the inner
-    # cancel. A completed upgrade only proves the tunnel opened, so its
+    # Caddy records 0 (native reverse_proxy cancel before response headers) or
+    # 499 when the incoming request cancels before the WebSocket upgrade or
+    # /ws/events response starts. Match the originating edge's UUID to the
+    # inner cancel. A completed 101/200 only proves the stream opened, so its
     # access status cannot tell which end later closed it.
-    if logger == WS_ACCESS_LOGGER and status == 499:
+    if logger == WS_ACCESS_LOGGER and status in (0, 499):
         return originating_edge_request_id(receipt)
     return None
 

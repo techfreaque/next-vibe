@@ -15,7 +15,7 @@ log unbottled_websocket {
 	}
 }
 @browser_ws_trace {
-	path /ws
+	path /ws /ws/events
 	vars_regexp browser_ws_trace {http.request.uri.query.requestId} ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
 }
 log_name @browser_ws_trace unbottled_websocket

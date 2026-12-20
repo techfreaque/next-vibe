@@ -871,9 +871,10 @@ class Evidence(unittest.TestCase):
         }
         for fields, proven in (
             ({}, True),
-            ({"status": 0}, False),
+            ({"status": 0}, True),
             ({"status": 101}, False),
             ({"status": 200, "ws_connect": True}, False),
+            ({"status": 200}, False),
             ({"edge_request_id": browser_id}, False),
             ({"upstream_error_class": "upstream-connection-break"}, False),
         ):
