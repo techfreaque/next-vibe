@@ -1,15 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  previewPrefix: "Nuovo vantaggio:",
-  previewSuffix: "appena firmato attraverso la vostra abilità",
-  heading: "Hai una nuova pista?",
-  hiPrefix: "Ciao.",
-  body: "Qualcuno ha appena presentato il modulo di piombo. Ecco i loro dettagli:",
+  previewPrefix: "Nuovo contatto:",
+  previewSuffix: "si è appena iscritto tramite la tua skill",
+  heading: "Hai un nuovo contatto",
+  hiPrefix: "Ciao",
+  body: "Qualcuno ha appena compilato il tuo modulo contatti. Ecco i dettagli:",
   labelName: "Nome",
   labelEmail: "Email",
   labelSkillId: "ID della skill",
-  labelCapturedAt: "Catturato a",
+  labelCapturedAt: "Acquisito il",
   footer:
-    "Questa notifica è stata inviata perché hai collegato Platform Email come fornitore di magneti di piombo.",
+    "Hai ricevuto questa notifica perché hai collegato Platform Email come provider del tuo lead magnet.",
 };

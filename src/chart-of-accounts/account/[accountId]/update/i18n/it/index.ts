@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       savedLabel: "Salvataggio",
-      failedLabel: "Sfigato",
+      failedLabel: "Non riuscito",
       back: "Indietro",
       submit: "Salva le modifiche",
       sectionDetails: "Dettagli",

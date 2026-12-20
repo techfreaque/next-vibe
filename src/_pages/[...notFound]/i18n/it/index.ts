@@ -3,23 +3,23 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   pages: {
     error: {
-      title: "C'e' qualcosa che non va!",
-      message: "Ci dispiace, ma e' successo qualcosa di inaspettato.",
-      errorId: "Errore ID: {{id}}",
+      title: "Qualcosa è andato storto!",
+      message: "Ci dispiace, si è verificato un errore imprevisto.",
+      errorId: "ID errore: {{id}}",
       error_message: "Errore: {{message}}",
       stackTrace: "Traccia: {{stack}}",
       tryAgain: "Prova di nuovo",
-      backToHome: "Torna a casa",
+      backToHome: "Torna alla home",
     },
     frame: {
-      endpointNotFound: 'Endpoint " {{endpointId}} " non trovato',
-      endpointLoadFailed: "Non caricate l'endpoint",
+      endpointNotFound: 'Endpoint "{{endpointId}}" non trovato',
+      endpointLoadFailed: "Impossibile caricare l'endpoint",
     },
     notFound: {
       title: "Pagina non trovata",
       description: "La pagina che stai cercando non esiste o è stata spostata.",
       goBack: "Torna indietro",
-      goHome: "Vai a casa",
+      goHome: "Vai alla home",
     },
   },
   meta: {

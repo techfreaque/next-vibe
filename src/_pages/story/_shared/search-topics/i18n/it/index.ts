@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   related: "Guide e confronti sul tema",
   topics: {
     home: {
-      title: "Chat AI senza censura: scegli il modello",
+      title: "Chat IA senza censura: scegli il modello | {{appName}}",
       description:
         "Avvia una chat AI senza censura nel browser con crediti ospite gratuiti. Scegli il modello e conserva la cronologia in incognito sul tuo dispositivo.",
       heading: "Come si avvia una chat senza censura?",

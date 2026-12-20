@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     title: "Cómo se compone la cadena",
     subtitle:
       "Los mismos 10 suscriptores. Cada nivel que activa añade a su total: para siempre.",
-    totalLabel: "Total / mo",
+    totalLabel: "Total / mes",
     addedLabel: "+ {{amount}} desde este nivel",
     levelLabel: "Nivel {{n}} activo",
     level1Desc: "Sus 10 suscriptores directos. {{directPct}} cada uno.",

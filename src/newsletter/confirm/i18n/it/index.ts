@@ -19,14 +19,14 @@ export const translations: typeof enTranslations = {
     title: "Conferma l’email per la newsletter",
     titleShort: "Conferma l’email",
     description:
-      "Confermare un indirizzo di newsletter con il codice dall'email di benvenuto. Sblocca il bonus mensile di free-credit.",
+      "Conferma un indirizzo newsletter con il codice dell'email di benvenuto. Attiva il bonus mensile di crediti gratis.",
     errors: {
       validation: {
         title: "Codice non valido",
-        description: "Il codice di conferma è mancante o malformato",
+        description: "Il codice di conferma manca o non è nel formato corretto",
       },
       notFound: {
-        title: "Link scaduto o invalido",
+        title: "Link scaduto o non valido",
         description:
           "Il link di conferma non è valido. Iscriviti di nuovo per riceverne uno nuovo.",
       },
@@ -39,8 +39,9 @@ export const translations: typeof enTranslations = {
         description: "Accesso non consentito",
       },
       internal: {
-        title: "La conferma non è riuscita",
-        description: "C'e' qualcosa che non va. Prova di nuovo il link.",
+        title: "Conferma non riuscita",
+        description:
+          "Qualcosa è andato storto dal nostro lato. Riprova con il link.",
       },
     },
     success: {
@@ -57,7 +58,7 @@ export const translations: typeof enTranslations = {
     confirmedTitle:
       "Email confermata. +{{bonusCredits}} crediti al mese sul tuo account gratuito.",
     confirmedDescription:
-      "Hai già effettuato l’accesso? Il bonus è già nel tuo saldo gratuito e si rinnova ogni mese finché resti iscritto. Se non hai un account, registrati gratis in questo browser per sbloccarlo.",
-    startChatting: "Iniziare a chattare",
+      "Hai già effettuato l’accesso? Il bonus è già nel tuo saldo gratuito e si rinnova ogni mese finché resti iscritto. Se non hai un account, registrati gratis in questo browser per attivarlo.",
+    startChatting: "Inizia a chattare",
   },
 };

@@ -50,18 +50,18 @@ export const translations: typeof enTranslations = {
       message: {
         label: "Mensaje",
         description:
-          "Texto completo de la investigación. Mínimo 10 caracteres. Sé específico sobre tus necesidades.",
+          "Texto completo de tu consulta. Mínimo 10 caracteres. Cuanto más concreto seas, mejor.",
         placeholder: "¿Qué necesitas? Con unas frases basta.",
       },
       priority: {
         label: "Prioridad",
         description:
-          "Nivel de frecuencia para la investigación. Las solicitudes altas o urgentes reciben respuestas más rápidas.",
+          "Nivel de urgencia de tu consulta. Las solicitudes altas o urgentes se atienden antes.",
         placeholder: "Nivel de prioridad",
       },
       leadId: {
         label: "ID del contacto",
-        description: "Rastreo interno de plomo ID (auto-filled)",
+        description: "ID interno de seguimiento del contacto (automático)",
         placeholder: "lead_123",
       },
       threadId: {
@@ -147,41 +147,40 @@ export const translations: typeof enTranslations = {
 
   errors: {
     createFailed: {
-      title: "La comunicación de contacto falló",
+      title: "No se pudo enviar tu mensaje",
       description:
-        "Incapaz de procesar su formulario de contacto en este momento. Por favor, inténtalo de nuevo más tarde.",
+        "No pudimos procesar tu formulario de contacto ahora mismo. Inténtalo de nuevo más tarde.",
     },
-    repositoryCreateFailed: "Failed to create contact request: {{error}}",
+    repositoryCreateFailed:
+      "No se pudo crear la solicitud de contacto: {{error}}",
     repositoryCreateFailedForEmail:
-      "Failed to create contact request for {{email}}",
+      "No se pudo crear la solicitud de contacto para {{email}}",
     repositoryCreateFailedWithDetails:
-      "Failed to create contact request: {{error}}. {{details}}",
+      "No se pudo crear la solicitud de contacto: {{error}}. {{details}}",
     repositoryCreateDetails:
-      "Incapaz de procesar su formulario de contacto en este momento. Por favor, inténtalo de nuevo más tarde.",
+      "No pudimos procesar tu formulario de contacto ahora mismo. Inténtalo de nuevo más tarde.",
     noContactReturned:
-      "No se devolvió ningún registro de contacto después de la creación",
+      "No se devolvió ningún registro de contacto tras crearlo",
     validation: {
-      messageEmpty: "Introduzca un mensaje antes de enviar.",
+      messageEmpty: "Escribe un mensaje antes de enviar.",
       title: "Error de validación",
-      description: "Por favor, compruebe su entrada e inténtelo de nuevo",
-      nameMinLength: "El nombre debe ser por lo menos 2 caracteres de largo",
-      emailInvalid:
-        "Por favor, introduzca una dirección de correo electrónico válida",
+      description: "Revisa los datos introducidos e inténtalo de nuevo",
+      nameMinLength: "El nombre debe tener al menos 2 caracteres",
+      emailInvalid: "Introduce un correo electrónico válido",
       emailRequired:
-        "Por favor, proporcione una dirección de correo electrónico para que podamos responderle",
-      subjectRequired: "El asunto es necesario",
-      messageMinLength:
-        "El mensaje debe ser de al menos 10 caracteres de largo",
-      priorityInvalid: "Seleccione un nivel de prioridad válido",
-      statusInvalid: "Valor de estado inválido",
+        "Introduce un correo electrónico para que podamos responderte",
+      subjectRequired: "El asunto es obligatorio",
+      messageMinLength: "El mensaje debe tener al menos 10 caracteres",
+      priorityInvalid: "Selecciona un nivel de prioridad válido",
+      statusInvalid: "Valor de estado no válido",
     },
     network: {
       title: "Error de red",
-      description: "Se produjo un error de red al procesar su solicitud",
+      description: "Se produjo un error de red al procesar tu solicitud",
     },
     unauthorized: {
       title: "Se requiere autenticación",
-      description: "Usted no está autorizado para realizar esta acción",
+      description: "No tienes autorización para realizar esta acción",
     },
     forbidden: {
       title: "Acceso denegado",
@@ -205,9 +204,9 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflicto",
-      description: "Un conflicto ocurrió mientras procesaba su solicitud",
+      description: "Se produjo un conflicto al procesar tu solicitud",
     },
-    email_generation_failed: "Failed para generar correo electrónico",
+    email_generation_failed: "No se pudo generar el correo electrónico",
   },
 
   sms: {
@@ -245,10 +244,10 @@ export const translations: typeof enTranslations = {
     },
     lead: {
       conversion: {
-        start: "Conversión inicial de plomo para contacto",
-        error: "Error durante la conversión de plomo para contacto",
+        start: "Iniciando conversión de contacto",
+        error: "Error durante la conversión de contacto",
       },
-      provided: "Lead ID provided for contact submission",
+      provided: "ID de contacto proporcionado para la solicitud",
     },
     seed: {
       create: {

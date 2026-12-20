@@ -50,18 +50,18 @@ export const translations: typeof enTranslations = {
       message: {
         label: "Messaggio",
         description:
-          "Testo completo dell'inchiesta. Minimo 10 caratteri. Sii specifico per le tue esigenze.",
+          "Testo completo della richiesta. Minimo 10 caratteri. Più dettagli dai, meglio è.",
         placeholder: "Cosa ti serve? Bastano poche righe.",
       },
       priority: {
         label: "Priorità",
         description:
-          "Livello di urgenza per l'inchiesta. Le richieste elevate o urgenti ricevono risposte più rapide.",
+          "Livello di urgenza della richiesta. Le richieste alte o urgenti ricevono risposta prima.",
         placeholder: "Seleziona il livello di priorità",
       },
       leadId: {
         label: "ID del contatto",
-        description: "Tracciamento del piombo interno ID (auto-riempita)",
+        description: "ID interno di tracciamento del contatto (automatico)",
         placeholder: "lead_123",
       },
       threadId: {
@@ -148,37 +148,35 @@ export const translations: typeof enTranslations = {
 
   errors: {
     createFailed: {
-      title: "Invio di contatto fallito",
+      title: "Invio del messaggio non riuscito",
       description:
-        "Non è possibile elaborare il modulo di contatto in questo momento. Per favore riprovate più tardi.",
+        "Impossibile elaborare il modulo di contatto in questo momento. Riprova più tardi.",
     },
     repositoryCreateFailed:
-      "Non è possibile creare una richiesta di contatto: {{error}}",
+      "Impossibile creare la richiesta di contatto: {{error}}",
     repositoryCreateFailedForEmail:
-      "Non è stato possibile creare una richiesta di contatto per {{email}}",
+      "Impossibile creare la richiesta di contatto per {{email}}",
     repositoryCreateFailedWithDetails:
-      "Non è possibile creare una richiesta di contatto: {{error}}. {{details}}",
+      "Impossibile creare la richiesta di contatto: {{error}}. {{details}}",
     repositoryCreateDetails:
-      "Non è possibile elaborare il modulo di contatto in questo momento. Per favore riprovate più tardi.",
-    noContactReturned:
-      "Nessun record di contatto è stato restituito dopo la creazione",
+      "Impossibile elaborare il modulo di contatto in questo momento. Riprova più tardi.",
+    noContactReturned: "Nessun record di contatto restituito dopo la creazione",
     validation: {
-      messageEmpty: "Inserire un messaggio prima di inviare.",
+      messageEmpty: "Scrivi un messaggio prima di inviare.",
       title: "Errore di convalida",
-      description: "Si prega di controllare il vostro input e riprovare",
-      nameMinLength: "Il nome deve essere lungo almeno 2 caratteri",
-      emailInvalid: "Si prega di inserire un indirizzo email valido",
-      emailRequired:
-        "Si prega di fornire un indirizzo e-mail in modo da poter rispondere a voi",
-      subjectRequired: "Il soggetto è richiesto",
-      messageMinLength: "Il messaggio deve essere lungo almeno 10 caratteri",
-      priorityInvalid: "Si prega di selezionare un livello di priorità valido",
+      description: "Controlla i dati inseriti e riprova",
+      nameMinLength: "Il nome deve avere almeno 2 caratteri",
+      emailInvalid: "Inserisci un indirizzo email valido",
+      emailRequired: "Inserisci un indirizzo email così possiamo risponderti",
+      subjectRequired: "L'oggetto è obbligatorio",
+      messageMinLength: "Il messaggio deve avere almeno 10 caratteri",
+      priorityInvalid: "Seleziona un livello di priorità valido",
       statusInvalid: "Valore di stato non valido",
     },
     network: {
       title: "Errore di rete",
       description:
-        "Si è verificato un errore di rete durante l'elaborazione della vostra richiesta",
+        "Si è verificato un errore di rete durante l'elaborazione della richiesta",
     },
     unauthorized: {
       title: "Autenticazione richiesta",
@@ -207,9 +205,9 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Conflitto",
       description:
-        "Si è verificato un conflitto durante l'elaborazione della vostra richiesta",
+        "Si è verificato un conflitto durante l'elaborazione della richiesta",
     },
-    email_generation_failed: "Non generare e-mail",
+    email_generation_failed: "Impossibile generare l'email",
   },
 
   sms: {
@@ -246,10 +244,10 @@ export const translations: typeof enTranslations = {
     },
     lead: {
       conversion: {
-        start: "Conversione iniziale del piombo per il contatto",
-        error: "Errore durante la conversione del piombo per contatto",
+        start: "Avvio conversione contatto",
+        error: "Errore durante la conversione del contatto",
       },
-      provided: "Piombo ID fornito per la presentazione dei contatti",
+      provided: "ID contatto fornito per la richiesta",
     },
     seed: {
       create: {

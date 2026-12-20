@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     back: "Torna alla posta",
     openReview: "Apri elemento",
     reusedNotice:
-      "Documento identico (stesso SHA-256) già in coda — restituito elemento esistente.",
+      "Documento identico (stesso SHA-256) già in coda. Restituito l'elemento esistente.",
     success: {
       title: "Documento messo in coda",
       description:

@@ -2382,7 +2382,7 @@ export const translations: typeof enTranslations = {
     pending: "Finanziamenti",
     running: "Esecuzione",
     completed: "Completo",
-    failed: "Sfigato",
+    failed: "Non riuscito",
   },
 
   response: {

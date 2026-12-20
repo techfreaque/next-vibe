@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternativa al jailbreak de ChatGPT: IA sin censura",
+    title: "Alternativa al jailbreak de ChatGPT: IA sin censura | {{appName}}",
     description:
       "Olvida los prompts de jailbreak rotos en ChatGPT. Usa modelos sin censura y abliterados online en {{appName}} o Venice, o en local con Ollama o LM Studio.",
     category: "Guía de modelos",

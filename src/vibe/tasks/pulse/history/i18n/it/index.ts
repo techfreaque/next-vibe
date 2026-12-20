@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
     failed: "{{count}} ha fallito",
     tasksExecuted: "Esecuzione",
     tasksSucceeded: "Accadenze",
-    tasksFailed: "Sfigato",
+    tasksFailed: "Non riuscito",
     tasksSkipped: "Asciugata",
     header: {
       cronHistory: "Cron Storia",
@@ -122,14 +122,14 @@ export const translations: typeof enTranslations = {
     summary: {
       total: "Totale",
       successful: "Successo",
-      failed: "Sfigato",
+      failed: "Non riuscito",
       successRate: "Tasso di successo",
       avgDuration: "Durata di Avg",
     },
     filter: {
       all: "Tutti",
       success: "Operazione riuscita",
-      failure: "Sfigato",
+      failure: "Non riuscito",
       timeout: "Timeout",
     },
     pagination: {

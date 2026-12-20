@@ -3,8 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Inviti",
   tags: {
-    referral: "rinvio",
-    links: "collegamenti",
+    referral: "inviti",
+    links: "link",
   },
   get: {
     title: "I miei link con statistiche",
@@ -22,13 +22,13 @@ export const translations: typeof enTranslations = {
       refresh: "Aggiorna",
       loading: "Caricamento dei link…",
       copy: "Copia",
-      copied: "Affrontato",
+      copied: "Copiato",
       visits: "Visite",
       signups: "Registrazioni",
       paid: "Pagamenti",
-      earned: "Guarnizione",
+      earned: "Guadagnato",
       pending: "{{amount}} in attesa",
-      code: "Code {{code}}",
+      code: "Codice {{code}}",
       landsOn: "Destinazione: {{path}}",
       empty: {
         title: "Non hai ancora link con statistiche",
@@ -47,15 +47,15 @@ export const translations: typeof enTranslations = {
     titleShort: "Nuovo link",
     description:
       "Crea un link invito per una pubblicazione. Il link contiene il tuo codice invito e i tag UTM per contare visite, registrazioni e pagamenti.",
-    submit: "Creare link",
+    submit: "Crea link",
     fields: {
       name: {
         label: "Nome",
-        description: "Solo tu lo vedi. Nomina il posizionamento.",
-        placeholder: "YouTube recensione, novembre",
+        description: "Lo vedi solo tu. Dai un nome alla pubblicazione.",
+        placeholder: "Recensione YouTube, novembre",
       },
       source: {
-        label: "Dove la posta",
+        label: "Dove lo pubblichi",
         description:
           "La piattaforma o il sito, ad esempio youtube, newsletter, x",
         placeholder: "youtube",
@@ -63,28 +63,28 @@ export const translations: typeof enTranslations = {
       campaign: {
         label: "Campagna",
         description:
-          "I link di gruppi, ad esempio un video o un problema. Facoltativo.",
+          "Raggruppa i link, ad esempio un video o un numero. Facoltativo.",
         placeholder: "uncensored-ai-review",
       },
       medium: {
-        label: "Mezzo medio",
-        description: "Tipo di collocamento. Predefiniti per il rinvio.",
+        label: "Mezzo",
+        description: "Tipo di pubblicazione. Predefinito: referral.",
         placeholder: "video",
       },
       destinationPath: {
-        label: "Pagina di atterraggio",
-        description: "Percorso su questo sito dove i visitatori sbarcano",
+        label: "Pagina di destinazione",
+        description: "Percorso su questo sito dove arrivano i visitatori",
         placeholder: "/",
       },
       code: {
         label: "Codice invito",
         description:
-          "Uno dei tuoi codici. Empty utilizza il tuo primo codice attivo.",
-        placeholder: "MYCODE",
+          "Uno dei tuoi codici. Se vuoto, usa il tuo primo codice attivo.",
+        placeholder: "MIOCODICE",
       },
     },
     response: {
-      id: "Link ID",
+      id: "ID link",
       url: "Link",
       code: "Codice invito",
     },
@@ -94,29 +94,29 @@ export const translations: typeof enTranslations = {
       presets: "Dove lo condividerai?",
       created: "Il tuo link è pronto",
       copy: "Copia",
-      copied: "Affrontato",
+      copied: "Copiato",
     },
   },
   errors: {
     validation: {
-      title: "Input non valido",
-      description: "Controllare i campi evidenziati",
+      title: "Dati non validi",
+      description: "Controlla i campi evidenziati",
     },
     unauthorized: {
-      title: "Non firmato",
+      title: "Accesso non effettuato",
       description: "Accedi per gestire i tuoi link",
     },
     forbidden: {
       title: "Operazione non consentita",
-      description: "Non è possibile gestire questi link",
+      description: "Non puoi gestire questi link",
     },
     notFound: {
-      title: "Account o sessione non trovati",
+      title: "Non trovato",
       description: "Questo link non esiste",
     },
     conflict: {
       title: "Conflitto",
-      description: "Qualcosa è cambiato nel frattempo, ricaricare e riprovare",
+      description: "Nel frattempo è cambiato qualcosa; ricarica e riprova",
     },
     server: {
       title: "Errore del server",

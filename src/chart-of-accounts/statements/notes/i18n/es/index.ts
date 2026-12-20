@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     copyJson: "Copiar JSON",
     copiedJson: "JSON copiado",
     copyFailed: "No se pudo copiar. Inténtelo de nuevo.",
-    disclaimerTitle: "Borrador de notas — pendiente de revisión y aprobación",
+    disclaimerTitle: "Borrador de notas: pendiente de revisión y aprobación",
     disclaimerBody:
       "Draft financial statement notes and profit-disposition schedule generated for accountant review and competent-body approval. Not a certified statutory filing.",
     sectionEntity: "1. Identificación de la entidad y marco normativo",

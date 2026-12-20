@@ -377,7 +377,7 @@ export const translations: typeof enTranslations = {
     pending: "Finanziamenti",
     running: "Esecuzione",
     completed: "Completo",
-    failed: "Sfigato",
+    failed: "Non riuscito",
     timeout: "Timeout",
     cancelled: "Annullamento",
     skipped: "Asciugata",

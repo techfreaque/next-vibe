@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
     pending: "Finanziamenti",
     running: "Esecuzione",
     success: "Operazione riuscita",
-    failed: "Sfigato",
+    failed: "Non riuscito",
     rolledBack: "Schienale arrotondato",
   },
   direction: {

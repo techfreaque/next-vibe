@@ -173,8 +173,8 @@ export const translations: typeof enTranslations = {
     sectionDebt: "Indebitamento e copertura",
     sectionEfficiency: "Efficienza e ciclo di conversione di cassa",
     sectionDupont: "Scomposizione DuPont ROE a 3 fattori",
-    sectionVerticalPnl: "Analisi verticale — Conto Economico (% ricavi)",
-    sectionVerticalBs: "Analisi verticale — Stato Patrimoniale (% attivo)",
+    sectionVerticalPnl: "Analisi verticale: Conto Economico (% ricavi)",
+    sectionVerticalBs: "Analisi verticale: Stato Patrimoniale (% attivo)",
     sectionRiskScores: "Punteggi preliminari di rischio finanziario",
     quickRatioAlertTitle: "Avviso liquidità: Quick ratio inferiore a 1,0",
     quickRatioAlertBody:
@@ -206,9 +206,9 @@ export const translations: typeof enTranslations = {
     groupShortTermLiabilities: "Passività correnti",
     groupLongTermLiabilities: "Passività a lungo termine",
     groupEquity: "Patrimonio netto",
-    riskDisclaimerTitle: "Punteggio bozza — verifica analista richiesta",
+    riskDisclaimerTitle: "Punteggio bozza: verifica analista richiesta",
     riskDisclaimerBody:
-      "Punteggio di modello bozza — verificare coefficienti e applicabilità con un analista prima di fare affidamento sui risultati.",
+      "Punteggio di modello bozza: verifica coefficienti e applicabilità con un analista prima di fare affidamento sui risultati.",
     riskDraftBadge: "Modello bozza",
     riskZoneSafe: "Zona sicura",
     riskZoneHealthy: "Sano",

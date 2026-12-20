@@ -5,230 +5,228 @@ export const translations: typeof enTranslations = {
 
   widget: {
     adminOverview:
-      "Gestisci le chiavi del tuo account. Consulta la documentazione API per collegare un’app.",
+      "Gestisci le chiavi del tuo account. Consulta la documentazione API per collegare un'app.",
     loadFailed: "Impossibile caricare le chiavi API",
     retry: "Riprova",
     revokeNamed: "Revoca {{name}}",
     revokeConfirm:
-      "Le app che usano questa chiave perderanno subito l’accesso.",
+      "Le app che usano questa chiave perderanno subito l'accesso.",
     cancel: "Annulla",
     upgradeTitle:
-      "L'accesso API viene fornito con ogni piano, da {{subPrice}} al mese",
+      "L'accesso API è incluso in ogni piano, da {{subPrice}} al mese",
     upgradeBody:
-      "Qualsiasi piano sblocca le chiavi API. I crediti gratuiti e bonus non lo fanno.",
-    upgradeCta: "Sblocca lo API",
+      "Qualsiasi piano attiva le chiavi API. I crediti gratuiti e bonus no.",
+    upgradeCta: "Attiva l'API",
     createInactiveHint: "Scegli un piano per creare le chiavi.",
-    docsLink: "Leggi i documenti API",
+    docsLink: "Leggi la documentazione API",
     back: "Indietro",
-    loading: "Caricamento chiavi API...",
+    loading: "Caricamento chiavi API…",
     intro:
-      "Chiama i modelli {{modelCount}} dal tuo codice e dal tuo agente di codifica. Formati OpenAI e Anthropic. Fatturato contro i vostri crediti allo stesso prezzo della chat.",
-    baseUrlTitle: "Base URL",
-    baseUrlHint: "SDK OpenAI, Codex, OpenCode, Continua, Aider, Cline.",
-    anthropicBaseUrlTitle: "Anthropic base URL",
+      "Chiama {{modelCount}} modelli dal tuo codice e dal tuo agente di programmazione. Formati OpenAI e Anthropic. Addebitati sui tuoi crediti allo stesso prezzo della chat.",
+    baseUrlTitle: "URL base",
+    baseUrlHint: "SDK OpenAI, Codex, OpenCode, Continue, Aider, Cline.",
+    anthropicBaseUrlTitle: "URL base Anthropic",
     anthropicBaseUrlHint:
-      "Codice Claude e SDK Anthropic. Stesso URL senza /v1: aggiungono /v1/messages stessi.",
-    setupTitle: "Collegare uno strumento",
+      "Claude Code e SDK Anthropic. Lo stesso URL senza /v1: aggiungono /v1/messages automaticamente.",
+    setupTitle: "Collega uno strumento",
     setupKeyFilled:
-      "La tua nuova chiave è già in ogni blocco. Ricevuto, incolla, corri. Dopo che l'hai licenziata, i blocchi tornano al portiere.",
+      "La tua nuova chiave è già in ogni blocco. Copia, incolla ed esegui. Quando chiudi questo avviso, i blocchi tornano al segnaposto.",
     setupKeyMissing:
-      "I blocchi mostrano {{placeholder}}. Creare una chiave e si riempiono di esso.",
+      "I blocchi mostrano {{placeholder}}. Crea una chiave e si compileranno automaticamente.",
     copy: "Copia",
-    copied: "Affrontato",
+    copied: "Copiato",
     keysTitle: "Le tue chiavi",
-    empty: "No API chiavi ancora",
-    emptyHint: "Creane uno per iniziare a chiamare API.",
-    nameLabel: "Nome chiave",
-    namePlaceholder: "ad esempio. Claude Codice portatile",
-    create: "Creare chiave",
-    creating: "Creare...",
-    createFailed: "Non ho potuto creare la chiave. Riprova.",
-    newKeyTitle: "Copia la chiave ora",
+    empty: "Nessuna chiave API ancora",
+    emptyHint: "Creane una per iniziare a chiamare l'API.",
+    nameLabel: "Nome della chiave",
+    namePlaceholder: "es. Claude Code portatile",
+    create: "Crea chiave",
+    creating: "Creazione…",
+    createFailed: "Impossibile creare la chiave. Riprova.",
+    newKeyTitle: "Copia ora la tua chiave",
     newKeyHint:
-      "Questa è l'unica volta che viene mostrata la chiave completa. Memorizziamo un hash, non la chiave. Perderlo e dovete crearne uno nuovo.",
-    dismiss: "L'ho salvata.",
+      "La chiave completa viene mostrata solo questa volta. Salviamo un hash, non la chiave. Se la perdi dovrai crearne una nuova.",
+    dismiss: "L'ho salvata",
     copyBlocked:
-      "Il browser ha bloccato la copia. Seleziona la chiave qui sopra e copiala tu.",
-    lastUsed: "Ultimo uso",
-    neverUsed: "Mai usato",
-    created: "Creato",
-    revoke: "Votazioni",
-    revoking: "Rispondendo...",
-    revokeFailed: "Non posso revocare quella chiave. Riprova.",
+      "Il browser ha bloccato la copia. Seleziona la chiave sopra e copiala manualmente.",
+    lastUsed: "Ultimo utilizzo",
+    neverUsed: "Mai usata",
+    created: "Creata",
+    revoke: "Revoca",
+    revoking: "Revoca in corso…",
+    revokeFailed: "Impossibile revocare quella chiave. Riprova.",
     maskedKey: "{{prefix}}…",
-    meta: "{{lastUsed}} · Creato {{created}}",
-    uncensoredLabel:
-      "Consenti l’uso di modelli senza censura con le mie chiavi",
+    meta: "{{lastUsed}} · Creata {{created}}",
+    uncensoredLabel: "Consenti modelli senza censura sulle mie chiavi",
     uncensoredHint:
-      "Ho almeno 18 anni e accetto che i modelli senza censura possano produrre contenuti offensivi, falsi, pericolosi, illegali o dannosi. Sono responsabile di come li uso. Senza questa conferma, gli ID dei modelli senza censura restituiscono HTTP 403.",
+      "Ho almeno 18 anni e accetto che i modelli senza censura possano generare contenuti offensivi, falsi, pericolosi, illegali o dannosi. Sono responsabile dell'uso che ne faccio. Senza questa opzione, gli ID dei modelli senza censura restituiscono HTTP 403.",
     uncensoredFailed: "Impossibile salvare. Riprova.",
     spendCapped: "Questo mese: {{spent}} di {{limit}} crediti",
-    spendUncapped: "Questo mese: {{spent}} crediti · nessun tetto",
+    spendUncapped: "Questo mese: {{spent}} crediti · nessun limite",
     spendTotal: "{{total}} crediti dalla creazione",
     spendResets: "Si azzera il {{date}}",
     spendCapReached:
-      "Tetto raggiunto. Le chiamate restituiscono HTTP 402 fino al {{date}}.",
-    limitSet: "Imposta tetto",
-    limitEdit: "Modifica tetto",
-    limitLabel: "Tetto mensile in crediti",
-    limitPlaceholder: "Nessun tetto",
+      "Limite raggiunto. Le chiamate restituiscono HTTP 402 fino al {{date}}.",
+    limitSet: "Imposta limite",
+    limitEdit: "Modifica limite",
+    limitLabel: "Limite mensile in crediti",
+    limitPlaceholder: "Nessun limite",
     limitSave: "Salva",
     limitSaving: "Salvataggio…",
-    limitRemove: "Rimuovi tetto",
-    limitFailed: "Impossibile salvare il tetto. Riprova.",
+    limitRemove: "Rimuovi limite",
+    limitFailed: "Impossibile salvare il limite. Riprova.",
     limitHint:
-      "Al tetto le chiamate si fermano con HTTP 402. Il contatore riparte il 1° di ogni mese (UTC). Il tuo saldo resta il limite massimo.",
+      "Al raggiungimento del limite, le chiamate si fermano con HTTP 402. I contatori si azzerano il 1° di ogni mese (UTC). Il tuo saldo resta il tetto massimo.",
     limitMoney: "{{money}} a prezzo pacchetto",
-    limitNamed: "Tetto di spesa per {{name}}",
-    createLimitLabel: "Tetto mensile (facoltativo)",
+    limitNamed: "Limite di spesa per {{name}}",
+    createLimitLabel: "Limite mensile (facoltativo)",
     capNote:
-      "Dai a ogni app la sua chiave con un tetto mensile. Un loop fuori controllo si ferma al tetto, non quando il saldo è a zero.",
+      "Assegna a ogni app una chiave dedicata e un limite mensile. Un ciclo fuori controllo si ferma al limite, non al tuo saldo.",
     billingNote:
-      "Nessun limite fisso di richieste. Ogni chiamata scala i crediti dal tuo saldo, con un'ampia protezione anti-abuso. A crediti esauriti ricevi HTTP 402. Lo streaming funziona su ogni endpoint.",
+      "Nessun limite fisso di richieste. L'utilizzo viene addebitato per richiesta dai tuoi crediti, con un'ampia protezione anti-abuso. A crediti esauriti restituisce HTTP 402. Lo streaming funziona su ogni endpoint.",
   },
 
   codingTools: {
     blocks: {
       oneCommand: "Un comando",
       config: "Configurazione permanente",
-      run: "Allora comincia.",
+      run: "Poi avvialo",
       fields: "Impostazioni",
-      check: "Controlla la tua chiave",
+      check: "Verifica la chiave",
       request: "Prima richiesta",
     },
     tested: "Testato con {{name}} {{version}}",
     anyModel:
-      "Swap {{model}} per qualsiasi id di GET /v1/models, come {{examples}}.",
+      "Sostituisci {{model}} con qualsiasi ID da GET /v1/models, come {{examples}}.",
     tools: {
       codex: {
-        hint: "Incollare il comando e Codex corre su unbottled.ai. Per tenerlo, appendete il blocco a ~/.codex/config.toml e avviate Codex con --profile nonbottled.",
+        hint: "Incolla il comando e Codex gira su unbottled.ai. Per salvarlo, aggiungi il blocco a ~/.codex/config.toml e avvia Codex con --profile unbottled.",
       },
       claudeCode: {
-        hint: "Incolla il comando e il codice Claude viene eseguito su unbottled.ai. Per tenerlo, mettere gli stessi valori nel blocco inv di ~/.claude/settings.json, accanto a quello che è già lì. Getta le linee di modello e Claude Code corre sui nostri modelli Claude sotto i nomi che già conosce.",
+        hint: "Incolla il comando e Claude Code gira su unbottled.ai. Per salvarlo, inserisci gli stessi valori nel blocco env di ~/.claude/settings.json, accanto a quelli esistenti. Se togli le righe dei modelli, Claude Code usa i nostri modelli Claude con i nomi che conosce già.",
       },
       opencode: {
-        hint: "Salva come opencode.json nel tuo progetto, o come ~/.config/opencode/opencode.json per ogni progetto. Aggiungi qualsiasi modello id alla mappa dei modelli.",
+        hint: "Salva come opencode.json nel tuo progetto, oppure in ~/.config/opencode/opencode.json per tutti i progetti. Aggiungi qualsiasi ID modello nella mappa models.",
       },
       continue: {
-        hint: "Esegue il Continua CLI. L'estensione IDE legge ~/.continua/config.yaml: aggiungere la stessa voce del modello lì.",
+        hint: "Avvia la CLI di Continue. L'estensione IDE legge ~/.continue/config.yaml: aggiungi lì la stessa voce di modello.",
       },
       aider: {
-        hint: "Un comando. Aider vuole openai/ di fronte al modello id. Nominare i file da modificare dopo il comando, come al solito.",
+        hint: "Un comando. Aider richiede openai/ davanti all'ID del modello. Indica i file da modificare dopo il comando, come al solito.",
       },
       cline: {
-        hint: "Due comandi con Cline CLI: salvare il provider una volta, quindi eseguire cline.",
+        hint: "Due comandi con la CLI di Cline: salva il provider una volta, poi esegui cline.",
       },
       openaiCompatible: {
-        hint: "Qualsiasi strumento o SDK con un campo base URL. Gli strumenti OpenAI -style prendono il /v1 URL. Gli strumenti Anthropic -style prendono lo URL senza /v1. Stessa chiave, stessi modelli.",
+        hint: "Qualsiasi strumento o SDK con campo URL base. Gli strumenti in stile OpenAI usano l'URL con /v1. Quelli in stile Anthropic usano l'URL senza /v1. Stessa chiave, stessi modelli.",
       },
       curl: {
-        hint: "Dimostrare le opere chiave e elencare ogni modello id si può chiamare. Poi invia una prima richiesta.",
+        hint: "Verifica che la chiave funzioni ed elenca tutti gli ID modello disponibili. Poi invia una prima richiesta.",
       },
     },
   },
 
   list: {
-    title: "chiavi API",
-    titleShort: "chiavi API",
+    title: "Chiavi API",
+    titleShort: "Chiavi API",
     description:
-      "Creare e revocare le chiavi API. Mostra gli URL di base, le configurazioni pronte per la codifica degli strumenti e delle chiavi.",
+      "Crea e revoca chiavi API. Mostra gli URL base, configurazioni pronte per strumenti di programmazione e le tue chiavi.",
     tag: "API",
     response: {
-      baseUrl: "Base URL",
+      baseUrl: "URL base",
       isPaid: "Piano a pagamento",
       keys: "Chiavi",
-      spendResetsAt: "Azzeramento dei tetti di spesa",
-      apiUnlock: "Stato di sblocco dell’API",
+      spendResetsAt: "Azzeramento limiti di spesa",
+      apiUnlock: "Stato accesso API",
     },
     success: {
-      title: "Tasti API caricati",
-      description: "Le chiavi API sono state recuperate",
+      title: "Chiavi API caricate",
+      description: "Le tue chiavi API sono state recuperate",
     },
   },
 
   create: {
-    title: "Creare la chiave API",
+    title: "Crea chiave API",
     titleShort: "Nuova chiave",
     description:
-      "Creare una chiave per la API. Funziona con i client OpenAI e Anthropic. La chiave completa viene restituita una volta.",
+      "Crea una chiave per l'API. Funziona con client OpenAI e Anthropic. La chiave completa viene restituita una sola volta.",
     tag: "API",
     form: {
-      name: "Nome chiave",
+      name: "Nome della chiave",
       namePlaceholder: "A cosa serve questa chiave?",
-      monthlySpendLimit: "Tetto di spesa mensile (crediti)",
+      monthlySpendLimit: "Limite mensile di spesa (crediti)",
       monthlySpendLimitDescription:
-        "Facoltativo. Le chiamate si fermano con HTTP 402 quando la chiave ha speso questa cifra nel mese UTC in corso. Vuoto significa nessun tetto.",
+        "Facoltativo. Le chiamate si fermano con HTTP 402 quando la chiave raggiunge questa spesa nel mese UTC corrente. Vuoto significa nessun limite.",
       acceptProviderPolicies:
-        "Rispetto le regole d'uso del fornitore di ogni modello e non uso i contenuti generati per addestrare modelli concorrenti.",
+        "Rispetterò le norme d'uso del provider di ogni modello e non userò gli output per addestrare modelli concorrenti.",
       acceptProviderPoliciesDescription:
-        "Obbligatorio, impostalo su true. Conferma che rispetti le regole d'uso di ogni fornitore e non addestri modelli concorrenti con i contenuti generati.",
+        "Obbligatorio, imposta a true. Conferma che rispetti le norme d'uso di ciascun provider e non usi gli output per addestrare modelli concorrenti.",
       acceptProviderPoliciesRequired:
-        "Accetta le regole d'uso dei fornitori dei modelli per creare una chiave.",
+        "Accetta le norme d'uso dei provider dei modelli per creare una chiave.",
       providerPoliciesLink: "Leggi le condizioni",
     },
     response: {
-      key: "Chiave API (mostra una volta)",
-      id: "Chiave ID",
+      key: "Chiave API (mostrata una volta)",
+      id: "ID chiave",
       keyPrefix: "Prefisso chiave",
     },
     success: {
       title: "Chiave creata",
-      description: "Ricevuto. Non verrà riprodotta.",
+      description: "Copia ora la chiave. Non verrà più mostrata.",
     },
     errors: {
-      limit: "Hai già chiavi attive {{max}}. Rivolgine uno per primo.",
+      limit: "Hai già {{max}} chiavi attive. Revocane prima una.",
       paidRequired:
-        "Le chiavi API si sbloccano con qualsiasi acquisto, da {{subPrice}} al mese, o con crediti assegnati dal nostro team. Sbloccale su {{url}}.",
+        "Le chiavi API si attivano con qualsiasi acquisto, da {{subPrice}} al mese, o con crediti assegnati dal nostro team. Attivale su {{url}}.",
     },
   },
 
   revoke: {
-    title: "Revoke chiave API",
-    titleShort: "Votazioni",
+    title: "Revoca chiave API",
+    titleShort: "Revoca",
     description:
-      "Disattivare permanentemente una chiave API. Le chiamate che lo utilizzano falliscono subito.",
+      "Disattiva definitivamente una chiave API. Le chiamate che la usano falliranno subito.",
     tag: "API",
     response: {
-      message:
-        "La chiave revocata. Le chiamate che lo utilizzano ora falliscono.",
+      message: "Chiave revocata. Le chiamate che la usano ora falliscono.",
     },
     success: {
       title: "Chiave revocata",
-      description: "La chiave API non può più essere utilizzata",
+      description: "La chiave API non può più essere usata",
     },
     errors: {
       notFound: {
-        detail: "Non c'è una chiave attiva con quella ID sul tuo account.",
+        detail: "Nessuna chiave attiva con quell'ID nel tuo account.",
       },
     },
   },
 
   limit: {
-    title: "Tetto di spesa della chiave API",
-    titleShort: "Tetto di spesa",
+    title: "Imposta limite di spesa chiave API",
+    titleShort: "Limite di spesa",
     description:
-      "Imposta o rimuovi il tetto di spesa mensile di una chiave, in crediti. Al tetto le chiamate restituiscono HTTP 402 fino al 1° del mese successivo (UTC).",
+      "Imposta o rimuovi il limite mensile di spesa in crediti per una chiave. Al limite, le chiamate restituiscono HTTP 402 fino al 1° del mese successivo (UTC).",
     tag: "API",
     form: {
-      id: "ID della chiave",
+      id: "ID chiave",
       idDescription: "La chiave da limitare",
-      monthlySpendLimit: "Tetto mensile (crediti)",
+      monthlySpendLimit: "Limite mensile (crediti)",
       monthlySpendLimitDescription:
-        "Crediti per mese UTC. Invia null per rimuovere il tetto.",
+        "Crediti per mese UTC. Invia null per rimuovere il limite.",
     },
     response: {
       message: "Risultato",
-      set: "Tetto di spesa salvato.",
+      set: "Limite di spesa salvato.",
       cleared:
-        "Tetto di spesa rimosso. La chiave può spendere fino al tuo saldo.",
+        "Limite di spesa rimosso. La chiave può spendere fino al tuo saldo.",
     },
     success: {
-      title: "Tetto di spesa salvato",
-      description: "Il tetto mensile della chiave è aggiornato",
+      title: "Limite di spesa salvato",
+      description: "Il limite mensile della chiave è stato aggiornato",
     },
     errors: {
       notFound: {
-        detail: "Nessuna chiave attiva con questo ID nel tuo account.",
+        detail: "Nessuna chiave attiva con quell'ID nel tuo account.",
       },
     },
   },
@@ -244,8 +242,8 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Errore del server",
-      description: "Errore del server interno",
-      detail: "La richiesta di chiave API non è riuscita: {{error}}",
+      description: "Errore interno del server",
+      detail: "Richiesta chiave API non riuscita: {{error}}",
     },
     unknown: {
       title: "Errore sconosciuto",
@@ -257,12 +255,12 @@ export const translations: typeof enTranslations = {
     },
     forbidden: { title: "Accesso negato", description: "Accesso negato" },
     notFound: {
-      title: "Account o sessione non trovati",
-      description: "API chiave non trovata",
+      title: "Non trovato",
+      description: "Chiave API non trovata",
     },
     conflict: {
       title: "Conflitto",
-      description: "Richiedi conflitti con lo stato",
+      description: "La richiesta è in conflitto con lo stato attuale",
     },
   },
 };

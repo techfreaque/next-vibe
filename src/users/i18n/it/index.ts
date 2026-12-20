@@ -2104,7 +2104,7 @@ export const translations: typeof enTranslations = {
         totalRevenue: "Ricavi totali",
         payments: "pagamenti",
         successful: "Successo",
-        failed: "Sfigato",
+        failed: "Non riuscito",
         totalRefunds: "Totale Rimborsi",
         lastPayment: "Ultimo pagamento",
       },

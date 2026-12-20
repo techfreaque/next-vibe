@@ -335,9 +335,9 @@ export const translations: typeof enTranslations = {
         "No hace falta descargar nada ni crear cuenta para empezar: dispones de {{freeCreditsGuest}} créditos gratis al mes desde el navegador. Una cuenta gratuita lo sube a {{freeCreditsSignedIn}} créditos y sincroniza tus hilos entre dispositivos; un plan añade más créditos, recargas que no caducan y acceso a la API.",
     },
     qwen: {
-      title: "Guía Qwen sin censura (2026): Qwen 4 35B y 3.8",
+      title: "Mejores modelos Qwen sin censura (2026): Qwen 4 y 3.8",
       description:
-        "Compara {{showcaseCount}} modelos Qwen sin censura en vivo: Qwen 4 35B Uncensored, DealignAI abliterado, TEE, Qwen 3.8 27B y Qwen 3.6 Plus con contexto y precio.",
+        "Compara {{showcaseCount}} modelos Qwen sin censura online: Qwen 4 35B, DealignAI abliterado, TEE, Qwen 3.8 27B y Qwen 3.6 Plus. Precios en vivo, sin bloqueos.",
       lead: "La familia Qwen de Alibaba publica pesos abiertos que equipos independientes abliteran o ajustan para eliminar rechazos. Aquí puedes usar {{showcaseCount}} modelos Qwen sin censura en un solo chat, desde versiones MoE ágiles como {{model}} hasta opciones de {{showcaseMaxContext}} de contexto para código y rutas TEE.",
       workflowTitle: "Compara dos variantes de Qwen en la misma tarea",
       prepare:
@@ -354,7 +354,7 @@ export const translations: typeof enTranslations = {
       title: "Kimi K3.1 Pro Uncensored: guía de {{kimiContext}} de contexto",
       description:
         "Usa Kimi K3.1 Pro Uncensored online con {{kimiContext}} de tokens de contexto y cero rechazos. Cuándo supera a GLM 5.3 Uncensored y DeepSeek V4.1 Flash.",
-      lead: "{{model}} es la versión abliterada de Kimi K3.1 Pro de Moonshot AI, con un millón de tokens de contexto. Funciona especialmente bien con repositorios extensos, manuscritos largos o varios documentos a la vez sin que un filtro corte tu análisis a mitad de camino.",
+      lead: "{{model}} es la versión abliterada de Kimi K3.1 Pro de Moonshot AI, con una ventana de {{kimiContext}} tokens de contexto. Funciona especialmente bien con repositorios extensos, manuscritos largos o varios documentos a la vez sin que un filtro corte tu análisis a mitad de camino.",
       workflowTitle: "Prueba el razonamiento de contexto largo de una vez",
       prepare:
         "Abre un chat con {{model}} y pega dos o tres documentos largos o un módulo completo de código. Confirma +18 una vez para activar el nivel Sin censura y ten a mano {{deepseekUncensored}} para preguntas rápidas.",

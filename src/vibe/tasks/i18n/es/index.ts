@@ -2197,7 +2197,7 @@ export const translations: typeof enTranslations = {
           options: {
             start: "Start Runner",
             stop: "Stop Runner",
-            status: "Estado civil",
+            status: "Estado",
             restart: "Restart Runner",
           },
         },

@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
     copiedJson: "JSON copiato",
     copyFailed: "Copia non riuscita. Riprova.",
     disclaimerTitle:
-      "Bozza nota integrativa — in attesa di revisione e approvazione",
+      "Bozza nota integrativa: in attesa di revisione e approvazione",
     disclaimerBody:
       "Draft financial statement notes and profit-disposition schedule generated for accountant review and competent-body approval. Not a certified statutory filing.",
     sectionEntity: "1. Identificazione entità e quadro normativo",

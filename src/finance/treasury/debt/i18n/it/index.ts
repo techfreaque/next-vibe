@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
     progress: "{{posted}} / {{total}} contabilizzate",
     instalmentsTitle: "Piano di ammortamento",
     leaseDraftBadge:
-      "Bozza di piano contabile — in attesa di revisione delle policy dal commercialista",
+      "Bozza di piano contabile: in attesa di revisione delle policy dal commercialista",
     leaseSectionTitle: "Passività da leasing e attività ROU (bozza)",
     leaseDraftNotice:
       "Riepilogo in bozza IFRS 16 / OIC della passività da leasing e del diritto d'uso (ROU). Verificare classificazione e tasso di sconto con il commercialista.",
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
     postedNotice:
       "Rata #{{number}} di {{facilityNumber}} registrata con scrittura {{entryNumber}}.",
     paidOffNotice:
-      "Tutte le rate sono state contabilizzate — lo stato del contratto è ora Estinto.",
+      "Tutte le rate sono state contabilizzate. Lo stato del contratto è ora Estinto.",
     submitAction: "Contabilizza nel libro giornale",
     detailsSection: "Rata e data di registrazione",
     accountsSection: "Conti contabili alternativi (opzionale)",

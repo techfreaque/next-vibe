@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
     },
     best: {
       q: "Qual è il miglior modello IA senza censura?",
-      a: "Nessuno vince su tutto. Per codice e analisi, {{reasoningModel}}. Per tanto volume veloce ed economico, {{flashModel}}. Per giochi di ruolo, politica e opinioni fuori dal coro, {{ownModel}}. Passi da un modello all'altro nella stessa chat.",
+      a: "Nessuno vince su tutto. Per codice e analisi, {{reasoningModel}}. Per tanto volume veloce ed economico, {{flashModel}}. Per giochi di ruolo, politica e opinioni fuori dal coro, {{ownModel}}. Passi tra tutti i {{uncensoredCount}} modelli nella stessa chat.",
     },
     difference: {
       q: "Che differenza c'è tra modelli abliterati e modelli senza censura?",

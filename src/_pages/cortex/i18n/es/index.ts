@@ -2,20 +2,20 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Cortex",
-  backToChat: "Volver a Chat",
+  backToChat: "Volver al chat",
   description:
-    "Su AI es una memoria persistente. Archivos, documentos, hilos, habilidades: navegar, editar, borrar.",
+    "Explora, edita o elimina los archivos persistentes, documentos, hilos y skills de tu IA.",
   openFullPage: "Abrir página completa",
   signIn: {
-    title: "Tu AI recuerda. Una vez que te conozca.",
+    title: "Tu IA recuerda, en cuanto te conoce.",
     description:
-      "Cortex es tu memoria de AI a través de cada chat. Inicie sesión para ver lo que sabe y darle forma.",
+      "Cortex es la memoria de tu IA en todos tus chats. Inicia sesión para ver lo que sabe y darle forma.",
     logIn: "Iniciar sesión",
-    signUp: "Crear una cuenta gratis",
+    signUp: "Crear cuenta gratis",
   },
   modal: {
     title: "Cortex",
-    description: "Explore y administre su memoria persistente AI.",
+    description: "Explora y gestiona la memoria persistente de tu IA.",
   },
   workspace: {
     explorer: "Explorador",

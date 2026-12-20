@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     p1: "Cuando las personas que has traído traen a otras, también te llevas una parte de esos pagos. Este es el reparto exacto:",
     level0: "Tú → referido directo: {{directPct}} de cada pago, para siempre",
     level1:
-      "Sus referidos (nivel 2): ~{{skillBonusPct}} de cada pago (la mitad del fondo de niveles superiores, que suma un {{directPct}} en total)",
+      "Sus referidos (nivel 2): ~{{skillBonusPct}} de cada pago (la mitad del fondo de niveles superiores, que suma un {{uplinePct}} en total)",
     level2: "Nivel 3: ~{{level3Pct}} de cada pago",
     level3: "Nivel 4: ~{{level4Pct}} de cada pago",
     level4: "Nivel 5: ~{{level5Pct}} de cada pago",

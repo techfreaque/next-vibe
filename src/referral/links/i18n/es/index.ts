@@ -3,8 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Referidos",
   tags: {
-    referral: "remisión de referencia",
-    links: "Enlaces",
+    referral: "referidos",
+    links: "enlaces",
   },
   get: {
     title: "Mis enlaces con seguimiento",
@@ -25,10 +25,10 @@ export const translations: typeof enTranslations = {
       copied: "Copiado",
       visits: "Visitas",
       signups: "Registros",
-      paid: "Pagar",
+      paid: "De pago",
       earned: "Ganado",
       pending: "{{amount}} pendientes",
-      code: "Code {{code}}",
+      code: "Código {{code}}",
       landsOn: "Destino: {{path}}",
       empty: {
         title: "Aún no tienes enlaces con seguimiento",
@@ -51,11 +51,11 @@ export const translations: typeof enTranslations = {
     fields: {
       name: {
         label: "Nombre",
-        description: "Sólo tú ves esto. Nombra la colocación.",
-        placeholder: "YouTube review, November",
+        description: "Solo tú ves esto. Ponle nombre a la publicación.",
+        placeholder: "Reseña en YouTube, noviembre",
       },
       source: {
-        label: "Donde lo publiques",
+        label: "Dónde lo publicas",
         description:
           "La plataforma o sitio, por ejemplo youtube, newsletter, x",
         placeholder: "youtube",
@@ -63,28 +63,28 @@ export const translations: typeof enTranslations = {
       campaign: {
         label: "Campaña",
         description:
-          "Enlaces de grupos, por ejemplo un vídeo o una cuestión. Opcional.",
+          "Agrupa enlaces, por ejemplo de un vídeo o una edición. Opcional.",
         placeholder: "uncensored-ai-review",
       },
       medium: {
-        label: "Mediana",
-        description: "Tipo de colocación. Defaults to referral.",
+        label: "Medio",
+        description: "Tipo de publicación. Por defecto, referral.",
         placeholder: "video",
       },
       destinationPath: {
-        label: "Página de aterrizaje",
-        description: "Sendero en este sitio donde los visitantes aterrizan",
+        label: "Página de destino",
+        description: "Ruta de este sitio a la que llegan los visitantes",
         placeholder: "/",
       },
       code: {
         label: "Código de referido",
         description:
-          "Uno de tus códigos. Empty utiliza su primer código activo.",
-        placeholder: "MYCODE",
+          "Uno de tus códigos. Si lo dejas vacío, se usa tu primer código activo.",
+        placeholder: "MICODIGO",
       },
     },
     response: {
-      id: "Enlace ID",
+      id: "ID del enlace",
       url: "Enlace",
       code: "Código de referido",
     },
@@ -99,24 +99,24 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Entrada inválida",
-      description: "Revise los campos marcados",
+      title: "Datos no válidos",
+      description: "Revisa los campos marcados",
     },
     unauthorized: {
-      title: "No está firmado",
-      description: "Inicie sesión para gestionar sus enlaces",
+      title: "Sin iniciar sesión",
+      description: "Inicia sesión para gestionar tus enlaces",
     },
     forbidden: {
       title: "Operación no permitida",
-      description: "Usted no puede manejar estos enlaces",
+      description: "No puedes gestionar estos enlaces",
     },
     notFound: {
-      title: "Cuenta o sesión no encontradas",
-      description: "Ese vínculo no existe",
+      title: "No encontrado",
+      description: "Ese enlace no existe",
     },
     conflict: {
       title: "Conflicto",
-      description: "Algo cambió mientras tanto, recargar y reiniciar",
+      description: "Algo cambió mientras tanto; recarga e inténtalo de nuevo",
     },
     server: {
       title: "Error del servidor",

@@ -334,9 +334,9 @@ export const translations: typeof enTranslations = {
         "Nessun download e nessun account per iniziare: ricevi {{freeCreditsGuest}} crediti gratis al mese direttamente nel browser. Un account gratuito li porta a {{freeCreditsSignedIn}} e sincronizza le chat tra dispositivi; un piano aggiunge crediti, ricariche senza scadenza e accesso all'API.",
     },
     qwen: {
-      title: "Qwen senza censura (2026): Qwen 4 35B e 3.8 a confronto",
+      title: "Migliori modelli Qwen senza censura (2026): Qwen 4 e 3.8",
       description:
-        "Confronta {{showcaseCount}} modelli Qwen senza censura live: Qwen 4 35B Uncensored, DealignAI abliterato, TEE, Qwen 3.8 27B e Qwen 3.6 Plus su contesto e prezzo.",
+        "Confronta {{showcaseCount}} modelli Qwen senza censura online: Qwen 4 35B, DealignAI abliterato, TEE, Qwen 3.8 27B e Qwen 3.6 Plus. Prezzi reali, zero rifiuti.",
       lead: "La famiglia Qwen di Alibaba offre pesi aperti che sviluppatori indipendenti abliterano o rifiniscono per azzerare i rifiuti. Qui usi {{showcaseCount}} modelli Qwen senza censura in un'unica chat da browser, dai MoE rapidi come {{model}} fino al contesto da {{showcaseMaxContext}} per codice e rotte TEE.",
       workflowTitle: "Confronta due varianti Qwen sullo stesso compito",
       prepare:
@@ -353,7 +353,7 @@ export const translations: typeof enTranslations = {
       title: "Kimi K3.1 Pro Uncensored: guida {{kimiContext}} contesto e costi",
       description:
         "Usa Kimi K3.1 Pro Uncensored online con {{kimiContext}} di token di contesto e zero rifiuti. Quando batte GLM 5.3 Uncensored e DeepSeek V4.1 Flash.",
-      lead: "{{model}} è la versione abliterata di Kimi K3.1 Pro di Moonshot AI con una finestra da un milione di token. Funziona al meglio quando devi analizzare basi di codice estese, manoscritti o dossier articolati senza che un filtro blocchi la risposta.",
+      lead: "{{model}} è la versione abliterata di Kimi K3.1 Pro di Moonshot AI con una finestra di contesto da {{kimiContext}} token. Funziona al meglio quando devi analizzare basi di codice estese, manoscritti o dossier articolati senza che un filtro blocchi la risposta.",
       workflowTitle: "Metti alla prova il contesto lungo in un solo passaggio",
       prepare:
         "Apri una chat con {{model}} e incolla due o tre documenti lunghi o un intero modulo di codice. Conferma 18+ una volta per il livello Senza censura e tieni pronto {{deepseekUncensored}} per verifiche veloci.",

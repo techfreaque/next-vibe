@@ -9,56 +9,56 @@ export const translations: typeof enTranslations = {
   enum: {
     offer: {
       available: "Disponibile",
-      pendingConfirmation: "In attesa di conferma e-mail",
+      pendingConfirmation: "In attesa di conferma email",
       active: "Bonus attivo",
       notEligible: "Non disponibile",
       networkLimit: "Già usato sulla tua rete questo mese",
     },
   },
   response: {
-    offer: "Bonus della newsletter",
-    email: "E-mail account",
+    offer: "Stato del bonus",
+    email: "Email dell'account",
     bonusCredits: "Crediti bonus al mese",
-    freeRefillAt: "Crediti gratuiti ricaricare",
+    freeRefillAt: "Prossima ricarica crediti gratis",
   },
   get: {
-    title: "Newsletter Bonus di credito",
-    titleShort: "Bonus della newsletter",
+    title: "Bonus crediti newsletter",
+    titleShort: "Bonus newsletter",
     description:
-      "Se il tuo account può ancora ottenere il bonus mensile di credito newsletter. Solo i conti.",
+      "Verifica se il tuo account può ricevere il bonus mensile della newsletter. Solo per account registrati.",
   },
   post: {
-    title: "Richiedi Newsletter Bonus di credito",
-    titleShort: "Rivendica il bonus newsletter",
+    title: "Attiva bonus crediti newsletter",
+    titleShort: "Attiva bonus newsletter",
     description:
-      "Iscriviti il tuo account e-mail alla newsletter per crediti extra gratuiti ogni mese. Solo conti, una volta per conto.",
+      "Iscrivi l'email del tuo account alla newsletter per ricevere crediti extra gratis ogni mese. Una volta per account.",
   },
   errors: {
     validation: {
       title: "Richiesta non valida",
-      description: "La richiesta non poteva essere elaborata",
+      description: "Impossibile elaborare la richiesta",
     },
     unauthorized: {
-      title: "Conto richiesto",
+      title: "Account richiesto",
       description:
         "Per il bonus della newsletter serve un account. Registrati gratis o accedi.",
     },
     forbidden: {
       title: "Operazione non consentita",
-      description: "Non si può rivendicare questo bonus",
+      description: "Non puoi riscattare questo bonus",
     },
     notFound: {
       title: "Account non trovato",
-      description: "Non abbiamo trovato il tuo account",
+      description: "Non abbiamo trovato il tuo account.",
     },
     internal: {
-      title: "Qualcosa di rotto",
-      description: "Non poteva controllare il bonus newsletter. Riprova.",
+      title: "Qualcosa è andato storto",
+      description: "Impossibile verificare il bonus newsletter. Riprova.",
     },
   },
   success: {
     title: "Fatto",
-    description: "Bonus di newsletter stato caricato",
+    description: "Stato del bonus newsletter caricato",
   },
   widget: {
     available: "+{{bonusCredits}} crediti gratis ogni mese",
@@ -66,9 +66,9 @@ export const translations: typeof enTranslations = {
       "Iscrivi {{email}} alla newsletter. Prima ti invieremo un link di conferma.",
     claim: "Ricevi +{{bonusCredits}} crediti al mese",
     pending:
-      "Controlla la posta di {{email}}. Apri il link di conferma per sbloccare +{{bonusCredits}} crediti al mese.",
+      "Controlla la posta di {{email}}. Apri il link di conferma per attivare +{{bonusCredits}} crediti al mese.",
     active: "Bonus newsletter attivo: +{{bonusCredits}} crediti al mese.",
-    notEligible: "Bonus di newsletter non disponibile per questo account.",
+    notEligible: "Bonus newsletter non disponibile per questo account.",
     networkLimit:
       "Newsletter confermata. Un altro account sulla tua rete ha già ricevuto il bonus di +{{bonusCredits}} questo mese, quindi il tuo parte il mese prossimo.",
     refill: "I crediti gratuiti si rinnovano il {{date}}.",

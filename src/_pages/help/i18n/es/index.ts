@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     contact: {
       title: "Ayuda de {{appName}}: créditos, chat y API",
       description:
-        "Consulta para qué sirven los créditos, cómo iniciar un chat sin censura o dónde está tu clave API. Si sigues con dudas, contacta con soporte.",
+        "Consulta para qué sirven los créditos, cómo iniciar un chat sin censura o dónde está tu clave API. Si sigues con dudas, contacta con el soporte de {{appName}}.",
       category: "Soporte",
       imageAlt: "Centro de ayuda de {{appName}}",
       keywords:

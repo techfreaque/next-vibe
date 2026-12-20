@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
   code: {
     copy: "Copia",
     wrap: "A capo",
-    copied: "Affrontato",
+    copied: "Copiato",
     request: "Richiesta",
     response: "Risposta",
     stream: "Streaming",

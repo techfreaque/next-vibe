@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Estado civil",
+      title: "Estado cargado",
       description:
         "Estado de suscripción de newsletters recuperado exitosamente",
     },

@@ -19,14 +19,15 @@ export const translations: typeof enTranslations = {
     title: "Confirma tu correo para el boletín",
     titleShort: "Confirmar correo",
     description:
-      "Confirme una dirección de boletín con el código del email de bienvenida. Desbloquea el bono mensual de crédito libre.",
+      "Confirma una dirección del boletín con el código del correo de bienvenida. Activa el bono mensual de créditos gratis.",
     errors: {
       validation: {
-        title: "Código inválido",
-        description: "El código de confirmación está desaparecido o malformado",
+        title: "Código no válido",
+        description:
+          "Falta el código de confirmación o tiene un formato incorrecto",
       },
       notFound: {
-        title: "Enlace vencido o inválido",
+        title: "Enlace vencido o no válido",
         description:
           "Este enlace de confirmación no es válido. Suscríbete de nuevo para recibir otro.",
       },
@@ -39,14 +40,13 @@ export const translations: typeof enTranslations = {
         description: "No tienes acceso",
       },
       internal: {
-        title: "La confirmación falló",
-        description:
-          "Algo se rompió a nuestro lado. Prueba el enlace otra vez.",
+        title: "No se pudo confirmar",
+        description: "Algo falló de nuestro lado. Prueba el enlace otra vez.",
       },
     },
     success: {
       title: "Correo confirmado",
-      description: "Bono se aplica a su cuenta gratuita",
+      description: "El bono se aplica a tu cuenta gratuita",
     },
   },
   widget: {
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     confirmedTitle:
       "Correo confirmado. +{{bonusCredits}} créditos al mes en tu cuenta gratis.",
     confirmedDescription:
-      "¿Ya iniciaste sesión? El bono ya está en tu saldo gratis y se renueva cada mes mientras sigas suscrito. Si todavía no tienes una cuenta, regístrate gratis en este navegador para desbloquearlo.",
+      "¿Ya iniciaste sesión? El bono ya está en tu saldo gratis y se renueva cada mes mientras sigas suscrito. Si todavía no tienes cuenta, regístrate gratis en este navegador para activarlo.",
     startChatting: "Empieza a chatear",
   },
 };

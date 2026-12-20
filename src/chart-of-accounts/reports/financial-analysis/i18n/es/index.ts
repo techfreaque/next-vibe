@@ -172,8 +172,8 @@ export const translations: typeof enTranslations = {
     sectionDebt: "Deuda y cobertura",
     sectionEfficiency: "Eficiencia y ciclo de conversión de efectivo",
     sectionDupont: "Descomposición DuPont ROE de 3 factores",
-    sectionVerticalPnl: "Análisis vertical — PyG (% de ingresos)",
-    sectionVerticalBs: "Análisis vertical — Balance (% de activos totales)",
+    sectionVerticalPnl: "Análisis vertical: PyG (% de ingresos)",
+    sectionVerticalBs: "Análisis vertical: Balance (% de activos totales)",
     sectionRiskScores: "Puntuaciones preliminares de riesgo financiero",
     quickRatioAlertTitle: "Alerta de liquidez: Prueba ácida inferior a 1,0",
     quickRatioAlertBody:
@@ -206,7 +206,7 @@ export const translations: typeof enTranslations = {
     groupLongTermLiabilities: "Pasivo no corriente",
     groupEquity: "Patrimonio neto",
     riskDisclaimerTitle:
-      "Puntuación preliminar — requiere verificación de analista",
+      "Puntuación preliminar: requiere verificación de analista",
     riskDisclaimerBody:
       "Puntuación de modelo preliminar: verifique los coeficientes y la aplicabilidad con un analista antes de basarse en los resultados.",
     riskDraftBadge: "Modelo preliminar",

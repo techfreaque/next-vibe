@@ -4,11 +4,11 @@ export const translations: typeof enTranslations = {
   title: "Notificaciones",
   metaTitle: "Notificaciones: {{appName}}",
   description:
-    "Tareas terminadas, pagos de remisión y noticias de cuenta. Lo más nuevo primero.",
+    "Tareas completadas, pagos por referidos y novedades de tu cuenta. Las más recientes primero.",
   unauthenticated: {
     title: "Inicia sesión para ver tus notificaciones",
     subtitle:
-      "Las tareas de fondo terminadas y las ganancias de referencia aterrizan aquí.",
+      "Aquí aparecen tus tareas en segundo plano completadas y tus ganancias por referidos.",
     logIn: "Iniciar sesión",
     signUp: "Crear cuenta",
   },

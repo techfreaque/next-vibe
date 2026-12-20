@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       description: "Controllare il codice e l'importo del credito",
     },
     unauthorized: {
-      title: "Non firmato",
+      title: "Accesso non effettuato",
       description: "Accedi come amministratore per impostare bonus di codice",
     },
     forbidden: {

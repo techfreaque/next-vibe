@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
       description: "Controlla il codice e il nuovo proprietario",
     },
     unauthorized: {
-      title: "Non firmato",
+      title: "Accesso non effettuato",
       description: "Iscriviti come amministratore per riassegnare i codici",
     },
     forbidden: {

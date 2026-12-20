@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
         refCode: "Ref. {{code}}",
         landsOn: "Destinazione: {{path}}",
         copy: "Copia il link",
-        copied: "Affrontato",
+        copied: "Copiato",
         spend: "Spese di canale",
       },
     },
@@ -185,7 +185,7 @@ export const translations: typeof enTranslations = {
         hint: "Stessa fonte per lo stesso canale, ogni volta. Spese e costi per gruppo di utenti paganti per fonte.",
         created: "Collegamento pronto. Condividi questo esatto URL:",
         copy: "Copia il link",
-        copied: "Affrontato",
+        copied: "Copiato",
       },
     },
   },
@@ -341,7 +341,7 @@ export const translations: typeof enTranslations = {
       description: "Controllare i campi evidenziati",
     },
     unauthorized: {
-      title: "Non firmato",
+      title: "Accesso non effettuato",
       description: "Accedi come amministratore",
     },
     forbidden: {

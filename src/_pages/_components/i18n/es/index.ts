@@ -5,9 +5,9 @@ export const translations: typeof enTranslations = {
     title: "Error",
   },
   themeToggle: {
-    enableLightMode: "Enable modo de luz",
-    enableDarkMode: "Modo oscuro enable",
-    lightMode: "Modo de luz",
+    enableLightMode: "Activar modo claro",
+    enableDarkMode: "Activar modo oscuro",
+    lightMode: "Modo claro",
     darkMode: "Modo oscuro",
   },
 };

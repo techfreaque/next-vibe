@@ -2051,7 +2051,7 @@ export const translations: typeof enTranslations = {
         statTotalRows: "Totale righe",
         statImported: "Importato",
         statDuplicates: "Duplicazioni",
-        statFailed: "Sfigato",
+        statFailed: "Non riuscito",
         viewImportedLeadsButton: "Visualizza Contatto importato",
         retryFailedWithCountButton: "Retry Failed ({{count}})",
         summaryTitle: "Riepilogo",
@@ -2137,7 +2137,7 @@ export const translations: typeof enTranslations = {
       filter: {
         all: "Tutti",
         completed: "Completo",
-        failed: "Sfigato",
+        failed: "Non riuscito",
         pending: "Finanziamenti",
         running: "Esecuzione",
       },
@@ -2676,7 +2676,7 @@ export const translations: typeof enTranslations = {
             totalRows: "Totale righe",
             processed: "Elaborazione",
             imported: "Importato",
-            failed: "Sfigato",
+            failed: "Non riuscito",
             duplicates: "Duplicazioni",
             progress: "Progressi",
             configurationTitle: "Configurazione",
@@ -2693,7 +2693,7 @@ export const translations: typeof enTranslations = {
                   pending: "Finanziamenti",
                   processing: "Lavorazione",
                   completed: "Completo",
-                  failed: "Sfigato",
+                  failed: "Non riuscito",
                 },
               },
             },
@@ -2810,7 +2810,7 @@ export const translations: typeof enTranslations = {
           pending: "Finanziamenti",
           running: "Esecuzione",
           completed: "Completo",
-          failed: "Sfigato",
+          failed: "Non riuscito",
           stopped: "Non ci sono.",
         },
         filter: {
@@ -2818,7 +2818,7 @@ export const translations: typeof enTranslations = {
           pending: "Finanziamenti",
           running: "Esecuzione",
           completed: "Completo",
-          failed: "Sfigato",
+          failed: "Non riuscito",
         },
         progress: {
           rows: "righe",
@@ -3063,7 +3063,7 @@ export const translations: typeof enTranslations = {
           description: "Lavoro finito con successo",
         },
         failed: {
-          label: "Sfigato",
+          label: "Non riuscito",
           description: "Lavoro incontrato un errore",
         },
         cancelled: {
@@ -3212,7 +3212,7 @@ export const translations: typeof enTranslations = {
         pending: "Finanziamenti",
         processing: "Lavorazione",
         completed: "Completo",
-        failed: "Sfigato",
+        failed: "Non riuscito",
       },
       csvImportJobAction: {
         retry: "Recuperare",
@@ -3247,7 +3247,7 @@ export const translations: typeof enTranslations = {
         pending: "Finanziamenti",
         processing: "Lavorazione",
         completed: "Completo",
-        failed: "Sfigato",
+        failed: "Non riuscito",
         retrying: "Ripensare",
       },
       importPriority: {
@@ -5240,7 +5240,7 @@ export const translations: typeof enTranslations = {
       opened: "Aperto",
       clicked: "Cliccato",
       bounced: "Bounce",
-      failed: "Sfigato",
+      failed: "Non riuscito",
       unsubscribed: "Iscrizione annullata",
     },
     emailJourneyVariant: {

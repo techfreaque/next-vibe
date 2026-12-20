@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
   },
   status: {
     success: "Operazione riuscita",
-    failed: "Sfigato",
+    failed: "Non riuscito",
     timeout: "Timeout",
     error: "Errore",
   },

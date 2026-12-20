@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     back: "Volver a la bandeja",
     openReview: "Abrir revisión",
     reusedNotice:
-      "Documento idéntico (mismo SHA-256) ya en cola — se devuelve el elemento existente.",
+      "Documento idéntico (mismo SHA-256) ya en cola. Se devuelve el elemento existente.",
     success: {
       title: "Documento enviado a revisión",
       description: "Documento analizado, puntuado y añadido a la bandeja.",

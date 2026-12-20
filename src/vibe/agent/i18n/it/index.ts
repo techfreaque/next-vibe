@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
       aiProcessing: "Lavorazione AI",
       awaitingConfirmation: "Risveglio della conferma",
       completed: "Completo",
-      failed: "Sfigato",
+      failed: "Non riuscito",
       skipped: "Asciugata",
     },
     emailAgentActionType: {
@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
       aiProcessing: "Lavorazione AI",
       awaitingConfirmation: "Risveglio della conferma",
       completed: "Completo",
-      failed: "Sfigato",
+      failed: "Non riuscito",
       skipped: "Asciugata",
     },
     emailAgentActionTypeFilter: {
@@ -1072,7 +1072,7 @@ export const translations: typeof enTranslations = {
           title: "Sblocca cartelle private e condivise",
           description:
             "Registrati o accedi per accedere a cartelle private e condivise. Le tue chat si sincronizzano tra i dispositivi.",
-          continueTour: "Continua a leggere",
+          continueTour: "Continua il tour",
           signUp: "Iscriviti / Accedi",
         },
         buttons: {

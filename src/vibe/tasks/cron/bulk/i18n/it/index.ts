@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
         description: "Numero di compiti trattati con successo",
       },
       failed: {
-        label: "Sfigato",
+        label: "Non riuscito",
         description: "Numero di compiti che non sono riusciti a elaborare",
       },
       errors: {

@@ -310,7 +310,7 @@ export const translations: typeof enTranslations = {
     runStatus: {
       ok: "OK",
       skipped: "Asciugata",
-      failed: "Sfigato",
+      failed: "Non riuscito",
     },
     alertType: {
       lowBalance: "Basso saldo prepagato",
@@ -649,7 +649,7 @@ export const translations: typeof enTranslations = {
       description: "Controllare i campi evidenziati",
     },
     unauthorized: {
-      title: "Non firmato",
+      title: "Accesso non effettuato",
       description: "Accedi come amministratore",
     },
     forbidden: {

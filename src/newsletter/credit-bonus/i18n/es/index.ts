@@ -9,34 +9,34 @@ export const translations: typeof enTranslations = {
   enum: {
     offer: {
       available: "Disponible",
-      pendingConfirmation: "Esperando la confirmación del correo electrónico",
+      pendingConfirmation: "Esperando confirmación del correo",
       active: "Bono activo",
       notEligible: "No disponible",
       networkLimit: "Ya usado en tu red este mes",
     },
   },
   response: {
-    offer: "Bono de bonificación",
+    offer: "Estado del bono",
     email: "Correo electrónico de la cuenta",
-    bonusCredits: "Créditos de bonificación por mes",
-    freeRefillAt: "Créditos gratis recargan encendido",
+    bonusCredits: "Créditos extra al mes",
+    freeRefillAt: "Próxima recarga de créditos gratis",
   },
   get: {
-    title: "Bono de crédito",
-    titleShort: "Bono de bonificación",
+    title: "Bono de créditos del boletín",
+    titleShort: "Bono del boletín",
     description:
-      "Si su cuenta todavía puede obtener el bono mensual de crédito de boletín de noticias. Cuentas solamente.",
+      "Comprueba si tu cuenta puede recibir el bono mensual del boletín. Solo para cuentas registradas.",
   },
   post: {
-    title: "Bono de crédito del boletín de reclamaciones",
-    titleShort: "Boletín de noticias sobre reclamaciones",
+    title: "Activar bono de créditos del boletín",
+    titleShort: "Activar bono del boletín",
     description:
-      "Suscribir su cuenta de correo electrónico a la newsletter para créditos extra gratis cada mes. Cuentas solamente, una vez por cuenta.",
+      "Suscribe el correo de tu cuenta al boletín para recibir créditos gratis extra cada mes. Solo una vez por cuenta.",
   },
   errors: {
     validation: {
-      title: "Solicitud inválida",
-      description: "La solicitud no puede tramitarse",
+      title: "Solicitud no válida",
+      description: "No se pudo procesar la solicitud",
     },
     unauthorized: {
       title: "Cuenta necesaria",
@@ -45,21 +45,21 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Operación no permitida",
-      description: "Usted no puede reclamar este bono",
+      description: "No puedes reclamar este bono",
     },
     notFound: {
       title: "Cuenta no encontrada",
-      description: "No pudimos encontrar su cuenta.",
+      description: "No encontramos tu cuenta.",
     },
     internal: {
-      title: "Algo rompió.",
+      title: "Algo salió mal",
       description:
-        "No podía revisar el bono de la newsletter. Inténtalo de nuevo.",
+        "No pudimos comprobar el bono del boletín. Inténtalo de nuevo.",
     },
   },
   success: {
     title: "Listo",
-    description: "Boletín de bonificación estado cargado",
+    description: "Estado del bono del boletín cargado",
   },
   widget: {
     available: "+{{bonusCredits}} créditos gratis cada mes",
@@ -67,11 +67,11 @@ export const translations: typeof enTranslations = {
       "Suscribe {{email}} al boletín. Primero te enviaremos un enlace de confirmación.",
     claim: "Recibe +{{bonusCredits}} créditos al mes",
     pending:
-      "Revisa el correo de {{email}}. Abre el enlace de confirmación para desbloquear +{{bonusCredits}} créditos al mes.",
+      "Revisa el correo de {{email}}. Abre el enlace de confirmación para activar +{{bonusCredits}} créditos al mes.",
     active: "Bono del boletín activo: +{{bonusCredits}} créditos al mes.",
-    notEligible: "Bono de bonificación no disponible para esta cuenta.",
+    notEligible: "El bono no está disponible para esta cuenta.",
     networkLimit:
-      "Newsletter confirmado. Otra cuenta de tu red ya recibió el bono de +{{bonusCredits}} este mes, así que el tuyo empieza el mes que viene.",
+      "Boletín confirmado. Otra cuenta de tu red ya recibió el bono de +{{bonusCredits}} este mes, así que el tuyo empieza el mes que viene.",
     refill: "Los créditos gratis se renuevan el {{date}}.",
   },
 };

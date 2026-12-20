@@ -144,7 +144,7 @@ export const translations: typeof enTranslations = {
     manageConnections: "Connessioni",
     viewTerminals: "Terminali",
     successStatus: "Operazione riuscita",
-    failedStatus: "Sfigato",
+    failedStatus: "Non riuscito",
     picker: {
       browse: "Sfoglia",
       cancel: "Annulla",

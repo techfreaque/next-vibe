@@ -1,56 +1,53 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Stato della Newsletter",
-  titleShort: "Stato della Newsletter",
+  title: "Stato dell'iscrizione alla newsletter",
+  titleShort: "Stato newsletter",
   description:
-    "Controlla lo stato dell'abbonamento alla newsletter per un indirizzo email",
+    "Controlla lo stato dell'iscrizione alla newsletter per un indirizzo email",
   category: "Newsletter",
   tags: {
     status: "Stato",
   },
   form: {
-    title: "Controllare lo stato della Newsletter",
+    title: "Verifica stato newsletter",
     description:
-      "Inserisci un indirizzo e-mail per controllare lo stato dell'abbonamento alla newsletter",
+      "Inserisci un indirizzo email per controllare lo stato dell'iscrizione alla newsletter",
   },
   email: {
     label: "Indirizzo email",
-    description: "L'indirizzo email per verificare lo stato dell'abbonamento",
-    placeholder: "user@example.com",
-    helpText: "Lasciare vuoto per controllare il proprio abbonamento",
+    description: "L'indirizzo email di cui verificare l'iscrizione",
+    placeholder: "tu@esempio.it",
+    helpText: "Lascia vuoto per controllare la tua iscrizione",
   },
   response: {
-    subscribed: "Stato di abbonamento",
+    subscribed: "Iscritto",
     status: "Stato attuale",
     confirmed: "Confermato",
     email: "Indirizzo email",
   },
   errors: {
     validation: {
-      title: "E-mail non valida",
-      description: "Si prega di fornire un indirizzo email valido",
+      title: "Email non valida",
+      description: "Inserisci un indirizzo email valido",
     },
     internal: {
       title: "Errore interno",
       description:
-        "Si è verificato un errore durante il controllo dello stato dell'abbonamento",
-      detail: "Controllo dello stato dell'abbonamento non riuscito: {{error}}",
+        "Si è verificato un errore durante la verifica dell'iscrizione",
+      detail: "Verifica dell'iscrizione non riuscita: {{error}}",
     },
     unauthorized: {
       title: "Autenticazione richiesta",
-      description:
-        "Non sei autorizzato a controllare lo stato dell'abbonamento",
+      description: "Non hai il permesso di verificare questa iscrizione",
     },
     notFound: {
       title: "Non trovato",
-      description:
-        "Nessuna informazione di sottoscrizione trovata per questo indirizzo email",
+      description: "Nessuna iscrizione trovata per questo indirizzo email",
     },
   },
   success: {
-    title: "Stato recuperato",
-    description:
-      "Stato di abbonamento della newsletter recuperato con successo",
+    title: "Stato caricato",
+    description: "Stato dell'iscrizione alla newsletter recuperato",
   },
 };

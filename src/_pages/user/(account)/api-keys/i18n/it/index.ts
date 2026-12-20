@@ -1,20 +1,20 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "chiavi API",
-  metaTitle: "Tasti API: {{appName}}",
+  title: "Chiavi API",
+  metaTitle: "Chiavi API: {{appName}}",
   description:
-    "Una chiave, modelli {{modelCount}}. Formati OpenAI e Anthropic, fatturati dai tuoi crediti.",
+    "Una chiave, {{modelCount}} modelli. Formati OpenAI e Anthropic, addebitati sui tuoi crediti.",
   unauthenticated: {
-    title: "Accedi per gestire le chiavi API",
+    title: "Accedi per gestire le tue chiavi API",
     subtitle:
       "Le chiavi appartengono al tuo account. Accedi, scegli qualsiasi piano da {{subPrice}} al mese e crea la tua prima chiave in pochi secondi.",
-    point1: "Modelli {{modelCount}} dietro un endpoint compatibile OpenAI",
+    point1: "{{modelCount}} modelli dietro un endpoint compatibile con OpenAI",
     point2:
-      "Funziona in Claude Code, Codex, OpenCode, Cline e qualsiasi OpenAI SDK",
-    point3: "Stesso prezzo della chat. Nessuna legge API separata.",
+      "Funziona con Claude Code, Codex, OpenCode, Cline e qualsiasi SDK OpenAI",
+    point3: "Stesso prezzo della chat. Nessuna fattura API separata.",
     logIn: "Accedi",
     signUp: "Crea account",
-    docs: "Leggi i documenti API prima",
+    docs: "Leggi prima la documentazione API",
   },
 };

@@ -4,62 +4,63 @@ export const translations: typeof enTranslations = {
   title: "Google Sheets",
   titleShort: "Google Sheets",
   description:
-    "Agregue automáticamente cada nuevo plomo como fila en su hoja Google. Conecte su cuenta Google - sin necesidad de teclas API.",
+    "Añade automáticamente cada nuevo contacto como fila en tu hoja de Google. Conecta tu cuenta de Google sin necesidad de claves API.",
   connect: {
-    label: "Conecte la cuenta Google",
+    label: "Conectar cuenta de Google",
     description:
       "Inicia sesión con Google para autorizar el acceso a tus hojas de cálculo",
   },
   connected: {
     label: "Conectado",
-    description: "Su cuenta Google está conectada",
+    description: "Tu cuenta de Google está conectada",
   },
   spreadsheetId: {
     label: "Hoja de cálculo",
-    description: "Seleccione la hoja de cálculo donde se añadirán los cables",
-    placeholder: "Seleccione una hoja de cálculo...",
+    description:
+      "Selecciona la hoja de cálculo donde se añadirán los contactos",
+    placeholder: "Selecciona una hoja de cálculo...",
   },
   sheetTab: {
-    label: "Tapa de hoja (opcional)",
+    label: "Pestaña de la hoja (opcional)",
     description:
-      "El nombre de la ficha dentro de la hoja de cálculo. Deja en blanco para usar la primera pestaña.",
-    placeholder: "Por ejemplo. Plomo",
+      "El nombre de la pestaña dentro de la hoja de cálculo. Déjalo vacío para usar la primera pestaña.",
+    placeholder: "p. ej. Contactos",
   },
   saveTag: "lead-magnet-google-sheets",
-  saveTitle: "Guardar configuración de hojas de Google",
-  saveDescription: "Conecta tu hoja Google para capturar los cables",
+  saveTitle: "Guardar configuración de Google Sheets",
+  saveDescription: "Conecta tu hoja de Google para registrar contactos",
   saveSuccess: {
     title: "Conectado",
-    description: "Las nuevas pistas aparecerán como filas en su hoja.",
+    description: "Los nuevos contactos aparecerán como filas en tu hoja.",
   },
   oauthStart: {
-    title: "Conectar las hojas de Google",
+    title: "Conectar Google Sheets",
     description:
-      "Comience el flujo OAuth Google para autorizar el acceso a la hoja de cálculo",
+      "Inicia el flujo OAuth de Google para autorizar el acceso a tus hojas de cálculo",
   },
   oauthCallback: {
-    title: "Google Sheets OAuth Callback",
+    title: "Callback OAuth de Google Sheets",
     description:
-      "Maneja el intercambio de código OAuth después de la red de Google",
+      "Gestiona el intercambio de código OAuth tras la redirección de Google",
   },
   sheetsList: {
     title: "Lista de hojas de cálculo",
     titleShort: "Hojas de cálculo",
     description:
-      "Devuelve la lista de hojas de cálculo accesibles a la cuenta Google conectada",
+      "Devuelve la lista de hojas de cálculo accesibles para la cuenta de Google conectada",
   },
   errors: {
     validation: {
       title: "Error de validación",
-      description: "Comprueba tu entrada",
+      description: "Revisa los datos introducidos",
     },
     unauthorized: {
       title: "Se requiere autenticación",
-      description: "Inicie sesión para continuar",
+      description: "Inicia sesión para continuar",
     },
     forbidden: { title: "Acceso denegado", description: "Acceso denegado" },
     notFound: {
-      title: "Cuenta o sesión no encontradas",
+      title: "No encontrado",
       description: "No se encontró el recurso",
     },
     conflict: { title: "Conflicto", description: "Se produjo un conflicto" },
@@ -77,35 +78,36 @@ export const translations: typeof enTranslations = {
     },
     unknown: {
       title: "Error desconocido",
-      description: "Ocurrió un error desconocido",
+      description: "Se produjo un error desconocido",
     },
-    oauthFailed: "La autorización Google falló. Por favor, inténtalo de nuevo.",
+    oauthFailed: "La autorización con Google falló. Inténtalo de nuevo.",
     noRefreshToken:
-      "Google no devolvió un token refrescante. Por favor, desconecte y vuelva a conectar su cuenta.",
+      "Google no devolvió un token de actualización. Desconecta y vuelve a conectar tu cuenta.",
     sheetsApiFailed:
-      "No podía cargar hojas de cálculo. Comprueba tu conexión Google.",
-    appendFailed: "No podía escribir a Google Sheet. Token puede ser caducado.",
+      "No se pudieron cargar las hojas de cálculo. Revisa tu conexión con Google.",
+    appendFailed:
+      "No se pudo escribir en la hoja de Google. Puede que el token haya caducado.",
   },
   response: {
     provider: "Proveedor",
-    isActive: "Activa",
-    spreadsheetId: "hoja de cálculo ID",
-    sheetTab: "Ficha de hoja de cálculo",
+    isActive: "Activo",
+    spreadsheetId: "ID de la hoja de cálculo",
+    sheetTab: "Pestaña de la hoja",
     sheets: "Hojas de cálculo",
     connected: "Conectado",
   },
   widget: {
-    connectTitle: "Conectar las hojas de Google",
+    connectTitle: "Conectar Google Sheets",
     connectDescription:
-      "Inicie sesión con Google para agregar automáticamente cada nuevo plomo como fila en su hoja de cálculo.",
+      "Inicia sesión con Google para añadir automáticamente cada nuevo contacto como fila en tu hoja de cálculo.",
     redirectNote:
-      "Será redireccionado a Google para otorgar acceso a hojas de cálculo.",
+      "Te redirigiremos a Google para autorizar el acceso a tus hojas de cálculo.",
     reconnect: "Reconectar",
-    loading: "Carga de hojas de cálculo...",
-    noSheets: "No hay hojas de cálculo encontradas",
-    refresh: "Lista de referencia",
-    selectRequired: "Por favor, seleccione una hoja de cálculo",
-    saveFailed: "Falló para salvar. Por favor, inténtalo de nuevo.",
-    saving: "Salvando...",
+    loading: "Cargando hojas de cálculo...",
+    noSheets: "No se encontraron hojas de cálculo",
+    refresh: "Actualizar lista",
+    selectRequired: "Selecciona una hoja de cálculo",
+    saveFailed: "No se pudo guardar. Inténtalo de nuevo.",
+    saving: "Guardando...",
   },
 };

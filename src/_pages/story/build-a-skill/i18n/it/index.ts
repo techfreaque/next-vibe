@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Crea una skill e personalizza la tua IA",
     description:
-      "Trasforma qualsiasi procedura in una skill IA da riutilizzare. Creala dalla pagina delle skill o chiedilo a Thea in chat. Senza scrivere codice.",
+      "Trasforma qualsiasi procedura in una skill IA da riutilizzare. Creala su {{appName}} o chiedilo a Thea in chat. Senza scrivere codice.",
     category: "Skill",
     imageAlt: "Crea una skill AI personalizzata su {{appName}}",
     keywords:

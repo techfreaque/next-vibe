@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
     response: {
       materialized: { text: "Materiali" },
       processed: { text: "Embedded" },
-      failed: { text: "Sfigato" },
+      failed: { text: "Non riuscito" },
       skipped: { text: "Asciugata" },
     },
     errors: {

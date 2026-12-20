@@ -7,14 +7,14 @@ export const translations: typeof enTranslations = {
     notifications: "notificaciones",
     list: "lista",
     unread: "sin leer",
-    read: "lee",
+    read: "leídas",
   },
 
   enums: {
     type: {
-      taskComplete: "Tarea terminada",
-      taskFailed: "La tarea falló",
-      earning: "Earning",
+      taskComplete: "Tarea completada",
+      taskFailed: "Tarea fallida",
+      earning: "Ganancia",
       dreamerResult: "Resultado de Dreamer",
       creditLow: "Créditos bajos",
       system: "Sistema",
@@ -23,28 +23,26 @@ export const translations: typeof enTranslations = {
     },
   },
 
-  // Copy per type. Rendered in the recipient's own locale when the
-  // notification is created. {{params}} come from the event source.
   templates: {
     taskComplete: {
       title: "{{name}} terminó",
-      body: "Su tarea de fondo se hace. Abre el resultado.",
+      body: "Tu tarea en segundo plano ha terminado. Abre el resultado.",
     },
     taskFailed: {
       title: "{{name}} falló",
-      body: "Su tarea de fondo causó un error. Ábrelo para ver por qué.",
+      body: "Tu tarea en segundo plano encontró un error. Ábrela para ver por qué.",
     },
     earning: {
-      title: "Te ganaste créditos {{amount}}",
-      body: "Una derivación que ganaba despejó su período de retención y ahora es gastable.",
+      title: "Has ganado {{amount}} créditos",
+      body: "Una ganancia por referido superó el periodo de retención y ya puedes gastarla.",
     },
     dreamerResult: {
       title: "{{name}} tiene un resultado",
-      body: "Tu sesión de Dreamer terminó.",
+      body: "Tu ejecución de Dreamer ha terminado.",
     },
     creditLow: {
-      title: "Créditos que se agotan",
-      body: "{{amount}} créditos dejados. Sube antes de tus próximos puestos.",
+      title: "Te quedan pocos créditos",
+      body: "Quedan {{amount}} créditos. Recarga antes de que se detenga tu próxima ejecución.",
     },
     system: {
       title: "{{name}}",
@@ -52,25 +50,24 @@ export const translations: typeof enTranslations = {
     },
     contractNotice: {
       title: "{{name}}: se acerca el plazo de preaviso",
-      body: "Le quedan {{amount}} días para rescindir, renegociar o dejar que se renueve.",
+      body: "Te quedan {{amount}} días para rescindir, renegociar o dejar que se renueve.",
     },
     contractEnding: {
       title: "{{name}} vence pronto",
       body: "El plazo de preaviso ya pasó. El contrato vence en {{amount}} días.",
     },
-    fallbackTaskName: "Tareas de antecedentes",
+    fallbackTaskName: "Tarea en segundo plano",
   },
 
   list: {
     get: {
       title: "Notificaciones",
       titleShort: "Notificaciones",
-      description:
-        "Todo lo que terminó mientras estabas fuera. No leas primero.",
+      description: "Todo lo que terminó mientras no estabas. Sin leer primero.",
       emptyTitle: "Nada nuevo",
-      emptyHint: "Las tareas terminadas y las ganancias aparecen aquí.",
-      markAllRead: "Marcar todo leído",
-      unread: "No.",
+      emptyHint: "Aquí aparecerán tus tareas completadas y ganancias.",
+      markAllRead: "Marcar todo como leído",
+      unread: "Sin leer",
       response: {
         notifications: {
           id: "ID",
@@ -78,47 +75,47 @@ export const translations: typeof enTranslations = {
           title: "Título",
           body: "Mensaje",
           link: "Enlace",
-          read: "Leer",
-          createdAt: "Recibidos",
+          read: "Leída",
+          createdAt: "Recibida",
         },
-        unreadCount: "No.",
+        unreadCount: "Sin leer",
       },
       paginationInfo: {
-        label: "Pagination",
+        label: "Paginación",
       },
     },
   },
 
   unreadCount: {
     get: {
-      title: "Cuente de notificación deslegada",
-      titleShort: "Cuentas sin leer",
-      description: "Cuantas notificaciones aún no has abierto.",
+      title: "Notificaciones sin leer",
+      titleShort: "Sin leer",
+      description: "Cuántas notificaciones aún no has abierto.",
       response: {
-        unreadCount: "Notificaciones no leídos",
+        unreadCount: "Notificaciones sin leer",
       },
     },
   },
 
   read: {
     post: {
-      title: "Se leen las notificaciones de marca",
-      titleShort: "Mark leyó",
+      title: "Marcar notificaciones como leídas",
+      titleShort: "Marcar leídas",
       description:
-        "Marcar una notificación, o todos ellos, como se lee. Envía una id o all=true.",
+        "Marca una notificación o todas como leídas. Envía un id o all=true.",
       id: {
-        label: "Notificación ID",
-        description: "La notificación para marcar lee",
+        label: "ID de notificación",
+        description: "La notificación a marcar como leída",
       },
       all: {
-        label: "Marcar todo lo que lee",
-        description: "Despejar toda la lista desleída",
+        label: "Marcar todo como leído",
+        description: "Vacía toda la lista de no leídas",
       },
       response: {
-        updatedCount: "Leído marcado",
+        updatedCount: "Marcadas como leídas",
       },
       submit: {
-        label: "Mark leyó",
+        label: "Marcar como leídas",
         loading: "Actualizando...",
       },
     },
@@ -126,9 +123,9 @@ export const translations: typeof enTranslations = {
 
   bell: {
     label: "Notificaciones",
-    empty: "Están todos atrapados.",
-    markAllRead: "Marcar todo leído",
-    viewAll: "Ver todo",
+    empty: "Estás al día.",
+    markAllRead: "Marcar todo como leído",
+    viewAll: "Ver todas",
     loading: "Cargando...",
     unreadBadge: "{{count}} notificaciones sin leer",
   },
@@ -136,7 +133,7 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Error de validación",
-      description: "Enviar una notificación id, o all=true",
+      description: "Envía un id de notificación o all=true",
     },
     network: {
       title: "Error de red",
@@ -156,16 +153,16 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Error del servidor",
-      description: "Ocurrió un error interno del servidor",
+      description: "Se produjo un error interno en el servidor",
     },
     serverError: {
       title: "Error del servidor",
-      description: "Ocurrió un error interno del servidor",
-      detail: "Algo estalló en nuestro extremo: {{error}}",
+      description: "Se produjo un error interno en el servidor",
+      detail: "Algo falló de nuestro lado: {{error}}",
     },
     unknown: {
       title: "Error desconocido",
-      description: "Ocurrió un error desconocido",
+      description: "Se produjo un error desconocido",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
@@ -173,9 +170,9 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflicto",
-      description: "Notificación de conflicto estatal",
+      description: "Conflicto en el estado de la notificación",
     },
-    idOrAllRequired: "Enviar una notificación id, o all=true.",
+    idOrAllRequired: "Envía un id de notificación o all=true.",
   },
 
   success: {

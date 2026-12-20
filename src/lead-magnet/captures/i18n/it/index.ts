@@ -2,25 +2,24 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   list: {
-    title: "Piombo catturati",
-    titleShort: "Piombo catturati",
-    description:
-      "Tutti coloro che hanno presentato la vostra forma magnetica di piombo",
+    title: "Contatti acquisiti",
+    titleShort: "Contatti acquisiti",
+    description: "Tutte le persone che hanno compilato il tuo modulo contatti",
     tag: "lead-magnet-captures",
     response: {
       items: "Contatti",
       total: "Totale",
       page: "Pagina",
-      pageSize: "Dimensione della pagina",
+      pageSize: "Elementi per pagina",
     },
     success: {
-      title: "Piombo caricati",
-      description: "I tuoi indizi catturati",
+      title: "Contatti caricati",
+      description: "I tuoi contatti acquisiti",
     },
     errors: {
       validation: {
         title: "Errore di convalida",
-        description: "Controlla il tuo input",
+        description: "Controlla i dati inseriti",
       },
       unauthorized: {
         title: "Autenticazione richiesta",
@@ -28,8 +27,8 @@ export const translations: typeof enTranslations = {
       },
       forbidden: { title: "Accesso negato", description: "Accesso negato" },
       notFound: {
-        title: "Account o sessione non trovati",
-        description: "Nessun indizio trovato",
+        title: "Non trovato",
+        description: "Nessun contatto trovato",
       },
       conflict: {
         title: "Conflitto",
@@ -55,15 +54,15 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     empty:
-      "Nessun abbonato ancora. Condividi la tua pagina di abilità - ogni visita è la possibilità di crescere la tua lista.",
-    exportCsv: "Export CSV",
+      "Nessun iscritto ancora. Condividi la tua pagina skill: ogni visita è un'occasione per far crescere la tua lista.",
+    exportCsv: "Esporta CSV",
     columns: {
       date: "Data",
       name: "Nome",
       email: "Email",
       status: "Stato",
     },
-    statusSuccess: "Catturato",
-    statusFailed: "Sfigato",
+    statusSuccess: "Acquisito",
+    statusFailed: "Non riuscito",
   },
 };

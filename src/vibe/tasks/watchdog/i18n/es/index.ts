@@ -239,7 +239,7 @@ export const translations: typeof enTranslations = {
       description: "Revise los campos marcados",
     },
     unauthorized: {
-      title: "No está firmado",
+      title: "Sin iniciar sesión",
       description: "Inicie sesión como administrador",
     },
     forbidden: {

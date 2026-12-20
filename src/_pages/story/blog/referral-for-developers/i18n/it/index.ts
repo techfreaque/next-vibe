@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     level0:
       "Tu → referral diretto: {{directPct}} di ogni pagamento, per sempre",
     level1:
-      "I loro invitati (livello 2): ~{{skillBonusPct}} di ogni pagamento (metà del pool della catena, che in tutto vale il {{directPct}})",
+      "I loro invitati (livello 2): ~{{skillBonusPct}} di ogni pagamento (metà del pool della catena, che in tutto vale il {{uplinePct}})",
     level2: "Livello 3: ~{{level3Pct}} di ogni pagamento",
     level3: "Livello 4: ~{{level4Pct}} di ogni pagamento",
     level4: "Livello 5: ~{{level5Pct}} di ogni pagamento",

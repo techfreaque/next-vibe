@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     runStatus: {
       running: "Esecuzione",
       completed: "Completo",
-      failed: "Sfigato",
+      failed: "Non riuscito",
     },
     backtestActionMode: {
       simulate: "Simulazione",

@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
   enums: {
     captureStatus: {
       success: "Operazione riuscita",
-      failed: "Sfigato",
+      failed: "Non riuscito",
     },
     provider: {
       getresponse: "GetResponse",
@@ -593,7 +593,7 @@ export const translations: typeof enTranslations = {
         reconnect: "Ricollegamento",
         loading: "Caricamento fogli...",
         noSheets: "Nessun foglio di calcolo trovato",
-        refresh: "Elenco dei rifiuti",
+        refresh: "Aggiorna elenco",
         selectRequired: "Seleziona un foglio di calcolo",
         saveFailed: "Non ho fatto nulla per salvare. Per favore, riprovate.",
         saving: "Salvare...",

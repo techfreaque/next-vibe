@@ -115,7 +115,7 @@ export const translations: typeof enTranslations = {
       description: "Controllare i campi evidenziati",
     },
     unauthorized: {
-      title: "Non firmato",
+      title: "Accesso non effettuato",
       description: "Accedi come amministratore",
     },
     forbidden: {

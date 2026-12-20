@@ -1,56 +1,56 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Estado de la comunicación",
-  titleShort: "Estado de la comunicación",
+  title: "Estado de la suscripción al boletín",
+  titleShort: "Estado del boletín",
   description:
-    "Check newsletter status de suscripción para una dirección de correo electrónico",
+    "Comprueba el estado de suscripción al boletín de un correo electrónico",
   category: "Boletín",
   tags: {
-    status: "Situación",
+    status: "Estado",
   },
   form: {
-    title: "Estado del registro",
+    title: "Estado de la suscripción",
     description:
-      "Ingrese una dirección de correo electrónico para comprobar su estado de suscripción al boletín",
+      "Introduce un correo electrónico para comprobar su estado de suscripción al boletín",
   },
   email: {
-    label: "Dirección de correo electrónico",
+    label: "Correo electrónico",
     description:
-      "La dirección de correo electrónico para comprobar el estado de suscripción",
-    placeholder: "user@example.com",
-    helpText: "Deja vacío para comprobar tu propia suscripción",
+      "Correo electrónico cuyo estado de suscripción quieres comprobar",
+    placeholder: "tu@correo.com",
+    helpText: "Déjalo vacío para comprobar tu propia suscripción",
   },
   response: {
-    subscribed: "Estado de la suscripción",
-    status: "Situación actual",
+    subscribed: "Suscrito",
+    status: "Estado actual",
     confirmed: "Confirmado",
-    email: "Dirección de correo electrónico",
+    email: "Correo electrónico",
   },
   errors: {
     validation: {
-      title: "Correo electrónico inválido",
-      description:
-        "Por favor, proporcione una dirección de correo electrónico válida",
+      title: "Correo electrónico no válido",
+      description: "Introduce una dirección de correo electrónico válida",
     },
     internal: {
       title: "Error interno",
-      description: "Se produjo un error al revisar el estado de la suscripción",
-      detail: "El registro de estado de suscripción falló: {{error}}",
+      description:
+        "Se produjo un error al comprobar el estado de la suscripción",
+      detail: "No se pudo comprobar el estado de la suscripción: {{error}}",
     },
     unauthorized: {
       title: "Se requiere autenticación",
       description:
-        "Usted no está autorizado para comprobar este estado de suscripción",
+        "No tienes permiso para comprobar este estado de suscripción",
     },
     notFound: {
       title: "No encontrado",
       description:
-        "No se ha encontrado información de suscripción para esta dirección de correo electrónico",
+        "No se encontró ninguna suscripción para este correo electrónico",
     },
   },
   success: {
-    title: "Estado civil",
-    description: "Estado de suscripción de newsletters recuperado exitosamente",
+    title: "Estado cargado",
+    description: "Estado de suscripción al boletín cargado correctamente",
   },
 };

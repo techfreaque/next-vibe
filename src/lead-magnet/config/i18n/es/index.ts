@@ -3,16 +3,16 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   get: {
     tag: "lead-magnet-config",
-    title: "Su lista de correo electrónico",
-    titleShort: "LM Config",
-    description: "Vea su configuración del imán de plomo actual",
+    title: "Tu lista de correo",
+    titleShort: "Config. LM",
+    description: "Consulta la configuración actual de tu lead magnet",
     response: {
-      exists: "Config existe",
-      config: "Config",
+      exists: "Configuración existente",
+      config: "Configuración",
     },
     success: {
-      title: "Config Retrieved",
-      description: "Su configuración de imán principal se recuperó con éxito",
+      title: "Configuración cargada",
+      description: "Se cargó la configuración de tu lead magnet",
     },
     errors: {
       validation: {
@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
       },
       notFound: {
         title: "No encontrado",
-        description: "No hay ningún confidente encontrado",
+        description: "No se encontró ninguna configuración",
       },
       conflict: { title: "Conflicto", description: "Se produjo un conflicto" },
       network: {
@@ -98,14 +98,14 @@ export const translations: typeof enTranslations = {
       GOOGLE_SHEETS: "Google Sheets",
       PLATFORM_EMAIL: "Email (via plataforma)",
     },
-    capturedLeads: "Líderes capturados",
+    capturedLeads: "Contactos captados",
   },
   delete: {
     tag: "lead-magnet-config",
-    title: "Desconectar la plataforma de correo electrónico",
-    titleShort: "Desconexión",
+    title: "Desconectar plataforma de correo",
+    titleShort: "Desconectar",
     description:
-      "Retire la configuración del imán principal y deje de capturar los cables",
+      "Elimina la configuración del lead magnet y deja de captar contactos",
     response: {
       deleted: "Desconectado",
     },

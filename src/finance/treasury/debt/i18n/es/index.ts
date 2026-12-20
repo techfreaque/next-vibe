@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
     progress: "{{posted}} / {{total}} contabilizadas",
     instalmentsTitle: "Cuadro de amortización",
     leaseDraftBadge:
-      "Borrador contable — pendiente de revisión de políticas por el contador",
+      "Borrador contable: pendiente de revisión de políticas por el contador",
     leaseSectionTitle: "Pasivo por arrendamiento y activo ROU (borrador)",
     leaseDraftNotice:
       "Resumen borrador de pasivo por arrendamiento y derecho de uso (ROU). Revise la clasificación y la tasa de descuento con su contador antes del cierre.",
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
     postedNotice:
       "Cuota #{{number}} de {{facilityNumber}} contabilizada en el asiento {{entryNumber}}.",
     paidOffNotice:
-      "Todas las cuotas han sido contabilizadas — el contrato pasa a estado Amortizado.",
+      "Todas las cuotas están contabilizadas. El contrato pasa a estado Amortizado.",
     submitAction: "Contabilizar en libro mayor",
     detailsSection: "Cuota y fecha contable",
     accountsSection: "Cuentas contables alternativas (opcional)",

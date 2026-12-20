@@ -3,17 +3,16 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   get: {
     tag: "lead-magnet-config",
-    title: "La tua email",
-    titleShort: "Configurazione LM",
-    description: "Visualizza la configurazione del magnete di piombo corrente",
+    title: "La tua lista email",
+    titleShort: "Config. LM",
+    description: "Visualizza la configurazione attuale del tuo lead magnet",
     response: {
-      exists: "Esiste un conflitto",
+      exists: "Configurazione esistente",
       config: "Configurazione",
     },
     success: {
-      title: "Recuperare i conflitti",
-      description:
-        "La configurazione del magnete di piombo è stata recuperata con successo",
+      title: "Configurazione caricata",
+      description: "Configurazione del lead magnet recuperata",
     },
     errors: {
       validation: {
@@ -102,14 +101,14 @@ export const translations: typeof enTranslations = {
       GOOGLE_SHEETS: "Google Sheets",
       PLATFORM_EMAIL: "Email (via piattaforma)",
     },
-    capturedLeads: "Piombo catturati",
+    capturedLeads: "Contatti acquisiti",
   },
   delete: {
     tag: "lead-magnet-config",
-    title: "Scollegare la piattaforma e-mail",
-    titleShort: "Scollegamento",
+    title: "Scollega piattaforma email",
+    titleShort: "Scollega",
     description:
-      "Rimuovere la configurazione del magnete di piombo e smettere di catturare i cavi",
+      "Rimuovi la configurazione del lead magnet e smetti di acquisire contatti",
     response: {
       deleted: "Scollegato",
     },

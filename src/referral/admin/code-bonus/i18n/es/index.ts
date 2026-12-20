@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       description: "Compruebe el código y la cantidad de crédito",
     },
     unauthorized: {
-      title: "No está firmado",
+      title: "Sin iniciar sesión",
       description:
         "Inicie sesión como administrador para establecer bonos de código",
     },
