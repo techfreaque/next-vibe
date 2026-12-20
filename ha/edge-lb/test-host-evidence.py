@@ -840,6 +840,72 @@ class Evidence(unittest.TestCase):
         receipt["edge_request_id"] = receipt["edge_ingress_request_id"]
         self.assertEqual(host.public_write_abandoned(receipt), receipt["edge_request_id"])
 
+    def test_public_websocket_handshake_cancel_proves_the_inner_read_cancellation(self):
+        edge_id = "abababab-abab-4bab-8bab-abababababab"
+        browser_id = "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd"
+        timestamp = "2026-12-20T00:01:02Z"
+        inner = {
+            "logger": "http.handlers.reverse_proxy",
+            "level": "warn",
+            "msg": "aborting with incomplete response",
+            "error": "reading: context canceled",
+            "upstream": "198.51.100.20:3000",
+            "request": {
+                "remote_ip": "127.0.0.1",
+                "proto": "HTTP/1.1",
+                "method": "GET",
+                "host": "example.test",
+                "uri": "/ws",
+                "headers": {"X-Vibe-Edge-Request-Id": [edge_id]},
+            },
+        }
+        public = {
+            "level": "info",
+            "logger": host.WS_ACCESS_LOGGER,
+            "ws_request_id": browser_id,
+            "status": 499,
+            "duration": 0.083,
+            "edge_ingress_request_id": edge_id,
+            "edge_request_id": edge_id,
+            "ws_http_protocol": "HTTP/1.1",
+        }
+        for fields, proven in (
+            ({}, True),
+            ({"status": 0}, False),
+            ({"status": 101}, False),
+            ({"status": 200, "ws_connect": True}, False),
+            ({"edge_request_id": browser_id}, False),
+            ({"upstream_error_class": "upstream-connection-break"}, False),
+        ):
+            with self.subTest(fields=fields), closing(sqlite3.connect(":memory:")) as db:
+                edge.spool(db)
+                db.execute("CREATE TABLE lines(day,source,line)")
+                combined = "".join(
+                    f"{timestamp} {json.dumps(event)}\n"
+                    for event in ({**public, **fields}, inner)
+                )
+                events = (combined, "")
+                for start, stdout in enumerate(events, 1):
+                    proc = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(),
+                                     **{"wait.return_value": 0})
+                    with patch.object(host.subprocess, "Popen", return_value=proc), patch.object(
+                        host, "RELAY_PROOF_WAIT_SECONDS", 0,
+                    ):
+                        host.collect_logs(db, "caddy", start, start + 1, "caddy",
+                                          {"node": "s2", "domain": "example.test"})
+                rows = [json.loads(row[0]) for row in db.execute("SELECT line FROM lines")]
+                relay = next(
+                    row for row in rows
+                    if row.get("message", "").startswith("Caddy incomplete response")
+                )
+                self.assertEqual(relay["level"], "info" if proven else "warn")
+                self.assertEqual(
+                    relay["hostRuntimeReceipt"].get("disconnectProof"),
+                    "local-public-edge" if proven else None,
+                )
+                reports = db.execute("SELECT COUNT(*) FROM reports").fetchone()[0]
+                self.assertEqual(reports, int(not proven))
+
     def test_peer_lookup_rejects_nonmatching_or_failed_replies(self):
         known = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
         env = {"HA_PEER_WG": "192.0.2.1"}

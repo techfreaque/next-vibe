@@ -863,7 +863,7 @@ def public_write_abandoned(receipt):
 
 
 def public_read_ended_cleanly(receipt):
-    """Edge request id of a public API read the originating edge ended without a proxy error.
+    """Edge request id of a public read that ended without a proxy error.
 
     Caddy writes no "aborting" line at the public hop when the browser resets
     a GET while the hop is still copying the body: the copy stops on the
@@ -876,15 +876,20 @@ def public_read_ended_cleanly(receipt):
     the public hop itself failed, it would carry an edge or upstream error
     class (or log its own abort line, which is proof already).
     """
-    if (
-        receipt.get("logger") != API_READ_LOGGER
-        or type(receipt.get("status")) is not int
-        or receipt["status"] >= 500
-        or "edge_error_class" in receipt
-        or "upstream_error_class" in receipt
-    ):
+    if "edge_error_class" in receipt or "upstream_error_class" in receipt:
         return None
-    return originating_edge_request_id(receipt)
+    logger, status = receipt.get("logger"), receipt.get("status")
+    if type(status) is not int:
+        return None
+    if logger == API_READ_LOGGER and status < 500:
+        return originating_edge_request_id(receipt)
+    # Caddy records 499 when the incoming request cancels before the
+    # WebSocket upgrade. Match the originating edge's UUID to the inner
+    # cancel. A completed upgrade only proves the tunnel opened, so its
+    # access status cannot tell which end later closed it.
+    if logger == WS_ACCESS_LOGGER and status == 499:
+        return originating_edge_request_id(receipt)
+    return None
 
 
 def edge_upload_receipt(event):
