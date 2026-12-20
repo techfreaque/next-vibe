@@ -920,6 +920,34 @@ describe("model tool arguments", () => {
     expect(issues[0]).toContain("cortex-write requires the entire file");
   });
 
+  it("gives a valid Cortex edit example when the model mixes the edit forms", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+
+    expect(
+      await modelTargetIssues(
+        "cortex-edit",
+        { find: "Draft", newContent: "Final" },
+        user,
+      ),
+    ).toEqual([
+      expect.stringContaining(
+        '{"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
+      ),
+    ]);
+    expect(
+      await modelTargetIssues(
+        "cortex-edit",
+        { path: "/documents/notes/plan.md", find: "Draft", replace: "Final" },
+        user,
+      ),
+    ).toEqual([]);
+  });
+
   it("explains unsupported image generation arguments", () => {
     const schema = z.object({
       prompt: z.string(),

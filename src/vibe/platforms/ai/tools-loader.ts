@@ -1025,7 +1025,20 @@ export async function modelTargetIssues(
     // in one chat and read only "input.url: required" back).
     const { inputShape, missingRequiredFields, suppliedFields } =
       toolFieldEvidence(offeredSchema, modelInput);
-    if (emptyModelInput(inputShape, missingRequiredFields, suppliedFields)) {
+    if (
+      endpoint.aliases.includes(CORTEX_EDIT_ALIAS) &&
+      Object.hasOwn(suppliedFields, "find") &&
+      Object.hasOwn(suppliedFields, "newContent") &&
+      !Object.hasOwn(suppliedFields, "replace")
+    ) {
+      // The generic missing-field example would repeat both edit forms
+      // together (prod 2026-12-20 r5wp: only find and newContent arrived).
+      issues.push(
+        'Send the complete file path and one edit form. With find, put the replacement text in replace. For a line range, use startLine, endLine, and newContent. Example: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
+      );
+    } else if (
+      emptyModelInput(inputShape, missingRequiredFields, suppliedFields)
+    ) {
       issues.push(emptyInputIssue(toolName, missingRequiredFields));
     } else if (missingRequiredFields.length > 0) {
       const searchInsteadOfFetch =
