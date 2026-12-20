@@ -55,6 +55,45 @@ function completion(): Response {
   });
 }
 
+it("routes a successful HTTP status carrying an outage envelope through the 503 handler", async () => {
+  const reporter = createEndpointLogger(false, "en-US");
+  const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+  const body = {
+    error: {
+      message: "The requested service is temporarily unavailable.",
+      type: "service_unavailable",
+      code: "all_fallbacks_failed",
+    },
+  };
+  const send = mock(async () =>
+    Response.json(body, {
+      headers: { "x-request-id": "nano-json-outage", "retry-after": "60" },
+    }),
+  );
+  const provider = createNanoGPT(
+    reporter,
+    Object.assign(send, { preconnect: fetch.preconnect }),
+  );
+  const model = "nano-json-outage-fixture";
+  const response = await provider.chatCompletionRequest(
+    model,
+    JSON.stringify({ model, stream: true }),
+    undefined,
+  );
+
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual(body);
+  expect(error).toHaveBeenCalledWith(
+    "[NanoGPT] API Error",
+    expect.objectContaining({
+      status: 503,
+      upstreamHttpStatus: 200,
+      upstreamErrorCode: "all_fallbacks_failed",
+      recovered: false,
+    }),
+  );
+});
+
 it("keeps an exhausted NanoGPT source chain visible and holds only the affected model route", async () => {
   clearRouteStalls();
   const logger = createEndpointLogger(false, "en-US");

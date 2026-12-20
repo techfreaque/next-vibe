@@ -83,9 +83,7 @@ import {
   resolveChatModelForUser,
   resolveChatModelSuccessor,
 } from "../../models";
-import {
-  isOpenRouterTextOnlyCatalogEndpoint,
-} from "../../providers/openrouter/routing";
+import { isOpenRouterTextOnlyCatalogEndpoint } from "../../providers/openrouter/routing";
 import type { AiStreamT } from "../../stream/i18n";
 import {
   type AudioVisionModelId,
