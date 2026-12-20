@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
       unsupportedAspectRatio:
         "Modelo {{model}} no soporta relación de aspecto {{aspectRatio}}. Coeficientes compatibles: {{supported}}",
       modelNoReferenceImage:
-        "{{model}} no acepta imagen de referencia. Modelos que la aceptan: {{models}}. Quita la referencia o elige uno de ellos.",
+        "{{model}} no admite imágenes de referencia. Para usar tu imagen, elige uno de estos modelos y confirma el cambio: {{models}}.",
       generationFailed: "Generación de imagen falló",
       generationFailedWithReason: "Generación de imagen falló: {{error}}",
       contentRejected:

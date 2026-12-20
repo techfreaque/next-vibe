@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
       unsupportedAspectRatio:
         "Model {{model}} tidak mendukung rasio aspek {{aspectRatio}}. Rasio yang didukung: {{supported}}",
       modelNoReferenceImage:
-        "{{model}} tidak menerima gambar acuan. Model yang menerimanya: {{models}}. Hapus gambar acuan atau pilih salah satunya.",
+        "{{model}} tidak menerima gambar acuan. Untuk menggunakan gambar Anda, pilih salah satu model berikut dan konfirmasi pergantiannya: {{models}}.",
       generationFailed: "Gagal membuat gambar",
       generationFailedWithReason: "Gagal membuat gambar: {{error}}",
       contentRejected:

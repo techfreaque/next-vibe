@@ -167,7 +167,7 @@ export const translations = {
       unsupportedAspectRatio:
         "Model {{model}} does not support aspect ratio {{aspectRatio}}. Supported ratios: {{supported}}",
       modelNoReferenceImage:
-        "{{model}} takes no reference image. Models that take one: {{models}}. Drop the reference or pick one of these.",
+        "{{model}} does not accept a reference image. To use your image, choose and approve one of these models: {{models}}.",
       generationFailed: "Image generation failed",
       generationFailedWithReason: "Image generation failed: {{error}}",
       contentRejected:

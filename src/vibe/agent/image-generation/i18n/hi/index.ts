@@ -167,7 +167,7 @@ export const translations: typeof enTranslations = {
       unsupportedAspectRatio:
         "मॉडल {{model}} एस्पेक्ट रेशियो {{aspectRatio}} सपोर्ट नहीं करता। सपोर्टेड रेशियो: {{supported}}",
       modelNoReferenceImage:
-        "{{model}} रेफ़रेंस इमेज नहीं लेता। रेफ़रेंस इमेज लेने वाले मॉडल: {{models}}। रेफ़रेंस हटाएँ या इनमें से कोई मॉडल चुनें।",
+        "{{model}} रेफ़रेंस इमेज स्वीकार नहीं करता। अपनी इमेज इस्तेमाल करने के लिए इनमें से कोई मॉडल चुनें और बदलाव की पुष्टि करें: {{models}}।",
       generationFailed: "इमेज जनरेशन फ़ेल हो गया",
       generationFailedWithReason: "इमेज जनरेशन फ़ेल हो गया: {{error}}",
       contentRejected:

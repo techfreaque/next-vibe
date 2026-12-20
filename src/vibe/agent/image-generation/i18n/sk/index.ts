@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
       unsupportedAspectRatio:
         "Model {{model}} nepodporuje pomer strán {{aspectRatio}}. Podporované pomery: {{supported}}",
       modelNoReferenceImage:
-        "{{model}} neprijíma obrázkovú predlohu. Modely, ktoré ju prijímajú: {{models}}. Odober predlohu alebo vyber jeden z nich.",
+        "{{model}} nepodporuje referenčné obrázky. Ak chceš použiť svoj obrázok, vyber si jeden z týchto modelov a potvrď zmenu: {{models}}.",
       generationFailed: "Obrázok sa nepodarilo vytvoriť.",
       generationFailedWithReason: "Obrázok sa nepodarilo vytvoriť: {{error}}",
       contentRejected:
