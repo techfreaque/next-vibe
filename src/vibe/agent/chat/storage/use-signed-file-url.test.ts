@@ -20,6 +20,7 @@ import {
 interface SignedUrlsAnswer {
   ok: boolean;
   signedPaths: string[];
+  missingReasons?: Record<string, number>;
 }
 
 let answer: SignedUrlsAnswer = { ok: true, signedPaths: [] };
@@ -52,6 +53,9 @@ void mock.module("next-vibe/unified-ui/hooks/store", () => ({
           url: `${path}?fileExpires=1766150000&fileSig=${"b".repeat(64)}`,
           expiresAt: Math.floor(Date.now() / 1000) + 6 * 3600,
         })),
+        ...(answer.missingReasons
+          ? { missingReasons: answer.missingReasons }
+          : {}),
       });
     },
   },
@@ -180,7 +184,11 @@ describe("signing requests", () => {
     const { logger, warn } = capturingLogger();
     const signedPath = filePath();
     const missingPath = filePath();
-    answer = { ok: true, signedPaths: [signedPath] };
+    answer = {
+      ok: true,
+      signedPaths: [signedPath],
+      missingReasons: { "missing-in-thread": 1 },
+    };
     for (const path of [signedPath, missingPath]) {
       requestSignedLink(
         { user, logger, locale: defaultLocale },
@@ -195,7 +203,12 @@ describe("signing requests", () => {
         {
           signingFailure: "not-signed",
           errorKey: null,
-          refusalDetail: { requested: 2, missing: 1, renewal: 0 },
+          refusalDetail: {
+            requested: 2,
+            missing: 1,
+            renewal: 0,
+            missingReasons: { "missing-in-thread": 1 },
+          },
         },
       ],
     ]);

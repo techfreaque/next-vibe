@@ -129,6 +129,9 @@ async function flush(): Promise<void> {
           requested: chunk.length,
           missing,
           renewal: chunk.filter(([key]) => cache.has(key)).length,
+          ...(response.success && response.data.missingReasons
+            ? { missingReasons: response.data.missingReasons }
+            : {}),
         },
       });
     }

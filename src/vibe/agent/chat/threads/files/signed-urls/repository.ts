@@ -27,6 +27,26 @@ import type {
   SignedChatFileUrlsResponseOutput,
 } from "./definition";
 
+function classifyUnsignedReason(denialCode: string): string {
+  switch (denialCode) {
+    case "attachment-thread-has-no-matching-file":
+      return "missing-in-thread";
+    case "attachment-thread-deleted":
+      return "thread-deleted";
+    case "attachment-public-consent":
+      return "public-consent-required";
+    default:
+      return "not-available";
+  }
+}
+
+function recordMissingReason(
+  reasons: Record<string, number>,
+  reason: string,
+): void {
+  reasons[reason] = (reasons[reason] ?? 0) + 1;
+}
+
 export class SignedChatFileUrlsRepository {
   static async sign(
     data: SignedChatFileUrlsRequestOutput,
@@ -36,29 +56,41 @@ export class SignedChatFileUrlsRepository {
     request: Request | undefined,
   ): Promise<ResponseType<SignedChatFileUrlsResponseOutput>> {
     const urls: SignedChatFileUrlsResponseOutput["urls"] = [];
+    const missingReasons: Record<string, number> = {};
     for (const path of new Set(data.paths)) {
       const ref = parseStorageFileRef(path);
       if (!ref) {
+        recordMissingReason(missingReasons, "not-available");
         continue;
       }
-      const source = await ChatFileRepository.getFileSource(
+      const lookup = await ChatFileRepository.getFileSourceWithReason(
         ref,
         user,
         logger,
         locale,
         request,
       );
-      if (!source) {
+      if (!lookup.source) {
+        recordMissingReason(
+          missingReasons,
+          classifyUnsignedReason(lookup.denialCode),
+        );
         continue;
       }
       const signed = signChatFileUrl(path);
       if (signed) {
         urls.push({ path, url: signed.url, expiresAt: signed.expiresAt });
+      } else {
+        recordMissingReason(missingReasons, "signing-unavailable");
       }
     }
+    const hasMissingReasons = Object.keys(missingReasons).length > 0;
     const recovery = data.incognitoVideoResults;
     if (!recovery) {
-      return success({ urls });
+      return success({
+        urls,
+        ...(hasMissingReasons ? { missingReasons } : {}),
+      });
     }
 
     const storage = getStorageAdapter();
@@ -90,6 +122,10 @@ export class SignedChatFileUrlsRepository {
         });
       }
     }
-    return success({ urls, recoveredVideos });
+    return success({
+      urls,
+      recoveredVideos,
+      ...(hasMissingReasons ? { missingReasons } : {}),
+    });
   }
 }

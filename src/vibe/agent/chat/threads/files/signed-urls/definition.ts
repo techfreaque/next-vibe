@@ -101,6 +101,11 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         schema: z.array(recoveredVideoSchema).optional(),
       }),
+      missingReasons: responseField(scopedTranslation, {
+        hidden: true,
+        type: WidgetType.TEXT,
+        schema: z.record(z.string(), z.number().int().positive()).optional(),
+      }),
     },
   }),
   errorTypes: {

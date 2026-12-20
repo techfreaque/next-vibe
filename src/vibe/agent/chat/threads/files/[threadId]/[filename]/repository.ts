@@ -582,6 +582,27 @@ export class ChatFileRepository {
     return lookup.source;
   }
 
+  static async getFileSourceWithReason(
+    data: ChatFileUrlVariablesOutput,
+    user: JwtPayloadType | undefined,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    request?: Request,
+  ): Promise<
+    { source: StoredFileSource } | { source: null; denialCode: string }
+  > {
+    const lookup = await ChatFileRepository.lookupFileSource(
+      data,
+      user,
+      logger,
+      locale,
+      request,
+    );
+    return lookup.source
+      ? { source: lookup.source }
+      : { source: null, denialCode: lookup.denialCode };
+  }
+
   private static async lookupFileSource(
     data: ChatFileUrlVariablesOutput,
     user: JwtPayloadType | undefined,
