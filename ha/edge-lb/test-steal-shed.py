@@ -10,7 +10,7 @@ spec.loader.exec_module(shed_mod)
 
 
 def policy(**kw):
-    args = dict(enter_pct=30, enter_window=12, enter_count=8, exit_pct=15, exit_quiet_s=900, min_shed_s=900)
+    args = dict(enter_pct=30, enter_window=12, enter_count=8, exit_pct=30, exit_quiet_s=600, min_shed_s=900)
     args.update(kw)
     return shed_mod.Shed(**args)
 
@@ -33,11 +33,11 @@ class StealShed(unittest.TestCase):
     def test_sustained_burst_sheds_and_returns_after_quiet_period(self):
         shed = policy()
         # Midnight: 10 minutes at 66-77 % steal, then quiet.
-        events = self.feed(shed, 0, [70] * 120 + [5] * 400)
+        events = self.feed(shed, 0, [70] * 120 + [29] * 400)
         self.assertEqual(events[0], (35, "on"))
-        # Last high sample at 595 s; back after 900 s below 15 %.
+        # Last high sample at 595 s; back after 600 s below 30 %.
         self.assertEqual(events[1][1], "off")
-        self.assertEqual(events[1][0], 600 + 895)
+        self.assertEqual(events[1][0], 600 + 595)
         self.assertEqual(len(events), 2)
 
     def test_pulses_while_shed_keep_it_shed(self):
@@ -49,6 +49,13 @@ class StealShed(unittest.TestCase):
         self.assertEqual(self.feed(shed, 60, pattern * 12), [])
         self.assertTrue(shed.shedding)
 
+    def test_one_sample_at_thirty_resets_rejoin_clock(self):
+        shed = policy(shedding=True, since=0, now=900)
+        self.assertEqual(self.feed(shed, 905, [29] * 119), [])
+        self.assertIsNone(shed.observe(1500, 30))
+        self.assertEqual(self.feed(shed, 1505, [29] * 119), [])
+        self.assertEqual(shed.observe(2100, 29), "off")
+
     def test_minimum_shed_time(self):
         shed = policy(exit_quiet_s=60, min_shed_s=900)
         events = self.feed(shed, 0, [70] * 8 + [0] * 200)
@@ -57,8 +64,8 @@ class StealShed(unittest.TestCase):
 
     def test_restart_while_shed_waits_a_full_quiet_period(self):
         shed = policy(shedding=True, since=0, now=10_000)
-        self.assertEqual(self.feed(shed, 10_005, [0] * 179), [])
-        self.assertEqual(shed.observe(10_005 + 179 * 5, 0), "off")
+        self.assertEqual(self.feed(shed, 10_005, [0] * 119), [])
+        self.assertEqual(shed.observe(10_005 + 119 * 5, 0), "off")
 
     def test_steal_ticks_parse(self):
         import tempfile
