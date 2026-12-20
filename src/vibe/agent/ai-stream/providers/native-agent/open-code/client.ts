@@ -1,5 +1,7 @@
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 
+import { LineFrameBuffer } from "next-vibe/core/utils/line-frame-buffer";
+
 import type {
   Json,
   JsonObject,
@@ -12,7 +14,7 @@ type Reply = { ok: true; result: Json } | { ok: false; code: number };
 export class OpenCodeAcpClient {
   private sequence = 0;
   private pending = new Map<number, (reply: Reply | null) => void>();
-  private buffer = "";
+  private readonly frames = new LineFrameBuffer();
   private closed = false;
   private readonly exited = Promise.withResolvers<void>();
 
@@ -71,11 +73,12 @@ export class OpenCodeAcpClient {
   }
 
   private receive(chunk: string): void {
-    this.buffer += chunk;
-    let boundary = this.buffer.indexOf("\n");
-    while (boundary >= 0 && !this.closed) {
-      const line = this.buffer.slice(0, boundary);
-      this.buffer = this.buffer.slice(boundary + 1);
+    this.frames.push(chunk);
+    while (!this.closed) {
+      const line = this.frames.shiftLine();
+      if (line === undefined) {
+        break;
+      }
       if (
         Buffer.byteLength(line) > MAX_FRAME_BYTES ||
         !this.receiveLine(line)
@@ -83,9 +86,8 @@ export class OpenCodeAcpClient {
         this.failProtocol();
         return;
       }
-      boundary = this.buffer.indexOf("\n");
     }
-    if (Buffer.byteLength(this.buffer) > MAX_FRAME_BYTES) {
+    if (!this.closed && this.frames.bufferedBytes > MAX_FRAME_BYTES) {
       this.failProtocol();
     }
   }

@@ -22,6 +22,7 @@ import { delimiter, join } from "node:path";
 import { clearTimeout, setTimeout } from "node:timers";
 
 import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
+import { LineFrameBuffer } from "next-vibe/core/utils/line-frame-buffer";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -154,9 +155,8 @@ interface SandboxProcess {
   child: ChildProcess;
   ready: Promise<boolean>;
   readyAt: number | null;
-  /** Bytes after the ready line, until the result line. */
-  buffer: string;
-  bufferBytes: number;
+  /** Newline-delimited protocol frames from stdout (O(N) chunked framing). */
+  frames: LineFrameBuffer;
   stderrTail: string;
   exited: boolean;
   idleTimer: ReturnType<typeof setTimeout> | null;
@@ -271,8 +271,7 @@ function spawnSandbox(
     child,
     ready: Promise.resolve(false),
     readyAt: null,
-    buffer: "",
-    bufferBytes: 0,
+    frames: new LineFrameBuffer(),
     stderrTail: "",
     exited: false,
     idleTimer: null,
@@ -300,19 +299,14 @@ function spawnSandbox(
       settle(false);
     }, BOOT_DEADLINE_MS);
     const onData = (chunk: string): void => {
+      sandbox.frames.push(chunk);
       if (settled) {
-        sandbox.buffer += chunk;
-        sandbox.bufferBytes += chunk.length;
         return;
       }
-      sandbox.buffer += chunk;
-      const newline = sandbox.buffer.indexOf("\n");
-      if (newline === -1) {
+      const line = sandbox.frames.shiftLine();
+      if (line === undefined) {
         return;
       }
-      const line = sandbox.buffer.slice(0, newline);
-      sandbox.buffer = sandbox.buffer.slice(newline + 1);
-      sandbox.bufferBytes = sandbox.buffer.length;
       const parsed = readyMessageSchema.safeParse(safeJson(line));
       if (parsed.success) {
         sandbox.readyAt = Date.now();
@@ -628,50 +622,53 @@ function executeOnce(
     signal?.addEventListener("abort", onAbort, { once: true });
 
     const tryParse = (): void => {
-      let newline = sandbox.buffer.indexOf("\n");
-      // Phase lines come before the result: record them and read on.
-      while (newline !== -1) {
-        const phase = phaseMessageSchema.safeParse(
-          safeJson(sandbox.buffer.slice(0, newline)),
-        );
-        if (!phase.success) {
-          break;
-        }
-        runnerPhase = phase.data.phase;
-        loadedPackages = phase.data.packages;
-        sandbox.buffer = sandbox.buffer.slice(newline + 1);
-        sandbox.bufferBytes = sandbox.buffer.length;
-        newline = sandbox.buffer.indexOf("\n");
+      if (settled) {
+        return;
       }
-      if (newline === -1) {
-        if (sandbox.bufferBytes > MAX_PROTOCOL_BYTES) {
+      for (
+        let line = sandbox.frames.shiftLine();
+        line !== undefined;
+        line = sandbox.frames.shiftLine()
+      ) {
+        if (Buffer.byteLength(line) > MAX_PROTOCOL_BYTES) {
           fail("output-limit", `${String(MAX_PROTOCOL_BYTES)} bytes`);
+          return;
         }
-        return;
-      }
-      const line = sandbox.buffer.slice(0, newline);
-      const parsed = resultMessageSchema.safeParse(safeJson(line));
-      if (!parsed.success) {
-        logger.error("[RunCode] Sandbox result did not parse", {
-          issues: parsed.error.issues.slice(0, 3).map((i) => i.message),
-          bytes: line.length,
+        const json = safeJson(line);
+        // Phase lines come before the result: record them and read on.
+        const phase = phaseMessageSchema.safeParse(json);
+        if (phase.success) {
+          runnerPhase = phase.data.phase;
+          loadedPackages = phase.data.packages;
+          continue;
+        }
+        const parsed = resultMessageSchema.safeParse(json);
+        if (!parsed.success) {
+          logger.error("[RunCode] Sandbox result did not parse", {
+            issues: parsed.error.issues.slice(0, 3).map((i) => i.message),
+            bytes: line.length,
+          });
+          fail("crashed", "unreadable result");
+          return;
+        }
+        const final = pid ? sampleProcess(pid) : null;
+        if (final) {
+          cpuSeconds = Math.max(0, final.cpuSeconds - baselineCpu);
+          peakMemoryMb = Math.max(peakMemoryMb, final.rssMb);
+        }
+        finish({
+          ok: true,
+          result: parsed.data,
+          cpuSeconds,
+          peakMemoryMb: Math.round(peakMemoryMb),
+          wallMs: Date.now() - startedAt,
+          warmStart,
         });
-        fail("crashed", "unreadable result");
         return;
       }
-      const final = pid ? sampleProcess(pid) : null;
-      if (final) {
-        cpuSeconds = Math.max(0, final.cpuSeconds - baselineCpu);
-        peakMemoryMb = Math.max(peakMemoryMb, final.rssMb);
+      if (sandbox.frames.bufferedBytes > MAX_PROTOCOL_BYTES) {
+        fail("output-limit", `${String(MAX_PROTOCOL_BYTES)} bytes`);
       }
-      finish({
-        ok: true,
-        result: parsed.data,
-        cpuSeconds,
-        peakMemoryMb: Math.round(peakMemoryMb),
-        wallMs: Date.now() - startedAt,
-        warmStart,
-      });
     };
 
     child.stdout?.on("data", () => {
