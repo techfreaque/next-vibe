@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 1496
+ * events: 1498
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,32 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 /** Newest first. */
 export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
+  {
+    date: "2026-12-20",
+    commit: "cb0ca88e06",
+    type: "repriced",
+    modelId: "glm-5.3-uncensored",
+    modelType: "text",
+    name: "GLM 5.3 Uncensored",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 0.881938, to: 1.92423 },
+      { metric: "output", from: 2.24493, to: 3.84846 },
+    ],
+  },
+  {
+    date: "2026-12-20",
+    commit: "9aff4021ce",
+    type: "repriced",
+    modelId: "minimax-m3.1-flash",
+    modelType: "text",
+    name: "MiniMax M3.1 Flash",
+    content: "open",
+    priceChanges: [
+      { metric: "input", from: 0.168468, to: 0.182507 },
+      { metric: "output", from: 0.842341, to: 0.730028 },
+    ],
+  },
   {
     date: "2026-12-18",
     commit: "cebe761782",
