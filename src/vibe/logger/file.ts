@@ -15,9 +15,15 @@
 
 import {
   appendFileSync,
+  closeSync,
   existsSync,
+  fstatSync,
   mkdirSync,
+  openSync,
   readdirSync,
+  readSync,
+  renameSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -144,33 +150,90 @@ export function appendRawToServerLog(raw: string): void {
   }
 }
 
+export const SERVER_OFFLINE_LINE = "--- server offline ---";
+
 /**
- * Truncate (empty) the active server log file — called at the start of each server session.
+ * Appended to the previous run's log when it ends without the offline line:
+ * the process died before any exit handler ran. A Bun panic, SIGKILL or a
+ * kernel OOM kill all look like this; a Bun panic's report sits right above
+ * because native stderr is teed into the log.
  */
-export function truncateServerLog(): void {
+export const SERVER_NO_SHUTDOWN_RECORD_LINE =
+  "--- no shutdown record: the process died before its exit handlers ran (Bun panic, SIGKILL or OOM kill; see the lines above and `coredumpctl list bun`) ---";
+
+/** Last non-empty line of a file, read from its final 4 KB. */
+function lastNonEmptyLine(path: string): string | undefined {
+  const fd = openSync(path, "r");
+  try {
+    const size = fstatSync(fd).size;
+    const length = Math.min(size, 4096);
+    const buffer = Buffer.alloc(length);
+    readSync(fd, buffer, 0, length, size - length);
+    const lines = buffer.toString("utf-8").split("\n");
+    for (let index = lines.length - 1; index >= 0; index--) {
+      const line = lines[index]?.trim();
+      if (line) {
+        return line;
+      }
+    }
+    return undefined;
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/**
+ * Start a server session with an empty log and keep the previous one as
+ * `<log>.1`, so a crash that triggered the restart stays readable (two Atlas
+ * dev deaths on 2026-12-19/20 were Bun panics whose reports the restart wiped).
+ */
+export function rotateServerLog(): void {
   try {
     const path = getLogFilePath(getLogFile());
     if (!path) {
       return;
     }
+    if (existsSync(path) && statSync(path).size > 0) {
+      if (lastNonEmptyLine(path) !== SERVER_OFFLINE_LINE) {
+        appendFileSync(path, `${SERVER_NO_SHUTDOWN_RECORD_LINE}\n`, "utf-8");
+      }
+      renameSync(path, `${path}.1`);
+    }
     writeFileSync(path, "", "utf-8");
   } catch (error) {
-    process.stderr.write(`Failed to truncate server log: ${String(error)}\n`);
+    process.stderr.write(`Failed to rotate server log: ${String(error)}\n`);
   }
 }
 
+let serverExitReason: string | undefined;
+
 /**
- * Write an offline hint to the active server log file — called on shutdown.
+ * Remember why the server is going down (signal, uncaught error). The first
+ * reason wins: a crash that later triggers process.exit(1) keeps its cause.
  */
-export function writeServerLogOfflineHint(): void {
+export function noteServerExitReason(reason: string): void {
+  serverExitReason ??= reason.replaceAll("\n", " ").slice(0, 500);
+}
+
+/**
+ * Write the exit reason and the offline line to the active server log file,
+ * called on shutdown. The reason line is the last line before the offline line.
+ */
+export function writeServerLogOfflineHint(exitCode?: number): void {
   try {
     const debugDir = getLogDirSync();
     if (!debugDir) {
       return;
     }
+    const parts = [
+      serverExitReason,
+      exitCode === undefined ? undefined : `exit code ${String(exitCode)}`,
+    ].filter((part): part is string => part !== undefined);
+    const reasonLine =
+      parts.length > 0 ? `--- exit reason: ${parts.join(", ")} ---\n` : "";
     appendFileSync(
       join(debugDir, getLogFile()),
-      "--- server offline ---\n",
+      `${reasonLine}${SERVER_OFFLINE_LINE}\n`,
       "utf-8",
     );
   } catch {

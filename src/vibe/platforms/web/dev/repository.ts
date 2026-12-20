@@ -26,8 +26,9 @@ import { formatLogPrefix } from "../../../logger/create-logger";
 import { loggerEnv } from "../../../logger/env";
 import {
   appendRawToServerLog,
+  noteServerExitReason,
+  rotateServerLog,
   truncateClientLogs,
-  truncateServerLog,
   writeServerLogOfflineHint,
 } from "../../../logger/file";
 import {
@@ -55,6 +56,7 @@ import {
 } from "../pid";
 import type { WebProxyPorts } from "../proxy";
 import { patchPublicUrlPort } from "../public-url";
+import { declaredBunVersion, isBunOlderThan } from "./bun-version";
 import type { DevRequestOutput } from "./definition";
 import { preflightDevPorts } from "./port-preflight";
 import { acquireDevStartupLock } from "./startup-lock";
@@ -101,7 +103,8 @@ export class DevRepository {
     process.env[PREFERRED_DB_HOST_ENV] = "1";
     recordDerivedEnvKeys(process.env, [PREFERRED_DB_HOST_ENV]);
     // Exit promptly if a termination signal arrives during setup.
-    const earlyExitHandler = (): void => {
+    const earlyExitHandler = (signal?: NodeJS.Signals): void => {
+      noteServerExitReason(`signal ${signal ?? "SIGINT"} during startup`);
       DevRepository.exitDuringSetup();
     };
     process.on("SIGINT", earlyExitHandler);
@@ -169,7 +172,7 @@ export class DevRepository {
     }
     // Guaranteed last-resort offline hint - process.on("exit") always fires, even on crash.
     // Skip if we're being replaced: the new instance already owns (or deleted) the PID file.
-    process.on("exit", () => {
+    process.on("exit", (code) => {
       if (pidFile) {
         try {
           if (!existsSync(pidFile)) {
@@ -185,7 +188,7 @@ export class DevRepository {
           // Ignore read errors; fall through to write the hint
         }
       }
-      writeServerLogOfflineHint();
+      writeServerLogOfflineHint(code);
       cleanupPidFile(pidFile);
     });
 
@@ -306,6 +309,7 @@ export class DevRepository {
     // Catch unhandled errors so crashes (including in-process Vite/Nitro worker threads)
     // are always written to the log file, not just terminal stderr.
     process.on("uncaughtException", (err) => {
+      noteServerExitReason(`uncaught exception: ${err.message}`);
       const mem = process.memoryUsage();
       logger.error("[Dev] Uncaught exception - shutting down", {
         error: err.message,
@@ -415,7 +419,7 @@ export class DevRepository {
       // Leave time for the predecessor to exit after its own shutdown timer.
       DEV_VITE_SHUTDOWN_GRACE_MS + 1000,
     );
-    truncateServerLog();
+    rotateServerLog();
     truncateClientLogs();
     for (const args of previousInstanceWarnings) {
       logger.warn(...args);
@@ -427,6 +431,28 @@ export class DevRepository {
   /**
    * Log startup information
    */
+  /** Name a workstation Bun older than the one package.json declares. */
+  private static warnOnOutdatedBun(logger: EndpointLogger): void {
+    try {
+      const declared = declaredBunVersion(
+        readFileSync(
+          `${coreEnv.PROJECT_ROOT ?? process.cwd()}/package.json`,
+          "utf-8",
+        ),
+      );
+      if (declared && isBunOlderThan(Bun.version, declared)) {
+        logger.error(
+          "Bun runtime is older than package.json packageManager: upgrade the workstation Bun",
+          { running: Bun.version, declared },
+        );
+      }
+    } catch (error) {
+      logger.warn("Could not compare the Bun runtime with package.json", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
   private static logStartupInfo(
     port: number,
     logger: EndpointLogger,
@@ -435,6 +461,7 @@ export class DevRepository {
     DevRepository.log(
       `${formatLogPrefix()}${formatStartup("Starting Development Server", "⚡")}`,
     );
+    DevRepository.warnOnOutdatedBun(logger);
     DevRepository.log("");
     DevRepository.log(
       `  ${formatConfig("Port", port)}  ${formatHint("(--port=N)")}`,
@@ -682,7 +709,10 @@ export class DevRepository {
       "🎪 The circus has left town",
       "🦖 Server went extinct (but it'll be back)",
     ];
-    const sigintHandler = (): void => {
+    const sigintHandler = (signal?: NodeJS.Signals): void => {
+      noteServerExitReason(
+        signal ? `signal ${signal}` : "Ctrl+C in the dev terminal",
+      );
       const msg =
         SHUTDOWN_MESSAGES[Math.floor(Math.random() * SHUTDOWN_MESSAGES.length)];
       shutdown(0, msg);

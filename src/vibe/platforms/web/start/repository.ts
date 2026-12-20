@@ -45,8 +45,9 @@ import { isErrorLogAlertEnabled } from "../../../logger/error-monitor/alert/task
 import { recordOperationalOutcome } from "../../../logger/error-monitor/operational-outcome-counter";
 import {
   appendRawToServerLog,
+  noteServerExitReason,
+  rotateServerLog,
   truncateClientLogs,
-  truncateServerLog,
   writeServerLogOfflineHint,
 } from "../../../logger/file";
 import {
@@ -426,6 +427,7 @@ export class ServerStartRepository {
     // Supervisor-level crash guard: any unhandled error in supervisor code must be
     // logged and cause the supervisor itself to exit so Docker restarts the whole stack.
     process.on("uncaughtException", (err) => {
+      noteServerExitReason(`uncaught exception: ${err.message}`);
       logger.error("[Supervisor] Uncaught exception in supervisor - exiting", {
         error: err.message,
         stack: err.stack,
@@ -1767,7 +1769,7 @@ export class ServerStartRepository {
     // after the new session has already cleared the log.
     writeServerLogOfflineHint();
     // Truncate log files at session start (VIBE_LOG_PATH controls whether file logging is active)
-    truncateServerLog();
+    rotateServerLog();
     truncateClientLogs();
 
     // Kill any previous vibe start instance first so its port is freed before we probe.
