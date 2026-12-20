@@ -1,10 +1,7 @@
 /**
- * Every failed AI tool call becomes one error_logs entry (Max 2026-12-19:
- * "failed tool calls show up in the error log right? if not they should" and
- * "model mistakes are hard errors we need to fix at the root"). On 12-19 only
- * ~5% of 191 failed calls had a row: model argument mistakes the model read
- * back were counted as info outcomes, and most handler refusals (credits,
- * wrong ids, unknown files) logged nothing.
+ * Failed AI tool calls become error_logs entries, except for preflight credit
+ * refusals, which are counted as outcomes. Group errors by tool and class so
+ * both model argument mistakes and handler failures can be diagnosed.
  *
  * The one place every stored tool result passes is emitToolResult (db-writer
  * tools.ts); it calls logToolCallFailure. A path that already wrote an error
@@ -22,6 +19,7 @@ import { errorResponseSchema } from "next-vibe/core/route/error-response.schema"
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { TOOL_CALL_FAILED } from "next-vibe/logger/fingerprint-evidence";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpFailureSource,
   withRouteFailureSource,
@@ -175,6 +173,18 @@ function takeLogged(toolCallId: string): boolean {
   return at !== undefined && Date.now() - at <= LOGGED_TTL_MS;
 }
 
+/** Local wallet 402s stop before dispatch, except a marked settlement failure. */
+export function isToolCreditRefusal(error: ErrorResponseType): boolean {
+  return (
+    error.errorType.errorKey === ErrorResponseTypes.PAYMENT_REQUIRED.errorKey &&
+    error.errorType.errorCode ===
+      ErrorResponseTypes.PAYMENT_REQUIRED.errorCode &&
+    httpFailureSource(error)?.stage !== "credit-settlement" &&
+    error.cause?.errorType.errorKey !==
+      ErrorResponseTypes.PAYMENT_ERROR.errorKey
+  );
+}
+
 export function logToolCallFailure(params: {
   logger: EndpointLogger;
   toolCallId: string;
@@ -198,7 +208,7 @@ export function logToolCallFailure(params: {
       : toolFailureClass(errorKey);
   const denialCode =
     source?.denialCode ?? error.cause?.errorType.errorKey ?? null;
-  logger.error(TOOL_CALL_FAILED, {
+  const evidence = {
     // Catalog names only: a name the model invented is "[unrecognized]".
     toolName: loggedToolName(params.toolName),
     targetToolName: params.targetToolName
@@ -221,7 +231,12 @@ export function logToolCallFailure(params: {
     // 12-19 5VYJha7Y: rename-thread has three BAD_REQUEST refusals).
     messageDigest: messageDigest(error.message),
     model: params.model,
-  });
+  };
+  if (isToolCreditRefusal(error)) {
+    logger.info(OperationalOutcome.TOOL_OUT_OF_CREDITS_REFUSED, evidence);
+  } else {
+    logger.error(TOOL_CALL_FAILED, evidence);
+  }
 }
 
 /** First 8 hex chars of the refusal text's SHA-256. */

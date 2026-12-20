@@ -5,6 +5,7 @@ import {
   runWithErrorLogListener,
 } from "next-vibe/logger/error-scope";
 import { fingerprintFromEvidence } from "next-vibe/logger/fingerprint-evidence";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -28,15 +29,18 @@ function fingerprint(meta: Record<string, string | null>): string | undefined {
 function recordingLogger(): {
   logger: EndpointLogger;
   error: ReturnType<typeof mock<EndpointLogger["error"]>>;
+  info: ReturnType<typeof mock<EndpointLogger["info"]>>;
 } {
   const error = mock<EndpointLogger["error"]>(() => undefined);
+  const info = mock<EndpointLogger["info"]>(() => undefined);
   return {
     error,
+    info,
     logger: {
       isDebugEnabled: false,
       error,
       debug: () => undefined,
-      info: () => undefined,
+      info,
       warn: () => undefined,
       vibe: () => undefined,
     },
@@ -88,6 +92,30 @@ describe("logToolCallFailure", () => {
     targetToolName: undefined,
     model: "glm-5.3-uncensored",
   };
+
+  it("counts preflight wallet refusals and keeps settlement failures as errors", () => {
+    const { logger, info, error } = recordingLogger();
+    const refusal = fail({
+      message: t("errors.toolExecutionError"),
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    });
+    logToolCallFailure({
+      ...base,
+      logger,
+      toolCallId: "before-dispatch",
+      error: withRouteFailureSource(refusal, "credit-precheck"),
+    });
+    logToolCallFailure({
+      ...base,
+      logger,
+      toolCallId: "after-dispatch",
+      error: withRouteFailureSource(refusal, "credit-settlement"),
+    });
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(info.mock.calls[0]?.[0]).toBe(OperationalOutcome.TOOL_OUT_OF_CREDITS_REFUSED);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls[0]?.[0]).toBe(TOOL_CALL_FAILED);
+  });
 
   it("writes one error row per call with the grouping fields", () => {
     const { logger, error } = recordingLogger();

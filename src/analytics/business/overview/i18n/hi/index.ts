@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
       today: "आज (UTC)",
       topCustomers: "सबसे ज़्यादा भुगतान करने वाले ग्राहक",
       kpi: {
+        toolOutOfCreditsRefusals: "कम क्रेडिट के कारण अस्वीकृत टूल कॉल",
         visits: "इंसानी विज़िट",
         humanLeads: "नई लीड",
         botLeadsHint: "{{count}} बॉट लीड बाहर रखी गईं",

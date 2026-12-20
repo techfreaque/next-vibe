@@ -66,6 +66,7 @@ export const translations = {
       today: "Today (UTC)",
       topCustomers: "Top customers",
       kpi: {
+        toolOutOfCreditsRefusals: "Tool calls refused for insufficient credits",
         visits: "Human visits",
         humanLeads: "New leads",
         botLeadsHint: "{{count}} bot leads excluded",

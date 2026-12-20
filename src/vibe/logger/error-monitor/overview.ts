@@ -7,7 +7,7 @@
 
 import "server-only";
 
-import { count, eq, sql } from "drizzle-orm";
+import { and, count, eq, gte, lt, sql } from "drizzle-orm";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { defaultLocale } from "../../core/i18n/core/config";
@@ -27,9 +27,10 @@ import {
   inPreviousWindowSql,
   inWindowSql,
 } from "../../unified-ui/analytics/window-sql";
+import { OperationalOutcome } from "../operational-outcomes";
 import type { EndpointLogger } from "../types";
 import { dailyHistoryWindow } from "./daily";
-import { errorLogDaily, errorLogs } from "./db";
+import { errorLogDaily, errorLogs, operationalOutcomeHourly } from "./db";
 import { scopedTranslation } from "./logs/i18n";
 
 export interface OpsOverview {
@@ -44,6 +45,8 @@ export interface OpsOverview {
   errorOccurrencesSince: string | null;
   /** Enabled cron tasks whose last run failed, errored or timed out. */
   failingTasks: number;
+  /** Tool calls refused by the wallet before provider dispatch in the period. */
+  toolOutOfCreditsRefusals: number;
   /** Remote connections disconnected or never synced. */
   unhealthyConnections: number;
 }
@@ -77,17 +80,41 @@ export async function getOpsOverview(
   locale: CountryLanguage = defaultLocale,
 ): Promise<ResponseType<OpsOverview>> {
   try {
-    const [unresolved, errorOccurrences, failingTasks, unhealthyConnections] =
-      await Promise.all([
-        db
-          .select({ n: count() })
-          .from(errorLogs)
-          .where(eq(errorLogs.resolved, false))
-          .then((rows) => rows[0]?.n ?? 0),
-        getErrorOccurrencesKpi(win),
-        getFailingTaskCount(),
-        getUnhealthyConnectionCount(),
-      ]);
+    const [
+      unresolved,
+      errorOccurrences,
+      failingTasks,
+      unhealthyConnections,
+      toolOutOfCreditsRefusals,
+    ] = await Promise.all([
+      db
+        .select({ n: count() })
+        .from(errorLogs)
+        .where(eq(errorLogs.resolved, false))
+        .then((rows) => rows[0]?.n ?? 0),
+      getErrorOccurrencesKpi(win),
+      getFailingTaskCount(),
+      getUnhealthyConnectionCount(),
+      db
+        .select({
+          occurrences:
+            sql<number>`coalesce(sum(${operationalOutcomeHourly.occurrences}), 0)`.mapWith(
+              Number,
+            ),
+        })
+        .from(operationalOutcomeHourly)
+        .where(
+          and(
+            eq(
+              operationalOutcomeHourly.outcome,
+              OperationalOutcome.TOOL_OUT_OF_CREDITS_REFUSED,
+            ),
+            gte(operationalOutcomeHourly.hour, win.from),
+            lt(operationalOutcomeHourly.hour, win.to),
+          ),
+        )
+        .then(([row]) => row?.occurrences ?? 0),
+    ]);
     const daily = dailyHistoryWindow(win);
     return success({
       unresolvedErrors: unresolved,
@@ -98,6 +125,7 @@ export async function getOpsOverview(
           : null,
       failingTasks,
       unhealthyConnections,
+      toolOutOfCreditsRefusals,
     });
   } catch (error) {
     const parsed = parseError(error);

@@ -93,6 +93,7 @@ export const opsSectionSchema = z.object({
   errorOccurrencesSince: z.string().nullable().optional(),
   failingTasks: z.number(),
   unhealthyConnections: z.number(),
+  toolOutOfCreditsRefusals: z.number().optional(),
 });
 
 const { GET } = createEndpoint({

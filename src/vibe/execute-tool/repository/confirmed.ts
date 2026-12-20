@@ -21,6 +21,11 @@ import "server-only";
 
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 
+import {
+  isToolCreditRefusal,
+  logToolCallFailure,
+  markToolFailureLogged,
+} from "../../agent/ai-stream/repository/core/tool-failure-log";
 import type { ChatMessage, ToolCall } from "../../agent/chat/db";
 import { getValidationEvidence } from "../../core/core-utils/validation";
 import type { CountryLanguage } from "../../core/i18n/core/config";
@@ -225,7 +230,17 @@ export class ConfirmedExecution {
       // eZW6zD 12-08: OPENROUTER/MODELSLAB_VIDEO_POLICY_REFUSED) and the model
       // gets the refusal as the tool result. One decision, one count: never a
       // second row at error level for it.
-      if (hasReportedHttpRefusal(execResult)) {
+      if (isToolCreditRefusal(execResult)) {
+        logToolCallFailure({
+          logger,
+          toolCallId: toolCall.toolCallId,
+          toolName: toolCall.toolName,
+          targetToolName: execToolName,
+          error: execResult,
+          model: toolMessage.model ?? "",
+        });
+        markToolFailureLogged(toolCall.toolCallId);
+      } else if (hasReportedHttpRefusal(execResult)) {
         logger.info(
           "[ConfirmedExecution] Confirmed tool call refused by its handler",
           failureMeta,

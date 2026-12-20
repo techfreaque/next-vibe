@@ -898,20 +898,27 @@ export async function deductMediaCredits(
       causeKey: deductResult.cause?.errorType.errorKey,
     });
     if (creditPolicyReason(deductResult.errorType.errorKey)) {
-      return deductResult;
+      return withRouteFailureSource(deductResult, "credit-settlement");
     }
     // An empty wallet stays a 402 so every client shows its top-up path.
     const outOfCredits =
       deductResult.errorType.errorCode ===
       ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;
-    return fail({
-      message: outOfCredits
-        ? tCredits("errors.insufficientCredits", { cost: creditCost })
-        : tCredits("errors.deductCreditsFailed"),
-      errorType: outOfCredits
-        ? ErrorResponseTypes.PAYMENT_REQUIRED
-        : ErrorResponseTypes.PAYMENT_ERROR,
+    const paymentError = fail({
+      message: tCredits("errors.deductCreditsFailed"),
+      errorType: ErrorResponseTypes.PAYMENT_ERROR,
     });
+    if (!outOfCredits) {
+      return paymentError;
+    }
+    return withRouteFailureSource(
+      fail({
+        message: tCredits("errors.insufficientCredits", { cost: creditCost }),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        cause: paymentError,
+      }),
+      "credit-settlement",
+    );
   }
 
   return success(undefined);

@@ -516,10 +516,19 @@ it("identifies a missing abort target without triggering a foreign-key error", a
 
 it.each([
   {
-    name: "a handler refusal is one tool failure row",
+    name: "a preflight 402 is an outcome",
     error: fail({
       message: scopedTranslation.scopedT("en-US").t("errors.toolExecutionError"),
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    }),
+    marked: false,
+    rows: 0,
+  },
+  {
+    name: "a different handler refusal stays an error",
+    error: fail({
+      message: scopedTranslation.scopedT("en-US").t("errors.toolExecutionError"),
+      errorType: ErrorResponseTypes.PURCHASED_MODEL_REQUIRED,
     }),
     marked: false,
     rows: 1,
@@ -594,7 +603,7 @@ it.each([
     expect(failureRows[0]?.[1]).toMatchObject({
       toolName: "execute-tool",
       targetToolName: "describe_image",
-      errorKey: ErrorResponseTypes.PAYMENT_REQUIRED.errorKey,
+      errorKey: ErrorResponseTypes.PURCHASED_MODEL_REQUIRED.errorKey,
       failureClass: "credits",
     });
   }

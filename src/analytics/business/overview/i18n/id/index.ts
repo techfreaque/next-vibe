@@ -68,6 +68,8 @@ export const translations: typeof enTranslations = {
       today: "Hari ini (UTC)",
       topCustomers: "Pelanggan teratas",
       kpi: {
+        toolOutOfCreditsRefusals:
+          "Panggilan alat ditolak karena kredit tidak cukup",
         visits: "Kunjungan manusia",
         humanLeads: "Prospek baru",
         botLeadsHint: "{{count}} prospek dari bot tidak dihitung",

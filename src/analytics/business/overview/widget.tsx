@@ -728,6 +728,13 @@ function OverviewBody({
             }
           />
         ) : null}
+        {ops?.toolOutOfCreditsRefusals !== undefined && (
+          <KpiTile
+            label={t("get.widget.kpi.toolOutOfCreditsRefusals")}
+            value={ops.toolOutOfCreditsRefusals}
+            locale={locale}
+          />
+        )}
       </KpiGrid>
       <Span className="block text-xs text-muted-foreground">
         {t("get.widget.asOf", {
