@@ -18,6 +18,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
@@ -181,13 +182,17 @@ export class VideoFrameRepository {
           fps: video.avgFps > 0 ? video.avgFps : video.fps,
         });
         if (!plan) {
-          return fail({
-            message: t("post.errors.pastEnd", {
-              timestamp: formatFrameTimestamp(timestampSeconds ?? 0),
-              duration: formatFrameTimestamp(durationSeconds),
+          return withRouteFailureSource(
+            fail({
+              message: t("post.errors.pastEnd", {
+                timestamp: formatFrameTimestamp(timestampSeconds ?? 0),
+                duration: formatFrameTimestamp(durationSeconds),
+              }),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
             }),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
+            "handler-result",
+            "video-frame-timestamp-past-end",
+          );
         }
         const run = await workspace.ffmpeg(
           buildFrameArgs(plan, input, workspace.file(FRAME_FILE)),

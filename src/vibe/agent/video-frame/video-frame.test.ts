@@ -277,6 +277,9 @@ describe("video frame (repository + storage + ffmpeg)", () => {
     if (!result.success) {
       expect(result.errorType).toEqual(ErrorResponseTypes.VALIDATION_ERROR);
       expect(result.message).toContain("0:03.0");
+      expect(httpFailureSource(result)).toMatchObject({
+        denialCode: "video-frame-timestamp-past-end",
+      });
     }
   }, 60_000);
 

@@ -656,6 +656,9 @@ describe("model tool arguments", () => {
       "For videoUrl, copy the exact URL from a successful upload, generation, or download.",
     );
     expect(accountTools.systemPrompt).toContain(
+      'Use a timestamp relative to the chosen clip and within its measured duration. For the final frame, use position: "last" and omit timestamp.',
+    );
+    expect(accountTools.systemPrompt).toContain(
       "Use the returned downloadUrl when sharing a download link.",
     );
     expect(accountTools.systemPrompt).toContain(

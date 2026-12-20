@@ -1645,6 +1645,7 @@ function buildToolCatalog(
     } else if (e.preferredName === VIDEO_FRAME_ALIAS) {
       lines.push(
         "For videoUrl, copy the exact URL from a successful upload, generation, or download. A requested saveTo path is only a destination. If the download failed, ask for a video or use a direct public HTTPS video link.",
+        'Use a timestamp relative to the chosen clip and within its measured duration. For the final frame, use position: "last" and omit timestamp.',
       );
     } else if (e.preferredName === VIDEO_GEN_ALIAS) {
       const fieldPrefix = e.native ? "" : "input.";
