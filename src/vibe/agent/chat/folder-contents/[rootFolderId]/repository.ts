@@ -115,7 +115,9 @@ export class FolderContentsRepository {
       !requestData.subFolderId ||
       rootFolderId === DefaultFolderId.INCOGNITO
     ) {
-      return rootDecision;
+      return rootFolderId === DefaultFolderId.PUBLIC && kind !== "deny"
+        ? { ...rootDecision, publicFolderRestricted: true }
+        : rootDecision;
     }
 
     const folderMap = await loadFolderPermissionMap([requestData.subFolderId]);
@@ -127,7 +129,14 @@ export class FolderContentsRepository {
     ) {
       return { kind: "deny" };
     }
-    return { kind };
+    return {
+      kind,
+      ...((rootFolderId === DefaultFolderId.PUBLIC ||
+        (rootFolderId === DefaultFolderId.SHARED &&
+          folder.userId !== user.id)) && {
+        publicFolderRestricted: true,
+      }),
+    };
   }
 
   static async getFolderContents(
