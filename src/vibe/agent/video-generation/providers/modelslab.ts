@@ -951,6 +951,22 @@ export async function generateVideoWithModelsLab(params: {
           futureUrls = updatedFutureUrls;
         }
         const completedUrls = videoUrls(pollResult);
+        if (
+          lastJobStatus === "success" &&
+          completedUrls.size === 0 &&
+          futureUrls.size === 0
+        ) {
+          logger.error("[ModelsLab Video] Completed without a video URL", {
+            providerModel,
+            providerJobId: finalJobId ?? null,
+            pollRequestId: jobTiming.lastPollRequestId ?? null,
+            pollAttempts: attempt + 1,
+          });
+          return fail({
+            message: t("post.errors.noVideoUrl"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
         const completedVideo = await downloadFirstVideo(completedUrls);
         if (completedVideo) {
           return success({
