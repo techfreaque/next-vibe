@@ -851,22 +851,25 @@ describe("model tool arguments", () => {
     ]);
   });
 
-  it("tells a model that tool-help never runs the tool it names", () => {
-    const schema = z.object({
-      query: z.string().optional(),
-      toolName: z.string().optional(),
-    });
-    const validator = rawToolArgumentSchema(
-      toolInputToJsonSchema(schema),
-      schema,
-    );
-    expect(
-      validator.safeParse({
-        toolName: "describe_video",
-        input: { fileUrl: "https://a.b/v.mp4" },
-      }).error?.message,
-    ).toContain("This tool only describes tools. To run describe_video");
-  });
+  it.each(["input", "toolParams"])(
+    "redirects execution fields in tool-help's %s to the target tool",
+    (field) => {
+      const schema = z.object({
+        query: z.string().optional(),
+        toolName: z.string().optional(),
+      });
+      const validator = rawToolArgumentSchema(
+        toolInputToJsonSchema(schema),
+        schema,
+      );
+      expect(
+        validator.safeParse({
+          toolName: "describe_video",
+          [field]: { fileUrl: "https://a.b/v.mp4" },
+        }).error?.message,
+      ).toContain("This tool only describes tools. To run describe_video");
+    },
+  );
 
   it("explains how to look up two exact tool names separately", async () => {
     const user: JwtPrivatePayloadType = {

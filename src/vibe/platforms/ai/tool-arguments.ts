@@ -325,7 +325,7 @@ export function unknownToolFields(
           `This tool takes its fields at the top level. To run ${loggedToolName(entry)}, call that tool directly with its own fields, or call ${EXECUTE_TOOL_ALIAS} with this toolName and input`,
         );
       } else if (
-        key === "input" &&
+        (key === "input" || key === "toolParams") &&
         isRecord(entry) &&
         typeof value["toolName"] === "string" &&
         properties &&
@@ -333,8 +333,8 @@ export function unknownToolFields(
         Object.hasOwn(properties, "query")
       ) {
         // The execute-tool envelope sent to the catalog lookup (deepseek-1214,
-        // prod 2026-12-19 63yZ97QX: tool-help { toolName: "describe_video",
-        // input: { fileUrl } }): it describes tools, it never runs them.
+        // prod 63yZ97QX) may put execution fields in input or toolParams.
+        // Both belong on the separate call to the target tool.
         hints.push(
           `This tool only describes tools. To run ${loggedToolName(value["toolName"])}, call ${EXECUTE_TOOL_ALIAS} with this toolName and input`,
         );
