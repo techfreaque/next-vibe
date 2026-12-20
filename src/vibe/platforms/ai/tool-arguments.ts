@@ -5,6 +5,10 @@ import {
   CORTEX_EDIT_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../agent/cortex/constants";
+import {
+  RUN_CODE_ALIAS,
+  RUN_CODE_KEBAB_ALIAS,
+} from "../../agent/run-code/constants";
 import { getFullPath } from "../../core/core-utils/path";
 import type { WidgetData } from "../../core/utils/json";
 import { WidgetDataSchema } from "../../core/utils/json";
@@ -744,7 +748,10 @@ export function rawToolArgumentSchema(
                 : ` ${EXECUTE_TOOL_ENVELOPE_HINT}`;
           } else if (normalize && issue.path[0] === "input") {
             hint =
-              " Use a JSON object for input. Put text inside the named field from the target tool schema. Use {} for a tool with no arguments.";
+              (target === RUN_CODE_ALIAS || target === RUN_CODE_KEBAB_ALIAS) &&
+              typeof input === "string"
+                ? ` Put the complete Python script in input.code. Send input as an object, for example {"toolName":"${target}","input":{"code":"print(1)"}}.`
+                : " Use a JSON object for input. Put text inside the named field from the target tool schema. Use {} for a tool with no arguments.";
           }
           // glm-5.3 sent cortex-edit { path: "", replace: "", newContent }
           // (prod 2026-12-19 i_0nudgS) and read "Too small: expected string

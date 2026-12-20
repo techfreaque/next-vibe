@@ -885,6 +885,21 @@ describe("model tool arguments", () => {
     ).toBe(true);
   });
 
+  it("names the code field when a Python dispatch has a malformed encoded input", () => {
+    const result = argumentsSchema.safeParse({
+      toolName: "run_code",
+      input: '{"code":"print(1)" unrelated',
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.message).join("\n")).toContain(
+      'Put the complete Python script in input.code. Send input as an object, for example {"toolName":"run_code","input":{"code":"print(1)"}}.',
+    );
+    expect(argumentsSchema.safeParse({
+      toolName: "run_code",
+      input: { code: "print(1)" },
+    }).success).toBe(true);
+  });
+
   it("shows both complete Cortex edit strategies in the tool catalog", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
