@@ -302,6 +302,18 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
+  it("reads a media model id used as the tool name as that tool with the model picked", () => {
+    expect(
+      normalizeExecuteToolArgs({ toolName: "flux-3-klein", input: { prompt: "p" } }),
+    ).toEqual({
+      toolName: "generate_image",
+      input: { prompt: "p", model: "flux-3-klein" },
+    });
+    // A different model in input is never overwritten.
+    const conflict = { toolName: "flux-3-klein", input: { prompt: "p", model: "chroma" } };
+    expect(normalizeExecuteToolArgs(conflict)).toBe(conflict);
+  });
+
   it("drops an alias that repeats the canonical value (prod efLshwn8)", () => {
     expect(
       normalizeExecuteToolArgs({

@@ -48,14 +48,17 @@ import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/describe-image/constants";
 import { DESCRIBE_VIDEO_ALIAS } from "next-vibe/agent/describe-video/constants";
 import { IMAGE_CROP_ALIAS } from "next-vibe/agent/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
+import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
 import { MODEL_LIST_ALIAS } from "next-vibe/agent/models/list/constants";
 import { MUSIC_GEN_ALIAS } from "next-vibe/agent/music-generation/constants";
+import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
 import {
   RUN_CODE_ALIAS,
   RUN_CODE_KEBAB_ALIAS,
 } from "next-vibe/agent/run-code/constants";
 import { FAVORITE_UPDATE_ALIAS } from "next-vibe/agent/skills/favorites/constants";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
+import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import {
   CallbackMode,
@@ -309,12 +312,46 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
   ) {
     return out;
   }
+  // A media model id used as the tool name is a call of that model's tool
+  // with the model picked (prod 2026-12-20: glm-5.3 sent execute-tool
+  // { toolName: "flux-3-klein", input: { prompt } }). The model stays the
+  // one the caller named; a different model in input stays for validation.
+  const mediaTool = MEDIA_MODEL_TOOLS.find(({ ids }) => ids.has(target));
+  if (
+    mediaTool &&
+    (input["model"] === undefined || input["model"] === target)
+  ) {
+    return normalizeExecuteToolArgs({
+      ...out,
+      toolName: mediaTool.tool,
+      input: { ...input, model: target },
+    });
+  }
   // Direct calls rename field aliases in tools-loader; a call through the
   // envelope gets the same renames (prod 2026-12-19 yD3TDtGR: generate_video
   // with durationSeconds, wrapped in execute-tool, was rejected).
   const renamed = renameToolFieldAliases(target, null, input);
   return renamed === input ? out : { ...out, input: renamed };
 }
+
+/** Media generation tools and the model ids each one takes. */
+const MEDIA_MODEL_TOOLS: readonly {
+  tool: string;
+  ids: ReadonlySet<string>;
+}[] = [
+  {
+    tool: IMAGE_GEN_ALIAS,
+    ids: new Set<string>(Object.values(ImageGenModelId)),
+  },
+  {
+    tool: VIDEO_GEN_ALIAS,
+    ids: new Set<string>(Object.values(VideoGenModelId)),
+  },
+  {
+    tool: MUSIC_GEN_ALIAS,
+    ids: new Set<string>(Object.values(MusicGenModelId)),
+  },
+];
 
 function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   let out: ArgsRecord = args;
