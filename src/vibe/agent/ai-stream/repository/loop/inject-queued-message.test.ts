@@ -3,6 +3,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db as realDb } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
 import { QueueRegistry } from "../core/stream";
 import type { QueuedInjectState } from "./steps";
 
@@ -29,6 +30,8 @@ function makeState(params: {
   return {
     p: {
       threadId: params.threadId,
+      model: DEFAULT_CHAT_MODEL_ID,
+      skill: "default",
       logger,
       ctx: {
         currentParentId: params.currentParentId,

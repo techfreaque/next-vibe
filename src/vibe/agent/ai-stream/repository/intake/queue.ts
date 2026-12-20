@@ -146,8 +146,8 @@ async function storeQueuedSendFiles(params: {
   return success({ attachments, recording });
 }
 
-/** Whether another queued message of the thread carries files. */
-async function hasQueuedFiles(
+/** Whether an earlier send needs its own run. */
+async function hasQueuedStandaloneSend(
   threadId: string,
   exceptMessageId: string,
 ): Promise<boolean> {
@@ -159,7 +159,9 @@ async function hasQueuedFiles(
         eq(chatMessages.threadId, threadId),
         sql`${chatMessages.id} <> ${exceptMessageId}`,
         sql`${chatMessages.metadata}->>'isQueued' = 'true'`,
-        sql`(jsonb_array_length(coalesce(${chatMessages.metadata}->'attachments', '[]'::jsonb)) > 0 or ${chatMessages.metadata}->'queuedSettings' ? 'recording')`,
+        sql`(${chatMessages.metadata}->>'queueDelivery' = 'after-reply'
+          or jsonb_array_length(coalesce(${chatMessages.metadata}->'attachments', '[]'::jsonb)) > 0
+          or ${chatMessages.metadata}->'queuedSettings' ? 'recording')`,
       ),
     )
     .limit(1);
@@ -455,7 +457,7 @@ export async function runAutoQueueBranch(params: {
         queuedSettings: { recording: queuedFiles.data.recording },
       }),
     }) &&
-    !(await hasQueuedFiles(data.threadId, data.userMessageId));
+    !(await hasQueuedStandaloneSend(data.threadId, data.userMessageId));
   const queueDelivery: QueueDelivery = injectable ? "next-step" : "after-reply";
   const extraMetadata: MessageMetadata = {
     isQueued: true,
@@ -673,7 +675,7 @@ export async function processNextQueuedMessage(
         sql`${chatMessages.metadata}->>'isQueued' = 'true'`,
       ),
     )
-    .orderBy(asc(chatMessages.createdAt))
+    .orderBy(asc(chatMessages.createdAt), asc(chatMessages.id))
     .limit(1);
 
   if (!queuedMessage) {

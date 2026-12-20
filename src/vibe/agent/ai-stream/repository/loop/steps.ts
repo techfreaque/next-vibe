@@ -619,6 +619,8 @@ async function performMidStreamCompacting(
 export interface QueuedInjectState {
   p: {
     threadId: string;
+    model: StreamLoopState["p"]["model"];
+    skill: StreamLoopState["p"]["skill"];
     logger: StreamLoopState["p"]["logger"];
     ctx: Pick<
       StreamLoopState["p"]["ctx"],
@@ -655,7 +657,7 @@ export async function injectQueuedMessage(
   activeMessages: ModelMessage[],
   stepNumber: number,
 ): Promise<{ messages: ModelMessage[] } | "skip-cortex" | null> {
-  const { ctx, threadId, logger } = state.p;
+  const { ctx, threadId, logger, model, skill } = state.p;
   if (!QueueRegistry.hasQueued(threadId)) {
     return null;
   }
@@ -677,6 +679,22 @@ export async function injectQueuedMessage(
     sql: dequeuesSql,
   } = await import("drizzle-orm");
 
+  // An injected message inherits the active run's model and skill. A changed
+  // selection must start its own run. Wait behind earlier queued sends too,
+  // including ones queued by a different server process.
+  const queuedSettings = dequeuesSql`${dequeueMessages.metadata}->'queuedSettings'`;
+  const startsOwnRun = dequeuesSql`(
+    coalesce(${queuedSettings}->>'model', ${model}) <> ${model}
+    or coalesce(${queuedSettings}->>'skill', ${skill}) <> ${skill}
+    or ${dequeueMessages.metadata}->>'queueDelivery' = 'after-reply'
+    or exists (
+      select 1 from ${dequeueMessages} as earlier
+      where earlier.thread_id = ${dequeueMessages.threadId}
+        and earlier.metadata->>'isQueued' = 'true'
+        and (earlier.created_at, earlier.id) < (${dequeueMessages.createdAt}, ${dequeueMessages.id})
+    )
+  )`;
+
   let queuedEntry = QueueRegistry.shift(threadId);
   let dequeuedContent: string | null = null;
   let dequeueNow = new Date();
@@ -694,21 +712,21 @@ export async function injectQueuedMessage(
       content: string | null;
       authorId: string | null;
       authorName: string | null;
+      queueDelivery: string | null;
     }>;
     try {
       updatedRows = await dequeueDb
         .update(dequeueMessages)
         .set({
-          parentId: dequeueParentId,
-          // Merge only the queue state into existing metadata JSON so
-          // queuedSettings and other fields are preserved; the bubble marks
-          // it "added to the reply".
-          metadata: dequeuesSql`${dequeueMessages.metadata} || '{"isQueued":false,"queueDelivery":"added-to-reply"}'::jsonb`,
+          parentId: dequeuesSql`case when ${startsOwnRun} then ${dequeueMessages.parentId} else ${dequeueParentId}::uuid end`,
+          metadata: dequeuesSql`${dequeueMessages.metadata} || case when ${startsOwnRun}
+            then '{"queueDelivery":"after-reply"}'::jsonb
+            else '{"isQueued":false,"queueDelivery":"added-to-reply"}'::jsonb end`,
           // Update createdAt to now so the UI sorts this message AFTER
           // the tool result, not before the assistant messages it was
           // created ahead of (queued message is created before stream 1
           // even produces its first assistant message).
-          createdAt: dequeueNow,
+          createdAt: dequeuesSql`case when ${startsOwnRun} then ${dequeueMessages.createdAt} else ${dequeueNow.toISOString()}::timestamp end`,
           updatedAt: dequeueNow,
         })
         .where(
@@ -721,6 +739,9 @@ export async function injectQueuedMessage(
           content: dequeueMessages.content,
           authorId: dequeueMessages.authorId,
           authorName: dequeueMessages.authorName,
+          queueDelivery: dequeuesSql<
+            string | null
+          >`${dequeueMessages.metadata}->>'queueDelivery'`,
         });
     } catch (err) {
       logger.warn("[prepareStep] Failed to clear isQueued in DB", {
@@ -734,6 +755,12 @@ export async function injectQueuedMessage(
     }
 
     const updatedRow = updatedRows[0];
+    if (updatedRow?.queueDelivery === "after-reply") {
+      // The persisted queue still owns these sends. Let the normal dequeue
+      // process take them in order after the running reply settles.
+      QueueRegistry.clear(threadId);
+      return null;
+    }
     if (updatedRow) {
       dequeuedAuthor = {
         authorId: updatedRow.authorId,

@@ -22,9 +22,11 @@ import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { messageMetadataSchema } from "../../../chat/message-schema";
 import { getStorageAdapter } from "../../../chat/storage";
+import { ChatModelId } from "../../models";
 import definitions from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
 import { QueueRegistry } from "../core/stream";
+import { injectQueuedMessage } from "../loop/steps";
 import { createUserMessageWithAttachments } from "./messages";
 import { readQueuedRecording, runAutoQueueBranch } from "./queue";
 
@@ -193,6 +195,7 @@ describe("the dequeued run gets the queued send's files", () => {
       content: string;
       attachments?: File[];
       audioInput?: { file: File; language?: "en" };
+      model?: ChatModelId;
     },
   ): Promise<void> => {
     if (!testUser?.success) {
@@ -209,6 +212,7 @@ describe("the dequeued run gets the queued send's files", () => {
         content: extra.content,
         attachments: extra.attachments ?? null,
         audioInput: extra.audioInput ?? { file: null },
+        ...(extra.model && { model: extra.model }),
       },
       user: testUser.data.user,
       userId: testUser.data.user.id,
@@ -333,5 +337,60 @@ describe("the dequeued run gets the queued send's files", () => {
     const entry = QueueRegistry.shift(threadId);
     expect(entry?.id).toBe(textId);
     expect(entry?.metadata.queueDelivery).toBe("next-step");
+  });
+
+  it("keeps a model switch and later sends in order for their own runs", async () => {
+    await db.delete(chatMessages).where(eq(chatMessages.threadId, threadId));
+    QueueRegistry.clear(threadId);
+    const runningModel = ChatModelId.GLM_5_3_UNCENSORED;
+    const cheaperModel = ChatModelId.GLM_5_3_FLASH_UNCENSORED;
+    const switchedId = crypto.randomUUID();
+    const laterId = crypto.randomUUID();
+    const skill = definitions.POST.requestSchema.parse(
+      definitions.POST.examples.requests?.default,
+    ).skill;
+
+    await queue(switchedId, { content: "follow-up", model: cheaperModel });
+    const [before] = await db
+      .select({ createdAt: chatMessages.createdAt })
+      .from(chatMessages)
+      .where(eq(chatMessages.id, switchedId));
+    const currentParentId = crypto.randomUUID();
+    const injected = await injectQueuedMessage(
+      {
+        p: {
+          threadId,
+          model: runningModel,
+          skill,
+          logger,
+          ctx: {
+            currentParentId,
+            lastParentId: currentParentId,
+            pendingQueueParentId: null,
+            sequenceId: crypto.randomUUID(),
+            queueInjectedInStream: false,
+            dbWriter: { wsEmit: () => undefined },
+          },
+        },
+      },
+      [],
+      1,
+    );
+    expect(injected).toBeNull();
+    expect(QueueRegistry.hasQueued(threadId)).toBe(false);
+
+    await queue(laterId, { content: "later follow-up", model: runningModel });
+    const [stored] = await db
+      .select({ metadata: chatMessages.metadata, createdAt: chatMessages.createdAt })
+      .from(chatMessages)
+      .where(eq(chatMessages.id, switchedId));
+    expect(stored?.createdAt).toEqual(before?.createdAt);
+    expect(stored?.metadata).toMatchObject({
+      isQueued: true,
+      queueDelivery: "after-reply",
+      queuedSettings: { model: cheaperModel },
+    });
+    expect(await deliveryOf(laterId)).toBe("after-reply");
+    expect(QueueRegistry.hasQueued(threadId)).toBe(false);
   });
 });
