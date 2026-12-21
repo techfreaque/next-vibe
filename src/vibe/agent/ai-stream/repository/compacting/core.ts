@@ -878,7 +878,12 @@ export async function runCompactingLLM(params: {
   const requestedReasoningEffort =
     modelConfig.apiProvider === ApiProvider.OPENUNCENSORED
       ? (openUncensoredSummaryEffort.get(modelConfig.providerModel) ?? null)
-      : null;
+      : modelConfig.apiProvider === ApiProvider.NANO_GPT &&
+          modelConfig.id === ChatModelId.QWEN4_UNCENSORED_TEE
+        ? // This route enables reasoning by default and used the whole summary
+          // allowance before emitting text. It supports disabling reasoning.
+          "none"
+        : null;
   const providerTiming: CompactionProviderTiming = {
     apiProvider: modelConfig.apiProvider,
     providerModel: modelConfig.providerModel,
@@ -1226,7 +1231,7 @@ export async function runCompactingLLM(params: {
       maxOutputTokens: compactingOutputLimit,
       providerOptions: requestedReasoningEffort
         ? {
-            [ApiProvider.OPENUNCENSORED]: {
+            [modelConfig.apiProvider]: {
               reasoningEffort: requestedReasoningEffort,
             },
           }

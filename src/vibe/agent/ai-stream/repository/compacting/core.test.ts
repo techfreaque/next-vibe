@@ -87,6 +87,7 @@ it.each([
   { outcome: "outer-stream" },
   { outcome: "length-finish" },
   { outcome: "flagship-summary" },
+  { outcome: "nano-gpt-qwen-summary" },
   { outcome: "minimax-summary" },
   { outcome: "input-unaffordable" },
   { outcome: "input-context-exceeded" },
@@ -97,7 +98,9 @@ it.each([
   async ({ outcome }) => {
     const nearParasailWindow = outcome === "near-parasail-window";
     const minimaxSummary = outcome === "minimax-summary";
-    const completedSummary = outcome === "flagship-summary" || minimaxSummary;
+    const nanoGptSummary = outcome === "nano-gpt-qwen-summary";
+    const completedSummary =
+      outcome === "flagship-summary" || minimaxSummary || nanoGptSummary;
     const outer = new AbortController();
     // The summarizer has no wall-clock cap (prod 2026-12-18
     // YnImNMAQ-tHi9myL: a 600 s timer cut a live GLM summary).
@@ -230,6 +233,8 @@ it.each([
       const model =
         minimaxSummary
           ? ChatModelId.MINIMAX_M3_1_FLASH
+          : nanoGptSummary
+            ? ChatModelId.QWEN4_UNCENSORED_TEE
           : outcome === "input-context-exceeded" || nearParasailWindow
             ? ChatModelId.UNCENSORED_LM_V1_2
             : outcome === "length-finish"
@@ -238,6 +243,8 @@ it.each([
       const apiProvider =
         minimaxSummary
           ? ApiProvider.OPENROUTER
+          : nanoGptSummary
+            ? ApiProvider.NANO_GPT
           : outcome === "input-context-exceeded" || nearParasailWindow
             ? ApiProvider.UNCENSORED_AI
             : ApiProvider.OPENUNCENSORED;
@@ -435,7 +442,7 @@ it.each([
         expect(recordCompaction).toHaveBeenCalledWith(
           expect.objectContaining({
             providerModel: modelConfig.providerModel,
-            requestedReasoningEffort: minimaxSummary ? null : "low",
+            requestedReasoningEffort: minimaxSummary ? null : nanoGptSummary ? "none" : "low",
             firstSummaryMs: expect.any(Number),
             midStreamPartition: {
               triggerTokens: 32_000,
@@ -482,12 +489,12 @@ it.each([
       expect(providerModel.doStreamCalls).toHaveLength(1);
       expect(
         providerModel.doStreamCalls[0]?.providerOptions?.[
-          ApiProvider.OPENUNCENSORED
+          modelConfig.apiProvider
         ],
       ).toEqual(
         minimaxSummary
           ? undefined
-          : { reasoningEffort: outcome === "length-finish" ? "high" : "low" },
+          : { reasoningEffort: nanoGptSummary ? "none" : outcome === "length-finish" ? "high" : "low" },
       );
       const requestPrompt = JSON.stringify(
         providerModel.doStreamCalls[0]?.prompt,
