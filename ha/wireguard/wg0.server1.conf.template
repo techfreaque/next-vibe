@@ -12,10 +12,10 @@ PrivateKey = __SRV1_PRIVATE_KEY__
 # Pace primary replication bursts on the shared WireGuard interface.
 PostUp = /usr/sbin/tc qdisc replace dev %i root handle 1: tbf rate 40mbit burst 64kb latency 60ms
 # Serve DB and control traffic before the outbound MinIO replication backlog.
-PostUp = /usr/sbin/tc qdisc replace dev %i parent 1:1 handle 10: prio bands 2 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
-PostUp = /usr/sbin/tc qdisc replace dev %i parent 10:1 handle 11: fq_codel limit 256
-PostUp = /usr/sbin/tc qdisc replace dev %i parent 10:2 handle 12: fq_codel limit 256
-PostUp = /usr/sbin/tc filter replace dev %i parent 10: protocol ip pref 10 flower skip_hw ip_proto tcp dst_port 9000 classid 10:2
+PostUp = /usr/sbin/tc qdisc replace dev %i parent 1:1 handle 20: prio bands 2 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+PostUp = /usr/sbin/tc qdisc replace dev %i parent 20:1 handle 21: fq_codel limit 256
+PostUp = /usr/sbin/tc qdisc replace dev %i parent 20:2 handle 22: fq_codel limit 256
+PostUp = /usr/sbin/tc filter replace dev %i parent 20: protocol ip pref 10 flower skip_hw ip_proto tcp dst_port 9000 classid 20:2
 
 [Peer]
 # Server 2

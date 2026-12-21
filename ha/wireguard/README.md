@@ -73,8 +73,10 @@ database, heartbeat and other traffic first service when they share the
 queue with outbound TCP to port 9000. The storage band can use the full
 shaped link when the other band is empty. Install the matching `PostUp` lines
 in the existing S1 config and apply the child queue and filter to live `wg0`
-without cycling the interface. Check `tc -s qdisc show dev wg0` and
-`tc -s filter show dev wg0 parent 10:` for both bands and the selected port.
+without cycling the interface. The live update replaces the old `10:` queue
+with `20:` to give the new queue type its own handle. Check
+`tc -s qdisc show dev wg0` and `tc -s filter show dev wg0 parent 20:` for both
+bands and the selected port.
 To roll back the child queue, restore the previous `PostUp` lines and apply
 `tc qdisc replace dev wg0 parent 1:1 handle 10: fq_codel limit 256`.
 
