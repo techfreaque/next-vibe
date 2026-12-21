@@ -221,9 +221,10 @@ const CHROME_IOS_TRANSLATOR_SHORT_REJECTION = new RegExp(
 const CHROME_IOS_TRANSLATE_HTML_REJECTION =
   /^@(https?:\/\/[^\s]+):\d+:352\r?\nEi@\1:203:221\r?\n@\1:204:338\s*$/;
 // Two minified functions calling each other until the stack overflows: the
-// same pair alternates at least five times after 2-3 anonymous frames.
+// same pair alternates at least five times after 2-4 anonymous frames
+// (prod cEIHX0xhg4JQK8Nv 12-21: 2 anonymous frames before Ck@/Ak@).
 const CHROME_IOS_TRANSLATOR_RECURSION = new RegExp(
-  `^@(?:\\r?\\n@){2,3}\\r?\\n(${MIN_NAME})@\\r?\\n(?!\\1@)(${MIN_NAME})@(?:\\r?\\n\\1@\\r?\\n\\2@){4,}(?:\\r?\\n\\1@)?\\s*$`,
+  `^@(?:\\r?\\n@){1,3}\\r?\\n(${MIN_NAME})@\\r?\\n(?!\\1@)(${MIN_NAME})@(?:\\r?\\n\\1@\\r?\\n\\2@){4,}(?:\\r?\\n\\1@)?\\s*$`,
 );
 const TRANSLATOR_PROPERTY_ERROR =
   "undefined is not an object (evaluating 'a.L')";

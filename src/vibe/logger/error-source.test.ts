@@ -201,6 +201,11 @@ describe("classifyErrorSource", () => {
         stack: `@\n@\n@\n@\n${"Fk@\nDk@\n".repeat(30)}`.trimEnd(),
       },
       {
+        ...recursion,
+        filename: `${pageOrigin}/en-GLOBAL/story/undefined`,
+        stack: `@\n@\n${"Ck@\nAk@\n".repeat(49)}`.trimEnd(),
+      },
+      {
         message: "Error: Ma",
         filename: "",
         stack: "@\nHi@\n@",
