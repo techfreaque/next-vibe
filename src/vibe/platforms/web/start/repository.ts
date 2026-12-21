@@ -153,6 +153,7 @@ import {
   NextUptimeTracker,
   OutputTail,
 } from "./self-heal";
+import { warmSharp } from "./sharp-warmup";
 import {
   startStartupPhase,
   startupPhasesDuring,
@@ -2444,6 +2445,14 @@ export class ServerStartRepository {
             // run after each deploy, stalling HTTP and WS with it.
             await warmMailParser().catch((error: Error) => {
               logger.warn("Mail parser warmup failed", {
+                errorType: parseError(error).name,
+              });
+            });
+            // Image/vision/video tools dynamically import `sharp`; priming its
+            // native libvips addon at boot prevents the first job under traffic
+            // from blocking the event loop on `dlopen`.
+            await warmSharp().catch((error: Error) => {
+              logger.warn("Sharp warmup failed", {
                 errorType: parseError(error).name,
               });
             });
