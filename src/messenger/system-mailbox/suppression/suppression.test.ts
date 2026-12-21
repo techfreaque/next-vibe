@@ -29,6 +29,13 @@ const domain = "1f30273176bf43428242811a3bd5e04653804cff849e2ac73a14aa6e00c66a48
 
 beforeAll(async () => {
   await pg.exec(await readFile(migration, "utf8"));
+  await pg.exec(
+    `CREATE TABLE IF NOT EXISTS "users" ("id" uuid PRIMARY KEY, "is_banned" boolean NOT NULL DEFAULT false, "is_active" boolean NOT NULL DEFAULT true);`,
+  );
+  await pg.query(
+    `INSERT INTO "users" ("id", "is_banned", "is_active") VALUES ($1, false, true);`,
+    [admin.id],
+  );
 });
 afterAll(() => pg.close());
 
@@ -72,4 +79,34 @@ it("imports rules through the admin endpoint and applies the shared policy", asy
   expect(await lookup("other@blocked.example")).toBe(true);
   expect(await lookup("other@a.blocked.example")).toBe(true);
   expect(await lookup("other@unblocked.example")).toBe(false);
+});
+
+it("batches large cohort lookups across event-loop turns with deduplicated domain hashes", async () => {
+  const { listSystemMailboxSuppressedEmails } = await import("./lookup");
+  const cohort = Array.from({ length: 250 }, (_, index) =>
+    index === 0
+      ? "No-Reply@EXAMPLE.COM"
+      : index === 180
+        ? "user@sub.blocked.example"
+        : `member-${index}@unblocked.example`,
+  );
+
+  let macrotaskTurns = 0;
+  let running = true;
+  const tick = (): void => {
+    macrotaskTurns += 1;
+    if (running) {
+      setImmediate(tick);
+    }
+  };
+  setImmediate(tick);
+
+  const hits = await listSystemMailboxSuppressedEmails(cohort);
+  running = false;
+
+  expect(macrotaskTurns).toBeGreaterThanOrEqual(2);
+  expect([...hits].toSorted()).toEqual([
+    "No-Reply@EXAMPLE.COM",
+    "user@sub.blocked.example",
+  ]);
 });

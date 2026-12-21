@@ -5,6 +5,8 @@
 
 import "server-only";
 
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
+
 import { and, eq, gte, inArray, isNotNull, max, or, sql } from "drizzle-orm";
 import { chatThreads } from "next-vibe/agent/chat/db";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -37,7 +39,8 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-const CHUNK = 400;
+const CHUNK = 200;
+const NORMALIZE_YIELD_INTERVAL = 500;
 
 function addIndex(
   map: Map<string, number[]>,
@@ -151,8 +154,26 @@ export async function loadSnapshots(
   emailsIn: readonly string[],
 ): Promise<Map<string, ContactSnapshot>> {
   const result = new Map<string, ContactSnapshot>();
-  const emails = [...new Set(emailsIn.map(normalizeEmail))];
-  for (const batch of chunk(emails)) {
+  const uniqueEmails = new Set<string>();
+  for (let i = 0; i < emailsIn.length; i++) {
+    if (i > 0 && i % NORMALIZE_YIELD_INTERVAL === 0) {
+      await yieldToEventLoop();
+    }
+    const email = emailsIn[i];
+    if (email !== undefined) {
+      uniqueEmails.add(normalizeEmail(email));
+    }
+  }
+  const emails = [...uniqueEmails];
+  const batches = chunk(emails);
+  for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
+    if (batchIndex > 0) {
+      await yieldToEventLoop();
+    }
+    const batch = batches[batchIndex];
+    if (!batch) {
+      continue;
+    }
     const userRows = await db
       .select({
         id: users.id,

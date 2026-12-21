@@ -1,5 +1,7 @@
 import "server-only";
 
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
+
 import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { leads } from "next-vibe/identity/lead/db";
@@ -18,14 +20,34 @@ import { recipientDeliveryFailures } from "../../messages/db";
 import { normalizeRecipientAddress } from "../../messages/recipient-delivery";
 import { listSystemMailboxSuppressedEmails } from "./lookup";
 
+const NORMALIZE_YIELD_INTERVAL = 500;
+const SUPPRESSION_BATCH_SIZE = 100;
+
 /** Address-level signals from outside the lead and newsletter snapshots. */
 export async function loadAutomatedMailSuppression(
   emails: readonly string[],
 ): Promise<Set<string>> {
   const blocked = new Set<string>();
-  const addresses = [...new Set(emails.map(normalizeRecipientAddress))];
-  for (let offset = 0; offset < addresses.length; offset += 400) {
-    const batch = addresses.slice(offset, offset + 400);
+  const uniqueAddresses = new Set<string>();
+  for (let i = 0; i < emails.length; i++) {
+    if (i > 0 && i % NORMALIZE_YIELD_INTERVAL === 0) {
+      await yieldToEventLoop();
+    }
+    const email = emails[i];
+    if (email !== undefined) {
+      uniqueAddresses.add(normalizeRecipientAddress(email));
+    }
+  }
+  const addresses = [...uniqueAddresses];
+  for (
+    let offset = 0;
+    offset < addresses.length;
+    offset += SUPPRESSION_BATCH_SIZE
+  ) {
+    if (offset > 0) {
+      await yieldToEventLoop();
+    }
+    const batch = addresses.slice(offset, offset + SUPPRESSION_BATCH_SIZE);
     const [
       shared,
       outreach,
