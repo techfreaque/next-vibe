@@ -313,6 +313,9 @@ describe("PhaseProfiler", () => {
           timerAlignedStall: expect.objectContaining({
             startedAt: stallStartedAt,
             endedAt: stallEndedAt,
+            source: "event-loop-ticker",
+            delayMs: stallEndedAt - stallStartedAt,
+            taskOverlaps: [],
           }),
         }),
       );

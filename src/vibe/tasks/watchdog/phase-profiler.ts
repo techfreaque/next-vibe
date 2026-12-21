@@ -65,6 +65,7 @@ interface PhaseWindow {
 interface TimerStall {
   startedAt: number;
   endedAt: number;
+  source?: "event-loop-ticker" | "profile-window-timer";
 }
 
 interface ProfileSession {
@@ -469,6 +470,7 @@ function startSession(
           session.timerStall = {
             startedAt: Math.max(startedAt, Math.round(endedAt - overrunMs)),
             endedAt,
+            source: "profile-window-timer",
           };
         }
         session.release();
@@ -533,6 +535,15 @@ function startSession(
                 latestStreakEndMs,
               ).overlaps
             : undefined;
+        const timerStall = stall.timerStall;
+        // A stitched sample streak can cover multiple async tasks while the
+        // actual late timer falls outside their work. Keep both windows.
+        const timerStallTaskOverlaps = timerStall
+          ? RunningTaskRegistry.describeWindow(
+              timerStall.startedAt,
+              timerStall.endedAt,
+            ).overlaps
+          : undefined;
         // Static message: the fingerprint groups on it; details in metadata.
         logger.warn(
           "[EventLoop] Stall profiled in a window with cron bookkeeping",
@@ -546,7 +557,11 @@ function startSession(
             profileWindowEndedAt: new Date(stall.sessionEndedAt).toISOString(),
             phases: stall.phases,
             stallTaskOverlaps,
-            timerAlignedStall: stall.timerStall && { ...stall.timerStall },
+            timerAlignedStall: timerStall && {
+              ...timerStall,
+              delayMs: Math.round(timerStall.endedAt - timerStall.startedAt),
+              taskOverlaps: timerStallTaskOverlaps,
+            },
             hotFrames: stall.hotFrames,
             hotStacks: stall.hotStacks,
             hotNative: stall.hotNative,
@@ -685,7 +700,11 @@ export class PhaseProfiler {
         !existing ||
         endedAt - startedAt > existing.endedAt - existing.startedAt
       ) {
-        current.timerStall = { startedAt, endedAt };
+        current.timerStall = {
+          startedAt,
+          endedAt,
+          source: "event-loop-ticker",
+        };
       }
     }
   }
