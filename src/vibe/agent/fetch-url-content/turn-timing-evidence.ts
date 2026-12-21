@@ -8,6 +8,10 @@ import type { FetchLaneMemory, ScrapeAttempt } from "./repository";
 
 export interface FetchUrlTurnTiming {
   winningLane?: "browser" | "request" | "direct" | "scrapingbee";
+  localFile?: {
+    operation: "cortex-read" | "storage-read" | "storage-copy";
+    lookupMs: number;
+  };
   /** Remembered lane decision that shaped the lane order of this fetch. */
   laneMemory: FetchLaneMemory;
   /** Whole fetch measured in our process. */
@@ -88,6 +92,25 @@ export function takeFetchUrlTurnTiming(
   const timing = timings.get(toolCallId);
   timings.delete(toolCallId);
   return timing;
+}
+
+/** Our own file paths never start an external fetch lane. */
+export function recordFetchLocalFileTiming(
+  toolCallId: string | undefined,
+  startedAt: number,
+  localFile: NonNullable<FetchUrlTurnTiming["localFile"]>,
+): void {
+  if (!toolCallId) {
+    return;
+  }
+  const fetchMs = Date.now() - startedAt;
+  recordFetchUrlTurnTiming(toolCallId, {
+    localFile,
+    fetchMs,
+    ownMs: fetchMs,
+    laneMemory: "none",
+    waitBeforeWinningLaneMs: 0,
+  });
 }
 
 /**

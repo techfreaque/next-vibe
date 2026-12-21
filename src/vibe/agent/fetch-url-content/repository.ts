@@ -111,6 +111,7 @@ import { fetchSelfHostGuidance } from "./self-host-guidance";
 import {
   type FetchUrlTurnTiming,
   recordFetchLaneTiming,
+  recordFetchLocalFileTiming,
 } from "./turn-timing-evidence";
 
 interface FetchUrlResult {
@@ -2920,6 +2921,7 @@ export class FetchUrlContentRepository {
   static async saveToFile(
     params: FetchUrlSaveParams,
   ): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
+    const ownFileStartedAt = Date.now();
     const ownFile = await this.loadOwnStorageFile(
       params.url,
       params.user,
@@ -2930,8 +2932,18 @@ export class FetchUrlContentRepository {
       return this.ownStorageFileUnreadable(params.t);
     }
     if (ownFile) {
+      const lookupMs = Date.now() - ownFileStartedAt;
       const { FetchUrlSaveRepository } = await import("./save-file");
-      return FetchUrlSaveRepository.saveToFile({ ...params, ownFile });
+      const saved = await FetchUrlSaveRepository.saveToFile({
+        ...params,
+        ownFile,
+      });
+      recordFetchLocalFileTiming(
+        params.toolExecutionContext.callerToolCallId,
+        ownFileStartedAt,
+        { operation: "storage-copy", lookupMs },
+      );
+      return saved;
     }
     const refusal = await this.refusePrivateFileUrl(params.url, params.t, {
       user: params.user,
@@ -3149,8 +3161,14 @@ export class FetchUrlContentRepository {
     user?: JwtPayloadType,
     locale?: CountryLanguage,
   ): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
+    const localReadStartedAt = Date.now();
     const ownFile = await this.readOwnCortexFile(url, user, locale, logger);
     if (ownFile) {
+      recordFetchLocalFileTiming(
+        toolExecutionContext.callerToolCallId,
+        localReadStartedAt,
+        { operation: "cortex-read", lookupMs: Date.now() - localReadStartedAt },
+      );
       return ownFile;
     }
     const ownStorageStartedAt = Date.now();
@@ -3164,13 +3182,20 @@ export class FetchUrlContentRepository {
       return this.ownStorageFileUnreadable(t);
     }
     if (ownStorageFile) {
-      return this.ownStorageFileAsPage(
+      const lookupMs = Date.now() - ownStorageStartedAt;
+      const page = await this.ownStorageFileAsPage(
         ownStorageFile,
         url,
         query,
         t,
         ownStorageStartedAt,
       );
+      recordFetchLocalFileTiming(
+        toolExecutionContext.callerToolCallId,
+        localReadStartedAt,
+        { operation: "storage-read", lookupMs },
+      );
+      return page;
     }
     const refusal = await this.refusePrivateFileUrl(
       url,

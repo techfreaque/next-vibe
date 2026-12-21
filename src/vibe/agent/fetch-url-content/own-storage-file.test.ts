@@ -19,6 +19,7 @@ import { type FileMetadata, getStorageAdapter } from "../chat/storage/index";
 import { RUN_CODE_ALIAS } from "../run-code/constants";
 import { scopedTranslation } from "./i18n";
 import { FetchUrlContentRepository } from "./repository";
+import { takeFetchUrlTurnTiming } from "./turn-timing-evidence";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -70,13 +71,14 @@ function fetchAs(
   url: string,
   user: ReturnType<typeof account>,
   query?: string,
+  callerToolCallId?: string,
 ): ReturnType<typeof FetchUrlContentRepository.fetchUrl> {
   return FetchUrlContentRepository.fetchUrl(
     url,
     query,
     logger,
     t,
-    rootlessToolExecutionContext(),
+    { ...rootlessToolExecutionContext(), callerToolCallId },
     user,
     defaultLocale,
   );
@@ -89,7 +91,12 @@ describe("fetch-url on own chat storage files", () => {
       "notes.md",
       "text/markdown",
     );
-    const result = await fetchAs(url, owner);
+    const callerToolCallId = crypto.randomUUID();
+    const result = await fetchAs(url, owner, undefined, callerToolCallId);
+    expect(takeFetchUrlTurnTiming(callerToolCallId)).toMatchObject({
+      laneMemory: "none",
+      localFile: { operation: "storage-read", lookupMs: expect.any(Number) },
+    });
     expect(result.success, result.success ? "" : result.message).toBe(true);
     if (!result.success) {
       return;
@@ -131,6 +138,7 @@ describe("fetch-url on own chat storage files", () => {
       "image/png",
     );
     const saveThread = `thread-${crypto.randomUUID()}`;
+    const callerToolCallId = crypto.randomUUID();
     const result = await FetchUrlContentRepository.saveToFile({
       url,
       saveTo: "/documents/",
@@ -144,12 +152,17 @@ describe("fetch-url on own chat storage files", () => {
         ...rootlessToolExecutionContext(),
         threadId: saveThread,
         rootFolderId: DefaultFolderId.INCOGNITO,
+        callerToolCallId,
       },
       // Any network use fails the test: the bytes come from storage.
       fetchImpl: Object.assign(
         (): Promise<Response> => Promise.reject(new Error("network used")),
         { preconnect: globalThis.fetch.preconnect },
       ),
+    });
+    expect(takeFetchUrlTurnTiming(callerToolCallId)).toMatchObject({
+      laneMemory: "none",
+      localFile: { operation: "storage-copy", lookupMs: expect.any(Number) },
     });
     expect(result.success, result.success ? "" : result.message).toBe(true);
     if (!result.success) {

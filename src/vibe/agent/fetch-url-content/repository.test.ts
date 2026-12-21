@@ -20,6 +20,7 @@ import { selectFetchUrlContent } from "./content-preview";
 import { scopedTranslation } from "./i18n";
 import { publicFetchUrlSchema } from "./public-url";
 import { FetchUrlContentRepository } from "./repository";
+import { takeFetchUrlTurnTiming } from "./turn-timing-evidence";
 
 const originalMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
 const originalPrimary = agentEnv.SCRAPPEY_API_KEY;
@@ -158,6 +159,7 @@ it("reads an own Cortex download link in-process for its owner and never calls t
     defaultLocale,
     "/documents/mine.txt",
   );
+  const callerToolCallId = crypto.randomUUID();
   try {
     read.mockResolvedValueOnce(
       success({
@@ -175,13 +177,18 @@ it("reads an own Cortex download link in-process for its owner and never calls t
       undefined,
       logger,
       t,
-      rootlessToolExecutionContext(),
+      { ...rootlessToolExecutionContext(), callerToolCallId },
       owner,
       defaultLocale,
     );
     expect(ok).toMatchObject({
       success: true,
       data: { content: "owner file body", fetchedUrl: url },
+    });
+    expect(takeFetchUrlTurnTiming(callerToolCallId)).toMatchObject({
+      laneMemory: "none",
+      localFile: { operation: "cortex-read", lookupMs: expect.any(Number) },
+      ownMs: expect.any(Number),
     });
     expect(read.mock.calls[0]?.[0]).toMatchObject({
       userId: owner.id,
