@@ -2413,6 +2413,73 @@ it.each([
   }
 });
 
+it.each([false, true])(
+  "attributes the longest SDK gap to the observed native argument range only when they overlap (earlier hold %s)",
+  (earlierHold) => {
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const timing = new TurnTiming(now);
+      timing.startStep(0);
+      const attempt = timing.startAttempt();
+      now = 801;
+      attempt?.headers(200, "req_native_argument_tail");
+      attempt?.observeRead(512, now, "chunk");
+      for (now = 1297; now < 497_226; now += 827) {
+        attempt?.wireOutput("reasoning");
+      }
+      for (now = 497_226; now < 773_804; now += 25) {
+        attempt?.wireOutput("tool-input");
+      }
+      now = 773_804;
+      attempt?.wireOutput("tool-input");
+      attempt?.end("eof");
+      if (earlierHold) {
+        for (now of [1297, 277_899, 497_202, 620_000]) {
+          timing.recordSdkOutput(false);
+        }
+      } else {
+        now = 497_202;
+        timing.recordSdkOutput(false);
+      }
+      now = 773_804;
+      timing.recordSdkOutput(true);
+      timing.recordOutputChars("text", 127);
+      timing.recordOutputChars("reasoning", 100_000);
+      timing.recordOutputChars("toolInput", 90_000);
+      timing.sdkStepEnded(0, 774_125, 773_683, {}, {
+        toolCalls: [],
+        content: [],
+        providerCompletion: {
+          hasText: true,
+          finishReason: "tool-calls",
+          outputTokens: 71_918,
+          reasoningTokens: 41_610,
+          firstOutputMs: 1_145,
+          longestOutputGapMs: 276_602,
+        },
+      });
+      const warn = mock<typeof logger.warn>(() => undefined);
+      timing.log(
+        { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+        ChatModelId.KIMI_K3,
+        "openrouter",
+        "run-fixture",
+      );
+      if (earlierHold) {
+        expect(warn).toHaveBeenCalledWith(
+          "[AI Stream] Slow turn phase",
+          expect.objectContaining({ slowPhase: "held-output" }),
+        );
+      } else {
+        expect(warn).not.toHaveBeenCalled();
+      }
+    } finally {
+      clock.mockRestore();
+    }
+  },
+);
+
 it("names text we held back as our slow phase, not the vendor's first output", () => {
   // Prod 2026-12-19 4P9fw0YC: Uncensored LM sent text 3.7 s after the
   // request; the turn showed it at 34.8 s and blamed uncensored-ai.

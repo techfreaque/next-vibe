@@ -1687,6 +1687,17 @@ export class StreamLoop implements StreamLoopState {
         );
         this.p.timing?.startStep(stepNumber);
       },
+      onChunk: ({ chunk }): void => {
+        if (
+          chunk.type === "tool-call" ||
+          chunk.type === "file" ||
+          (chunk.type === "tool-input-delta" && chunk.delta.length > 0) ||
+          ((chunk.type === "text-delta" || chunk.type === "reasoning-delta") &&
+            chunk.text.length > 0)
+        ) {
+          this.p.timing?.recordSdkOutput(chunk.type === "tool-call");
+        }
+      },
       onLanguageModelCallStart: ({
         temperature,
         topP,

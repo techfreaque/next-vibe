@@ -755,6 +755,13 @@ export class TurnTiming {
     stepsBefore: number;
   }> = [];
   private readonly stepOutputChars = new WeakMap<Step, StreamOutputChars>();
+  private readonly sdkOutputWindows = new WeakMap<
+    Step,
+    {
+      lastAtMs: number;
+      longest?: { startAtMs: number; endAtMs: number; endsAtToolCall: boolean };
+    }
+  >();
   private readonly stepToolMessageIds = new Map<
     number,
     Map<string, string | null>
@@ -1255,6 +1262,31 @@ export class TurnTiming {
         [part]: chars,
       });
     }
+  }
+
+  recordSdkOutput(toolCall: boolean): void {
+    const step = this.producerStep;
+    if (!step) {
+      return;
+    }
+    const now = this.offset();
+    const observed = this.sdkOutputWindows.get(step);
+    if (!observed) {
+      this.sdkOutputWindows.set(step, { lastAtMs: now });
+      return;
+    }
+    const longest = observed.longest;
+    if (
+      !longest ||
+      now - observed.lastAtMs > longest.endAtMs - longest.startAtMs
+    ) {
+      observed.longest = {
+        startAtMs: observed.lastAtMs,
+        endAtMs: now,
+        endsAtToolCall: toolCall,
+      };
+    }
+    observed.lastAtMs = now;
   }
 
   /** The pre-call context check's estimate of the first request's prompt. */
@@ -2502,19 +2534,40 @@ export class TurnTiming {
         // A text prelude does not stop that final run being productive.
         // Bound our share by the time outside it, retaining any time the
         // assembly actually took after the last fragment.
-        const nativeArgumentTailMs =
+        const nativeTailStart =
           completion?.finishReason === "tool-calls" &&
           singleWire?.toolInputTailAtMs !== undefined &&
           (wireGapMs ?? 0) < SLOW_PHASE_MS
-            ? singleWire.lastOutputAtMs - singleWire.toolInputTailAtMs
-            : 0;
-        const heldOutsideArgumentTailMs =
-          nativeArgumentTailMs > 0
-            ? Math.min(
-                heldGapMs,
-                Math.max(0, step.sdkProviderMs - nativeArgumentTailMs),
-              )
-            : heldGapMs;
+            ? singleWire.toolInputTailAtMs
+            : undefined;
+        const nativeTailEnd = singleWire?.lastOutputAtMs;
+        const sdkGap = timedStep
+          ? this.sdkOutputWindows.get(timedStep)?.longest
+          : undefined;
+        let nativeHeldUpperBound = heldGapMs;
+        if (nativeTailStart !== undefined && nativeTailEnd !== undefined) {
+          nativeHeldUpperBound = Math.max(
+            0,
+            step.sdkProviderMs - (nativeTailEnd - nativeTailStart),
+          );
+          if (sdkGap && outputGapMs !== undefined) {
+            const sdkGapMs = sdkGap.endAtMs - sdkGap.startAtMs;
+            if (Math.abs(sdkGapMs - outputGapMs) <= (wireGapMs ?? 0)) {
+              const overlap = sdkGap.endsAtToolCall
+                ? Math.max(
+                    0,
+                    Math.min(sdkGap.endAtMs, nativeTailEnd) -
+                      Math.max(sdkGap.startAtMs, nativeTailStart),
+                  )
+                : 0;
+              nativeHeldUpperBound = sdkGapMs - overlap;
+            }
+          }
+        }
+        const heldOutsideArgumentTailMs = Math.min(
+          heldGapMs,
+          nativeHeldUpperBound,
+        );
         consider(
           "held-output",
           Math.max(heldOutputMs, heldOutsideArgumentTailMs),
