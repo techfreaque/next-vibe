@@ -746,6 +746,20 @@ describe("model tool arguments", () => {
       expect(await modelTargetIssues("cortex-edit", editInput, account)).toEqual([
         expect.stringContaining("Add startLine and endLine to use newContent in a line edit"),
       ]);
+      for (const [range, missing] of [
+        [{ startLine: 3 }, "endLine"],
+        [{ endLine: 3 }, "startLine"],
+      ] as const) {
+        const partialRange = { ...editInput, ...range };
+        const partialNative = await editSchema.validate?.(partialRange);
+        expect(partialNative).toMatchObject({ success: false });
+        if (partialNative && !partialNative.success) {
+          expect(partialNative.error.message).toContain(`Add ${missing} to complete`);
+        }
+        expect(await modelTargetIssues("cortex-edit", partialRange, account)).toEqual([
+          expect.stringContaining(`Add ${missing} to complete`),
+        ]);
+      }
       const withoutTarget = { ...editInput, replace: "Other replacement" };
       expect(await editSchema.validate?.(withoutTarget)).toMatchObject({ success: false });
       expect(await modelTargetIssues("cortex-edit", withoutTarget, account)).toEqual([

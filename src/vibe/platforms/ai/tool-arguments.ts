@@ -374,6 +374,19 @@ export function unknownToolFields(
         `${path}: Line numbers start at 1 and the range includes both endpoints. Copy the full Cortex path from a file lookup. To insert before a line, copy that line into find and send the new text followed by the same line in replace.`,
       ];
     }
+    const hasStart = Object.hasOwn(value, "startLine");
+    const hasEnd = Object.hasOwn(value, "endLine");
+    if (
+      typeof value["path"] === "string" &&
+      hasStart !== hasEnd &&
+      !Object.hasOwn(value, "find") &&
+      !Object.hasOwn(value, "replace")
+    ) {
+      const missing = hasStart ? "endLine" : "startLine";
+      return [
+        `${path}: Add ${missing} to complete the inclusive line range. Use the same line number in startLine and endLine to replace a single line.`,
+      ];
+    }
   }
   // One message per object, not per key: the expected-shape summary can list
   // dozens of enum values (generate_image models), and a model inventing three
