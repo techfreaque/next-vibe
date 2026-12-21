@@ -19,6 +19,7 @@ import {
   isFileResponse,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
@@ -412,5 +413,36 @@ describe("cortex-save-media", () => {
       user: owner.user,
     });
     expect(external).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
+
+    const sourceFailure = await CortexSaveMediaRepository.saveMedia({
+      user: owner.user,
+      locale: defaultLocale,
+      source: "https://example.com/fox.png",
+      path: undefined,
+      title: undefined,
+      logger,
+      t,
+      toolExecutionContext: makeHeadlessContext(undefined, crypto.randomUUID(), "UTC"),
+    });
+    const fileFailure = await CortexSaveMediaRepository.saveMedia({
+      user: stranger.user,
+      locale: defaultLocale,
+      source: upload.url,
+      path: undefined,
+      title: undefined,
+      logger,
+      t,
+      toolExecutionContext: makeHeadlessContext(undefined, crypto.randomUUID(), "UTC"),
+    });
+    expect(httpFailureSource(sourceFailure)).toEqual({
+      stage: "handler-result",
+      denialCode: "cortex-save-media-source-unresolved",
+      evidence: { sourceKind: "other" },
+    });
+    expect(httpFailureSource(fileFailure)).toEqual({
+      stage: "handler-result",
+      denialCode: "cortex-save-media-file-unavailable",
+      evidence: { referenceFailure: expect.any(String), storedFilesShown: 0 },
+    });
   }, 60_000);
 });

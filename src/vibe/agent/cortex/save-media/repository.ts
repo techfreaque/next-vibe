@@ -28,6 +28,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { getStorageAdapter } from "../../chat/storage/index";
@@ -167,17 +168,22 @@ export class CortexSaveMediaRepository {
 
     const resolved = await resolveSource(user.id, source);
     if (!resolved) {
-      logger.info(`${LOG_TAG} Source not resolvable`, {
-        sourceKind: source.startsWith("/gens/")
-          ? "gens"
-          : source.startsWith("/uploads/")
-            ? "uploads"
-            : "other",
-      });
-      return fail({
-        message: t("post.errors.sourceNotFound"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      const trimmed = source.trim();
+      const sourceKind = trimmed.startsWith("/gens/")
+        ? "gens"
+        : trimmed.startsWith("/uploads/")
+          ? "uploads"
+          : "other";
+      logger.info(`${LOG_TAG} Source not resolvable`, { sourceKind });
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.sourceNotFound"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "handler-result",
+        "cortex-save-media-source-unresolved",
+        { sourceKind },
+      );
     }
 
     const fileMissing = collectMediaFailure();
@@ -191,10 +197,16 @@ export class CortexSaveMediaRepository {
       onFailure: fileMissing.onFailure,
     });
     if (!file) {
-      return fail({
-        message: fileMissing.withHint(t("post.errors.sourceNotFound"), locale),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return fileMissing.refusal(
+        fail({
+          message: fileMissing.withHint(
+            t("post.errors.sourceNotFound"),
+            locale,
+          ),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "cortex-save-media-file-unavailable",
+      );
     }
     if (file.leadId) {
       return fail({
