@@ -174,6 +174,12 @@ export const leads = pgTable(
     index("idx_leads_active_guest_created_at")
       .on(table.createdAt)
       .where(sql`${table.isBot} = false AND ${table.convertedUserId} IS NULL`),
+    // Campaign scheduler and lifecycle suppression filter leads by
+    // lower(btrim(email)); only ~6% of leads have an email, so a partial
+    // functional index avoids full-table parallel seq scans of the entire leads table.
+    index("idx_leads_email_lower")
+      .on(sql`lower(btrim(${table.email}))`)
+      .where(sql`${table.email} IS NOT NULL`),
   ],
 );
 
