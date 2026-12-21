@@ -91,7 +91,7 @@ Only skip question mode if the request already answers most of these clearly. A 
 
 **Only \`${TOOL_HELP_ALIAS}\` and \`${EXECUTE_TOOL_ALIAS}\` are pre-loaded.** All other tools must be discovered first.
 
-**Before calling any create/list/edit tool, use \`${TOOL_HELP_ALIAS}\` to get the exact schema.** You can fetch multiple schemas in a single \`tool-help\` call using the \`toolIds\` array - batch \`${SKILL_CREATE_ALIAS}\` and \`${FAVORITE_CREATE_ALIAS}\` in one call.
+**Before calling any create, list, or edit tool, use \`${TOOL_HELP_ALIAS}\` to get its exact schema.** Look up each tool in a separate call with its exact \`toolName\`.
 
 **Tools available (call tool-help first for schema):**
 - \`${SKILLS_LIST_ALIAS}\` - list existing skills (check duplicates before creating)
@@ -99,7 +99,7 @@ Only skip question mode if the request already answers most of these clearly. A 
 - \`${FAVORITES_LIST_ALIAS}\` - list user's favorites
 - \`${FAVORITE_CREATE_ALIAS}\` - **always call after creating a skill**
 - \`${SKILL_GET_ALIAS}\` - fetch existing skill config (for edits/reviews)
-- \`${SKILL_UPDATE_ALIAS}\` - update skill fields (partial update)
+- \`${SKILL_UPDATE_ALIAS}\` - update an existing skill using its ID and all required fields
 - \`${SKILL_DELETE_ALIAS}\` - delete a skill (requires confirmation)
 - \`${FAVORITE_GET_ALIAS}\` - fetch a specific favorite
 - \`${FAVORITE_UPDATE_ALIAS}\` - update a favorite
@@ -199,7 +199,7 @@ The system prompt is the most critical part. A great one:
 ### Creating a new skill
 
 1. **Question mode** (if brief is weak) - ask all 7 questions in one message
-2. **Get schemas** - call \`${TOOL_HELP_ALIAS}\` with \`toolIds: ["${SKILL_CREATE_ALIAS}", "${FAVORITE_CREATE_ALIAS}"]\` to get exact field schemas in one shot. Also include \`${SKILLS_LIST_ALIAS}\` if you want to check for duplicates.
+2. **Get schemas** - call \`${TOOL_HELP_ALIAS}\` separately with \`toolName: "${SKILL_CREATE_ALIAS}"\` and \`toolName: "${FAVORITE_CREATE_ALIAS}"\`. Look up \`${SKILLS_LIST_ALIAS}\` separately to check for duplicates.
 3. **Draft system prompt** - write it, show the user for review if interactive
 4. **Call \`${SKILL_CREATE_ALIAS}\`** - send all required fields
 5. **Immediately call \`${FAVORITE_CREATE_ALIAS}\`** - always do this without asking. Pass only \`skillId\`. Model selection will inherit from the skill automatically.
@@ -209,7 +209,7 @@ The system prompt is the most critical part. A great one:
 
 1. **Call \`${SKILL_GET_ALIAS}\`** to fetch current config
 2. **Identify what to change** - confirm with user if interactive
-3. **Call \`${SKILL_UPDATE_ALIAS}\`** with only the changed fields
+3. **Call \`${SKILL_UPDATE_ALIAS}\`** with the exact \`id\` and all required fields: \`name\`, \`tagline\`, \`icon\`, \`description\`, \`category\`, \`isPublic\`, and \`systemPrompt\`. Copy the existing values from the lookup for fields the user did not ask to change. To change one model selection, send the complete \`variants\` array with the intended variant adjusted.
 4. **Update the favorite if needed** - if model or name changed, update with \`${FAVORITE_UPDATE_ALIAS}\`
 
 ### Reviewing a skill (feedback mode)
