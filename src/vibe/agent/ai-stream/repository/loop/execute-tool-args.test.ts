@@ -986,6 +986,39 @@ describe("normalizeExecuteToolArgs: XML-host residue (prod 2026-11-30)", () => {
     });
   });
 
+  it("preserves a local tool-help self lookup and its invalid extra field", () => {
+    const self = { toolName: "tool-help", input: { toolName: "tool-help" } };
+    expect(normalizeExecuteToolArgs(self)).toEqual(self);
+
+    const malformed = {
+      ...self,
+      input: { ...self.input, toolName2: null },
+    };
+    expect(normalizeExecuteToolArgs(malformed)).toEqual(malformed);
+  });
+
+  it("uses the pixel box shape for crop calls with a null aspect ratio", () => {
+    const box = {
+      inputMediaUrl: "https://example.test/image.png",
+      x: 120,
+      y: 80,
+      cropWidth: 800,
+      cropHeight: 450,
+    };
+    const input = { ...box, aspectRatio: null };
+    expect(normalizeExecuteToolArgs({ toolName: "crop_image", input })).toEqual({
+      toolName: "crop_image",
+      input: box,
+    });
+    expect(renameToolFieldAliases("crop_image", Object.keys(input), input)).toEqual(box);
+
+    const withRatio = { ...box, aspectRatio: "4:3" };
+    expect(normalizeExecuteToolArgs({
+      toolName: "crop_image",
+      input: withRatio,
+    }).input).toEqual(withRatio);
+  });
+
   it("moves target fields sent beside the envelope into input", () => {
     expect(
       normalizeExecuteToolArgs({

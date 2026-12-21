@@ -699,15 +699,23 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
         nestedRenameEndLoop ||
         repeatedRenameDescription) &&
       isRecord(repeatedInput);
-    out = {
-      ...out,
-      ...(hasRepeatedEnvelope && nestedRenameEndLoop
-        ? { callbackMode: CallbackMode.END_LOOP }
-        : {}),
-      input: hasRepeatedEnvelope
-        ? repeatedInput
-        : without(targetInput, "toolName"),
-    };
+    // A local tool-help lookup can describe tool-help itself. Only a full
+    // repeated envelope makes that inner name a wrapper rather than a query.
+    if (
+      hasRepeatedEnvelope ||
+      targetTool !== TOOL_HELP_ALIAS ||
+      out["instanceId"] !== undefined
+    ) {
+      out = {
+        ...out,
+        ...(hasRepeatedEnvelope && nestedRenameEndLoop
+          ? { callbackMode: CallbackMode.END_LOOP }
+          : {}),
+        input: hasRepeatedEnvelope
+          ? repeatedInput
+          : without(targetInput, "toolName"),
+      };
+    }
   }
 
   // Target fields beside the envelope (minimax-m3.1-flash, prod 2026-11-30:
@@ -1040,6 +1048,14 @@ export function renameToolFieldAliases(
   args: ArgsRecord,
 ): ArgsRecord {
   let result = args;
+  if (
+    toolName === IMAGE_CROP_ALIAS &&
+    (schemaFields === null || schemaFields.includes("aspectRatio")) &&
+    result["aspectRatio"] === null
+  ) {
+    // Crop has no default ratio. Null keeps the requested crop's shape.
+    result = without(result, "aspectRatio");
+  }
   if (
     isOptionalInputMediaTool(toolName) &&
     (schemaFields === null || schemaFields.includes("inputMediaUrl")) &&
