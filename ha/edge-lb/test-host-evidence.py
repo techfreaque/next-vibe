@@ -2187,6 +2187,15 @@ class Evidence(unittest.TestCase):
             host.runtime_diagnostic_receipt("minio", "ERROR Unable to sync replication target secret-bucket", domain),
             ("error", "MinIO runtime error", {"minioCause": "replication-failed"}, None),
         )
+        self.assertEqual(
+            host.runtime_diagnostic_receipt(
+                "minio",
+                'Error: unable to replicate private-bucket/private-key. '
+                'Target (mc) returned Head "https://private-host/": dial tcp: connect: connection timed out',
+                domain,
+            ),
+            ("error", "MinIO runtime error", {"minioCause": "replication-failed"}, None),
+        )
         # DNS health (no IPs leaked)
         removed = "10:59:39 ha-dns-health: node s1 (203.0.113.10) REMOVED from rotation (failed 2 probes)"
         removed_receipt = host.runtime_diagnostic_receipt("dns-health", removed, domain)

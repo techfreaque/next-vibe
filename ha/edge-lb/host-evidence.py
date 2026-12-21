@@ -1104,7 +1104,7 @@ def runtime_diagnostic_receipt(role, line, domain):
         is_err = bool(re.search(r"\b(?:error|fatal|panic)\b", lower)) or "unable to " in lower
         if not (is_warn or is_err):
             return None
-        if "replication" in lower:
+        if "replication" in lower or "unable to replicate " in lower:
             cause = "replication-failed"
         elif "no space left" in lower or "storage full" in lower:
             cause = "storage-full"
