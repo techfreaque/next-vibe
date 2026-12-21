@@ -8,8 +8,10 @@ import { ProductIds } from "@/products/repository-client";
 
 import { paymentTransactions, paymentWebhooks } from "../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
+import type * as CheckoutPrevention from "./checkout-prevention";
 import { paymentRiskAssessments } from "./db";
 import { PaymentRiskAction, PaymentRiskLevel } from "./enum";
+import type { loadRelatedAccountIds } from "./facts";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -21,7 +23,10 @@ const date = (time: string): Date =>
 
 void mock.module("next-vibe/database", () => ({ db }));
 void mock.module("./facts", () => ({
-  loadRelatedAccountIds: (id: string, asOf: Date) => {
+  loadRelatedAccountIds: (
+    id: string,
+    asOf: Date,
+  ): ReturnType<typeof loadRelatedAccountIds> => {
     const linked = cluster.includes(id)
       ? cluster
       : id === rotating[1] && asOf >= date("00:02:00")
@@ -29,17 +34,21 @@ void mock.module("./facts", () => ({
         : id === rotating[2] && asOf >= date("00:09:00")
           ? [rotating[1]]
           : [];
+    const userIds = linked.flatMap((peer) =>
+      peer && peer !== id ? [peer] : [],
+    );
     return Promise.resolve({
-      userIds: linked.flatMap((peer) => peer && peer !== id ? [peer] : []),
+      count: userIds.length,
+      userIds,
       deletedUserRefs: [],
     });
   },
 }));
 void mock.module("./card-block/state", () => ({
-  checkCardCheckout: () => Promise.resolve(null),
+  checkCardCheckout: (): Promise<null> => Promise.resolve(null),
 }));
 
-let risk: typeof import("./checkout-prevention");
+let risk: typeof CheckoutPrevention;
 
 beforeAll(async () => {
   risk = await import("./checkout-prevention");
@@ -87,19 +96,30 @@ async function checkout(
 ): Promise<string> {
   const id = crypto.randomUUID();
   await db.insert(paymentTransactions).values({
-    id, userId,
+    id,
+    userId,
     provider: PaymentProvider.WHOP,
     providerSessionId: id,
     providerPaymentIntentId: capturedAt ? id : null,
     mode: CheckoutMode.SUBSCRIPTION,
-    amount, currency: "EUR", metadata: { productId },
+    amount,
+    currency: "EUR",
+    metadata: { productId },
     status: capturedAt ? PaymentStatus.SUCCEEDED : PaymentStatus.PENDING,
-    createdAt: at, updatedAt: capturedAt ?? at,
+    createdAt: at,
+    updatedAt: capturedAt ?? at,
   });
   if (capturedAt) {
     await db.insert(paymentWebhooks).values({
-      providerEventId: `whop_payment_${id}`, eventType: "invoice.paid",
-      data: { data: { paid_at: capturedAt.toISOString(), payment_method_type: "card", billing_address: { name } } },
+      providerEventId: `whop_payment_${id}`,
+      eventType: "invoice.paid",
+      data: {
+        data: {
+          paid_at: capturedAt.toISOString(),
+          payment_method_type: "card",
+          billing_address: { name },
+        },
+      },
       createdAt: capturedAt,
     });
   }
@@ -109,16 +129,39 @@ async function checkout(
 it("replays the two linked checkout sequences using only earlier events", async () => {
   const [first, second, third, fourth, fifth] = cluster;
   const [rotated, bridge, last] = rotating;
-  if (!first || !second || !third || !fourth || !fifth || !rotated || !bridge || !last) {
-    return expect.unreachable("missing synthetic accounts");
+  if (
+    !first ||
+    !second ||
+    !third ||
+    !fourth ||
+    !fifth ||
+    !rotated ||
+    !bridge ||
+    !last
+  ) {
+    expect.unreachable("missing synthetic accounts");
+    return;
   }
-  const offer = (userId: string, interval: "month" | "year" = "month") => ({
-    userId, interval, productId: ProductIds.SUBSCRIPTION_PRO,
-  });
-  const result = (userId: string, at: string, interval?: "month" | "year") =>
-    risk.loadCheckoutRisk(offer(userId, interval), PaymentProvider.WHOP, logger, date(at));
+  const result = (
+    userId: string,
+    at: string,
+    interval = "month",
+  ): ReturnType<typeof risk.loadCheckoutRisk> =>
+    risk.loadCheckoutRisk(
+      { userId, interval, productId: ProductIds.SUBSCRIPTION_PRO },
+      PaymentProvider.WHOP,
+      logger,
+      date(at),
+    );
 
-  await checkout(first, date("22:22:00"), "20.00", ProductIds.SUBSCRIPTION_PLUS, date("22:24:00"), "Alice Smith");
+  await checkout(
+    first,
+    date("22:22:00"),
+    "20.00",
+    ProductIds.SUBSCRIPTION_PLUS,
+    date("22:24:00"),
+    "Alice Smith",
+  );
   expect(await result(first, "22:21:00")).toBeNull();
   // Denied checkouts contribute no captures or assessments to the replay.
   expect(await result(first, "22:51:00")).toBe("velocity");
@@ -128,7 +171,12 @@ it("replays the two linked checkout sequences using only earlier events", async 
   expect(await result(fifth, "23:32:00", "year")).toBe("velocity");
 
   expect(await result(rotated, "23:55:00", "year")).toBeNull();
-  await checkout(rotated, date("23:56:00"), "1200.00", ProductIds.SUBSCRIPTION_PRO);
+  await checkout(
+    rotated,
+    date("23:56:00"),
+    "1200.00",
+    ProductIds.SUBSCRIPTION_PRO,
+  );
   expect(await result(rotated, "23:58:00")).toBe("velocity");
   expect(await result(bridge, "00:03:00")).toBe("velocity");
   // The bridge was refused, so the final account can start its first checkout.
@@ -140,24 +188,77 @@ it("replays the two linked checkout sequences using only earlier events", async 
 
 it("denies from a previously recorded high assessment and from distinct signed names", async () => {
   const userId = crypto.randomUUID();
-  const offer = { userId, interval: "one_time" as const, productId: ProductIds.CREDIT_PACK };
-  const id = await checkout(userId, date("18:03:00"), "20.00", ProductIds.SUBSCRIPTION_PLUS, date("18:04:00"), "Alice Smith");
+  const offer = {
+    userId,
+    interval: "one_time" as const,
+    productId: ProductIds.CREDIT_PACK,
+  };
+  const id = await checkout(
+    userId,
+    date("18:03:00"),
+    "20.00",
+    ProductIds.SUBSCRIPTION_PLUS,
+    date("18:04:00"),
+    "Alice Smith",
+  );
   const now = date("19:30:00");
   await db.insert(paymentRiskAssessments).values({
-    paymentTransactionId: id, score: 55, level: PaymentRiskLevel.HIGH_UNCLEAR,
-    action: PaymentRiskAction.IDENTITY_REVIEW, signals: [], rulesVersion: 13,
+    paymentTransactionId: id,
+    score: 55,
+    level: PaymentRiskLevel.HIGH_UNCLEAR,
+    action: PaymentRiskAction.IDENTITY_REVIEW,
+    signals: [],
+    rulesVersion: 13,
     assessedAt: date("19:00:00"),
   });
-  expect(await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, date("18:30:00"))).toBeNull();
-  expect(await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, now)).toBe("priorRisk");
-  const blocked = await risk.checkHostedCardCheckout(offer, PaymentProvider.WHOP, defaultLocale, logger);
-  expect(blocked).toMatchObject({ success: false, cardPaymentAccess: { reason: "CARD_PAYMENTS_BLOCKED" } });
+  expect(
+    await risk.loadCheckoutRisk(
+      offer,
+      PaymentProvider.WHOP,
+      logger,
+      date("18:30:00"),
+    ),
+  ).toBeNull();
+  expect(
+    await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, now),
+  ).toBe("priorRisk");
+  const blocked = await risk.checkHostedCardCheckout(
+    offer,
+    PaymentProvider.WHOP,
+    defaultLocale,
+    logger,
+  );
+  expect(blocked).toMatchObject({
+    success: false,
+    cardPaymentAccess: { reason: "CARD_PAYMENTS_BLOCKED" },
+  });
   expect(blocked?.message).toContain("cryptocurrency");
 
   const other = crypto.randomUUID();
-  await checkout(other, date("18:03:00"), "20.00", ProductIds.SUBSCRIPTION_PLUS, date("18:04:00"), "Alice Smith");
-  await checkout(other, date("18:54:00"), "20.00", ProductIds.SUBSCRIPTION_PLUS, date("18:56:00"), "Carol Fields");
-  expect(await risk.loadCheckoutRisk({ ...offer, userId: other }, PaymentProvider.WHOP, logger, now)).toBe("names");
+  await checkout(
+    other,
+    date("18:03:00"),
+    "20.00",
+    ProductIds.SUBSCRIPTION_PLUS,
+    date("18:04:00"),
+    "Alice Smith",
+  );
+  await checkout(
+    other,
+    date("18:54:00"),
+    "20.00",
+    ProductIds.SUBSCRIPTION_PLUS,
+    date("18:56:00"),
+    "Carol Fields",
+  );
+  expect(
+    await risk.loadCheckoutRisk(
+      { ...offer, userId: other },
+      PaymentProvider.WHOP,
+      logger,
+      now,
+    ),
+  ).toBe("names");
 });
 
 it("refuses a card checkout after a protective refund or a dispute", async () => {
@@ -166,22 +267,122 @@ it("refuses a card checkout after a protective refund or a dispute", async () =>
     "insert into payment_protective_refund_cases (user_id, created_at) values ($1, $2)",
     [subject, date("19:30:00")],
   );
-  const offer = { userId: subject, interval: "one_time" as const, productId: ProductIds.CREDIT_PACK };
-  expect(await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, date("19:31:00"))).toBe("refundOrDispute");
+  const offer = {
+    userId: subject,
+    interval: "one_time" as const,
+    productId: ProductIds.CREDIT_PACK,
+  };
+  expect(
+    await risk.loadCheckoutRisk(
+      offer,
+      PaymentProvider.WHOP,
+      logger,
+      date("19:31:00"),
+    ),
+  ).toBe("refundOrDispute");
 
   const other = crypto.randomUUID();
-  const id = await checkout(other, date("18:03:00"), "20.00", ProductIds.SUBSCRIPTION_PLUS, date("18:04:00"), "Alice Smith");
+  const id = await checkout(
+    other,
+    date("18:03:00"),
+    "20.00",
+    ProductIds.SUBSCRIPTION_PLUS,
+    date("18:04:00"),
+    "Alice Smith",
+  );
   await pg.query(
     "insert into payment_disputes (transaction_id, created_at) values ($1, $2)",
     [id, date("19:30:00")],
   );
-  expect(await risk.loadCheckoutRisk({ ...offer, userId: other }, PaymentProvider.STRIPE, logger, date("19:31:00"))).toBe("refundOrDispute");
+  expect(
+    await risk.loadCheckoutRisk(
+      { ...offer, userId: other },
+      PaymentProvider.STRIPE,
+      logger,
+      date("19:31:00"),
+    ),
+  ).toBe("refundOrDispute");
 });
 
 it("allows a card replacement for the same uncollected checkout", async () => {
   const userId = crypto.randomUUID();
-  const anchor = await checkout(userId, date("19:30:00"), "100.00", ProductIds.SUBSCRIPTION_PRO);
-  const offer = { userId, interval: "month" as const, productId: ProductIds.SUBSCRIPTION_PRO };
-  expect(await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, date("19:31:00"))).toBe("velocity");
-  expect(await risk.loadCheckoutRisk({ ...offer, metadata: { cardSwitchAnchor: anchor } }, PaymentProvider.WHOP, logger, date("19:31:00"))).toBeNull();
+  const anchor = await checkout(
+    userId,
+    date("19:30:00"),
+    "100.00",
+    ProductIds.SUBSCRIPTION_PRO,
+  );
+  const offer = {
+    userId,
+    interval: "month" as const,
+    productId: ProductIds.SUBSCRIPTION_PRO,
+  };
+  expect(
+    await risk.loadCheckoutRisk(
+      offer,
+      PaymentProvider.WHOP,
+      logger,
+      date("19:31:00"),
+    ),
+  ).toBe("velocity");
+  expect(
+    await risk.loadCheckoutRisk(
+      { ...offer, metadata: { cardSwitchAnchor: anchor } },
+      PaymentProvider.WHOP,
+      logger,
+      date("19:31:00"),
+    ),
+  ).toBeNull();
+});
+
+it("excludes the held checkout from velocity and retains a prior unclear assessment for review", async () => {
+  const userId = crypto.randomUUID();
+  const offer = {
+    userId,
+    interval: "year",
+    productId: ProductIds.SUBSCRIPTION_PRO,
+  };
+  const authorizedAt = date("19:31:00");
+  const current = await checkout(
+    userId,
+    date("19:30:00"),
+    "100.00",
+    ProductIds.SUBSCRIPTION_PRO,
+  );
+  const anchors = { count: 0, userIds: [], deletedUserRefs: [] };
+  const atAuthorization = (): ReturnType<typeof risk.loadCheckoutRisk> =>
+    risk.loadCheckoutRisk(
+      offer,
+      PaymentProvider.WHOP,
+      logger,
+      authorizedAt,
+      anchors,
+      current,
+    );
+  expect(await atAuthorization()).toBeNull();
+
+  const prior = await checkout(
+    userId,
+    new Date("2026-01-03T13:00:00Z"),
+    "20.00",
+    ProductIds.SUBSCRIPTION_PLUS,
+  );
+  await db.insert(paymentRiskAssessments).values({
+    paymentTransactionId: prior,
+    score: 55,
+    level: PaymentRiskLevel.HIGH_UNCLEAR,
+    action: PaymentRiskAction.IDENTITY_REVIEW,
+    signals: [],
+    rulesVersion: 14,
+    assessedAt: new Date("2026-01-03T13:00:00Z"),
+  });
+  expect(await atAuthorization()).toBe("priorUnclear");
+
+  await checkout(
+    userId,
+    date("19:28:00"),
+    "100.00",
+    ProductIds.SUBSCRIPTION_PRO,
+  );
+  expect(await atAuthorization()).toBe("velocity");
 });

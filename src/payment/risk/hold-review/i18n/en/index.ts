@@ -31,14 +31,17 @@ export const translations = {
   decision: {
     capture: "Capture",
     void: "Void",
+    review: "Hold for review",
   },
   reason: {
     score: "Risk score",
-    scoringFailed: "Scoring failed, captured",
-    noCheckout: "No checkout found, captured",
+    checkoutPolicy: "Card checkout policy",
+    scoringFailed: "Scoring failed",
+    noCheckout: "Checkout not found",
   },
   outcome: {
     pending: "Waiting for Whop",
+    held: "Awaiting manual review",
     captured: "Captured",
     voided: "Voided, nothing charged",
     capturedBeforeVoid: "Captured before our void",

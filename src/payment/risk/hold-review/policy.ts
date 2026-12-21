@@ -4,8 +4,8 @@
  *
  * Whop authorizes a card payment that matches a `review` rule without
  * capturing it and auto-captures it after 48 h. We decide within seconds of
- * `payment.authorized`: void only a CLEAR fraud case (nothing is charged),
- * capture everything else so the credits arrive right away.
+ * `payment.authorized`: void CLEAR fraud and defer elevated risk for review.
+ * Only a scored payment below HIGH_UNCLEAR can be captured automatically.
  *
  * Rules (applied with `vibe whop-payment-rules --apply=true`, never by a
  * deploy):
@@ -26,16 +26,14 @@ import type { WhopPaymentRuleInput } from "../../providers/whop/api";
 import { PaymentRiskLevel, type PaymentRiskLevelValue } from "../enum";
 import { HoldDecision, type HoldDecisionValue } from "./enum";
 
-/** Risk levels that void a held payment. Everything else is captured. */
-export const HOLD_VOID_LEVELS: readonly (typeof PaymentRiskLevelValue)[] = [
-  PaymentRiskLevel.CLEAR,
-];
-
 export function holdDecisionForLevel(
   level: typeof PaymentRiskLevelValue | null,
 ): typeof HoldDecisionValue {
-  return level !== null && HOLD_VOID_LEVELS.includes(level)
-    ? HoldDecision.VOID
+  if (level === PaymentRiskLevel.CLEAR) {
+    return HoldDecision.VOID;
+  }
+  return level === PaymentRiskLevel.HIGH_UNCLEAR || level === null
+    ? HoldDecision.REVIEW
     : HoldDecision.CAPTURE;
 }
 

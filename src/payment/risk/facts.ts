@@ -271,6 +271,7 @@ async function firstSeenEmailDomainDays(
 interface ScoringOptions {
   observedAt?: Date;
   historical?: boolean;
+  authorizedPaymentId?: string;
 }
 
 interface CollectedPaymentRiskFacts {
@@ -407,6 +408,7 @@ export async function collectPaymentRiskFacts(
     observedAt,
     currentEvidence: evidence,
     currentPaymentId: payment.id,
+    authorizedPaymentId: options.authorizedPaymentId,
     earlyWindow: { signedUpAt: user.createdAt, currentPaidAt: paidAt },
   });
   const parsedActivity = paymentAttemptActivitySchema.safeParse(activity);
@@ -457,6 +459,7 @@ async function assessPayment(
   evidence: CardPaymentEvidence,
   logger: EndpointLogger,
   reassessedAt?: Date,
+  authorizedPaymentId?: string,
 ): Promise<PaymentRiskAssessment | null> {
   const userId = payment.userId;
   if (!userId) {
@@ -477,6 +480,7 @@ async function assessPayment(
   );
   const collected = await collectPaymentRiskFacts(payment, evidence, logger, {
     observedAt,
+    authorizedPaymentId,
   });
   if (!collected?.accountKnown) {
     return null;
@@ -506,7 +510,7 @@ async function assessPayment(
           : undefined,
       ),
     });
-  if (payment.status === PaymentStatus.SUCCEEDED) {
+  if (!authorizedPaymentId && payment.status === PaymentStatus.SUCCEEDED) {
     await refundAtPayTime(payment.id, userId, assessment, logger);
   }
   return assessment;
@@ -579,12 +583,14 @@ export function assessHeldCardPayment(
   evidence: CardPaymentEvidence,
   heldAt: Date,
   logger: EndpointLogger,
+  authorizedPaymentId: string,
 ): Promise<PaymentRiskAssessment | null> {
   return assessPayment(
     payment,
     { ...evidence, paidAt: evidence.paidAt ?? heldAt.toISOString() },
     logger,
     heldAt,
+    authorizedPaymentId,
   );
 }
 

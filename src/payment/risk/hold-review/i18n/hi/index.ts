@@ -33,14 +33,17 @@ export const translations: typeof enTranslations = {
   decision: {
     capture: "वसूलें",
     void: "रद्द करें",
+    review: "समीक्षा के लिए रोकें",
   },
   reason: {
     score: "जोखिम स्कोर",
-    scoringFailed: "स्कोरिंग विफल, वसूला गया",
-    noCheckout: "चेकआउट नहीं मिला, वसूला गया",
+    checkoutPolicy: "कार्ड भुगतान नीति",
+    scoringFailed: "जोखिम आकलन विफल",
+    noCheckout: "चेकआउट नहीं मिला",
   },
   outcome: {
     pending: "Whop का इंतज़ार",
+    held: "मैन्युअल समीक्षा की प्रतीक्षा है",
     captured: "वसूला गया",
     voided: "रद्द, कोई शुल्क नहीं",
     capturedBeforeVoid: "हमारे रद्द करने से पहले वसूला गया",

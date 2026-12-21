@@ -34,14 +34,17 @@ export const translations: typeof enTranslations = {
   decision: {
     capture: "Encaisser",
     void: "Annuler",
+    review: "Mettre en attente pour examen",
   },
   reason: {
     score: "Score de risque",
-    scoringFailed: "Échec du score, encaissé",
-    noCheckout: "Aucun paiement trouvé, encaissé",
+    checkoutPolicy: "Politique de paiement par carte",
+    scoringFailed: "Échec de l’évaluation du risque",
+    noCheckout: "Paiement introuvable",
   },
   outcome: {
     pending: "En attente de Whop",
+    held: "En attente d’examen manuel",
     captured: "Encaissé",
     voided: "Annulé, rien débité",
     capturedBeforeVoid: "Encaissé avant notre annulation",

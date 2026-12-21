@@ -34,14 +34,17 @@ export const translations: typeof enTranslations = {
   decision: {
     capture: "Pobierz",
     void: "Anuluj",
+    review: "Wstrzymaj do weryfikacji",
   },
   reason: {
     score: "Ocena ryzyka",
-    scoringFailed: "Ocena nie powiodła się, pobrano",
-    noCheckout: "Nie znaleziono zamówienia, pobrano",
+    checkoutPolicy: "Zasady płatności kartą",
+    scoringFailed: "Nie udało się ocenić ryzyka",
+    noCheckout: "Nie znaleziono transakcji",
   },
   outcome: {
     pending: "Czeka na Whop",
+    held: "Oczekuje na ręczną weryfikację",
     captured: "Pobrano",
     voided: "Anulowano, nic nie pobrano",
     capturedBeforeVoid: "Pobrano przed naszym anulowaniem",

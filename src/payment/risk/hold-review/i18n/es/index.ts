@@ -34,14 +34,17 @@ export const translations: typeof enTranslations = {
   decision: {
     capture: "Cobrar",
     void: "Anular",
+    review: "Retener para revisión",
   },
   reason: {
     score: "Puntuación de riesgo",
-    scoringFailed: "Falló la puntuación, cobrado",
-    noCheckout: "Sin checkout, cobrado",
+    checkoutPolicy: "Política de pago con tarjeta",
+    scoringFailed: "Error en la evaluación de riesgo",
+    noCheckout: "No se encontró el checkout",
   },
   outcome: {
     pending: "Esperando a Whop",
+    held: "Pendiente de revisión manual",
     captured: "Cobrado",
     voided: "Anulado, sin cargo",
     capturedBeforeVoid: "Cobrado antes de nuestra anulación",

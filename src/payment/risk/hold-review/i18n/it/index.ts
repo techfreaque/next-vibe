@@ -34,14 +34,17 @@ export const translations: typeof enTranslations = {
   decision: {
     capture: "Incassa",
     void: "Annulla",
+    review: "Sospendi per revisione",
   },
   reason: {
     score: "Punteggio di rischio",
-    scoringFailed: "Punteggio non riuscito, incassato",
-    noCheckout: "Nessun checkout trovato, incassato",
+    checkoutPolicy: "Politica di pagamento con carta",
+    scoringFailed: "Valutazione del rischio non riuscita",
+    noCheckout: "Checkout non trovato",
   },
   outcome: {
     pending: "In attesa di Whop",
+    held: "In attesa di revisione manuale",
     captured: "Incassato",
     voided: "Annullato, nessun addebito",
     capturedBeforeVoid: "Incassato prima del nostro annullamento",

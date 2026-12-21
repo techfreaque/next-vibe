@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, gte, inArray, lte, ne, or } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, ne, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ErrorResponseType,
@@ -48,17 +48,18 @@ type CheckoutProvider = typeof PaymentProviderValue;
 type CheckoutAnchors = Awaited<ReturnType<typeof loadRelatedAccountIds>>;
 type CheckoutOffer = {
   userId: string;
-  interval: CheckoutSessionParams["interval"];
-  productId: CheckoutSessionParams["productId"];
+  interval: string;
+  productId: CheckoutSessionParams["productId"] | null;
   metadata?: Readonly<Record<string, string>>;
 };
 const cardProviders = [PaymentProvider.WHOP, PaymentProvider.STRIPE];
 const paidStatuses = [PaymentStatus.SUCCEEDED, PaymentStatus.REFUNDED];
 const riskLevels = [PaymentRiskLevel.HIGH_UNCLEAR, PaymentRiskLevel.CLEAR];
-const offerMetadata = z.object({
+export const checkoutRiskOfferMetadata = z.object({
   planId: z.string().nullable().optional(),
   productId: z.enum(ProductIds).nullish().catch(null),
   interval: z.string().optional(),
+  cardSwitchAnchor: z.string().optional(),
 });
 
 function isHighValueOffer(offer: {
@@ -76,7 +77,10 @@ export async function loadCheckoutRisk(
   logger: EndpointLogger,
   observedAt = new Date(),
   matchedAccounts?: CheckoutAnchors,
-): Promise<"priorRisk" | "refundOrDispute" | "velocity" | "names" | null> {
+  currentPaymentId?: string,
+): Promise<
+  "priorRisk" | "priorUnclear" | "refundOrDispute" | "velocity" | "names" | null
+> {
   const anchors =
     matchedAccounts ??
     (await loadRelatedAccountIds(
@@ -95,7 +99,11 @@ export async function loadCheckoutRisk(
       ? inArray(payment.deletedUserRef, deletedRefs)
       : undefined,
   );
-  const cardPayments = and(owners, inArray(payment.provider, cardProviders));
+  const cardPayments = and(
+    owners,
+    inArray(payment.provider, cardProviders),
+    currentPaymentId ? ne(payment.id, currentPaymentId) : undefined,
+  );
   const historyStart = new Date(
     observedAt.getTime() - CARD_IDENTITY_WINDOW_DAYS * 86_400_000,
   );
@@ -104,7 +112,7 @@ export async function loadCheckoutRisk(
   const replacement = z.uuid().safeParse(offer.metadata?.cardSwitchAnchor);
   const [scores, disputes, refunds, history] = await Promise.all([
     db
-      .select({ id: payment.id })
+      .select({ level: paymentRiskAssessments.level })
       .from(payment)
       .innerJoin(
         paymentRiskAssessments,
@@ -116,6 +124,9 @@ export async function loadCheckoutRisk(
           lte(paymentRiskAssessments.assessedAt, observedAt),
           inArray(paymentRiskAssessments.level, riskLevels),
         ),
+      )
+      .orderBy(
+        sql`case when ${paymentRiskAssessments.level} = ${PaymentRiskLevel.CLEAR} then 0 else 1 end`,
       )
       .limit(1),
     db
@@ -178,7 +189,10 @@ export async function loadCheckoutRisk(
         ),
       ),
   ]);
-  if (scores.length) {
+  if (
+    scores.length &&
+    (!currentPaymentId || scores[0]?.level === PaymentRiskLevel.CLEAR)
+  ) {
     return "priorRisk";
   }
   if (disputes.length || refunds.length) {
@@ -194,7 +208,7 @@ export async function loadCheckoutRisk(
       ) {
         return false;
       }
-      const metadata = offerMetadata.safeParse(row.metadata);
+      const metadata = checkoutRiskOfferMetadata.safeParse(row.metadata);
       const previousOffer = metadata.success
         ? isHighValueOffer({
             interval: metadata.data.interval ?? "",
@@ -267,7 +281,9 @@ export async function loadCheckoutRisk(
     ),
   )
     ? "names"
-    : null;
+    : scores.length
+      ? "priorUnclear"
+      : null;
 }
 
 /** Card providers call this before requesting a hosted checkout. */

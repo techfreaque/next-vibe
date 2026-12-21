@@ -3,7 +3,10 @@ import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 
 import { PaymentProvider, PaymentStatus } from "../enum";
-import { cardholderComparisonKey, encryptWhopAttemptMailEvidence } from "../providers/whop/attempt-evidence";
+import {
+  cardholderComparisonKey,
+  encryptWhopAttemptMailEvidence,
+} from "../providers/whop/attempt-evidence";
 import { cardholderTokenKeys } from "./card-identity/name-tokens";
 import { whopCardFingerprint, whopCardNumberKey } from "./card-identity/whop";
 
@@ -39,7 +42,13 @@ beforeAll(async () => {
 
 afterAll(() => pg.close());
 
-function whopCard(last4: string) {
+function whopCard(last4: string): {
+  brand: string;
+  issuer_identification_number: string;
+  last4: string;
+  exp_month: number;
+  exp_year: number;
+} {
   return {
     brand: "visa",
     issuer_identification_number: "42424200",
@@ -235,13 +244,36 @@ it("loads signed decline details for ops and identifies the ledger row to exclud
   const different = { ...same, last4: "6843" };
   const account = "fixture_same_card";
   for (const [id, intent, card, name, status, code] of [
-    [failedId, "pay_fixture_retry", same, "Kawin Silarom", PaymentStatus.FAILED, "insufficient_funds"],
-    [otherId, "pay_fixture_other_retry", different, "Kawin Silarom", PaymentStatus.FAILED, "bank_declined"],
-    [paidId, "pay_fixture_captured", same, "กวิน ศิลารมย์", PaymentStatus.SUCCEEDED, null],
+    [
+      failedId,
+      "pay_fixture_retry",
+      same,
+      "Kawin Silarom",
+      PaymentStatus.FAILED,
+      "insufficient_funds",
+    ],
+    [
+      otherId,
+      "pay_fixture_other_retry",
+      different,
+      "Kawin Silarom",
+      PaymentStatus.FAILED,
+      "bank_declined",
+    ],
+    [
+      paidId,
+      "pay_fixture_captured",
+      same,
+      "กวิน ศิลารมย์",
+      PaymentStatus.SUCCEEDED,
+      null,
+    ],
   ] as const) {
     const time = code ? failedAt : paidAt;
     // Whop's stored declines carry the issuer number and last4 but null expiry.
-    const attemptCard = code ? { ...card, exp_month: null, exp_year: null } : card;
+    const attemptCard = code
+      ? { ...card, exp_month: null, exp_year: null }
+      : card;
     const whopAttempt = {
       attemptedAt: time,
       providerAccount: account,
@@ -254,7 +286,16 @@ it("loads signed decline details for ops and identifies the ledger row to exclud
       `INSERT INTO payment_transactions
         (id, user_id, provider, provider_payment_intent_id, status, created_at, updated_at, metadata, failure_code)
         VALUES ($1,$2,$3,$4,$5,$6,$6,$7,$8)`,
-      [id, userId, PaymentProvider.WHOP, intent, status, time, code ? { whopAttempt } : {}, code],
+      [
+        id,
+        userId,
+        PaymentProvider.WHOP,
+        intent,
+        status,
+        time,
+        code ? { whopAttempt } : {},
+        code,
+      ],
     );
     const providerData = {
       id: intent,
@@ -263,7 +304,12 @@ it("loads signed decline details for ops and identifies the ledger row to exclud
       user: { id: account },
       billing_address: { name, country: "TH" },
     };
-    const mail = code ? encryptWhopAttemptMailEvidence(JSON.stringify({ data: providerData }), intent) : undefined;
+    const mail = code
+      ? encryptWhopAttemptMailEvidence(
+          JSON.stringify({ data: providerData }),
+          intent,
+        )
+      : undefined;
     if (code) {
       expect(mail).toBeDefined();
       expect(mail).not.toContain(name);
@@ -273,26 +319,109 @@ it("loads signed decline details for ops and identifies the ledger row to exclud
       [
         code ? `whop_failure_${intent}` : `whop_payment_${intent}`,
         code ? "payment_intent.payment_failed" : "checkout.session.completed",
-        { data: code ? { id: intent, whopAttempt, cardholderMail: mail } : providerData },
+        {
+          data: code
+            ? { id: intent, whopAttempt, cardholderMail: mail }
+            : providerData,
+        },
       ],
     );
   }
   const input = {
-    userId, provider: PaymentProvider.WHOP, observedAt: new Date(paidAt), currentPaymentId: paidId,
+    userId,
+    provider: PaymentProvider.WHOP,
+    observedAt: new Date(paidAt),
+    currentPaymentId: paidId,
   };
   const scoring = await loadPaymentAttemptActivity(input);
-  const review = await loadPaymentAttemptActivity({ ...input, includeCardholderAttempts: true });
+  const review = await loadPaymentAttemptActivity({
+    ...input,
+    includeCardholderAttempts: true,
+  });
   const { cardholderAttempts, ...metrics } = review;
   expect(metrics).toEqual(scoring);
   expect(metrics).toMatchObject({
-    recoveredAttemptIds: [failedId], sameCardRecovered: 1, softDeclines: 1,
-    failedAttempts24h: 1, cardholderNames24h: 1, differentCardholderNames: false,
+    recoveredAttemptIds: [failedId],
+    sameCardRecovered: 1,
+    softDeclines: 1,
+    failedAttempts24h: 1,
+    cardholderNames24h: 1,
+    differentCardholderNames: false,
   });
   expect(cardholderAttempts).toHaveLength(3);
   expect(cardholderAttempts).toContainEqual({
-    attemptedAt: new Date(failedAt), name: "Kawin Silarom", last4: "6842", country: "TH", status: "failed",
+    attemptedAt: new Date(failedAt),
+    name: "Kawin Silarom",
+    last4: "6842",
+    country: "TH",
+    status: "failed",
   });
   expect(cardholderAttempts).toContainEqual({
-    attemptedAt: new Date(paidAt), name: "กวิน ศิลารมย์", last4: "6842", country: "TH", status: "paid",
+    attemptedAt: new Date(paidAt),
+    name: "กวิน ศิลารมย์",
+    last4: "6842",
+    country: "TH",
+    status: "paid",
   });
+});
+
+it("includes the current high-value authorization in the cluster before the checkout has a payment intent", async () => {
+  const { loadPaymentAttemptActivity } = await import("./activity");
+  const userId = crypto.randomUUID();
+  const currentId = crypto.randomUUID();
+  const authorizedAt = new Date("2026-12-20T23:10:00Z");
+  const priorAt = new Date("2026-12-20T23:02:00Z");
+  const prior = [
+    { intent: "pay_cluster_prior_one", name: "Alice Smith" },
+    { intent: "pay_cluster_prior_two", name: "Thomas Lang" },
+  ];
+  for (const { intent, name } of prior) {
+    await pg.query(
+      `insert into payment_transactions
+        (id, user_id, provider, provider_payment_intent_id, mode, amount, status, created_at, updated_at)
+        values (gen_random_uuid(), $1, $2, $3, 'enums.checkoutMode.subscription', 94, $4, $5, $5)`,
+      [userId, PaymentProvider.WHOP, intent, PaymentStatus.SUCCEEDED, priorAt],
+    );
+    await pg.query(
+      "insert into payment_webhooks (provider_event_id, event_type, data, created_at) values ($1,$2,$3,$4)",
+      [
+        `whop_payment_${intent}`,
+        "invoice.paid",
+        {
+          data: {
+            paid_at: priorAt.toISOString(),
+            payment_method_type: "card",
+            billing_address: { name },
+          },
+        },
+        priorAt,
+      ],
+    );
+  }
+  await pg.query(
+    `insert into payment_transactions
+      (id, user_id, provider, mode, amount, status, created_at, updated_at)
+      values ($1, $2, $3, 'enums.checkoutMode.subscription', 94, $4, $5, $5)`,
+    [
+      currentId,
+      userId,
+      PaymentProvider.WHOP,
+      PaymentStatus.PENDING,
+      authorizedAt,
+    ],
+  );
+  const activity = await loadPaymentAttemptActivity({
+    userId,
+    provider: PaymentProvider.WHOP,
+    observedAt: authorizedAt,
+    currentPaymentId: currentId,
+    authorizedPaymentId: "pay_cluster_current",
+    currentEvidence: {
+      paidAt: authorizedAt.toISOString(),
+      method: "card",
+      cardholderName: "Jane Jones",
+    },
+  });
+  expect(activity.purchaseCluster).toEqual({ payments: 3, names: 3 });
+  expect(activity.recentPaidCount).toBe(2);
 });

@@ -34,14 +34,17 @@ export const translations: typeof enTranslations = {
   decision: {
     capture: "Einziehen",
     void: "Stornieren",
+    review: "Zur Prüfung halten",
   },
   reason: {
     score: "Risikobewertung",
-    scoringFailed: "Bewertung fehlgeschlagen, eingezogen",
-    noCheckout: "Kein Checkout gefunden, eingezogen",
+    checkoutPolicy: "Richtlinie für Kartenzahlungen",
+    scoringFailed: "Risikobewertung fehlgeschlagen",
+    noCheckout: "Checkout nicht gefunden",
   },
   outcome: {
     pending: "Wartet auf Whop",
+    held: "Wartet auf manuelle Prüfung",
     captured: "Eingezogen",
     voided: "Storniert, nichts abgebucht",
     capturedBeforeVoid: "Vor unserer Stornierung eingezogen",

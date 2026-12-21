@@ -34,14 +34,17 @@ export const translations: typeof enTranslations = {
   decision: {
     capture: "Zaúčtovať",
     void: "Zrušiť",
+    review: "Podržať na kontrolu",
   },
   reason: {
     score: "Skóre rizika",
-    scoringFailed: "Hodnotenie zlyhalo, zaúčtované",
-    noCheckout: "Objednávka sa nenašla, zaúčtované",
+    checkoutPolicy: "Pravidlá platby kartou",
+    scoringFailed: "Hodnotenie rizika zlyhalo",
+    noCheckout: "Platba sa nenašla",
   },
   outcome: {
     pending: "Čaká na Whop",
+    held: "Čaká na manuálnu kontrolu",
     captured: "Zaúčtované",
     voided: "Zrušené, nič sa nestrhlo",
     capturedBeforeVoid: "Zaúčtované pred naším zrušením",

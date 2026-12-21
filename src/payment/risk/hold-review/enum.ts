@@ -7,23 +7,27 @@ export const { enum: HoldDecision, Value: HoldDecisionValue } =
   createEnumOptions(scopedTranslation, {
     CAPTURE: "decision.capture",
     VOID: "decision.void",
+    REVIEW: "decision.review",
   });
 export const HoldDecisionDB = [
   HoldDecision.CAPTURE,
   HoldDecision.VOID,
+  HoldDecision.REVIEW,
 ] as const;
 
-/** Why: our score, or a fallback that always captures. */
+/** Why we captured, voided, or kept the authorization for review. */
 export const { enum: HoldReason, Value: HoldReasonValue } = createEnumOptions(
   scopedTranslation,
   {
     SCORE: "reason.score",
+    CHECKOUT_POLICY: "reason.checkoutPolicy",
     SCORING_FAILED: "reason.scoringFailed",
     NO_CHECKOUT: "reason.noCheckout",
   },
 );
 export const HoldReasonDB = [
   HoldReason.SCORE,
+  HoldReason.CHECKOUT_POLICY,
   HoldReason.SCORING_FAILED,
   HoldReason.NO_CHECKOUT,
 ] as const;
@@ -33,6 +37,7 @@ export const { enum: HoldOutcome, Value: HoldOutcomeValue } = createEnumOptions(
   scopedTranslation,
   {
     PENDING: "outcome.pending",
+    HELD: "outcome.held",
     CAPTURED: "outcome.captured",
     VOIDED: "outcome.voided",
     /** Whop captured first (automatic capture) before our void. */
@@ -43,6 +48,7 @@ export const { enum: HoldOutcome, Value: HoldOutcomeValue } = createEnumOptions(
 );
 export const HoldOutcomeDB = [
   HoldOutcome.PENDING,
+  HoldOutcome.HELD,
   HoldOutcome.CAPTURED,
   HoldOutcome.VOIDED,
   HoldOutcome.CAPTURED_BEFORE_VOID,

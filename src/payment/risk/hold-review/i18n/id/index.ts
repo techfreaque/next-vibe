@@ -34,14 +34,17 @@ export const translations: typeof enTranslations = {
   decision: {
     capture: "Tagih",
     void: "Batalkan",
+    review: "Tahan untuk ditinjau",
   },
   reason: {
     score: "Skor risiko",
-    scoringFailed: "Penilaian gagal, ditagih",
-    noCheckout: "Checkout tidak ditemukan, ditagih",
+    checkoutPolicy: "Kebijakan pembayaran kartu",
+    scoringFailed: "Penilaian risiko gagal",
+    noCheckout: "Checkout tidak ditemukan",
   },
   outcome: {
     pending: "Menunggu Whop",
+    held: "Menunggu tinjauan manual",
     captured: "Ditagih",
     voided: "Dibatalkan, tidak ada tagihan",
     capturedBeforeVoid: "Ditagih sebelum kami batalkan",

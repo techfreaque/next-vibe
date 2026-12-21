@@ -70,6 +70,7 @@ export async function loadPaymentAttemptActivity({
   observedAt,
   currentEvidence,
   currentPaymentId,
+  authorizedPaymentId,
   earlyWindow,
   includeCardholderAttempts,
 }: {
@@ -79,6 +80,7 @@ export async function loadPaymentAttemptActivity({
   observedAt: Date;
   currentEvidence?: CardPaymentEvidence;
   currentPaymentId?: string;
+  authorizedPaymentId?: string;
   earlyWindow?: { signedUpAt: Date; currentPaidAt: Date };
   includeCardholderAttempts?: boolean;
 }): Promise<
@@ -266,14 +268,18 @@ export async function loadPaymentAttemptActivity({
           : source;
     const whopSource =
       isOpenStatus && !row.failureCode ? source : failureSource;
+    const subscriptionPaymentId =
+      row.id === currentPaymentId
+        ? (authorizedPaymentId ?? row.intent)
+        : row.intent;
     const highValueSubscription =
       row.userId &&
-      row.intent &&
+      subscriptionPaymentId &&
       row.provider === PaymentProvider.WHOP &&
       row.mode === CheckoutMode.SUBSCRIPTION &&
       row.currency.toUpperCase() === "EUR" &&
       (decimalToMinor(row.amount) ?? 0) >= PURCHASE_CLUSTER_MIN_EUR_MINOR
-        ? { id: row.intent, userId: row.userId }
+        ? { id: subscriptionPaymentId, userId: row.userId }
         : undefined;
 
     if (whop) {
