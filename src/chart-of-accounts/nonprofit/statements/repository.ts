@@ -167,34 +167,24 @@ export class NonprofitStatementsRepository {
             excludeAnnualClosingJournals(),
             excludeAnnualOpeningBridgeLines(),
           ];
-          const plScope = await resolveLedgerReportScope(
+          // Both sections use the currency of all ledger lines they report.
+          // A quiet activity period can still have a historical-currency balance.
+          const reportScope = await resolveLedgerReportScope(
             company.currency,
-            plConditions,
+            [sql`(${and(...plConditions)}) or (${and(...balanceConditions)})`],
             data.currency,
             tx,
           );
-          const balanceScope = await resolveLedgerReportScope(
-            company.currency,
-            balanceConditions,
-            data.currency,
-            tx,
-          );
-          if (
-            !plScope ||
-            !balanceScope ||
-            plScope.reportCurrency !== balanceScope.reportCurrency
-          ) {
+          if (!reportScope) {
             return "currency" as const;
           }
-          if (plScope.filterCurrency) {
-            plConditions.push(
-              eq(journalEntryLines.currency, plScope.filterCurrency),
+          if (reportScope.filterCurrency) {
+            const currencyFilter = eq(
+              journalEntryLines.currency,
+              reportScope.filterCurrency,
             );
-          }
-          if (balanceScope.filterCurrency) {
-            balanceConditions.push(
-              eq(journalEntryLines.currency, balanceScope.filterCurrency),
-            );
+            plConditions.push(currencyFilter);
+            balanceConditions.push(currencyFilter);
           }
           const accountColumns = {
             accountId: accountNodes.id,
@@ -212,7 +202,7 @@ export class NonprofitStatementsRepository {
           const totals = await tx
             .select({
               ...accountColumns,
-              units: units(plScope.useFunctionalAmount, false),
+              units: units(reportScope.useFunctionalAmount, false),
             })
             .from(journalEntryLines)
             .innerJoin(
@@ -230,7 +220,7 @@ export class NonprofitStatementsRepository {
                 .select({
                   accountId: accountNodes.id,
                   dimensionId: journalLineDimensions.dimensionId,
-                  units: units(plScope.useFunctionalAmount, true),
+                  units: units(reportScope.useFunctionalAmount, true),
                 })
                 .from(journalEntryLines)
                 .innerJoin(
@@ -258,7 +248,7 @@ export class NonprofitStatementsRepository {
           const balances = await tx
             .select({
               ...accountColumns,
-              units: units(balanceScope.useFunctionalAmount, false),
+              units: units(reportScope.useFunctionalAmount, false),
             })
             .from(journalEntryLines)
             .innerJoin(
@@ -282,7 +272,7 @@ export class NonprofitStatementsRepository {
             totals,
             tagged,
             balances,
-            reportCurrency: plScope.reportCurrency,
+            reportCurrency: reportScope.reportCurrency,
           };
         },
         { isolationLevel: "repeatable read", accessMode: "read only" },

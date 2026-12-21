@@ -4,7 +4,8 @@
  * partly tagged line), assets and liabilities with own funds including the
  * open result, the checks, and settings limited to accountants and to the
  * spheres of the company's country. The DE threshold and the generic
- * fallback are covered on the model.
+ * fallback are covered on the model. A separate company covers quiet periods
+ * in a historical currency, original currency filters and access isolation.
  */
 
 import { PGlite } from "@electric-sql/pglite";
@@ -36,6 +37,9 @@ const companyId = crypto.randomUUID();
 const accountantId = crypto.randomUUID();
 const viewerId = crypto.randomUUID();
 const shopId = crypto.randomUUID();
+const historicalCompanyId = crypto.randomUUID();
+const historicalBankId = crypto.randomUUID();
+const historicalRevenueId = crypto.randomUUID();
 const ids = {
   donations: crypto.randomUUID(),
   shopSales: crypto.randomUUID(),
@@ -123,9 +127,12 @@ beforeAll(async () => {
     );
     INSERT INTO users VALUES ('${accountantId}'), ('${viewerId}');
     INSERT INTO companies (id, name, country, currency) VALUES ('${companyId}', 'Klub o.z.', 'SK', 'EUR');
+    INSERT INTO companies (id, name, country, currency) VALUES
+      ('${historicalCompanyId}', 'Synthetic Historical Foundation', 'SK', 'EUR');
     INSERT INTO company_members (company_id, user_id, role) VALUES
       ('${companyId}', '${accountantId}', '${CompanyMemberRole.ACCOUNTANT}'),
-      ('${companyId}', '${viewerId}', '${CompanyMemberRole.VIEWER}');
+      ('${companyId}', '${viewerId}', '${CompanyMemberRole.VIEWER}'),
+      ('${historicalCompanyId}', '${viewerId}', '${CompanyMemberRole.VIEWER}');
     INSERT INTO account_nodes (id, company_id, code, name, type, subtype) VALUES
       ('${ids.donations}', '${companyId}', '662', 'Donations', '${AccountType.REVENUE}', '${AccountSubtype.REVENUE_SERVICE}'),
       ('${ids.shopSales}', '${companyId}', '604', 'Shop sales', '${AccountType.REVENUE}', '${AccountSubtype.REVENUE_SALES}'),
@@ -134,7 +141,9 @@ beforeAll(async () => {
       ('${ids.rent}', '${companyId}', '518.1', 'Rent', '${AccountType.EXPENSE}', '${AccountSubtype.RENT}'),
       ('${ids.bank}', '${companyId}', '221', 'Bank', '${AccountType.ASSET}', '${AccountSubtype.BANK}'),
       ('${ids.loan}', '${companyId}', '231', 'Loan', '${AccountType.LIABILITY}', '${AccountSubtype.LONG_TERM_DEBT}'),
-      ('${ids.funds}', '${companyId}', '901', 'Own funds', '${AccountType.EQUITY}', '${AccountSubtype.SHARE_CAPITAL}');
+      ('${ids.funds}', '${companyId}', '901', 'Own funds', '${AccountType.EQUITY}', '${AccountSubtype.SHARE_CAPITAL}'),
+      ('${historicalBankId}', '${historicalCompanyId}', '221', 'Historical bank', '${AccountType.ASSET}', '${AccountSubtype.BANK}'),
+      ('${historicalRevenueId}', '${historicalCompanyId}', '662', 'Historical donations', '${AccountType.REVENUE}', '${AccountSubtype.REVENUE_SERVICE}');
     INSERT INTO accounting_dimensions (id, company_id, dimension_type, code, name)
       VALUES ('${shopId}', '${companyId}', 'PROJECT', 'SHOP', 'Club shop');
     ${entry(ids.bank, ids.funds, 5000, "2025-12-31")}
@@ -144,6 +153,22 @@ beforeAll(async () => {
     ${entry(ids.program, ids.bank, 6000, "2026-04-01")}
     ${entry(ids.rent, ids.bank, 2000, "2026-05-01", { line: "debit", share: 25 })}
     ${entry(ids.bank, ids.loan, 1000, "2026-06-01")}
+    WITH entries AS (
+      INSERT INTO journal_entries (id, company_id, entry_number, date, status, source_type) VALUES
+        (gen_random_uuid(), '${historicalCompanyId}', 'HIST-1', '2025-12-31 23:59:59', '${JournalEntryStatus.POSTED}', '${JournalSourceType.MANUAL}'),
+        (gen_random_uuid(), '${historicalCompanyId}', 'HIST-2', '2026-01-31 12:00:00', '${JournalEntryStatus.DRAFT}', '${JournalSourceType.MANUAL}'),
+        (gen_random_uuid(), '${historicalCompanyId}', 'HIST-3', '2026-02-01 00:00:00', '${JournalEntryStatus.POSTED}', '${JournalSourceType.MANUAL}')
+      RETURNING id, entry_number
+    )
+    INSERT INTO journal_entry_lines (id, journal_entry_id, account_id, type, amount, currency)
+      SELECT gen_random_uuid(), entries.id, lines.account_id, lines.type, amounts.amount, amounts.currency
+      FROM entries
+      JOIN (VALUES ('HIST-1', 125.25, 'USD'), ('HIST-2', 75, 'EUR'), ('HIST-3', 40, 'EUR'))
+        AS amounts(entry_number, amount, currency) USING (entry_number)
+      CROSS JOIN (VALUES
+        ('${historicalBankId}'::uuid, '${LineType.DEBIT}'),
+        ('${historicalRevenueId}'::uuid, '${LineType.CREDIT}')
+      ) AS lines(account_id, type);
   `);
   await pg.exec(migration.replaceAll("--> statement-breakpoint", ""));
 });
@@ -341,5 +366,84 @@ describe("non-profit statements and settings", () => {
       },
     ]);
     expect(data.legalBasis[0]).toContain("431/2002");
+  });
+
+  it("uses the historical ledger currency when the activity period has no posted lines", async () => {
+    const { NonprofitStatementsRepository } = await import(
+      "./statements/repository"
+    );
+    const report = await NonprofitStatementsRepository.calculate(
+      {
+        companyId: historicalCompanyId,
+        from: new Date("2026-01-01"),
+        to: new Date("2026-01-31"),
+      },
+      viewerId,
+      logger,
+      defaultLocale,
+    );
+    expect(report).toMatchObject({
+      success: true,
+      data: {
+        reportCurrency: "USD",
+        draft: true,
+        incomeAccounts: [],
+        totalRevenue: 0,
+        totalExpenses: 0,
+        totalResult: 0,
+        assets: [{ code: "221", amount: 125.25 }],
+        totalAssets: 125.25,
+        totalLiabilities: 0,
+        netAssets: 125.25,
+        isBalanced: true,
+      },
+    });
+  });
+
+  it("requires a currency choice for mixed unvalued bookings and respects an explicit choice", async () => {
+    const { NonprofitStatementsRepository } = await import(
+      "./statements/repository"
+    );
+    const range = {
+      companyId: historicalCompanyId,
+      from: new Date("2026-01-01"),
+      to: new Date("2026-02-01"),
+    };
+    const mixed = await NonprofitStatementsRepository.calculate(
+      range,
+      viewerId,
+      logger,
+      defaultLocale,
+    );
+    expect(mixed).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+    const filtered = await NonprofitStatementsRepository.calculate(
+      { ...range, currency: "EUR" },
+      viewerId,
+      logger,
+      defaultLocale,
+    );
+    expect(filtered).toMatchObject({
+      success: true,
+      data: {
+        reportCurrency: "EUR",
+        totalRevenue: 40,
+        totalAssets: 40,
+        netAssets: 40,
+        isBalanced: true,
+      },
+    });
+    const outsider = await NonprofitStatementsRepository.calculate(
+      { ...range, currency: "USD" },
+      accountantId,
+      logger,
+      defaultLocale,
+    );
+    expect(outsider).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
   });
 });
