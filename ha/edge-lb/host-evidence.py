@@ -1959,13 +1959,17 @@ def journal_diagnostic_receipt(entry, app_container):
         ):
             return None
         kv = dict(READINESS_KV.findall(msg))
-        renderer_fields = {}
-        if PROBE_STARTED.fullmatch(kv.get("rendererProbeStartedAt", "")):
-            renderer_fields["rendererProbeStartedAt"] = kv["rendererProbeStartedAt"]
+        probe_fields = {}
+        for key in ("dbProbeStartedAt", "rendererProbeStartedAt"):
+            if PROBE_STARTED.fullmatch(kv.get(key, "")):
+                probe_fields[key] = kv[key]
+        for key in ("previousSampleAgeMs", "probeSampleMs", "staleProbeResponses"):
+            if re.fullmatch(r"\d{1,9}", kv.get(key, "")):
+                probe_fields[key] = kv[key]
         if kv.get("rendererProbeBoundary") in ("acquiring-socket", "connect", "response-headers", "http-response"):
-            renderer_fields["rendererProbeBoundary"] = kv["rendererProbeBoundary"]
+            probe_fields["rendererProbeBoundary"] = kv["rendererProbeBoundary"]
         if kv.get("db") == "false":
-            details = {"haService": "ha-app-readiness", **renderer_fields}
+            details = {"haService": "ha-app-readiness", **probe_fields}
             for key in ("readiness", "dbPath", "dbProbe", "rendererProbe"):
                 val = kv.get(key, "")
                 if READINESS_TOKEN.fullmatch(val):
@@ -1976,12 +1980,10 @@ def journal_diagnostic_receipt(entry, app_container):
             ):
                 if re.fullmatch(r"\d{1,9}", kv.get(key, "")):
                     details[key] = kv[key]
-            if PROBE_STARTED.fullmatch(kv.get("dbProbeStartedAt", "")):
-                details["dbProbeStartedAt"] = kv["dbProbeStartedAt"]
             return ("error", "HA app readiness: database unavailable", details, readiness_unit)
         if kv.get("app") == "unavailable":
             readiness = kv.get("readiness", "")
-            details = {"haService": "ha-app-readiness", **renderer_fields}
+            details = {"haService": "ha-app-readiness", **probe_fields}
             for src, dst in (
                 ("readiness", "readiness"),
                 ("rendererProbe", "rendererProbe"),

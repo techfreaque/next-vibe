@@ -2471,7 +2471,8 @@ class Evidence(unittest.TestCase):
             "MESSAGE": "2026-12-21T01:06:48.348Z db=false app=ready readiness=v1-db-unavailable "
             "rendererProbe=http-200 dbPath=local dbProbe=query-timeout dbProbeMs=5350 rendererProbeMs=226 "
             "dbProbeStartedAt=2026-12-21T01:06:42.998Z dbProbeConnectMs=2 dbProbeQueryMs=5348 "
-            "dbProbeHostCpuStealPct=63 hostCpuStealPct=unmeasured",
+            "dbProbeHostCpuStealPct=63 hostCpuStealPct=unmeasured "
+            "previousSampleAgeMs=6050 probeSampleMs=5350 staleProbeResponses=3",
         }
         level, message, details, _ = host.journal_diagnostic_receipt(entry, "next-vibe-app")
         self.assertEqual((level, message), ("error", "HA app readiness: database unavailable"))
@@ -2487,6 +2488,9 @@ class Evidence(unittest.TestCase):
             "dbProbeConnectMs": "2",
             "dbProbeQueryMs": "5348",
             "dbProbeHostCpuStealPct": "63",
+            "previousSampleAgeMs": "6050",
+            "probeSampleMs": "5350",
+            "staleProbeResponses": "3",
         })
 
     def test_readiness_receipt_keeps_renderer_deadline_boundary(self):

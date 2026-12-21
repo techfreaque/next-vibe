@@ -25,10 +25,12 @@ const pool = new Pool({
 pool.on("error", () => {
   // Idle-client errors resurface on the next sampled query; keep the process alive.
 });
+const sampleFreshnessMs = 2300;
 let sampledAt = -Infinity;
 let result;
 let failureDetail;
 let lastStatus;
+let staleProbeResponses = 0;
 async function readHostCpu() {
   try {
     const stat = await readFile("/proc/stat", "utf8");
@@ -184,6 +186,7 @@ async function databaseAnswers() {
   }
 }
 async function sample() {
+  const sampleStartedAt = performance.now();
   const before = await readHostCpu();
   const dbProbeStartedAt = new Date().toISOString();
   // Sample the VM again on a database miss even when the renderer answers.
@@ -232,9 +235,15 @@ async function sample() {
   if (result === "v1-renderer-cpu-steal") {
     failureDetail += `-cpu-steal-${cpuStealPct}pct-${probeMs}ms`;
   }
-  sampledAt = performance.now();
+  const completedAt = performance.now();
+  const previousSampleAgeMs = completedAt - sampledAt;
+  const previousSampleExpired =
+    Number.isFinite(previousSampleAgeMs) &&
+    previousSampleAgeMs >= sampleFreshnessMs;
+  sampledAt = completedAt;
   const status = `db=${db} app=${app.state} readiness=${result} rendererProbe=${app.reason} dbPath=${dbPath} dbProbe=${dbProbe.reason}`;
-  if (status !== lastStatus) {
+  // A slow sample can expire the last answer even if both samples agree.
+  if (status !== lastStatus || previousSampleExpired) {
     // eslint-disable-next-line no-console -- standalone edge service, stdout/stderr is its log
     console.log(
       new Date().toISOString(),
@@ -242,17 +251,28 @@ async function sample() {
       `dbProbeMs=${dbProbe.elapsedMs}`,
       `rendererProbeMs=${probeMs}`,
       `hostCpuStealPct=${cpuStealPct ?? "unmeasured"}`,
+      ...(previousSampleExpired
+        ? [
+            `previousSampleAgeMs=${Math.round(previousSampleAgeMs)}`,
+            `probeSampleMs=${Math.round(completedAt - sampleStartedAt)}`,
+            `staleProbeResponses=${staleProbeResponses}`,
+          ]
+        : []),
+      ...(!db || previousSampleExpired
+        ? [`dbProbeStartedAt=${dbProbeStartedAt}`]
+        : []),
       ...(!db
         ? [
-            `dbProbeStartedAt=${dbProbeStartedAt}`,
             `dbProbeConnectMs=${dbProbe.connectMs}`,
             `dbProbeQueryMs=${dbProbe.queryMs ?? "unmeasured"}`,
             `dbProbeHostCpuStealPct=${dbProbe.hostCpuStealPct ?? "unmeasured"}`,
           ]
         : []),
+      ...(app.state === "unavailable" || previousSampleExpired
+        ? [`rendererProbeStartedAt=${rendererProbeStartedAt}`]
+        : []),
       ...(app.state === "unavailable"
         ? [
-            `rendererProbeStartedAt=${rendererProbeStartedAt}`,
             `rendererProbeBoundary=${app.boundary}`,
             `rendererCpuPct=${rendererCpuPct ?? "unmeasured"}`,
           ]
@@ -263,6 +283,7 @@ async function sample() {
     );
   }
   lastStatus = status;
+  staleProbeResponses = 0;
   setTimeout(() => {
     void sample();
   }, 700);
@@ -272,7 +293,10 @@ createServer((req, res) => {
     res.writeHead(404).end();
     return;
   }
-  const fresh = performance.now() - sampledAt < 2300;
+  const fresh = performance.now() - sampledAt < sampleFreshnessMs;
+  if (!fresh && Number.isFinite(sampledAt)) {
+    staleProbeResponses += 1;
+  }
   const readiness = fresh ? result : "v1-unknown";
   const ok = readiness === "v1-ready";
   res

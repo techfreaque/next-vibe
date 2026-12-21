@@ -19,6 +19,9 @@ async function run() {
   let rendererReady = false;
   let writable = true;
   let dropLargeRequests = false;
+  let holdQuery = false;
+  let releaseQuery;
+  let reportedTimeOffset = 0;
   let cpuSteal = false;
   let totalTicks = 1000;
   let stealTicks = 0;
@@ -84,6 +87,11 @@ async function run() {
         async connect() {
           return {
             query: async (sql, params) => {
+              if (holdQuery) {
+                await new Promise((resolve) => {
+                  releaseQuery = resolve;
+                });
+              }
               if (dropLargeRequests && params?.[0]?.length >= 1400) {
                 return Promise.reject(
                   Object.assign(new Error("outgoing full-size packets lost"), {
@@ -109,7 +117,7 @@ async function run() {
     {
       require: (name) => modules[name],
       URL,
-      performance,
+      performance: { now: () => performance.now() + reportedTimeOffset },
       console: {
         log: (...fields) => diagnostics.push(fields.join(" ")),
         // eslint-disable-next-line no-console -- forwards the script under test to real stderr
@@ -183,6 +191,28 @@ async function run() {
   cpuSteal = false;
   dropLargeRequests = false;
   await until(() => state(200, "v1-ready"));
+  const diagnosticsBeforeGap = diagnostics.length;
+  holdQuery = true;
+  await until(() => releaseQuery !== undefined);
+  reportedTimeOffset += 2400;
+  assert.equal(await state(503, "v1-unknown", "sample-stale"), true);
+  holdQuery = false;
+  releaseQuery();
+  await until(() => state(200, "v1-ready"));
+  assert.ok(
+    diagnostics
+      .slice(diagnosticsBeforeGap)
+      .some(
+        (line) =>
+          line.includes("readiness=v1-ready") &&
+          /previousSampleAgeMs=\d+/.test(line) &&
+          /probeSampleMs=\d+/.test(line) &&
+          line.includes("staleProbeResponses=1 ") &&
+          /dbProbeStartedAt=\S+/.test(line) &&
+          /rendererProbeStartedAt=\S+/.test(line),
+      ),
+    diagnostics.join("\n"),
+  );
   writable = false;
   await until(() => state(503, "v1-db-unavailable", "db-not-writable-primary"));
   assert.ok(
@@ -227,7 +257,7 @@ async function run() {
   await until(async () => !(await databaseAdmission(true)).aborted);
   // eslint-disable-next-line no-console -- standalone test script output
   console.log(
-    "PASS renderer timeout with and without CPU steal, warm recovery, DB rejection, missing/legacy/timed-out companion, strict readiness and recovery",
+    "PASS renderer timeout with and without CPU steal, warm recovery, expired sample and recovery, DB rejection, missing/legacy/timed-out companion, strict readiness and recovery",
   );
 }
 
