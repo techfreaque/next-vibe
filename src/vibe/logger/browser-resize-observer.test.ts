@@ -401,6 +401,43 @@ describe("ResizeObserver delivery diagnostics", () => {
     expect(JSON.stringify(reports)).not.toContain("Private content");
   });
 
+  it("matches the dialog popper trigger by aria-controls even when another expanded control precedes it", () => {
+    const { document } = dom.window;
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<button data-testid="sidebar-toggle" aria-expanded="true" aria-controls="sidebar-panel"></button><button data-testid="model-picker-trigger" aria-expanded="true" aria-controls="radix-:r1:"></button><div data-radix-popper-content-wrapper style="--radix-popper-available-height: 453.33px"><div data-side="bottom"><div id="radix-:r1:" role="dialog">Picker</div></div></div>',
+    );
+    const trigger = document.querySelector(
+      '[data-testid="model-picker-trigger"]',
+    );
+    if (trigger instanceof dom.window.HTMLElement) {
+      trigger.getBoundingClientRect = (): DOMRect => ({
+        width: 623,
+        height: 56,
+        top: 142,
+        left: 0,
+        right: 623,
+        bottom: 198,
+        x: 0,
+        y: 142,
+        toJSON: () => ({}),
+      });
+    }
+    const reports: Delivery[] = [];
+    observeResizeObserverDelivery(true, (sample) => {
+      reports.push(sample);
+    });
+    renderFrame();
+    renderFrame();
+    expect(reports[0]?.dialogPopper).toMatchObject({
+      owner: "model-picker-trigger",
+      before: {
+        triggerTop: 142,
+        availableHeight: "453.33px",
+      },
+    });
+  });
+
   it("defers a resizing repeat inside the 250 ms episode window until the next notice settles", () => {
     const popper = dom.window.document.createElement("div");
     popper.setAttribute("data-radix-popper-content-wrapper", "");

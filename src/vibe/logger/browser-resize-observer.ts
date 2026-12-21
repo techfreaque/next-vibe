@@ -50,6 +50,7 @@ const CHAT_TOOLTIP_CONTROLS = [
 /** Static lowercase kebab-case test/tour slug only; excludes UUIDs and text. */
 const STATIC_SLUG_PATTERN = /^[a-z][a-z0-9-]{1,48}$/;
 const UUID_FRAGMENT_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}/i;
+const SAFE_CONTROL_ID_PATTERN = /^[a-zA-Z0-9_:-]+$/;
 export type ResizeObserverDeliveryEvidence = {
   observation: ObservationEnd | "hidden" | "untrusted";
   elapsedMs?: number;
@@ -202,7 +203,10 @@ function dialogPopperLayout(): {
   const sideHolder = dialog.closest("[data-side]");
   const side = sideHolder?.getAttribute("data-side") ?? null;
   const { width, height } = dialog.getBoundingClientRect();
-  const trigger = querySelector('[aria-expanded="true"][aria-controls]');
+  const trigger =
+    dialog.id && SAFE_CONTROL_ID_PATTERN.test(dialog.id)
+      ? querySelector(`[aria-expanded="true"][aria-controls="${dialog.id}"]`)
+      : querySelector('[aria-expanded="true"][aria-controls]');
   const triggerTop =
     dialog.id && trigger?.getAttribute("aria-controls") === dialog.id
       ? Math.round(trigger.getBoundingClientRect().top)
