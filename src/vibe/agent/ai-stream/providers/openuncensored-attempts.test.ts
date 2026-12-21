@@ -644,13 +644,50 @@ describe("OpenUncensored attempt settlement", () => {
     ).rejects.toBeDefined();
     const charge = await takeOpenUncensoredCharge(model, "v1");
     expect(charge?.requestCount).toBe(2);
-    expect(charge?.providerJob.providerJobIds).toEqual([
-      "req_failed",
-      "req_rejected",
+    expect(charge?.providerJob).toEqual({ providerJobId: "req_failed" });
+    expect(charge?.upstreamCost.providerRequests).toMatchObject([
+      { id: "req_failed", status: 500, billingBasis: "reported-cost" },
+      { id: "req_rejected", status: 400, billingBasis: "no-charge-evidence" },
     ]);
     expect(charge?.upstreamCost.upstreamCostUsd).toBe(0.012);
     expect(charge?.upstreamCost.fallbackCostUsd).toBe(0);
     expect(charge?.credits).toBe(upstreamCostToCredits(0.012));
+  });
+
+  it("attributes a throttled streaming retry's debit to the delivered request", async () => {
+    let attempts = 0;
+    const model = createOpenUncensored(
+      logger,
+      fakeFetch((url) => {
+        if (url.includes("/models/")) {
+          return catalog();
+        }
+        attempts++;
+        if (attempts === 1) {
+          return Response.json(
+            { error: { code: "key_lookup_throttled", message: "Key lookup throttled" } },
+            { status: 429, headers: { "x-request-id": "req_throttled" } },
+          );
+        }
+        return sse("req_delivered", [
+          ...finished.slice(0, -1),
+          'data: {"choices":[],"ou":{"cost_usd":0.017286}}',
+          "data: [DONE]",
+        ]);
+      }),
+      undefined,
+      BILLING_ROUTE,
+    ).chat("glm-5.3-uncensored");
+
+    expect(await streamText({ model, prompt, maxRetries: 1 }).text).toBe("hi");
+    const charge = await takeOpenUncensoredCharge(model, "chat-turn");
+    expect(charge?.requestCount).toBe(2);
+    expect(charge?.credits).toBe(upstreamCostToCredits(0.017286));
+    expect(charge?.upstreamCost.providerRequests).toMatchObject([
+      { id: "req_throttled", status: 429, usd: 0, billingBasis: "no-charge-evidence" },
+      { id: "req_delivered", status: 200, usd: 0.017286, billingBasis: "reported-cost" },
+    ]);
+    expect(charge?.providerJob).toEqual({ providerJobId: "req_delivered" });
   });
 
   it.each([false, true])("reports a transport failure before headers (timed abort %s)", async (timed) => {

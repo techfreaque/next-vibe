@@ -497,6 +497,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     let cachedInputTokens = 0;
     let cacheWriteTokens = 0;
     const providerRequests: UsageProviderRequest[] = [];
+    const billedRequestIds: string[] = [];
     // USD the user pays for: a loop-stopped attempt with a delivered answer
     // bills only that share; the rest of its receipt is ours.
     let billedUsd = 0;
@@ -514,12 +515,16 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         upstreamCostUsd += charge.receipt.usd;
       }
       const attempt = attempts[index];
-      billedUsd +=
+      const billedAttemptUsd =
         attempt?.abortReason === AbortReason.REPETITION_LOOP &&
         attempt.repetitionDeliveredShare !== undefined
           ? charge.receipt.usd *
             Math.min(1, Math.max(0, attempt.repetitionDeliveredShare))
           : charge.receipt.usd;
+      billedUsd += billedAttemptUsd;
+      if (billedAttemptUsd > 0 && charge.receipt.id) {
+        billedRequestIds.push(charge.receipt.id);
+      }
       if (
         attempt?.abortReason === AbortReason.USER_CANCELLED &&
         attempt.wireFinishReason === undefined
@@ -550,9 +555,9 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         providerRequests,
       },
       tokenUsage: { cachedInputTokens, cacheWriteTokens },
-      providerJob: mergeProviderJobIds(
-        attempts.map((attempt) => attempt.requestId ?? undefined),
-      ),
+      // Zero-cost requests stay in providerRequests for reconciliation. The
+      // ledger's job IDs identify the attempts that contributed to its debit.
+      providerJob: mergeProviderJobIds(billedRequestIds),
       requestCount: attempts.length,
       failoverCharges: this.failover?.take(operation) ?? [],
     };

@@ -192,6 +192,7 @@ describe("OpenUncensored spend reconciliation", () => {
     expect(result.text).toBe("Hi");
     expect(requests).toBe(2);
     expect(charge?.credits).toBeGreaterThan(0);
+    expect(charge?.providerJob).toEqual({ providerJobId: "req_paid" });
     const receipts = charge?.upstreamCost.providerRequests?.map((receipt) => ({
       ...receipt,
     }));
