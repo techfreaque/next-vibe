@@ -34,6 +34,7 @@ import { isSafeStoredFile } from "../storage-purge/selection";
 import { findDeletedThreadNamespaces } from "../storage-purge/thread-deletion";
 import {
   THREAD_ORPHAN_DELETE_CHUNK,
+  THREAD_ORPHAN_LIST_CONCURRENCY,
   THREAD_ORPHAN_LOOKUP_CHUNK,
   THREAD_ORPHAN_PAUSE_MS,
 } from "./constants";
@@ -42,7 +43,7 @@ import type {
   ThreadOrphanSweepPostResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
-import { findReferencedNamespaces } from "./references";
+import { findAllReferencedNamespaces } from "./references";
 import {
   classifyNamespace,
   isThreadNamespaceCandidate,
@@ -116,12 +117,12 @@ export class ThreadOrphanSweepRepository {
     const cutoff = orphanCutoff(new Date(), data.minAgeDays);
     const adapter = getStorageAdapter();
     // Storage keys keep their case; DB lookups compare lowercase ids.
+    const [rawNamespaces, referencedIds] = await Promise.all([
+      adapter.listThreadIds(abortSignal),
+      findAllReferencedNamespaces(),
+    ]);
     const namespaces = [
-      ...new Set(
-        (await adapter.listThreadIds(abortSignal)).filter(
-          isThreadNamespaceCandidate,
-        ),
-      ),
+      ...new Set(rawNamespaces.filter(isThreadNamespaceCandidate)),
     ];
     const state: DeleteState = { deletedSincePause: 0 };
 
@@ -151,68 +152,102 @@ export class ThreadOrphanSweepRepository {
       );
       const threadless = ids.filter((id) => !storedThreadIds.has(id));
       const tombstonedIds = await findDeletedThreadNamespaces(db, threadless);
-      const referencedIds = await findReferencedNamespaces(
-        threadless.filter((id) => !tombstonedIds.has(id)),
-      );
 
+      // Partition chunk: stored threads and non-tombstoned referenced namespaces
+      // never need a storage listing (their verdict is always storedThread or skipped).
+      const toList: string[] = [];
       for (const namespace of chunk) {
         if (abortSignal?.aborted) {
           break;
         }
-        result.namespacesScanned++;
-        if (storedThreadIds.has(namespace.toLowerCase())) {
+        const lower = namespace.toLowerCase();
+        if (storedThreadIds.has(lower)) {
+          result.namespacesScanned++;
           result.storedThreads++;
           continue;
         }
-        await yieldEventLoopTurn();
-        const files = await adapter.listFilesByThread(namespace, {
-          strict: true,
-          signal: abortSignal,
-        });
-        const verdict = classifyNamespace({
-          namespace,
-          files,
-          storedThreadIds,
-          tombstonedIds,
-          referencedIds,
-          cutoff,
-        });
-        if (verdict === OrphanVerdict.TOMBSTONED) {
-          result.tombstonedOrphans++;
-        } else if (verdict === OrphanVerdict.UNTRACKED) {
-          result.untrackedOrphans++;
-        } else {
+        if (!tombstonedIds.has(lower) && referencedIds.has(lower)) {
+          result.namespacesScanned++;
           result.skipped++;
           continue;
         }
-        const safeFiles = files.filter((file) =>
-          isSafeStoredFile(file, namespace),
-        );
-        result.filesMatched += safeFiles.length;
-        result.bytesMatched += safeFiles.reduce(
-          (sum, file) =>
-            sum + (Number.isSafeInteger(file.size) ? file.size : 0),
-          0,
-        );
-        const deletable =
-          verdict === OrphanVerdict.TOMBSTONED || data.includeUntracked;
-        if (data.dryRun || !deletable) {
-          continue;
+        toList.push(namespace);
+      }
+
+      for (
+        let listOffset = 0;
+        listOffset < toList.length;
+        listOffset += THREAD_ORPHAN_LIST_CONCURRENCY
+      ) {
+        if (abortSignal?.aborted) {
+          break;
         }
-        if (result.namespacesDeleted >= data.maxNamespaces) {
-          result.limitReached = true;
-          continue;
-        }
-        result.namespacesDeleted++;
-        await ThreadOrphanSweepRepository.deleteFiles(
-          adapter,
-          safeFiles,
-          verdict,
-          state,
-          result,
-          abortSignal,
-          logger,
+        await yieldEventLoopTurn();
+        const batch = toList.slice(
+          listOffset,
+          listOffset + THREAD_ORPHAN_LIST_CONCURRENCY,
         );
+        const listed = await Promise.all(
+          batch.map(async (namespace) => ({
+            namespace,
+            files: await adapter.listFilesByThread(namespace, {
+              strict: true,
+              parallelMetadataReads: true,
+              signal: abortSignal,
+            }),
+          })),
+        );
+
+        for (const { namespace, files } of listed) {
+          if (abortSignal?.aborted) {
+            break;
+          }
+          result.namespacesScanned++;
+          const verdict = classifyNamespace({
+            namespace,
+            files,
+            storedThreadIds,
+            tombstonedIds,
+            referencedIds,
+            cutoff,
+          });
+          if (verdict === OrphanVerdict.TOMBSTONED) {
+            result.tombstonedOrphans++;
+          } else if (verdict === OrphanVerdict.UNTRACKED) {
+            result.untrackedOrphans++;
+          } else {
+            result.skipped++;
+            continue;
+          }
+          const safeFiles = files.filter((file) =>
+            isSafeStoredFile(file, namespace),
+          );
+          result.filesMatched += safeFiles.length;
+          result.bytesMatched += safeFiles.reduce(
+            (sum, file) =>
+              sum + (Number.isSafeInteger(file.size) ? file.size : 0),
+            0,
+          );
+          const deletable =
+            verdict === OrphanVerdict.TOMBSTONED || data.includeUntracked;
+          if (data.dryRun || !deletable) {
+            continue;
+          }
+          if (result.namespacesDeleted >= data.maxNamespaces) {
+            result.limitReached = true;
+            continue;
+          }
+          result.namespacesDeleted++;
+          await ThreadOrphanSweepRepository.deleteFiles(
+            adapter,
+            safeFiles,
+            verdict,
+            state,
+            result,
+            abortSignal,
+            logger,
+          );
+        }
       }
     }
     result.scanComplete = !abortSignal?.aborted;

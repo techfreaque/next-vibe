@@ -9,6 +9,9 @@ export const THREAD_ORPHAN_MAX_NAMESPACES = 200;
 /** Namespaces resolved against the DB per query. */
 export const THREAD_ORPHAN_LOOKUP_CHUNK = 100;
 
+/** Threadless namespaces listed concurrently against storage per batch. */
+export const THREAD_ORPHAN_LIST_CONCURRENCY = 4;
+
 /** Files deleted between short pauses, to keep S3 request bursts small. */
 export const THREAD_ORPHAN_DELETE_CHUNK = 25;
 export const THREAD_ORPHAN_PAUSE_MS = 200;

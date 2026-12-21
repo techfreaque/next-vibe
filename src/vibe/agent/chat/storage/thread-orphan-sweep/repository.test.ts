@@ -70,11 +70,23 @@ const stored = new Map<string, FileMetadata>(
   [...keepers, lateUpload, deletedThreadFile, untrackedFile, untrackedFile2].map((f) => [f.id, f]),
 );
 
+const listedNamespaces: string[] = [];
+let sawParallelMetadataReads = false;
+
 mock.module("next-vibe/database", () => ({ db: fixtureDb }));
 mock.module("../index", () => ({
   getStorageAdapter: () => ({
     listThreadIds: async () => [...new Set([...stored.values()].map((f) => f.threadId))],
-    listFilesByThread: async (threadId: string) => [...stored.values()].filter((f) => f.threadId === threadId),
+    listFilesByThread: async (
+      threadId: string,
+      options?: { parallelMetadataReads?: boolean },
+    ) => {
+      listedNamespaces.push(threadId);
+      if (options?.parallelMetadataReads) {
+        sawParallelMetadataReads = true;
+      }
+      return [...stored.values()].filter((f) => f.threadId === threadId);
+    },
     deleteFileContent: async () => undefined,
     deleteFileMetadata: async (file: FileMetadata) => {
       stored.delete(file.id);
@@ -114,6 +126,8 @@ afterAll(async () => {
 });
 
 test("a dry run counts orphans and deletes nothing", async () => {
+  listedNamespaces.length = 0;
+  sawParallelMetadataReads = false;
   const result = await run({ ...request, dryRun: true }, undefined, logger, defaultLocale);
   expect(result.success).toBe(true);
   if (!result.success) {
@@ -125,6 +139,18 @@ test("a dry run counts orphans and deletes nothing", async () => {
   expect(result.data.filesMatched).toBe(4);
   expect(result.data.filesDeleted).toBe(0);
   expect(stored.size).toBe(14);
+  // Stored threads and referenced namespaces must be skipped without listing storage.
+  for (const skippedId of [
+    storedThread,
+    studio,
+    studioInput,
+    studioFrame,
+    voiceClip,
+    cortexMedia,
+  ]) {
+    expect(listedNamespaces).not.toContain(skippedId);
+  }
+  expect(sawParallelMetadataReads).toBe(true);
 });
 
 test("the default run empties only deleted threads' namespaces", async () => {

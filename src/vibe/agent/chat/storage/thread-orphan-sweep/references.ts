@@ -18,6 +18,56 @@ import { studioGenerations } from "../../../media-studio/db";
 import { customVoices } from "../../../text-to-speech/voices/db";
 import { referencedNamespaces } from "./selection";
 
+const UUID_PATH_PATTERN =
+  "/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/";
+
+/**
+ * Lowercase ids of every storage namespace currently referenced by a Studio
+ * result/settings URL, a /v1 result URL, a voice clip or a live Cortex file.
+ * Runs one pass per table and extracts matched UUIDs in SQL so full-bucket
+ * sweeps do not repeat full-table LIKE scans per chunk or transfer large
+ * content/settings blobs.
+ */
+export async function findAllReferencedNamespaces(): Promise<Set<string>> {
+  const [studioUrl, studioSettings, jobs, voices, cortex] = await Promise.all([
+    db.execute<{ id: string }>(sql`
+      SELECT DISTINCT lower((regexp_matches(${studioGenerations.url}, ${UUID_PATH_PATTERN}, 'gi'))[1]) AS id
+      FROM ${studioGenerations}
+      WHERE ${studioGenerations.url} IS NOT NULL
+    `),
+    db.execute<{ id: string }>(sql`
+      SELECT DISTINCT lower((regexp_matches(${studioGenerations.settings}::text, ${UUID_PATH_PATTERN}, 'gi'))[1]) AS id
+      FROM ${studioGenerations}
+      WHERE ${studioGenerations.settings} IS NOT NULL
+    `),
+    db.execute<{ id: string }>(sql`
+      SELECT DISTINCT lower((regexp_matches(${v1MediaJobs.resultUrl}, ${UUID_PATH_PATTERN}, 'gi'))[1]) AS id
+      FROM ${v1MediaJobs}
+      WHERE ${v1MediaJobs.resultUrl} IS NOT NULL
+    `),
+    db.execute<{ id: string }>(sql`
+      SELECT DISTINCT lower((regexp_matches(${customVoices.sampleUrl}, ${UUID_PATH_PATTERN}, 'gi'))[1]) AS id
+      FROM ${customVoices}
+      WHERE ${customVoices.sampleUrl} IS NOT NULL
+    `),
+    db.execute<{ id: string }>(sql`
+      SELECT DISTINCT lower((regexp_matches(${cortexNodes.content}, ${UUID_PATH_PATTERN}, 'gi'))[1]) AS id
+      FROM ${cortexNodes}
+      WHERE ${cortexNodes.isDeleted} = false AND ${cortexNodes.content} IS NOT NULL
+    `),
+  ]);
+
+  const found = new Set<string>();
+  for (const res of [studioUrl, studioSettings, jobs, voices, cortex]) {
+    for (const row of res.rows) {
+      if (row.id) {
+        found.add(row.id);
+      }
+    }
+  }
+  return found;
+}
+
 /** Lowercase ids of `ids` that a Studio result/settings URL, a /v1 result URL, a voice clip or a live Cortex file points into. */
 export async function findReferencedNamespaces(
   ids: readonly string[],
