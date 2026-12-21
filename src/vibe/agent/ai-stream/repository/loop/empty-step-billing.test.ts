@@ -31,7 +31,6 @@ import {
   calculateTokenCostUsd,
   listedCostToCredits,
 } from "../../../models/models";
-import { creditsWithoutPlatformMarkup } from "../../../models/models";
 import { type ChatModelOption, ChatModelId, getChatModelById } from "../../models";
 import { chatModelDefinitions } from "../../models-definitions";
 import * as recorder from "../../provider-costs/recorder";
@@ -41,6 +40,7 @@ import {
   type GenerationAttemptRecord,
   OpenRouterGenerationAttempts,
 } from "../../providers/openrouter/generation-attempts";
+import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
 import { markProviderRequestFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import { withBufferedToolCalls } from "../../providers/shared/tool-call-delta-buffer";
 import { createVeniceAI } from "../../providers/venice-ai";
@@ -337,7 +337,9 @@ describe("turn completion (models without tools)", () => {
       await complete(loop, result);
 
       expect(await result.reasoningText).toBe("Reasoning only");
-      expect(billed()).toBe(tracked ? 1.07 : 0);
+      expect(billed()).toBe(
+        tracked ? listedCostToCredits(0.01, loop.p.modelConfig) : 0,
+      );
       expect(ctx.providerJobIds).toEqual(
         tracked ? ["venice-completed-tool-fixture"] : [],
       );
@@ -622,10 +624,7 @@ describe("turn completion (models without tools)", () => {
     expect(rows[1]?.type === "model" && rows[1].settlesTurnHolds).toBeFalsy();
   });
 
-  it("waives the markup on a failover row when the turn never answered", async () => {
-    // Prod 2026-12-15: an empty final step on NanoGPT failed over to AI/ML
-    // API, which also came back empty; its row kept the markup the turn's own
-    // row waived.
+  it("keeps the normal charge on a served failover row when the turn never answered", async () => {
     const { loop, run, ctx } = setup(
       ChatModelId.GLM_5_3_UNCENSORED,
       chunkStream({ finishReason: "stop" }),
@@ -659,7 +658,7 @@ describe("turn completion (models without tools)", () => {
       .map(([params]) => params)
       .find((params) => params.meterChargeKey === "failover:0");
     expect(failoverRow).toMatchObject({
-      amount: creditsWithoutPlatformMarkup(4),
+      amount: 4,
       apiProvider: ApiProvider.AIMLAPI,
     });
   });
@@ -938,7 +937,13 @@ describe("step-tracked turns (models with tools)", () => {
       turnBudget: { totalInputTokens: 1000, totalOutputTokens: 200 },
       upstreamCost: { billingBasis: "token_price", upstreamCostUsd: 0 },
     });
-    expect(deduct.mock.calls[0]?.[0].amount).toBeGreaterThan(0);
+    expect(deduct.mock.calls[0]?.[0].amount).toBe(
+      listedCostToCredits(
+        calculateTokenCostUsd(loop.p.modelConfig, 1000, 200) *
+          OPENROUTER_TOKEN_FALLBACK_MULTIPLIER,
+        loop.p.modelConfig,
+      ),
+    );
     expect(attempts.latestGenerationIdSince(1)).toBeNull();
   });
 
@@ -1275,14 +1280,12 @@ describe("cut-off step on abort", () => {
       } else {
         expect(partial).not.toHaveBeenCalled();
       }
-      expect(metadata.mock.calls.at(-1)).toEqual([
-        messageId,
-        expect.objectContaining({
-          ...counts,
-          finishReason: "stop",
-          creditCost: Math.round(cost * 100) / 100,
-        }),
-      ]);
+      expect(metadata.mock.calls.at(-1)?.[0]).toBe(messageId);
+      expect(metadata.mock.calls.at(-1)?.[1]).toMatchObject({
+        ...counts,
+        finishReason: "stop",
+        creditCost: cost,
+      });
       expect(tokens.mock.calls.at(-1)?.[0]).toMatchObject({
         messageId,
         totalTokens: 51_133,

@@ -6,7 +6,6 @@
 
 import { describe, expect, it } from "bun:test";
 
-import { creditsWithoutPlatformMarkup } from "../../../models/models";
 import {
   emptyStepAfterTools,
   endLoopNeedsAnswerStep,
@@ -53,15 +52,6 @@ describe("endLoopNeedsAnswerStep", () => {
   it("applies to interactive turns, not background tasks", () => {
     expect(endLoopNeedsAnswerStep({})).toBe(true);
     expect(endLoopNeedsAnswerStep({ cronTaskId: "task-1" })).toBe(false);
-  });
-});
-
-describe("creditsWithoutPlatformMarkup", () => {
-  it("bills the provider's share only, rounded up to 0.01", () => {
-    expect(creditsWithoutPlatformMarkup(0.32)).toBe(0.2);
-    expect(creditsWithoutPlatformMarkup(8.01)).toBe(5);
-    expect(creditsWithoutPlatformMarkup(0.01)).toBe(0.01);
-    expect(creditsWithoutPlatformMarkup(0)).toBe(0);
   });
 });
 

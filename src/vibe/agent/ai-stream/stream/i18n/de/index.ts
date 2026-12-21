@@ -661,6 +661,8 @@ export const translations: typeof enTranslations = {
       "Das Modell hat sein Ausgabelimit erreicht, ohne eine Antwort zu schreiben. Für die Modellnutzung fällt keine Plattformgebühr an. Kürzen Sie Ihre Anfrage oder wählen Sie ein anderes Modell.",
     outputLimitBeforeAnswerBilled:
       "Das Modell hat sein Ausgabelimit erreicht, bevor es eine Antwort geschrieben hat. Für diesen Durchlauf wurden Credits berechnet. Kürze deine Eingabe oder wechsle das Modell.",
+    emptyAnswerBilled:
+      "Das Modell hat angehalten, bevor es eine Antwort geschrieben hat. Die ausgeführten Schritte wurden berechnet. Versuchen Sie es erneut oder wählen Sie ein anderes Modell.",
     emptyAnswerFree:
       "Das Modell hat ohne Antwort beendet. Ihnen wurde nichts berechnet. Versuchen Sie es erneut oder wählen Sie ein anderes Modell.",
     outputLimitBeforeAnswerFree:

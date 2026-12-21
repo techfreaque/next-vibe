@@ -651,6 +651,8 @@ export const translations: typeof enTranslations = {
       "O modelo atingiu o limite de saída antes de escrever uma resposta. A plataforma não cobra taxa pelo uso do modelo nesta execução. Tente um prompt mais curto ou escolha outro modelo.",
     outputLimitBeforeAnswerBilled:
       "O modelo atingiu o limite de saída antes de responder. Esta tentativa consumiu créditos. Encurte a mensagem ou troque de modelo.",
+    emptyAnswerBilled:
+      "O modelo parou antes de responder. Foram cobradas as etapas que ele concluiu. Tente de novo ou escolha outro modelo.",
     emptyAnswerFree:
       "O modelo encerrou a execução sem escrever uma resposta. Você não recebeu nenhuma cobrança. Tente de novo ou escolha outro modelo.",
     outputLimitBeforeAnswerFree:

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { ApiProvider } from "../../../models/models";
+import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
 import { TokenAccumulator } from "./token-accumulator";
 import { settleTurnMeter, turnCreditsUsed } from "./turn-meter";
@@ -102,7 +102,9 @@ describe("settleTurnMeter", () => {
       upstreamCostUsd: 0.0027357,
       upstreamCostSteps: 1,
     };
-    expect(TokenAccumulator.spentCredits(ctx, ROUTE)).toBe(0.438676);
+    expect(TokenAccumulator.spentCredits(ctx, ROUTE)).toBe(
+      upstreamCostToCredits(ctx.upstreamCostUsd, ROUTE),
+    );
   });
 
   it("accepts a difference within per-request rounding", () => {

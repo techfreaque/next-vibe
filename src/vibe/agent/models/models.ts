@@ -1520,14 +1520,6 @@ export function upstreamCostToCredits(
   return listedCostToCredits(costUsd, route);
 }
 
-/**
- * Strip platform markup from a charge for an empty or reasoning-only answer.
- * The provider's share is still charged at ledger precision.
- */
-export function creditsWithoutPlatformMarkup(credits: number): number {
-  return roundMediaCost(credits / (1 + STANDARD_MARKUP_PERCENTAGE));
-}
-
 export function calculateCreditCost(
   modelOption: CreditCostInput,
   actualInputTokens: number,

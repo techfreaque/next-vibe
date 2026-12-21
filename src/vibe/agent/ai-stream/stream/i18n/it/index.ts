@@ -702,6 +702,8 @@ export const translations: typeof enTranslations = {
       "Il modello ha raggiunto il limite di generazione prima di rispondere. Non ci sono commissioni di piattaforma sull’uso del modello. Accorcia la richiesta o scegli un altro modello.",
     outputLimitBeforeAnswerBilled:
       "Il modello ha esaurito il limite di output prima di rispondere. Questa richiesta ha consumato crediti. Accorcia il messaggio o cambia modello.",
+    emptyAnswerBilled:
+      "Il modello si è fermato prima di rispondere. Sono stati addebitati i passaggi completati. Riprova o scegli un altro modello.",
     emptyAnswerFree:
       "Il modello si è concluso senza scrivere una risposta. Non ti è stato addebitato nulla. Prova di nuovo o scegli un altro modello.",
     outputLimitBeforeAnswerFree:

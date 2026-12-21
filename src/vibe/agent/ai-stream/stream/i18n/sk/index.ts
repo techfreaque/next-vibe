@@ -688,6 +688,8 @@ export const translations: typeof enTranslations = {
       "Model dosiahol limit generovania skôr, než napísal odpoveď. Za používanie modelu sa neúčtuje poplatok platformy. Skráť zadanie alebo vyber iný model.",
     outputLimitBeforeAnswerBilled:
       "Model vyčerpal limit výstupu skôr, než stihol odpovedať. Za tento pokus sa odpočítali kredity. Skráť zadanie alebo vyber iný model.",
+    emptyAnswerBilled:
+      "Model sa zastavil skôr, než odpovedal. Za dokončené kroky sa odpočítali kredity. Skús znova alebo vyber iný model.",
     emptyAnswerFree:
       "Model nevytvoril odpoveď. Nič sa ti neúčtovalo. Skús znova alebo vyber iný model.",
     outputLimitBeforeAnswerFree:

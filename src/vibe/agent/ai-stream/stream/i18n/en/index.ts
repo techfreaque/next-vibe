@@ -640,6 +640,8 @@ export const translations = {
       "The model reached its output limit before writing an answer. There is no platform fee on the model’s usage. Try a shorter prompt or choose another model.",
     outputLimitBeforeAnswerBilled:
       "The model used its output limit before writing an answer. This turn used credits. Try a shorter prompt or switch models.",
+    emptyAnswerBilled:
+      "The model stopped before writing an answer. You were charged for the work it completed. Try again or pick another model.",
     emptyAnswerFree:
       "The model ended without writing an answer. You were not charged. Try again or pick another model.",
     outputLimitBeforeAnswerFree:

@@ -699,6 +699,8 @@ export const translations: typeof enTranslations = {
       "El modelo alcanzó su límite de generación antes de responder. El uso del modelo no tiene comisión de plataforma. Acorta tu solicitud o elige otro modelo.",
     outputLimitBeforeAnswerBilled:
       "El modelo agotó su límite de salida antes de responder. Esta consulta consumió créditos. Acorta el mensaje o cambia de modelo.",
+    emptyAnswerBilled:
+      "El modelo se detuvo antes de responder. Se cobraron los pasos que completó. Vuelve a intentarlo o elige otro modelo.",
     emptyAnswerFree:
       "El modelo terminó sin escribir una respuesta. No se te cobró nada. Prueba de nuevo o elige otro modelo.",
     outputLimitBeforeAnswerFree:

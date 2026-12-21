@@ -62,10 +62,8 @@ export function turnCreditsUsed(
 
 /**
  * Read the meter at settlement, before the model charge is deducted, and
- * compare its model part with the model credits the turn is charged (before
- * any empty-answer markup waiver or balance cap, which are separate,
- * logged outcomes). A difference beyond rounding is an error with both
- * values and the route.
+ * compare its model part with the model credits before any balance cap.
+ * A difference beyond rounding is an error with both values and the route.
  */
 export function settleTurnMeter(params: {
   ctx: TurnMeterCounters;

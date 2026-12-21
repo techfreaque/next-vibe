@@ -24,10 +24,7 @@ import {
   repairMangledStorageUrlsInText,
 } from "../../../chat/storage/storage-url";
 import { getEnvAvailability } from "../../../env-availability";
-import {
-  ApiProvider,
-  creditsWithoutPlatformMarkup,
-} from "../../../models/models";
+import { ApiProvider } from "../../../models/models";
 import {
   mergeProviderJobIds,
   withNanoGptReceiptId,
@@ -836,13 +833,10 @@ export async function complete(
             imageOutputTokens: finalImageOutputTokens,
           })
         : { credits: 0, upstreamCost: undefined });
-  const { credits: fullCreditCost, upstreamCost } = resolvedCharge;
-  // Empty answer: the turn streamed no visible text and produced no media.
-  // With nothing delivered at all the charge above is already 0. A tool-only
-  // turn that never answered pays the provider's real cost of its tool steps
-  // (the empty last request is free); the platform waives its markup.
-  // Background task turns may legitimately end without prose and keep the
-  // normal charge.
+  const { credits: modelCreditCost, upstreamCost } = resolvedCharge;
+  // Step accounting already excludes the failed final request for tool loops.
+  // A missing answer still needs an error message, while completed tool steps
+  // retain the prices of the routes that served them.
   // The step that answered the last tool results came back empty: the turn
   // never gave its final answer, even when an earlier step wrote text (prod
   // 2026-12-15: GPT-6.1 Terra on AI/ML API, finish stop with 4 output tokens
@@ -861,29 +855,13 @@ export async function complete(
       !producedMedia &&
       endLoopNeedsAnswerStep(state.p.toolExecutionContext)) ||
     finalAnswerMissing;
-  const modelCreditCost =
-    isEmptyAnswer && !wireCharge
-      ? creditsWithoutPlatformMarkup(fullCreditCost)
-      : fullCreditCost;
-  // The rows of other routes follow the same rule: a turn that never
-  // answered pays their provider cost, not the platform markup (prod
-  // 2026-12-15: an empty final step failed over to AI/ML API, which also came
-  // back empty, and that row kept the markup the turn's own row waived).
-  const failoverCharges: RouteChargeRow[] =
-    isEmptyAnswer && !wireCharge
-      ? routeCharges.map((charge) => ({
-          ...charge,
-          credits: creditsWithoutPlatformMarkup(charge.credits),
-        }))
-      : routeCharges;
-  const failoverCredits = routeFailoverCredits(failoverCharges);
+  const failoverCredits = routeFailoverCredits(routeCharges);
   // The turn's total: its own model charge plus any requests a mid-stream
   // route failover sent to the next route (billed as their own rows).
   const actualCreditCost =
     failoverCredits > 0
       ? toLedgerCredits(modelCreditCost + failoverCredits)
       : modelCreditCost;
-  // Before the empty-answer waiver: the meter prices the steps as served.
   const turnMeter = settleTurnMeter({
     ctx: state.p.ctx,
     modelConfig,
@@ -892,7 +870,7 @@ export async function complete(
     model,
     threadId,
     settlement: "completed-turn",
-    chargedModelCredits: fullCreditCost + routeFailoverCredits(routeCharges),
+    chargedModelCredits: actualCreditCost,
     meterFailoverCredits: routeFailoverCredits(failoverRequests),
     meterStepCredits: accruedModelCreditsForTask(state),
     pricedRequests:
@@ -927,16 +905,14 @@ export async function complete(
     providerModel: modelConfig.providerModel,
     threadId,
     creditCost: actualCreditCost,
-    ...(isEmptyAnswer && !wireCharge
-      ? { emptyAnswer: true, creditCostBeforeMarkupWaiver: fullCreditCost }
-      : {}),
+    ...(isEmptyAnswer ? { emptyAnswer: true } : {}),
     ...(turnProducedOutput ? {} : { noOutputDelivered: true }),
     unbilledEmptySteps: wireCharge ? 0 : state.p.ctx.emptyModelSteps,
     providerAttempts: wireCharge?.requestCount,
     ...(failoverCredits > 0
       ? {
           routeFailoverCredits: failoverCredits,
-          routeFailoverRequests: failoverCharges.length,
+          routeFailoverRequests: routeCharges.length,
         }
       : {}),
     upstreamCostUsd: upstreamCost?.upstreamCostUsd ?? null,
@@ -1245,17 +1221,14 @@ export async function complete(
         })
       : t(budgetMessageKey));
   const outputLimitedBeforeAnswer = isEmptyAnswer && finishReason === "length";
-  // The copy states the charge: free when nothing was billed, provider cost
-  // without platform fee when earlier tool steps were billed.
+  // Explain the charge on turns that ended without an answer.
   const emptyAnswerKey =
     actualCreditCost > 0
-      ? wireCharge
-        ? outputLimitedBeforeAnswer
-          ? "errors.outputLimitBeforeAnswerBilled"
-          : "errors.noResponse"
-        : outputLimitedBeforeAnswer
-          ? "errors.outputLimitBeforeAnswer"
-          : "errors.emptyAnswer"
+      ? outputLimitedBeforeAnswer
+        ? "errors.outputLimitBeforeAnswerBilled"
+        : wireCharge
+          ? "errors.noResponse"
+          : "errors.emptyAnswerBilled"
       : outputLimitedBeforeAnswer
         ? "errors.outputLimitBeforeAnswerFree"
         : "errors.emptyAnswerFree";
@@ -1479,7 +1452,6 @@ export async function complete(
             outputTokens: usage.outputTokens,
             reasoningTokens,
             creditCost: actualCreditCost,
-            creditCostBeforeMarkupWaiver: fullCreditCost,
             providerStepEvidence,
             // Prompt-engineered routes: where the final step's output went
             // (reasoning field, whitespace, unclosed <think>, tool markup).
@@ -1627,7 +1599,6 @@ export async function complete(
             emptyKey === "errors.insufficientCredits"
               ? ErrorResponseTypes.PAYMENT_REQUIRED
               : providerFailed ||
-                  emptyKey === "errors.outputLimitBeforeAnswer" ||
                   emptyKey === "errors.outputLimitBeforeAnswerBilled" ||
                   emptyKey === "errors.outputLimitBeforeAnswerFree"
                 ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR
@@ -1740,7 +1711,7 @@ export async function complete(
       wireCharge?.providerJob ??
       mergeProviderJobIds(servedSplit?.providerJobIds ?? ctx.providerJobIds),
   });
-  await deductRouteFailoverCharges(state, failoverCharges);
+  await deductRouteFailoverCharges(state, routeCharges);
 
   // Flush ALL pending throttled writes BEFORE signaling idle. Anyone who
   // reads the thread the moment streamingState flips (queued turns, tests,
