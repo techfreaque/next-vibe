@@ -916,15 +916,22 @@ export async function generateWithAimlapi(params: {
           typeof error === "object" &&
           error?.code === "moderation_blocked" &&
           moderationStage === "input";
+        const accountPolicy =
+          response.status === 403 &&
+          /^usage policy restriction:/i.test(errorMessage.trim()) &&
+          /\bfor this account\b/i.test(errorMessage) &&
+          /\busage policy violations?\b/i.test(errorMessage);
         // A 400 refusal can arrive as plain text (no JSON body): the wording
         // still decides. An HTTP 200 needs the parsed body.
-        const refusalKind = inputModeration
-          ? "inputModeration"
-          : response.status === 400 || (response.ok && data)
-            ? AIMLAPI_POLICY_REFUSALS.find(({ pattern }) =>
-                pattern.test(errorMessage.trim()),
-              )?.kind
-            : undefined;
+        const refusalKind = accountPolicy
+          ? "accountPolicy"
+          : inputModeration
+            ? "inputModeration"
+            : response.status === 400 || (response.ok && data)
+              ? AIMLAPI_POLICY_REFUSALS.find(({ pattern }) =>
+                  pattern.test(errorMessage.trim()),
+                )?.kind
+              : undefined;
         if (refusalKind) {
           const providerRequestId =
             providerJobId ??
@@ -968,10 +975,19 @@ export async function generateWithAimlapi(params: {
           // content-filter refusal, not a fault. The receipt (request id,
           // kind, reported spend) stays on the info record. Repeated
           // refusals end in an end-user block, which stays an error below.
-          logger.info(
-            OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED,
-            evidence,
-          );
+          if (accountPolicy) {
+            // This restriction applies to the provider account. Keep the
+            // supplier failure visible and do not retry it as an outage.
+            logger.error(
+              "[AIMLAPI Images] Provider restricted image requests for the account",
+              { ...evidence, supplierAttempts: [receipt] },
+            );
+          } else {
+            logger.info(
+              OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED,
+              evidence,
+            );
+          }
           return success({
             imageUrl: "",
             // A refused call that AI/ML API still charged: the repository
@@ -987,7 +1003,9 @@ export async function generateWithAimlapi(params: {
             firstBodyMs,
             refusal: {
               kind: "contentPolicy",
-              message: t("post.errors.providerPromptRejected"),
+              message: accountPolicy
+                ? t("post.errors.providerUsagePolicyRestricted")
+                : t("post.errors.providerPromptRejected"),
             },
           });
         }

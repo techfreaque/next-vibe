@@ -177,6 +177,8 @@ export const translations: typeof enTranslations = {
         "Filter konten penyedia gambar menolak prompt ini: {{error}}. Model ini akan menolak prompt yang sama lagi, jadi jangan kirim ulang tanpa perubahan. Ubah prompt-nya. Kredit Anda tidak dipotong.",
       providerPromptRejected:
         "Penyedia gambar menolak prompt ini. Ubah prompt atau pilih model lain. Kredit Anda tidak dipotong.",
+      providerUsagePolicyRestricted:
+        "Penyedia gambar membatasi akses ke model ini sesuai kebijakan penggunaannya. Tidak ada kredit yang dipotong.",
       providerRequestBlocked:
         "Penyedia gambar memblokir permintaan dari akun Anda sampai {{until}}. Pemblokiran ini dari penyedia, bukan dari kami. Sementara itu, pilih model gambar lain. Kredit Anda tidak dipotong.",
       providerAccountUnavailable:

@@ -180,6 +180,8 @@ export const translations: typeof enTranslations = {
         "Le filtre de contenu du fournisseur d'images a refusé ce prompt : {{error}}. Ce modèle refusera de nouveau le même prompt, ne le renvoyez donc pas tel quel. Reformulez le prompt. Rien ne vous a été facturé.",
       providerPromptRejected:
         "Le fournisseur d’images a refusé la demande. Reformulez-la ou choisissez un autre modèle. Aucun crédit n’a été débité.",
+      providerUsagePolicyRestricted:
+        "Le fournisseur d’images a restreint l’accès à ce modèle en application de sa politique d’utilisation. Aucun crédit n’a été débité.",
       providerRequestBlocked:
         "Le fournisseur d’images bloque les demandes de votre compte jusqu’au {{until}}. Ce blocage vient du fournisseur, pas de nous. D’ici là, choisissez un autre modèle d’image. Aucun crédit n’a été débité.",
       providerAccountUnavailable:

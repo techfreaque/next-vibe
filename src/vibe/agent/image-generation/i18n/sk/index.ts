@@ -177,6 +177,8 @@ export const translations: typeof enTranslations = {
         "Filter obsahu poskytovateľa obrázkov odmietol tento prompt: {{error}}. Tento model odmietne rovnaký prompt znova, preto ho neposielaj bez zmeny. Prompt preformuluj. Kredity sa ti neodpočítali.",
       providerPromptRejected:
         "Poskytovateľ obrázkov túto požiadavku odmietol. Upravte zadanie alebo vyberte iný model. Žiadne kredity sme neodpočítali.",
+      providerUsagePolicyRestricted:
+        "Poskytovateľ obrázkov obmedzil prístup k tomuto modelu podľa svojich pravidiel používania. Neodpočítali sa žiadne kredity.",
       providerRequestBlocked:
         "Poskytovateľ obrázkov blokuje požiadavky z vášho účtu do {{until}}. Blokáciu uplatnil poskytovateľ, nie my. Dovtedy vyberte iný model obrázkov. Žiadne kredity sme neodpočítali.",
       providerAccountUnavailable:

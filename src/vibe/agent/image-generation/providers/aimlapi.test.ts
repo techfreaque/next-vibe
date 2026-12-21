@@ -570,6 +570,53 @@ describe("generateWithAimlapi", () => {
     }
   });
 
+  test("reports a provider account restriction as a terminal image refusal", async () => {
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const { fetchImpl, calls } = scriptedFetch([
+        Response.json({
+          error: {
+            message: "Usage policy restriction: Access to image generation is restricted for this account after usage policy violations reported by provider safety checks.",
+          },
+        }, { status: 403, headers: { "x-request-id": "fixture-account-policy" } }),
+        json({ error: { message: "Forbidden" } }, 403),
+      ]);
+      const params = {
+        providerModel: "google/gemini-nano-banana-3",
+        prompt: "fixture",
+        logger,
+        locale: "en-GLOBAL",
+        safetyIdentifier,
+        fetchImpl,
+      } satisfies Parameters<typeof generateWithAimlapi>[0];
+
+      expect(await generateWithAimlapi(params)).toMatchObject({
+        success: true,
+        data: {
+          imageUrl: "",
+          providerJobId: "fixture-account-policy",
+          refusal: {
+            kind: "contentPolicy",
+            message: "The image provider restricted access to this model under its usage policy. No credits were charged.",
+          },
+        },
+      });
+      expect(calls).toHaveLength(1);
+      expect(error).toHaveBeenCalledWith(
+        "[AIMLAPI Images] Provider restricted image requests for the account",
+        expect.objectContaining({ status: 403, refusalKind: "accountPolicy", providerRequestId: "fixture-account-policy" }),
+      );
+      expect((await generateWithAimlapi(params)).success).toBe(false);
+      expect(calls).toHaveLength(2);
+      expect(error).toHaveBeenLastCalledWith(
+        "[AIMLAPI Images] API error",
+        expect.objectContaining({ status: 403, failureClass: "http-403" }),
+      );
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   test("returns the charge AI/ML API reports for a refused call so it is stored as absorbed cost", async () => {
     const info = spyOn(logger, "info").mockImplementation(() => undefined);
     try {
