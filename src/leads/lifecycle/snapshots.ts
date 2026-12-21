@@ -28,6 +28,7 @@ import {
   DISPUTE_CANCELLATION_TRIGGERS,
   SubscriptionStatus,
 } from "@/subscription/enum";
+import { caseFoldedEmailSql } from "@/user/public/signup/email-guard";
 
 import { lifecycleSends } from "./db";
 import type { ContactSnapshot } from "./eligibility";
@@ -334,10 +335,10 @@ export async function loadSnapshots(
       .where(
         userIds.length > 0
           ? or(
-              inArray(sql`lower(${leads.email})`, batch),
+              inArray(caseFoldedEmailSql(leads.email), batch),
               inArray(leads.convertedUserId, userIds),
             )
-          : inArray(sql`lower(${leads.email})`, batch),
+          : inArray(caseFoldedEmailSql(leads.email), batch),
       );
 
     const pool = await loadPoolCredits(
