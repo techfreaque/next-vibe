@@ -485,31 +485,28 @@ export async function runRelayBranch(
         )
       : undefined;
 
-  if (
-    data.rootFolderId === DefaultFolderId.PUBLIC &&
-    historyRows.length === 0
-  ) {
+  const placement = await ThreadsRepository.validatePublicPlacement(
+    data.rootFolderId,
+    data.subFolderId,
+    locale,
+  );
+  if (!placement.success) {
     const [existingThread] = await db
       .select({ id: chatThreads.id })
       .from(chatThreads)
       .where(eq(chatThreads.id, localThreadId))
       .limit(1);
     if (!existingThread) {
-      const placement = await ThreadsRepository.validatePublicPlacement(
-        data.rootFolderId,
-        data.subFolderId,
-        locale,
-      );
-      if (!placement.success) {
-        return placement;
-      }
+      return placement;
     }
   }
 
   const skipLocalWrites = threadMirrorMode === "off";
   const localUserMessageId = data.userMessageId ?? crypto.randomUUID();
   let insertedThread = false;
-  if (!skipLocalWrites) {
+  // An existing chat can receive a turn without location fields. Never turn
+  // that into an insert if the row is deleted after reading its history.
+  if (!skipLocalWrites && placement.success) {
     // Localized default title (same as any new chat) — the MODEL renames it
     // per-turn via the rename-thread fragment. "Remote Stream" was a hardcoded
     // placeholder that leaked to the UI and broke the new-chat naming.
@@ -538,6 +535,8 @@ export async function runRelayBranch(
       .onConflictDoNothing()
       .returning({ id: chatThreads.id });
     insertedThread = inserted !== undefined;
+  }
+  if (!skipLocalWrites) {
     if (viaLoopRouting) {
       // The thread may pre-exist (created by an earlier local turn) — stamp
       // the routing decision onto it as well.

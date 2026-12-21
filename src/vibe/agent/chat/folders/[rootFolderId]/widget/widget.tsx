@@ -42,12 +42,17 @@ import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage"
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { buildFolderUrl } from "@/_pages/chat/lib/utils/navigation";
+
 import {
   getFolderTourAttr,
   TOUR_DATA_ATTRS,
 } from "../../../../ai-stream/stream/widget/chat-ui/data-attrs";
 import cortexSearchDefinitions from "../../../../cortex/search/definition";
-import { refreshPublicFolderConsent } from "../../../../models/uncensored-consent/hooks";
+import {
+  refreshPublicFolderConsent,
+  usePublicFolderAdmission,
+} from "../../../../models/uncensored-consent/hooks";
 import { DEFAULT_FOLDER_CONFIGS, isDefaultFolderId } from "../../../config";
 import { NEW_MESSAGE_ID } from "../../../enum";
 import folderContentsDefinition from "../../../folder-contents/[rootFolderId]/definition";
@@ -57,7 +62,7 @@ import { useChatNavigationStore } from "../../../hooks/use-chat-navigation-store
 import { ThreadsList } from "../../../threads/widget/widget";
 import createFolderDefinition from "../create/definition";
 import { scopedTranslation as createFolderTranslation } from "../create/i18n";
-import type definition from "../definition";
+import definition from "../definition";
 import { scopedTranslation } from "../i18n";
 import { FolderAccessModal } from "./folder-access-modal";
 
@@ -410,6 +415,36 @@ export function FoldersListContainer(): React.JSX.Element {
       : null,
   );
 
+  const isPublicRoot = activeRootFolderId === DefaultFolderId.PUBLIC;
+  const canListPublicFolders =
+    usePublicFolderAdmission(activeRootFolderId, user, logger) === true &&
+    isPublicRoot;
+  const publicFolders = useEndpoint(
+    definition,
+    {
+      read: {
+        urlPathParams: { rootFolderId: DefaultFolderId.PUBLIC },
+        queryOptions: {
+          enabled: canListPublicFolders,
+          staleTime: 60_000,
+          refetchOnWindowFocus: false,
+        },
+      },
+    },
+    logger,
+    user,
+  ).read?.response;
+  const publicFolder =
+    canListPublicFolders && publicFolders?.success
+      ? (publicFolders.data.folders.find(
+          (folder) => folder.id === activeFolderId && folder.canCreateThread,
+        ) ??
+        publicFolders.data.folders.find(
+          (folder) => folder.parentId === null && folder.canCreateThread,
+        ))
+      : undefined;
+  const newThreadFolderId = isPublicRoot ? (publicFolder?.id ?? null) : null;
+
   const handleClearSearch = useCallback(() => {
     setSearchQuery("");
     setDebouncedQuery("");
@@ -439,20 +474,25 @@ export function FoldersListContainer(): React.JSX.Element {
   };
 
   const handleCreateThread = (): void => {
+    if (isPublicRoot && !newThreadFolderId) {
+      return;
+    }
     setNavigation({
       activeThreadId: NEW_MESSAGE_ID,
       currentRootFolderId: activeRootFolderId,
-      currentSubFolderId: null,
+      currentSubFolderId: newThreadFolderId,
     });
-    pushState(`/${locale}/threads/${activeRootFolderId}/${NEW_MESSAGE_ID}`);
+    pushState(
+      `${buildFolderUrl(locale, activeRootFolderId, newThreadFolderId)}/${NEW_MESSAGE_ID}`,
+    );
   };
 
   const isOnNewThreadPage =
-    activeThreadId === NEW_MESSAGE_ID && activeFolderId === null;
+    activeThreadId === NEW_MESSAGE_ID && activeFolderId === newThreadFolderId;
 
-  const canCreateThread =
-    activeRootFolderId !== DefaultFolderId.PUBLIC &&
-    (!field || (rootFolderPermissions?.canCreateThread ?? false));
+  const canCreateThread = isPublicRoot
+    ? newThreadFolderId !== null
+    : !field || (rootFolderPermissions?.canCreateThread ?? false);
   // Incognito folders live in browser storage (client route), so guests may
   // create them too; server roots need an account.
   const canCreateFolder =

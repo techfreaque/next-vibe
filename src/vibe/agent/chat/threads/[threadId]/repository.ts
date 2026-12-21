@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import {
   type CountryLanguage,
@@ -304,10 +304,16 @@ export class ThreadByIdRepository {
         return targetPublicAccess;
       }
 
-      if (
+      const changesPlacement =
         data.rootFolderId !== existingThread.rootFolderId ||
-        data.folderId !== undefined
+        data.folderId !== undefined;
+      if (
+        !changesPlacement &&
+        Object.keys(data).every((key) => key === "rootFolderId")
       ) {
+        return success({ updatedAt: existingThread.updatedAt });
+      }
+      if (changesPlacement) {
         const placement = await ThreadsRepository.validatePublicPlacement(
           data.rootFolderId,
           targetFolderId,
@@ -355,12 +361,35 @@ export class ThreadByIdRepository {
               }
             : {
                 ...data,
+                // Write the same root/folder pair that passed validation.
+                // Metadata updates must not restore a concurrently moved root.
+                rootFolderId: changesPlacement ? data.rootFolderId : undefined,
+                folderId: changesPlacement ? targetFolderId : undefined,
                 titleSetByUser,
                 ...(updatesDefaults && { updatedAt: new Date() }),
               },
         )
-        .where(eq(chatThreads.id, threadId))
+        .where(
+          and(
+            eq(chatThreads.id, threadId),
+            changesPlacement
+              ? eq(chatThreads.rootFolderId, existingThread.rootFolderId)
+              : undefined,
+            changesPlacement
+              ? existingThread.folderId === null
+                ? isNull(chatThreads.folderId)
+                : eq(chatThreads.folderId, existingThread.folderId)
+              : undefined,
+          ),
+        )
         .returning();
+
+      if (!updatedThread) {
+        return fail({
+          message: t("patch.errors.conflict.description"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
 
       logger.debug("Thread updated successfully", {
         threadId: updatedThread.id,

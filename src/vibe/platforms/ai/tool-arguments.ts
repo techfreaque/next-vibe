@@ -20,7 +20,7 @@ import {
 } from "../../execute-tool/constants";
 
 export const EXECUTE_TOOL_ENVELOPE_HINT =
-  'Write the answer to the user in the assistant message. Set toolName to the exact target name from the tool catalog. For a local call, use the final target name and reserve execute-tool for the outer call. Put its arguments directly inside input. Send both keys in the same call, for example {"toolName":"catalog-name","input":{"field":"value"}}. Use input: {} only for a target that takes no arguments.';
+  "Write the answer to the user in the assistant message. An execute-tool call requires both toolName (the exact target name from the catalog) and input (a JSON object filled with that target's arguments). Use an empty input object only for a target that takes no arguments. If you lack required information, ask for it in the assistant message.";
 
 type FieldSchema = NonNullable<JSONSchema7["additionalProperties"]>;
 
@@ -734,13 +734,26 @@ export function rawToolArgumentSchema(
   normalize?: (args: Record<string, WidgetData>) => Record<string, WidgetData>,
 ): z.ZodRecord<z.ZodString, typeof WidgetDataSchema> {
   const callbackModes = toolCallbackModes(schema);
+  const isDispatcher =
+    Object.hasOwn(schema.properties ?? {}, "toolName") &&
+    Object.hasOwn(schema.properties ?? {}, "input") &&
+    normalize !== undefined;
   return z
     .record(z.string(), WidgetDataSchema, {
       error: () =>
-        `Expected a JSON object matching ${toolSchemaSummary(schema)}`,
+        isDispatcher
+          ? EXECUTE_TOOL_ENVELOPE_HINT
+          : `Expected a JSON object matching ${toolSchemaSummary(schema)}`,
     })
     .superRefine((raw, ctx) => {
       const args = normalize?.(raw) ?? raw;
+      if (isDispatcher && Object.keys(args).length === 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: `The call had no arguments. ${EXECUTE_TOOL_ENVELOPE_HINT}`,
+        });
+        return;
+      }
       for (const message of unknownToolFields(
         schema,
         args,

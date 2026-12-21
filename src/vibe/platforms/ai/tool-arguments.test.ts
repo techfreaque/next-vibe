@@ -1859,6 +1859,16 @@ describe("model tool arguments", () => {
     ]);
   });
 
+  it("explains how to replace a copied template or empty dispatcher call", () => {
+    for (const payload of ['{"toolName": "...", "input": {...}}]}', {}]) {
+      const result = argumentsSchema.safeParse(payload);
+      expect(result.success).toBe(false);
+      expect(result.error?.message).toContain(
+        "requires both toolName (the exact target name from the catalog) and input",
+      );
+    }
+  });
+
   it("asks the model for a skill ID before dispatching ai-run with a display name or path", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,

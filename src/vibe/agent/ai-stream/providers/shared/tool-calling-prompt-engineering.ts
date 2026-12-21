@@ -10,6 +10,7 @@ import { CORTEX_WRITE_ALIAS } from "../../../cortex/constants";
 import { FETCH_URL_ALIAS } from "../../../fetch-url-content/constants";
 import FETCH_URL_DEFINITION from "../../../fetch-url-content/definition";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
+import { imageGenModelsAcceptingReference } from "../../../image-generation/models";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import SEARCH_DEFINITION from "../../../web-search/definition";
 import { type CacheControl, cacheControlSchema } from "./prompt-cache";
@@ -141,10 +142,14 @@ export function generateToolSystemPrompt(tools: OpenAITool[]): string {
   const hasDispatcher = offered.has(EXECUTE_TOOL_ALIAS);
   const imageEditGuidance =
     hasImageTool || hasDispatcher
-      ? "\nFor image edits, send at most one reference URL per call in inputMediaUrl. If the requested edit needs multiple references in one image, explain the limit and ask which reference to use."
+      ? `\nAn image edit requires a model that accepts an image. Known compatible model IDs: ${imageGenModelsAcceptingReference()
+          .map((model) => model.id)
+          .join(
+            ", ",
+          )}. Omit model to use automatic selection if no model was selected. If the selected model accepts text only, ask for a compatible model before submitting. Send one reference URL in inputMediaUrl. If the edit needs several references, ask which one to use.`
       : "";
   const dispatcherGuidance = hasDispatcher
-    ? `\nWhen calling a tool from the catalog through \`${EXECUTE_TOOL_ALIAS}\`, keep \`${EXECUTE_TOOL_ALIAS}\` in the outer \`name\` field. Put the catalog tool name in \`arguments.toolName\` and its parameters in \`arguments.input\`.`
+    ? `\nFor a catalog tool, set name to ${EXECUTE_TOOL_ALIAS}. Its arguments object must contain toolName with the exact catalog name and input with that tool's actual fields. Include both fields on every call, including after an error. When essential details are missing, ask for them in a normal reply.`
     : "";
   const examples = [
     {
@@ -182,13 +187,10 @@ export function generateToolSystemPrompt(tools: OpenAITool[]): string {
 
 ${toolDescriptions}
 
-TOOL CALLING FORMAT (the only format that runs):
-<tool_calls>
-[{"name": "tool_name", "arguments": {"param": "value"}}]
-</tool_calls>
+TOOL CALLING FORMAT (the only format that runs): wrap one complete JSON array in <tool_calls> and </tool_calls>.
 
 RULES:
-1. Inside the tags: only a JSON array of {"name", "arguments"} objects. No prose, no comments, no \`\`\` fences.
+1. Inside the tags: only a JSON array of objects. Each object has name (an offered tool's exact name) and arguments (a JSON object filled with the tool's actual fields). No prose, no comments, no \`\`\` fences.
 2. Never use another format: no "Tool calls:" or "[Tool Calls]" header, no \`\`\`json block, no <tool_call> or <function=...> tags. Those are shown to the user as text and do nothing.
 3. Several calls go into the ONE array. Text for the user goes BEFORE the block; write nothing after </tool_calls>.
 4. Results arrive later as "[Tool Result for ...]" messages. Only you see them: never describe or invent results before they arrive, and never copy a "[Tool Result for ...]" block or its JSON into your reply. Tell the user what it means in plain words.
@@ -204,7 +206,7 @@ After a result: answer if you have enough, otherwise call again with different a
  * the end of the context is where they attend most.
  */
 export const TOOL_FORMAT_REMINDER =
-  '[Tool format: to call a tool, write <tool_calls>[{"name": "...", "arguments": {...}}]</tool_calls> and stop. No other format runs.]';
+  "[Tool format: enclose a complete JSON array in <tool_calls> tags. Give each call the exact tool name and an arguments object with actual values. Copy the structure of the tool examples. After the closing tag, stop.]";
 
 function withReminder(message: OpenAIMessage): OpenAIMessage {
   const content = message.content;

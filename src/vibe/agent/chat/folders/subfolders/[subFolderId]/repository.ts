@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -166,6 +166,25 @@ export class FolderRepository {
         });
       }
 
+      if (data.parentId && data.parentId !== existing.parentId) {
+        const [parent] = await db
+          .select({ id: chatFolders.id })
+          .from(chatFolders)
+          .where(
+            and(
+              eq(chatFolders.id, data.parentId),
+              eq(chatFolders.rootFolderId, existing.rootFolderId),
+            ),
+          )
+          .limit(1);
+        if (!parent) {
+          return fail({
+            message: t("get.errors.notFound.title"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
+      }
+
       const now = new Date();
       const [updated] = await db
         .update(chatFolders)
@@ -292,6 +311,14 @@ export class FolderRepository {
       // Their stored files are queued in the same transaction and purged
       // after the commit.
       const purgeJobId = await db.transaction(async (tx) => {
+        // FK checks on concurrent thread inserts and moves wait for these
+        // locks. Deleting the folders cannot detach a newly placed thread.
+        await tx
+          .select({ id: chatFolders.id })
+          .from(chatFolders)
+          .where(inArray(chatFolders.id, descendantIds))
+          .orderBy(chatFolders.id)
+          .for("update");
         const deletedThreads =
           descendantIds.length > 0
             ? await tx

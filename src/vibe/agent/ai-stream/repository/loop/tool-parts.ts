@@ -1330,7 +1330,9 @@ export async function onToolError(
       const issues =
         issueStart >= 0
           ? part.error.slice(issueStart + "\nError message: ".length)
-          : "Expected a JSON object matching the tool argument schema.";
+          : part.toolName === EXECUTE_TOOL_ALIAS
+            ? EXECUTE_TOOL_ENVELOPE_HINT
+            : "Expected a JSON object matching the tool argument schema.";
       return emitOriginalToolError(
         state,
         {
@@ -1479,7 +1481,10 @@ export async function onToolError(
         })
       : fail({
           message: t("errors.toolExecutionErrorDetail", {
-            error: "Expected a JSON object matching the tool argument schema.",
+            error:
+              part.toolName === EXECUTE_TOOL_ALIAS
+                ? EXECUTE_TOOL_ENVELOPE_HINT
+                : "Expected a JSON object matching the tool argument schema.",
           }),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
@@ -1793,7 +1798,10 @@ async function executeFallbackTool(
       return {
         error: fail({
           message: state.p.t("errors.toolExecutionErrorDetail", {
-            error: "Expected a JSON object matching the tool argument schema.",
+            error:
+              toolName === EXECUTE_TOOL_ALIAS
+                ? EXECUTE_TOOL_ENVELOPE_HINT
+                : "Expected a JSON object matching the tool argument schema.",
           }),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         }),

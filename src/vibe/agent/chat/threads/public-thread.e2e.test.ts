@@ -14,6 +14,7 @@ import { describe, expect } from "vitest";
 
 import { ChatModelId, getChatModelById } from "../../ai-stream/models";
 import { ToolsSetupHandler } from "../../ai-stream/repository/core/tools-setup-handler";
+import { TOUR_DATA_ATTRS } from "../../ai-stream/stream/widget/chat-ui/data-attrs";
 import { chatThreads } from "../db";
 import { scopedTranslation as foldersTranslation } from "../folders/[rootFolderId]/i18n";
 import { getStorageAdapter } from "../storage";
@@ -24,6 +25,7 @@ import {
   rootFolderTab,
   seedFolder,
   seedMessage,
+  seedPublicChatConsent,
   seedThread,
   seedThreadFile,
   signInAs,
@@ -52,6 +54,9 @@ describe("Public thread placement and rename", () => {
     cleanup(() => deleteE2EUser(moderator));
     const reader = await createE2EUser(uniqueEmail("public-thread-reader"));
     cleanup(() => deleteE2EUser(reader));
+    await Promise.all(
+      [owner, moderator, reader].map((account) => seedPublicChatConsent(account)),
+    );
     await db.insert(userRoles).values({
       userId: moderator.user.id,
       role: UserPermissionRole.PARTNER_ADMIN,
@@ -129,6 +134,14 @@ describe("Public thread placement and rename", () => {
       await signInAs(fixture, actor);
       await gotoReady("/threads/private/new", chatReady(page));
       await rootFolderTab(page, rootFolderId).click();
+      await page
+        .locator(`button[data-tour="${TOUR_DATA_ATTRS.NEW_CHAT_BUTTON}"]`)
+        .and(page.getByRole("button", {
+          name: tFolders("widget.common.newPublicChat"),
+          exact: true,
+        }))
+        .click();
+      await page.waitForURL(/\/threads\/public\/[\da-f-]{36}\/new$/);
       await page.getByText("Public rename category", { exact: true }).first().click();
       const titleLabel = page.getByText(oldTitle, { exact: true }).first();
       await titleLabel.hover();
