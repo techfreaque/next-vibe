@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Offline test of steal-shed.py's hysteresis: python3 ha/edge-lb/test-steal-shed.py"""
 import importlib.util
+import io
+from contextlib import redirect_stdout
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("steal_shed", Path(__file__).parent / "steal-shed.py")
 shed_mod = importlib.util.module_from_spec(spec)
@@ -79,6 +82,27 @@ class StealShed(unittest.TestCase):
             handle.write("cpu  100 0 50 800 10 0 5 35 7 0\n")
         # busy = user + nice + system + irq + softirq; idle 800, iowait 10, steal 35 excluded
         self.assertEqual(shed_mod.read_cpu_ticks(handle.name), (155, 35, 1000))
+
+    def test_high_steal_retains_workload_when_guest_busy_is_low(self):
+        output = io.StringIO()
+        with (
+            patch.object(shed_mod, "read_env", return_value={
+                "HA_NODE": "test", "HA_CADDY_DRAIN_DIR": "/unused",
+            }),
+            patch.object(shed_mod, "read_cpu_ticks", side_effect=[
+                (0, 0, 0), (25, 65, 100), (55, 75, 200),
+            ]),
+            patch.object(shed_mod, "read_container_usage", side_effect=[
+                {"app": 0}, {"app": 5_000_000}, {"app": 10_000_000},
+            ]),
+            patch.object(shed_mod.time, "monotonic", side_effect=[0, 0, 5, 10]),
+            patch.object(shed_mod.time, "sleep", side_effect=[None, None, KeyboardInterrupt]),
+            redirect_stdout(output),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            shed_mod.main()
+        self.assertIn("host cpu busy 25% (steal 65%), vCPUs: app 1", output.getvalue())
+        self.assertNotIn("host cpu busy 30%", output.getvalue())
 
     def test_container_cpu_names_who_held_the_cpus(self):
         import json

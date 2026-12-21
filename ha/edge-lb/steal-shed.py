@@ -195,7 +195,9 @@ def main():
     # host processes" (prod y37fecNU3E 2026-12-19 17:04 S1: 68% host busy,
     # 2.3 s host CPU pressure vs 0.8 s in the app's cgroup) names who held the
     # CPUs. The ring goes to HA_HOST_CPU_FILE (a path the app container
-    # mounts); a busy sample also prints one journal line.
+    # mounts). Persist attribution when busy or when steal is elevated: high
+    # steal limits the share the guest can spend busy, so the busy threshold
+    # alone omits the very windows in which readiness is most likely to miss.
     cpu_file = env.get("HA_HOST_CPU_FILE") or None
     if cpu_file:
         os.makedirs(os.path.dirname(cpu_file), mode=0o755, exist_ok=True)
@@ -233,9 +235,12 @@ def main():
                 except OSError as error:
                     print(f"steal shed: cannot write {cpu_file}: {error}", flush=True)
                     cpu_file = None
-            if busy_pct >= CONTAINER_CPU_BUSY_PCT:
-                top = ", ".join(f"{name} {vcpus:g}" for name, vcpus in containers[:5])
-                print(f"host cpu busy {busy_pct}% (steal {pct}%), vCPUs: {top}", flush=True)
+        if busy_pct >= CONTAINER_CPU_BUSY_PCT or pct >= shed.enter_pct:
+            top = ", ".join(f"{name} {vcpus:g}" for name, vcpus in containers[:5])
+            print(
+                f"host cpu busy {busy_pct}% (steal {pct}%), vCPUs: {top or 'unmeasured'}",
+                flush=True,
+            )
         event = shed.observe(now, pct)
         if pct >= shed.enter_pct and event is None:
             # Evidence for bursts that did not (or not yet) switch: prod 12-19
