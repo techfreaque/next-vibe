@@ -33,6 +33,10 @@ export const translations: typeof enTranslations = {
       nodesDeleted: { text: "Odstránené" },
     },
     errors: {
+      invalidPath:
+        "Táto cesta je neplatná. Pomocou {{listTool}} nájdi presnú cestu k položke, ktorú chceš odstrániť.",
+      recursiveRequired:
+        "Pri odstránení priečinka sa odstráni aj jeho obsah. Nastav recursive na true iba vtedy, ak chceš odstrániť všetko v priečinku.",
       validation: { title: "Neplatný vstup", description: "Skontroluj cestu." },
       network: { title: "Offline", description: "So serverom sa nedá spojiť" },
       unauthorized: {

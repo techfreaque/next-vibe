@@ -10,15 +10,17 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
+import { CortexNodeType } from "../enum";
 import * as mountResolver from "../mounts/resolver";
 import { scopedTranslation } from "./i18n";
 
-const limit = (): Promise<[]> => Promise.resolve([]);
+const limit = mock<() => Promise<{ nodeType: string }[]>>().mockResolvedValue([]);
 const where = (): { limit: typeof limit } => ({ limit });
 const select = mock(() => ({
   from: (): { where: typeof where } => ({ where }),
 }));
-void mock.module("next-vibe/database", () => ({ db: { select } }));
+const update = mock();
+void mock.module("next-vibe/database", () => ({ db: { select, update } }));
 
 it.each([
   {
@@ -92,5 +94,62 @@ it.each([
     });
   } finally {
     resolveVirtualDelete.mockRestore();
+  }
+});
+
+it.each([
+  {
+    path: "/documents/private%path-fragment.md",
+    message: "This path is invalid. Use cortex-list to find the exact path to the item you want to delete.",
+    denialCode: "cortex-delete-invalid-path",
+    invalidPath: true,
+  },
+  {
+    path: "/documents/private-path-fragment",
+    message: "Deleting a folder requires also deleting its contents. Set recursive to true only if you intend to delete everything inside.",
+    denialCode: "cortex-delete-recursive-required",
+    invalidPath: false,
+  },
+])("explains $denialCode without deleting or exposing the target", async ({ path, message, denialCode, invalidPath }) => {
+  const { CortexDeleteRepository } = await import("./repository");
+  select.mockClear();
+  update.mockClear();
+  if (!invalidPath) {
+    limit.mockResolvedValueOnce([{ nodeType: CortexNodeType.DIR }]);
+  }
+  const warn = mock<EndpointLogger["warn"]>();
+  const logger = { ...createEndpointLogger(false, defaultLocale), warn };
+  const userId = crypto.randomUUID();
+  const result = await CortexDeleteRepository.deleteNode({
+    userId,
+    user: {
+      id: userId,
+      isPublic: false,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    },
+    locale: defaultLocale,
+    path,
+    logger,
+    t: scopedTranslation.scopedT(defaultLocale).t,
+  });
+
+  expect(result).toMatchObject({
+    success: false,
+    message,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
+  expect(httpFailureSource(result)).toEqual({ stage: "handler-result", denialCode });
+  expect(JSON.stringify(result)).not.toContain(path);
+  expect(select).toHaveBeenCalledTimes(invalidPath ? 0 : 1);
+  expect(update).not.toHaveBeenCalled();
+  if (invalidPath) {
+    expect(warn).toHaveBeenCalledWith("Cortex delete rejected invalid path", {
+      pathError: "sql-like-wildcard",
+      recursive: false,
+      relayed: false,
+    });
+  } else {
+    expect(warn).not.toHaveBeenCalled();
   }
 });

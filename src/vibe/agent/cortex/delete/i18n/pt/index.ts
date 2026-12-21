@@ -32,6 +32,10 @@ export const translations: typeof enTranslations = {
       nodesDeleted: { text: "Excluído" },
     },
     errors: {
+      invalidPath:
+        "Este caminho é inválido. Use {{listTool}} para encontrar o caminho exato do item que você quer excluir.",
+      recursiveRequired:
+        "Para excluir uma pasta, é preciso excluir também o conteúdo dela. Defina recursive como true somente se quiser excluir tudo o que há na pasta.",
       validation: {
         title: "Dados inválidos",
         description: "Confira o caminho",

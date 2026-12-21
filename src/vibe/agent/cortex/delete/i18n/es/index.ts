@@ -32,6 +32,10 @@ export const translations: typeof enTranslations = {
       nodesDeleted: { text: "Suprimidos" },
     },
     errors: {
+      invalidPath:
+        "La ruta no es válida. Usa {{listTool}} para encontrar la ruta exacta del elemento que quieres eliminar.",
+      recursiveRequired:
+        "Para eliminar una carpeta, también debes eliminar su contenido. Usa recursive con el valor true solo si quieres borrar todo lo que contiene.",
       validation: { title: "Mala entrada", description: "Compruebe el camino" },
       network: {
         title: "Sin conexión",

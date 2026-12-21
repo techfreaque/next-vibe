@@ -31,6 +31,10 @@ export const translations: typeof enTranslations = {
       nodesDeleted: { text: "Usunięto" },
     },
     errors: {
+      invalidPath:
+        "Ta ścieżka jest nieprawidłowa. Użyj {{listTool}}, aby znaleźć dokładną ścieżkę elementu, który chcesz usunąć.",
+      recursiveRequired:
+        "Usunięcie folderu wymaga usunięcia również jego zawartości. Ustaw recursive na true tylko wtedy, gdy chcesz usunąć wszystko w tym folderze.",
       validation: { title: "Błędne dane", description: "Sprawdź ścieżkę" },
       network: { title: "Offline", description: "Brak połączenia z serwerem" },
       unauthorized: {

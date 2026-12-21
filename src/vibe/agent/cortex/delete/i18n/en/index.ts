@@ -30,6 +30,10 @@ export const translations = {
       nodesDeleted: { text: "Deleted" },
     },
     errors: {
+      invalidPath:
+        "This path is invalid. Use {{listTool}} to find the exact path to the item you want to delete.",
+      recursiveRequired:
+        "Deleting a folder requires also deleting its contents. Set recursive to true only if you intend to delete everything inside.",
       validation: { title: "Bad Input", description: "Check the path" },
       network: { title: "Offline", description: "Can't reach server" },
       unauthorized: { title: "Not Logged In", description: "Log in first" },

@@ -29,8 +29,8 @@ import {
   escapeLikePattern,
   getMountPrefix,
   getNode,
+  getPathValidationError,
   getVirtualTemplateEntries,
-  isValidPath,
   isVirtualWritable,
   isWritablePath,
   MEMORIES_PREFIX,
@@ -122,11 +122,23 @@ export class CortexDeleteRepository {
   > {
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
 
-    if (!isValidPath(path)) {
-      return fail({
-        message: t("delete.errors.validation.title"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    const pathError = getPathValidationError(path);
+    if (pathError !== null) {
+      logger.warn("Cortex delete rejected invalid path", {
+        pathError,
+        recursive,
+        relayed,
       });
+      return withRouteFailureSource(
+        fail({
+          message: t("delete.errors.invalidPath", {
+            listTool: CORTEX_LIST_ALIAS,
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "cortex-delete-invalid-path",
+      );
     }
 
     // Virtual writable mount - delegate to mount handler
@@ -272,10 +284,14 @@ export class CortexDeleteRepository {
       : virtualEntries.find((entry) => entry.path === path)?.nodeType !==
         CortexNodeType.FILE;
     if (isDir && !recursive) {
-      return fail({
-        message: t("delete.errors.validation.title"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("delete.errors.recursiveRequired"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "cortex-delete-recursive-required",
+      );
     }
 
     try {

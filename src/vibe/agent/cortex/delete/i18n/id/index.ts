@@ -32,6 +32,10 @@ export const translations: typeof enTranslations = {
       nodesDeleted: { text: "Dihapus" },
     },
     errors: {
+      invalidPath:
+        "Jalur ini tidak valid. Gunakan {{listTool}} untuk mencari jalur persis item yang ingin dihapus.",
+      recursiveRequired:
+        "Menghapus folder juga akan menghapus isinya. Atur recursive ke true hanya jika Anda ingin menghapus semua isi folder.",
       validation: { title: "Input tidak valid", description: "Periksa path" },
       network: {
         title: "Tidak terhubung",

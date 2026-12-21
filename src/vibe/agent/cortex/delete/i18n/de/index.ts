@@ -31,6 +31,10 @@ export const translations: typeof enTranslations = {
       nodesDeleted: { text: "Gelöscht" },
     },
     errors: {
+      invalidPath:
+        "Dieser Pfad ist ungültig. Ermittle mit {{listTool}} den genauen Pfad des Elements, das du löschen möchtest.",
+      recursiveRequired:
+        "Beim Löschen eines Ordners wird auch sein Inhalt gelöscht. Setze recursive nur dann auf true, wenn du den gesamten Inhalt löschen möchtest.",
       validation: { title: "Ungültige Eingabe", description: "Pfad prüfen" },
       network: { title: "Offline", description: "Server nicht erreichbar" },
       unauthorized: { title: "Nicht eingeloggt", description: "Erst anmelden" },

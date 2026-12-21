@@ -32,6 +32,10 @@ export const translations: typeof enTranslations = {
       nodesDeleted: { text: "हटाए गए" },
     },
     errors: {
+      invalidPath:
+        "यह पथ मान्य नहीं है। जिस आइटम को हटाना है, उसका सही पथ {{listTool}} से ढूँढें।",
+      recursiveRequired:
+        "फ़ोल्डर हटाने पर उसके अंदर की सामग्री भी हटती है। recursive को true तभी करें जब आप अंदर की सारी सामग्री हटाना चाहते हों।",
       validation: { title: "गलत इनपुट", description: "पाथ जाँचें" },
       network: { title: "ऑफ़लाइन", description: "सर्वर तक नहीं पहुँच पा रहे" },
       unauthorized: { title: "लॉग इन नहीं हैं", description: "पहले लॉग इन करें" },

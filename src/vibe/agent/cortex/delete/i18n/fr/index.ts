@@ -32,6 +32,10 @@ export const translations: typeof enTranslations = {
       nodesDeleted: { text: "Supprimés" },
     },
     errors: {
+      invalidPath:
+        "Ce chemin est invalide. Utilisez {{listTool}} pour trouver le chemin exact de l’élément à supprimer.",
+      recursiveRequired:
+        "Supprimer un dossier implique de supprimer son contenu. Réglez recursive sur true uniquement si vous souhaitez tout supprimer dans ce dossier.",
       validation: {
         title: "Saisie invalide",
         description: "Vérifiez le chemin",

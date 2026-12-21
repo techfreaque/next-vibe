@@ -32,6 +32,10 @@ export const translations: typeof enTranslations = {
       nodesDeleted: { text: "Cancellato" },
     },
     errors: {
+      invalidPath:
+        "Il percorso non è valido. Usa {{listTool}} per trovare il percorso esatto dell’elemento che vuoi eliminare.",
+      recursiveRequired:
+        "Per eliminare una cartella devi eliminarne anche il contenuto. Imposta recursive su true solo se vuoi eliminare tutto ciò che contiene.",
       validation: {
         title: "Bad Input",
         description: "Controllare il percorso",
