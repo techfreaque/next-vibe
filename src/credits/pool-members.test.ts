@@ -271,3 +271,18 @@ it("keeps the original membership during backfill, unions, account merges, and s
   await pg.exec(`DELETE FROM leads WHERE id = '${id(14)}'`);
   await repair();
 }, 15_000);
+
+it("plans singleton backfill with explicit lead_lead_links anti-joins instead of a ProjectSet filter", async () => {
+  const { planSingletonsSql } = await import("./guest-pool/repository");
+  const statement = dialect.sqlToQuery(planSingletonsSql(null));
+  const plan = await pg.query<{ "QUERY PLAN": string }>(
+    `EXPLAIN (COSTS OFF) ${statement.sql}`,
+    statement.params,
+  );
+  const lines = plan.rows.map((row) => row["QUERY PLAN"]).join("\n");
+
+  expect(lines).not.toContain("ProjectSet");
+  expect(lines).toContain("Anti Join");
+  expect(lines).toContain("credit_pool_fixture_lead1");
+  expect(lines).toContain("credit_pool_fixture_lead2");
+});

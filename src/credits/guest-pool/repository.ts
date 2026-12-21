@@ -2,13 +2,14 @@ import "server-only";
 
 import { setTimeout } from "node:timers/promises";
 
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import {
   guestPoolChanges,
   guestPoolMaintenance,
   guestPoolMembers,
   guestPools,
+  leadLeadLinks,
   leads,
   userLeadLinks,
 } from "next-vibe/identity/lead/db";
@@ -149,6 +150,27 @@ async function planRepair(seed: string): Promise<RepairPlan | undefined> {
   return rows[0];
 }
 
+/** Build the singleton-planning query so callers and plan tests share the exact SQL.
+ * Using explicit NOT EXISTS anti-joins against lead_lead_links (instead of a
+ * set-returning SQL function) lets Postgres evaluate them after the
+ * guest_pool_members / user_lead_links anti-joins rather than pushing a
+ * ProjectSet SubPlan into the leads scan filter for every backfilled lead. */
+export function planSingletonsSql(afterLeadId: string | null): SQL {
+  return sql`
+    SELECT state.generation, ARRAY(
+      SELECT l.id FROM ${leads} l
+      WHERE NOT l.is_bot AND l.converted_user_id IS NULL
+        ${afterLeadId === null ? sql`` : sql`AND l.id > ${afterLeadId}::uuid`}
+        AND NOT EXISTS (SELECT 1 FROM ${guestPoolMembers} m WHERE m.lead_id = l.id)
+        AND NOT EXISTS (SELECT 1 FROM ${userLeadLinks} ull WHERE ull.lead_id = l.id)
+        AND NOT EXISTS (SELECT 1 FROM ${leadLeadLinks} l1 WHERE l1.lead_id_1 = l.id)
+        AND NOT EXISTS (SELECT 1 FROM ${leadLeadLinks} l2 WHERE l2.lead_id_2 = l.id)
+      ORDER BY l.id LIMIT ${BATCH_SIZE}
+    ) AS lead_ids
+    FROM ${guestPoolMaintenance} state WHERE state.id AND NOT state.backfill_complete
+  `;
+}
+
 /** Plan isolated legacy leads together, so a large sparse graph costs one
  * batch per 5,000 leads instead of one database transaction per singleton. */
 async function planSingletons(
@@ -157,18 +179,7 @@ async function planSingletons(
   const { rows } = await db.execute<{
     lead_ids: string[];
     generation: string;
-  }>(sql`
-    SELECT state.generation, ARRAY(
-      SELECT l.id FROM ${leads} l
-      WHERE NOT l.is_bot AND l.converted_user_id IS NULL
-        ${afterLeadId === null ? sql`` : sql`AND l.id > ${afterLeadId}::uuid`}
-        AND NOT EXISTS (SELECT 1 FROM ${guestPoolMembers} m WHERE m.lead_id = l.id)
-        AND NOT EXISTS (SELECT 1 FROM ${userLeadLinks} ull WHERE ull.lead_id = l.id)
-        AND NOT EXISTS (SELECT guest_pool_neighbors(l.id))
-      ORDER BY l.id LIMIT ${BATCH_SIZE}
-    ) AS lead_ids
-    FROM ${guestPoolMaintenance} state WHERE state.id AND NOT state.backfill_complete
-  `);
+  }>(planSingletonsSql(afterLeadId));
   return rows[0];
 }
 
