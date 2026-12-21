@@ -29,6 +29,7 @@ import { httpFailureSource } from "next-vibe/logger/security-event";
 import type { LoggerMetadata } from "next-vibe/logger/types";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
+  INVALID_CALLBACK_MODE_HINT,
   loggedToolName,
   safeToolIssues,
   toolArgsForLog,
@@ -438,7 +439,10 @@ async function logValidationFailure(
     ? "arguments-invalid-json"
     : localSelfTarget
       ? "wrapper-target-self"
-      : validationIssueKind(call.toolName, raw);
+      : isExecuteWrapper &&
+          detail.includes(`callbackMode: ${INVALID_CALLBACK_MODE_HINT}`)
+        ? "wrapper-callback-invalid"
+        : validationIssueKind(call.toolName, raw);
   const fieldCause = toolValidationCause(issueKind, targetFields, detail);
   const routeFailure =
     evidence.response && httpFailureSource(evidence.response);
@@ -517,7 +521,9 @@ async function logValidationFailure(
           }
         : {}),
       normalizedWrapperValidationStage: normalized
-        ? describeExecuteToolValidationStage(normalized)
+        ? issueKind === "wrapper-callback-invalid"
+          ? "wrapper-callback-mode"
+          : describeExecuteToolValidationStage(normalized)
         : undefined,
       normalizedWrapperInputShape: normalized
         ? describeToolArgShape(normalized["input"])

@@ -21,6 +21,7 @@ import {
 
 export const EXECUTE_TOOL_ENVELOPE_HINT =
   "Write the answer to the user in the assistant message. An execute-tool call requires both toolName (the exact target name from the catalog) and input (a JSON object filled with that target's arguments). Use an empty input object only for a target that takes no arguments. If you lack required information, ask for it in the assistant message.";
+export const INVALID_CALLBACK_MODE_HINT = "Choose a supported callback mode";
 
 type FieldSchema = NonNullable<JSONSchema7["additionalProperties"]>;
 
@@ -763,17 +764,18 @@ export function rawToolArgumentSchema(
         ctx.addIssue({ code: "custom", message });
       }
       const modeField = schema.properties?.callbackMode;
-      if (
+      const offeredModes =
+        modeField && typeof modeField !== "boolean"
+          ? modeField.enum
+          : undefined;
+      const rejectedCallbackMode =
         args["callbackMode"] !== undefined &&
-        modeField &&
-        typeof modeField !== "boolean" &&
-        modeField.enum &&
-        !modeField.enum.some((mode) => mode === args["callbackMode"])
-      ) {
+        offeredModes?.every((mode) => mode !== args["callbackMode"]) === true;
+      if (rejectedCallbackMode && offeredModes) {
         ctx.addIssue({
           code: "custom",
           path: ["callbackMode"],
-          message: `Expected ${modeField.enum.map((v) => (typeof v === "string" ? v : JSON.stringify(v))).join("|")}`,
+          message: `${INVALID_CALLBACK_MODE_HINT} (${offeredModes.map((mode) => (typeof mode === "string" ? mode : JSON.stringify(mode))).join(", ")})${normalize ? ", or omit callbackMode to use the default" : ""}.`,
         });
       }
       // Dispatch controls must be visible to the loop as well as the executor.
@@ -801,6 +803,11 @@ export function rawToolArgumentSchema(
       const parsed = validator.safeParse(args);
       if (!parsed.success) {
         for (const issue of parsed.error.issues) {
+          // The offered modes may be narrower than the endpoint's full enum.
+          // Report only the list this caller can actually use.
+          if (rejectedCallbackMode && issue.path[0] === "callbackMode") {
+            continue;
+          }
           let hint = "";
           if (normalize && issue.path[0] === "toolName") {
             hint =

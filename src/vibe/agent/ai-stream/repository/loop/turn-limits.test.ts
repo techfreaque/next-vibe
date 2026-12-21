@@ -2132,6 +2132,31 @@ it.each([
   },
 );
 
+it("corrects a rejected callback mode without rejecting the rename input", async () => {
+  const { loop, dispatch, stored, warnings } = makeRenameReplay([
+    { answer: "Hello!", args: { ...rename, callbackMode: "background" } },
+    { args: rename },
+  ]);
+  await loop.run();
+
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+  expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
+    "Choose a supported callback mode (wait, endLoop, approve)",
+  );
+  expect(stored.mock.calls[0]?.[0].toolCall.error?.message).not.toContain(
+    "detach",
+  );
+  expect(warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  )?.[1]).toMatchObject({
+    targetToolName: "rename-thread",
+    issueKind: "wrapper-callback-invalid",
+    toolValidationTurnEvidence: {
+      normalizedWrapperValidationStage: "wrapper-callback-mode",
+    },
+  });
+});
+
 it("shows the correct envelope for a recursive execute-tool call", async () => {
   const recursive = {
     toolName: "execute-tool",
