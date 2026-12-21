@@ -244,21 +244,29 @@ describe("pool self-healing (real Postgres)", () => {
     }
   });
 
-  it("a connect that never completes fails at connectionTimeoutMillis", async () => {
+  it("a connection that keeps timing out stops after one retry", async () => {
     if (!reachable) {
       return;
     }
     proxy.setBlackHole(true);
+    const retryMessages: string[] = [];
     const pool = createStandardPool({
       connectionString: proxy.url,
       max: 1,
       statementTimeoutMs: 0,
       connectionTimeoutMs: 700,
+      connectRetry: {
+        retries: 3,
+        onRetry: (error) => retryMessages.push(error.message),
+      },
     });
     try {
       const attempt = await elapsed(() => pool.query("SELECT 1"));
       expect(attempt.error?.message).toContain("timeout");
       expect(attempt.ms).toBeLessThan(3_000);
+      expect(retryMessages).toEqual([
+        "Connection terminated due to connection timeout",
+      ]);
       // The error carries the pool state for the error log.
       expect(
         attempt.error ? checkoutTimeoutEvidence(attempt.error) : undefined,
@@ -266,6 +274,37 @@ describe("pool self-healing (real Postgres)", () => {
     } finally {
       proxy.setBlackHole(false);
       await pool.end().catch(() => undefined);
+    }
+  });
+
+  it("reconnects before submitting a query when the first startup times out", async () => {
+    if (!reachable) {
+      return;
+    }
+    proxy.setBlackHole(true);
+    const retryMessages: string[] = [];
+    const pool = createStandardPool({
+      connectionString: proxy.url,
+      max: 1,
+      statementTimeoutMs: 0,
+      connectionTimeoutMs: 700,
+      connectRetry: {
+        retries: 1,
+        onRetry: (error) => {
+          retryMessages.push(error.message);
+          proxy.setBlackHole(false);
+        },
+      },
+    });
+    try {
+      const result = await pool.query<{ one: number }>("SELECT 1 AS one");
+      expect(result.rows[0]?.one).toBe(1);
+      expect(retryMessages).toEqual([
+        "Connection terminated due to connection timeout",
+      ]);
+    } finally {
+      proxy.setBlackHole(false);
+      await pool.end();
     }
   });
 });

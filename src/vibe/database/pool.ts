@@ -159,10 +159,12 @@ const TRANSIENT_CONNECT_CODES: ReadonlySet<string> = new Set([
   "08006",
 ]);
 
+const PG_STARTUP_TIMEOUT = "Connection terminated due to connection timeout";
+
 /**
- * True when a failed checkout is worth another try. Never true for the
- * pool's own "timeout exceeded when trying to connect": that already spent
- * the whole connectionTimeoutMillis budget (or waited for a busy pool slot).
+ * A failed new connection can be retried before a query reaches PostgreSQL.
+ * The pool-slot wait error "timeout exceeded when trying to connect" stays
+ * terminal because retrying it would add another waiter to a busy pool.
  */
 export function isTransientConnectError(error: Error): boolean {
   if ("code" in error && typeof error.code === "string") {
@@ -172,7 +174,10 @@ export function isTransientConnectError(error: Error): boolean {
   }
   // pg: the server (or a TCP proxy in front of it, e.g. HAProxy whose backend
   // is down) closed the socket during the startup handshake.
-  return error.message === "Connection terminated unexpectedly";
+  return (
+    error.message === "Connection terminated unexpectedly" ||
+    error.message === PG_STARTUP_TIMEOUT
+  );
 }
 
 function connectRetryDelay(attempt: number, opts: ConnectRetryOptions): number {
@@ -191,16 +196,25 @@ export async function retryTransientConnect<T>(
   attemptConnect: () => Promise<T>,
   opts: ConnectRetryOptions,
 ): Promise<T> {
+  let retriedStartupTimeout = false;
   for (let attempt = 0; ; attempt++) {
     try {
       return await attemptConnect();
     } catch (caught) {
       const error =
         caught instanceof Error ? caught : new Error(String(caught));
-      if (attempt >= opts.retries || !isTransientConnectError(error)) {
+      const startupTimedOut = error.message === PG_STARTUP_TIMEOUT;
+      if (
+        attempt >= opts.retries ||
+        !isTransientConnectError(error) ||
+        (startupTimedOut && retriedStartupTimeout)
+      ) {
         // eslint-disable-next-line restricted/restricted-syntax -- propagate the original pg error unchanged; callers (drizzle, pg-pool) expect a rejection
         throw error;
       }
+      // A new connection already spent its full startup budget. Give it one
+      // fresh checkout without extending the existing fast-failure budget.
+      retriedStartupTimeout ||= startupTimedOut;
       const delayMs = connectRetryDelay(attempt, opts);
       opts.onRetry?.(error, attempt + 1, delayMs);
       // eslint-disable-next-line no-await-in-loop -- recovery must finish before the next connection attempt
@@ -389,7 +403,7 @@ export class ResilientPool extends Pool {
  */
 const PG_CHECKOUT_TIMEOUT_MESSAGES: ReadonlySet<string> = new Set([
   "timeout exceeded when trying to connect",
-  "Connection terminated due to connection timeout",
+  PG_STARTUP_TIMEOUT,
 ]);
 
 /**
