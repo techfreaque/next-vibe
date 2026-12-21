@@ -448246,6 +448246,8 @@
                         "entries": {
                           "gross": "gross",
                           "refunds": "refunds",
+                          "fees": "fees",
+                          "alerts": "alerts",
                           "net": "net"
                         }
                       },
@@ -448253,9 +448255,11 @@
                       "enum": {
                         "gross": "gross",
                         "refunds": "refunds",
+                        "fees": "fees",
+                        "alerts": "alerts",
                         "net": "net"
                       },
-                      "options": ["gross", "refunds", "net"]
+                      "options": ["gross", "refunds", "fees", "alerts", "net"]
                     },
                     "page": {
                       "def": {
@@ -450180,134 +450184,6 @@
                         "isFinite": true
                       },
                       "afterFeesUsd": {
-                        "def": {
-                          "type": "number",
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "cryptoFees": {
-          "type": "text",
-          "label": "Comisiones de NOWPayments en la moneda de liquidación",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "array",
-                  "element": {
-                    "def": {
-                      "type": "object",
-                      "shape": {
-                        "currency": {
-                          "def": {
-                            "type": "string"
-                          },
-                          "type": "string"
-                        },
-                        "amount": {
-                          "def": {
-                            "type": "number",
-                            "checks": []
-                          },
-                          "type": "number",
-                          "isFinite": true
-                        }
-                      }
-                    },
-                    "type": "object"
-                  }
-                },
-                "type": "array",
-                "element": {
-                  "def": {
-                    "type": "object",
-                    "shape": {
-                      "currency": {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      },
-                      "amount": {
-                        "def": {
-                          "type": "number",
-                          "checks": []
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "previousCryptoFees": {
-          "type": "text",
-          "label": "Período anterior",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "array",
-                  "element": {
-                    "def": {
-                      "type": "object",
-                      "shape": {
-                        "currency": {
-                          "def": {
-                            "type": "string"
-                          },
-                          "type": "string"
-                        },
-                        "amount": {
-                          "def": {
-                            "type": "number",
-                            "checks": []
-                          },
-                          "type": "number",
-                          "isFinite": true
-                        }
-                      }
-                    },
-                    "type": "object"
-                  }
-                },
-                "type": "array",
-                "element": {
-                  "def": {
-                    "type": "object",
-                    "shape": {
-                      "currency": {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      },
-                      "amount": {
                         "def": {
                           "type": "number",
                           "checks": []
