@@ -552,6 +552,12 @@ export const translations = {
         "The trade-off: the abliteration write-up itself measured a quality drop on every benchmark, partly recovered by extra training. Uncensored models are usually smaller than frontier models. Use them for what the filter blocks, not for your hardest reasoning.",
       sourceName: "Abliteration",
     },
+    hackAigc: {
+      starter: "{{plan}} is free and includes {{credits}} credits per day.",
+      paidPlan: "{{plan}} costs {{price}} for one month.",
+      commercialUse:
+        "Section {{section}} of the Terms of Service allows commercial use of AI-generated outputs, subject to applicable law.",
+    },
     platforms: {
       title: "Every platform, in detail",
       intro:

@@ -558,6 +558,13 @@ export const translations: typeof enTranslations = {
         "Cena za to: sama publikacja o abliteracji zmierzyła spadek jakości w każdym benchmarku, częściowo odrobiony dodatkowym treningiem. Modele bez cenzury są zwykle mniejsze od modeli frontier. Używaj ich do tego, co blokuje filtr, nie do najtrudniejszego rozumowania.",
       sourceName: "Abliteracja",
     },
+    hackAigc: {
+      starter:
+        "{{plan}} jest bezpłatny i obejmuje {{credits}} kredytów dziennie.",
+      paidPlan: "{{plan}} kosztuje {{price}} za miesiąc.",
+      commercialUse:
+        "Punkt {{section}} regulaminu zezwala na komercyjne wykorzystanie treści wygenerowanych przez AI, z zastrzeżeniem obowiązujących przepisów.",
+    },
     platforms: {
       title: "Każda platforma w szczegółach",
       intro:

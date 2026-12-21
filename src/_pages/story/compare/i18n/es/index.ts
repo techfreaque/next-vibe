@@ -563,6 +563,12 @@ export const translations: typeof enTranslations = {
         "El estudio sobre la ablación observó una caída de calidad en todas sus pruebas. El entrenamiento adicional recuperó parte de esa calidad. Los modelos sin censura suelen ser más pequeños que los modelos de punta.",
       sourceName: "Abliteración",
     },
+    hackAigc: {
+      starter: "{{plan}} es gratis e incluye {{credits}} créditos al día.",
+      paidPlan: "{{plan}} cuesta {{price}} por un mes.",
+      commercialUse:
+        "La sección {{section}} de las condiciones del servicio permite usar con fines comerciales el contenido generado por IA, con sujeción a la legislación aplicable.",
+    },
     platforms: {
       title: "Las plataformas, una por una",
       intro:

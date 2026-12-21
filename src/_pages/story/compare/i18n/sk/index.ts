@@ -560,6 +560,12 @@ export const translations: typeof enTranslations = {
         "Podľa práce o abliterácii kvalita klesla pri každom teste a dodatočné trénovanie ju obnovilo len sčasti. Modely bez cenzúry bývajú menšie než špičkové modely. Hodia sa na témy, ktoré filter blokuje. Najťažšie uvažovanie zver výkonnejšiemu modelu.",
       sourceName: "Abliterácia",
     },
+    hackAigc: {
+      starter: "{{plan}} je bezplatný a zahŕňa {{credits}} kreditov denne.",
+      paidPlan: "{{plan}} stojí {{price}} na jeden mesiac.",
+      commercialUse:
+        "Bod {{section}} podmienok používania povoľuje komerčné využitie obsahu vytvoreného umelou inteligenciou v súlade s platnými právnymi predpismi.",
+    },
     platforms: {
       title: "Podrobnosti o každej platforme",
       intro:

@@ -562,6 +562,12 @@ export const translations: typeof enTranslations = {
         "Lo studio sull’abliterazione ha rilevato un calo di qualità in tutti i test. Un addestramento aggiuntivo ne ha recuperato una parte. I modelli senza censura sono spesso più piccoli dei modelli di punta.",
       sourceName: "Abliterazione",
     },
+    hackAigc: {
+      starter: "{{plan}} è gratuito e include {{credits}} crediti al giorno.",
+      paidPlan: "{{plan}} costa {{price}} per un mese.",
+      commercialUse:
+        "La sezione {{section}} dei termini di servizio consente l’uso commerciale dei contenuti generati dall’IA, nel rispetto della normativa applicabile.",
+    },
     platforms: {
       title: "Le piattaforme, una per una",
       intro:

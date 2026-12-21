@@ -18,8 +18,25 @@ import type { UpstreamProvider } from "./us-facts";
 export const COMPARE_CHECKED_DATE = "2026-11-17";
 /** Day the comparison pages first shipped. */
 export const COMPARE_PUBLISHED_DATE = "2026-11-17";
-/** Latest re-check of any single platform (newest `checkedDate` below). */
-export const COMPARE_LATEST_CHECK_DATE = "2026-11-27";
+/** HackAIGC facts verified on its public pricing page and terms. */
+export const HACKAIGC_COMPARISON = {
+  name: "HackAIGC",
+  checkedDate: "2026-12-21",
+  starter: { name: "Starter", dailyCredits: 6 },
+  plans: [
+    { name: "Plus", price: 20 },
+    { name: "Pro", price: 50 },
+    { name: "Max", price: 100 },
+  ],
+  commercialUseSection: 7,
+  sources: [
+    { kind: "pricing", url: "https://www.hackaigc.com/pricing" },
+    { kind: "terms", url: "https://www.hackaigc.com/terms-of-service" },
+  ] satisfies readonly PlatformSource[],
+};
+
+/** Latest check of any platform shown on the hub. */
+export const COMPARE_LATEST_CHECK_DATE = HACKAIGC_COMPARISON.checkedDate;
 
 export const COMPARE_BASE_PATH = "/story/compare";
 export const COMPARE_HUB_PATH = `${COMPARE_BASE_PATH}/uncensored-ai-platforms`;

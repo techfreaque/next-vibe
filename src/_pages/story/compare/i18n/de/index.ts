@@ -558,6 +558,13 @@ export const translations: typeof enTranslations = {
         "Der Haken: Schon die Abliterationsanalyse selbst hat in jedem Benchmark einen Qualitätsverlust gemessen, durch zusätzliches Training teilweise wieder aufgeholt. Unzensierte Modelle sind meist kleiner als Frontier-Modelle. Nutz sie für das, was der Filter blockiert, nicht für deine härtesten Denkaufgaben.",
       sourceName: "Abliteration",
     },
+    hackAigc: {
+      starter:
+        "{{plan}} ist kostenlos und enthält {{credits}} Credits pro Tag.",
+      paidPlan: "{{plan}} kostet {{price}} für einen Monat.",
+      commercialUse:
+        "Abschnitt {{section}} der Nutzungsbedingungen erlaubt die kommerzielle Nutzung KI-generierter Inhalte im Rahmen des geltenden Rechts.",
+    },
     platforms: {
       title: "Jede Plattform im Detail",
       intro:

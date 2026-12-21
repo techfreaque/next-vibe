@@ -53,6 +53,7 @@ import {
   apiText,
   buildCompareArticle,
   formatCompareDate,
+  formatUsd,
   LINK_CLASS,
   mediaText,
   openSourceText,
@@ -64,6 +65,7 @@ import {
   ABLITERATION_SOURCES,
   COMPARE_HUB_PATH,
   COMPARE_LATEST_CHECK_DATE,
+  HACKAIGC_COMPARISON,
   isVersusKey,
   PLATFORM_KEYS,
   platformCheckedDate,
@@ -390,6 +392,42 @@ export function TanstackPage({
               </Div>
             );
           })}
+          <Div
+            id="platform-hackaigc"
+            className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5 md:p-6"
+          >
+            <ArticleH3>{HACKAIGC_COMPARISON.name}</ArticleH3>
+            <ArticleList
+              items={[
+                t("hub.hackAigc.starter", {
+                  plan: HACKAIGC_COMPARISON.starter.name,
+                  credits: HACKAIGC_COMPARISON.starter.dailyCredits,
+                }),
+                ...HACKAIGC_COMPARISON.plans.map(({ name, price }) =>
+                  t("hub.hackAigc.paidPlan", {
+                    plan: name,
+                    price: formatUsd(price, locale),
+                  }),
+                ),
+                t("hub.hackAigc.commercialUse", {
+                  section: HACKAIGC_COMPARISON.commercialUseSection,
+                }),
+              ]}
+            />
+            <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("hub.platforms.sources", {
+                date: formatCompareDate(
+                  HACKAIGC_COMPARISON.checkedDate,
+                  locale,
+                ),
+              })}
+            </Span>
+            <SourceList
+              name={HACKAIGC_COMPARISON.name}
+              sources={HACKAIGC_COMPARISON.sources}
+              locale={locale}
+            />
+          </Div>
         </ArticleSection>
 
         <ArticleSection

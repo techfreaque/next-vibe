@@ -558,6 +558,12 @@ export const translations: typeof enTranslations = {
         "A troca: o próprio estudo sobre abliteração mediu uma queda de qualidade em todos os benchmarks, em parte recuperada com treino extra. Modelos sem censura costumam ser menores que os modelos de ponta. Use-os para o que o filtro bloqueia, não para o seu raciocínio mais difícil.",
       sourceName: "Abliteração",
     },
+    hackAigc: {
+      starter: "{{plan}} é gratuito e inclui {{credits}} créditos por dia.",
+      paidPlan: "{{plan}} custa {{price}} por um mês.",
+      commercialUse:
+        "A seção {{section}} dos termos de serviço permite o uso comercial de conteúdo gerado por IA, observada a legislação aplicável.",
+    },
     platforms: {
       title: "Cada plataforma, em detalhe",
       intro:

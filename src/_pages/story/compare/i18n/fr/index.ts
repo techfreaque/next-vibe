@@ -562,6 +562,12 @@ export const translations: typeof enTranslations = {
         "Le revers : l'étude sur l'ablitération a elle-même mesuré une baisse de qualité sur tous les benchmarks, en partie compensée par un entraînement supplémentaire. Les modèles non censurés sont en général plus petits que les modèles de pointe. Utilisez-les pour ce que le filtre bloque, pas pour vos raisonnements les plus durs.",
       sourceName: "Ablitération",
     },
+    hackAigc: {
+      starter: "{{plan}} est gratuit et comprend {{credits}} crédits par jour.",
+      paidPlan: "{{plan}} coûte {{price}} pour un mois.",
+      commercialUse:
+        "L’article {{section}} des conditions d’utilisation autorise l’usage commercial des contenus générés par l’IA, sous réserve du droit applicable.",
+    },
     platforms: {
       title: "Chaque plateforme en détail",
       intro:

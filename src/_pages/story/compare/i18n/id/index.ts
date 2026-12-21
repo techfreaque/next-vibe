@@ -558,6 +558,12 @@ export const translations: typeof enTranslations = {
         "Kompromi: tulisan tentang abliteration itu sendiri mengukur penurunan kualitas di setiap benchmark, sebagian pulih lewat pelatihan tambahan. Model tanpa sensor biasanya lebih kecil daripada model frontier. Pakai untuk hal yang diblokir filter, bukan untuk penalaran tersulit Anda.",
       sourceName: "Abliteration",
     },
+    hackAigc: {
+      starter: "{{plan}} gratis dan menyediakan {{credits}} kredit per hari.",
+      paidPlan: "{{plan}} seharga {{price}} untuk satu bulan.",
+      commercialUse:
+        "Bagian {{section}} Ketentuan Layanan mengizinkan penggunaan komersial atas konten yang dihasilkan AI, dengan tunduk pada hukum yang berlaku.",
+    },
     platforms: {
       title: "Setiap platform, secara rinci",
       intro:
