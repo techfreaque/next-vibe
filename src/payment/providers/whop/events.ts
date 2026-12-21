@@ -90,11 +90,16 @@ export interface WhopRelated {
  * the payment's dispute_alerted_at is the second one.
  */
 export function whopRefundIsIssuerAlert(
-  refund: Pick<WhopRefund, "reason" | "payment">,
-  fetched: Pick<WhopRefund, "reason" | "payment"> | null | undefined,
+  refund: Pick<WhopRefund, "reason" | "payment" | "visa_rdr">,
+  fetched:
+    | Pick<WhopRefund, "reason" | "payment" | "visa_rdr">
+    | null
+    | undefined,
   payment: Pick<WhopPayment, "dispute_alerted_at"> | null | undefined,
 ): boolean {
   return (
+    refund.visa_rdr === true ||
+    fetched?.visa_rdr === true ||
     refund.reason === WHOP_DISPUTE_ALERT_REASON ||
     fetched?.reason === WHOP_DISPUTE_ALERT_REASON ||
     Boolean(
@@ -522,6 +527,9 @@ function mapRefund(
         refund: {
           ...whopRefundDetails(refund),
           providerReason: refund.reason ?? related.refund?.reason ?? undefined,
+          providerAutomatic:
+            related.payment?.auto_refunded ??
+            (related.payment?.substatus === "auto_refunded" || undefined),
         },
       },
     },

@@ -15,6 +15,7 @@ const messages: PlatformMailInput[] = [];
 void mock.module("next-vibe/database", () => ({ db }));
 void mock.module("@/messenger/system-mailbox/platform-send", () => ({
   PLATFORM_SENDER: "billing@example.test",
+  isProductionMailer: (): boolean => false,
   sendViaPlatformMailer: (
     message: PlatformMailInput,
   ): Promise<PlatformMailResult> => {

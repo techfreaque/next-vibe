@@ -6,8 +6,8 @@
  * the customer gets one neutral mail in their locale. Pack payments keep
  * the plan. Whop cancels the membership before it reports the refund, so a
  * churn alert without a reason may already be out: the dispute handling
- * stores the issuer-alert trigger and sends a corrected ops alert naming the
- * refund. The mailer is replaced, nothing is sent.
+ * stores the issuer-alert trigger. The reversal owns its ops alert whether
+ * or not a subscription ended. The mailer is replaced, nothing is sent.
  */
 
 import "server-only";
@@ -37,6 +37,7 @@ import type { ReactElement } from "react";
 import { creditWallets } from "@/credits/db";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
+import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
 import { subscriptions } from "@/subscription/db";
 import {
   BillingInterval,
@@ -46,11 +47,13 @@ import {
 } from "@/subscription/enum";
 import { subscriptionRenewalSessionKey } from "@/subscription/renewal-key";
 
-import { paymentTransactions } from "../../db";
+import { paymentTransactions, paymentWebhooks } from "../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
 
 interface SentMail {
   toEmail: string;
+  ccEmail?: string;
+  text?: string;
   subject: string;
   locale: string;
   jsx: ReactElement;
@@ -244,20 +247,47 @@ describe("Payment dispute notice", () => {
     );
     expect(ended?.cancellationAlertedAt).not.toBeNull();
 
-    // Corrected ops alert: one per inbox, names the dispute refund.
-    const alerts = sent.filter((m) => mods.alertInboxes.includes(m.toEmail));
-    expect(alerts).toHaveLength(mods.alertInboxes.length);
+    const { sendReversalOpsMail, reversalOpsMailConfig } = await import("../ops-mail");
+    const enabled = spyOn(reversalOpsMailConfig, "enabled").mockReturnValue(true);
+    const receipt = {
+      kind: "refund" as const,
+      transactionId: transaction.id,
+      reference: `rf_test_alert_${stamp}`,
+    };
+    const webhookId = `whop_payment_${paymentId}`;
+    await db.insert(paymentWebhooks).values({
+      providerEventId: webhookId,
+      eventType: "checkout.session.completed",
+      data: { data: {
+        total: { amount: "18.45", currency: "eur" },
+        amount_after_fees: { amount: "17.45", currency: "eur" },
+      } },
+    });
+    try {
+      await Promise.all([
+        sendReversalOpsMail(receipt, "sent", logger),
+        sendReversalOpsMail(receipt, "sent", logger),
+      ]);
+    } finally {
+      enabled.mockRestore();
+      await db.delete(paymentWebhooks).where(eq(paymentWebhooks.providerEventId, webhookId));
+    }
+
+    const alerts = sent.filter((m) => m.subject.startsWith("[unbottled refund]"));
+    expect(alerts).toHaveLength(1);
+    const [support, copy] = conversionMailRecipients();
     for (const alert of alerts) {
-      expect(alert.subject).toContain(
-        "canceled: Refunded after card issuer dispute alert (18.45 EUR",
-      );
+      expect(alert.toEmail).toBe(support);
+      expect(alert.ccEmail).toBe(copy);
       expect(alert.subject).toContain(`rf_test_alert_${stamp}`);
-      expect(alert.subject).not.toContain("no reason given");
+      expect(alert.text).toContain("automatic issuer alert refund");
+      expect(alert.text).toContain("Original processing fees retained: 1.00 EUR");
+      expect(alert.text).toContain("Customer mail: sent");
     }
 
     // The customer gets the dispute notice only (no cancellation notice).
     const customerMails = sent.filter(
-      (m) => !mods.alertInboxes.includes(m.toEmail),
+      (m) => !alerts.includes(m) && !mods.alertInboxes.includes(m.toEmail),
     );
     expect(customerMails).toHaveLength(1);
     const [mail] = customerMails;

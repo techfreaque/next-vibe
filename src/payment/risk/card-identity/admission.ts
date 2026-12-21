@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, ne, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -16,6 +16,9 @@ import { paymentTransactions } from "../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
 import { scopedTranslation } from "../card-block/i18n";
 import { checkCardCheckout } from "../card-block/state";
+import { PaymentRiskLevel } from "../enum";
+import { paymentHoldReviews } from "../hold-review/db";
+import { HoldDecision, HoldReason } from "../hold-review/enum";
 import {
   blockedCardQuarantine,
   runBlockedCardProtectiveRefund,
@@ -30,6 +33,24 @@ import {
 
 type Payment = typeof paymentTransactions.$inferSelect;
 const quarantine = z.object({ cardPaymentQuarantined: z.literal(true) });
+
+async function mustReverseWhopCapture(paymentId: string): Promise<boolean> {
+  const [review] = await db
+    .select({ id: paymentHoldReviews.id })
+    .from(paymentHoldReviews)
+    .where(
+      and(
+        eq(paymentHoldReviews.providerPaymentId, paymentId),
+        ne(paymentHoldReviews.reason, HoldReason.HIGH_RISK_OFFER),
+        or(
+          eq(paymentHoldReviews.decision, HoldDecision.VOID),
+          eq(paymentHoldReviews.level, PaymentRiskLevel.CLEAR),
+        ),
+      ),
+    )
+    .limit(1);
+  return review !== undefined;
+}
 
 async function presentedKeys(
   provider: Payment["provider"],
@@ -86,6 +107,9 @@ export async function admitVerifiedCardPurchase({
   await recordCardPaymentIdentity(payment.id, keys);
   const denied =
     existingQuarantine ||
+    (provider === PaymentProvider.WHOP &&
+      providerPaymentId &&
+      (await mustReverseWhopCapture(providerPaymentId))) ||
     (await checkCardCheckout(userId, provider, locale, logger, (id, log) =>
       resolveRelatedCardPaymentAnchors(id, log, keys),
     ));

@@ -108,6 +108,7 @@ export const whopPaymentSchema = z.object({
     .nullable()
     .optional(),
   dispute_alerted_at: z.string().nullable().optional(),
+  auto_refunded: z.boolean().nullish(),
   // Authorization hold (payment rule `review` or capture: false).
   auto_capture_at: z.string().nullish(),
   capture_expires_at: z.string().nullish(),
@@ -160,6 +161,7 @@ export const whopRefundSchema = z.object({
   currency: z.string().nullable().optional(),
   created_at: z.string().nullable().optional(),
   provider_created_at: z.string().nullish(),
+  visa_rdr: z.boolean().nullish(),
   metadata: metadataSchema,
 });
 

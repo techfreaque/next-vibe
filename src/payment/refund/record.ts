@@ -16,7 +16,7 @@
 
 import "server-only";
 
-import { and, eq, like } from "drizzle-orm";
+import { and, eq, like, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -49,6 +49,7 @@ export interface ProviderRefundInput {
   issuerAlert: boolean;
   /** The provider's own refund reason code (Whop: "dispute_alert"), when known */
   providerReason?: string | null;
+  providerAutomatic?: boolean;
   source: "webhook" | "backfill" | "protective";
 }
 
@@ -56,6 +57,7 @@ const storedMetadataSchema = z.object({
   source: z.string().optional(),
   issuerAlert: z.boolean().optional(),
   providerReason: z.string().optional(),
+  providerAutomatic: z.boolean().optional(),
 });
 export type StoredRefundMetadata = z.infer<typeof storedMetadataSchema>;
 
@@ -135,6 +137,7 @@ export async function recordProviderRefund(
       source: input.source,
       ...(input.issuerAlert ? { issuerAlert: true } : {}),
       ...(input.providerReason ? { providerReason: input.providerReason } : {}),
+      ...(input.providerAutomatic ? { providerAutomatic: true } : {}),
     };
 
     const [directExisting] = await tx
@@ -186,6 +189,8 @@ export async function recordProviderRefund(
         Boolean(input.providerReason) && stored.providerReason === undefined;
       const learnedProtective =
         input.source === "protective" && stored.source !== "protective";
+      const learnedAutomatic =
+        input.providerAutomatic && !stored.providerAutomatic;
       const storedMinor = decimalToMinor(existing.amount) ?? 0;
       const amountChanged = input.providerRefundId.startsWith("ch_")
         ? amountMinor > storedMinor
@@ -195,7 +200,8 @@ export async function recordProviderRefund(
         !amountChanged &&
         !learnedIssuerAlert &&
         !learnedReason &&
-        !learnedProtective
+        !learnedProtective &&
+        !learnedAutomatic
       ) {
         return "unchanged";
       }
@@ -203,6 +209,7 @@ export async function recordProviderRefund(
         ...stored,
         ...(learnedProtective ? { source: "protective" } : {}),
         ...(input.issuerAlert ? { issuerAlert: true } : {}),
+        ...(learnedAutomatic ? { providerAutomatic: true } : {}),
         ...(input.providerReason && stored.providerReason === undefined
           ? { providerReason: input.providerReason }
           : {}),
@@ -213,7 +220,7 @@ export async function recordProviderRefund(
           ...(upgradedId && { providerRefundId: input.providerRefundId }),
           ...(amountChanged && { amount }),
           status: RefundStatus.SUCCEEDED,
-          metadata: merged,
+          metadata: sql`coalesce(${paymentRefunds.metadata}, '{}'::jsonb) || ${JSON.stringify(merged)}::jsonb`,
           updatedAt: new Date(),
         })
         .where(eq(paymentRefunds.id, existing.id));

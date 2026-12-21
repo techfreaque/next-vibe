@@ -116,6 +116,7 @@ import type {
   PaymentRefundRequestOutput,
   PaymentRefundResponseOutput,
 } from "./refund/definition";
+import type { ReversalCustomerNotice } from "./refund/ops-mail";
 import { protectiveRefundPayments } from "./risk/protective-refund/db";
 
 /** Provider metadata without unset keys (what a payment row stores). */
@@ -635,6 +636,14 @@ export class PaymentRepository {
         }
         await this.assessCardRisk(provider, event, logger);
         await this.reconcileProtectiveRefundWebhook(provider, event, logger);
+        await this.notifyReversalOps(
+          event.type,
+          event.data,
+          provider,
+          null,
+          null,
+          logger,
+        );
         return success({ received: true });
       }
 
@@ -966,6 +975,40 @@ export class PaymentRepository {
     }
   }
 
+  private static async notifyReversalOps(
+    eventType: string,
+    data: WebhookData,
+    provider: typeof PaymentProviderValue,
+    transactionId: string | null,
+    customerNotice: ReversalCustomerNotice | null,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const kind =
+      eventType === "charge.refunded"
+        ? "refund"
+        : eventType === "charge.dispute.created" ||
+            eventType === "charge.dispute.funds_withdrawn" ||
+            (eventType === "charge.dispute.closed" && data.status === "lost")
+          ? "dispute"
+          : null;
+    if (!kind) {
+      return;
+    }
+    const { sendReversalOpsMail } = await import("./refund/ops-mail");
+    const nowPayments = provider === PaymentProvider.NOWPAYMENTS;
+    await sendReversalOpsMail(
+      {
+        kind,
+        transactionId,
+        paymentIntentId: nowPayments ? null : data.payment_intent,
+        providerSessionId: nowPayments ? data.id : null,
+        reference: data.id,
+      },
+      customerNotice,
+      logger,
+    );
+  }
+
   private static async assessCardRisk(
     provider: typeof PaymentProviderValue,
     event: WebhookEvent,
@@ -1043,7 +1086,7 @@ export class PaymentRepository {
     const { reconcileProtectiveRefund } =
       await import("./risk/protective-refund/engine");
     const result = await reconcileProtectiveRefund(claimed.id, logger);
-    if (result?.complete) {
+    if (result) {
       const { maybeSendCompletedProtectiveRefund } =
         await import("./risk/protective-refund/send-mail");
       await maybeSendCompletedProtectiveRefund(result, logger);
@@ -1176,6 +1219,14 @@ export class PaymentRepository {
 
     if (eventType === "charge.dispute.closed") {
       if (data.status !== "won") {
+        await this.notifyReversalOps(
+          eventType,
+          data,
+          provider,
+          null,
+          "provider delivery unknown",
+          logger,
+        );
         logger.info("Dispute closed — credits stay revoked", {
           disputeId: data.id,
           status: data.status,
@@ -1230,6 +1281,7 @@ export class PaymentRepository {
           reason: data.refund?.reason ?? null,
           issuerAlert: data.disputeAlerted === true,
           providerReason: data.refund?.providerReason ?? null,
+          providerAutomatic: data.refund?.providerAutomatic,
           source: "webhook",
         },
         logger,
@@ -1265,10 +1317,13 @@ export class PaymentRepository {
       eventType === "charge.dispute.created" ||
       eventType === "charge.dispute.funds_withdrawn" ||
       (eventType === "charge.refunded" && data.disputeAlerted === true);
+    let customerNotice: ReversalCustomerNotice = issuerDispute
+      ? "not sent"
+      : "provider delivery unknown";
     if (issuerDispute && result.data.userId && result.data.revokedCredits > 0) {
       const { PaymentDisputeNoticeRepository } =
         await import("./refund/dispute-notice/repository");
-      await PaymentDisputeNoticeRepository.handle(
+      const notice = await PaymentDisputeNoticeRepository.handle(
         {
           userId: result.data.userId,
           transactionId: result.data.transactionId,
@@ -1277,7 +1332,16 @@ export class PaymentRepository {
         },
         logger,
       );
+      customerNotice = notice.mailed ? "sent" : "not sent";
     }
+    await this.notifyReversalOps(
+      eventType,
+      data,
+      provider,
+      result.data.transactionId,
+      customerNotice,
+      logger,
+    );
     return success();
   }
 

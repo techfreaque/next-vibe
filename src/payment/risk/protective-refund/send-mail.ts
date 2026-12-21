@@ -21,6 +21,15 @@ import { scopedTranslation } from "./i18n";
 
 export type RefundNotice = "pending" | "sent" | "unconfirmed";
 
+async function sendCaseOpsMail(
+  caseId: string,
+  notice: RefundNotice | null,
+  logger: EndpointLogger,
+): Promise<void> {
+  const { sendReversalOpsMail } = await import("../../refund/ops-mail");
+  await sendReversalOpsMail({ kind: "protective", caseId }, notice, logger);
+}
+
 /** An uncertain SMTP attempt keeps its claim so another request cannot send a duplicate. */
 export async function sendProtectiveRefundNotice(
   caseId: string,
@@ -31,6 +40,7 @@ export async function sendProtectiveRefundNotice(
   if (refunds.length === 0) {
     return "pending";
   }
+  let ownedNotice: RefundNotice | null = null;
   try {
     const [buyer] = await db
       .select({ locale: users.locale, email: users.email })
@@ -75,6 +85,7 @@ export async function sendProtectiveRefundNotice(
         .limit(1);
       return prior?.sentAt ? "sent" : "unconfirmed";
     }
+    ownedNotice = "unconfirmed";
     const { locale, email } = buyer;
     const { t } = scopedTranslation.scopedT(locale);
     const result = await sendViaPlatformMailer(
@@ -111,6 +122,7 @@ export async function sendProtectiveRefundNotice(
       .update(protectiveRefundCases)
       .set({ mailSentAt: new Date() })
       .where(eq(protectiveRefundCases.id, caseId));
+    ownedNotice = "sent";
     return "sent";
   } catch (error) {
     logger.error("Protective refund notice failed", {
@@ -118,6 +130,12 @@ export async function sendProtectiveRefundNotice(
       error: parseError(error),
     });
     return "unconfirmed";
+  } finally {
+    // The owner knows whether customer SMTP succeeded. A concurrent caller
+    // sees the outstanding claim and must not send an earlier ops verdict.
+    if (ownedNotice) {
+      await sendCaseOpsMail(caseId, ownedNotice, logger);
+    }
   }
 }
 
@@ -129,7 +147,14 @@ export async function maybeSendCompletedProtectiveRefund(
   const amounts = payments.flatMap(({ amountMinor, currency }) =>
     amountMinor && currency ? [{ amountMinor, currency }] : [],
   );
-  return complete && amounts.length === payments.length
-    ? await sendProtectiveRefundNotice(caseId, userId, amounts, logger)
-    : "pending";
+  const notice =
+    complete && amounts.length === payments.length
+      ? await sendProtectiveRefundNotice(caseId, userId, amounts, logger)
+      : "pending";
+  if (notice === "pending") {
+    await sendCaseOpsMail(caseId, notice, logger);
+  } else if (notice === "sent") {
+    await sendCaseOpsMail(caseId, null, logger);
+  }
+  return notice;
 }

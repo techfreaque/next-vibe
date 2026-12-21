@@ -168,6 +168,7 @@ export interface WebhookData {
     reason?: string;
     /** The provider's own refund reason code (Whop: "dispute_alert", ...) */
     providerReason?: string;
+    providerAutomatic?: boolean;
   };
 }
 

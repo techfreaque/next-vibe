@@ -579,10 +579,14 @@ export async function sendCancellationAlertOnce(
         .returning();
       claimed = marked ?? firstClaim;
     }
+    if (isNonChurnTrigger(claimed.cancellationTrigger)) {
+      // The confirmed monetary reversal owns the ops mail, even when
+      // there is no local subscription to cancel.
+      await sendCustomerCancellationNotice(claimed, logger, now);
+      return true;
+    }
     // Built after the claim: a failure logs and the base alert still goes out.
-    const experience = isNonChurnTrigger(claimed.cancellationTrigger)
-      ? null
-      : await tryBuildChurnExperience(claimed, logger, now);
+    const experience = await tryBuildChurnExperience(claimed, logger, now);
     const alert = composeCancellationAlert(
       claimed,
       await revenueToDate(firstClaim.userId),

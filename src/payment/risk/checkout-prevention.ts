@@ -33,6 +33,7 @@ import type { CheckoutSessionParams } from "../providers/types";
 import { loadPaymentAttemptActivity } from "./activity";
 import {
   CARD_IDENTITY_WINDOW_DAYS,
+  isCardTesting,
   type PaymentAttemptAmount,
 } from "./attempt-activity";
 import {
@@ -101,6 +102,7 @@ export async function loadCheckoutRisk(
   | "names"
   | "lowerAfterInsufficientFunds"
   | "rapidCards"
+  | "cardTesting"
   | "scriptCardAbuse"
   | null
 > {
@@ -304,6 +306,9 @@ export async function loadCheckoutRisk(
       observedAt,
       checkoutPrice: offer.price,
     });
+    if (isCardTesting(activity)) {
+      return "cardTesting";
+    }
     if (
       activity.whopRiskScore24h &&
       isScriptCardAbuse({
@@ -322,7 +327,7 @@ export async function loadCheckoutRisk(
     if (activity.lowerAfterInsufficientFunds) {
       return "lowerAfterInsufficientFunds";
     }
-    if (offer.price && activity.rapidCardCount) {
+    if (activity.rapidCardCount) {
       return "rapidCards";
     }
   }

@@ -49,6 +49,7 @@ import {
 import { paymentAttemptAmountSchema } from "../attempt-activity";
 import { cardPaymentBlockReasons } from "../card-block/db";
 import { checkCardCheckout, setCardPaymentsBlock } from "../card-block/state";
+import { admitVerifiedCardPurchase } from "../card-identity/admission";
 import {
   checkoutRiskOfferMetadata,
   loadCheckoutRisk,
@@ -380,14 +381,15 @@ async function claimReview(
   const row = await findCheckoutRow(event);
   if (existing) {
     // Older deployments persisted CAPTURE even when scoring failed or demanded review.
+    const requiredDecision = holdDecisionForLevel(existing.level);
     if (
       existing.outcome === HoldOutcome.PENDING &&
       existing.decision === HoldDecision.CAPTURE &&
-      holdDecisionForLevel(existing.level) === HoldDecision.REVIEW
+      requiredDecision !== HoldDecision.CAPTURE
     ) {
       const [corrected] = await db
         .update(paymentHoldReviews)
-        .set({ decision: HoldDecision.REVIEW })
+        .set({ decision: requiredDecision })
         .where(
           and(
             eq(paymentHoldReviews.id, existing.id),
@@ -446,7 +448,13 @@ async function execute(
   event: HeldPaymentEvent,
 ): Promise<Execution> {
   const paymentId = review.providerPaymentId;
-  if (review.decision === HoldDecision.REVIEW) {
+  // The persisted score is authoritative even if an older delivery wrote
+  // an inconsistent decision.
+  const decision =
+    review.level === PaymentRiskLevel.CLEAR
+      ? HoldDecision.VOID
+      : review.decision;
+  if (decision === HoldDecision.REVIEW) {
     const signed = whopPaymentSchema.safeParse(readSignedPayment(event.body));
     const knownSchedule =
       signed.success && signed.data.auto_capture_at !== undefined;
@@ -462,7 +470,7 @@ async function execute(
     // A scheduled capture cannot wait for an open-ended identity review.
     // Release it before the deadline and let the buyer retry after review.
   }
-  const voiding = review.decision !== HoldDecision.CAPTURE;
+  const voiding = decision !== HoldDecision.CAPTURE;
   const result = voiding
     ? await voidWhopPayment(paymentId, `hold-void-${paymentId}`)
     : await captureWhopPayment(paymentId, `hold-capture-${paymentId}`);
@@ -611,6 +619,33 @@ export async function decideWhopHold(
       });
     }
     const { outcome } = executed;
+    if (
+      outcome === HoldOutcome.CAPTURED_BEFORE_VOID &&
+      review.reason !== HoldReason.HIGH_RISK_OFFER &&
+      (review.decision === HoldDecision.VOID ||
+        review.level === PaymentRiskLevel.CLEAR)
+    ) {
+      // The success webhook checks the same decision before granting access.
+      // If it already claimed the exact payment, run that admission again so
+      // a late authorization still reverses the captured payment.
+      const captured = await findCheckoutRow({
+        paymentId: event.paymentId,
+        body: event.body,
+      });
+      if (captured?.userId && captured.status !== PaymentStatus.FAILED) {
+        const admission = await admitVerifiedCardPurchase({
+          payment: captured,
+          userId: captured.userId,
+          providerPaymentId: event.paymentId,
+          providerMembershipId: executed.payment?.membership_id,
+          locale: defaultLocale,
+          logger,
+        });
+        if (!admission.success) {
+          return admission;
+        }
+      }
+    }
     await db
       .update(paymentHoldReviews)
       .set({ outcome, completedAt: new Date(), providerError: null })

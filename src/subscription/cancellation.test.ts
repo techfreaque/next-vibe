@@ -844,7 +844,7 @@ it("keeps a dispute or protective-refund trigger when the provider's cancel webh
   );
 });
 
-it("computes per-currency gross, refunded and net revenue including refunded transactions and tags protective-refund alerts", async () => {
+it("keeps refund cancellations separate from renewal and customer cancellation mail", async () => {
   const mail = stubMail();
   await withSubscriber(PaymentProvider.WHOP, async ({ id, userId, providerId }) => {
     const caseId = crypto.randomUUID();
@@ -913,8 +913,8 @@ it("computes per-currency gross, refunded and net revenue including refunded tra
         membershipKey: `${PaymentProvider.WHOP}:${providerId}`,
       });
 
-      // Provider cancel webhook arrives with no reason: alert must still explain
-      // the protective refund, show gross/refunded/net, and suppress customer mail.
+      // The provider cancel webhook arrives without a reason. Keep the
+      // protective cause without sending another notice for the same refund.
       await SubscriptionRepository.handleProviderSubscriptionState(
         {
           id: providerId,
@@ -930,19 +930,8 @@ it("computes per-currency gross, refunded and net revenue including refunded tra
       const row = await rowOf(id);
       expect(row.cancellationTrigger).toBe(CancellationTrigger.PROTECTIVE_REFUND);
       expect(row.cancellationSource).toBe(CancellationSource.ADMIN);
-      // Ops alerts only: customer cancellation mail suppressed for protective refund.
-      expect(mail).toHaveBeenCalledTimes(CANCELLATION_ALERT_RECIPIENTS.length);
-      const sent = mail.mock.calls[0]?.[0];
-      expect(sent?.subject).toContain("[unbottled protective refund]");
-      expect(sent?.subject).toContain(caseId);
-      expect(sent?.text).toContain("Gross paid:    15.00 EUR + 20.00 USD");
-      expect(sent?.text).toContain("Refunded:      5.00 EUR + 20.00 USD");
-      expect(sent?.text).toContain("Net revenue:   10.00 EUR + 0.00 USD");
-      expect(sent?.text).toContain(
-        "Trigger:       protective refund (card fraud protection), by admin",
-      );
-      expect(sent?.text).toContain("Reported via:  Admin");
-      expect(sent?.text).toContain(`Case id:       ${caseId}`);
+      // The confirmed refund owns its ops and customer notices.
+      expect(mail).not.toHaveBeenCalled();
     } finally {
       await db
         .delete(protectiveRefundMemberships)

@@ -12,6 +12,7 @@ import { SubscriptionStatus } from "@/subscription/enum";
 import { paymentTransactions } from "../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
 import { PaymentRiskAction, PaymentRiskLevel } from "../enum";
+import { HoldDecision } from "../hold-review/enum";
 import {
   protectiveRefundCases,
   protectiveRefundMemberships,
@@ -92,6 +93,10 @@ beforeAll(async () => {
       deleted_user_ref text, actor_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
       deleted_actor_user_ref text, blocked boolean NOT NULL, reason text NOT NULL, source_id uuid UNIQUE,
       decided_at timestamptz NOT NULL DEFAULT clock_timestamp()
+    );
+    CREATE TABLE payment_hold_reviews (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), provider_payment_id text UNIQUE NOT NULL,
+      decision text NOT NULL, level text, reason text NOT NULL DEFAULT 'reason.score'
     );
     CREATE TABLE payment_protective_refund_cases (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid REFERENCES users(id) ON DELETE SET NULL,
@@ -629,6 +634,50 @@ test("a newly presented card links to a blocked account and is refunded before f
     });
     const credits = await pg.query("SELECT id FROM credit_wallets WHERE user_id = $1", [buyer]);
     expect(credits.rows).toHaveLength(0);
+  } finally {
+    refund.mockRestore();
+    inspect.mockRestore();
+  }
+});
+
+test.each([
+  [HoldDecision.VOID, PaymentRiskLevel.LOW],
+  [HoldDecision.CAPTURE, PaymentRiskLevel.CLEAR],
+])("reverses a verified Whop capture with hold decision %s and level %s", async (decision, level) => {
+  const { admitVerifiedCardPurchase } = await import("../card-identity/admission");
+  const provider = PaymentProvider.WHOP;
+  const userId = await account();
+  const paymentId = await insertPayment(userId, provider);
+  const providerPaymentId = `pay_${paymentId}`;
+  await pg.query(
+    "INSERT INTO payment_hold_reviews (provider_payment_id, decision, level) VALUES ($1, $2, $3)",
+    [providerPaymentId, decision, level],
+  );
+  const [payment] = await testDb.select().from(paymentTransactions).where(eq(paymentTransactions.id, paymentId));
+  if (!payment) {
+    expect.unreachable("missing synthetic payment");
+    return;
+  }
+  let submitted = false;
+  const inspect = spyOn(protectiveRefundProvider, "inspectPayment").mockImplementation(
+    async (): Promise<RefundInspection> =>
+      submitted
+        ? confirmed(paymentId)
+        : { state: "ready", payment: { provider, providerPaymentId } },
+  );
+  const refund = spyOn(protectiveRefundProvider, "refund").mockImplementation(
+    async (): Promise<"submitted"> => {
+      submitted = true;
+      return "submitted";
+    },
+  );
+  try {
+    expect(
+      await admitVerifiedCardPurchase({ payment, userId, providerPaymentId, locale: defaultLocale, logger }),
+    ).toEqual({ success: true, data: { blocked: true } });
+    expect(refund).toHaveBeenCalledTimes(1);
+    const [saved] = await testDb.select({ status: paymentTransactions.status }).from(paymentTransactions).where(eq(paymentTransactions.id, paymentId));
+    expect(saved?.status).toBe(PaymentStatus.REFUNDED);
   } finally {
     refund.mockRestore();
     inspect.mockRestore();

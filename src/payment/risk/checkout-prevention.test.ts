@@ -11,6 +11,7 @@ import { HIGH_RISK_PRE_PAYMENT_FAILURE_CODE } from "../checkout/risk-hold";
 import { paymentTransactions, paymentWebhooks } from "../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
 import type * as CheckoutPrevention from "./checkout-prevention";
+import { cardholderTokenKeys } from "./card-identity/name-tokens";
 import { paymentRiskAssessments } from "./db";
 import { PaymentRiskAction, PaymentRiskLevel, PaymentRiskSignalCode } from "./enum";
 import type { loadRelatedAccountIds } from "./facts";
@@ -498,6 +499,42 @@ it("refuses a script signup with prior high-risk card attempts across the full r
     { userId: scriptAccount, interval: "one_time", productId: null },
     PaymentProvider.WHOP, logger, at,
   )).toBe("scriptCardAbuse");
+});
+
+it("refuses known card testing using only attempts before checkout", async () => {
+  const userId = crypto.randomUUID();
+  const offer = { userId, interval: "one_time", productId: null };
+  const names = ["Alice Smith", "Robert Chen", "Maria Garcia"];
+  const times = [date("00:20:00"), date("00:25:00"), date("00:40:00")];
+  await db.insert(paymentTransactions).values(
+    names.map<typeof paymentTransactions.$inferInsert>((name, index) => {
+      const at = times[index] ?? date("00:40:00");
+      return {
+        userId,
+        provider: PaymentProvider.WHOP,
+        providerPaymentIntentId: crypto.randomUUID(),
+        mode: CheckoutMode.PAYMENT,
+        status: PaymentStatus.FAILED,
+        amount: "20.00",
+        currency: "EUR",
+        failureCode: "bank_declined",
+        metadata: {
+          whopAttempt: {
+            attemptedAt: at.toISOString(),
+            cardholderTokens: cardholderTokenKeys(name),
+          },
+        },
+        createdAt: at,
+        updatedAt: at,
+      };
+    }),
+  );
+  expect(
+    await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, date("00:30:00")),
+  ).toBeNull();
+  expect(
+    await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, date("00:45:00")),
+  ).toBe("cardTesting");
 });
 
 it("allows a new checkout after a review based only on the cardholder name check", async () => {
