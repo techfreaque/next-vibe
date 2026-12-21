@@ -36,6 +36,7 @@ import {
 import type { ModelChangelogEvent } from "./types";
 
 const OUTPUT_FILE = `${GENERATED_DIR}/model-changelog/index.ts`;
+const EVENTS_PER_BATCH = 128;
 
 function str(value: string): string {
   return JSON.stringify(value);
@@ -86,6 +87,16 @@ function renderFile(
       events: events.length,
     },
   );
+  // A single literal makes TypeScript infer the union of every event shape.
+  // Check bounded batches against the same event type as history grows.
+  const batches: string[] = [];
+  for (let start = 0; start < events.length; start += EVENTS_PER_BATCH) {
+    batches.push(
+      `events.push(`,
+      ...events.slice(start, start + EVENTS_PER_BATCH).map(renderEvent),
+      `);`,
+    );
+  }
   return [
     header,
     ``,
@@ -94,10 +105,11 @@ function renderFile(
     `/** Commit date the history starts from; earlier models have no "added" entry. */`,
     `export const MODEL_CHANGELOG_TRACKING_START = ${str(trackingStart)};`,
     ``,
+    `const events: ModelChangelogEvent[] = [];`,
+    ...batches,
+    ``,
     `/** Newest first. */`,
-    `export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [`,
-    ...events.map(renderEvent),
-    `];`,
+    `export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = events;`,
     ``,
   ].join("\n");
 }
