@@ -2,6 +2,8 @@ import "server-only";
 
 import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 
+import { parseMail } from "@/messenger/mail-parser/parse-mail";
+
 import {
   SignupBounceReason,
   type SignupBounceReasonValue,
@@ -185,14 +187,10 @@ export async function parseDeliveryReport(
   if (!standardReport && !deliveryAgent && !failedRecipients) {
     return null;
   }
-  const endImport = RunningTaskRegistry.beginPhase(
-    "signup-bounce:mailparser-import",
-  );
-  const { simpleParser } = await import("mailparser").finally(endImport);
   const endParse = RunningTaskRegistry.beginPhase(
     "signup-bounce:parse-delivery-report",
   );
-  const parsed = await simpleParser(raw, {
+  const parsed = await parseMail(raw, {
     keepDeliveryStatus: true,
     keepCidLinks: true,
     skipTextToHtml: true,
@@ -219,7 +217,7 @@ export async function parseDeliveryReport(
   );
   const originalSource = originalPart?.content ?? quotedHeaders?.trim();
   const original = originalSource
-    ? await simpleParser(originalSource, {
+    ? await parseMail(originalSource, {
         keepCidLinks: true,
         skipHtmlToText: true,
         skipTextToHtml: true,

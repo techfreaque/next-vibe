@@ -48,7 +48,13 @@ async function handle(request: MailParseRequest): Promise<MailParseReply> {
   }
   try {
     const raw =
-      typeof request.raw === "string" ? request.raw : Buffer.from(request.raw);
+      typeof request.raw === "string"
+        ? request.raw
+        : Buffer.from(
+            request.raw.buffer,
+            request.raw.byteOffset,
+            request.raw.byteLength,
+          );
     return {
       id: request.id,
       kind: "mail",

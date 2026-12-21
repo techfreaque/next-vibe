@@ -6,6 +6,7 @@ import { Worker } from "node:worker_threads";
 import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 
 import { getSrcDir } from "@/env/paths";
+import { ownBufferChunked } from "@/messenger/mail-parser/chunked-buffer";
 
 import type { DeliveryReport } from "./delivery-report";
 import type { DeliveryReportWorkerResponse } from "./delivery-report.worker";
@@ -48,13 +49,15 @@ export class DeliveryReportParser {
         worker.once("message", onMessage);
         worker.once("error", onError);
         worker.once("exit", onExit);
-        try {
-          // oxlint-disable-next-line unicorn/require-post-message-target-origin -- This is a node:worker_threads Worker.
-          worker.postMessage(raw);
-        } catch (error) {
-          detach();
-          reject(error);
-        }
+        void ownBufferChunked(raw)
+          .then((bytes) => {
+            if (this.worker === worker) {
+              // oxlint-disable-next-line unicorn/require-post-message-target-origin -- This is a node:worker_threads Worker.
+              worker.postMessage(new Uint8Array(bytes), [bytes]);
+            }
+            return undefined;
+          })
+          .catch(onError);
       });
     } finally {
       endPhase();

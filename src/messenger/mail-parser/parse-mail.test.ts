@@ -71,10 +71,14 @@ describe("parseMail", () => {
     );
   });
 
-  it("serves concurrent parses by id and accepts strings", async () => {
+  it("serves queued parses in order and accepts strings", async () => {
+    const finished: string[] = [];
     const results = await Promise.all(
       ["one", "two", "three"].map((subject) =>
-        parseMail(`Subject: ${subject}\r\n\r\nbody ${subject}`),
+        parseMail(`Subject: ${subject}\r\n\r\nbody ${subject}`).then((mail) => {
+          finished.push(subject);
+          return mail;
+        }),
       ),
     );
     expect(results.map((mail) => mail.subject)).toEqual([
@@ -82,17 +86,63 @@ describe("parseMail", () => {
       "two",
       "three",
     ]);
+    expect(finished).toEqual(["one", "two", "three"]);
   });
 
-  it("rejects pending parses when the worker stops and restarts on the next", async () => {
-    const outcome = parseMail(raw).then(
-      () => null,
-      (error: Error) => error,
-    );
+  it("rejects active and queued parses on close and restarts on the next call", async () => {
+    const options = { skipTextToHtml: true, uncloneable: (): void => undefined };
+    const outcomes = Promise.allSettled([
+      parseMail(raw),
+      // Posting this request early would reject it as uncloneable.
+      parseMail("Subject: Queued\r\n\r\nBody", options),
+    ]);
     await closeMailParserWorker();
-    expect(await outcome).toBeInstanceOf(MailParseError);
+    for (const outcome of await outcomes) {
+      expect(outcome).toEqual({
+        status: "rejected",
+        reason: new MailParseError("closed"),
+      });
+    }
     const mail = await parseMail(raw);
     expect(mail.subject).toBe("Grüße");
+  });
+
+  it("keeps serving queued mail after a request cannot be posted", async () => {
+    const options = { skipTextToHtml: true, uncloneable: (): void => undefined };
+    const failed = expect(parseMail(raw, options)).rejects.toBeInstanceOf(
+      MailParseError,
+    );
+    const queued = parseMail(raw);
+    await failed;
+    expect((await queued).subject).toBe("Grüße");
+  });
+
+  it("runs main-thread timers while decoding a large quoted-printable fixture", async () => {
+    await warmMailParserWorker();
+    const line = "=C3=BC".repeat(12);
+    const lines = 40_000;
+    const mail = [
+      "Subject: Worker progress",
+      "Content-Type: text/plain; charset=utf-8",
+      "Content-Transfer-Encoding: quoted-printable",
+      "",
+      `${line}\r\n`.repeat(lines),
+    ].join("\r\n");
+    let ticks = 0;
+    const timer = setInterval(() => {
+      ticks += 1;
+    }, 1);
+    try {
+      // String input bypasses the yielding Buffer copy. Ticks here measure
+      // progress during the worker round trip and MIME decode itself.
+      const parsed = await parseMail(mail, { skipTextToHtml: true });
+      expect(ticks).toBeGreaterThan(1);
+      expect(parsed.text?.trimEnd()).toBe(
+        "ü".repeat(12).concat("\n").repeat(lines).trimEnd(),
+      );
+    } finally {
+      clearInterval(timer);
+    }
   });
 
   it("yields to the event loop when copying and concatenating multi-slice mail buffers", async () => {
