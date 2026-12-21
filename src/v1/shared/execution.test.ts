@@ -3,6 +3,7 @@ import {
   ChatModelId,
   chatModelOptionsPool,
 } from "next-vibe/agent/ai-stream/models";
+import { createNanoGPT } from "next-vibe/agent/ai-stream/providers/nano-gpt";
 import { createOpenUncensored } from "next-vibe/agent/ai-stream/providers/openuncensored";
 import {
   clearRouteStalls,
@@ -44,6 +45,68 @@ import {
   type InferenceStreamEvent,
 } from "./inference";
 import { openAiErrorResponse } from "./openai";
+
+it("keeps one provider error group for a receipted NanoGPT stream failure", async () => {
+  const model = chatModelOptionsPool.find(
+    (route) => route.id === ChatModelId.KIMI_K3_1_PRO_OBLITERATUS &&
+      route.apiProvider === ApiProvider.NANO_GPT,
+  );
+  if (!model) {
+    expect.unreachable("missing NanoGPT Kimi fixture route");
+  }
+  const logger = {
+    ...createEndpointLogger(false, defaultLocale),
+    error: mock<EndpointLogger["error"]>(),
+    info: mock<EndpointLogger["info"]>(),
+  };
+  const upstream = mock(async () => Response.json({
+    error: { message: "Invalid messages fixture", type: "invalid_request_error", code: "invalid_parameter", param: "messages" },
+  }, { status: 400, headers: { "x-request-id": "req_fixture_v1_rejected" } }));
+  const providerFactory = spyOn(ProviderFactory, "getProviderForModel").mockReturnValue(
+    createNanoGPT(logger, Object.assign(upstream, { preconnect: fetch.preconnect }), undefined, model.id),
+  );
+  try {
+    const bill = mock<V1Call["bill"]>().mockResolvedValue({
+      inputTokens: 0, outputTokens: 0, cachedInputTokens: 0, reasoningTokens: 0, credits: 0,
+    });
+    const result = await runV1Stream({
+      model,
+      inference: {
+        model, logger, messages: [{ role: "user", content: "Fixture" }],
+        toolExecutionContext: rootlessToolExecutionContext(),
+        temperature: undefined, topP: undefined, maxOutputTokens: undefined,
+        stopSequences: undefined, abortSignal: undefined, tools: undefined, toolChoice: undefined,
+      },
+      logger,
+      estimatedInputTokens: 1,
+      logTag: "v1/fixture",
+      bill,
+      billCutOff: mock<V1Call["billCutOff"]>(),
+    }, aiSdkRunner, {
+      start: () => "",
+      event: () => "",
+      finish: () => "",
+      fail: () => "failed",
+      heartbeat: () => "",
+    }, { renderError: openAiErrorResponse, t: scopedTranslation.scopedT(defaultLocale).t });
+
+    expect(await result.response.text()).toBe("failed");
+    expect(upstream).toHaveBeenCalledTimes(1);
+    expect(bill.mock.calls[0]?.[5]).toMatchObject({ providerCut: true });
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(logger.error).toHaveBeenCalledWith("[NanoGPT] API Error", expect.objectContaining({
+      providerRequestId: "req_fixture_v1_rejected",
+    }));
+    expect(logger.info).toHaveBeenCalledWith(
+      "[v1/fixture] Stream failed (supplier receipt recorded)",
+      expect.objectContaining({ streamFailureEvidence: expect.objectContaining({
+        providerRequestId: "req_fixture_v1_rejected", upstreamFailureClass: "upstream_http_400", creditsBilled: 0,
+      }) }),
+    );
+  } finally {
+    providerFactory.mockRestore();
+  }
+});
 
 it.each([false, true])(
   "settles a partial OpenUncensored stream error (stalled: %s)",

@@ -95,6 +95,7 @@ import {
   extractUpstreamRateLimit,
   providerAccountHoldError,
   upstreamErrorClass,
+  upstreamFailureReceipt,
   type UpstreamRateLimit,
   upstreamRateLimitError,
   type V1Error,
@@ -1604,6 +1605,9 @@ export async function runV1Stream(
   let firstDone = false;
   let initialFailure: string | undefined;
   let initialFailureClass: string | undefined;
+  let initialFailureReceipt:
+    | ReturnType<typeof upstreamFailureReceipt>
+    | undefined;
   let openingRateLimit: UpstreamRateLimit | undefined;
   let rateLimitPhase: "first-stream-event" | "opening-stream" =
     "first-stream-event";
@@ -1650,6 +1654,7 @@ export async function runV1Stream(
     }
     initialFailure = parseError(error).message;
     initialFailureClass = openingFailureClass;
+    initialFailureReceipt = upstreamFailureReceipt(errorInstance);
     firstDone = true;
   }
 
@@ -1758,10 +1763,12 @@ export async function runV1Stream(
         source: "error-event" | "exception" | undefined;
         rateLimit?: UpstreamRateLimit | undefined;
         errorClass?: string | undefined;
+        receipt: ReturnType<typeof upstreamFailureReceipt> | undefined;
       } = {
         message: initialFailure,
         source: initialFailure === undefined ? undefined : "exception",
         errorClass: initialFailureClass,
+        receipt: initialFailureReceipt,
       };
       let abortedByClient = false;
       let blockedByProvider = false;
@@ -1784,6 +1791,7 @@ export async function runV1Stream(
           failure.source = "error-event";
           failure.rateLimit = event.upstreamRateLimit;
           failure.errorClass = event.errorClass;
+          failure.receipt = event.upstreamReceipt;
           return;
         }
         call.outcome?.markFirstToken();
@@ -1820,16 +1828,14 @@ export async function runV1Stream(
               }
             }
           } catch (error) {
+            const errorInstance = error instanceof Error ? error : undefined;
             cutByProvider = !abort.signal.aborted;
-            failure.rateLimit = extractUpstreamRateLimit(
-              error instanceof Error ? error : undefined,
-            );
+            failure.rateLimit = extractUpstreamRateLimit(errorInstance);
             failure.message =
               failure.rateLimit?.message ?? parseError(error).message;
             failure.source = "exception";
-            failure.errorClass = upstreamErrorClass(
-              error instanceof Error ? error : undefined,
-            );
+            failure.errorClass = upstreamErrorClass(errorInstance);
+            failure.receipt = upstreamFailureReceipt(errorInstance);
           }
         }
         abortedByClient = abort.signal.aborted;
@@ -1916,11 +1922,10 @@ export async function runV1Stream(
           );
           send(encoder.fail(error.message, undefined, { totals, error }));
         } else if (failure.message !== undefined) {
+          const failureRequestId = failure.receipt?.requestId ?? providerJobId;
           const providerRequestId =
-            providerJobId && /^[a-z0-9_.:-]{1,128}$/i.test(providerJobId)
-              ? providerJobId
-              : null;
-          call.logger.error(`[${call.logTag}] Stream failed`, {
+            failureRequestId?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ?? null;
+          const failureEvidence = {
             model: call.model.id,
             streamFailureEvidence: {
               apiProvider: run.model.apiProvider,
@@ -1943,7 +1948,18 @@ export async function runV1Stream(
               creditsBilled: totals.credits,
             },
             error: failure.message,
-          });
+          };
+          if (failure.receipt?.logged) {
+            call.logger.info(
+              `[${call.logTag}] Stream failed (supplier receipt recorded)`,
+              failureEvidence,
+            );
+          } else {
+            call.logger.error(
+              `[${call.logTag}] Stream failed`,
+              failureEvidence,
+            );
+          }
           send(encoder.fail(failure.message, failure.rateLimit, { totals }));
         } else {
           const reportedFinish =

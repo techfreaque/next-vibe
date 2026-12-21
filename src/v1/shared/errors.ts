@@ -5,6 +5,7 @@
  */
 
 import { APICallError, RetryError, StreamProviderError } from "ai";
+import { isProviderFailureLogged } from "next-vibe/agent/ai-stream/providers/shared/provider-failure-receipt";
 import {
   PROVIDER_REQUEST_CONTEXT_CODE,
   ProviderRequestContextError,
@@ -107,6 +108,19 @@ function findApiCallError(error: Error | undefined): APICallError | undefined {
     }
   }
   return undefined;
+}
+
+export function upstreamFailureReceipt(error: Error | undefined): {
+  logged: boolean;
+  requestId: string | null;
+} {
+  const apiError = findApiCallError(error);
+  return {
+    logged: isProviderFailureLogged(error),
+    requestId: apiError
+      ? upstreamHttpAttempt(apiError).providerRequestId
+      : null,
+  };
 }
 
 function extractRetryAfterHeader(

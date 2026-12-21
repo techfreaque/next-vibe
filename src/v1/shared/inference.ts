@@ -49,6 +49,7 @@ import type { z } from "zod";
 import {
   extractUpstreamRateLimit,
   upstreamErrorClass,
+  upstreamFailureReceipt,
   type UpstreamRateLimit,
 } from "./errors";
 
@@ -152,6 +153,7 @@ export type InferenceStreamEvent =
       upstreamRateLimit?: UpstreamRateLimit;
       /** content-free failure class for the outcome log (upstreamErrorClass) */
       errorClass?: string;
+      upstreamReceipt?: ReturnType<typeof upstreamFailureReceipt>;
     }
   | {
       type: "finish";
@@ -492,6 +494,7 @@ export const aiSdkRunner: InferenceRunner = {
           type: "error",
           message: parseError(part.error).message,
           errorClass: upstreamErrorClass(partError),
+          upstreamReceipt: upstreamFailureReceipt(partError),
           ...(upstreamRateLimit ? { upstreamRateLimit } : {}),
         };
         // The provider can still emit its terminal usage after an error part.
