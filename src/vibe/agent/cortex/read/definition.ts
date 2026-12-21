@@ -217,6 +217,18 @@ const { GET } = createEndpoint({
         label: "get.response.downloadUrl.content" as const,
         schema: z.string().optional(),
       }),
+      mediaPreview: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.content.content" as const,
+        schema: z
+          .object({
+            url: z.string(),
+            mimeType: z.string(),
+            kind: z.enum(["image", "audio", "video"]),
+            size: z.number().int().positive(),
+          })
+          .optional(),
+      }),
       updatedAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.updatedAt.content" as const,

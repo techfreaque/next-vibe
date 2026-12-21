@@ -38,6 +38,7 @@ import {
 } from "../_shared/document-download";
 import {
   loadWorkspaceFileBytes,
+  readWorkspaceMediaPreview,
   workspaceBinaryPointer,
 } from "../_shared/workspace-files";
 import { CORTEX_LIST_ALIAS } from "../constants";
@@ -167,6 +168,7 @@ export class CortexReadRepository {
       startByte: download ? undefined : startByte,
       maxLines: download ? undefined : maxLines,
       maxBytes: download ? Number.POSITIVE_INFINITY : undefined,
+      includeMediaPreview: !download,
     });
     if (!result.success) {
       if (
@@ -303,6 +305,7 @@ export class CortexReadRepository {
     t,
     resolveByName = true,
     fileProbe = false,
+    includeMediaPreview = false,
     toolExecutionContext,
   }: {
     userId: string;
@@ -317,6 +320,7 @@ export class CortexReadRepository {
     resolveByName?: boolean;
     /** Resolve a file without rendering a directory listing or line preview. */
     fileProbe?: boolean;
+    includeMediaPreview?: boolean;
   } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
     const path = CortexReadRepository.normalizeReadPath(rawPath, locale);
     const range = { startLine, startByte, maxLines, maxBytes };
@@ -422,6 +426,7 @@ export class CortexReadRepository {
           maxLines,
           maxBytes,
           fileProbe,
+          includeMediaPreview,
           logger,
           t,
         });
@@ -459,9 +464,13 @@ export class CortexReadRepository {
       return refusal;
     }
 
+    const mediaPreview = includeMediaPreview
+      ? await readWorkspaceMediaPreview({ node, user, locale, logger })
+      : undefined;
     return success({
       responsePath: path,
       ...CortexReadRepository.preview(node.content ?? "", range, fileProbe),
+      ...(mediaPreview && { mediaPreview }),
       size: node.size,
       readonly: false,
       protectionMode: node.protectionMode,
@@ -489,6 +498,7 @@ export class CortexReadRepository {
     maxLines,
     maxBytes,
     fileProbe,
+    includeMediaPreview,
     logger,
     t,
   }: {
@@ -498,6 +508,7 @@ export class CortexReadRepository {
     path: string;
     mountPrefix: string | null;
     fileProbe: boolean;
+    includeMediaPreview: boolean;
     logger: EndpointLogger;
     t: CortexReadT;
   } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
@@ -553,6 +564,7 @@ export class CortexReadRepository {
         t,
         resolveByName: false,
         fileProbe,
+        includeMediaPreview,
       });
       if (!resolved.success) {
         return resolved;

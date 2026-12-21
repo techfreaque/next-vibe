@@ -33,11 +33,15 @@ import type { Platform } from "next-vibe/platforms/platforms";
 
 import { getStorageAdapter } from "../../chat/storage/index";
 import {
+  buildStorageFilePath,
+  parseStorageFileRef,
+} from "../../chat/storage/storage-url";
+import { ChatFileRepository } from "../../chat/threads/files/[threadId]/[filename]/repository";
+import {
   decodeUtf8,
   isTextExtension,
   mimeTypeForPath,
 } from "../../run-code/file-types";
-import { loadOwnMediaFile } from "../../shared/own-media-file";
 import type { CortexNode } from "../db";
 import { CortexNodeType } from "../enum";
 import {
@@ -56,7 +60,15 @@ export const WORKSPACE_INLINE_TEXT_MAX_BYTES = 256 * 1024;
 
 export interface WorkspaceBinaryPointer {
   mediaUrl: string;
-  mimeType: string;
+}
+
+function workspaceMediaUrl(
+  node: Pick<CortexNode, "nodeType" | "frontmatter">,
+): string | null {
+  const url = node.frontmatter?.["mediaUrl"];
+  return node.nodeType === CortexNodeType.FILE && typeof url === "string" && url
+    ? url
+    : null;
 }
 
 /**
@@ -66,22 +78,115 @@ export interface WorkspaceBinaryPointer {
 export function workspaceBinaryPointer(
   node: Pick<CortexNode, "path" | "frontmatter" | "nodeType">,
 ): WorkspaceBinaryPointer | null {
-  if (node.nodeType !== CortexNodeType.FILE || /\.md$/i.test(node.path)) {
+  const mediaUrl = workspaceMediaUrl(node);
+  return mediaUrl && !/\.md$/i.test(node.path) ? { mediaUrl } : null;
+}
+
+interface WorkspaceMediaReader {
+  user: JwtPrivatePayloadType;
+  locale: CountryLanguage;
+  node: CortexNode;
+  logger: EndpointLogger;
+}
+
+/**
+ * Frontmatter is editable. Resolve only exact, account-owned storage objects
+ * and apply the same access check that will protect the returned media URL.
+ */
+async function resolveWorkspaceMedia(
+  url: string,
+  { user, locale, logger }: WorkspaceMediaReader,
+): Promise<{ threadId: string; filename: string; mimeType: string } | null> {
+  const ref = parseStorageFileRef(url);
+  const fileId = ref?.filename.split(".")[0];
+  if (!ref || !fileId) {
     return null;
   }
-  const frontmatter = node.frontmatter;
-  const mediaUrl = frontmatter?.["mediaUrl"];
-  if (typeof mediaUrl !== "string" || mediaUrl === "") {
+  const metadata = await getStorageAdapter().getFileMetadata(
+    fileId,
+    ref.threadId,
+    {
+      strict: true,
+    },
+  );
+  if (
+    metadata?.uploadedBy !== user.id ||
+    metadata.leadId ||
+    metadata.threadId !== ref.threadId ||
+    metadata.filename !== ref.filename
+  ) {
     return null;
   }
-  const mimeType = frontmatter?.["mimeType"];
-  return {
-    mediaUrl,
-    mimeType:
-      typeof mimeType === "string" && mimeType !== ""
-        ? mimeType
-        : mimeTypeForPath(node.path),
-  };
+  const source = await ChatFileRepository.getFileSource(
+    ref,
+    user,
+    logger,
+    locale,
+  );
+  if (source?.filename !== ref.filename || source.inlineBytes) {
+    return null;
+  }
+  const storedType = source.contentType.toLowerCase();
+  const mimeType =
+    storedType === storedType.trim() &&
+    /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(storedType)
+      ? storedType
+      : "application/octet-stream";
+  return { ...ref, mimeType };
+}
+
+interface WorkspaceMediaPreview {
+  url: string;
+  mimeType: string;
+  kind: "image" | "audio" | "video";
+  size: number;
+}
+
+const PREVIEW_KIND_BY_MIME = new Map<string, WorkspaceMediaPreview["kind"]>([
+  ["image/png", "image"],
+  ["image/jpeg", "image"],
+  ["image/gif", "image"],
+  ["image/webp", "image"],
+  ["image/avif", "image"],
+  ["audio/aac", "audio"],
+  ["audio/flac", "audio"],
+  ["audio/mp4", "audio"],
+  ["audio/mpeg", "audio"],
+  ["audio/ogg", "audio"],
+  ["audio/wav", "audio"],
+  ["audio/webm", "audio"],
+  ["video/mp4", "video"],
+  ["video/webm", "video"],
+]);
+
+/** Metadata for inline preview of a saved note or a stored workspace file. */
+export async function readWorkspaceMediaPreview(
+  params: WorkspaceMediaReader,
+): Promise<WorkspaceMediaPreview | undefined> {
+  const url = workspaceMediaUrl(params.node);
+  if (!url) {
+    return undefined;
+  }
+  try {
+    const file = await resolveWorkspaceMedia(url, params);
+    if (!file) {
+      return undefined;
+    }
+    const { mimeType, threadId, filename } = file;
+    const kind = PREVIEW_KIND_BY_MIME.get(mimeType);
+    if (!kind) {
+      return undefined;
+    }
+    const size = await getStorageAdapter().getFileSize(threadId, filename);
+    return size !== null && size > 0
+      ? { url: buildStorageFilePath(threadId, filename), mimeType, kind, size }
+      : undefined;
+  } catch (error) {
+    params.logger.error("[CortexFile] Preview lookup failed", {
+      error: parseError(error).message,
+    });
+    return undefined;
+  }
 }
 
 export interface WorkspaceFileBytes {
@@ -95,13 +200,10 @@ export interface WorkspaceFileBytes {
  * The bytes of a native Cortex file: the stored file for a pointer node,
  * else the UTF-8 content. null = no such file, or its stored copy is gone.
  */
-export async function loadWorkspaceFileBytes(params: {
-  user: JwtPrivatePayloadType;
-  locale: CountryLanguage;
-  node: CortexNode;
-  logger: EndpointLogger;
-}): Promise<WorkspaceFileBytes | null> {
-  const { user, locale, node, logger } = params;
+export async function loadWorkspaceFileBytes(
+  params: WorkspaceMediaReader,
+): Promise<WorkspaceFileBytes | null> {
+  const { node, logger } = params;
   if (node.nodeType !== CortexNodeType.FILE) {
     return null;
   }
@@ -113,18 +215,29 @@ export async function loadWorkspaceFileBytes(params: {
       stored: false,
     };
   }
-  const file = await loadOwnMediaFile({
-    url: pointer.mediaUrl,
-    position: 1,
-    user,
-    locale,
-    logger,
-    logTag: "[CortexFile]",
-  });
-  if (!file) {
+  try {
+    const file = await resolveWorkspaceMedia(pointer.mediaUrl, params);
+    if (!file) {
+      return null;
+    }
+    const content = await getStorageAdapter().readFileContent(
+      file.threadId,
+      file.filename,
+    );
+    if (!content) {
+      return null;
+    }
+    return {
+      bytes: Buffer.from(await new Response(content.body).arrayBuffer()),
+      mimeType: file.mimeType,
+      stored: true,
+    };
+  } catch (error) {
+    logger.error("[CortexFile] Stored file read failed", {
+      error: parseError(error).message,
+    });
     return null;
   }
-  return { bytes: file.bytes, mimeType: pointer.mimeType, stored: true };
 }
 
 export interface SavedWorkspaceFile {

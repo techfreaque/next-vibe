@@ -7,17 +7,20 @@
  * other people's files and non-Cortex destinations are refused.
  */
 
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import {
   DefaultFolderId,
   makeHeadlessContext,
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  isFileResponse,
+} from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   createE2ECreditUser,
@@ -27,7 +30,12 @@ import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
 import { findReferencedNamespaces } from "../../chat/storage/thread-orphan-sweep/references";
 import { ChatFileRepository } from "../../chat/threads/files/[threadId]/[filename]/repository";
+import { saveWorkspaceFile } from "../_shared/workspace-files";
 import { cortexNodes } from "../db";
+import * as cortexEmbeddings from "../embeddings/auto-embed";
+import readEndpoint from "../read/definition";
+import { scopedTranslation as readTranslation } from "../read/i18n";
+import { CortexReadRepository } from "../read/repository";
 import { parseFrontmatter } from "../repository";
 import saveMediaEndpoint from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -50,8 +58,10 @@ describe("cortex-save-media", () => {
   let sourceUrl = "";
   let sourceFileId = "";
   let leadOwnedUrl = "";
+  const embedding = spyOn(cortexEmbeddings, "queueEmbedding");
 
   beforeAll(async () => {
+    embedding.mockImplementation(() => undefined);
     owner = await createE2ECreditUser("cortex-save-media-owner", 0);
     stranger = await createE2ECreditUser("cortex-save-media-stranger", 0);
     const source = await getStorageAdapter().uploadFile(PNG, {
@@ -77,6 +87,7 @@ describe("cortex-save-media", () => {
   }, 60_000);
 
   afterAll(async () => {
+    embedding.mockRestore();
     for (const file of stored) {
       await getStorageAdapter().deleteFile(file.fileId, file.threadId);
     }
@@ -134,6 +145,36 @@ describe("cortex-save-media", () => {
     expect(original.buffer.length).toBe(0);
     const kept = await ChatFileRepository.getFile(copy, owner.user, logger, defaultLocale);
     expect(kept.buffer.equals(PNG)).toBe(true);
+    const read = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: readEndpoint.GET,
+      data: { path: res.data.responsePath, startLine: 8, maxLines: 1 },
+      user: owner.user,
+    });
+    expect(read).toMatchObject({
+      success: true,
+      data: {
+        mediaPreview: {
+          url: res.data.mediaUrl,
+          mimeType: "image/png",
+          kind: "image",
+          size: PNG.length,
+        },
+      },
+    });
+    const markdown = await CortexReadRepository.readOrDownload({
+      userId: owner.user.id,
+      user: owner.user,
+      locale: defaultLocale,
+      path: res.data.responsePath,
+      download: true,
+      logger,
+      t: readTranslation.scopedT(defaultLocale).t,
+    });
+    expect(markdown).toMatchObject({
+      contentType: "text/markdown; charset=utf-8",
+      buffer: Buffer.from(node?.content ?? ""),
+    });
 
     // Only the owner can open it.
     if (stranger) {
@@ -148,6 +189,133 @@ describe("cortex-save-media", () => {
       .set({ isDeleted: true })
       .where(and(eq(cortexNodes.userId, owner.user.id), eq(cortexNodes.path, res.data.responsePath)));
     expect((await findReferencedNamespaces([copy.threadId])).has(copy.threadId)).toBe(false);
+  }, 60_000);
+
+  it("uses authorized storage metadata for workspace binary previews and downloads", async () => {
+    if (!owner || !stranger) {
+      expect.unreachable("users not created");
+    }
+    const user = owner.user;
+    const path = "/documents/media/synthetic-preview.png";
+    const saved = await saveWorkspaceFile({
+      user,
+      locale: defaultLocale,
+      path,
+      bytes: PNG,
+      savedFrom: "fixture",
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+      logger,
+    });
+    expect(saved).toMatchObject({ success: true, data: { stored: true } });
+    const where = and(eq(cortexNodes.userId, user.id), eq(cortexNodes.path, path));
+    const [node] = await db.select().from(cortexNodes).where(where);
+    const url = node?.frontmatter?.["mediaUrl"];
+    const ref = typeof url === "string" ? parseStorageFileRef(url) : null;
+    const fileId = ref?.filename.split(".")[0];
+    if (typeof url !== "string" || !ref || !fileId) {
+      expect.unreachable("workspace copy missing");
+    }
+    stored.push({ fileId, threadId: ref.threadId });
+    expect(ref.threadId).not.toBe(chatThreadId);
+    expect((await findReferencedNamespaces([ref.threadId])).has(ref.threadId)).toBe(true);
+
+    const read = (caller = user) =>
+      sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: readEndpoint.GET,
+        data: { path },
+        user: caller,
+      });
+    const download = () =>
+      CortexReadRepository.readOrDownload({
+        userId: user.id,
+        user,
+        locale: defaultLocale,
+        path,
+        download: true,
+        logger,
+        t: readTranslation.scopedT(defaultLocale).t,
+      });
+    const pointTo = async (mediaUrl: string, mimeType: string) => {
+      await db.update(cortexNodes).set({
+        frontmatter: { mediaUrl, mimeType, size: 123 },
+      }).where(where);
+    };
+
+    await pointTo(`https://example.invalid${url}?view=1#fragment`, "text/html");
+    expect(await read()).toMatchObject({
+      success: true,
+      data: { mediaPreview: { url, mimeType: "image/png", kind: "image", size: PNG.length } },
+    });
+    expect(await read(stranger.user)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    const downloaded = await download();
+    expect(isFileResponse(downloaded)).toBe(true);
+    expect(downloaded).toMatchObject({
+      buffer: PNG,
+      contentType: "image/png",
+      headers: {
+        "Content-Disposition": expect.stringContaining("attachment;"),
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+
+    const svg = await getStorageAdapter().uploadFile(
+      Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),
+      {
+        filename: "fixture.svg",
+        mimeType: "image/svg+xml",
+        threadId: crypto.randomUUID(),
+        userId: user.id,
+      },
+    );
+    stored.push({ fileId: svg.fileId, threadId: svg.metadata.threadId });
+    await pointTo(svg.url, "image/png");
+    const unsupported = await read();
+    expect(unsupported.success && unsupported.data.mediaPreview).toBeUndefined();
+    expect(await download()).toMatchObject({
+      contentType: "image/svg+xml",
+      headers: { "Content-Security-Policy": "sandbox" },
+    });
+
+    const foreign = await getStorageAdapter().uploadFile(PNG, {
+      filename: "foreign.png",
+      mimeType: "image/png",
+      threadId: crypto.randomUUID(),
+      userId: stranger.user.id,
+    });
+    stored.push({ fileId: foreign.fileId, threadId: foreign.metadata.threadId });
+    for (const invalid of [
+      foreign.url,
+      leadOwnedUrl,
+      url.replace(/\.png$/, ".jpg"),
+      "https://example.invalid/file.png",
+      "data:image/png;base64,AA==",
+    ]) {
+      await pointTo(invalid, "image/png");
+      const unavailable = await read();
+      expect(unavailable.success && unavailable.data.mediaPreview).toBeUndefined();
+      expect(await download()).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+
+    const metadata = await getStorageAdapter().getFileMetadata(fileId, ref.threadId);
+    if (!metadata) {
+      expect.unreachable("workspace copy metadata missing");
+    }
+    await getStorageAdapter().deleteFileContent(metadata);
+    await pointTo(url, "image/png");
+    const missing = await read();
+    expect(missing.success && missing.data.mediaPreview).toBeUndefined();
+    expect(await download()).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
   }, 60_000);
 
   it("saves to a chosen path and refuses to overwrite it", async () => {
