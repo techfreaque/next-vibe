@@ -92,6 +92,21 @@ describe("resolveSendParentId", () => {
     ).toBe("a1");
   });
 
+  it("continues from the local error's saved work even when a sibling branch is newer", () => {
+    const completedTool = msg("result", ChatMessageRole.TOOL, "u2");
+    const localError = msg("local-error", ChatMessageRole.ERROR, completedTool.id, {
+      isLocalOnly: true,
+    });
+    const newerBranch = msg("other-branch", ChatMessageRole.USER, completedTool.id);
+    expect(
+      resolveSendParentId({
+        threadMessages: [...thread, completedTool, localError, newerBranch],
+        explicitParentId: localError.id,
+        leafMessageId: newerBranch.id,
+      }),
+    ).toBe(completedTool.id);
+  });
+
   it("keeps an explicit stored parent as is (branching reply)", () => {
     expect(
       resolveSendParentId({

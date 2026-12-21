@@ -23,7 +23,9 @@ export function isClientOnly(m: ChatMessage): boolean {
  * - An explicit parent (reply / continue on a specific message) is used as
  *   is, unless it is a client-only row: a reply to an optimistic placeholder
  *   or a local error bubble that outlived its turn names an id the server
- *   never stored. It is then resolved like a client-only leaf.
+ *   never stored. An explicit local error uses its closest stored ancestor so
+ *   continuing an interrupted reply stays on that branch. An optimistic
+ *   placeholder is resolved like a client-only leaf.
  * - Otherwise walk DOWN from the start message (the explicit client-only
  *   parent, else leafMessageId) following the latest server-known child at
  *   each level. A client-only start climbs to its nearest server-known
@@ -77,6 +79,9 @@ export function resolveSendParentId(params: {
   while (startMsg && isClientOnly(startMsg) && !visited.has(startMsg.id)) {
     visited.add(startMsg.id);
     startMsg = startMsg.parentId ? allById.get(startMsg.parentId) : undefined;
+  }
+  if (explicitParent?.metadata?.isLocalOnly === true) {
+    return startMsg && !isClientOnly(startMsg) ? startMsg.id : null;
   }
   const startId = startMsg
     ? startMsg.id
