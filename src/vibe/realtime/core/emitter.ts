@@ -19,6 +19,7 @@ import "server-only";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { coreEnv } from "../../core/env";
 import { trackBackgroundWork } from "../../core/utils/background-work";
+import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import { serverSystemEnv } from "../../platforms/web/env";
@@ -319,6 +320,14 @@ interface EmitterOptions {
    * queries. Resolve once per session via resolveRemoteEventContext().
    */
   readonly resolvedRelayContext?: ResolvedRelayContext;
+  /**
+   * Rewrites `responseData` for local delivery (subscribers and in-process
+   * observers). A shared channel reaches every reader of a resource, so a
+   * repository strips fields meant for one reader here. The cross-instance
+   * relay keeps the full envelope: it goes only to the emitting user's own
+   * connected instances, whose read paths apply their own visibility rules.
+   */
+  readonly redactLocalResponse?: (responseData: WidgetData) => WidgetData;
 }
 
 export type ChannelBinding<TEndpoint extends CreateApiEndpointAny> =
@@ -469,6 +478,13 @@ export function createEndpointEmitter(
       channel: pathChannel,
     };
 
+    const localEnvelope: AnyEndpointEventEnvelope = options.redactLocalResponse
+      ? {
+          ...envelope,
+          responseData: options.redactLocalResponse(envelope.responseData),
+        }
+      : envelope;
+
     // Presence gate — skip local delivery when we can SEE nobody can need it:
     // no local subscriber, no replay buffer (no client mid-reconnect) and no
     // other node on the bus. Only possible when the proxy runs in-process;
@@ -481,24 +497,24 @@ export function createEndpointEmitter(
     // and outside both delivery branches: an observer is not a WS subscriber, so
     // "no sockets on this channel" and "batched delivery" must not hide events
     // from it. Observing never changes where an event is actually delivered.
-    notifyEventObservers(envelope);
+    notifyEventObservers(localEnvelope);
 
     let delivered = false;
     if (!knownEmpty) {
       const event =
         data?.clientEventVersion === 2 ? WS_ENDPOINT_EVENT_V2 : "__event__";
       if (options.batcher) {
-        options.batcher.emit(deliveryChannel, event, envelope);
+        options.batcher.emit(deliveryChannel, event, localEnvelope);
       } else {
         publishWsEvent(
           {
             channel: deliveryChannel,
             event,
-            data: envelope,
+            data: localEnvelope,
           },
           logger,
           user,
-          options.observePublish?.(eventName, envelope),
+          options.observePublish?.(eventName, localEnvelope),
         );
       }
       delivered = true;

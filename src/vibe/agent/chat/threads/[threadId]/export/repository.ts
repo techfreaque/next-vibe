@@ -31,7 +31,7 @@ import {
   isForeignOwnerOnlyResource,
 } from "../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../permissions/public-access";
-import { redactCreditRefusal } from "../messages/credit-refusal";
+import { redactMessageForViewer } from "../messages/usage-visibility";
 import type { ThreadExportResponseOutput } from "./definition";
 import { buildThreadExportResponse } from "./export-response";
 import { buildThreadExport, type ThreadExportDocument } from "./format";
@@ -123,7 +123,7 @@ export class ThreadExportRepository {
         buildThreadExport(
           thread,
           messages.map((message) =>
-            redactCreditRefusal(message, thread.rootFolderId, user),
+            redactMessageForViewer(message, thread, user),
           ),
           {
             maxFieldChars,

@@ -91,11 +91,7 @@ import { withOwnedPostedAttachments } from "../../../posted-attachment-access";
 import { ThreadsRepository } from "../../repository";
 import { canReadThread } from "../read-access";
 import { withAttachmentRemovalText } from "./attachment-moderation";
-import {
-  creditRefusalAuthor,
-  isCreditRefusalMessage,
-  redactCreditRefusal,
-} from "./credit-refusal";
+import { creditRefusalAuthor, isCreditRefusalMessage } from "./credit-refusal";
 import type definitions from "./definition";
 import {
   type MessageCreateRequestOutput,
@@ -115,6 +111,7 @@ import {
   lookupThreadDeletion,
   threadGoneFlag,
 } from "./thread-deletion";
+import { redactMessageForViewer } from "./usage-visibility";
 
 /**
  * Sentinel createdAt for a mirror STUB row (a message materialized by a relayed
@@ -1669,11 +1666,7 @@ export class MessagesRepository {
         caller &&
         (isAgentPlatform(caller.platform) || isCliPlatform(caller.platform));
       const messages = rawMessages.map((rawMessage) => {
-        const message = redactCreditRefusal(
-          rawMessage,
-          thread.rootFolderId,
-          user,
-        );
+        const message = redactMessageForViewer(rawMessage, thread, user);
         const { metadata } = message;
         const skill =
           message.skill && !resolvableSkills.has(message.skill)

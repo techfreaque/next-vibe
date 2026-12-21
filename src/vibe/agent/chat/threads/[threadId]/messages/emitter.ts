@@ -13,7 +13,9 @@ import type {
   EmitEventNamed,
 } from "next-vibe/realtime/core/structured-events";
 
+import { messagesUseResourceChannel } from "./constants";
 import messagesDefinitions from "./definition";
+import { stripTurnBillingFromWire } from "./usage-visibility";
 
 export type MessagesWsEmit = EmitEventNamed<
   (typeof messagesDefinitions.GET)["types"]["EventResponsePayloads"],
@@ -35,30 +37,21 @@ export interface MessagesChannelRouting {
 }
 
 /**
- * Folders where the AI stream runner's user identity differs from the viewer's.
- * PUBLIC: everyone can watch; SHARED: link-shared viewers have their own identity.
- * For these, events must be broadcast to the endpoint's ws-channel (all subscribers)
- * rather than the owner's user-channel.
- */
-const BROADCAST_FOLDER_IDS: ReadonlySet<DefaultFolderId> = new Set([
-  DefaultFolderId.PUBLIC,
-  DefaultFolderId.SHARED,
-]);
-
-/**
  * The channel binding for a messages emitter: threadId routes the channel,
  * rootFolderId scopes it, and the folder decides owner-private vs shared delivery
  * (messages GET is `scope:"resolved"`, so the kind is resolved here).
+ * A shared channel reaches every reader, so a turn's billing receipt is
+ * stripped before delivery (same rule as the read paths, usage-visibility.ts).
  */
 function messagesChannelBinding(
   routing: MessagesChannelRouting,
 ): ChannelBinding<typeof messagesDefinitions.GET> {
+  const shared = messagesUseResourceChannel(routing.rootFolderId);
   return {
     urlPathParams: { threadId: routing.threadId },
     requestData: { rootFolderId: routing.rootFolderId },
-    kindOverride: BROADCAST_FOLDER_IDS.has(routing.rootFolderId)
-      ? "resource"
-      : "user",
+    kindOverride: shared ? "resource" : "user",
+    redactLocalResponse: shared ? stripTurnBillingFromWire : undefined,
   };
 }
 

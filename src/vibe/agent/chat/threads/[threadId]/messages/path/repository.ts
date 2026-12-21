@@ -41,12 +41,12 @@ import {
 } from "../../../../db";
 import { canViewThread } from "../../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../../permissions/public-access";
-import { redactCreditRefusal } from "../credit-refusal";
 import {
   isOwnDeletedPrivateThread,
   lookupThreadDeletion,
   threadGoneFlag,
 } from "../thread-deletion";
+import { redactMessageForViewer } from "../usage-visibility";
 import type {
   PathGetRequestOutput,
   PathGetResponseOutput,
@@ -501,7 +501,7 @@ export class pathRepository {
         user,
       );
       const messagesWithFlags: ChatMessage[] = messages.map((row) => {
-        const rawMsg = redactCreditRefusal(row, thread.rootFolderId, user);
+        const rawMsg = redactMessageForViewer(row, thread, user);
         const msg =
           rawMsg.skill && !resolvableSkills.has(rawMsg.skill)
             ? { ...rawMsg, skill: null }

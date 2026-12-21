@@ -52,9 +52,9 @@ import { getStorageAdapter } from "../../../../storage";
 import { isSafeStoredFile } from "../../../../storage/storage-purge/selection";
 import { parseStorageFileRef } from "../../../../storage/storage-url";
 import { withAttachmentRemovalText } from "../attachment-moderation";
-import { redactCreditRefusal } from "../credit-refusal";
 import { createMessagesGetEmitter } from "../emitter";
 import { lookupThreadDeletion, threadGoneFlag } from "../thread-deletion";
+import { redactMessageForViewer } from "../usage-visibility";
 import type {
   MessageDeleteResponseOutput,
   MessageDeleteUrlVariablesOutput,
@@ -285,7 +285,7 @@ export class MessageRepository {
         });
       }
 
-      const visible = redactCreditRefusal(message, thread.rootFolderId, user);
+      const visible = redactMessageForViewer(message, thread, user);
       return success({
         role: visible.role,
         content: withAttachmentRemovalText(
