@@ -1180,7 +1180,18 @@ export class StreamLoop implements StreamLoopState {
       locale,
       t,
       dailyLimitMessage,
+      streamAbortController,
     } = this.p;
+    // Attachment work may finish by observing the parent stop. Settle that
+    // stop before estimating, reserving credits or starting a model attempt.
+    if (streamAbortController.signal.aborted) {
+      setPhase("terminal");
+      await this.runAbortHandler(
+        this.abortReasonAsError(streamAbortController.signal.reason),
+      );
+      ctx.abortHandled = true;
+      return;
+    }
     const routeModel = this.p.provider.chat(modelConfig.providerModel);
     if (modelConfig.apiProvider === ApiProvider.NANO_GPT) {
       // The route model itself, never the refusal-failover wrapper below: its

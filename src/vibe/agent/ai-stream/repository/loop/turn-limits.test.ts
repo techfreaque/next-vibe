@@ -388,6 +388,24 @@ function makeToolLoop(params: {
 
 afterEach(() => mock.restore());
 
+it("settles cancellation during attachment preparation before opening a chat request", async () => {
+  const { loop, reserve, replay, notice, deduction } = makeToolLoop({
+    creditBalance: 100_000,
+  });
+  const chat = spyOn(loop.p.provider, "chat");
+  loop.p.streamAbortController.abort(
+    new StreamAbortError(AbortReason.USER_CANCELLED),
+  );
+
+  await expect(loop.run()).resolves.toBeUndefined();
+  expect(loop.p.ctx.abortHandled).toBe(true);
+  expect(chat).not.toHaveBeenCalled();
+  expect(reserve).not.toHaveBeenCalled();
+  expect(replay).not.toHaveBeenCalled();
+  expect(notice).not.toHaveBeenCalled();
+  expect(deduction).not.toHaveBeenCalled();
+});
+
 it.each([null, 429, 503])(
   "keeps a provider failure when the SDK appends an empty-output error (HTTP status: %s)",
   async (statusCode) => {
