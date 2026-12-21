@@ -2493,6 +2493,30 @@ class Evidence(unittest.TestCase):
             "staleProbeResponses": "3",
         })
 
+    def test_readiness_receipt_keeps_db_pressure_and_pg_activity_diagnostics(self):
+        entry = {
+            "_SYSTEMD_UNIT": "ha-app-readiness@next-vibe-app.service",
+            "MESSAGE": "2026-12-21T01:06:48.348Z db=false app=ready readiness=v1-db-unavailable "
+            "rendererProbe=http-200 dbPath=local dbProbe=query-timeout dbProbeMs=5350 rendererProbeMs=226 "
+            "dbProbeStartedAt=2026-12-21T01:06:42.998Z dbProbeConnectMs=2 dbProbeQueryMs=5348 "
+            "dbProbeHostCpuStealPct=11 dbProbeIoSomeMs=420 dbProbeIoFullMs=180 "
+            "dbProbeMemSomeMs=95 dbProbeMemFullMs=45 dbProbeAllocStalls=17 "
+            "dbProbePgActive=6 dbProbePgWaiting=3 dbProbePgMaxQueryMs=4740 "
+            "dbProbePgTopWait=LWLock-BufferMapping dbProbePgOldestApp=vibe-app hostCpuStealPct=unmeasured",
+        }
+        level, message, details, _ = host.journal_diagnostic_receipt(entry, "next-vibe-app")
+        self.assertEqual((level, message), ("error", "HA app readiness: database unavailable"))
+        self.assertEqual(details["dbProbeIoSomeMs"], "420")
+        self.assertEqual(details["dbProbeIoFullMs"], "180")
+        self.assertEqual(details["dbProbeMemSomeMs"], "95")
+        self.assertEqual(details["dbProbeMemFullMs"], "45")
+        self.assertEqual(details["dbProbeAllocStalls"], "17")
+        self.assertEqual(details["dbProbePgActive"], "6")
+        self.assertEqual(details["dbProbePgWaiting"], "3")
+        self.assertEqual(details["dbProbePgMaxQueryMs"], "4740")
+        self.assertEqual(details["dbProbePgTopWait"], "LWLock-BufferMapping")
+        self.assertEqual(details["dbProbePgOldestApp"], "vibe-app")
+
     def test_readiness_receipt_keeps_renderer_deadline_boundary(self):
         entry = {
             "_SYSTEMD_UNIT": "ha-app-readiness@next-vibe-app.service",

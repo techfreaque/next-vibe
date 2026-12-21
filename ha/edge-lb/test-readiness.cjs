@@ -25,6 +25,11 @@ async function run() {
   let cpuSteal = false;
   let totalTicks = 1000;
   let stealTicks = 0;
+  let ioSomeUs = 10000;
+  let ioFullUs = 2000;
+  let memSomeUs = 5000;
+  let memFullUs = 1000;
+  let allocStalls = 4;
   let rendererTicks = 0;
   let rendererMainThreadTicks = 0;
   const diagnostics = [];
@@ -69,6 +74,20 @@ async function run() {
           rendererMainThreadTicks += 9;
           return `55 (bun next) R 1 55 55 0 -1 4194560 0 0 0 0 ${rendererMainThreadTicks} 0 0 0 20 0 30 0\n`;
         }
+        if (path === "/proc/pressure/io") {
+          ioSomeUs += dropLargeRequests ? 420000 : 0;
+          ioFullUs += dropLargeRequests ? 180000 : 0;
+          return `some avg10=0.00 avg60=0.00 avg300=0.00 total=${ioSomeUs}\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=${ioFullUs}\n`;
+        }
+        if (path === "/proc/pressure/memory") {
+          memSomeUs += dropLargeRequests ? 95000 : 0;
+          memFullUs += dropLargeRequests ? 45000 : 0;
+          return `some avg10=0.00 avg60=0.00 avg300=0.00 total=${memSomeUs}\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=${memFullUs}\n`;
+        }
+        if (path === "/proc/vmstat") {
+          allocStalls += dropLargeRequests ? 17 : 0;
+          return `allocstall_normal ${allocStalls}\nallocstall_movable 0\n`;
+        }
         assert.equal(path, "/proc/stat");
         totalTicks += 100;
         stealTicks += cpuSteal ? 63 : 0;
@@ -91,6 +110,19 @@ async function run() {
         async connect() {
           return {
             query: async (sql, params) => {
+              if (sql.includes("pg_stat_activity")) {
+                return {
+                  rows: [
+                    {
+                      active: 6,
+                      waiting: 3,
+                      max_query_ms: 4740,
+                      top_wait: "LWLock-BufferMapping",
+                      oldest_app: "vibe-app",
+                    },
+                  ],
+                };
+              }
               if (holdQuery) {
                 await new Promise((resolve) => {
                   releaseQuery = resolve;
@@ -188,10 +220,21 @@ async function run() {
         line.includes("dbProbe=query-ECONNRESET") &&
         line.includes("rendererProbe=http-200") &&
         line.includes("dbProbeHostCpuStealPct=63") &&
+        line.includes("dbProbeIoSomeMs=420") &&
+        line.includes("dbProbeIoFullMs=180") &&
+        line.includes("dbProbeMemSomeMs=95") &&
+        line.includes("dbProbeMemFullMs=45") &&
+        line.includes("dbProbeAllocStalls=17") &&
+        line.includes("dbProbePgActive=6") &&
+        line.includes("dbProbePgWaiting=3") &&
+        line.includes("dbProbePgMaxQueryMs=4740") &&
+        line.includes("dbProbePgTopWait=LWLock-BufferMapping") &&
+        line.includes("dbProbePgOldestApp=vibe-app") &&
         /dbProbeConnectMs=\d+/.test(line) &&
         /dbProbeQueryMs=\d+/.test(line) &&
         /dbProbeStartedAt=\S+/.test(line),
     ),
+    diagnostics.join("\n"),
   );
   cpuSteal = false;
   dropLargeRequests = false;

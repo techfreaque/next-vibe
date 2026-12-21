@@ -25,6 +25,17 @@ const pool = new Pool({
 pool.on("error", () => {
   // Idle-client errors resurface on the next sampled query; keep the process alive.
 });
+const diagPool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  application_name: "ha-app-readiness-diag",
+  max: 1,
+  connectionTimeoutMillis: 350,
+  query_timeout: 400,
+  statement_timeout: 350,
+});
+diagPool.on("error", () => {
+  // Diagnostic pool errors are ignored; readiness admission never depends on it.
+});
 const sampleFreshnessMs = 2300;
 let sampledAt = -Infinity;
 let result;
@@ -60,6 +71,151 @@ function hostCpuStealPct(before, after) {
   return total > 0 && steal >= 0 && steal <= total
     ? Math.round((100 * steal) / total)
     : undefined;
+}
+
+function parsePsiTotals(content) {
+  const some = /^some\b.*\btotal=(\d+)/m.exec(content)?.[1];
+  const full = /^full\b.*\btotal=(\d+)/m.exec(content)?.[1];
+  return {
+    someUs: some ? Number(some) : undefined,
+    fullUs: full ? Number(full) : undefined,
+  };
+}
+
+function parseAllocStalls(content) {
+  let total = 0;
+  let found = false;
+  for (const match of content.matchAll(/^allocstall_\w+\s+(\d+)/gm)) {
+    total += Number(match[1]);
+    found = true;
+  }
+  return found && Number.isSafeInteger(total) ? total : undefined;
+}
+
+async function readHostPressure() {
+  try {
+    const [io, mem, vmstat] = await Promise.all([
+      readFile("/proc/pressure/io", "utf8").catch(() => ""),
+      readFile("/proc/pressure/memory", "utf8").catch(() => ""),
+      readFile("/proc/vmstat", "utf8").catch(() => ""),
+    ]);
+    const ioTotals = parsePsiTotals(io);
+    const memTotals = parsePsiTotals(mem);
+    const allocStalls = parseAllocStalls(vmstat);
+    if (
+      ioTotals.someUs === undefined &&
+      memTotals.someUs === undefined &&
+      allocStalls === undefined
+    ) {
+      return undefined;
+    }
+    return {
+      ioSomeUs: ioTotals.someUs,
+      ioFullUs: ioTotals.fullUs,
+      memSomeUs: memTotals.someUs,
+      memFullUs: memTotals.fullUs,
+      allocStalls,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+function deltaMs(before, after) {
+  return before !== undefined && after !== undefined && after >= before
+    ? Math.round((after - before) / 1000)
+    : undefined;
+}
+
+function hostPressureDelta(before, after) {
+  if (!before || !after) {
+    return undefined;
+  }
+  return {
+    ioSomeMs: deltaMs(before.ioSomeUs, after.ioSomeUs),
+    ioFullMs: deltaMs(before.ioFullUs, after.ioFullUs),
+    memSomeMs: deltaMs(before.memSomeUs, after.memSomeUs),
+    memFullMs: deltaMs(before.memFullUs, after.memFullUs),
+    allocStalls:
+      before.allocStalls !== undefined &&
+      after.allocStalls !== undefined &&
+      after.allocStalls >= before.allocStalls
+        ? after.allocStalls - before.allocStalls
+        : undefined,
+  };
+}
+
+function sanitizeDiagToken(value) {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  const cleaned = value
+    .trim()
+    .replace(/[^A-Za-z0-9_.-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return cleaned.length > 0 && cleaned.length <= 48 ? cleaned : undefined;
+}
+
+async function readDatabaseDiagnostics() {
+  let client;
+  try {
+    client = await diagPool.connect();
+    const { rows } = await client.query(`
+      SELECT
+        count(*) FILTER (WHERE state = 'active' AND pid <> pg_backend_pid())::int AS active,
+        count(*) FILTER (
+          WHERE wait_event_type IN ('Lock', 'LWLock', 'IO', 'BufferPin', 'Timeout')
+            AND pid <> pg_backend_pid()
+        )::int AS waiting,
+        coalesce(
+          round(
+            max(extract(epoch FROM now() - query_start) * 1000)
+              FILTER (WHERE state = 'active' AND pid <> pg_backend_pid())
+          )::int,
+          0
+        ) AS max_query_ms,
+        (
+          SELECT wait_event_type || '-' || wait_event
+          FROM pg_stat_activity
+          WHERE wait_event_type IN ('Lock', 'LWLock', 'IO', 'BufferPin', 'Timeout')
+            AND pid <> pg_backend_pid()
+          GROUP BY 1
+          ORDER BY count(*) DESC
+          LIMIT 1
+        ) AS top_wait,
+        (
+          SELECT application_name
+          FROM pg_stat_activity
+          WHERE state = 'active'
+            AND pid <> pg_backend_pid()
+            AND application_name <> ''
+          ORDER BY query_start ASC
+          LIMIT 1
+        ) AS oldest_app
+      FROM pg_stat_activity
+    `);
+    client.release();
+    const row = rows?.[0];
+    if (!row) {
+      return undefined;
+    }
+    return {
+      active: Number.isSafeInteger(Number(row.active))
+        ? Number(row.active)
+        : undefined,
+      waiting: Number.isSafeInteger(Number(row.waiting))
+        ? Number(row.waiting)
+        : undefined,
+      maxQueryMs: Number.isSafeInteger(Number(row.max_query_ms))
+        ? Number(row.max_query_ms)
+        : undefined,
+      topWait: sanitizeDiagToken(row.top_wait),
+      oldestApp: sanitizeDiagToken(row.oldest_app),
+    };
+  } catch {
+    client?.release(true);
+    return undefined;
+  }
 }
 
 // The process-wide counter includes workers, so retain the main thread
@@ -207,17 +363,34 @@ async function databaseAnswers() {
 }
 async function sample() {
   const sampleStartedAt = performance.now();
-  const before = await readHostCpu();
+  const [before, pressureBefore] = await Promise.all([
+    readHostCpu(),
+    readHostPressure(),
+  ]);
   const dbProbeStartedAt = new Date().toISOString();
   // Sample the VM again on a database miss even when the renderer answers.
   // The driver timer can fire late if the companion itself lost CPU time.
-  const database = databaseAnswers().then(async (probe) => ({
-    ...probe,
-    hostCpuStealPct:
-      probe.reason === "ready" || !before
-        ? undefined
-        : hostCpuStealPct(before, await readHostCpu()),
-  }));
+  const database = databaseAnswers().then(async (probe) => {
+    if (probe.reason === "ready") {
+      return {
+        ...probe,
+        hostCpuStealPct: undefined,
+        pressure: undefined,
+        pgDiag: undefined,
+      };
+    }
+    const [afterCpu, afterPressure, pgDiag] = await Promise.all([
+      before ? readHostCpu() : Promise.resolve(undefined),
+      pressureBefore ? readHostPressure() : Promise.resolve(undefined),
+      readDatabaseDiagnostics(),
+    ]);
+    return {
+      ...probe,
+      hostCpuStealPct: hostCpuStealPct(before, afterCpu),
+      pressure: hostPressureDelta(pressureBefore, afterPressure),
+      pgDiag,
+    };
+  });
   const rendererBefore = await readRendererCpuTicks();
   const rendererProbeStartedAt = new Date().toISOString();
   const probeStartedAt = performance.now();
@@ -289,6 +462,36 @@ async function sample() {
             `dbProbeConnectMs=${dbProbe.connectMs}`,
             `dbProbeQueryMs=${dbProbe.queryMs ?? "unmeasured"}`,
             `dbProbeHostCpuStealPct=${dbProbe.hostCpuStealPct ?? "unmeasured"}`,
+            ...(dbProbe.pressure?.ioSomeMs !== undefined
+              ? [`dbProbeIoSomeMs=${dbProbe.pressure.ioSomeMs}`]
+              : []),
+            ...(dbProbe.pressure?.ioFullMs !== undefined
+              ? [`dbProbeIoFullMs=${dbProbe.pressure.ioFullMs}`]
+              : []),
+            ...(dbProbe.pressure?.memSomeMs !== undefined
+              ? [`dbProbeMemSomeMs=${dbProbe.pressure.memSomeMs}`]
+              : []),
+            ...(dbProbe.pressure?.memFullMs !== undefined
+              ? [`dbProbeMemFullMs=${dbProbe.pressure.memFullMs}`]
+              : []),
+            ...(dbProbe.pressure?.allocStalls !== undefined
+              ? [`dbProbeAllocStalls=${dbProbe.pressure.allocStalls}`]
+              : []),
+            ...(dbProbe.pgDiag?.active !== undefined
+              ? [`dbProbePgActive=${dbProbe.pgDiag.active}`]
+              : []),
+            ...(dbProbe.pgDiag?.waiting !== undefined
+              ? [`dbProbePgWaiting=${dbProbe.pgDiag.waiting}`]
+              : []),
+            ...(dbProbe.pgDiag?.maxQueryMs !== undefined
+              ? [`dbProbePgMaxQueryMs=${dbProbe.pgDiag.maxQueryMs}`]
+              : []),
+            ...(dbProbe.pgDiag?.topWait
+              ? [`dbProbePgTopWait=${dbProbe.pgDiag.topWait}`]
+              : []),
+            ...(dbProbe.pgDiag?.oldestApp
+              ? [`dbProbePgOldestApp=${dbProbe.pgDiag.oldestApp}`]
+              : []),
           ]
         : []),
       ...(app.state === "unavailable" || previousSampleExpired

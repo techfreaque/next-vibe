@@ -1976,9 +1976,26 @@ def journal_diagnostic_receipt(entry, app_container):
                 val = kv.get(key, "")
                 if READINESS_TOKEN.fullmatch(val):
                     details[key] = val
+            for key in ("dbProbePgTopWait", "dbProbePgOldestApp"):
+                val = kv.get(key, "")
+                if re.fullmatch(r"[A-Za-z0-9_.-]{1,48}", val):
+                    details[key] = val
             for key in (
-                "dbProbeMs", "dbProbeConnectMs", "dbProbeQueryMs", "dbProbeHostCpuStealPct",
-                "rendererProbeMs", "rendererCpuPct", "hostCpuStealPct",
+                "dbProbeMs",
+                "dbProbeConnectMs",
+                "dbProbeQueryMs",
+                "dbProbeHostCpuStealPct",
+                "dbProbeIoSomeMs",
+                "dbProbeIoFullMs",
+                "dbProbeMemSomeMs",
+                "dbProbeMemFullMs",
+                "dbProbeAllocStalls",
+                "dbProbePgActive",
+                "dbProbePgWaiting",
+                "dbProbePgMaxQueryMs",
+                "rendererProbeMs",
+                "rendererCpuPct",
+                "hostCpuStealPct",
             ):
                 if re.fullmatch(r"\d{1,9}", kv.get(key, "")):
                     details[key] = kv[key]
