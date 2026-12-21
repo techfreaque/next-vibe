@@ -12,6 +12,7 @@
  * client's reconnect, ticket and drop reporting treat both transports alike.
  */
 
+import { recordBrowserRequestAbort } from "../../logger/browser-transport-evidence";
 import {
   createEventStreamParser,
   EVENT_STREAM_ACK_PARAM,
@@ -42,6 +43,33 @@ const BUFFERED_STREAM_MIN_WAIT_MS = 4_000;
 /** Browser close code for a connection that ended without a close frame. */
 const ABNORMAL_CLOSE_CODE = 1006;
 export const TRANSPORT_RACE_CLOSE_REASON = "transport-race";
+
+/**
+ * Record an intentional stream abort against the AbortSignal reason so a
+ * foreign `fetch` wrapper that leaks that rejection is recognized as
+ * `foreign-fetch-wrapper-abort` (prod MkrV_qfEfLYeskfN 12-21).
+ */
+function recordStreamAbort(
+  signal: AbortSignal,
+  url: string,
+  phase: string,
+): void {
+  if (!(signal.reason instanceof Error)) {
+    return;
+  }
+  let requestId = "";
+  try {
+    requestId = new URL(url).searchParams.get("requestId") ?? "";
+  } catch {
+    requestId = "";
+  }
+  recordBrowserRequestAbort(signal.reason, {
+    endpoint: `${EVENT_STREAM_PATH}/GET`,
+    requestId,
+    phase,
+    responseStatus: null,
+  });
+}
 
 export interface RealtimeMessageEvent {
   readonly data: string | ArrayBuffer | Blob;
@@ -158,6 +186,11 @@ export class EventStreamSocket implements RealtimeSocket {
     }
     this.state = CLOSING;
     this.abort.abort();
+    recordStreamAbort(
+      this.abort.signal,
+      this.url,
+      reason || "event-stream-close",
+    );
     // A WebSocket reports its own close() asynchronously too.
     setTimeout(() => this.finish(code, reason, true), 0);
   }
@@ -262,6 +295,7 @@ export class EventStreamSocket implements RealtimeSocket {
       // instead: the client reconnects and resubscribes every channel from
       // its cursor (404 = another node holds the stream, or it ended).
       this.abort.abort();
+      recordStreamAbort(this.abort.signal, this.url, "event-stream-post");
       this.fail(
         status === null
           ? "event-stream-post-network"
@@ -286,6 +320,11 @@ export class EventStreamSocket implements RealtimeSocket {
     }
     this.state = CLOSED;
     this.abort.abort();
+    recordStreamAbort(
+      this.abort.signal,
+      this.url,
+      reason || "event-stream-finish",
+    );
     this.emit("close", { code, reason, wasClean });
   }
 }
@@ -424,6 +463,7 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
     }
     this.state = CLOSING;
     this.abort.abort();
+    recordStreamAbort(this.abort.signal, this.url, reason || "long-poll-close");
     setTimeout(() => this.finish(code, reason, true), 0);
   }
 
@@ -550,6 +590,7 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
     }
     if (status === null || status < 200 || status >= 300) {
       this.abort.abort();
+      recordStreamAbort(this.abort.signal, this.url, "long-poll-post");
       this.fail(
         status === null
           ? "long-poll-post-network"
@@ -574,6 +615,11 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
     }
     this.state = CLOSED;
     this.abort.abort();
+    recordStreamAbort(
+      this.abort.signal,
+      this.url,
+      reason || "event-stream-finish",
+    );
     this.emit("close", { code, reason, wasClean });
   }
 }

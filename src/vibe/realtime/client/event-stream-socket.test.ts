@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 
+import { browserRequestAbortEvidence } from "../../logger/browser-transport-evidence";
 import {
   createEventStreamSocket,
   describeEventStreamMode,
@@ -93,6 +94,38 @@ describe("event stream mode", () => {
       );
     } finally {
       restore();
+    }
+  });
+
+  it("records abort evidence on the signal reason when closing a race candidate (prod MkrV_qfEfLYeskfN)", async () => {
+    const original = globalThis.fetch;
+    let capturedSignal: AbortSignal | undefined;
+    const captureFetch: typeof fetch = Object.assign(
+      (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        capturedSignal = init?.signal ?? undefined;
+        return new Promise<Response>(() => undefined);
+      },
+      { preconnect: original.preconnect },
+    );
+    globalThis.fetch = captureFetch;
+    try {
+      const candidate = createEventStreamSocket(URL_BASE);
+      await flush();
+      candidate.close(1000, TRANSPORT_RACE_CLOSE_REASON);
+      expect(capturedSignal?.aborted).toBe(true);
+      expect(capturedSignal?.reason).toBeInstanceOf(Error);
+      if (capturedSignal?.reason instanceof Error) {
+        expect(browserRequestAbortEvidence(capturedSignal.reason)).toEqual([
+          {
+            endpoint: "/ws/events/GET",
+            requestId: "mode-test-000001",
+            phase: TRANSPORT_RACE_CLOSE_REASON,
+            responseStatus: null,
+          },
+        ]);
+      }
+    } finally {
+      globalThis.fetch = original;
     }
   });
 });
