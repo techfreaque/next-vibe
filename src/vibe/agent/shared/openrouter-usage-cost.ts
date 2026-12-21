@@ -50,11 +50,15 @@ export async function resolveOpenRouterUsageCost({
   }
 
   logger.error("[OpenRouter] Delivered media cost could not be verified", {
-    providerModel,
-    generationId,
     reason: result.reason,
-    lastFailure: result.lastFailure,
-    responseStatuses: result.responseStatuses,
+    // Keep distinct lookup failures grouped by reason. Media models, receipt
+    // ids and individual poll responses describe one occurrence.
+    occurrenceEvidence: {
+      providerModel,
+      generationId: generationId ?? null,
+      lastFailure: result.lastFailure,
+      responseStatuses: JSON.stringify(result.responseStatuses),
+    },
   });
   return undefined;
 }
