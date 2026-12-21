@@ -20,9 +20,9 @@ export const translations: typeof enTranslations = {
           "Solo filas más antiguas; nunca por debajo del sondeo en vivo más largo",
       },
       providerRunningCapMinutes: {
-        label: "Límite «en curso en el proveedor» (min)",
+        label: "Límite de consulta de audio (min)",
         description:
-          "Sigue preguntando mientras el proveedor diga «en curso», hasta esta antigüedad",
+          "Sigue consultando la música y los efectos de sonido hasta este límite de antigüedad si el proveedor aún indica que están en curso.",
       },
       batchSize: {
         label: "Máx. filas",

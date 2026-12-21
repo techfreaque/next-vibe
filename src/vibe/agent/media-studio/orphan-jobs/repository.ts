@@ -2,14 +2,13 @@
  * Studio orphan reaper: settles Studio generations whose run died with its
  * process. Each orphan with a provider job id is asked at the provider: a
  * finished job is recovered free (no debit was ever written; the credit hold
- * expired with the dead process), a job the provider still runs is asked
- * again on the next sweep up to a cap, everything else ends failed with an
- * error row. A reaped row never charges.
+ * expired with the dead process). A video without a terminal receipt stays
+ * eligible for later sweeps. A reaped row never charges.
  */
 
 import "server-only";
 
-import { and, asc, eq, inArray, lt } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -29,6 +28,7 @@ import {
   recoverStudioGeneration,
   type StudioGenerationRow,
 } from "../recover-job/repository";
+import { STUDIO_ORPHAN_SWEEP_INTERVAL_MINUTES } from "./constants";
 import type {
   StudioOrphanReaperRequest,
   StudioOrphanReaperResponse,
@@ -46,9 +46,9 @@ async function markFailed(
   ageMinutes: number,
   attempts: RecoverAttempt[],
   logger: EndpointLogger,
-): Promise<void> {
+): Promise<boolean> {
   // Only an open row: a live run that finished meanwhile keeps its result.
-  await db
+  const [failed] = await db
     .update(studioGenerations)
     .set({ status: "failed" })
     .where(
@@ -56,7 +56,11 @@ async function markFailed(
         eq(studioGenerations.id, row.id),
         inArray(studioGenerations.status, [...OPEN_STATUSES]),
       ),
-    );
+    )
+    .returning({ id: studioGenerations.id });
+  if (!failed) {
+    return false;
+  }
   logger.error(
     "[MediaStudio] Studio run died with its process, marked failed",
     {
@@ -73,6 +77,7 @@ async function markFailed(
     },
   );
   await notifyStudioOwner(row, row.kind, logger);
+  return true;
 }
 
 export class StudioOrphanReaperRepository {
@@ -87,6 +92,13 @@ export class StudioOrphanReaperRepository {
     const fetchImpl = params.fetchImpl ?? globalThis.fetch;
     const now = params.now ?? new Date();
     const started = Date.now();
+    const lastPollCutoff = new Date(
+      now.getTime() - STUDIO_ORPHAN_SWEEP_INTERVAL_MINUTES * 60_000,
+    );
+    const pollDue = or(
+      isNull(studioGenerations.recoveryCheckedAt),
+      lte(studioGenerations.recoveryCheckedAt, lastPollCutoff),
+    );
     try {
       const rows = await db
         .select()
@@ -98,9 +110,16 @@ export class StudioOrphanReaperRepository {
               studioGenerations.createdAt,
               new Date(now.getTime() - data.thresholdMinutes * 60_000),
             ),
+            pollDue,
           ),
         )
-        .orderBy(asc(studioGenerations.createdAt))
+        .orderBy(
+          // Keep long-running jobs from taking the same first slots each sweep.
+          asc(
+            sql`coalesce(${studioGenerations.recoveryCheckedAt}, ${studioGenerations.createdAt})`,
+          ),
+          asc(studioGenerations.id),
+        )
         .limit(data.batchSize);
 
       const counts: Record<Outcome, number> = {
@@ -120,6 +139,22 @@ export class StudioOrphanReaperRepository {
         }
         let attempts: RecoverAttempt[] = [];
         if (kind && row.providerJobId) {
+          const [claimed] = await db
+            .update(studioGenerations)
+            .set({ recoveryCheckedAt: now })
+            .where(
+              and(
+                eq(studioGenerations.id, row.id),
+                eq(studioGenerations.providerJobId, row.providerJobId),
+                inArray(studioGenerations.status, [...OPEN_STATUSES]),
+                pollDue,
+              ),
+            )
+            .returning({ id: studioGenerations.id });
+          if (!claimed) {
+            counts.waiting += 1;
+            continue;
+          }
           const result = await recoverStudioGeneration({
             row,
             kind,
@@ -127,7 +162,19 @@ export class StudioOrphanReaperRepository {
             recoveredBy: null,
             logger,
             fetchImpl,
+          }).catch((error: Error) => {
+            logger.error("[MediaStudio] Recovery attempt interrupted", {
+              kind,
+              model: row.model,
+              providerJobId: row.providerJobId,
+              errorName: error.name,
+            });
+            return null;
           });
+          if (!result) {
+            counts.waiting += 1;
+            continue;
+          }
           if (result.recovered) {
             counts.recovered += 1;
             settled.push(row.id);
@@ -135,14 +182,19 @@ export class StudioOrphanReaperRepository {
           }
           attempts = result.attempts;
           const providerRuns = attempts.some((a) => a.state === "running");
-          if (providerRuns && ageMinutes < data.providerRunningCapMinutes) {
+          const waiting =
+            kind === "video"
+              ? providerRuns || !result.terminalFailure
+              : providerRuns && ageMinutes < data.providerRunningCapMinutes;
+          if (waiting) {
             counts.waiting += 1;
             continue;
           }
         }
-        await markFailed(row, ageMinutes, attempts, logger);
-        counts.failed += 1;
-        settled.push(row.id);
+        if (await markFailed(row, ageMinutes, attempts, logger)) {
+          counts.failed += 1;
+          settled.push(row.id);
+        }
       }
 
       return success({

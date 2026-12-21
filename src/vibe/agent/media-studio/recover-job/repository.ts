@@ -125,6 +125,7 @@ export interface StudioRecoveryResult {
   url: string | null;
   bytes: number | null;
   attempts: RecoverAttempt[];
+  terminalFailure: boolean;
 }
 
 /** Refresh the owner's Studio history (open tabs refetch). */
@@ -160,6 +161,7 @@ export async function recoverStudioGeneration(params: {
 }): Promise<StudioRecoveryResult> {
   const { row, kind, providerJobId, recoveredBy, logger, fetchImpl } = params;
   const attempts: RecoverAttempt[] = [];
+  let terminalFailure = false;
   for (const route of mediaJobRoutes(kind, row.model)) {
     const result = await retrieveMediaJob({
       kind,
@@ -179,6 +181,9 @@ export async function recoverStudioGeneration(params: {
       continue;
     }
     if (result.state !== "ready") {
+      if (result.state === "failed" && "terminal" in result) {
+        terminalFailure ||= result.terminal === true;
+      }
       attempts.push({
         provider: route.apiProvider,
         state: result.state,
@@ -246,9 +251,16 @@ export async function recoverStudioGeneration(params: {
       url: stored.url,
       bytes: result.bytes.length,
       attempts,
+      terminalFailure: false,
     };
   }
-  return { recovered: false, url: null, bytes: null, attempts };
+  return {
+    recovered: false,
+    url: null,
+    bytes: null,
+    attempts,
+    terminalFailure,
+  };
 }
 
 export class RecoverMediaJobRepository {
@@ -298,6 +310,13 @@ export class RecoverMediaJobRepository {
       logger,
       fetchImpl: params.fetchImpl ?? globalThis.fetch,
     });
-    return success({ generationIdEcho: row.id, ...result });
+    const { recovered, url, bytes, attempts } = result;
+    return success({
+      generationIdEcho: row.id,
+      recovered,
+      url,
+      bytes,
+      attempts,
+    });
   }
 }

@@ -34,6 +34,8 @@ export const studioGenerations = pgTable(
     credits: doublePrecision("credits"),
     /** Provider request/job/generation ID for matching provider dashboard charges. */
     providerJobId: text("provider_job_id"),
+    /** Last recovery poll for a Studio job that still has no terminal receipt. */
+    recoveryCheckedAt: timestamp("recovery_checked_at"),
     /** Request settings (model options, prompt) so a result can be run again. */
     settings: jsonb("settings").$type<StudioSettings>(),
     /**

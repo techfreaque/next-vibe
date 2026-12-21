@@ -20,9 +20,9 @@ export const translations: typeof enTranslations = {
           "Só linhas mais antigas; nunca abaixo da consulta ao vivo mais longa",
       },
       providerRunningCapMinutes: {
-        label: 'Teto "em andamento no fornecedor" (min)',
+        label: "Limite de consulta de áudio (min)",
         description:
-          'Continua perguntando enquanto o fornecedor disser "em andamento", até esta idade',
+          "Continua a verificar músicas e efeitos sonoros até este limite de idade se o fornecedor ainda os indicar como em andamento.",
       },
       batchSize: {
         label: "Máx. de linhas",

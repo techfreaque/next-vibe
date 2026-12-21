@@ -24,7 +24,7 @@ import {
 export type RetrievedJob =
   | { state: "ready"; bytes: Buffer; mimeType: string }
   | { state: "running"; detail: string | null }
-  | { state: "failed"; detail: string };
+  | { state: "failed"; detail: string; terminal?: true };
 
 export interface MediaJobRoute {
   apiProvider: ApiProvider;
@@ -129,13 +129,7 @@ async function retrieveVenice(
   });
   const contentType =
     response.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
-  if (!response.ok) {
-    return {
-      state: "failed",
-      detail: errorText(await response.text(), response.status),
-    };
-  }
-  if (contentType === "application/json") {
+  if (!response.ok || contentType === "application/json") {
     const payload = await response.text();
     const state = z
       .object({
@@ -143,18 +137,25 @@ async function retrieveVenice(
         credits_refunded: z.boolean().optional(),
       })
       .safeParse(safeJson(payload)).data;
-    if (kind === "video") {
-      if (state?.credits_refunded !== undefined) {
-        return { state: "failed", detail: errorText(payload, response.status) };
-      }
-      if (state?.status === "COMPLETED") {
-        // Venice may use a private URL from the original submit reply. This
-        // status lookup has only the job id and returned no video bytes.
-        return {
-          state: "failed",
-          detail: "completed without a retrievable video",
-        };
-      }
+    if (
+      kind === "video" &&
+      (state?.credits_refunded !== undefined || state?.status === "FAILED")
+    ) {
+      return {
+        state: "failed",
+        detail: errorText(payload, response.status),
+        terminal: true,
+      };
+    }
+    if (!response.ok) {
+      return { state: "failed", detail: errorText(payload, response.status) };
+    }
+    if (kind === "video" && state?.status === "COMPLETED") {
+      return {
+        state: "failed",
+        detail: "completed without a retrievable video",
+        terminal: true,
+      };
     }
     return { state: "running", detail: state?.status ?? null };
   }
@@ -173,6 +174,8 @@ const modelsLabFetchSchema = z
   .object({
     status: z.string().optional(),
     output: z.array(z.string()).optional(),
+    proxy_links: z.array(z.string()).optional(),
+    future_links: z.array(z.string()).optional(),
     message: z.string().optional(),
   })
   .loose();
@@ -183,6 +186,7 @@ async function retrieveModelsLab(
   fetchImpl: FetchImpl,
 ): Promise<RetrievedJob> {
   let last: RetrievedJob = { state: "failed", detail: "no fetch answer" };
+  let terminal: RetrievedJob | undefined;
   for (const base of MODELSLAB_FETCH_URLS) {
     const response = await fetchImpl(`${base}${encodeURIComponent(jobId)}`, {
       method: "POST",
@@ -195,7 +199,10 @@ async function retrieveModelsLab(
       last = { state: "failed", detail: errorText(body, response.status) };
       continue;
     }
-    const outputUrl = parsed.data.output?.[0];
+    const outputUrl =
+      parsed.data.output?.[0] ??
+      parsed.data.proxy_links?.[0] ??
+      parsed.data.future_links?.[0];
     if (parsed.data.status === "success" && outputUrl) {
       return await download(outputUrl, fetchImpl, "video/mp4");
     }
@@ -206,8 +213,15 @@ async function retrieveModelsLab(
       state: "failed",
       detail: `${parsed.data.status ?? "unknown"}${parsed.data.message ? `: ${parsed.data.message.slice(0, 200)}` : ""}`,
     };
+    if (
+      parsed.data.status === "success" ||
+      parsed.data.status === "failed" ||
+      parsed.data.status === "error"
+    ) {
+      terminal = { ...last, terminal: true };
+    }
   }
-  return last;
+  return terminal ?? last;
 }
 
 async function retrieveAimlapi(
@@ -227,12 +241,20 @@ async function retrieveAimlapi(
     const videoUrl = aimlapiVideoUrl(parsed);
     return videoUrl
       ? await download(videoUrl, fetchImpl, "video/mp4")
-      : { state: "failed", detail: "completed without a retrievable video" };
+      : {
+          state: "failed",
+          detail: "completed without a retrievable video",
+          terminal: true,
+        };
   }
   if (isAimlapiVideoRunning(parsed.status)) {
     return { state: "running", detail: parsed.status ?? null };
   }
-  return { state: "failed", detail: parsed.status ?? "unknown" };
+  return {
+    state: "failed",
+    detail: parsed.status ?? "unknown",
+    ...(parsed.status === "error" && { terminal: true }),
+  };
 }
 
 const openRouterSchema = z
@@ -271,6 +293,10 @@ async function retrieveOpenRouter(
   return {
     state: "failed",
     detail: `${parsed.data.status ?? "unknown"}${typeof parsed.data.error === "string" ? `: ${parsed.data.error.slice(0, 200)}` : ""}`,
+    ...((parsed.data.status === "completed" ||
+      parsed.data.status === "failed" ||
+      parsed.data.status === "cancelled" ||
+      parsed.data.status === "expired") && { terminal: true }),
   };
 }
 

@@ -20,9 +20,9 @@ export const translations: typeof enTranslations = {
           "Hanya baris yang lebih tua; tidak pernah di bawah polling langsung terlama",
       },
       providerRunningCapMinutes: {
-        label: 'Batas "masih berjalan di penyedia" (menit)',
+        label: "Batas pengecekan audio (menit)",
         description:
-          "Terus tanya selama penyedia bilang berjalan, sampai umur ini",
+          "Terus periksa musik dan efek suara hingga batas usia ini jika penyedia masih melaporkan prosesnya berjalan.",
       },
       batchSize: {
         label: "Maks. baris",

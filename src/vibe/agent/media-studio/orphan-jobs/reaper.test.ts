@@ -37,7 +37,7 @@ const providerFetch = Object.assign(
     const body = typeof init?.body === "string" ? init.body : "";
     const has = (name: string): boolean =>
       url.includes(job(name)) || body.includes(job(name));
-    if (has("ready")) {
+    if (has("ready") || has("next-ready")) {
       return new Response(new Uint8Array(32).fill(2), {
         status: 200,
         headers: { "content-type": "video/mp4" },
@@ -45,6 +45,9 @@ const providerFetch = Object.assign(
     }
     if (has("running") || has("old-running")) {
       return Response.json({ status: "PROCESSING" });
+    }
+    if (has("provider-failed")) {
+      return Response.json({ error: "Generation failed", credits_refunded: false }, { status: 400 });
     }
     return Response.json(
       { error: { message: "Inference not found" } },
@@ -125,6 +128,7 @@ describe("StudioOrphanReaperRepository.reap", () => {
       ageMinutes: old,
       providerJobId: job("unknown"),
     });
+    await seed("provider-failed", { model: venice, ageMinutes: old, providerJobId: job("provider-failed") });
     await seed("no-job", { model: venice, ageMinutes: old, providerJobId: null, status: "saving" });
     await seed("young", { model: venice, ageMinutes: 20, providerJobId: job("young") });
   });
@@ -163,7 +167,7 @@ describe("StudioOrphanReaperRepository.reap", () => {
     expect((await rowOf("unknown")).status).toBe("running");
   });
 
-  it("recovers finished jobs free, waits on running ones, fails the dead, never touches live rows", async () => {
+  it("recovers finished jobs free and keeps polling videos without terminal evidence", async () => {
     const result = await StudioOrphanReaperRepository.reap({
       data: {
         thresholdMinutes: STUDIO_ORPHAN_THRESHOLD_MINUTES,
@@ -187,10 +191,37 @@ describe("StudioOrphanReaperRepository.reap", () => {
     }
 
     expect((await rowOf("running")).status).toBe("running");
-    expect((await rowOf("old-running")).status).toBe("failed");
-    expect((await rowOf("unknown")).status).toBe("failed");
+    expect((await rowOf("old-running")).status).toBe("running");
+    expect((await rowOf("unknown")).status).toBe("running");
     expect((await rowOf("unknown")).credits).toBeNull();
+    expect((await rowOf("provider-failed")).status).toBe("failed");
     expect((await rowOf("no-job")).status).toBe("failed");
     expect((await rowOf("young")).status).toBe("running");
+  });
+
+  it("polls a previously unchecked candidate ahead of old waiting jobs", async () => {
+    await seed("next-ready", {
+      model: VideoGenModelId.WAN_3_0_UNCENSORED,
+      ageMinutes: STUDIO_ORPHAN_THRESHOLD_MINUTES + 1,
+      providerJobId: job("next-ready"),
+    });
+    const result = await StudioOrphanReaperRepository.reap({
+      data: {
+        thresholdMinutes: STUDIO_ORPHAN_THRESHOLD_MINUTES,
+        providerRunningCapMinutes: STUDIO_ORPHAN_PROVIDER_RUNNING_CAP_MINUTES,
+        batchSize: 1,
+        dryRun: false,
+      },
+      logger,
+      locale: defaultLocale,
+      fetchImpl: providerFetch,
+    });
+    expect(result.success && result.data.recovered).toBe(1);
+    const next = await rowOf("next-ready");
+    const fileId = next.url?.split("/").pop()?.split(".")[0];
+    if (fileId) {
+      storedFiles.push(fileId);
+    }
+    expect(next.status).toBe("completed");
   });
 });

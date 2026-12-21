@@ -117,10 +117,12 @@ describe("retrieveMediaJob", () => {
     expect(await retrieve()).toEqual({
       state: "failed",
       detail: "completed without a retrievable video",
+      terminal: true,
     });
     expect(await retrieve()).toEqual({
       state: "failed",
       detail: "HTTP 200: Generation failed",
+      terminal: true,
     });
   });
 
@@ -194,6 +196,7 @@ describe("retrieveMediaJob", () => {
     expect(failed).toEqual({
       state: "failed",
       detail: "failed: Request failed, try new API call",
+      terminal: true,
     });
     expect(bad.calls).toHaveLength(2);
   });
@@ -264,6 +267,7 @@ describe("retrieveMediaJob", () => {
     ).toEqual({
       state: "failed",
       detail: "failed: Generated video rejected by content moderation.",
+      terminal: true,
     });
   });
 

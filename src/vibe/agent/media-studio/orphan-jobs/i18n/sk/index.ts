@@ -20,9 +20,9 @@ export const translations: typeof enTranslations = {
           "Len staršie záznamy; nikdy pod najdlhším živým dopytovaním",
       },
       providerRunningCapMinutes: {
-        label: "Limit „beží u poskytovateľa“ (min)",
+        label: "Limit kontroly zvuku (min)",
         description:
-          "Pýtaj sa ďalej, kým poskytovateľ hlási „beží“, do tohto veku",
+          "Hudbu a zvukové efekty kontroluj do tohto veku, ak poskytovateľ stále hlási, že sa spracúvajú.",
       },
       batchSize: {
         label: "Max. záznamov",

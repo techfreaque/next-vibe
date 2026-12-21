@@ -20,9 +20,9 @@ export const translations: typeof enTranslations = {
           "Solo righe più vecchie; mai sotto il polling attivo più lungo",
       },
       providerRunningCapMinutes: {
-        label: "Limite «in corso dal fornitore» (min)",
+        label: "Limite di verifica audio (min)",
         description:
-          "Continua a chiedere finché il fornitore risponde «in corso», fino a questa età",
+          "Continua a controllare musica ed effetti sonori fino a questa età se il fornitore li segnala ancora in corso.",
       },
       batchSize: {
         label: "Righe max",

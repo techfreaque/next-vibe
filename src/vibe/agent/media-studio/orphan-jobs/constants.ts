@@ -11,8 +11,8 @@ export const STUDIO_ORPHAN_THRESHOLD_MINUTES =
   MEDIA_JOB_SAFETY_BOUND_MS / 60_000 + 30;
 
 /**
- * An orphan whose provider still reports the job running is asked again on
- * later sweeps, up to this age. Past it the job is treated as lost.
+ * The existing maximum recovery age for music and sound jobs that a
+ * provider still reports as running. Video jobs wait for a terminal receipt.
  */
 export const STUDIO_ORPHAN_PROVIDER_RUNNING_CAP_MINUTES = 24 * 60;
 

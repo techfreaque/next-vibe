@@ -19,9 +19,9 @@ export const translations: typeof enTranslations = {
         description: "Nur ältere Einträge; nie unter der längsten Live-Abfrage",
       },
       providerRunningCapMinutes: {
-        label: "Obergrenze „läuft beim Anbieter“ (Min.)",
+        label: "Abfragelimit für Audio (Min.)",
         description:
-          "Weiter nachfragen, solange der Anbieter „läuft“ meldet, bis zu diesem Alter",
+          "Musik und Soundeffekte werden bis zu diesem Alter weiter geprüft, solange der Anbieter sie als laufend meldet.",
       },
       batchSize: {
         label: "Max. Einträge",

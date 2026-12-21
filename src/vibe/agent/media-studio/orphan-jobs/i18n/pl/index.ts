@@ -20,9 +20,9 @@ export const translations: typeof enTranslations = {
           "Tylko starsze wpisy; nigdy poniżej najdłuższego aktywnego odpytywania",
       },
       providerRunningCapMinutes: {
-        label: "Limit „w toku u dostawcy” (min)",
+        label: "Limit sprawdzania audio (min)",
         description:
-          "Pytaj dalej, dopóki dostawca zgłasza „w toku”, do tego wieku",
+          "Sprawdzaj muzykę i efekty dźwiękowe do tego wieku, jeśli dostawca nadal zgłasza, że są w toku.",
       },
       batchSize: {
         label: "Maks. wpisów",

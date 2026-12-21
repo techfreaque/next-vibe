@@ -18,9 +18,9 @@ export const translations = {
           "Only rows older than this; never below the longest live poll",
       },
       providerRunningCapMinutes: {
-        label: "Provider-running cap (min)",
+        label: "Audio polling limit (min)",
         description:
-          "Keep asking while the provider says running, up to this age",
+          "Keep checking music and sound jobs up to this age if the provider still reports them running.",
       },
       batchSize: {
         label: "Max rows",
