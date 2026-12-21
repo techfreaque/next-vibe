@@ -361,6 +361,7 @@ DNS_HEALTH_NO_ORIGIN = re.compile(r"ha-dns-health:\s+no passing origin;.*origins
 DNS_HEALTH_PROBE_FAIL = re.compile(r"ha-dns-health:\s+node\s+(s[12])\s+probe failing:\s*(.*)")
 READINESS_KV = re.compile(r"\b([A-Za-z][A-Za-z0-9_]*)=([^\s]+)")
 READINESS_TOKEN = re.compile(r"[a-z0-9][a-z0-9_-]{0,47}")
+APP_PROBE_STARTED = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z")
 SMOKE_LINE = re.compile(r"\[ha-edge-smoke [^\]]+\]\s+rc=(\d+)\s+result=(\{.*\})")
 SYSTEMD_FAILED_RESULT = re.compile(r"Failed with result '([a-z0-9_-]{1,32})'")
 DOCKER_LEVEL = re.compile(r'\blevel=(error|fatal|panic)\b')
@@ -1166,14 +1167,7 @@ def runtime_diagnostic_receipt(role, line, domain):
                 failure = "other"
             details = {"targetNode": target, "probeFailure": failure}
             if http_match and http_match.group(1) == "503":
-                values = dict(READINESS_KV.findall(probe_fail.group(2)))
-                for source, field in (
-                    ("readiness", "upstreamReadiness"),
-                    ("readinessDetail", "upstreamReadinessDetail"),
-                ):
-                    value = values.get(source, "")
-                    if READINESS_TOKEN.fullmatch(value):
-                        details[field] = value
+                details.update(probe_readiness_fields(dict(READINESS_KV.findall(probe_fail.group(2)))))
             return "warn", "HA DNS health probe failing", details, None
         return None
     elif role == "pdns":
@@ -1806,6 +1800,30 @@ def host_incident_evidence(details):
     return {**details, "causeAttribution": "unverified"}
 
 
+def probe_readiness_fields(values):
+    return {
+        target: values[source]
+        for source, target in (
+            ("readiness", "upstreamReadiness"),
+            ("readinessDetail", "upstreamReadinessDetail"),
+        )
+        if READINESS_TOKEN.fullmatch(values.get(source, ""))
+    }
+
+
+def failover_app_probe_fields(message):
+    values = dict(READINESS_KV.findall(message))
+    details = probe_readiness_fields(values)
+    if APP_PROBE_STARTED.fullmatch(values.get("probeStartedAt", "")):
+        details["probeStartedAt"] = values["probeStartedAt"]
+    for key, pattern in (("probeStatus", r"(?:000|[1-5]\d{2})"), ("curlExit", r"\d{1,2}")):
+        if re.fullmatch(pattern, values.get(key, "")):
+            details[key] = int(values[key])
+    if values.get("probePhase") in ("connect", "response-headers", "response-transfer", "http", "body-mismatch"):
+        details["probePhase"] = values["probePhase"]
+    return details
+
+
 def journal_diagnostic_receipt(entry, app_container):
     """Classify HA host journald entries into bounded, privacy-safe receipts."""
     raw_msg = entry.get("MESSAGE")
@@ -1878,14 +1896,20 @@ def journal_diagnostic_receipt(entry, app_container):
             return (
                 "warn",
                 "HA failover watch: WireGuard link degraded",
-                host_incident_evidence({"haService": "ha-failover-watch", "failoverEvent": "wg-link-degraded"}),
+                host_incident_evidence({
+                    "haService": "ha-failover-watch", "failoverEvent": "wg-link-degraded",
+                    **failover_app_probe_fields(msg),
+                }),
                 "ha-failover-watch.service",
             )
         if "app probe failing" in lower:
             return (
                 "error",
                 "HA failover watch: app probe failing",
-                {"haService": "ha-failover-watch", "failoverEvent": "app-probe-failing"},
+                {
+                    "haService": "ha-failover-watch", "failoverEvent": "app-probe-failing",
+                    **failover_app_probe_fields(msg),
+                },
                 "ha-failover-watch.service",
             )
         if "probe over wireguard failed" in lower or "peer probe failed" in lower:
@@ -1916,7 +1940,10 @@ def journal_diagnostic_receipt(entry, app_container):
             return (
                 "error",
                 "HA failover watch: self-heal triggered",
-                {"haService": "ha-failover-watch", "failoverEvent": "self-heal"},
+                {
+                    "haService": "ha-failover-watch", "failoverEvent": "self-heal",
+                    **failover_app_probe_fields(msg),
+                },
                 "ha-failover-watch.service",
             )
 

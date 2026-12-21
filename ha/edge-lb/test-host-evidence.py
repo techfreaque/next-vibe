@@ -2437,6 +2437,34 @@ class Evidence(unittest.TestCase):
         )
         self.assertFalse(host.dns_domain_is_dead("x.example.", "MX", [], runner([])))
 
+    def test_failover_app_probe_receipts_keep_the_watchdog_severity(self):
+        prefix = "2026-12-21T15:39:04Z [ha-failover s1] "
+        for line, level, event in (
+            ("app probe failing while its database answers", "error", "app-probe-failing"),
+            ("app probe failing but its database does not answer a real query", "error", "app-probe-failing"),
+            ("app probe failing after promotion", "error", "app-probe-failing"),
+            ("app probe failing but the WG link is degraded", "warn", "wg-link-degraded"),
+            ("SELF-HEAL: application restart", "error", "self-heal"),
+        ):
+            with self.subTest(line=line):
+                entry = {
+                    "_SYSTEMD_UNIT": "ha-failover-watch.service",
+                    "SYSLOG_IDENTIFIER": "ha-failover",
+                    "MESSAGE": prefix + line + ": probeStartedAt=2026-12-21T15:39:02.213Z "
+                    "curlExit=0 probeStatus=503 probePhase=http readiness=v1-renderer-cpu-steal "
+                    "readinessDetail=renderer-deadline location=https://private.example/path",
+                }
+                actual_level, _, details, _ = host.journal_diagnostic_receipt(entry, "next-vibe-app")
+                self.assertEqual(actual_level, level)
+                self.assertEqual(details["failoverEvent"], event)
+                self.assertEqual(details["probeStartedAt"], "2026-12-21T15:39:02.213Z")
+                self.assertEqual(details["curlExit"], 0)
+                self.assertEqual(details["probeStatus"], 503)
+                self.assertEqual(details["probePhase"], "http")
+                self.assertEqual(details["upstreamReadiness"], "v1-renderer-cpu-steal")
+                self.assertEqual(details["upstreamReadinessDetail"], "renderer-deadline")
+                self.assertNotIn("location", details)
+
     def test_journald_collection_reports_ha_services_docker_and_kernel_oom_with_window_bounds(self):
         entries = [
             # At exact start boundary -> excluded so adjacent windows never double-count

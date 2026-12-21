@@ -414,6 +414,9 @@ cmd_promote() (
     done
   fi
   if [ "$app_ready" -ne 1 ]; then
+    if [ "$app_rc" -eq 0 ]; then
+      log "app probe failing after promotion: $APP_PROBE_RECEIPT"
+    fi
     alert "FAILOVER INCOMPLETE: S2 database is PRIMARY" "Application recreation or the DB-backed HTTP check failed (recreate rc=$app_rc). Keep S1 fenced; recover the app on S2."
     return 1
   fi
@@ -690,10 +693,40 @@ esac
 HEAL_PROBE_URL="${HEAL_URL}/_ha/ready"
 
 app_probe() {
-  local response
-  response="$(curl -fs --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 \
-    -w '%{http_code}' "$HEAL_PROBE_URL")" || return 1
-  [[ "$response" == $'ready\n200' ]]
+  local response rc=0 code connect readiness detail phase started
+  started="$(date -u +%FT%T.%3NZ)"
+  response="$(LC_ALL=C curl -s --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 \
+    -w '\n%{http_code}|%{time_connect}|%header{x-ha-readiness}|%header{x-ha-readiness-detail}' \
+    "$HEAL_PROBE_URL")" || rc=$?
+  IFS='|' read -r code connect readiness detail <<< "${response##*$'\n'}"
+  APP_PROBE_RECEIPT="probeStartedAt=$started curlExit=$rc"
+  if [[ "$code" =~ ^(000|[1-5][0-9]{2})$ ]]; then
+    APP_PROBE_RECEIPT+=" probeStatus=$code"
+  fi
+  if [ "$rc" -ne 0 ]; then
+    if [[ "$code" =~ ^[1-5][0-9]{2}$ ]]; then
+      phase=response-transfer
+    elif [ "$connect" != 0.000000 ] && [ -n "$connect" ]; then
+      phase=response-headers
+    else
+      phase=connect
+    fi
+  elif [ "$code" != 200 ]; then
+    phase=http
+  elif [[ "${response%$'\n'*}" != $'ready\n' ]]; then
+    phase=body-mismatch
+  else
+    return 0
+  fi
+  APP_PROBE_RECEIPT+=" probePhase=$phase"
+  # Only forward readiness tokens, never the body or arbitrary headers.
+  if [[ "$readiness" =~ ^[a-z0-9][a-z0-9_-]{0,47}$ ]]; then
+    APP_PROBE_RECEIPT+=" readiness=$readiness"
+    if [[ "$detail" =~ ^[a-z0-9][a-z0-9_-]{0,47}$ ]]; then
+      APP_PROBE_RECEIPT+=" readinessDetail=$detail"
+    fi
+  fi
+  return 1
 }
 
 # Does the database the app is configured for answer a REAL query?
@@ -803,18 +836,18 @@ app_heal_check() {
   if degraded="$(wg_link_degraded)"; then
     # Lossy/dead link: a restart cannot help and leaks the old pool's
     # sessions on S1; the clock restarts once the link is clean again.
-    log "app probe failing but the WG link is degraded ($degraded): not counting towards self-heal"
+    log "app probe failing but the WG link is degraded ($degraded): not counting towards self-heal: $APP_PROBE_RECEIPT"
     rm -f "$STATE_DIR/app-bad-since"
     return 0
   fi
   if ! app_db_ok; then
     # Link/DB problem: restarting the app cannot help; the clock restarts
     # once the database answers again.
-    log "app probe failing but its database does not answer a real query: not counting towards self-heal"
+    log "app probe failing but its database does not answer a real query: not counting towards self-heal: $APP_PROBE_RECEIPT"
     rm -f "$STATE_DIR/app-bad-since"
     return 0
   fi
-  [ -f "$STATE_DIR/app-bad-since" ] || { echo "$now" > "$STATE_DIR/app-bad-since"; log "app probe failing while its database answers"; }
+  [ -f "$STATE_DIR/app-bad-since" ] || { echo "$now" > "$STATE_DIR/app-bad-since"; log "app probe failing while its database answers: $APP_PROBE_RECEIPT"; }
   since=$(cat "$STATE_DIR/app-bad-since")
   [ $((now - since)) -ge "${HA_APP_HEAL_AFTER:-300}" ] || return 0
   [ -f "$STATE_DIR/app-heal-hold" ] && { log "app unhealthy $((now - since))s but app-heal-hold is set"; return 0; }
@@ -839,7 +872,7 @@ Look at: docker logs --tail 200 $HEAL_APP (on $NODE). Restart by hand: docker re
   esac
   echo "$now" >> "$STATE_DIR/app-heal-log"
   rm -f "$STATE_DIR/app-bad-since"
-  log "SELF-HEAL: $HEAL_APP failed the DB-backed probe for $((now - since))s while its database answers: docker restart $HEAL_APP"
+  log "SELF-HEAL: $HEAL_APP failed the DB-backed probe for $((now - since))s while its database answers: docker restart $HEAL_APP: $APP_PROBE_RECEIPT"
   # Background: the restart waits up to the stop timeout for the app's drain,
   # the watchdog loop (failover, fencing) must keep running meanwhile.
   nohup docker restart -t "${HA_APP_HEAL_STOP_TIMEOUT:-120}" "$HEAL_APP" >> "$STATE_DIR/app-heal.out" 2>&1 &
