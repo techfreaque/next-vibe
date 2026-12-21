@@ -2373,18 +2373,27 @@ it("measures first output from the first tool fragment, before tool assembly", (
   );
 });
 
-it.each([false, true])("distinguishes sustained native tool fragments from assembly lag: %s", (lag) => {
+it.each([
+  { prelude: "reasoning", lag: false },
+  { prelude: "reasoning", lag: true },
+  { prelude: "text", lag: false },
+  { prelude: "text", lag: true },
+] satisfies { prelude: "reasoning" | "text"; lag: boolean }[])("distinguishes sustained native tool fragments from assembly lag: %o", ({ prelude, lag }) => {
   const { warn } = logWiredProviderStep({
     provider: "openrouter",
     model: ChatModelId.KIMI_K3,
     sdkProviderMs: lag ? 72_426 : 42_426,
     firstByteMs: 1_512,
-    firstWireKind: "reasoning",
+    firstWireKind: prelude,
     toolInputEvents: 150,
     toolInputSpacingMs: 203,
-    chars: { text: 0, reasoning: 3_518, toolInput: 6_235 },
+    chars: {
+      text: prelude === "text" ? 127 : 0,
+      reasoning: prelude === "reasoning" ? 3_518 : 0,
+      toolInput: 6_235,
+    },
     completion: {
-      hasText: false,
+      hasText: prelude === "text",
       finishReason: "tool-calls",
       outputTokens: 3_349,
       reasoningTokens: 760,

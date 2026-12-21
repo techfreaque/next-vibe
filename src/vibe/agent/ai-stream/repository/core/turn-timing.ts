@@ -2441,11 +2441,11 @@ export class TurnTiming {
         // The SDK receives a validated native call after its last fragment.
         // A continuous final run of wire argument fragments is productive
         // generation, even when it fills most of the SDK's longest pause.
-        // Bound our share by the time outside that run, retaining any time
-        // the assembly actually took after the last fragment.
+        // A text prelude does not stop that final run being productive.
+        // Bound our share by the time outside it, retaining any time the
+        // assembly actually took after the last fragment.
         const nativeArgumentTailMs =
           completion?.finishReason === "tool-calls" &&
-          !completion.hasText &&
           singleWire?.toolInputTailAtMs !== undefined &&
           (wireGapMs ?? 0) < SLOW_PHASE_MS
             ? singleWire.lastOutputAtMs - singleWire.toolInputTailAtMs
