@@ -59,6 +59,7 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "schedulerAfterReadMs",
   "schedulerReadCoverage",
   "windowCpuPressure",
+  "windowIoPressure",
   "windowCgroupCpuMs",
   "windowHostCpu",
   "hostContainerCpu",

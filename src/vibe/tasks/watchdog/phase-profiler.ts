@@ -126,6 +126,7 @@ declare global {
 
 interface ProfilerClose {
   startedAt: number;
+  resultAt: number;
   endedAt: number;
   traces: number;
 }
@@ -488,7 +489,8 @@ function startSession(
         () => sessionWindow,
         continuous ? CONTINUOUS_SAMPLE_INTERVAL_US : SAMPLE_INTERVAL_US,
       );
-      const stall = summarize(result, session, samplingStartedAt, Date.now());
+      const resultAt = Date.now();
+      const stall = summarize(result, session, samplingStartedAt, resultAt);
       // The profiler's own close is main-thread work too. Record it so a lag
       // row that overlaps it says so (prod watchdog-self rows at 0 % steal
       // named only the ticker and PhaseProfiler.flush).
@@ -496,6 +498,7 @@ function startSession(
         const closes = (globalThis.__vibeProfilerCloses ??= []);
         closes.push({
           startedAt: session.releasedAt,
+          resultAt,
           endedAt: Date.now(),
           traces: result.stackTraces.traces.length,
         });
@@ -744,7 +747,7 @@ export class PhaseProfiler {
 
   /**
    * Profiler window closes that overlapped [from, to], as
-   * "<ms> ms / <traces> traces at <iso>" (undefined when none did).
+   * Separate the wall time to obtain the native profile from JS summarization.
    */
   static closesDuring(from: number, to: number): string | undefined {
     const hits = (globalThis.__vibeProfilerCloses ?? []).filter(
@@ -754,7 +757,7 @@ export class PhaseProfiler {
       ? hits
           .map(
             (close) =>
-              `${String(close.endedAt - close.startedAt)} ms / ${String(close.traces)} traces at ${new Date(close.startedAt).toISOString()}`,
+              `${String(close.resultAt - close.startedAt)} ms to profile result, ${String(close.endedAt - close.resultAt)} ms to summarize ${String(close.traces)} traces at ${new Date(close.startedAt).toISOString()}`,
           )
           .join("; ")
       : undefined;

@@ -537,7 +537,7 @@ export function describeSchedulerEvidence(
   return "no-dominant-scheduler-counter";
 }
 
-async function readCpuPressureTotal(path: string): Promise<number | undefined> {
+async function readPressureTotal(path: string): Promise<number | undefined> {
   try {
     const total = /^some [^\n]*\btotal=(\d+)/m.exec(
       await readFile(path, "utf8"),
@@ -551,7 +551,7 @@ async function readCpuPressureTotal(path: string): Promise<number | undefined> {
   return undefined;
 }
 
-export async function readCpuPressureSample(): Promise<
+export async function readPressureSample(resource: "cpu" | "io"): Promise<
   | {
       host?: number;
       cgroup?: number;
@@ -562,8 +562,8 @@ export async function readCpuPressureSample(): Promise<
     return undefined;
   }
   const [host, cgroup] = await Promise.all([
-    readCpuPressureTotal("/proc/pressure/cpu"),
-    readCpuPressureTotal("/sys/fs/cgroup/cpu.pressure"),
+    readPressureTotal(`/proc/pressure/${resource}`),
+    readPressureTotal(`/sys/fs/cgroup/${resource}.pressure`),
   ]);
   return host === undefined && cgroup === undefined
     ? undefined
@@ -576,10 +576,10 @@ function counterDeltaMs(before?: number, after?: number): number | undefined {
     : undefined;
 }
 
-/** Time in the five-second lag window with at least one runnable task waiting. */
-export function cpuPressureWindow(
-  before: Awaited<ReturnType<typeof readCpuPressureSample>>,
-  after: Awaited<ReturnType<typeof readCpuPressureSample>>,
+/** Time in the lag window with at least one task waiting on the resource. */
+export function pressureWindow(
+  before: Awaited<ReturnType<typeof readPressureSample>>,
+  after: Awaited<ReturnType<typeof readPressureSample>>,
 ): { hostSomeMs?: number; cgroupSomeMs?: number } | undefined {
   const hostSomeMs = counterDeltaMs(before?.host, after?.host);
   const cgroupSomeMs = counterDeltaMs(before?.cgroup, after?.cgroup);

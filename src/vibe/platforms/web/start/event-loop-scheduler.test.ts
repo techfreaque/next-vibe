@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import {
   cgroupCpuUsageMs,
-  cpuPressureWindow,
+  pressureWindow,
   cpuThrottleWindow,
   describeHostCpuContention,
   describeHostCpuSteal,
@@ -480,17 +480,17 @@ describe("threadSchedulerDelta", () => {
   });
 });
 
-describe("cpuPressureWindow", () => {
+describe("pressureWindow", () => {
   it("reports host and cgroup contention over the lag window in milliseconds", () => {
     expect(
-      cpuPressureWindow({ host: 1000, cgroup: 0 }, { host: 281400, cgroup: 0 }),
+      pressureWindow({ host: 1000, cgroup: 0 }, { host: 281400, cgroup: 0 }),
     ).toEqual({ hostSomeMs: 280, cgroupSomeMs: 0 });
   });
 
   it("keeps missing and reset counters distinct from measured zero pressure", () => {
-    expect(cpuPressureWindow(undefined, { host: 100 })).toBeUndefined();
-    expect(cpuPressureWindow({ cgroup: 2000 }, { cgroup: 0 })).toBeUndefined();
-    expect(cpuPressureWindow({ host: 0 }, { host: 23000 })).toEqual({
+    expect(pressureWindow(undefined, { host: 100 })).toBeUndefined();
+    expect(pressureWindow({ cgroup: 2000 }, { cgroup: 0 })).toBeUndefined();
+    expect(pressureWindow({ host: 0 }, { host: 23000 })).toEqual({
       hostSomeMs: 23,
       cgroupSomeMs: undefined,
     });

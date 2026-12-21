@@ -115,7 +115,6 @@ import type {
 import { warmEmailRenderer } from "./email-renderer-warmup";
 import {
   cgroupCpuUsageMs,
-  cpuPressureWindow,
   cpuThrottleWindow,
   describeHostCpuContention,
   describeHostCpuSteal,
@@ -125,10 +124,11 @@ import {
   isHostCpuStealLag,
   isLagBeforeTraffic,
   peakVcpuStealMs,
+  pressureWindow,
   readCgroupCpuSample,
-  readCpuPressureSample,
   readHostContainerCpu,
   readHostCpuSample,
+  readPressureSample,
   readSchedulerAfterStall,
   readThreadSchedulerSample,
   schedulerReadBeforeStall,
@@ -991,7 +991,8 @@ export class ServerStartRepository {
       // committed (heap growth / GC), major faults = pages read back from
       // disk, fs ops = sync file IO, involuntary switches = CPU contention.
       let lastRusage = process.resourceUsage();
-      let lastCpuPressure = readCpuPressureSample();
+      let lastCpuPressure = readPressureSample("cpu");
+      let lastIoPressure = readPressureSample("io");
       let lastCgroupCpu = readCgroupCpuSample();
       let lastHostCpu = readHostCpuSample(true);
       let lagWindowStartedAt = Date.now();
@@ -1042,23 +1043,32 @@ export class ServerStartRepository {
           const [
             cpuPressure,
             previousCpuPressure,
+            ioPressure,
+            previousIoPressure,
             cgroupCpu,
             previousCgroupCpu,
             hostCpu,
             previousHostCpu,
           ] = await Promise.all([
-            readCpuPressureSample(),
+            readPressureSample("cpu"),
             lastCpuPressure,
+            readPressureSample("io"),
+            lastIoPressure,
             readCgroupCpuSample(),
             lastCgroupCpu,
             readHostCpuSample(true),
             lastHostCpu,
           ]);
-          const windowCpuPressure = cpuPressureWindow(
+          const windowCpuPressure = pressureWindow(
             previousCpuPressure,
             cpuPressure,
           );
           lastCpuPressure = Promise.resolve(cpuPressure);
+          const windowIoPressure = pressureWindow(
+            previousIoPressure,
+            ioPressure,
+          );
+          lastIoPressure = Promise.resolve(ioPressure);
           const windowCpuThrottle = cpuThrottleWindow(
             previousCgroupCpu?.quota,
             cgroupCpu?.quota,
@@ -1216,6 +1226,7 @@ export class ServerStartRepository {
           const lagContext = {
             ...tickerEvidence,
             windowCpuPressure,
+            windowIoPressure,
             windowCpuThrottle,
             // Compare total container CPU with the process's own counters.
             // This is window context, not a measurement of the stall itself.
