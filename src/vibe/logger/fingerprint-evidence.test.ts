@@ -1456,6 +1456,23 @@ it("keeps a later event-loop stall from replacing an early sample", () => {
   expect(fingerprintAt(1288)).toBe(fingerprintAt(3362));
 });
 
+it("keeps unaligned cron profiles from replacing confirmed timer stacks", () => {
+  const message = "[EventLoop] Stall profiled in a window with cron bookkeeping";
+  const fingerprintAt = (samples: number, delayMs: number, possibleSamples: number): string | undefined =>
+    fingerprintFromEvidence("warn", null, message, [
+      { timerAlignedStall: { samples, delayMs, possibleSamples } },
+    ]);
+
+  const confirmed = fingerprintAt(6, 140, 14);
+  const unaligned = fingerprintAt(0, 75, 5);
+  expect(confirmed).toBeDefined();
+  expect(unaligned).toBeDefined();
+  expect(unaligned).not.toBe(confirmed);
+  expect(fingerprintAt(18, 320, 27)).toBe(confirmed);
+  expect(fingerprintAt(0, 120, 21)).toBe(unaligned);
+  expect(fingerprintFromEvidence("warn", null, message, [{ streakMs: 300 }])).toBeUndefined();
+});
+
 it("keeps token counts and request timing out of OpenUncensored attempt groups", () => {
   const message = "[OpenUncensored] Chat attempt billed from estimated usage or tariff";
   const evidence = {

@@ -298,7 +298,10 @@ const CHUNK_REPORTS = new Set([
   "[client] [chunk] Load failed, reload outcome not observed",
   "[client] [chunk] Load failed, page left before the reload",
 ]);
+const CRON_PROFILE_STALL =
+  "[EventLoop] Stall profiled in a window with cron bookkeeping";
 const EVENT_LOOP_REPORTS = new Set([
+  CRON_PROFILE_STALL,
   "[EventLoop] Elevated lag",
   "[EventLoop] Elevated lag while the host stole CPU",
   "[EventLoop] High lag - requests may be timing out",
@@ -1834,6 +1837,20 @@ function getEvidence(
     const time = Date.parse(observedAt);
     return Number.isFinite(time)
       ? [node, new Date(time).toISOString().slice(0, 10)]
+      : undefined;
+  }
+
+  if (message === CRON_PROFILE_STALL) {
+    const timer = fingerprintFields([fields.get("timerAlignedStall")]);
+    const samples = timer.get("samples");
+    // A broad profile can overlap a timer stall without sampling it. Keep
+    // those receipts separate from confirmed stacks through future reopens.
+    return typeof samples === "number"
+      ? [
+          samples > 0
+            ? "timer-with-aligned-profile"
+            : "timer-without-aligned-profile",
+        ]
       : undefined;
   }
 
