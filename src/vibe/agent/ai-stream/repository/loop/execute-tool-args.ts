@@ -1219,6 +1219,22 @@ export function renameToolFieldAliases(
       result = { ...result, inputMediaUrl: unwrapped };
     }
   }
+  if (toolName === TOOL_HELP_ALIAS) {
+    for (const field of ["page", "pageSize"] as const) {
+      const value = result[field];
+      if (
+        (schemaFields === null || schemaFields.includes(field)) &&
+        Object.hasOwn(result, field) &&
+        typeof value === "string" &&
+        /^[0-9]+$/u.test(value.trim())
+      ) {
+        const pageValue = Number(value);
+        if (pageValue > 0 && Number.isSafeInteger(pageValue)) {
+          result = { ...result, [field]: pageValue };
+        }
+      }
+    }
+  }
   const tool = Object.keys(TOOL_FIELD_ALIASES).find(
     (name) => toolName === name || toolName.endsWith(`__${name}`),
   );

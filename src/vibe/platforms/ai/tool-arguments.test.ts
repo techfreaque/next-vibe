@@ -63,6 +63,19 @@ const rename = z.object({
 });
 
 describe("model tool arguments", () => {
+  it("explains quoted tool-help pagination when the other field is numeric", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    expect(await modelTargetIssues("tool-help", { page: 1, pageSize: "2.5" }, user))
+      .toContain("input.pageSize: Send a positive JSON integer without quotes.");
+    expect(await modelTargetIssues("tool-help", { page: 1, pageSize: 2 }, user))
+      .toEqual([]);
+  });
+
   it("rejects an oversized wrapped Python file list before dispatch", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,

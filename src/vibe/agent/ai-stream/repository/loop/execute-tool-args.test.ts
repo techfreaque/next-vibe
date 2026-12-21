@@ -1259,6 +1259,27 @@ describe("unwrapSelfToolEnvelope", () => {
 });
 
 describe("renameToolFieldAliases", () => {
+  it("reads exact tool-help pagination values supplied as JSON strings", () => {
+    const toolName = "tool-help";
+    const input = { query: "video", page: "2", pageSize: "10" };
+    const expected = { query: "video", page: 2, pageSize: 10 };
+    expect(normalizeExecuteToolArgs({ input: { toolName }, ...input })).toEqual({
+      toolName,
+      input: expected,
+    });
+    expect(renameToolFieldAliases(toolName, Object.keys(expected), input)).toEqual(expected);
+
+    for (const badPage of ["", "0", "1.5", "1e2", "9999999999999999"]) {
+      const invalid = { ...input, page: badPage };
+      expect(renameToolFieldAliases(toolName, Object.keys(expected), invalid)).toEqual({
+        ...expected,
+        page: badPage,
+      });
+    }
+    const remote = { toolName, input, instanceId: "remote" };
+    expect(normalizeExecuteToolArgs(remote)).toBe(remote);
+  });
+
   it("preserves exact thread-list root and page-size choices", () => {
     const toolName = "agent-chat-threads";
     const rootInput = { folderId: "private", pageSize: 10 };
