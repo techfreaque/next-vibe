@@ -14,6 +14,7 @@ import { success } from "next-vibe/core/route/response.schema";
 import { Environment } from "next-vibe/env/env-util";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import sharp from "sharp";
@@ -154,6 +155,11 @@ describe("image generation reference links", () => {
     expect(result.success).toBe(false);
     expect(result.success ? "" : result.message).toContain("93.184.215.14");
     expect(result.success ? null : result.expected).toBe(true);
+    expect(httpFailureSource(result)).toEqual({
+      stage: "handler-result",
+      denialCode: "image-reference-not-media",
+      evidence: { publicHttpStatus: 200 },
+    });
     expect(provider).not.toHaveBeenCalled();
     expect(calls.map((call) => call.url)).toEqual([LOOKASIDE]);
     expect(deduct).not.toHaveBeenCalled();
@@ -186,6 +192,11 @@ describe("image generation reference links", () => {
     const result = await run(SIGNED_CDN, logger);
     expect(result.success).toBe(false);
     expect(result.success ? "" : result.message).toContain("403");
+    expect(httpFailureSource(result)).toEqual({
+      stage: "handler-result",
+      denialCode: "image-reference-unreachable",
+      evidence: { publicHttpStatus: 403 },
+    });
     expect(provider).not.toHaveBeenCalled();
     expect(deduct).not.toHaveBeenCalled();
     expect(info).toHaveBeenCalledWith(

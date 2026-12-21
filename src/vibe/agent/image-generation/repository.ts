@@ -1664,17 +1664,24 @@ export class ImageGenerationRepository {
         return success(prepared.url);
       }
       const { failure } = prepared;
-      return fail({
-        message:
-          failure.reason === "notMedia"
-            ? t("post.errors.referenceNotImage", { host: failure.host })
-            : t("post.errors.referenceUnreachable", {
-                host: failure.host,
-                status: String(failure.status ?? "-"),
-              }),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        expected: true,
-      });
+      return withRouteFailureSource(
+        fail({
+          message:
+            failure.reason === "notMedia"
+              ? t("post.errors.referenceNotImage", { host: failure.host })
+              : t("post.errors.referenceUnreachable", {
+                  host: failure.host,
+                  status: String(failure.status ?? "-"),
+                }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          expected: true,
+        }),
+        "handler-result",
+        failure.reason === "notMedia"
+          ? "image-reference-not-media"
+          : "image-reference-unreachable",
+        { publicHttpStatus: failure.status ?? null },
+      );
     }
     return withRouteFailureSource(
       fail({
