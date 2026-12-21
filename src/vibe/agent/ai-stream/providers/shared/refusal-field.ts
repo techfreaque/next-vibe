@@ -20,10 +20,9 @@
 
 import "server-only";
 
-import { parseJsonData } from "next-vibe/core/utils/json";
+import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { z } from "zod";
 
 import { forwardWireObserver } from "./stream-transport";
 
@@ -31,52 +30,30 @@ import { forwardWireObserver } from "./stream-transport";
 const LOGGED_REFUSAL_CHARS = 500;
 
 const CONTENT_FILTER_FINISH = "content_filter";
+const STREAM_LINE_YIELD_BATCH = 64;
 
-const streamChunkSchema = z.looseObject({
-  choices: z
-    .array(
-      z.looseObject({
-        finish_reason: z.string().nullish().catch(null),
-        delta: z
-          .looseObject({
-            refusal: z.string().nullish().catch(null),
-            content: z
-              .union([z.string(), z.array(z.json())])
-              .nullish()
-              .catch(null),
-            reasoning: z.string().nullish().catch(null),
-            reasoning_content: z.string().nullish().catch(null),
-            tool_calls: z.array(z.json()).nullish().catch(null),
-          })
-          .nullish()
-          .catch(null),
-      }),
-    )
-    .nullish()
-    .catch(null),
-});
+type JsonObject = { [key: string]: JsonValue };
 
-const completionSchema = z.looseObject({
-  choices: z
-    .array(
-      z.looseObject({
-        finish_reason: z.string().nullish().catch(null),
-        message: z
-          .looseObject({
-            refusal: z.string().nullish().catch(null),
-            content: z
-              .union([z.string(), z.array(z.json())])
-              .nullish()
-              .catch(null),
-            tool_calls: z.array(z.json()).nullish().catch(null),
-          })
-          .nullish()
-          .catch(null),
-      }),
-    )
-    .nullish()
-    .catch(null),
-});
+function isJsonObject(value: JsonValue | undefined): value is JsonObject {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function hasJsonText(value: JsonValue | undefined): boolean {
+  return (
+    (typeof value === "string" && value.length > 0) ||
+    (Array.isArray(value) && value.length > 0)
+  );
+}
+
+function nonEmptyString(value: JsonValue | undefined): string | null {
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
+function yieldToEventLoop(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
+}
 
 export interface RefusalFieldOptions {
   readonly logger: EndpointLogger;
@@ -84,13 +61,6 @@ export interface RefusalFieldOptions {
   readonly provider: string;
   /** The requested model, if known. */
   readonly model: string | null;
-}
-
-/** A non-empty string or content-part array. */
-function hasText(
-  value: { readonly length: number } | null | undefined,
-): boolean {
-  return (value?.length ?? 0) > 0;
 }
 
 function logRefusal(
@@ -178,37 +148,38 @@ export function surfaceCompletionRefusal(
   text: string,
   opts: RefusalFieldOptions,
 ): string {
-  let json: ReturnType<typeof parseJsonData>;
+  let json: JsonValue;
   try {
     json = parseJsonData(text);
   } catch {
     return text;
   }
-  const parsed = completionSchema.safeParse(json);
-  const choices = parsed.success ? parsed.data.choices : null;
-  if (!parsed.success || !choices) {
+  if (!isJsonObject(json) || !Array.isArray(json.choices)) {
     return text;
   }
   let changed = false;
-  const surfacedChoices = choices.map((choice) => {
-    const refusal = choice.message?.refusal;
-    if (!refusal || choice.finish_reason === CONTENT_FILTER_FINISH) {
+  const surfacedChoices = json.choices.map((choice) => {
+    if (!isJsonObject(choice)) {
+      return choice;
+    }
+    const message = isJsonObject(choice.message) ? choice.message : null;
+    const refusal = nonEmptyString(message?.refusal);
+    const finishReason = nonEmptyString(choice.finish_reason);
+    if (!refusal || finishReason === CONTENT_FILTER_FINISH) {
       return choice;
     }
     changed = true;
     logRefusal(opts, refusal, {
       streamed: false,
       outputBeforeRefusal:
-        hasText(choice.message?.content) ||
-        (choice.message?.tool_calls ?? []).length > 0,
-      upstreamFinishReason: choice.finish_reason ?? null,
+        hasJsonText(message?.content) ||
+        (Array.isArray(message?.tool_calls) && message.tool_calls.length > 0),
+      upstreamFinishReason: finishReason,
       syntheticFinish: false,
     });
     return { ...choice, finish_reason: CONTENT_FILTER_FINISH };
   });
-  return changed
-    ? JSON.stringify({ ...parsed.data, choices: surfacedChoices })
-    : text;
+  return changed ? JSON.stringify({ ...json, choices: surfacedChoices }) : text;
 }
 
 /**
@@ -258,44 +229,59 @@ export function surfaceStreamedRefusal(
     if (!payload.startsWith("{")) {
       return line;
     }
-    let json: ReturnType<typeof parseJsonData>;
+    // Once normal output has been seen and no refusal has appeared, chunks that
+    // cannot carry a `refusal` key pass through verbatim without JSON/schema
+    // work (prod [EventLoop] DEMDnNvS 12-20 07:06: 326 ms stall in Zod parse).
+    if (
+      outputSeen &&
+      refusal === "" &&
+      !payload.includes("refusal") &&
+      !payload.includes("\\u")
+    ) {
+      return line;
+    }
+    let json: JsonValue;
     try {
       json = parseJsonData(payload);
     } catch {
       return line;
     }
-    const parsed = streamChunkSchema.safeParse(json);
-    const choices = parsed.success ? parsed.data.choices : null;
-    if (!parsed.success || !choices) {
+    if (!isJsonObject(json) || !Array.isArray(json.choices)) {
       return line;
     }
-    for (const choice of choices) {
-      const delta = choice.delta;
-      if (delta?.refusal) {
+    let upstreamFinish: string | null = null;
+    for (const choice of json.choices) {
+      if (!isJsonObject(choice)) {
+        continue;
+      }
+      const finishReason = nonEmptyString(choice.finish_reason);
+      if (finishReason && upstreamFinish === null) {
+        upstreamFinish = finishReason;
+      }
+      const delta = isJsonObject(choice.delta) ? choice.delta : null;
+      if (!delta) {
+        continue;
+      }
+      const deltaRefusal = nonEmptyString(delta.refusal);
+      if (deltaRefusal) {
         if (refusal === "") {
           outputBeforeRefusal = outputSeen;
         }
-        refusal += delta.refusal;
+        refusal += deltaRefusal;
       }
       if (
-        hasText(delta?.content) ||
-        hasText(delta?.reasoning) ||
-        hasText(delta?.reasoning_content) ||
-        (delta?.tool_calls ?? []).length > 0
+        hasJsonText(delta.content) ||
+        nonEmptyString(delta.reasoning) !== null ||
+        nonEmptyString(delta.reasoning_content) !== null ||
+        (Array.isArray(delta.tool_calls) && delta.tool_calls.length > 0)
       ) {
         outputSeen = true;
       }
     }
-    const finishing = choices.some(
-      (choice) =>
-        typeof choice.finish_reason === "string" && choice.finish_reason !== "",
-    );
-    if (refusal === "" || finishSurfaced || !finishing) {
+    if (refusal === "" || finishSurfaced || upstreamFinish === null) {
       return line;
     }
     finishSurfaced = true;
-    const upstreamFinish =
-      choices.find((choice) => choice.finish_reason)?.finish_reason ?? null;
     if (upstreamFinish === CONTENT_FILTER_FINISH) {
       // Already the content-filter finish (or surfaced by an outer wrapper).
       return line;
@@ -307,9 +293,9 @@ export function surfaceStreamedRefusal(
       syntheticFinish: false,
     });
     const surfaced = {
-      ...parsed.data,
-      choices: choices.map((choice) =>
-        choice.finish_reason
+      ...json,
+      choices: json.choices.map((choice) =>
+        isJsonObject(choice) && nonEmptyString(choice.finish_reason)
           ? { ...choice, finish_reason: CONTENT_FILTER_FINISH }
           : choice,
       ),
@@ -319,15 +305,30 @@ export function surfaceStreamedRefusal(
 
   const surfacedBody = body.pipeThrough(
     new TransformStream<Uint8Array, Uint8Array>({
-      transform(bytes, controller): void {
+      async transform(bytes, controller): Promise<void> {
         const text = pendingLine + decoder.decode(bytes, { stream: true });
         const lines = text.split("\n");
         pendingLine = lines.pop() ?? "";
-        if (lines.length > 0) {
+        if (lines.length === 0) {
+          return;
+        }
+        if (lines.length <= STREAM_LINE_YIELD_BATCH) {
           controller.enqueue(
             encoder.encode(`${lines.map(surfaceLine).join("\n")}\n`),
           );
+          return;
         }
+        const out: string[] = [];
+        for (let i = 0; i < lines.length; i += STREAM_LINE_YIELD_BATCH) {
+          const end = Math.min(i + STREAM_LINE_YIELD_BATCH, lines.length);
+          for (let j = i; j < end; j += 1) {
+            out.push(surfaceLine(lines[j] ?? ""));
+          }
+          if (end < lines.length) {
+            await yieldToEventLoop();
+          }
+        }
+        controller.enqueue(encoder.encode(`${out.join("\n")}\n`));
       },
       flush(controller): void {
         const rest = pendingLine + decoder.decode();

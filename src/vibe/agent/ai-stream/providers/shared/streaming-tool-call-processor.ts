@@ -7,6 +7,7 @@
 
 import "server-only";
 
+import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -104,6 +105,182 @@ const streamedProviderError = z.object({
 });
 
 export type OpenAIResponse = z.infer<typeof streamResponseSchema>;
+
+type JsonObject = { [key: string]: JsonValue };
+
+const STREAM_EVENT_YIELD_CHECK_INTERVAL = 32;
+const STREAM_EVENT_YIELD_BUDGET_MS = 12;
+
+function isChunkObject(value: JsonValue | undefined): value is JsonObject {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNullishString(
+  value: JsonValue | undefined,
+): value is string | null | undefined {
+  return value === undefined || value === null || typeof value === "string";
+}
+
+function isNullishNumber(
+  value: JsonValue | undefined,
+): value is number | null | undefined {
+  return (
+    value === undefined ||
+    value === null ||
+    (typeof value === "number" && !Number.isNaN(value))
+  );
+}
+
+/**
+ * Lightweight structural validator matching {@link streamResponseSchema} without
+ * Zod v4's `z.looseObject` catchall cloning on every SSE token chunk (prod
+ * [EventLoop] DEMDnNvS 12-20 07:06: 326 ms stall in handleCatchall).
+ */
+function parseOpenAIStreamChunk(raw: JsonValue): OpenAIResponse | null {
+  if (!isChunkObject(raw)) {
+    return null;
+  }
+  const {
+    id,
+    object,
+    created,
+    model,
+    choices: rawChoices,
+    usage: rawUsage,
+  } = raw;
+  if (
+    !isNullishString(id) ||
+    !isNullishString(object) ||
+    !isNullishNumber(created) ||
+    !isNullishString(model)
+  ) {
+    return null;
+  }
+
+  let choices: OpenAIResponse["choices"];
+  if (rawChoices === undefined || rawChoices === null) {
+    choices = rawChoices;
+  } else if (!Array.isArray(rawChoices)) {
+    return null;
+  } else {
+    const parsedChoices: NonNullable<OpenAIResponse["choices"]> = [];
+    for (const rawChoice of rawChoices) {
+      if (!isChunkObject(rawChoice)) {
+        return null;
+      }
+      const { index, delta: rawDelta, finish_reason: finishReason } = rawChoice;
+      if (!isNullishNumber(index) || !isNullishString(finishReason)) {
+        return null;
+      }
+      let delta: NonNullable<OpenAIResponse["choices"]>[number]["delta"];
+      if (rawDelta === undefined || rawDelta === null) {
+        delta = rawDelta;
+      } else if (!isChunkObject(rawDelta)) {
+        return null;
+      } else {
+        const {
+          role,
+          content,
+          reasoning_content: reasoningContent,
+          reasoning,
+        } = rawDelta;
+        if (
+          !isNullishString(role) ||
+          !isNullishString(content) ||
+          !isNullishString(reasoningContent) ||
+          !isNullishString(reasoning)
+        ) {
+          return null;
+        }
+        delta = {
+          ...rawDelta,
+          role,
+          content,
+          reasoning_content: reasoningContent,
+          reasoning,
+        };
+      }
+      parsedChoices.push({
+        ...rawChoice,
+        index,
+        delta,
+        finish_reason: finishReason,
+      });
+    }
+    choices = parsedChoices;
+  }
+
+  let usage: OpenAIResponse["usage"];
+  if (rawUsage === undefined || rawUsage === null) {
+    usage = rawUsage;
+  } else if (!isChunkObject(rawUsage)) {
+    return null;
+  } else {
+    const {
+      prompt_tokens: promptTokens,
+      completion_tokens: completionTokens,
+      total_tokens: totalTokens,
+      prompt_tokens_details: rawDetails,
+    } = rawUsage;
+    if (
+      !isNullishNumber(promptTokens) ||
+      !isNullishNumber(completionTokens) ||
+      !isNullishNumber(totalTokens)
+    ) {
+      return null;
+    }
+    let promptTokensDetails: NonNullable<
+      OpenAIResponse["usage"]
+    >["prompt_tokens_details"];
+    if (rawDetails === undefined || rawDetails === null) {
+      promptTokensDetails = rawDetails;
+    } else if (!isChunkObject(rawDetails)) {
+      return null;
+    } else {
+      const {
+        cached_tokens: cachedTokens,
+        cache_creation_input_tokens: cacheCreationInputTokens,
+        cache_write_tokens: cacheWriteTokens,
+      } = rawDetails;
+      if (
+        !isNullishNumber(cachedTokens) ||
+        !isNullishNumber(cacheCreationInputTokens) ||
+        !isNullishNumber(cacheWriteTokens)
+      ) {
+        return null;
+      }
+      promptTokensDetails = {
+        ...rawDetails,
+        cached_tokens: cachedTokens,
+        cache_creation_input_tokens: cacheCreationInputTokens,
+        cache_write_tokens: cacheWriteTokens,
+      };
+    }
+    usage = {
+      ...rawUsage,
+      prompt_tokens: promptTokens,
+      completion_tokens: completionTokens,
+      total_tokens: totalTokens,
+      prompt_tokens_details: promptTokensDetails,
+    };
+  }
+
+  return {
+    ...raw,
+    id,
+    object,
+    created,
+    model,
+    choices,
+    usage,
+  };
+}
+
+function yieldStreamTurn(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
+}
 
 const TOOL_CALLS_TAG = "<tool_calls>";
 
@@ -1060,7 +1237,22 @@ export async function processStreamingResponseWithToolCalls(
           }
           const bufferedTailChars = done ? events.pendingChars : 0;
 
+          let eventsSinceYield = 0;
+          let burstSliceStartedAt = performance.now();
           for (const event of events.read(value)) {
+            eventsSinceYield += 1;
+            if (
+              eventsSinceYield >= STREAM_EVENT_YIELD_CHECK_INTERVAL &&
+              performance.now() - burstSliceStartedAt >=
+                STREAM_EVENT_YIELD_BUDGET_MS
+            ) {
+              eventsSinceYield = 0;
+              await yieldStreamTurn();
+              if (cancelled) {
+                return;
+              }
+              burstSliceStartedAt = performance.now();
+            }
             if (activeResponse.body && /(?:^|\n):/.test(event)) {
               reportWirePrelude(activeResponse.body, "comment");
             }
@@ -1097,11 +1289,9 @@ export async function processStreamingResponseWithToolCalls(
             let parsingJson = true;
 
             try {
-              const parsed = streamResponseSchema.safeParse(
-                JSON.parse(jsonStr),
-              );
+              const parsedData = parseOpenAIStreamChunk(parseJsonData(jsonStr));
               parsingJson = false;
-              if (!parsed.success) {
+              if (!parsedData) {
                 malformedEvents += 1;
                 logger.error(`[${providerName}] Failed to parse SSE chunk`, {
                   failureKind: "invalid-shape",
@@ -1110,8 +1300,8 @@ export async function processStreamingResponseWithToolCalls(
                 });
                 continue;
               }
-              const normalized = onUpstreamChunk?.(parsed.data);
-              const data = normalized ?? parsed.data;
+              const normalized = onUpstreamChunk?.(parsedData);
+              const data = normalized ?? parsedData;
 
               // Store metadata
               if (data.id) {
