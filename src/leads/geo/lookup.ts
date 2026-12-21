@@ -8,9 +8,6 @@ import "server-only";
  * monthly update reaches every node without a restart. Only the country is
  * ever returned or stored; the IP is not persisted for this purpose.
  */
-import { promisify } from "node:util";
-import { gunzip } from "node:zlib";
-
 import { eq } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { isPrivateAddress } from "next-vibe/core/utils/ssrf-guard";
@@ -18,15 +15,15 @@ import { db } from "next-vibe/database";
 import { parseIp } from "next-vibe/identity/lead/ip-key";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { decodeGeoTable, type GeoTable, lookupCountry } from "./compact";
+import { type GeoTable, lookupCountry } from "./compact";
 import { UNKNOWN_COUNTRY } from "./constants";
 import { geoIpDatabases } from "./db";
+import { readGeoRelease } from "./release-payload";
 
 export const GEO_SOURCE_ID = "dbip-country-lite";
 
 const RECHECK_MS = 6 * 60 * 60 * 1000;
 const MISSING_RECHECK_MS = 10 * 60 * 1000;
-const inflateGeoTable = promisify(gunzip);
 
 interface GeoCache {
   table: GeoTable | null;
@@ -86,9 +83,7 @@ async function refresh(logger: EndpointLogger): Promise<GeoTable | null> {
     // A cold load can happen on either the request or the cron path. Keep
     // decompression of the multi-megabyte table off the server event loop.
     state.refreshPhase = "decode";
-    const table = row
-      ? decodeGeoTable(await inflateGeoTable(Buffer.from(row.data, "base64")))
-      : null;
+    const table = row ? await readGeoRelease(row.data) : null;
     if (!table) {
       logger.error("Geo IP table in the database is unreadable", {
         version: row?.version ?? null,

@@ -43,7 +43,7 @@ import {
   invalidateGeoCache,
 } from "./lookup";
 import { backfillLeadCountries, storeGeoRelease } from "./update/repository";
-import { prepareGeoRelease } from "./update/release-payload";
+import { prepareGeoRelease, readAsnRelease } from "./release-payload";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -100,6 +100,7 @@ it("prepares a full ASN snapshot in a worker using the existing release format",
   expect(new Uint8Array(bytes)).toEqual(encodeAsnTable(reference));
   expect(payload.v4Ranges).toBe(reference.v4Starts.length);
   expect(payload.v6Ranges).toBe(reference.v6Hi.length);
+  expect(await readAsnRelease(payload.data)).toEqual(reference);
 });
 
 it("rejects an incomplete ASN snapshot before it can replace the stored version", async () => {

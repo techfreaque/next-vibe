@@ -10,11 +10,8 @@ import { ipSubnetKey } from "next-vibe/identity/lead/ip-key";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { geoIpDatabases } from "../db";
-import {
-  type AsnTable,
-  decodeAsnTable,
-  lookupHostingSubnetAsn,
-} from "./compact";
+import { readAsnRelease } from "../release-payload";
+import { type AsnTable, lookupHostingSubnetAsn } from "./compact";
 import { classifyIpNetwork, type NetworkFeed } from "./network";
 import {
   decodeNetworkFeed,
@@ -99,11 +96,11 @@ async function refresh(
         if (!row) {
           continue;
         }
-        const bytes = await inflate(Buffer.from(row.data, "base64"));
         const source = networkFeedSources.find(
           (feed) => networkFeedId(feed) === id,
         );
         if (source) {
+          const bytes = await inflate(Buffer.from(row.data, "base64"));
           const feed = decodeNetworkFeed(source, bytes.toString("utf8"));
           if (!feed) {
             logger.error("Stored IP network feed is unreadable", {
@@ -114,7 +111,7 @@ async function refresh(
           }
           state.feeds.set(id, feed);
         } else {
-          const table = decodeAsnTable(bytes);
+          const table = await readAsnRelease(row.data);
           if (!table) {
             logger.error("Stored ASN table is unreadable", {
               source: id,

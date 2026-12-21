@@ -30,12 +30,12 @@ import { geoIpDatabases } from "../db";
 import { GeoUpdateStatus } from "../enum";
 import type { GeoT } from "../i18n";
 import { GEO_SOURCE_ID, geoTableNow, invalidateGeoCache } from "../lookup";
+import { prepareGeoRelease } from "../release-payload";
 import type {
   GeoUpdatePostRequestOutput,
   GeoUpdatePostResponseOutput,
 } from "./definition";
 import { updateNetworkFeeds } from "./network-repository";
-import { prepareGeoRelease } from "./release-payload";
 
 /** Leads resolved per run (hourly): ~2 MB of WAL at most. */
 export const GEO_BACKFILL_BATCH = 2000;
