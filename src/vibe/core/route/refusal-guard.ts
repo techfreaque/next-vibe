@@ -312,11 +312,16 @@ export function reportBlockedPageRequest(
   if (pageBuildId === null) {
     return;
   }
+  // Put per-request route/method/retryAfter inside refusalDetail so one blocked
+  // shared-IP user polling several page endpoints produces one error group with
+  // per-request evidence instead of splitting into one fingerprint per route.
   logger.warn("Refusal guard blocked a request from our own page", {
-    route: route.length > 200 ? route.slice(0, 200) : route,
-    method: request.method,
-    retryAfterSeconds: retryAfter,
-    reportedPageBuildId: pageBuildId,
+    refusalDetail: {
+      route: route.length > 200 ? route.slice(0, 200) : route,
+      method: request.method,
+      retryAfterSeconds: retryAfter,
+      reportedPageBuildId: pageBuildId,
+    },
   });
 }
 

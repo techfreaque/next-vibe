@@ -758,7 +758,9 @@ it("counts a scanner posing as Chrome and its rate limit, and warns when the blo
   expect((await middleware(page, options)).status).toBe(429);
   expect(warn).toHaveBeenCalledWith(
     "Refusal guard blocked a request from our own page",
-    expect.objectContaining({ route: "credits" }),
+    expect.objectContaining({
+      refusalDetail: expect.objectContaining({ route: "credits" }),
+    }),
   );
 });
 
@@ -773,6 +775,8 @@ it("keeps the rate-limit warning when a browser shared the refused address", asy
   const address = "198.51.100.244";
   const browserRead = apiRequestFromAddress("credits/history", address);
   browserRead.headers.set("sec-fetch-site", "same-origin");
+  browserRead.headers.set("sec-fetch-mode", "cors");
+  browserRead.headers.set("sec-fetch-dest", "empty");
   browserRead.headers.set("user-agent", "Mozilla/5.0 Chrome/142.0.0.0 Safari/537.36");
   await middleware(browserRead, options);
   for (let i = 0; i < 16; i++) {
