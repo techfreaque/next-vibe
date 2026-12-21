@@ -66,6 +66,8 @@ export const translations = {
         description: "A conflict occurred",
       },
       noVisionModel: "No video vision model is configured",
+      inlineVideoSizeLimit:
+        "This video is too large to send to the vision model.",
       descriptionFailed: "Failed to describe the video: {{error}}",
       contentRefused:
         "{{model}} refused to describe this video. Models that can describe it: {{models}}. Ask the user to pick one as their video vision model, then try again.",

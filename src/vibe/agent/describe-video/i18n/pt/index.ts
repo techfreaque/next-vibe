@@ -68,6 +68,8 @@ export const translations: typeof enTranslations = {
         description: "Ocorreu um conflito",
       },
       noVisionModel: "Nenhum modelo de visão para vídeos está configurado",
+      inlineVideoSizeLimit:
+        "O vídeo é grande demais para ser enviado ao modelo de visão.",
       descriptionFailed:
         "Não foi possível descrever o vídeo. Detalhes: {{error}}",
       contentRefused:

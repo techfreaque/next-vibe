@@ -28,6 +28,7 @@ import {
 } from "../ai-stream/vision-models";
 import * as visionModels from "../ai-stream/vision-models";
 import * as fixtureDownload from "../shared/fixture-download";
+import * as videoCompaction from "./compact-video";
 import { scopedTranslation } from "./i18n";
 import { DescribeVideoRepository } from "./repository";
 import { frameTimestamps, VIDEO_FRAME_COUNT } from "./video-frames";
@@ -387,4 +388,37 @@ it("a clip the video model fails on is described from still frames by the same m
   // Only the call that produced the description is billed.
   expect(deduct).toHaveBeenCalledTimes(1);
   expect(deduct.mock.calls[0]?.[2]).toBe(ImageVisionModelId.QWEN_3_8_FLASH);
+});
+
+it("sends still frames alone when the prepared clip exceeds the inline budget", async () => {
+  spyOn(videoCompaction, "compactVideoForVision").mockImplementation(
+    async (bytes, mimeType) => ({
+      bytes,
+      mimeType,
+      compacted: false,
+      transcodeMs: 16,
+      inlineLimitExceeded: true,
+    }),
+  );
+  const { result, send, bodies, deduct } = await describeClip(() =>
+    Response.json({
+      choices: [
+        {
+          message: { content: "A colour test pattern." },
+          finish_reason: "stop",
+        },
+      ],
+      usage: { prompt_tokens: 10, completion_tokens: 8, total_tokens: 18 },
+    }),
+  );
+  expect(result).toMatchObject({
+    success: true,
+    data: { model: VideoVisionModelId.QWEN_3_8_FLASH },
+  });
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(bodies[0]).not.toContain("data:video/");
+  expect(bodies[0]?.match(/data:image\/jpeg;base64,/g)).toHaveLength(
+    VIDEO_FRAME_COUNT,
+  );
+  expect(deduct).toHaveBeenCalledTimes(1);
 });

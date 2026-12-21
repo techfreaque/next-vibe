@@ -69,6 +69,8 @@ export const translations: typeof enTranslations = {
       },
       noVisionModel:
         "Nie je nastavený žiadny model na rozpoznávanie obsahu videa.",
+      inlineVideoSizeLimit:
+        "Video je príliš veľké na odoslanie modelu na analýzu obrazu.",
       descriptionFailed: "Video sa nepodarilo opísať: {{error}}",
       contentRefused:
         "{{model}} odmietol opísať toto video. Tieto modely ho dokážu opísať: {{models}}. Požiadaj používateľa, aby jeden z nich nastavil ako model pre video, a skús to znova.",

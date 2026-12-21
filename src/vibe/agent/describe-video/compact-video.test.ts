@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -6,8 +6,10 @@ import path from "node:path";
 
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type { MediaProbe } from "../shared/ffmpeg";
+import * as ffmpeg from "../shared/ffmpeg";
+import type { FfmpegWorkspace, MediaProbe } from "../shared/ffmpeg";
 import {
   compactVideoForVision,
   DESCRIBE_VIDEO_MAX_DECODED_RGB_BYTES,
@@ -150,6 +152,46 @@ describe("compactVideoForVision", () => {
     expect(result.mimeType).toBe("video/mp4");
     expect(result.transcodeMs).toBe(0);
     expect(result.unplayable).toBeUndefined();
+  });
+
+  it("compacts a highly compressed clip when its decoded size is too large", async () => {
+    const clip = ffmpegBytes(
+      ["-f", "lavfi", "-i", "color=black:size=1920x1080:rate=30", "-t", "4"],
+      "compressible.mp4",
+    );
+    expect(clip.byteLength).toBeLessThan(1024 * 1024);
+    const result = await compactVideoForVision(clip, "video/mp4", logger);
+    expect(result.compacted).toBe(true);
+    expect(result.inlineLimitExceeded).toBeUndefined();
+  });
+
+  it("reports an oversized encoded output instead of treating compaction as proof it fits", async () => {
+    const clip = ffmpegBytes(
+      ["-f", "lavfi", "-i", "testsrc=size=64x64:rate=5", "-t", "1"],
+      "clip.mov",
+    );
+    const oversizedOutput = Buffer.alloc(DESCRIBE_VIDEO_MAX_RAW_BYTES + 1);
+    const originalWorkspace = ffmpeg.withFfmpegWorkspace;
+    const workspaceMock = spyOn(ffmpeg, "withFfmpegWorkspace").mockImplementation(
+      function <T>(
+        jobLogger: EndpointLogger,
+        job: (workspace: FfmpegWorkspace) => Promise<T>,
+      ): Promise<T> {
+        return originalWorkspace(jobLogger, (workspace) =>
+          job({
+            ...workspace,
+            ffmpeg: async () => ({ ok: true, stdout: "" }),
+            readOutput: async () => oversizedOutput,
+          }),
+        );
+      },
+    );
+    try {
+      const result = await compactVideoForVision(clip, "video/quicktime", logger);
+      expect(result.inlineLimitExceeded).toBe(true);
+    } finally {
+      workspaceMock.mockRestore();
+    }
   });
 
   it("flags bytes ffprobe cannot read as undecodable", async () => {

@@ -58,6 +58,8 @@ export const translations: typeof enTranslations = {
       },
       conflict: { title: "Konflikt", description: "Wystąpił konflikt" },
       noVisionModel: "Brak skonfigurowanego modelu wizji wideo",
+      inlineVideoSizeLimit:
+        "Ten film jest zbyt duży, aby przesłać go do modelu analizującego obraz.",
       descriptionFailed: "Nie udało się opisać wideo: {{error}}",
       contentRefused:
         "{{model}} odmówił opisania tego wideo. Te modele mogą je opisać: {{models}}. Poproś użytkownika, aby wybrał jeden z nich jako model wideo, i spróbuj ponownie.",

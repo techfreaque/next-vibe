@@ -68,6 +68,8 @@ export const translations: typeof enTranslations = {
         description: "Terjadi konflik",
       },
       noVisionModel: "Belum ada model AI visi untuk video yang dikonfigurasi",
+      inlineVideoSizeLimit:
+        "Ukuran video ini terlalu besar untuk dikirim ke model visi.",
       descriptionFailed: "Gagal menjelaskan video: {{error}}",
       contentRefused:
         "{{model}} menolak mendeskripsikan video ini. Model berikut bisa mendeskripsikannya: {{models}}. Minta pengguna memilih salah satunya sebagai model video, lalu coba lagi.",

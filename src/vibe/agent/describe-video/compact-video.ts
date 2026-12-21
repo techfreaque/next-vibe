@@ -32,7 +32,7 @@ import {
   withFfmpegWorkspace,
 } from "../shared/ffmpeg";
 
-/** Clips below 1 MiB are probed but never re-encoded (fast path). */
+/** Clips below 1 MiB take the probe-only path if the decoded video also fits. */
 export const DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES = 1 * 1024 * 1024;
 
 /** Raw byte ceiling (~10.7 MiB base64) to stay under upstream 413 limits. */
@@ -143,6 +143,8 @@ export interface CompactVideoResult {
   readonly mimeType: string;
   readonly compacted: boolean;
   readonly transcodeMs: number;
+  /** The returned video is known to exceed the inline vision budget. */
+  readonly inlineLimitExceeded?: true;
   /**
    * Set when ffprobe proves the file holds no playable picture: no vision
    * model can describe it, so callers refuse it instead of paying for a call.
@@ -182,16 +184,21 @@ export async function compactVideoForVision(
     isNativeWebVideoMime(mimeType) &&
     rawBytes.byteLength <= DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES
   ) {
-    const unplayable = unplayableVideoReason(
-      await probeMediaBytes(rawBytes, logger),
-    );
-    return {
-      bytes: rawBytes,
-      mimeType,
-      compacted: false,
-      transcodeMs: 0,
-      ...(unplayable ? { unplayable } : {}),
-    };
+    const probed = await probeMediaBytes(rawBytes, logger);
+    const unplayable = unplayableVideoReason(probed);
+    if (
+      unplayable ||
+      !planVideoCompaction(rawBytes.byteLength, probed.probe, mimeType)
+        .shouldCompact
+    ) {
+      return {
+        bytes: rawBytes,
+        mimeType,
+        compacted: false,
+        transcodeMs: 0,
+        ...(unplayable ? { unplayable } : {}),
+      };
+    }
   }
   const startedAt = performance.now();
   return withFfmpegWorkspace(logger, async (workspace) => {
@@ -241,22 +248,23 @@ export async function compactVideoForVision(
       outputPath,
     ]);
     const transcodeMs = Math.round(performance.now() - startedAt);
+    const originalOverBudget =
+      plan.reason === "decoded-rgb-limit" ||
+      plan.reason === "payload-size-limit";
     if (!run.ok) {
-      logger.warn(
-        "[DescribeVideo] Could not downscale oversized video; sending original",
-        {
-          reason: run.reason,
-          exitCode: run.exitCode,
-          originalBytes: rawBytes.byteLength,
-          estimatedDecodedRgbBytes: plan.estimatedDecodedRgbBytes,
-          transcodeMs,
-        },
-      );
+      logger.warn("[DescribeVideo] Could not downscale oversized video", {
+        reason: run.reason,
+        exitCode: run.exitCode,
+        originalBytes: rawBytes.byteLength,
+        estimatedDecodedRgbBytes: plan.estimatedDecodedRgbBytes,
+        transcodeMs,
+      });
       return {
         bytes: rawBytes,
         mimeType,
         compacted: false,
         transcodeMs,
+        ...(originalOverBudget && { inlineLimitExceeded: true }),
       };
     }
     const compactBytes = await workspace.readOutput("compact.mp4");
@@ -266,6 +274,7 @@ export async function compactVideoForVision(
         mimeType,
         compacted: false,
         transcodeMs,
+        ...(originalOverBudget && { inlineLimitExceeded: true }),
       };
     }
     logger.info("[DescribeVideo] Downscaled oversized video for vision model", {
@@ -277,11 +286,21 @@ export async function compactVideoForVision(
       maxDimension: plan.maxDimension,
       transcodeMs,
     });
+    const exceedsRawBudget =
+      compactBytes.byteLength > DESCRIBE_VIDEO_MAX_RAW_BYTES;
+    const exceedsDecodedBudget =
+      !exceedsRawBudget &&
+      estimateDecodedVideoRgbBytes(
+        (await probeMedia(outputPath, logger)).probe,
+      ) > DESCRIBE_VIDEO_MAX_DECODED_RGB_BYTES;
     return {
       bytes: compactBytes,
       mimeType: "video/mp4",
       compacted: true,
       transcodeMs,
+      ...((exceedsRawBudget || exceedsDecodedBudget) && {
+        inlineLimitExceeded: true,
+      }),
     };
   });
 }

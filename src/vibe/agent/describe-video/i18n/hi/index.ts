@@ -68,6 +68,8 @@ export const translations: typeof enTranslations = {
         description: "टकराव हो गया",
       },
       noVisionModel: "वीडियो के लिए कोई विज़न मॉडल कॉन्फ़िगर नहीं है",
+      inlineVideoSizeLimit:
+        "यह वीडियो इतना बड़ा है कि इसे विज़न मॉडल को नहीं भेजा जा सकता।",
       descriptionFailed: "वीडियो का वर्णन नहीं हो पाया: {{error}}",
       contentRefused:
         "{{model}} ने इस वीडियो का विवरण देने से मना कर दिया। ये मॉडल इसका विवरण दे सकते हैं: {{models}}। यूज़र से इनमें से कोई एक वीडियो मॉडल के रूप में चुनने को कहें, फिर दोबारा कोशिश करें।",
