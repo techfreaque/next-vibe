@@ -1148,9 +1148,12 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
         // Fresh connection per request: same stale keep-alive reasoning as the
         // Node pipe (`agent: false`).
         keepalive: false,
-        // Silent inference already uses the caller and renderer connection
-        // for its lifetime. Bun's native fetch has a separate idle timeout.
-        timeout: a.timeoutMs === undefined ? false : undefined,
+        // timeoutHandle enforces a.timeoutMs until response headers arrive;
+        // once streaming starts, req.signal owns the body lifetime. Always
+        // disable Bun's built-in 300 s fetch idle timeout so slow/paused
+        // downloads and long streams are never cut mid-body (prod 12-20
+        // HFgPMfOAzBHjlyXs: 54 MB video download killed at 934 s).
+        timeout: false,
         signal: controller.signal,
       },
     );

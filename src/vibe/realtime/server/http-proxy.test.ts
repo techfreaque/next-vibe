@@ -791,7 +791,7 @@ it("keeps every no-deadline write (v1 inference, image, video, music generation)
     }
     expect(nativeFetch).toHaveBeenCalledWith(
       `http://127.0.0.1:${renderer.port}/api/en-US/upload`,
-      expect.objectContaining({ method: "POST", timeout: undefined }),
+      expect.objectContaining({ method: "POST", timeout: false }),
     );
   } finally {
     nativeFetch.mockRestore();
@@ -799,6 +799,41 @@ it("keeps every no-deadline write (v1 inference, image, video, music generation)
     await renderer.stop(true);
   }
 }, 10_000);
+
+it("disables Bun's native fetch idle timeout on GET downloads so slow streams are not cut mid-body", async () => {
+  const nativeFetch = spyOn(globalThis, "fetch");
+  const renderer = Bun.serve({
+    port: 0,
+    fetch() {
+      return new Response("video-bytes", {
+        status: 200,
+        headers: { "content-type": "video/mp4" },
+      });
+    },
+  });
+  try {
+    const response = await handleHttpProxy(
+      new Request(
+        "http://127.0.0.1:3000/api/en-GLOBAL/vibe/agent/chat/threads/files/thread-1/clip.mp4?download=clip.mp4",
+        { method: "GET" },
+      ),
+      {
+        nextPort: renderer.port ?? 0,
+        logger,
+        isShuttingDown: () => false,
+      },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("video-bytes");
+    expect(nativeFetch).toHaveBeenCalledWith(
+      `http://127.0.0.1:${renderer.port}/api/en-GLOBAL/vibe/agent/chat/threads/files/thread-1/clip.mp4?download=clip.mp4`,
+      expect.objectContaining({ method: "GET", timeout: false }),
+    );
+  } finally {
+    nativeFetch.mockRestore();
+    await renderer.stop(true);
+  }
+});
 
 it("reports truncated buffered requests before opening the upstream connection", async () => {
   const requestId = crypto.randomUUID();
