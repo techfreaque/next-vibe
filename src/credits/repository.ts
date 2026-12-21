@@ -4593,6 +4593,7 @@ export class CreditRepository {
             await insert;
           }
         };
+        const freeRatio = getFreeTierCreditRatio(apiProvider);
         const cluster = await deductionClusterBudget(
           identifier.userId,
           currentLeadId,
@@ -4647,7 +4648,6 @@ export class CreditRepository {
           // STEP 1: Deduct from free credits FIRST. Free credits keep the
           // pre-ramp price: `remaining` is in listed credits, the free
           // buckets are debited `freeRatio` free credits per listed credit.
-          const freeRatio = getFreeTierCreditRatio(apiProvider);
           const listedBeforeFree = remaining;
           const freeNeeded = roundHoldCredits(listedBeforeFree * freeRatio);
           let freeCreditsToDeduct = Math.min(
@@ -5059,9 +5059,20 @@ export class CreditRepository {
         if (chargeable < amount) {
           remaining = roundHoldCredits(remaining + amount - chargeable);
         }
+        // Express both funding buckets in free-price units before splitting
+        // supplier cost. A discounted free credit covers more usage than a
+        // paid credit, even when both were debited in the same invoice.
+        const freePriceAdjustment = 1 - freeRatio;
+        const invoicedEquivalent = sql`(
+          ${invoicedCredits}::numeric * ${freeRatio}::numeric +
+          ${freeCreditsDeducted}::numeric * ${freePriceAdjustment}::numeric
+        )`;
+        const share = sql`((
+          -${creditTransactions.amount} * ${freeRatio}::numeric +
+          coalesce((${creditTransactions.metadata}->>'freeCreditsUsed')::numeric, 0) *
+            ${freePriceAdjustment}::numeric
+        ) / ${invoicedEquivalent})`;
         if (ledgerCost && invoiceRows.length > 1 && invoicedCredits > 0) {
-          // Use recorded debits as the denominator, even after a partial charge.
-          const share = sql`(-${creditTransactions.amount} / ${invoicedCredits}::numeric)`;
           await tx
             .update(creditTransactions)
             .set({
@@ -5101,7 +5112,7 @@ export class CreditRepository {
                   .set({
                     metadata: sql`${creditTransactions.metadata} || jsonb_build_object(
                       'uncollectedCredits', ${remaining}::numeric,
-                      'absorbedCostUsd', ${absorbedCostUsd}::numeric * (-${creditTransactions.amount} / ${invoicedCredits}::numeric)
+                      'absorbedCostUsd', ${absorbedCostUsd}::numeric * ${share}
                     )`,
                   })
                   .where(inArray(creditTransactions.id, invoiceRows));

@@ -20,6 +20,10 @@ import { leads } from "next-vibe/identity/lead/db";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import {
+  createTestUser,
+  deleteTestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
 
 import {
   FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE,
@@ -29,8 +33,13 @@ import {
 } from "@/products/constants";
 import * as models from "@/vibe/agent/models/models";
 
-import { creditTransactions, creditWallets, type UsageUpstreamCost } from "./db";
-import { CreditTransactionType } from "./enum";
+import {
+  creditPacks,
+  creditTransactions,
+  creditWallets,
+  type UsageUpstreamCost,
+} from "./db";
+import { CreditFundingType, CreditPackType, CreditTransactionType } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { scopedTranslation as publicCapTranslation } from "./public-cap/i18n";
 import { PublicCapRepository } from "./public-cap/repository";
@@ -230,6 +239,76 @@ describe("free tier price ramp exemption", () => {
       ).toHaveLength(0);
     } finally {
       pool.mockRestore();
+    }
+  }, 30_000);
+
+  it("attributes supplier cost by usage covered when free and subscription credits split a charge", async () => {
+    const account = await createTestUser(`free-ramp-split-${crypto.randomUUID()}@example.com`);
+    if (!account.success) {
+      return expect.unreachable("Expected a disposable subscriber account");
+    }
+    const { user } = account.data;
+    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(RAMPED_RATIO);
+    try {
+      await freeBalance(user);
+      await db
+        .update(creditWallets)
+        .set({ freeCreditsRemaining: 4 })
+        .where(eq(creditWallets.leadId, user.leadId));
+      const [wallet] = await db
+        .update(creditWallets)
+        .set({ balance: 5 })
+        .where(eq(creditWallets.userId, user.id))
+        .returning({ id: creditWallets.id });
+      if (!wallet) {
+        return expect.unreachable("Expected a subscriber wallet");
+      }
+      await db.insert(creditPacks).values({
+        walletId: wallet.id,
+        originalAmount: 5,
+        remaining: 5,
+        type: CreditPackType.SUBSCRIPTION,
+        expiresAt: new Date(Date.now() + 86_400_000),
+      });
+
+      const result = await CreditRepository.deductCreditsForModelUsage(
+        user,
+        10,
+        ChatModelId.GLM_5_3_UNCENSORED,
+        logger,
+        t,
+        defaultLocale,
+        {
+          upstreamCostUsd: 1.8,
+          fallbackCostUsd: 0.2,
+          upstreamProvider: "openuncensored",
+          billingBasis: "mixed",
+        },
+        models.ApiProvider.OPENUNCENSORED,
+      );
+      if (!result.success || !result.data.messageId) {
+        return expect.unreachable("Expected an audited mixed-funding settlement");
+      }
+      settlementIds.push(result.data.messageId);
+      const rows = await db
+        .select({
+          amount: creditTransactions.amount,
+          funding: creditTransactions.fundingType,
+          metadata: creditTransactions.metadata,
+        })
+        .from(creditTransactions)
+        .where(eq(creditTransactions.messageId, result.data.messageId));
+      expect(rows).toHaveLength(2);
+      expect(rows.find(({ funding }) => funding === CreditFundingType.SUBSCRIPTION)).toMatchObject({
+        amount: -5,
+        metadata: { upstreamCostUsd: expect.closeTo(0.9, 9), fallbackCostUsd: expect.closeTo(0.1, 9) },
+      });
+      expect(rows.find(({ amount }) => amount === -4)).toMatchObject({
+        metadata: { upstreamCostUsd: expect.closeTo(0.9, 9), fallbackCostUsd: expect.closeTo(0.1, 9) },
+      });
+    } finally {
+      ratio.mockRestore();
+      await deleteTestUser(user.id);
     }
   }, 30_000);
 
