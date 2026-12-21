@@ -8,6 +8,9 @@ import definitions, {
 } from "next-vibe/agent/cortex/exists/definition";
 import { scopedTranslation } from "next-vibe/agent/cortex/exists/i18n";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import {
   useOptionalWidgetLogger,
@@ -37,6 +40,176 @@ const CortexResultsContext = (globalThis.__vibeCortexMarkdownResults ??=
   createContext<ReadonlyMap<string, FileResult> | null>(null));
 
 const NO_RESULTS: ReadonlyMap<string, FileResult> = new Map();
+
+/** Coalesce sibling messages mounting in the same render pass into one batch. */
+const BATCH_COALESCE_MS = 16;
+/** Reuse recent existence checks across sibling messages and re-renders. */
+const CACHE_TTL_MS = 30_000;
+
+interface CachedResult {
+  entry: FileResult;
+  expiresAt: number;
+}
+
+type CortexExistsFetcher = (
+  paths: readonly string[],
+) => Promise<readonly FileResult[] | null>;
+
+interface PendingBatch {
+  fetchBatch: CortexExistsFetcher;
+  paths: Set<string>;
+  waiters: Array<{
+    paths: readonly string[];
+    resolve: (results: ReadonlyMap<string, FileResult>) => void;
+  }>;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+const resultCache = new Map<string, Map<string, CachedResult>>();
+const pendingBatches = new Map<string, PendingBatch>();
+
+function cacheKeyFor(userId: string, locale: CountryLanguage): string {
+  return `${userId}\0${locale}`;
+}
+
+function readCachedResults(
+  scope: string,
+  paths: readonly string[],
+  now: number,
+): { cached: Map<string, FileResult>; missing: string[] } {
+  const bucket = resultCache.get(scope);
+  const cached = new Map<string, FileResult>();
+  const missing: string[] = [];
+  for (const path of paths) {
+    const hit = bucket?.get(path);
+    if (hit && hit.expiresAt > now) {
+      cached.set(path, hit.entry);
+    } else {
+      missing.push(path);
+    }
+  }
+  return { cached, missing };
+}
+
+function storeCachedResults(
+  scope: string,
+  entries: readonly FileResult[],
+  now: number,
+): void {
+  let bucket = resultCache.get(scope);
+  if (!bucket) {
+    bucket = new Map();
+    resultCache.set(scope, bucket);
+  }
+  const expiresAt = now + CACHE_TTL_MS;
+  for (const entry of entries) {
+    bucket.set(entry.path, { entry, expiresAt });
+  }
+}
+
+/**
+ * Coalesces `cortex-exists` POSTs across all mounted messages in a thread so a
+ * long thread with 100+ Cortex links sends a handful of deduplicated 32-path
+ * batches instead of 100+ simultaneous 1-path POSTs (prod a_YdKZQAtIFQSIjI
+ * 12-21 02:14Z: 120 concurrent 79-byte `cortex-exists` POSTs on one thread).
+ */
+export function requestCortexExists(
+  user: JwtPrivatePayloadType,
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+  paths: readonly string[],
+  fetchBatch?: CortexExistsFetcher,
+): Promise<ReadonlyMap<string, FileResult>> {
+  const uniquePaths = [...new Set(paths.filter((path) => path.length > 0))];
+  if (uniquePaths.length === 0) {
+    return Promise.resolve(NO_RESULTS);
+  }
+  const scope = cacheKeyFor(user.id, locale);
+  const now = Date.now();
+  const { cached, missing } = readCachedResults(scope, uniquePaths, now);
+  if (missing.length === 0) {
+    return Promise.resolve(cached);
+  }
+
+  const defaultFetch: CortexExistsFetcher = async (chunk) => {
+    const response = await apiClient.mutate(
+      definitions.POST,
+      logger,
+      user,
+      { paths: [...chunk] },
+      undefined,
+      locale,
+    );
+    return response.success ? response.data.results : null;
+  };
+
+  return new Promise<ReadonlyMap<string, FileResult>>((resolve) => {
+    const resolveWithFresh = (
+      fetched: ReadonlyMap<string, FileResult>,
+    ): void => {
+      const merged = new Map(cached);
+      for (const path of missing) {
+        const entry = fetched.get(path);
+        if (entry) {
+          merged.set(path, entry);
+        }
+      }
+      resolve(merged);
+    };
+
+    let batch = pendingBatches.get(scope);
+    if (!batch) {
+      batch = {
+        fetchBatch: fetchBatch ?? defaultFetch,
+        paths: new Set(),
+        waiters: [],
+        timer: setTimeout(() => {
+          pendingBatches.delete(scope);
+          if (!batch) {
+            return;
+          }
+          const currentBatch = batch;
+          void (async (): Promise<void> => {
+            const allPaths = [...currentBatch.paths];
+            const fetched = new Map<string, FileResult>();
+            for (
+              let start = 0;
+              start < allPaths.length;
+              start += CORTEX_EXISTS_MAX_PATHS
+            ) {
+              const entries = await currentBatch.fetchBatch(
+                allPaths.slice(start, start + CORTEX_EXISTS_MAX_PATHS),
+              );
+              if (entries) {
+                storeCachedResults(scope, entries, Date.now());
+                for (const entry of entries) {
+                  fetched.set(entry.path, entry);
+                }
+              }
+            }
+            for (const waiter of currentBatch.waiters) {
+              waiter.resolve(fetched);
+            }
+          })();
+        }, BATCH_COALESCE_MS),
+      };
+      pendingBatches.set(scope, batch);
+    }
+    for (const path of missing) {
+      batch.paths.add(path);
+    }
+    batch.waiters.push({ paths: missing, resolve: resolveWithFresh });
+  });
+}
+
+/** Test hook: clear cached results and pending batch timers. */
+export function resetCortexExistsBatcherForTest(): void {
+  for (const batch of pendingBatches.values()) {
+    clearTimeout(batch.timer);
+  }
+  pendingBatches.clear();
+  resultCache.clear();
+}
 
 interface CheckedPaths {
   key: string;
@@ -68,35 +241,14 @@ export function CortexMarkdownFiles({
       : JSON.stringify([user.id, locale, batch]);
 
   useEffect(() => {
-    if (!key || !user || !logger || streaming) {
+    if (!key || !user || user.isPublic || !logger || streaming) {
       return undefined;
     }
-    const checkPaths = async (): Promise<ReadonlyMap<string, FileResult>> => {
-      const paths = batch.split("\n");
-      const results = new Map<string, FileResult>();
-      for (
-        let start = 0;
-        start < paths.length;
-        start += CORTEX_EXISTS_MAX_PATHS
-      ) {
-        const response = await apiClient.mutate(
-          definitions.POST,
-          logger,
-          user,
-          { paths: paths.slice(start, start + CORTEX_EXISTS_MAX_PATHS) },
-          undefined,
-          locale,
-        );
-        if (response.success) {
-          for (const entry of response.data.results) {
-            results.set(entry.path, entry);
-          }
-        }
-      }
-      return results;
-    };
     if (pending.current?.key !== key) {
-      pending.current = { key, promise: checkPaths() };
+      pending.current = {
+        key,
+        promise: requestCortexExists(user, locale, logger, batch.split("\n")),
+      };
     }
     const subscription = new AbortController();
     void pending.current.promise.then((results) => {
