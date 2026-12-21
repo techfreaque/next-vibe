@@ -22,6 +22,7 @@ import {
 import type { WidgetData } from "next-vibe/core/utils/json";
 import executeToolDefinition from "next-vibe/execute-tool/definition";
 import { RouteExecuteRepository } from "next-vibe/execute-tool/repository";
+import { toolCancelledResult } from "next-vibe/execute-tool/tool-cancel";
 import * as accountAccess from "next-vibe/identity/auth/account-access";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -1469,6 +1470,43 @@ it("stores the validated destination and fields when a nested call waits for app
     waitingForConfirmation: true,
     isConfirmed: false,
   });
+});
+
+it("keeps a cancelled video tool result without reporting invalid model arguments", async () => {
+  const { loop } = makeToolLoop({ creditBalance: 100_000 });
+  const stored = spyOn(loop.p.ctx.dbWriter, "emitToolResult");
+  const error = spyOn(loop.p.logger, "error");
+  const warn = spyOn(loop.p.logger, "warn");
+  const toolCallId = "fixture-cancelled-video";
+  const output = toolCancelledResult(locale);
+  await onToolResult(
+    loop,
+    { type: "tool-result", toolName: "execute-tool", toolCallId, output },
+    {
+      messageId: crypto.randomUUID(),
+      toolCallData: {
+        parentId: null,
+        toolCall: {
+          toolCallId,
+          toolName: "execute-tool",
+          args: { toolName: "generate_video", input: { prompt: "Fixture" } },
+        },
+      },
+    },
+  );
+
+  expect(stored.mock.calls[0]?.[0].error).toMatchObject({
+    message: output.message,
+    errorType: output.errorType,
+  });
+  expect(error).not.toHaveBeenCalledWith(
+    "[AI Stream] Invalid model tool arguments",
+    expect.anything(),
+  );
+  expect(warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Invalid model tool arguments",
+    expect.anything(),
+  );
 });
 
 it.each([

@@ -19,6 +19,7 @@ import {
   CallbackMode,
   EXECUTE_TOOL_ALIAS,
 } from "next-vibe/execute-tool/constants";
+import { isToolCancellation } from "next-vibe/execute-tool/tool-cancel";
 import { runWithErrorLogListener } from "next-vibe/logger/error-scope";
 import {
   OperationalOutcome,
@@ -1005,16 +1006,20 @@ export async function onToolResult(
     toolError?.errorType.errorKey ===
     ErrorResponseTypes.VALIDATION_ERROR.errorKey
   ) {
-    await logValidationFailure(
-      state,
-      toolCallData.toolCall,
-      toolError.message,
-      {
-        toolMessageId,
-        source: "tool-result",
-        response: toolError,
-      },
-    );
+    // Cancelled tools use the validation response shape on the wire. The
+    // model's input was accepted and the tool still needs its stop result.
+    if (!isToolCancellation(toolError, state.p.locale)) {
+      await logValidationFailure(
+        state,
+        toolCallData.toolCall,
+        toolError.message,
+        {
+          toolMessageId,
+          source: "tool-result",
+          response: toolError,
+        },
+      );
+    }
   } else {
     applyEndLoop(state, toolCallData.toolCall);
   }
