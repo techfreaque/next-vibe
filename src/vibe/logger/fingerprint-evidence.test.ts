@@ -1198,6 +1198,50 @@ it("groups invalid model tool arguments by rejected field class, not by model", 
   ).not.toBe(empty);
 });
 
+it("groups the same invalid image reference across native and wrapped calls", () => {
+  const message = "[AI Stream] Invalid model tool arguments";
+  const reference = {
+    toolName: "generate_image",
+    issueKind: "arguments-rejected",
+    validationCause: "refused",
+    toolValidationTurnEvidence: { mediaReferenceFormat: "other-text" },
+  };
+  const wrapped = {
+    ...reference,
+    toolName: "execute-tool",
+    targetToolName: "generate_image",
+    issueKind: "target-input-rejected",
+    toolValidationTurnEvidence: {
+      ...reference.toolValidationTurnEvidence,
+      wrappedTargetRemote: false,
+    },
+  };
+  const fingerprint = (row: typeof reference | typeof wrapped): string | undefined =>
+    fingerprintFromEvidence("error", null, message, [row]);
+  const nativeFingerprint = fingerprint(reference);
+  expect(nativeFingerprint).toBeDefined();
+  expect(fingerprint(wrapped)).toBe(nativeFingerprint);
+  expect(
+    fingerprint({
+      ...wrapped,
+      toolValidationTurnEvidence: {
+        ...wrapped.toolValidationTurnEvidence,
+        mediaReferenceFormat: "absolute-url",
+      },
+    }),
+  ).not.toBe(nativeFingerprint);
+  expect(
+    fingerprint({
+      ...wrapped,
+      toolValidationTurnEvidence: {
+        ...wrapped.toolValidationTurnEvidence,
+        wrappedTargetRemote: true,
+      },
+    }),
+  ).not.toBe(nativeFingerprint);
+  expect(fingerprint({ ...reference, validationCause: "unknown-field" })).not.toBe(nativeFingerprint);
+});
+
 it("groups loopback hub errors by signal and failure without splitting on connections", () => {
   const message = "[KeyedRemoteSignal] hub WS error";
   const legacy = {

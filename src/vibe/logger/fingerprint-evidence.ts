@@ -1242,7 +1242,26 @@ function getEvidence(
       // The same envelope mistake on any target tool.
       return [kind];
     }
-    return [kind, field("targetToolName") ?? field("toolName"), cause];
+    const tool = field("toolName");
+    const target = field("targetToolName") ?? tool;
+    if (target === IMAGE_GEN_ALIAS && cause === "refused") {
+      const validation = fingerprintFields([
+        fields.get("toolValidationTurnEvidence"),
+      ]);
+      const nativeCall =
+        kind === "arguments-rejected" && tool === IMAGE_GEN_ALIAS;
+      const localWrappedCall =
+        kind === "target-input-rejected" &&
+        tool === EXECUTE_TOOL_ALIAS &&
+        validation.get("wrappedTargetRemote") === false;
+      if (
+        (nativeCall || localWrappedCall) &&
+        validation.get("mediaReferenceFormat") === "other-text"
+      ) {
+        return ["target-input-rejected", target, "invalid:inputMediaUrl"];
+      }
+    }
+    return [kind, target, cause];
   }
 
   // Offsets, lengths and the raw markup excerpts differ on every failure and
