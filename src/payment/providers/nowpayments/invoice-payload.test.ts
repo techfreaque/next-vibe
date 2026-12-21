@@ -11,15 +11,21 @@ const invoice = {
     "https://example.com/api/en-GLOBAL/payment/providers/nowpayments/webhook",
   success_url: "https://example.com/en-GLOBAL/subscription/overview",
   cancel_url: "https://example.com/en-GLOBAL/subscription/overview",
+  partially_paid_url:
+    "https://example.com/en-GLOBAL/subscription/overview?payment=partial",
   is_fee_paid_by_user: true,
 };
 
 describe("buildNowPaymentsInvoicePayload", () => {
   it("sends customer_email for a confirmed address", () => {
-    const payload = buildNowPaymentsInvoicePayload(invoice, {
-      email: " buyer@example.com ",
-      emailVerified: true,
-    }, true);
+    const payload = buildNowPaymentsInvoicePayload(
+      invoice,
+      {
+        email: " buyer@example.com ",
+        emailVerified: true,
+      },
+      true,
+    );
     expect(payload).toEqual({
       ...invoice,
       customer_email: "buyer@example.com",
@@ -31,10 +37,14 @@ describe("buildNowPaymentsInvoicePayload", () => {
   });
 
   it("omits customer_email for an unconfirmed address", () => {
-    const payload = buildNowPaymentsInvoicePayload(invoice, {
-      email: "buyer@example.com",
-      emailVerified: false,
-    }, true);
+    const payload = buildNowPaymentsInvoicePayload(
+      invoice,
+      {
+        email: "buyer@example.com",
+        emailVerified: false,
+      },
+      true,
+    );
     expect(payload).toEqual(invoice);
     expect("customer_email" in payload).toBe(false);
   });

@@ -37,6 +37,7 @@ export const CustomerNoticeKind = {
   REFUND: "refund",
   PAYMENT_FAILED: "paymentFailed",
   DELAYED_PAYMENT_FAILED: "delayedPaymentFailed",
+  PARTIAL_CRYPTO_CREDIT: "partialCryptoCredit",
   CANCEL_SCHEDULED: "cancelScheduled",
   PLAN_ENDED: "planEnded",
   RENEWAL_REMINDER: "renewalReminder",
@@ -48,6 +49,7 @@ const customerNoticePropsSchema = z.object({
     CustomerNoticeKind.REFUND,
     CustomerNoticeKind.PAYMENT_FAILED,
     CustomerNoticeKind.DELAYED_PAYMENT_FAILED,
+    CustomerNoticeKind.PARTIAL_CRYPTO_CREDIT,
     CustomerNoticeKind.CANCEL_SCHEDULED,
     CustomerNoticeKind.PLAN_ENDED,
     CustomerNoticeKind.RENEWAL_REMINDER,
@@ -65,6 +67,16 @@ const customerNoticePropsSchema = z.object({
   accountUrl: z.string(),
   /** Card processor named on the statement (receipt / refund), or empty */
   processorName: z.string(),
+  partialCrypto: z
+    .object({
+      received: z.string(),
+      expected: z.string(),
+      shortfall: z.string(),
+      currency: z.string(),
+      fullCredits: z.string(),
+      subscription: z.boolean(),
+    })
+    .optional(),
 });
 
 export type CustomerNoticeProps = z.infer<typeof customerNoticePropsSchema>;
@@ -144,18 +156,44 @@ function CustomerNoticeEmail({
           ? t("email.greeting", params)
           : t("email.greetingNoName")}
       </Span>
-      <Span style={text}>{t(`email.${kind}.body`, params)}</Span>
-      <Span style={text}>{t(`email.${kind}.next`, params)}</Span>
+      {props.partialCrypto ? (
+        <>
+          <Span style={text}>
+            {t("email.partialCryptoCredit.details", {
+              received: props.partialCrypto.received,
+              expected: props.partialCrypto.expected,
+              shortfall: props.partialCrypto.shortfall,
+              currency: props.partialCrypto.currency,
+              fullCredits: props.partialCrypto.fullCredits,
+              amount: props.amount,
+            })}
+          </Span>
+          {props.partialCrypto.subscription && (
+            <Span style={text}>{t("email.partialCryptoCredit.active")}</Span>
+          )}
+        </>
+      ) : (
+        <Span style={text}>{t(`email.${kind}.body`, params)}</Span>
+      )}
+      {props.partialCrypto ? (
+        <Span style={text}>
+          {t("email.partialCryptoCredit.reference", params)}
+        </Span>
+      ) : (
+        <Span style={text}>{t(`email.${kind}.next`, params)}</Span>
+      )}
       <Section style={{ margin: "4px 0 16px 0" }}>
         <Button
           href={hasDocument ? props.documentUrl : props.accountUrl}
           style={buttonStyle}
         >
-          {!hasDocument
-            ? t(`email.${kind}.cta`)
-            : kind === CustomerNoticeKind.REFUND
-              ? t("email.refund.documentCta")
-              : t("email.receipt.documentCta")}
+          {props.partialCrypto
+            ? t("email.partialCryptoCredit.remainderHelp")
+            : !hasDocument
+              ? t(`email.${kind}.cta`)
+              : kind === CustomerNoticeKind.REFUND
+                ? t("email.refund.documentCta")
+                : t("email.receipt.documentCta")}
         </Button>
       </Section>
       {props.processorName !== "" &&
@@ -209,6 +247,10 @@ export const customerNoticeEmailTemplate: EmailTemplateDefinition<
           {
             value: CustomerNoticeKind.DELAYED_PAYMENT_FAILED,
             label: "emailTemplate.preview.kind.delayedPaymentFailed",
+          },
+          {
+            value: CustomerNoticeKind.PARTIAL_CRYPTO_CREDIT,
+            label: "emailTemplate.preview.kind.partialCryptoCredit",
           },
           {
             value: CustomerNoticeKind.CANCEL_SCHEDULED,

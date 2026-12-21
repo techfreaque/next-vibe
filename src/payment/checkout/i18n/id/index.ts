@@ -203,6 +203,26 @@ export const translations: typeof enTranslations = {
     monthly: "Bulanan",
     yearly: "Tahunan",
   },
+  partialCrypto: {
+    shortfall: "Kurang {{shortfall}} {{currency}}.",
+    proportional: "{{credits}} dari {{fullCredits}} kredit diberikan.",
+    scheduled:
+      "{{credits}} dari {{fullCredits}} kredit akan diberikan saat periode yang dibayar dimulai.",
+    active:
+      "Paket Anda aktif selama periode tagihan normal. Perpanjangan berikutnya dikenakan harga penuh.",
+    remainderHelp: "Hubungi tim dukungan untuk membayar sisanya",
+    credited: "{{credits}} kredit ditambahkan ke saldo Anda.",
+    title: "Pembayaran kripto kurang",
+    checkTitle: "Periksa pembayaran kripto Anda",
+    reference: "Referensi NOWPayments {{paymentId}}.",
+    amounts: "Diterima {{received}} dari {{expected}} {{currency}}.",
+    body: "Pembayaran ini belum menambahkan kredit. Hubungi tim dukungan sebelum mengirim dana tambahan.",
+    checkBody:
+      "Pembaruan pembayaran mungkin memerlukan waktu. Muat ulang halaman ini untuk memeriksa status atau hubungi tim dukungan sebelum mengirim dana tambahan.",
+    support: "Hubungi tim dukungan",
+    sendExact:
+      "Untuk pembayaran kripto, pastikan NOWPayments menerima jumlah penuh yang tertera saat pembayaran. Jika dompet atau bursa Anda memotong biaya penarikan, tambahkan biaya tersebut ke jumlah yang dikirim.",
+  },
   availability: {
     whopCardLabel: "Kartu",
     whopCardDescription:

@@ -22,6 +22,8 @@ import { CreditsTabHeaderContent } from "@/credits/credits-tab-header";
 import type { CreditsGetResponseOutput } from "@/credits/definition";
 import type { LowCreditPackNudgeData } from "@/credits/low-credit-pack-nudge-threshold";
 import { CreditsOverview } from "@/credits/widget";
+import { CryptoUnderpaymentNotice } from "@/payment/checkout/crypto-underpayment-notice";
+import type { NowPaymentsUnderpayment } from "@/payment/providers/nowpayments/payment-record";
 import { CheckoutRetry } from "@/subscription/checkout-retry";
 import { CheckoutReturnSuccess } from "@/subscription/checkout-return-success";
 
@@ -34,6 +36,7 @@ interface Props {
   user: JwtPayloadType;
   initialCredits: CreditsGetResponseOutput | null;
   packNudge: LowCreditPackNudgeData | null;
+  underpayments: NowPaymentsUnderpayment[];
 }
 
 interface PaymentReturn {
@@ -191,18 +194,34 @@ export function OverviewPageClient({
   user,
   initialCredits,
   packNudge,
+  underpayments,
 }: Props): JSX.Element {
   const logger = useLogger();
   const router = useRouter();
   const { t } = scopedTranslation.scopedT(locale);
   const paymentReturn = usePaymentReturn();
+  const partialReturn =
+    paymentReturn.paymentStatus === "partial" ||
+    underpayments.some(({ returnedCheckout }) => returnedCheckout);
+  const underpaymentNotice = !user.isPublic && (
+    <CryptoUnderpaymentNotice
+      locale={locale}
+      underpayments={underpayments}
+      partialReturn={partialReturn}
+    />
+  );
 
   // A buyer back from a successful checkout gets the purchase view, not
   // the billing-management page (no renewal or cancel control right after
   // paying). Held, voided or unconfirmed payments still show their states.
-  if (paymentReturn.paymentStatus === "success" && !user.isPublic) {
+  if (
+    paymentReturn.paymentStatus === "success" &&
+    !partialReturn &&
+    !user.isPublic
+  ) {
     return (
       <Container className="max-w-2xl px-0 py-4 sm:px-2 sm:py-8">
+        {underpaymentNotice}
         <CheckoutReturnSuccess
           locale={locale}
           user={user}
@@ -228,11 +247,14 @@ export function OverviewPageClient({
       <H1 className="mx-4 mb-4 text-2xl font-semibold">
         {t("meta.overview.heading")}
       </H1>
-      <PaymentResultBanner
-        locale={locale}
-        user={user}
-        paymentReturn={paymentReturn}
-      />
+      {underpaymentNotice}
+      {!partialReturn && (
+        <PaymentResultBanner
+          locale={locale}
+          user={user}
+          paymentReturn={paymentReturn}
+        />
+      )}
       <CreditsOverview
         user={user}
         locale={locale}

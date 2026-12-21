@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
     category: "Pembayaran",
     preview: {
       kind: {
+        partialCryptoCredit: "Pembayaran kripto sudah dikreditkan",
         label: "Jenis",
         description: "Peristiwa pembayaran yang dibahas email ini",
         receipt: "Bukti pembayaran",
@@ -39,6 +40,20 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    partialCryptoCredit: {
+      reference: "Referensi NOWPayments {{itemName}}.",
+      details:
+        "Kami menerima {{received}} dari {{expected}} {{currency}}. Pembayaran kurang {{shortfall}} {{currency}}. Kami memberikan {{amount}} dari {{fullCredits}} kredit untuk pembelian ini.",
+      active:
+        "Paket Anda aktif selama periode tagihan normal. Perpanjangan berikutnya dikenakan harga penuh.",
+      remainderHelp: "Hubungi tim dukungan untuk membayar sisanya",
+      subject: "Pembayaran kripto Anda dikonversi menjadi kredit",
+      previewText: "{{amount}} kredit ditambahkan ke saldo Anda.",
+      headline: "Pembayaran kripto sudah dikreditkan",
+      body: "Kami menerima kurang dari jumlah yang tertera saat pembayaran. Mohon maaf atas ketidaknyamanannya. Kami menambahkan {{amount}} kredit untuk jumlah yang diterima.",
+      next: "Pembelian awal masih belum selesai. Kredit tersebut dapat digunakan dari saldo Anda. Referensi NOWPayments {{itemName}}.",
+      cta: "Lihat kredit Anda",
+    },
     greeting: "Hai {{privateName}},",
     greetingNoName: "Hai,",
     processor:

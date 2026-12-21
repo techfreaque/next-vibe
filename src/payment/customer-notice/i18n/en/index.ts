@@ -6,6 +6,7 @@ export const translations = {
     category: "Payments",
     preview: {
       kind: {
+        partialCryptoCredit: "Crypto payment credited",
         label: "Kind",
         description: "Which billing event the mail is about",
         receipt: "Receipt",
@@ -36,6 +37,20 @@ export const translations = {
   },
 
   email: {
+    partialCryptoCredit: {
+      reference: "NOWPayments reference {{itemName}}.",
+      details:
+        "We received {{received}} {{currency}} of {{expected}} {{currency}}. The payment was short by {{shortfall}} {{currency}}. We applied {{amount}} of {{fullCredits}} credits to this purchase.",
+      active:
+        "Your plan was activated for its normal billing period. Your next renewal is at the full price.",
+      remainderHelp: "Contact support to pay the remainder",
+      subject: "Your crypto payment was added as credits",
+      previewText: "{{amount}} credits added to your balance.",
+      headline: "Crypto payment credited",
+      body: "We received less than the checkout amount. Sorry for the inconvenience. We added {{amount}} credits for the amount received.",
+      next: "The original checkout is incomplete. You can use the credits from your balance. NOWPayments reference {{itemName}}.",
+      cta: "View your credits",
+    },
     greeting: "Hi {{privateName}},",
     greetingNoName: "Hi,",
     processor:

@@ -37,6 +37,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { GrowthJourneyRepository } from "@/leads/growth/repository";
+import { readNowPaymentsPeriodCredits } from "@/payment/providers/nowpayments/payment-record";
 
 import type { CreditsT } from "../../credits/i18n";
 import { CreditRepository } from "../../credits/repository";
@@ -541,8 +542,9 @@ export class ProviderSwitchRepository {
       billingInterval: string;
     },
     logger: EndpointLogger,
+    executor: Pick<typeof db, "select" | "update"> = db,
   ): Promise<AppliedSwitch | null> {
-    const [row] = await db
+    const [row] = await executor
       .select()
       .from(subscriptionProviderSwitches)
       .where(
@@ -561,7 +563,7 @@ export class ProviderSwitchRepository {
     }
 
     if (row.status === SwitchStatus.PENDING) {
-      const [current] = await db
+      const [current] = await executor
         .select()
         .from(subscriptions)
         .where(eq(subscriptions.userId, params.userId))
@@ -592,7 +594,7 @@ export class ProviderSwitchRepository {
         billingInterval: params.billingInterval,
         now,
       });
-      const [claimed] = await db
+      const [claimed] = await executor
         .update(subscriptionProviderSwitches)
         .set({
           status: SwitchStatus.COMPLETED,
@@ -620,17 +622,26 @@ export class ProviderSwitchRepository {
         return { ...period, cancelOld: cancelMode !== null, firstApply: true };
       }
       // Lost the race: read what the winner stored.
-      return ProviderSwitchRepository.storedPeriod(row.id, row.carryOver);
+      return ProviderSwitchRepository.storedPeriod(
+        row.id,
+        row.carryOver,
+        executor,
+      );
     }
 
-    return ProviderSwitchRepository.storedPeriod(row.id, row.carryOver);
+    return ProviderSwitchRepository.storedPeriod(
+      row.id,
+      row.carryOver,
+      executor,
+    );
   }
 
   private static async storedPeriod(
     switchId: string,
     carryOver: string,
+    executor: Pick<typeof db, "select">,
   ): Promise<AppliedSwitch | null> {
-    const [row] = await db
+    const [row] = await executor
       .select({
         newPeriodStart: subscriptionProviderSwitches.newPeriodStart,
         newPeriodEnd: subscriptionProviderSwitches.newPeriodEnd,
@@ -792,6 +803,7 @@ export class ProviderSwitchRepository {
         billingInterval: subscriptions.billingInterval,
         subscriptionStatus: subscriptions.status,
         currentSubscriptionId: subscriptions.providerSubscriptionId,
+        toProvider: subscriptionProviderSwitches.toProvider,
       })
       .from(subscriptionProviderSwitches)
       .innerJoin(
@@ -838,9 +850,15 @@ export class ProviderSwitchRepository {
       ) {
         continue;
       }
-      const tierCredits = getTierCredits(
-        getTierProductForPlan(row.planId) ?? ProductIds.SUBSCRIPTION,
-      );
+      const proportional =
+        row.toProvider === PaymentProvider.NOWPAYMENTS
+          ? await readNowPaymentsPeriodCredits(row.userId, toSubscriptionId)
+          : undefined;
+      const tierCredits =
+        proportional ??
+        getTierCredits(
+          getTierProductForPlan(row.planId) ?? ProductIds.SUBSCRIPTION,
+        );
       const grant = await CreditRepository.addUserCredits(
         row.userId,
         tierCredits,

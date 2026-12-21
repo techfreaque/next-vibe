@@ -101,6 +101,7 @@ const webhookPayloadSchema = z.object({
   pay_currency: z.string().nullish(),
   pay_amount: z.union([z.string(), z.number()]).nullish(),
   actually_paid: z.union([z.string(), z.number()]).nullish(),
+  outcome_amount: z.union([z.string(), z.number()]).nullish(),
 });
 
 type NOWPaymentsWebhookPayload = z.infer<typeof webhookPayloadSchema>;
@@ -281,6 +282,9 @@ export class NOWPaymentsProvider implements PaymentProvider {
       /[?&]session_id=\{CHECKOUT_SESSION_ID\}/,
       "",
     );
+    const partialReturnUrl = new URL(successUrlWithoutPlaceholder);
+    partialReturnUrl.searchParams.delete("cbtoken");
+    partialReturnUrl.searchParams.set("payment", "partial");
 
     const callbackDomain = paymentEnv.NOWPAYMENTS_CALLBACK_DOMAIN;
     const webhookBase = callbackDomain
@@ -304,7 +308,8 @@ export class NOWPaymentsProvider implements PaymentProvider {
         ipn_callback_url: `${webhookBase}/api/${params.locale}/payment/providers/nowpayments/webhook`,
         success_url: successUrlWithoutPlaceholder,
         cancel_url: params.cancelUrl,
-        is_fee_paid_by_user: true,
+        partially_paid_url: partialReturnUrl.toString(),
+        is_fee_paid_by_user: paymentEnv.NOWPAYMENTS_FEE_PAID_BY_USER === "true",
       },
       buyer,
       params.prefillEmail !== false,
@@ -847,6 +852,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
     // use one-time invoices so payload.subscription_id is absent, but the stored
     // metadata already has type:"subscription" set at checkout creation time.
     const mergedMetadata = {
+      ...storedMetadata,
       userId: payload.order_id.split("_")[0], // Extract userId from order_id
       orderId: payload.order_id,
       paymentId,
@@ -857,10 +863,10 @@ export class NOWPaymentsProvider implements PaymentProvider {
       payCurrency: payload.pay_currency ?? undefined,
       payAmount: payload.pay_amount?.toString(),
       actuallyPaid: payload.actually_paid?.toString(),
+      outcomeAmount: payload.outcome_amount?.toString(),
       subscriptionId: payload.subscription_id?.toString(),
       subscriptionPlanId: payload.subscription_plan_id?.toString(),
-      type: paymentType,
-      ...storedMetadata, // Stored metadata wins (preserves type, planId, billingInterval, etc.)
+      type: storedMetadata.type ?? paymentType,
     };
 
     // Return standardized webhook event

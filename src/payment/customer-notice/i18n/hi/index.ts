@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
     category: "भुगतान",
     preview: {
       kind: {
+        partialCryptoCredit: "क्रिप्टो भुगतान के लिए क्रेडिट जोड़े गए",
         label: "प्रकार",
         description: "ईमेल किस भुगतान घटना के बारे में है",
         receipt: "रसीद",
@@ -38,6 +39,20 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    partialCryptoCredit: {
+      reference: "NOWPayments संदर्भ {{itemName}}।",
+      details:
+        "हमें {{expected}} में से {{received}} {{currency}} मिले। भुगतान में {{shortfall}} {{currency}} कम थे। इस खरीदारी के लिए हमने {{fullCredits}} में से {{amount}} क्रेडिट आवंटित किए हैं।",
+      active:
+        "आपका प्लान अपनी सामान्य बिलिंग अवधि के लिए सक्रिय हो गया है। अगले नवीनीकरण पर पूरी कीमत लागू होगी।",
+      remainderHelp: "बाकी राशि के भुगतान के लिए सहायता टीम से संपर्क करें",
+      subject: "आपके क्रिप्टो भुगतान की राशि क्रेडिट में जोड़ी गई",
+      previewText: "आपके बैलेंस में {{amount}} क्रेडिट जोड़े गए।",
+      headline: "क्रिप्टो भुगतान के लिए क्रेडिट जोड़े गए",
+      body: "हमें चेकआउट पर दिखाई गई राशि से कम भुगतान मिला। असुविधा के लिए हमें खेद है। मिली राशि के लिए हमने {{amount}} क्रेडिट जोड़े हैं।",
+      next: "मूल खरीदारी अभी अधूरी है। आप अपने बैलेंस में मौजूद क्रेडिट इस्तेमाल कर सकते हैं। NOWPayments संदर्भ {{itemName}}।",
+      cta: "अपने क्रेडिट देखें",
+    },
     greeting: "नमस्ते {{privateName}},",
     greetingNoName: "नमस्ते,",
     processor:

@@ -203,6 +203,26 @@ export const translations: typeof enTranslations = {
     monthly: "Miesięcznie",
     yearly: "Rocznie",
   },
+  partialCrypto: {
+    shortfall: "Brakuje {{shortfall}} {{currency}}.",
+    proportional: "Przyznano {{credits}} z {{fullCredits}} kredytów.",
+    scheduled:
+      "{{credits}} z {{fullCredits}} kredytów zostanie przyznanych na początku opłaconego okresu.",
+    active:
+      "Twój plan został aktywowany na zwykły okres rozliczeniowy. Kolejne odnowienie będzie w pełnej cenie.",
+    remainderHelp: "Skontaktuj się z pomocą, aby dopłacić",
+    credited: "Dodano {{credits}} kredytów do salda.",
+    title: "Niepełna płatność kryptowalutą",
+    checkTitle: "Sprawdź płatność kryptowalutą",
+    reference: "Numer referencyjny NOWPayments {{paymentId}}.",
+    amounts: "Otrzymano {{received}} z {{expected}} {{currency}}.",
+    body: "Za te płatności nie przyznano jeszcze kredytów. Przed wysłaniem kolejnej kwoty skontaktuj się z pomocą techniczną.",
+    checkBody:
+      "Aktualizacja może chwilę potrwać. Odśwież stronę, aby sprawdzić status, lub skontaktuj się z pomocą techniczną przed wysłaniem kolejnej kwoty.",
+    support: "Skontaktuj się z pomocą",
+    sendExact:
+      "Przy płatności kryptowalutą upewnij się, że do NOWPayments dotrze cała kwota podana przy płatności. Jeśli portfel lub giełda potrąca opłatę za wypłatę, dolicz ją do wysyłanej kwoty.",
+  },
   availability: {
     whopCardLabel: "Karta",
     whopCardDescription:

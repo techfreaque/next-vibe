@@ -201,6 +201,26 @@ export const translations = {
     monthly: "Monthly",
     yearly: "Yearly",
   },
+  partialCrypto: {
+    shortfall: "Short by {{shortfall}} {{currency}}.",
+    proportional: "{{credits}} of {{fullCredits}} credits granted.",
+    scheduled:
+      "{{credits}} of {{fullCredits}} credits scheduled for the start of the paid period.",
+    active:
+      "Your plan was activated for its normal billing period. Your next renewal is at the full price.",
+    remainderHelp: "Contact support to pay the remainder",
+    credited: "{{credits}} credits added to your balance.",
+    title: "Crypto payment underpaid",
+    checkTitle: "Check your crypto payment",
+    reference: "NOWPayments reference {{paymentId}}.",
+    amounts: "Received {{received}} {{currency}} of {{expected}} {{currency}}.",
+    body: "These payments have yet to add credits. Contact support before sending more.",
+    checkBody:
+      "Payment updates can take a moment. Refresh this page to check the status, or contact support before sending more.",
+    support: "Contact support",
+    sendExact:
+      "For crypto payments, make sure NOWPayments receives the full amount shown at checkout. If your wallet or exchange deducts a withdrawal fee, add that fee to the amount you send.",
+  },
   availability: {
     whopCardLabel: "Card",
     whopCardDescription: "Visa, Mastercard and more. Secure checkout by Whop.",

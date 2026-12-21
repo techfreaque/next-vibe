@@ -17,6 +17,7 @@ void mock.module("../../env", () => ({
   paymentEnv: {
     NOWPAYMENTS_API_KEY: "test-api-key",
     NOWPAYMENTS_FIAT_ENABLED: "true",
+    NOWPAYMENTS_FEE_PAID_BY_USER: "true",
     NOWPAYMENTS_API_URL: "https://example.test",
     NOWPAYMENTS_IPN_SECRET: ipnSecret,
   },
@@ -51,9 +52,13 @@ it("creates GBP invoices for the selected plan or pack quantity", async () => {
     userId: "user-fixture",
     country: "GB",
     locale: "en-GB",
-    successUrl: "https://example.test/success",
+    successUrl:
+      "https://example.test/success?cbtoken=fixture&payment=success&type=subscription&session_id={CHECKOUT_SESSION_ID}",
     cancelUrl: "https://example.test/cancel",
-  } satisfies Omit<CheckoutSessionParams, "productId" | "interval" | "metadata">;
+  } satisfies Omit<
+    CheckoutSessionParams,
+    "productId" | "interval" | "metadata"
+  >;
   try {
     const monthly = await provider.createCheckoutSession(
       {
@@ -89,7 +94,15 @@ it("creates GBP invoices for the selected plan or pack quantity", async () => {
     ).toMatchObject([
       [
         "https://example.test/invoice",
-        { price_amount: 8, price_currency: "gbp" },
+        {
+          price_amount: 8,
+          price_currency: "gbp",
+          success_url:
+            "https://example.test/success?cbtoken=fixture&payment=success&type=subscription",
+          partially_paid_url:
+            "https://example.test/success?payment=partial&type=subscription",
+          is_fee_paid_by_user: true,
+        },
       ],
       [
         "https://example.test/invoice",
@@ -124,7 +137,10 @@ it("reports the rejected signature shape without recording the signature or payl
   expect(error.mock.calls).toEqual([
     [
       "NOWPayments webhook signature verification failed",
-      { signatureShape: "sha512-hex", verificationFailure: "signature-mismatch" },
+      {
+        signatureShape: "sha512-hex",
+        verificationFailure: "signature-mismatch",
+      },
     ],
   ]);
 });
@@ -132,56 +148,78 @@ it("reports the rejected signature shape without recording the signature or payl
 it.each([
   { invoiceId: 7654321, sessionId: "7654321" },
   { invoiceId: undefined, sessionId: "1234567" },
-])("normalizes numeric NOWPayments session IDs ($sessionId)", async ({
-  invoiceId,
-  sessionId,
-}) => {
-  const { NOWPaymentsProvider } = await import("./repository");
-  const body = JSON.stringify({
-    payment_id: 1234567,
-    invoice_id: invoiceId,
-    payment_status: "finished",
-    order_id: "fixture_order",
-    price_currency: "usd",
-    price_amount: 5,
-    fee: { payoutFee: 0.1, depositFee: 0.2 },
-  }, null, 2);
-  const canonical = JSON.stringify({
-    fee: { depositFee: 0.2, payoutFee: 0.1 },
-    invoice_id: invoiceId,
-    order_id: "fixture_order",
-    payment_id: 1234567,
-    payment_status: "finished",
-    price_amount: 5,
-    price_currency: "usd",
-  });
-  const signature = createHmac("sha512", ipnSecret).update(canonical).digest("hex");
+])(
+  "normalizes numeric NOWPayments session IDs ($sessionId)",
+  async ({ invoiceId, sessionId }) => {
+    const { NOWPaymentsProvider } = await import("./repository");
+    const body = JSON.stringify(
+      {
+        payment_id: 1234567,
+        invoice_id: invoiceId,
+        payment_status: "finished",
+        order_id: "fixture_order",
+        price_currency: "usd",
+        price_amount: 5,
+        fee: { payoutFee: 0.1, depositFee: 0.2 },
+      },
+      null,
+      2,
+    );
+    const canonical = JSON.stringify({
+      fee: { depositFee: 0.2, payoutFee: 0.1 },
+      invoice_id: invoiceId,
+      order_id: "fixture_order",
+      payment_id: 1234567,
+      payment_status: "finished",
+      price_amount: 5,
+      price_currency: "usd",
+    });
+    const signature = createHmac("sha512", ipnSecret)
+      .update(canonical)
+      .digest("hex");
 
-  const result = await new NOWPaymentsProvider().verifyWebhook(
-    body,
-    signature,
-    logger,
-    locale,
+    const result = await new NOWPaymentsProvider().verifyWebhook(
+      body,
+      signature,
+      logger,
+      locale,
+    );
+
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        id: "1234567_finished",
+        data: { id: sessionId, metadata: { paymentId: "1234567" } },
+      },
+    });
+
+    const rawBodySignature = createHmac("sha512", ipnSecret)
+      .update(body)
+      .digest("hex");
+    expect(
+      (
+        await new NOWPaymentsProvider().verifyWebhook(
+          body,
+          rawBodySignature,
+          logger,
+          locale,
+        )
+      ).success,
+    ).toBe(false);
+  },
+);
+
+const signedBody = (
+  payload: Record<string, string | number>,
+): { body: string; signature: string } => {
+  const sorted = Object.fromEntries(
+    Object.entries(payload).toSorted(([a], [b]) => a.localeCompare(b)),
   );
-
-  expect(result).toMatchObject({
-    success: true,
-    data: {
-      id: "1234567_finished",
-      data: { id: sessionId, metadata: { paymentId: "1234567" } },
-    },
-  });
-
-  const rawBodySignature = createHmac("sha512", ipnSecret).update(body).digest("hex");
-  expect(
-    (await new NOWPaymentsProvider().verifyWebhook(body, rawBodySignature, logger, locale)).success,
-  ).toBe(false);
-});
-
-const signedBody = (payload: Record<string, string | number>): { body: string; signature: string } => {
-  const sorted = Object.fromEntries(Object.entries(payload).toSorted(([a], [b]) => a.localeCompare(b)));
   const body = JSON.stringify(sorted);
-  return { body, signature: createHmac("sha512", ipnSecret).update(body).digest("hex") };
+  return {
+    body,
+    signature: createHmac("sha512", ipnSecret).update(body).digest("hex"),
+  };
 };
 
 it("carries invoice id, payment id, status and pay amounts of every verified status for persistence", async () => {
@@ -197,7 +235,12 @@ it("carries invoice id, payment id, status and pay amounts of every verified sta
       pay_currency: "btc",
       actually_paid: 0.0001,
     });
-    const result = await new NOWPaymentsProvider().verifyWebhook(body, signature, logger, locale);
+    const result = await new NOWPaymentsProvider().verifyWebhook(
+      body,
+      signature,
+      logger,
+      locale,
+    );
     expect(result).toMatchObject({
       success: true,
       data: {
@@ -233,10 +276,17 @@ const apiPayment = {
 it("maps a payment fetched from the API to the same event as the IPN", async () => {
   const { NOWPaymentsProvider } = await import("./repository");
   const realFetch = globalThis.fetch;
-  globalThis.fetch = mock(async () => Response.json(apiPayment)) as unknown as typeof fetch;
+  globalThis.fetch = mock(async () =>
+    Response.json(apiPayment),
+  ) as unknown as typeof fetch;
   try {
     const provider = new NOWPaymentsProvider();
-    const fetched = await provider.fetchPaymentEvent("99", "4242", logger, locale);
+    const fetched = await provider.fetchPaymentEvent(
+      "99",
+      "4242",
+      logger,
+      locale,
+    );
     const { body, signature } = signedBody({
       payment_id: 99,
       invoice_id: 4242,
@@ -258,19 +308,34 @@ it("maps a payment fetched from the API to the same event as the IPN", async () 
     globalThis.fetch = mock(async () =>
       Response.json({ ...apiPayment, invoice_id: undefined }),
     ) as unknown as typeof fetch;
-    const noInvoice = await provider.fetchPaymentEvent("99", "4242", logger, locale);
-    expect(noInvoice.success && noInvoice.data.event.data.metadata?.invoiceId).toBe("4242");
+    const noInvoice = await provider.fetchPaymentEvent(
+      "99",
+      "4242",
+      logger,
+      locale,
+    );
+    expect(
+      noInvoice.success && noInvoice.data.event.data.metadata?.invoiceId,
+    ).toBe("4242");
 
     // a payment of another invoice or id is refused
     globalThis.fetch = mock(async () =>
       Response.json({ ...apiPayment, invoice_id: 1 }),
     ) as unknown as typeof fetch;
-    expect((await provider.fetchPaymentEvent("99", "4242", logger, locale)).success).toBe(false);
-    expect((await provider.fetchPaymentEvent("98", "4242", logger, locale)).success).toBe(false);
+    expect(
+      (await provider.fetchPaymentEvent("99", "4242", logger, locale)).success,
+    ).toBe(false);
+    expect(
+      (await provider.fetchPaymentEvent("98", "4242", logger, locale)).success,
+    ).toBe(false);
 
     // API errors surface as failures
-    globalThis.fetch = mock(async () => new Response("nope", { status: 404 })) as unknown as typeof fetch;
-    expect((await provider.fetchPaymentEvent("99", "4242", logger, locale)).success).toBe(false);
+    globalThis.fetch = mock(
+      async () => new Response("nope", { status: 404 }),
+    ) as unknown as typeof fetch;
+    expect(
+      (await provider.fetchPaymentEvent("99", "4242", logger, locale)).success,
+    ).toBe(false);
   } finally {
     globalThis.fetch = realFetch;
   }
@@ -406,7 +471,11 @@ it("uses the provider plan interval when its unrelated fields are absent", async
     .mockResolvedValueOnce(Response.json({ interval_day: 7 }));
   try {
     expect(
-      await new NOWPaymentsProvider().retrieveSubscription("21", logger, locale),
+      await new NOWPaymentsProvider().retrieveSubscription(
+        "21",
+        logger,
+        locale,
+      ),
     ).toMatchObject({
       success: true,
       data: { currentPeriodEnd: Date.parse("2026-01-08T00:00:00.000Z") },
@@ -419,7 +488,8 @@ it("uses the provider plan interval when its unrelated fields are absent", async
 it("retries transient 502 responses when checking NOWPayments payment status", async () => {
   const { NOWPaymentsProvider } = await import("./repository");
   const error = mock(logger.error).mockImplementation(() => undefined);
-  const html502 = "<!DOCTYPE html><html><title>api.nowpayments.io | 502: Bad gateway</title><body>Cloudflare</body></html>";
+  const html502 =
+    "<!DOCTYPE html><html><title>api.nowpayments.io | 502: Bad gateway</title><body>Cloudflare</body></html>";
   const fetchMock = spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(
       new Response(html502, {
@@ -483,7 +553,9 @@ it("summarizes HTML 502 responses after NOWPayments retries are exhausted", asyn
       status: 502,
     });
     expect(JSON.stringify(loggedMeta)).not.toContain("<!DOCTYPE html>");
-    expect(JSON.stringify(loggedMeta)).toContain("NOWPayments edge returned 502");
+    expect(JSON.stringify(loggedMeta)).toContain(
+      "NOWPayments edge returned 502",
+    );
   } finally {
     fetchMock.mockRestore();
   }

@@ -15,6 +15,7 @@ export interface NowPaymentsInvoicePayload {
   ipn_callback_url: string;
   success_url: string;
   cancel_url: string;
+  partially_paid_url: string;
   is_fee_paid_by_user: boolean;
   customer_email?: string;
 }

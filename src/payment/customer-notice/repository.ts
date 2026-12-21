@@ -33,6 +33,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { z } from "zod";
 
+import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
 import { configScopedTranslation } from "@/env/i18n";
 import type { Subscription } from "@/subscription/db";
 import {
@@ -58,6 +59,7 @@ import {
   PaymentStatus,
 } from "../enum";
 import { buildInvoiceViewUrl } from "../invoice/token";
+import type { PartialCreditReceipt } from "../providers/nowpayments/payment-record";
 import {
   canClaimProviderDocumentNotice,
   suppressProtectiveMembershipNotice,
@@ -97,9 +99,45 @@ interface NoticeContent {
   amount: string;
   date: string;
   documentUrl: string;
+  accountPath?: string;
+  partialCrypto?: CustomerNoticeProps["partialCrypto"];
 }
 
 export class CustomerNoticeRepository {
+  static async sendPartialCryptoCredit(
+    userId: string,
+    receipt: PartialCreditReceipt,
+    paymentId: string,
+    logger: EndpointLogger,
+  ): Promise<boolean> {
+    return await CustomerNoticeRepository.send(
+      userId,
+      "NOWPayments",
+      (locale) => {
+        const format = new Intl.NumberFormat(toIntlLocale(locale), {
+          maximumFractionDigits: CREDIT_DECIMAL_PLACES,
+        });
+        return {
+          kind: CustomerNoticeKind.PARTIAL_CRYPTO_CREDIT,
+          itemName: paymentId,
+          amount: format.format(receipt.credits),
+          date: "",
+          documentUrl: "",
+          accountPath: "user/support",
+          partialCrypto:
+            receipt.fullCredits !== undefined && receipt.amounts
+              ? {
+                  ...receipt.amounts,
+                  fullCredits: format.format(receipt.fullCredits),
+                  subscription: receipt.subscription ?? false,
+                }
+              : undefined,
+        };
+      },
+      logger,
+    );
+  }
+
   /** Notice kind for a plan whose cancellation was just claimed. */
   static cancellationKind(
     subscription: Pick<
@@ -433,7 +471,7 @@ export class CustomerNoticeRepository {
       ...content,
       privateName,
       processorName,
-      accountUrl: `${appUrl}/${locale}/subscription`,
+      accountUrl: `${appUrl}/${locale}/${content.accountPath ?? "subscription"}`,
     };
   }
 

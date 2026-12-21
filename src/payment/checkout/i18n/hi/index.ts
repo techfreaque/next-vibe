@@ -193,6 +193,26 @@ export const translations: typeof enTranslations = {
     monthly: "मासिक",
     yearly: "सालाना",
   },
+  partialCrypto: {
+    shortfall: "{{shortfall}} {{currency}} कम मिले।",
+    proportional: "{{fullCredits}} में से {{credits}} क्रेडिट दिए गए।",
+    scheduled:
+      "भुगतान की गई अवधि शुरू होने पर {{fullCredits}} में से {{credits}} क्रेडिट दिए जाएँगे।",
+    active:
+      "आपका प्लान अपनी सामान्य बिलिंग अवधि के लिए सक्रिय हो गया है। अगले नवीनीकरण पर पूरी कीमत लागू होगी।",
+    remainderHelp: "बाकी राशि के भुगतान के लिए सहायता टीम से संपर्क करें",
+    credited: "आपके बैलेंस में {{credits}} क्रेडिट जोड़े गए।",
+    title: "क्रिप्टो भुगतान की राशि कम है",
+    checkTitle: "अपना क्रिप्टो भुगतान देखें",
+    reference: "NOWPayments संदर्भ {{paymentId}}।",
+    amounts: "{{expected}} {{currency}} में से {{received}} {{currency}} मिले।",
+    body: "इन भुगतानों के लिए अभी क्रेडिट नहीं जुड़े हैं। और राशि भेजने से पहले सहायता टीम से संपर्क करें।",
+    checkBody:
+      "भुगतान की स्थिति अपडेट होने में थोड़ा समय लग सकता है। स्थिति देखने के लिए यह पेज रीफ़्रेश करें या और राशि भेजने से पहले सहायता टीम से संपर्क करें।",
+    support: "सहायता टीम से संपर्क करें",
+    sendExact:
+      "क्रिप्टो से भुगतान करते समय पक्का करें कि चेकआउट पर दिखाई गई पूरी राशि NOWPayments को मिले। अगर आपका वॉलेट या एक्सचेंज निकासी शुल्क काटता है, तो उसे भेजी जाने वाली राशि में जोड़ें।",
+  },
   availability: {
     whopCardLabel: "कार्ड",
     whopCardDescription: "Visa, Mastercard और भी कई। Whop से सुरक्षित चेकआउट।",

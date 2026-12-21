@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
     category: "Zahlungen",
     preview: {
       kind: {
+        partialCryptoCredit: "Kryptozahlung gutgeschrieben",
         label: "Art",
         description: "Um welches Zahlungsereignis es in der Mail geht",
         receipt: "Zahlungsbeleg",
@@ -39,6 +40,20 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    partialCryptoCredit: {
+      reference: "NOWPayments-Referenz {{itemName}}.",
+      details:
+        "Wir haben {{received}} von {{expected}} {{currency}} erhalten. Es fehlen {{shortfall}} {{currency}}. Für diesen Kauf wurden {{amount}} von {{fullCredits}} Credits berücksichtigt.",
+      active:
+        "Dein Abo wurde für den regulären Abrechnungszeitraum aktiviert. Die nächste Verlängerung kostet den vollen Preis.",
+      remainderHelp: "Restbetrag mit dem Support klären",
+      subject: "Deine Kryptozahlung wurde als Credits gutgeschrieben",
+      previewText: "{{amount}} Credits gutgeschrieben.",
+      headline: "Kryptozahlung gutgeschrieben",
+      body: "Wir haben weniger als den angezeigten Betrag erhalten. Das tut uns leid. Für den erhaltenen Betrag haben wir dir {{amount}} Credits gutgeschrieben.",
+      next: "Der ursprüngliche Kauf ist nicht abgeschlossen. Die Credits stehen in deinem Guthaben bereit. NOWPayments-Referenz {{itemName}}.",
+      cta: "Credits ansehen",
+    },
     greeting: "Hallo {{privateName}},",
     greetingNoName: "Hallo,",
     processor:

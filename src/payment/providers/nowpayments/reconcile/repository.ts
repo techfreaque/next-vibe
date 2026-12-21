@@ -20,6 +20,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { paymentTransactions } from "../../../db";
 import { PaymentProvider, PaymentStatus } from "../../../enum";
 import { PaymentRepository } from "../../../repository";
+import {
+  registerManualPartialCredits,
+  sendPendingPartialCreditNotices,
+  settleNowPaymentsPartialCredit,
+} from "../partial-credit";
+import { readNowPaymentsRecords } from "../payment-record";
 import { NOWPaymentsProvider } from "../repository";
 import type {
   NowPaymentsReconcileRequestOutput,
@@ -52,6 +58,7 @@ export class NowPaymentsReconcileRepository {
           status: paymentTransactions.status,
           invoiceId: paymentTransactions.providerSessionId,
           paymentId: paymentTransactions.providerPaymentIntentId,
+          metadata: paymentTransactions.metadata,
         })
         .from(paymentTransactions)
         .where(
@@ -81,30 +88,62 @@ export class NowPaymentsReconcileRepository {
       const provider = new NOWPaymentsProvider();
       let updatedCount = 0;
       let failedCount = 0;
+      if (!(await registerManualPartialCredits())) {
+        logger.error(
+          "Could not link configured NOWPayments manual credit receipts",
+        );
+        failedCount += 1;
+      }
       for (const row of rows) {
         if (!row.invoiceId || !row.paymentId) {
           continue;
         }
-        const fetched = await provider.fetchPaymentEvent(
-          row.paymentId,
-          row.invoiceId,
-          logger,
-          locale,
-        );
-        if (!fetched.success) {
-          failedCount += 1;
-          continue;
+        const paymentIds = new Set([row.paymentId]);
+        for (const [paymentId, payment] of Object.entries(
+          readNowPaymentsRecords(row.metadata),
+        )) {
+          if (payment.status === "partially_paid") {
+            paymentIds.add(paymentId);
+          }
         }
-        const processed = await PaymentRepository.processVerifiedEvent(
-          fetched.data.event,
-          fetched.data.body,
-          locale,
-          logger,
-          PaymentProvider.NOWPAYMENTS,
-        );
-        if (!processed.success) {
-          failedCount += 1;
-          continue;
+        let credited = false;
+        const verifiedEvents = [];
+        for (const paymentId of paymentIds) {
+          const fetched = await provider.fetchPaymentEvent(
+            paymentId,
+            row.invoiceId,
+            logger,
+            locale,
+          );
+          if (!fetched.success) {
+            failedCount += 1;
+            continue;
+          }
+          const processed = await PaymentRepository.processVerifiedEvent(
+            fetched.data.event,
+            fetched.data.body,
+            locale,
+            logger,
+            PaymentProvider.NOWPAYMENTS,
+          );
+          if (!processed.success) {
+            failedCount += 1;
+            continue;
+          }
+          verifiedEvents.push(fetched.data.event);
+        }
+        // Record all current provider statuses first. A completed payment on
+        // this invoice can arrive under a different provider payment ID.
+        if (verifiedEvents.length === paymentIds.size) {
+          for (const event of verifiedEvents) {
+            const partial = await settleNowPaymentsPartialCredit(
+              event,
+              locale,
+              logger,
+            );
+            failedCount += partial === "failed" ? 1 : 0;
+            credited ||= partial === "credited";
+          }
         }
         const [after] = await db
           .select({ status: paymentTransactions.status })
@@ -118,8 +157,11 @@ export class NowPaymentsReconcileRepository {
             from: row.status,
             to: after.status,
           });
+        } else if (credited) {
+          updatedCount += 1;
         }
       }
+      failedCount += await sendPendingPartialCreditNotices(data.limit, logger);
       return success({
         checkedCount: rows.length,
         updatedCount,

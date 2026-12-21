@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
     category: "Pagos",
     preview: {
       kind: {
+        partialCryptoCredit: "Pago en criptomonedas abonado",
         label: "Tipo",
         description: "De qué evento de pago trata el correo",
         receipt: "Recibo",
@@ -39,6 +40,20 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    partialCryptoCredit: {
+      reference: "Referencia de NOWPayments {{itemName}}.",
+      details:
+        "Recibimos {{received}} de {{expected}} {{currency}}. Faltan {{shortfall}} {{currency}}. Aplicamos {{amount}} de {{fullCredits}} créditos a esta compra.",
+      active:
+        "Tu plan se activó por su periodo de facturación habitual. La próxima renovación será al precio completo.",
+      remainderHelp: "Contactar con soporte para pagar el importe restante",
+      subject: "Tu pago en criptomonedas se convirtió en créditos",
+      previewText: "Se añadieron {{amount}} créditos a tu saldo.",
+      headline: "Pago en criptomonedas abonado",
+      body: "Recibimos menos del importe indicado al pagar. Disculpa las molestias. Añadimos {{amount}} créditos por el importe recibido.",
+      next: "La compra original sigue incompleta. Puedes usar los créditos de tu saldo. Referencia de NOWPayments {{itemName}}.",
+      cta: "Ver tus créditos",
+    },
     greeting: "Hola, {{privateName}}:",
     greetingNoName: "Hola:",
     processor:

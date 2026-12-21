@@ -75,6 +75,9 @@ export function CryptoCheckoutOption({
       </Button>
       {expanded && !blocked && (
         <Div className="grid gap-3">
+          <Div className="px-1 text-sm text-muted-foreground">
+            {t("partialCrypto.sendExact")}
+          </Div>
           <Div
             className="flex items-start gap-2 px-1"
             data-testid="crypto-prefill-email"

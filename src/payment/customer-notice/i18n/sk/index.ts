@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
     category: "Platby",
     preview: {
       kind: {
+        partialCryptoCredit: "Platba kryptomenou bola pripísaná",
         label: "Druh",
         description: "O akej platobnej udalosti e-mail je",
         receipt: "Potvrdenie platby",
@@ -39,6 +40,20 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    partialCryptoCredit: {
+      reference: "Referenčné číslo NOWPayments {{itemName}}.",
+      details:
+        "Dostali sme {{received}} z {{expected}} {{currency}}. Chýba {{shortfall}} {{currency}}. Za tento nákup sme pridelili {{amount}} z {{fullCredits}} kreditov.",
+      active:
+        "Váš plán bol aktivovaný na bežné fakturačné obdobie. Ďalšie obnovenie bude za plnú cenu.",
+      remainderHelp: "Kontaktujte podporu a doplaťte zvyšok",
+      subject: "Platbu kryptomenou sme pripísali ako kredity",
+      previewText: "Do zostatku sme pripísali {{amount}} kreditov.",
+      headline: "Platba kryptomenou bola pripísaná",
+      body: "Dostali sme menej, než bola suma uvedená pri platbe. Mrzí nás to. Za prijatú sumu sme vám pripísali {{amount}} kreditov.",
+      next: "Pôvodný nákup zostáva nedokončený. Kredity môžete použiť zo svojho zostatku. Referenčné číslo NOWPayments {{itemName}}.",
+      cta: "Zobraziť kredity",
+    },
     greeting: "Ahoj {{privateName}},",
     greetingNoName: "Ahoj,",
     processor:

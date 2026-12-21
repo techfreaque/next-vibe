@@ -203,6 +203,26 @@ export const translations: typeof enTranslations = {
     monthly: "Mensile",
     yearly: "Annuale",
   },
+  partialCrypto: {
+    shortfall: "Mancano {{shortfall}} {{currency}}.",
+    proportional: "Sono stati aggiunti {{credits}} crediti su {{fullCredits}}.",
+    scheduled:
+      "{{credits}} crediti su {{fullCredits}} saranno aggiunti all’inizio del periodo pagato.",
+    active:
+      "Il piano è stato attivato per il normale periodo di fatturazione. Il prossimo rinnovo sarà a prezzo pieno.",
+    remainderHelp: "Contatta l’assistenza per saldare l’importo rimanente",
+    credited: "Abbiamo aggiunto {{credits}} crediti al tuo saldo.",
+    title: "Pagamento in criptovaluta incompleto",
+    checkTitle: "Controlla il pagamento in criptovaluta",
+    reference: "Riferimento NOWPayments {{paymentId}}.",
+    amounts: "Ricevuti {{received}} su {{expected}} {{currency}}.",
+    body: "Questi pagamenti non hanno ancora aggiunto crediti. Contatta l’assistenza prima di inviare altri fondi.",
+    checkBody:
+      "L’aggiornamento del pagamento può richiedere qualche istante. Aggiorna questa pagina per verificarne lo stato oppure contatta l’assistenza prima di inviare altri fondi.",
+    support: "Contatta l’assistenza",
+    sendExact:
+      "Per i pagamenti in criptovaluta, assicurati che NOWPayments riceva l’intero importo indicato al momento del pagamento. Se il portafoglio o la piattaforma trattiene una commissione di prelievo, aggiungila all’importo da inviare.",
+  },
   availability: {
     whopCardLabel: "Carta",
     whopCardDescription:

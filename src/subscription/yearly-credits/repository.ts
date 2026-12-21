@@ -33,6 +33,7 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 import { paymentTransactions, paymentWebhooks } from "@/payment/db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
+import { readNowPaymentsPeriodCredits } from "@/payment/providers/nowpayments/payment-record";
 import {
   getTierCredits,
   getTierProductForPlan,
@@ -83,6 +84,7 @@ async function liveYearlySubscriptions(): Promise<
     userId: string;
     userEmail: string;
     planId: string;
+    provider: typeof subscriptions.$inferSelect.provider;
     providerSubscriptionId: string | null;
     currentPeriodStart: Date;
     currentPeriodEnd: Date;
@@ -141,6 +143,7 @@ async function liveYearlySubscriptions(): Promise<
       userId: users.id,
       userEmail: users.email,
       planId: subscriptions.planId,
+      provider: subscriptions.provider,
       providerSubscriptionId: subscriptions.providerSubscriptionId,
       currentPeriodStart: subscriptions.currentPeriodStart,
       currentPeriodEnd: subscriptions.currentPeriodEnd,
@@ -227,9 +230,19 @@ export class YearlyCreditsRepository {
         if (!slot || slot.index === 0) {
           continue;
         }
-        const tierCredits = getTierCredits(
-          getTierProductForPlan(sub.planId) ?? ProductIds.SUBSCRIPTION,
-        );
+        const proportional =
+          sub.provider === PaymentProvider.NOWPAYMENTS &&
+          sub.providerSubscriptionId
+            ? await readNowPaymentsPeriodCredits(
+                sub.userId,
+                sub.providerSubscriptionId,
+              )
+            : undefined;
+        const tierCredits =
+          proportional ??
+          getTierCredits(
+            getTierProductForPlan(sub.planId) ?? ProductIds.SUBSCRIPTION,
+          );
         const grant = await CreditRepository.addUserCredits(
           sub.userId,
           tierCredits,
@@ -301,7 +314,15 @@ export class YearlyCreditsRepository {
         const subKey = sub.providerSubscriptionId ?? sub.id;
         const tierProductId =
           getTierProductForPlan(sub.planId) ?? ProductIds.SUBSCRIPTION;
-        const tierCredits = getTierCredits(tierProductId);
+        const proportional =
+          sub.provider === PaymentProvider.NOWPAYMENTS &&
+          sub.providerSubscriptionId
+            ? await readNowPaymentsPeriodCredits(
+                sub.userId,
+                sub.providerSubscriptionId,
+              )
+            : undefined;
+        const tierCredits = proportional ?? getTierCredits(tierProductId);
         const current = currentMonthSlot(
           sub.currentPeriodStart,
           sub.currentPeriodEnd,

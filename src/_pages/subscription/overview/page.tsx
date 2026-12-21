@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { JsonLd, type JsonLdNode } from "next-vibe/ui/components/json-ld";
 import type { JSX } from "react";
@@ -14,6 +15,10 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { resolveBillingLowCreditPackNudge } from "@/credits/low-credit-pack-nudge";
 import type { LowCreditPackNudgeData } from "@/credits/low-credit-pack-nudge-threshold";
 import { CreditRepository } from "@/credits/repository";
+import {
+  type NowPaymentsUnderpayment,
+  readNowPaymentsUnderpayments,
+} from "@/payment/providers/nowpayments/payment-record";
 
 import { generateSubscriptionMetadata } from "../metadata";
 import { subscriptionLoader } from "../shared-loader";
@@ -36,6 +41,7 @@ export interface OverviewPageData {
   user: Awaited<ReturnType<typeof subscriptionLoader>>["user"];
   initialCredits: CreditsGetResponseOutput | null;
   packNudge: LowCreditPackNudgeData | null;
+  underpayments: NowPaymentsUnderpayment[];
   /** Service and Offer JSON-LD for the public pricing page. */
   structuredData: JsonLdNode;
 }
@@ -52,12 +58,21 @@ export async function tanstackLoader({
   ]);
   const { t } = creditsScopedTranslation.scopedT(locale);
   const logger = createEndpointLogger(false, locale);
-  const balance = await CreditRepository.getCreditBalanceForUser(
-    data.user,
-    locale,
-    logger,
-    t,
-  );
+  const [balance, underpayments] = await Promise.all([
+    CreditRepository.getCreditBalanceForUser(data.user, locale, logger, t),
+    data.user.isPublic
+      ? []
+      : readNowPaymentsUnderpayments(
+          data.user.id,
+          typeof query.cbtoken === "string" ? query.cbtoken : undefined,
+        ).catch((error) => {
+          logger.error("Failed to load partial crypto payments", {
+            error: parseError(error),
+            userId: data.user.id,
+          });
+          return [];
+        }),
+  ]);
   const initialCredits = balance.success ? balance.data : null;
   const packNudge = await resolveBillingLowCreditPackNudge({
     user: data.user,
@@ -70,6 +85,7 @@ export async function tanstackLoader({
     ...data,
     initialCredits,
     packNudge,
+    underpayments,
     structuredData: buildPricingStructuredData({
       locale,
       modelCount: getAvailableChatModelCount(false, availability),
@@ -82,6 +98,7 @@ export function TanstackPage({
   user,
   initialCredits,
   packNudge,
+  underpayments,
   structuredData,
 }: OverviewPageData): JSX.Element {
   return (
@@ -92,6 +109,7 @@ export function TanstackPage({
         user={user}
         initialCredits={initialCredits}
         packNudge={packNudge}
+        underpayments={underpayments}
       />
     </>
   );

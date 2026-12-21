@@ -102,6 +102,7 @@ describe("NOWPayments payment id persistence", () => {
             status: "partially_paid",
             payCurrency: "btc",
             actuallyPaid: "0.0004",
+            partialCreditEligible: true,
           },
         },
       },
@@ -148,5 +149,72 @@ describe("NOWPayments payment id persistence", () => {
       .from(paymentTransactions)
       .where(eq(paymentTransactions.providerSessionId, stripeSession));
     expect(stripeRow.providerPaymentIntentId).toBeNull();
+  });
+
+  it("shows outstanding partial deposits for their owner after a newer checkout succeeds", async () => {
+    const {
+      readNowPaymentsUnderpayments,
+      readNowPaymentsRecords,
+      recordNowPaymentsPayment,
+    } = await import("./payment-record");
+    const userId = crypto.randomUUID();
+    const base = {
+      userId,
+      provider: PaymentProvider.NOWPAYMENTS,
+      mode: CheckoutMode.PAYMENT,
+      status: PaymentStatus.PROCESSING,
+      amount: "8.00",
+      currency: "USD",
+    } satisfies typeof paymentTransactions.$inferInsert;
+    const deposit = {
+      status: "partially_paid",
+      payCurrency: "btc",
+      payAmount: "0.00022",
+      actuallyPaid: "0.0002",
+    };
+    await db.insert(paymentTransactions).values([
+      {
+        ...base,
+        providerSessionId: "old_partial",
+        createdAt: new Date("2026-01-01"),
+        metadata: { nowpayments: { payments: { "1234": deposit } } },
+      },
+      {
+        ...base,
+        providerSessionId: "paid_invoice",
+        status: PaymentStatus.SUCCEEDED,
+        metadata: { nowpayments: { payments: { "5678": deposit } } },
+      },
+      {
+        ...base,
+        userId: crypto.randomUUID(),
+        providerSessionId: "different_user",
+        metadata: { nowpayments: { payments: { "9876": deposit } } },
+      },
+    ]);
+
+    expect(await readNowPaymentsUnderpayments(userId)).toEqual([
+      {
+        paymentId: "1234",
+        amounts: {
+          expected: "0.00022",
+          received: "0.0002",
+          currency: "BTC",
+          shortfall: "0.00002",
+        },
+      },
+    ]);
+    await recordNowPaymentsPayment({
+      ...deposit,
+      invoiceId: "old_partial",
+      paymentId: "1234",
+    });
+    const [legacy] = await db
+      .select({ metadata: paymentTransactions.metadata })
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.providerSessionId, "old_partial"));
+    expect(
+      readNowPaymentsRecords(legacy.metadata)["1234"]?.partialCreditEligible,
+    ).toBe(false);
   });
 });

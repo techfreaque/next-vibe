@@ -27,7 +27,7 @@ export function createNowPaymentsTestDatabase(): {
           id uuid DEFAULT gen_random_uuid() PRIMARY KEY, user_id uuid, deleted_user_ref text,
           company_id uuid, provider_invoice_id text NOT NULL, invoice_number text,
           invoice_sequence_number int, amount numeric(10, 2), currency text,
-          status text, invoice_url text, invoice_pdf text, due_date timestamp,
+          status text, invoice_url text, invoice_pdf text, invoice_date timestamp, due_date timestamp,
           paid_at timestamp, callback_token text, notes text, journal_entry_id uuid,
           metadata jsonb, created_at timestamp, updated_at timestamp,
           partner_id uuid,
@@ -38,6 +38,10 @@ export function createNowPaymentsTestDatabase(): {
           provider_event_id text NOT NULL UNIQUE, event_type text NOT NULL,
           processed boolean NOT NULL DEFAULT false, data jsonb NOT NULL,
           created_at timestamp NOT NULL DEFAULT now(), processed_at timestamp
+        );
+        CREATE TABLE credit_grant_audit (
+          transaction_id uuid, target_user_id uuid, grant_reason text,
+          amount numeric(16, 6)
         );
       `);
     },

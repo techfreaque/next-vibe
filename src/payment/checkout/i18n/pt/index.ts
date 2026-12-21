@@ -203,6 +203,26 @@ export const translations: typeof enTranslations = {
     monthly: "Mensal",
     yearly: "Anual",
   },
+  partialCrypto: {
+    shortfall: "Faltam {{shortfall}} {{currency}}.",
+    proportional: "Foram adicionados {{credits}} de {{fullCredits}} créditos.",
+    scheduled:
+      "{{credits}} de {{fullCredits}} créditos serão adicionados no início do período pago.",
+    active:
+      "Seu plano foi ativado pelo período de cobrança normal. A próxima renovação será pelo preço integral.",
+    remainderHelp: "Falar com o suporte para pagar o valor restante",
+    credited: "Adicionamos {{credits}} créditos ao seu saldo.",
+    title: "Pagamento em criptomoeda incompleto",
+    checkTitle: "Confira seu pagamento em criptomoeda",
+    reference: "Referência da NOWPayments {{paymentId}}.",
+    amounts: "Recebemos {{received}} de {{expected}} {{currency}}.",
+    body: "Esses pagamentos ainda não adicionaram créditos. Fale com o suporte antes de enviar mais fundos.",
+    checkBody:
+      "A atualização pode levar alguns instantes. Atualize esta página para conferir o status ou fale com o suporte antes de enviar mais fundos.",
+    support: "Falar com o suporte",
+    sendExact:
+      "Ao pagar com criptomoeda, verifique se a NOWPayments recebe o valor integral mostrado no checkout. Se a carteira ou corretora descontar uma taxa de saque, some essa taxa ao valor que você enviar.",
+  },
   availability: {
     whopCardLabel: "Cartão",
     whopCardDescription:

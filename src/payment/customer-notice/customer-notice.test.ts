@@ -432,6 +432,35 @@ describe("Billing notices (Whop)", () => {
     ).toBe(false);
   });
 
+  it("explains the proportional crypto credits and how to pay the remainder", async () => {
+    sent.length = 0;
+    expect(
+      await CustomerNoticeRepository.sendPartialCryptoCredit(
+        customer.user.id,
+        {
+          credits: 720,
+          fullCredits: 800,
+          subscription: true,
+          amounts: {
+            received: "0.00018",
+            expected: "0.00020",
+            shortfall: "0.00002",
+            currency: "BTC",
+          },
+          mail: "pending",
+        },
+        "fixture-partial",
+        logger,
+      ),
+    ).toBe(true);
+    expect(sent[0]?.locale).toBe("de-DE");
+    const html = await renderMail(0);
+    expect(html).toContain("0.00002 BTC");
+    expect(html).toContain("720 von 800 Credits");
+    expect(html).toContain("Die nächste Verlängerung kostet den vollen Preis");
+    expect(html).toContain("/de-DE/user/support");
+  });
+
   it("cancellation: one mail per claim, period end date, none for disputes", async () => {
     sent.length = 0;
     const periodEnd = new Date(Date.now() + 20 * DAY_MS);

@@ -29,3 +29,8 @@ export function subscriptionRenewalSessionKeyPrefix(
 export function nowPaymentsInvoiceGrantId(invoiceId: string): string {
   return `nowpayments-${invoiceId}`;
 }
+
+/** The full prepaid term of a NOWPayments checkout, independent of the credit grant. */
+export function nowPaymentsPeriodEnd(start: Date, yearly: boolean): Date {
+  return new Date(start.getTime() + (yearly ? 365 : 30) * 24 * 60 * 60 * 1000);
+}

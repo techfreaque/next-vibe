@@ -203,6 +203,26 @@ export const translations: typeof enTranslations = {
     monthly: "Mesačne",
     yearly: "Ročne",
   },
+  partialCrypto: {
+    shortfall: "Chýba {{shortfall}} {{currency}}.",
+    proportional: "Pridelených {{credits}} z {{fullCredits}} kreditov.",
+    scheduled:
+      "{{credits}} z {{fullCredits}} kreditov bude pripísaných na začiatku zaplateného obdobia.",
+    active:
+      "Váš plán bol aktivovaný na bežné fakturačné obdobie. Ďalšie obnovenie bude za plnú cenu.",
+    remainderHelp: "Kontaktujte podporu a doplaťte zvyšok",
+    credited: "Do zostatku sme pripísali {{credits}} kreditov.",
+    title: "Neúplná platba kryptomenou",
+    checkTitle: "Skontrolujte platbu kryptomenou",
+    reference: "Referenčné číslo NOWPayments {{paymentId}}.",
+    amounts: "Prijaté {{received}} z {{expected}} {{currency}}.",
+    body: "Za tieto platby zatiaľ neboli pripísané kredity. Pred odoslaním ďalších prostriedkov kontaktujte podporu.",
+    checkBody:
+      "Aktualizácia platby môže chvíľu trvať. Obnovte túto stránku a skontrolujte stav alebo pred odoslaním ďalších prostriedkov kontaktujte podporu.",
+    support: "Kontaktovať podporu",
+    sendExact:
+      "Pri platbe kryptomenou sa uistite, že NOWPayments dostane celú sumu zobrazenú pri platbe. Ak peňaženka alebo burza odpočítava poplatok za výber, pripočítajte ho k odosielanej sume.",
+  },
   availability: {
     whopCardLabel: "Karta",
     whopCardDescription: "Visa, Mastercard a ďalšie. Bezpečná platba cez Whop.",

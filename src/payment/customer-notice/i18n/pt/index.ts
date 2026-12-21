@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
     category: "Pagamentos",
     preview: {
       kind: {
+        partialCryptoCredit: "Pagamento em criptomoeda creditado",
         label: "Tipo",
         description: "De qual evento de pagamento o e-mail trata",
         receipt: "Recibo",
@@ -39,6 +40,20 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    partialCryptoCredit: {
+      reference: "Referência da NOWPayments {{itemName}}.",
+      details:
+        "Recebemos {{received}} de {{expected}} {{currency}}. Faltam {{shortfall}} {{currency}}. Aplicamos {{amount}} de {{fullCredits}} créditos a esta compra.",
+      active:
+        "Seu plano foi ativado pelo período de cobrança normal. A próxima renovação será pelo preço integral.",
+      remainderHelp: "Falar com o suporte para pagar o valor restante",
+      subject: "Seu pagamento em criptomoeda foi convertido em créditos",
+      previewText: "Adicionamos {{amount}} créditos ao seu saldo.",
+      headline: "Pagamento em criptomoeda creditado",
+      body: "Recebemos menos do que o valor indicado no checkout. Pedimos desculpas pelo transtorno. Adicionamos {{amount}} créditos pelo valor recebido.",
+      next: "A compra original continua incompleta. Você pode usar os créditos do seu saldo. Referência da NOWPayments {{itemName}}.",
+      cta: "Ver seus créditos",
+    },
     greeting: "Olá, {{privateName}},",
     greetingNoName: "Olá,",
     processor:

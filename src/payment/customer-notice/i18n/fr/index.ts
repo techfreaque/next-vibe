@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
     category: "Paiements",
     preview: {
       kind: {
+        partialCryptoCredit: "Paiement en cryptomonnaie crédité",
         label: "Type",
         description: "L'événement de paiement dont parle l'e-mail",
         receipt: "Reçu",
@@ -40,6 +41,20 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    partialCryptoCredit: {
+      reference: "Référence NOWPayments {{itemName}}.",
+      details:
+        "Nous avons reçu {{received}} sur {{expected}} {{currency}}. Il manque {{shortfall}} {{currency}}. Nous avons attribué {{amount}} crédits sur {{fullCredits}} à cet achat.",
+      active:
+        "Votre abonnement a été activé pour sa période de facturation habituelle. Le prochain renouvellement sera au plein tarif.",
+      remainderHelp: "Contacter l’assistance pour payer le solde",
+      subject: "Votre paiement en cryptomonnaie a été converti en crédits",
+      previewText: "{{amount}} crédits ont été ajoutés à votre solde.",
+      headline: "Paiement en cryptomonnaie crédité",
+      body: "Nous avons reçu moins que le montant demandé. Veuillez nous excuser pour ce désagrément. Nous avons ajouté {{amount}} crédits pour le montant reçu.",
+      next: "L’achat initial reste incomplet. Les crédits sont disponibles sur votre compte. Référence NOWPayments {{itemName}}.",
+      cta: "Voir vos crédits",
+    },
     greeting: "Bonjour {{privateName}},",
     greetingNoName: "Bonjour,",
     processor:

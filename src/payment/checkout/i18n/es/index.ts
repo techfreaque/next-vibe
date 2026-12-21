@@ -203,6 +203,26 @@ export const translations: typeof enTranslations = {
     monthly: "Mensual",
     yearly: "Anual",
   },
+  partialCrypto: {
+    shortfall: "Faltan {{shortfall}} {{currency}}.",
+    proportional: "Se añadieron {{credits}} de {{fullCredits}} créditos.",
+    scheduled:
+      "Se añadirán {{credits}} de {{fullCredits}} créditos cuando empiece el periodo pagado.",
+    active:
+      "Tu plan se activó por su periodo de facturación habitual. La próxima renovación será al precio completo.",
+    remainderHelp: "Contactar con soporte para pagar el importe restante",
+    credited: "Se añadieron {{credits}} créditos a tu saldo.",
+    title: "Pago en criptomonedas incompleto",
+    checkTitle: "Consulta tu pago en criptomonedas",
+    reference: "Referencia de NOWPayments {{paymentId}}.",
+    amounts: "Se recibieron {{received}} de {{expected}} {{currency}}.",
+    body: "Estos pagos aún no han añadido créditos. Contacta con soporte antes de enviar más fondos.",
+    checkBody:
+      "El estado del pago puede tardar un momento en actualizarse. Actualiza esta página para verlo o contacta con soporte antes de enviar más fondos.",
+    support: "Contactar con soporte",
+    sendExact:
+      "Si pagas con criptomonedas, asegúrate de que NOWPayments reciba el importe completo indicado al pagar. Si tu cartera o plataforma deduce una comisión de retiro, súmala al importe que envías.",
+  },
   availability: {
     whopCardLabel: "Tarjeta",
     whopCardDescription: "Visa, Mastercard y más. Pago seguro con Whop.",

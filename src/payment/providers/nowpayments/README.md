@@ -75,7 +75,10 @@ Add the following to your `.env` file:
 # NOWPayments Configuration
 NOWPAYMENTS_API_KEY="your_api_key_here"
 NOWPAYMENTS_IPN_SECRET="your_ipn_secret_here"
+NOWPAYMENTS_FEE_PAID_BY_USER="true"
 ```
+
+The fee setting adds NOWPayments' fees to the checkout quote. The sending wallet or exchange can still deduct its own withdrawal fee. Buyers should check the amount the recipient will receive.
 
 ### Getting API Credentials
 
@@ -235,7 +238,7 @@ re-reads unsettled rows that have a payment id and feeds the result through
 | `confirmed`        | `payment_intent.processing`     | `payment_intent.processing`     | Blockchain confirmed         |
 | `sending`          | `payment_intent.processing`     | `payment_intent.processing`     | Sending funds to merchant    |
 | `finished`         | `checkout.session.completed`    | `invoice.payment_succeeded`     | Payment complete             |
-| `partially_paid`   | `payment_intent.processing`     | `payment_intent.processing`     | Underpaid (waiting for more) |
+| `partially_paid`   | `payment_intent.processing`     | `payment_intent.processing`     | Underpaid (shown in billing) |
 | `failed`           | `payment_intent.payment_failed` | `payment_intent.payment_failed` | Payment failed               |
 | `refunded`         | `charge.refunded`               | `charge.refunded`               | Payment refunded             |
 | `expired`          | `payment_intent.canceled`       | `payment_intent.canceled`       | Payment session expired      |
@@ -555,7 +558,12 @@ const session = await provider.createCheckoutSession(
 
 ### Potential Features
 
-- [ ] Add support for partially paid invoices
+- [x] Show partially paid invoices in billing and configure the provider return URL
+- [x] Credit the received value of a verified partial settlement and email the buyer
+
+The reconciliation task requires a positive payout amount on the authenticated payment response. It grants the purchased credits multiplied by the received share of the coin quote. A subscription keeps its normal prepaid period and full renewal price. Annual subscriptions use the scaled monthly grant for the remaining months of that same invoice. Credit packs receive scaled permanent credits. Billing and email show the shortfall and direct buyers to support to arrange the remainder.
+
+Automatic grants apply when a payment first becomes partial following rollout, including payments on older invoices. Configure `NOWPAYMENTS_MANUAL_PARTIAL_CREDITS` with comma-separated `payment-id:credit-ledger-transaction-uuid` pairs for deposits already recorded as partial and compensated. Reconciliation checks the existing compensation receipt and its owner before recording the link. Historical links do not send a new email.
 - [ ] Implement payment status polling fallback
 - [ ] Add currency conversion display
 - [ ] Support for custom payment timeouts

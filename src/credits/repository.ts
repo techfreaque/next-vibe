@@ -7578,6 +7578,27 @@ export class CreditRepository {
    * Fire-and-forget: fetch updated balance and broadcast it on the credits WS channel.
    * Called after every credit deduction so the client balance updates in real time.
    */
+  static async emitUserBalanceUpdate(
+    userId: string,
+    logger: EndpointLogger,
+    t: CreditsT,
+    locale: CountryLanguage,
+  ): Promise<void> {
+    const [link] = await db
+      .select({ leadId: userLeadLinks.leadId })
+      .from(userLeadLinks)
+      .where(eq(userLeadLinks.userId, userId))
+      .limit(1);
+    if (link) {
+      CreditRepository.emitBalanceUpdate(
+        { isPublic: false, id: userId, leadId: link.leadId, roles: [] },
+        logger,
+        t,
+        locale,
+      );
+    }
+  }
+
   private static emitBalanceUpdate(
     user: JwtPayloadType,
     logger: EndpointLogger,

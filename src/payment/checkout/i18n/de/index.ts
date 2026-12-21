@@ -203,6 +203,26 @@ export const translations: typeof enTranslations = {
     monthly: "Monatlich",
     yearly: "Jährlich",
   },
+  partialCrypto: {
+    shortfall: "Es fehlen {{shortfall}} {{currency}}.",
+    proportional: "{{credits}} von {{fullCredits}} Credits gutgeschrieben.",
+    scheduled:
+      "{{credits}} von {{fullCredits}} Credits sind für den Beginn des bezahlten Zeitraums vorgesehen.",
+    active:
+      "Dein Abo wurde für den regulären Abrechnungszeitraum aktiviert. Die nächste Verlängerung kostet den vollen Preis.",
+    remainderHelp: "Restbetrag mit dem Support klären",
+    credited: "{{credits}} Credits gutgeschrieben.",
+    title: "Kryptozahlung nicht vollständig",
+    checkTitle: "Kryptozahlung prüfen",
+    reference: "NOWPayments-Referenz {{paymentId}}.",
+    amounts: "{{received}} von {{expected}} {{currency}} erhalten.",
+    body: "Für diese Zahlungen wurden noch keine Credits gutgeschrieben. Kontaktiere den Support, bevor du weiteres Geld sendest.",
+    checkBody:
+      "Die Aktualisierung kann einen Moment dauern. Lade diese Seite neu, um den Status zu prüfen, oder kontaktiere den Support, bevor du weiteres Geld sendest.",
+    support: "Support kontaktieren",
+    sendExact:
+      "Bei Kryptozahlungen muss der beim Bezahlen angezeigte Betrag vollständig bei NOWPayments ankommen. Wenn deine Wallet oder Börse eine Auszahlungsgebühr abzieht, rechne sie zum Sendebetrag hinzu.",
+  },
   availability: {
     whopCardLabel: "Karte",
     whopCardDescription:

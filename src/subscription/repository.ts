@@ -79,6 +79,7 @@ import {
   stripeCancellationDetails,
   toStripeFeedback,
 } from "./cancellation-details";
+import { activateCheckoutSubscription } from "./checkout-activation";
 import type {
   SubscriptionCreatePostRequestOutput,
   SubscriptionCreatePostResponseOutput,
@@ -108,6 +109,7 @@ import {
 import { getPlanChangePath, planChangeStartsNow } from "./plan-offers";
 import {
   nowPaymentsInvoiceGrantId,
+  nowPaymentsPeriodEnd,
   subscriptionRenewalSessionKey,
 } from "./renewal-key";
 import type {
@@ -1613,10 +1615,7 @@ export class SubscriptionRepository {
             )
             .limit(1);
           currentPeriodStart = checkoutRow?.createdAt ?? new Date();
-          const periodMs = isYearly
-            ? 365 * 24 * 60 * 60 * 1000
-            : 30 * 24 * 60 * 60 * 1000;
-          currentPeriodEnd = new Date(currentPeriodStart.getTime() + periodMs);
+          currentPeriodEnd = nowPaymentsPeriodEnd(currentPeriodStart, isYearly);
         }
 
         logger.info("NOWPayments one-time subscription checkout", {
@@ -1866,46 +1865,16 @@ export class SubscriptionRepository {
         if (duplicate) {
           return { duplicate: true, primary: currentMembership };
         }
-        await tx
-          .insert(subscriptions)
-          .values({
-            userId: userId,
-            planId: planValue,
-            billingInterval: billingIntervalValue,
-            productId: tierProductId,
-            status: SubscriptionStatus.ACTIVE,
-            provider: providerEnum,
-            providerSubscriptionId,
-            currentPeriodStart,
-            currentPeriodEnd,
-          })
-          .onConflictDoUpdate({
-            target: subscriptions.userId,
-            set: {
-              // A returning subscriber may pick a different tier or interval.
-              planId: planValue,
-              billingInterval: billingIntervalValue,
-              productId: tierProductId,
-              provider: providerEnum,
-              cancelAtPeriodEnd: false,
-              cancelAt: null,
-              canceledAt: null,
-              endedAt: null,
-              cancellationReason: null,
-              cancellationFeedback: null,
-              cancellationComment: null,
-              cancellationTrigger: null,
-              cancellationSource: null,
-              cancellationAlertedAt: null,
-              paymentFailedAt: null,
-              gracePeriodEndsAt: null,
-              status: SubscriptionStatus.ACTIVE,
-              providerSubscriptionId,
-              currentPeriodStart,
-              currentPeriodEnd,
-              updatedAt: new Date(),
-            },
-          });
+        await activateCheckoutSubscription(tx, {
+          userId,
+          planId: planValue,
+          billingInterval: billingIntervalValue,
+          productId: tierProductId,
+          provider: providerEnum,
+          providerSubscriptionId,
+          currentPeriodStart,
+          currentPeriodEnd,
+        });
         return { duplicate: false, primary: currentMembership };
       });
 
@@ -1940,7 +1909,10 @@ export class SubscriptionRepository {
           if (switched.firstApply) {
             await sendOpsMail(true);
           }
-          return undefined;
+          return {
+            startMs: switched.periodStart.getTime(),
+            endMs: switched.periodEnd.getTime(),
+          };
         }
       }
 

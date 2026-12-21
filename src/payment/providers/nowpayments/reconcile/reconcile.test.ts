@@ -12,8 +12,10 @@ import {
   mock,
   spyOn,
 } from "bun:test";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { CreditGrantReason } from "@/credits/enum";
 
 import { paymentTransactions, paymentWebhooks } from "../../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../../enum";
@@ -120,6 +122,49 @@ describe("NOWPayments reconcile", () => {
     expect(webhook).toMatchObject({
       providerEventId: `${failingPaymentId}_failed`,
       processed: true,
+    });
+  });
+
+  it("links a legacy credit receipt without granting credits or queuing mail", async () => {
+    const { registerManualPartialCredits } = await import("../partial-credit");
+    const { readPartialCreditReceipts } = await import("../payment-record");
+    const receiptId = crypto.randomUUID();
+    const paymentId = "7004";
+    const [checkout] = await db
+      .insert(paymentTransactions)
+      .values({
+        userId,
+        provider: PaymentProvider.NOWPAYMENTS,
+        mode: CheckoutMode.PAYMENT,
+        status: PaymentStatus.PROCESSING,
+        providerSessionId: "8004",
+        providerPaymentIntentId: paymentId,
+        amount: "8.00",
+        currency: "USD",
+        metadata: {
+          nowpayments: {
+            payments: { [paymentId]: { status: "partially_paid" } },
+          },
+        },
+      })
+      .returning({ id: paymentTransactions.id });
+    await db.execute(sql`
+      INSERT INTO credit_grant_audit (transaction_id, target_user_id, grant_reason, amount)
+      VALUES (${receiptId}, ${userId}, ${CreditGrantReason.COMPENSATION}, 321)
+    `);
+    const request = `${paymentId}:${receiptId}`;
+    expect(await registerManualPartialCredits(request)).toBe(true);
+    expect(await registerManualPartialCredits(request)).toBe(true);
+    const [after] = await db
+      .select({ metadata: paymentTransactions.metadata })
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.id, checkout.id));
+    expect(readPartialCreditReceipts(after.metadata)).toEqual({
+      [paymentId]: {
+        credits: 321,
+        mail: "manual",
+        grantTransactionId: receiptId,
+      },
     });
   });
 });

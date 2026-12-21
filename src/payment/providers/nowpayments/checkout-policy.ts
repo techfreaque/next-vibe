@@ -9,6 +9,10 @@ import { z } from "zod";
 import { paymentInvoices, paymentTransactions } from "../../db";
 import { InvoiceStatus, PaymentProvider, PaymentStatus } from "../../enum";
 import type { WebhookEvent } from "../types";
+import {
+  readNowPaymentsRecords,
+  readPartialCreditReceipts,
+} from "./payment-record";
 
 export const NOWPAYMENTS_REFUND_REVIEW_CODE =
   "nowpayments_late_payment_refund_review";
@@ -106,6 +110,7 @@ export async function withholdNowPaymentsEvent(
             userId: paymentTransactions.userId,
             status: paymentTransactions.status,
             failureCode: paymentTransactions.failureCode,
+            metadata: paymentTransactions.metadata,
             cancelledAt,
             latePayments,
           })
@@ -131,6 +136,23 @@ export async function withholdNowPaymentsEvent(
           .for("share")
       : [];
 
+    if (
+      checkout &&
+      providerStatus === "finished" &&
+      (Object.keys(readPartialCreditReceipts(checkout.metadata)).length > 0 ||
+        Object.values(readNowPaymentsRecords(checkout.metadata)).some(
+          (payment) => payment.partialCreditEligible === false,
+        ))
+    ) {
+      logger.warn(
+        "NOWPayments completion after partial credit requires review",
+        {
+          invoiceId,
+          paymentId: metadata?.paymentId,
+        },
+      );
+      return { withheld: true, review: false };
+    }
     if (checkout?.status === PaymentStatus.SUCCEEDED) {
       return {
         withheld: (owner?.isBanned ?? false) && providerStatus === "finished",

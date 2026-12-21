@@ -51,6 +51,20 @@ export const {
       "Set to true once card payments (fiat operations) are enabled in the NOWPayments Partner Profile. The buy page then labels NOWPayments as card or crypto.",
     commented: true,
   },
+  NOWPAYMENTS_FEE_PAID_BY_USER: {
+    schema: z.enum(["true", "false"]).default("true"),
+    example: "true",
+    comment:
+      "Include NOWPayments fees in the customer's invoice quote. The sender's wallet or exchange may charge its own withdrawal fee separately.",
+    commented: true,
+  },
+  NOWPAYMENTS_MANUAL_PARTIAL_CREDITS: {
+    schema: z.string().default(""),
+    example: "",
+    comment:
+      "Historical partial-payment receipts to link on reconciliation. Comma-separated NOWPayments payment ID:credit transaction UUID pairs.",
+    commented: true,
+  },
   NOWPAYMENTS_CALLBACK_DOMAIN: {
     schema: z.string().url().optional(),
     example: "https://your-domain.com",

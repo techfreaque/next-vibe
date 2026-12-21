@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
     category: "Płatności",
     preview: {
       kind: {
+        partialCryptoCredit: "Rozliczenie płatności kryptowalutą",
         label: "Rodzaj",
         description: "Którego zdarzenia płatniczego dotyczy mail",
         receipt: "Potwierdzenie płatności",
@@ -39,6 +40,20 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    partialCryptoCredit: {
+      reference: "Numer referencyjny NOWPayments {{itemName}}.",
+      details:
+        "Otrzymaliśmy {{received}} z {{expected}} {{currency}}. Brakuje {{shortfall}} {{currency}}. Za ten zakup przyznaliśmy {{amount}} z {{fullCredits}} kredytów.",
+      active:
+        "Twój plan został aktywowany na zwykły okres rozliczeniowy. Kolejne odnowienie będzie w pełnej cenie.",
+      remainderHelp: "Skontaktuj się z pomocą, aby dopłacić",
+      subject: "Za płatność kryptowalutą przyznano kredyty",
+      previewText: "Dodano {{amount}} kredytów do salda.",
+      headline: "Rozliczenie płatności kryptowalutą",
+      body: "Otrzymaliśmy mniej niż kwotę podaną przy płatności. Przepraszamy za niedogodności. Za otrzymaną kwotę dodaliśmy {{amount}} kredytów.",
+      next: "Pierwotny zakup jest nadal nieukończony. Możesz korzystać z kredytów na swoim koncie. Numer referencyjny NOWPayments {{itemName}}.",
+      cta: "Zobacz kredyty",
+    },
     greeting: "Cześć {{privateName}},",
     greetingNoName: "Cześć,",
     processor:
