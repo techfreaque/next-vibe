@@ -27,6 +27,7 @@ import {
   providerReasonPrefix,
   routeFrameReferences,
 } from "./openrouter";
+import { pendingVideoJobId } from "./pending-job";
 
 let originalKey: typeof agentEnv.OPENROUTER_API_KEY;
 beforeEach(() => {
@@ -728,6 +729,7 @@ it("leaves an error row naming the job when it is still running at the safety bo
     locale: "en-US",
   });
   expect(result.success).toBe(false);
+  expect(!result.success && pendingVideoJobId(result)).toBe("job-stuck");
   expect(error).toHaveBeenCalledWith(
     "[OpenRouter Video] Job still running at the media-job safety bound",
     expect.objectContaining({

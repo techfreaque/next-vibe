@@ -34,6 +34,7 @@ import {
 } from "../../shared/provider-job-id";
 import { scopedTranslation } from "../i18n";
 import { prepareInlineFrameImage } from "./inline-frame-image";
+import { withPendingVideoJob } from "./pending-job";
 
 interface ModelsLabVideoResponse {
   /** v7 video-fusion reports a failed job as "failed", v6 as "error". */
@@ -1064,10 +1065,13 @@ export async function generateVideoWithModelsLab(params: {
           ...lastStatusWithLinks,
         },
       });
-      return fail({
-        message: t("post.errors.requestTimedOut"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
+      return withPendingVideoJob(
+        fail({
+          message: t("post.errors.requestTimedOut"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        finalJobId,
+      );
     }
 
     if (result.status === "success") {

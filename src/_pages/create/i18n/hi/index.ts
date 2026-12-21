@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
   estimate: "अनुमानित खर्च",
   credits: "{{amount}} क्रेडिट",
   failed: "जनरेशन फ़ेल हो गया",
+  videoStillProcessing:
+    "तुम्हारा वीडियो अभी बन रहा है। उसकी स्थिति Studio की हिस्ट्री में देख सकते हो।",
   historyError: "आपकी स्टूडियो हिस्ट्री नहीं खुल पाई। फिर से कोशिश करें।",
   unavailable: "इस जनरेटर के लिए अभी कोई मॉडल उपलब्ध नहीं है।",
   file: "ऑडियो फ़ाइल",

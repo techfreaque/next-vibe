@@ -129,6 +129,7 @@ import {
   detectMediaKind,
   generateVideoWithOpenRouter,
 } from "./providers/openrouter";
+import { pendingVideoJobId } from "./providers/pending-job";
 import { generateVideoWithUnbottled } from "./providers/unbottled";
 import {
   generateVideoWithVenice,
@@ -279,6 +280,7 @@ function isVideoRouteOutage(
 ): boolean {
   return (
     !result.success &&
+    !pendingVideoJobId(result) &&
     !signal?.aborted &&
     route.apiProvider !== ApiProvider.UNBOTTLED &&
     result.errorType?.errorKey ===
@@ -1319,6 +1321,9 @@ export class VideoGenerationRepository {
       });
 
       if (!generationResult.success) {
+        if (pendingVideoJobId(generationResult)) {
+          return generationResult;
+        }
         if (videoModel.apiProvider === ApiProvider.UNBOTTLED) {
           // The remote wallet owns the charge and the refusal message.
           return generationResult;

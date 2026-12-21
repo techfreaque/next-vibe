@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
   estimate: "Odhadovaná cena",
   credits: "Kredity: {{amount}}",
   failed: "Generovanie zlyhalo",
+  videoStillProcessing:
+    "Tvoje video sa ešte spracúva. Jeho stav nájdeš v histórii Studia.",
   historyError: "Históriu štúdia sa nepodarilo otvoriť. Skús to znova.",
   unavailable:
     "Pre tento druh tvorby momentálne nie je k dispozícii žiadny model.",

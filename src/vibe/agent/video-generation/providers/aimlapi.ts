@@ -20,6 +20,7 @@ import {
   normalizeProviderJobId,
 } from "../../shared/provider-job-id";
 import { scopedTranslation, type VideoGenerationT } from "../i18n";
+import { withPendingVideoJob } from "./pending-job";
 
 /**
  * AI/ML API (aimlapi.com) video generation: async submit + status polling.
@@ -648,10 +649,13 @@ export async function generateVideoWithAimlapi(params: {
         jobTiming,
       },
     );
-    return fail({
-      message: t("post.errors.requestTimedOut"),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    });
+    return withPendingVideoJob(
+      fail({
+        message: t("post.errors.requestTimedOut"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+      providerJobId,
+    );
   } catch (error) {
     const errorMessage = parseError(error).message;
     logger.error("[AIMLAPI Video] Request failed", { error: errorMessage });

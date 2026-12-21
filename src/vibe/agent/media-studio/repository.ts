@@ -16,6 +16,10 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 import type { CreateKind } from "@/_pages/create/_shared/create-kinds";
 import { scopedTranslation } from "@/_pages/create/i18n";
 
+import {
+  pendingVideoJobId,
+  withPendingVideoJob,
+} from "../video-generation/providers/pending-job";
 import { studioGenerations } from "./db";
 import historyDefinitions from "./history/definition";
 import type { StudioSettings } from "./settings";
@@ -161,8 +165,13 @@ export class MediaStudioRepository {
       }
       return result;
     }
+    const pendingJobId =
+      kind === "video" && !result.success
+        ? pendingVideoJobId(result)
+        : undefined;
+    const finalProviderJobId = pendingJobId ?? recordedProviderJobId;
     // A bookkeeping error after billing must not turn a delivered result into a retry.
-    await save(
+    const saved = await save(
       result.success
         ? {
             status: "completed",
@@ -174,24 +183,37 @@ export class MediaStudioRepository {
               null,
             transcript: result.data.response?.text ?? null,
             credits: result.data.creditCost ?? null,
-            ...(recordedProviderJobId
-              ? { providerJobId: recordedProviderJobId }
+            ...(finalProviderJobId
+              ? { providerJobId: finalProviderJobId }
               : {}),
           }
         : {
-            status: "failed",
-            ...(recordedProviderJobId
-              ? { providerJobId: recordedProviderJobId }
+            status: pendingJobId ? "running" : "failed",
+            ...(finalProviderJobId
+              ? { providerJobId: finalProviderJobId }
               : {}),
           },
     )
-      .then(notifyHistory)
+      .then(() => {
+        notifyHistory();
+        return true;
+      })
       .catch((error: Error) => {
         logger.error("Could not save Studio result", {
           id,
           error: parseError(error).message,
         });
+        return false;
       });
+    if (pendingJobId && saved && !result.success) {
+      return withPendingVideoJob(
+        fail({
+          message: t("videoStillProcessing"),
+          errorType: result.errorType,
+        }),
+        pendingJobId,
+      );
+    }
     return result;
   }
 }

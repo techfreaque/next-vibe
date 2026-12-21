@@ -34,6 +34,7 @@ import {
 } from "../../shared/provider-job-id";
 import { scopedTranslation } from "../i18n";
 import { prepareInlineFrameImage } from "./inline-frame-image";
+import { withPendingVideoJob } from "./pending-job";
 
 type VideoProviderError =
   | string
@@ -938,10 +939,13 @@ export async function generateVideoWithOpenRouter(params: {
         lastPollResponseDate: readProviderResponseDate(lastResponse.headers),
       },
     );
-    return fail({
-      message: t("post.errors.requestTimedOut"),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    });
+    return withPendingVideoJob(
+      fail({
+        message: t("post.errors.requestTimedOut"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+      jobId,
+    );
   } catch (error) {
     const errorMessage = redactReferenceSignatures(parseError(error).message);
     logger.error("[OpenRouter Video] Request failed", { error: errorMessage });

@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
   estimate: "Perkiraan biaya",
   credits: "{{amount}} kredit",
   failed: "Generasi gagal",
+  videoStillProcessing:
+    "Videomu masih diproses. Pantau statusnya di riwayat Studio.",
   historyError: "Riwayat Studio tidak bisa dibuka. Silakan coba lagi.",
   unavailable: "Saat ini belum ada model yang tersedia untuk generator ini.",
   file: "File audio",

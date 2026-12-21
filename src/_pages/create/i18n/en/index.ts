@@ -47,6 +47,8 @@ export const translations = {
   estimate: "Estimated cost",
   credits: "{{amount}} credits",
   failed: "Generation failed",
+  videoStillProcessing:
+    "Your video is still processing. Follow its status in Studio history.",
   historyError: "Could not open your Studio history. Please try again.",
   unavailable: "No model is available for this generator right now.",
   file: "Audio file",

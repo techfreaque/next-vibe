@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
   estimate: "Coût estimé",
   credits: "{{amount}} crédits",
   failed: "La création a échoué",
+  videoStillProcessing:
+    "Ta vidéo est toujours en cours de traitement. Suis son état dans l’historique de Studio.",
   historyError: "Impossible d’ouvrir l’historique du studio. Réessayez.",
   unavailable: "Aucun modèle n’est disponible pour ce format pour le moment.",
   file: "Fichier audio",

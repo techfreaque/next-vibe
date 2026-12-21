@@ -24,6 +24,7 @@ import {
   readProviderResponseDate,
 } from "../../shared/provider-job-id";
 import { scopedTranslation, type VideoGenerationT } from "../i18n";
+import { withPendingVideoJob } from "./pending-job";
 
 /**
  * Venice.ai video generation: async queue + retrieve polling.
@@ -588,10 +589,13 @@ export async function generateVideoWithVenice(params: {
         lastPollResponseDate: readProviderResponseDate(lastResponse.headers),
       },
     );
-    return fail({
-      message: t("post.errors.requestTimedOut"),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    });
+    return withPendingVideoJob(
+      fail({
+        message: t("post.errors.requestTimedOut"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+      providerJobId,
+    );
   } catch (error) {
     const errorMessage = parseError(error).message;
     logger.error("[Venice Video] Request failed", { error: errorMessage });

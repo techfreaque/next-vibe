@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
   estimate: "Costo estimado",
   credits: "{{amount}} créditos",
   failed: "La generación falló",
+  videoStillProcessing:
+    "Tu vídeo sigue en proceso. Consulta su estado en el historial de Studio.",
   historyError: "No se pudo abrir tu historial de Studio. Inténtalo de nuevo.",
   unavailable: "No hay modelo disponible para este generador ahora mismo.",
   file: "Archivo de audio",

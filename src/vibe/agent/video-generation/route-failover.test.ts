@@ -27,6 +27,7 @@ import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import * as models from "./models";
 import * as openRouterProvider from "./providers/openrouter";
+import { pendingVideoJobId } from "./providers/pending-job";
 import { VideoGenerationRepository } from "./repository";
 
 const V7 = "https://modelslab.com/api/v7/video-fusion";
@@ -52,7 +53,16 @@ describe("same-model video route failover", () => {
     );
   });
 
-  it("serves the clip on the next route when a polled ModelsLab job fails, without a ModelsLab resubmit", async () => {
+  it.each([
+    {
+      name: "serves the clip on the next route after the provider's terminal failure",
+      status: "failed",
+    },
+    {
+      name: "keeps waiting without another submission when the provider job is active",
+      status: "processing",
+    },
+  ])("$name", async ({ status }) => {
     agentEnv.MODELSLAB_DEV_API_KEY = "fixture-only";
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -88,8 +98,10 @@ describe("same-model video route failover", () => {
             return Response.json(
               {
                 id: 7001,
-                status: "failed",
-                message: "Request failed, try new API call",
+                status,
+                ...(status === "failed" && {
+                  message: "Request failed, try new API call",
+                }),
               },
               replay,
             );
@@ -137,7 +149,7 @@ describe("same-model video route failover", () => {
       model: hailuo,
       prompt: "Ocean waves at dusk",
     });
-    const callerToolCallId = "video-route-failover";
+    const callerToolCallId = `video-route-failover-${status}`;
     const result = await VideoGenerationRepository.generateVideo(
       request,
       {
@@ -153,9 +165,20 @@ describe("same-model video route failover", () => {
       Platform.NEXT_API,
     );
 
-    expect(result.success, JSON.stringify(result)).toBe(true);
-    // One ModelsLab job (submit + one poll), no resubmit.
+    // Both paths start exactly one ModelsLab job.
     expect(urls.filter((url) => url.startsWith(V7) && url !== fetchUrl)).toHaveLength(1);
+    if (status === "processing") {
+      expect(!result.success && pendingVideoJobId(result)).toBe("7001");
+      expect(openRouter).not.toHaveBeenCalled();
+      expect(deduct).not.toHaveBeenCalled();
+      expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
+        tool: "generate_video",
+        attempts: [{ provider: ApiProvider.MODELSLAB, requestId: "7001" }],
+      });
+      return;
+    }
+
+    expect(result.success, JSON.stringify(result)).toBe(true);
     expect(openRouter).toHaveBeenCalledTimes(1);
     expect(info).toHaveBeenCalledWith(
       "[ModelsLab Video] Provider-side job failure, next route takes over",

@@ -9,6 +9,7 @@ import {
   ImageProviderFailureKind,
 } from "../../image-generation/provider-error";
 import { MediaJobPoll } from "../../shared/media-job-poll";
+import { pendingVideoJobId } from "./pending-job";
 import { generateVideoWithVenice } from "./venice";
 
 interface RecordedCall {
@@ -409,6 +410,7 @@ describe("generateVideoWithVenice", () => {
         fetchImpl,
       });
       expect(result.success).toBe(false);
+      expect(!result.success && pendingVideoJobId(result)).toBe("q-stuck");
       const row = error.mock.calls.find(
         ([message]) =>
           message ===

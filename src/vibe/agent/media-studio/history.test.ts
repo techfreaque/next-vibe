@@ -10,6 +10,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { expect, it } from "vitest";
 
+import { scopedTranslation as studioTranslation } from "@/_pages/create/i18n";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
 import { createE2EFreeGuest } from "../ai-stream/testing/e2e-credit-user";
@@ -18,6 +19,7 @@ import { eq, sql } from "drizzle-orm";
 
 import { chatMessages, chatThreads } from "../chat/db";
 import { ChatMessageRole } from "../chat/enum";
+import { withPendingVideoJob } from "../video-generation/providers/pending-job";
 import { studioGenerations } from "./db";
 import {
   decodeHistoryCursor,
@@ -122,6 +124,53 @@ it("leaves no history card when a run is refused for missing credits", async () 
     });
     expect(result.success).toBe(false);
     expect(await recentStudioHistory(user)).toEqual([]);
+  } finally {
+    await guest.remove();
+  }
+});
+
+it("keeps an accepted provider video in Studio when foreground polling ends", async () => {
+  const { t } = studioTranslation.scopedT(defaultLocale);
+  const guest = await createE2EFreeGuest("studio-video-recovery");
+  const user: JwtPayloadType = {
+    isPublic: true,
+    leadId: guest.leadId,
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  try {
+    const result = await MediaStudioRepository.run({
+      save: true,
+      user,
+      kind: "video",
+      model: "test",
+      title: "Continuing video",
+      settings: { prompt: "Continuing video" },
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      generate: async ({ progress, recordProviderJobId }) => {
+        await progress?.("running");
+        recordProviderJobId?.("provider-receipt-original");
+        return withPendingVideoJob(
+          fail({
+            message: t("failed"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          "provider-receipt-to-poll",
+        );
+      },
+    });
+    expect(result).toMatchObject({
+      success: false,
+      message: t("videoStillProcessing"),
+    });
+    expect(await recentStudioHistory(user, "video")).toMatchObject([
+      { status: "running", credits: null, url: null },
+    ]);
+    const [row] = await db
+      .select({ providerJobId: studioGenerations.providerJobId })
+      .from(studioGenerations)
+      .where(eq(studioGenerations.leadId, guest.leadId));
+    expect(row?.providerJobId).toBe("provider-receipt-to-poll");
   } finally {
     await guest.remove();
   }
