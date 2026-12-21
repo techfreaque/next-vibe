@@ -1037,126 +1037,6 @@ export async function getIncognitoThread(
   return threads[threadId] ?? null;
 }
 
-function readStoredThreadMessages(
-  threadId: string,
-  logger: EndpointLogger,
-): Promise<MessageMap> {
-  return inMessageQueue(logger, async () => {
-    const store = await prepareMessageStore(logger);
-    const stored = await getItem(
-      messageThreadKey(threadId),
-      messagesMapSchema,
-      {},
-      logger,
-    );
-    return store.mode === "legacy"
-      ? mergeMessageMaps(stored, store.messages)
-      : stored;
-  });
-}
-
-const MAX_INCOGNITO_ARTIFACT_READ_BYTES = 32 * 1024;
-
-/**
- * Read original bytes from the persisted branch, including rows compacted out
- * of the provider context. The caller supplies the branch from the local turn.
- * Read current storage on every request so removals apply to repeated reads.
- */
-export async function readIncognitoArtifact(
-  scope: { threadId: string; parentMessageId: string },
-  request: {
-    messageId: string;
-    attachmentId?: string;
-    offset: number;
-    length: number;
-  },
-  logger: EndpointLogger,
-): Promise<{ bytes: Uint8Array; totalBytes: number } | null> {
-  const { offset, length } = request;
-  if (
-    !Number.isSafeInteger(offset) ||
-    offset < 0 ||
-    !Number.isSafeInteger(length) ||
-    length < 1 ||
-    length > MAX_INCOGNITO_ARTIFACT_READ_BYTES
-  ) {
-    return null;
-  }
-
-  const messages = await readStoredThreadMessages(scope.threadId, logger);
-  const visited = new Set<string>();
-  let currentId: string | null = scope.parentMessageId;
-  while (currentId && !visited.has(currentId)) {
-    visited.add(currentId);
-    const message: ChatMessage | undefined = Object.hasOwn(messages, currentId)
-      ? messages[currentId]
-      : undefined;
-    if (message?.threadId !== scope.threadId) {
-      return null;
-    }
-    if (currentId === request.messageId) {
-      if (
-        (message.role !== ChatMessageRole.USER &&
-          message.role !== ChatMessageRole.ASSISTANT) ||
-        message.metadata?.isLocalOnly ||
-        message.metadata?.isOptimistic ||
-        message.metadata?.isStreaming
-      ) {
-        return null;
-      }
-      return readArtifactRange(message, request.attachmentId, offset, length);
-    }
-    currentId = message.parentId;
-  }
-  return null;
-}
-
-function readArtifactRange(
-  message: ChatMessage,
-  attachmentId: string | undefined,
-  offset: number,
-  length: number,
-): { bytes: Uint8Array; totalBytes: number } | null {
-  if (attachmentId === undefined) {
-    if (typeof message.content !== "string") {
-      return null;
-    }
-    const content = new TextEncoder().encode(message.content);
-    return offset < content.length
-      ? {
-          bytes: content.slice(offset, offset + length),
-          totalBytes: content.length,
-        }
-      : null;
-  }
-
-  if (
-    message.metadata?.removedAttachments?.some(({ id }) => id === attachmentId)
-  ) {
-    return null;
-  }
-  const attachment = message.metadata?.attachments?.find(
-    ({ id }) => id === attachmentId,
-  );
-  if (!attachment?.data) {
-    return null;
-  }
-  let content: string;
-  try {
-    content = atob(attachment.data);
-  } catch {
-    return null;
-  }
-  return offset < content.length
-    ? {
-        bytes: Uint8Array.from(content.slice(offset, offset + length), (byte) =>
-          byte.charCodeAt(0),
-        ),
-        totalBytes: content.length,
-      }
-    : null;
-}
-
 /**
  * Get messages for a specific thread
  */
@@ -1167,7 +1047,20 @@ export async function getMessagesForThread(
     messageIds: string[],
   ) => Promise<ReadonlyArray<{ messageId: string; videoUrl: string }>>,
 ): Promise<ChatMessage[]> {
-  let messages = await readStoredThreadMessages(threadId, logger);
+  const readMessages = async (): Promise<Record<string, ChatMessage>> =>
+    inMessageQueue(logger, async () => {
+      const store = await prepareMessageStore(logger);
+      const stored = await getItem(
+        messageThreadKey(threadId),
+        messagesMapSchema,
+        {},
+        logger,
+      );
+      return store.mode === "legacy"
+        ? mergeMessageMaps(stored, store.messages)
+        : stored;
+    });
+  let messages = await readMessages();
   if (recoverVideos) {
     const pending = Object.values(messages)
       .filter(
@@ -1201,7 +1094,7 @@ export async function getMessagesForThread(
         }
         return { changed, result: undefined };
       });
-      messages = await readStoredThreadMessages(threadId, logger);
+      messages = await readMessages();
     }
   }
 

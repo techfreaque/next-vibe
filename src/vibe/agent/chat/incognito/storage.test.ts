@@ -3,7 +3,6 @@ import { afterEach, beforeAll, beforeEach, expect, it, mock } from "bun:test";
 import type { EndpointLogger } from "../../../logger/types";
 import type { ChatMessage } from "../db";
 import { ChatMessageRole } from "../enum";
-import { AttachmentRemovalReason } from "../threads/[threadId]/messages/attachment-moderation";
 
 const stored = new Map<string, string>();
 /** Keys whose writes are silently lost (a failed IndexedDB write). */
@@ -384,64 +383,4 @@ it("keeps the newer copy of a message both stores hold", async () => {
   await storage.saveMessage(fresh, logger);
   stored.set("incognito_messages", legacyBlob([stale]));
   expect((await storage.getMessagesForThread("t1", logger)).map((row) => row.content)).toEqual(["fresh"]);
-});
-
-it("reads bounded original bytes from the persisted incognito branch", async () => {
-  const { deleteMessage, readIncognitoArtifact, saveMessage, updateIncognitoMessage } = storage;
-  const scope = { threadId: "thread", parentMessageId: "answer" };
-  const source = "```ts\r\n  const value = 'ä';\r\n```";
-  const file = {
-    id: "file",
-    filename: "proof.bin",
-    mimeType: "application/octet-stream",
-    url: "",
-    size: 6,
-    data: "AP8NDgpB",
-  };
-  await saveMessage({ ...message("root"), content: source, metadata: { attachments: [file] } }, logger);
-  await saveMessage({ ...message("summary", "root"), role: ChatMessageRole.ASSISTANT, metadata: { isCompacting: true } }, logger);
-  await saveMessage({ ...message("answer", "summary"), role: ChatMessageRole.ASSISTANT }, logger);
-  await saveMessage(message("sibling", "root"), logger);
-  await saveMessage({ ...message("outside"), threadId: "elsewhere" }, logger);
-
-  const text = new TextEncoder().encode(source);
-  const request = { messageId: "root", offset: 2, length: text.length - 2 };
-  expect(await readIncognitoArtifact(scope, request, logger)).toEqual({
-    bytes: text.slice(2),
-    totalBytes: text.length,
-  });
-  const attachmentRequest = { messageId: "root", attachmentId: file.id, offset: 1, length: 4 };
-  expect(await readIncognitoArtifact(scope, attachmentRequest, logger)).toEqual({
-    bytes: Uint8Array.of(255, 13, 14, 10),
-    totalBytes: 6,
-  });
-  for (const messageId of ["sibling", "outside"]) {
-    expect(await readIncognitoArtifact(scope, { ...request, messageId }, logger)).toBeNull();
-  }
-  expect(await readIncognitoArtifact({ ...scope, threadId: "elsewhere" }, request, logger)).toBeNull();
-  expect(await readIncognitoArtifact(scope, { ...request, offset: -1 }, logger)).toBeNull();
-  expect(await readIncognitoArtifact(scope, { ...request, length: 1_000_000 }, logger)).toBeNull();
-  expect(await readIncognitoArtifact(scope, { ...request, offset: text.length }, logger)).toBeNull();
-
-  await updateIncognitoMessage("root", {
-    metadata: {
-      attachments: [file],
-      removedAttachments: [{
-        id: file.id,
-        kind: "attachment",
-        removedAt: new Date(0).toISOString(),
-        removedBy: "moderator",
-        reason: AttachmentRemovalReason.OTHER,
-      }],
-    },
-  }, logger);
-  expect(await readIncognitoArtifact(scope, attachmentRequest, logger)).toBeNull();
-  await updateIncognitoMessage("root", { metadata: { attachments: [] } }, logger);
-  expect(await readIncognitoArtifact(scope, attachmentRequest, logger)).toBeNull();
-  expect(await readIncognitoArtifact(scope, request, logger)).toEqual({
-    bytes: text.slice(2),
-    totalBytes: text.length,
-  });
-  await deleteMessage("root", logger, "thread");
-  expect(await readIncognitoArtifact(scope, request, logger)).toBeNull();
 });
