@@ -397,12 +397,14 @@ export async function describeWithVisionFallback<
         cancelled && abort instanceof Error && isStreamAbort(abort)
           ? { abortReason: abort.reason, cancelSource: abort.cancelSource }
           : undefined;
-      // This route only charges after a successful description. Preserve
-      // diagnostics for provider errors and attempts with earlier work.
+      // These routes charge on a delivered description. A typed user Stop
+      // before delivery is a caller outcome. A provider failure, a drain,
+      // or a separate failed attempt still retains its provider receipt.
       if (
         cancelled &&
         !isFallback &&
-        current.apiProvider === ApiProvider.NANO_GPT &&
+        (current.apiProvider === ApiProvider.NANO_GPT ||
+          current.apiProvider === ApiProvider.OPENROUTER) &&
         isUserStop(abort, callerSignal) &&
         error instanceof Error &&
         (error.name === "AbortError" || error === abort)

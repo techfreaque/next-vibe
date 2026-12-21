@@ -463,7 +463,9 @@ describe("describeWithVisionFallback", () => {
     );
   });
 
-  test("counts a user Stop on the primary NanoGPT description and never starts fallback", async () => {
+  test.each([ApiProvider.NANO_GPT, ApiProvider.OPENROUTER])(
+    "counts a user Stop on the primary %s description without starting fallback",
+    async (apiProvider) => {
     if (!primary) {
       expect.unreachable("expected a vision route");
     }
@@ -473,7 +475,7 @@ describe("describeWithVisionFallback", () => {
     const info = mock<typeof logger.info>();
     const abort = new StreamAbortError(AbortReason.USER_CANCELLED, undefined, "cancel-request");
     const outcome = await describeWithVisionFallback({
-      model: { ...primary, apiProvider: ApiProvider.NANO_GPT },
+      model: { ...primary, apiProvider },
       mediaSource: "storage-file",
       resolveFallback,
       callerSignal: caller.signal,
@@ -493,7 +495,8 @@ describe("describeWithVisionFallback", () => {
       OperationalOutcome.VISION_DESCRIPTION_USER_CANCELLED,
       expect.objectContaining({ visionAttempt: expect.objectContaining({ endReason: "caller-cancelled" }) }),
     );
-  });
+    },
+  );
 
   for (const abort of [
     new StreamAbortError(AbortReason.SUPERSEDED, undefined, "replacement"),
