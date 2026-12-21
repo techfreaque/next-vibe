@@ -93,7 +93,7 @@ import { NativeTurnSession } from "../providers/native-agent/session";
 import { resolveNativeRepository } from "../providers/native-agent/workspace";
 import { isProviderRequestFailureLogged } from "../providers/shared/provider-failure-receipt";
 import { headlessPlacement } from "../run/child-placement";
-import { hasAiRunModelSource } from "../run/constants";
+import { hasAiRunModelSource, mayUseNamedAiRunSession } from "../run/constants";
 import type {
   AiStreamRunPostRequestOutput,
   AiStreamRunPostResponseOutput,
@@ -606,11 +606,7 @@ export class AiStreamRepository {
       }
       if (
         data.name &&
-        (user.isPublic ||
-          toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO ||
-          toolExecutionContext.remoteHttpDispatch ||
-          toolExecutionContext.remoteOriginInstanceId ||
-          toolExecutionContext.relayReceiver)
+        !mayUseNamedAiRunSession(user.isPublic, toolExecutionContext)
       ) {
         return fail({
           message: aiStreamT("route.errors.authenticationRequired"),

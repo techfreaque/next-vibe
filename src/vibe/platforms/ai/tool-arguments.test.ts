@@ -1092,6 +1092,32 @@ describe("model tool arguments", () => {
     if (unnamedFresh?.success === false) {
       expect(unnamedFresh.error.message).toContain("Omit fresh for an unnamed run.");
     }
+    const namedInput = { ...input, name: "fixture-session", favoriteId: "fixture" };
+    const namedIncognito = await schema.validate?.({
+      toolName: "ai-run",
+      input: namedInput,
+    });
+    expect(namedIncognito).toMatchObject({ success: false });
+    if (namedIncognito?.success === false) {
+      expect(namedIncognito.error.message).toContain("To keep the requested placement, omit name and fresh.");
+    }
+    const namedBackground = {
+      ...namedInput,
+      rootFolderId: DefaultFolderId.BACKGROUND,
+    };
+    expect(await schema.validate?.({
+      toolName: "ai-run",
+      input: namedBackground,
+    })).toMatchObject({ success: true });
+    expect(await modelTargetIssues("ai-run", namedBackground, user, "model", {
+      user,
+      locale: defaultLocale,
+      platform: Platform.AI,
+      toolExecutionContext: {
+        ...rootlessToolExecutionContext(),
+        rootFolderId: DefaultFolderId.INCOGNITO,
+      },
+    })).toEqual([expect.stringContaining("Named ai-run sessions are unavailable in this conversation.")]);
     for (const modelSource of [
       { skill: "fixture" },
       { favoriteId: "fixture" },
