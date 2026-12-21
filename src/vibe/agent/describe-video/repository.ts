@@ -50,9 +50,8 @@ import { downloadVisionMedia } from "../shared/fixture-download";
 import {
   blockedRemoteMediaAnswer,
   collectMediaFailure,
-  parseBase64DataUri,
   rejectPrivateRemoteMedia,
-  resolveMediaReference,
+  resolveMediaSource,
 } from "../shared/media-generation";
 import {
   type MediaProviderAttempt,
@@ -133,7 +132,7 @@ export class DescribeVideoRepository {
     // URL has no session, so a private-thread file 404s for it.
     const resolveStartedAt = performance.now();
     const referenceMissing = collectMediaFailure();
-    const fileReference = await resolveMediaReference(
+    const fileReference = await resolveMediaSource(
       data.fileUrl,
       user,
       logger,
@@ -153,8 +152,9 @@ export class DescribeVideoRepository {
         "describe-video-reference-unavailable",
       );
     }
-    const inlineFile = parseBase64DataUri(fileReference);
-    const remoteUrl = inlineFile ? null : URL.parse(fileReference);
+    const inlineFile = fileReference.kind === "remote" ? null : fileReference;
+    const remoteUrl =
+      fileReference.kind === "remote" ? URL.parse(fileReference.url) : null;
     if (!inlineFile && !remoteUrl) {
       return fail({
         message: t("post.errors.not_found.description"),
@@ -226,7 +226,7 @@ export class DescribeVideoRepository {
               errorType: ErrorResponseTypes.NOT_FOUND,
             });
       }
-      const rawMediaData = inlineFile?.base64 ?? downloaded?.data;
+      const rawMediaData = inlineFile?.data ?? downloaded?.data;
       if (!rawMediaData) {
         return fail({
           message: t("post.errors.not_found.description"),
@@ -237,11 +237,14 @@ export class DescribeVideoRepository {
       const initialMimeType = receivedMimeType?.startsWith("video/")
         ? receivedMimeType
         : "video/mp4";
-      const rawBytes = inlineFile
-        ? Buffer.from(inlineFile.base64, "base64")
-        : downloaded
-          ? Buffer.from(downloaded.data)
-          : Buffer.alloc(0);
+      const rawBytes =
+        typeof rawMediaData === "string"
+          ? Buffer.from(rawMediaData, "base64")
+          : Buffer.from(
+              rawMediaData.buffer,
+              rawMediaData.byteOffset,
+              rawMediaData.byteLength,
+            );
       const compacted = await compactVideoForVision(
         rawBytes,
         initialMimeType,

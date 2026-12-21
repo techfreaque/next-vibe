@@ -56,12 +56,11 @@ import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { downloadVisionMedia } from "../shared/fixture-download";
 import {
   blockedRemoteMediaAnswer,
-  parseBase64DataUri,
   rejectMissingRemoteImage,
   rejectPdfInImageTool,
   rejectPrivateRemoteMedia,
   rejectUnsupportedImageFormat,
-  resolveMediaReference,
+  resolveMediaSource,
   withStoredFilesHint,
 } from "../shared/media-generation";
 import {
@@ -119,7 +118,7 @@ export class DescribeImageRepository {
       uploadLookupFailure?: UploadLookupFailure;
       ownFilePaths?: readonly string[];
     } = {};
-    const fileReference = await resolveMediaReference(
+    const fileReference = await resolveMediaSource(
       data.fileUrl,
       user,
       logger,
@@ -177,14 +176,15 @@ export class DescribeImageRepository {
         },
       );
     }
-    const inlineFile = parseBase64DataUri(fileReference);
-    if (inlineFile && isPdfMedia(inlineFile.mimeType, inlineFile.base64)) {
+    const inlineFile = fileReference.kind === "remote" ? null : fileReference;
+    if (inlineFile && isPdfMedia(inlineFile.mimeType, inlineFile.data)) {
       return rejectPdfInImageTool("describe-image", locale, logger);
     }
     // A cloud-drive share page answers HTML: fetch the file behind it.
-    const remoteUrl = inlineFile
-      ? null
-      : directShareMediaUrl(URL.parse(fileReference));
+    const remoteUrl =
+      fileReference.kind === "remote"
+        ? directShareMediaUrl(URL.parse(fileReference.url))
+        : null;
     if (!inlineFile && !remoteUrl) {
       return withRouteFailureSource(
         fail({
@@ -433,7 +433,7 @@ export class DescribeImageRepository {
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
-      const mediaData = inlineFile?.base64 ?? downloaded?.data;
+      const mediaData = inlineFile?.data ?? downloaded?.data;
       if (!mediaData) {
         return fail({
           message: t("post.errors.not_found.description"),
@@ -456,7 +456,13 @@ export class DescribeImageRepository {
               mediaData.byteOffset,
               mediaData.byteLength,
             ),
-        inlineFile ? sniffImageMediaType(inlineFile.base64) : sniffedImageType,
+        inlineFile
+          ? sniffImageMediaType(
+              typeof inlineFile.data === "string"
+                ? inlineFile.data
+                : inlineFile.data.subarray(0, 12).toString("base64"),
+            )
+          : sniffedImageType,
         mimeType,
         logger,
       );

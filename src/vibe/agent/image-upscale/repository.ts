@@ -40,8 +40,7 @@ import { encodeImage, openImage } from "../shared/image-ops";
 import {
   checkMediaBalance,
   deductMediaCredits,
-  parseBase64DataUri,
-  resolveMediaReference,
+  resolveMediaSource,
   withStoredFilesHint,
 } from "../shared/media-generation";
 import { UPSCALE_IMAGE_ALIAS } from "./constants";
@@ -107,7 +106,7 @@ export class ImageUpscaleRepository {
   ): Promise<ResponseType<Buffer>> {
     let referenceFailure = "unavailable";
     let ownFilePaths: readonly string[] = [];
-    const reference = await resolveMediaReference(
+    const reference = await resolveMediaSource(
       inputMediaUrl,
       user,
       logger,
@@ -136,13 +135,18 @@ export class ImageUpscaleRepository {
         { referenceFailure, storedFilesShown: ownFilePaths.length },
       );
     }
-    const inline = parseBase64DataUri(reference);
-    if (inline) {
-      return success(Buffer.from(inline.base64, "base64"));
+    if (reference.kind !== "remote") {
+      return success(
+        typeof reference.data === "string"
+          ? Buffer.from(reference.data, "base64")
+          : reference.data,
+      );
     }
-    const response = await fetchPublicUrl(reference, fetchImpl);
+    const response = await fetchPublicUrl(reference.url, fetchImpl);
     if (!response?.ok) {
-      const host = URL.canParse(reference) ? new URL(reference).host : "-";
+      const host = URL.canParse(reference.url)
+        ? new URL(reference.url).host
+        : "-";
       logger.info("[Upscale] Source image download failed", {
         host,
         status: response?.status ?? null,

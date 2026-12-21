@@ -28,8 +28,7 @@ import {
 } from "../fetch-url-content/direct-fetch";
 import {
   type MediaReferenceFailureHandler,
-  parseBase64DataUri,
-  resolveMediaReference,
+  resolveMediaSource,
 } from "./media-generation";
 
 export interface OwnMediaFile {
@@ -137,15 +136,14 @@ export async function loadOwnMediaFile(params: {
       ...params.publicUrl,
     });
   }
-  const reference = await resolveMediaReference(url, user, logger, locale, {
+  const reference = await resolveMediaSource(url, user, logger, locale, {
     caller: logTag,
     onFailure: (reason, ownFilePaths) => {
       onFailure?.(reason, ownFilePaths);
       logger.info(`${logTag} File not resolvable`, { position, reason });
     },
   });
-  const inline = reference ? parseBase64DataUri(reference) : null;
-  if (!inline) {
+  if (!reference || reference.kind === "remote") {
     if (reference) {
       onFailure?.("external-url-requires-owned-file");
     }
@@ -156,8 +154,11 @@ export async function loadOwnMediaFile(params: {
     return null;
   }
   return {
-    bytes: Buffer.from(inline.base64, "base64"),
-    mimeType: inline.mimeType,
+    bytes:
+      typeof reference.data === "string"
+        ? Buffer.from(reference.data, "base64")
+        : reference.data,
+    mimeType: reference.mimeType,
     leadId: null,
     filename: null,
   };

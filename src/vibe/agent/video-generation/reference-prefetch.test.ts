@@ -305,6 +305,11 @@ it.each([
       expect.unreachable("missing the requested video route");
     }
     const isVenice = provider === ApiProvider.VENICE_AI;
+    const available = await availability.getEnvAvailability();
+    spyOn(availability, "getEnvAvailability").mockResolvedValue({
+      ...available,
+      [isVenice ? "veniceAI" : "aimlApi"]: true,
+    });
     const { t } = scopedTranslation.scopedT("en-US");
     const { t: tCredits } = creditsTranslation.scopedT("en-US");
     spyOn(models, "getVideoGenModelById").mockReturnValue(model);

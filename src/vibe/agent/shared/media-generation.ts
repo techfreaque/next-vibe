@@ -166,34 +166,59 @@ export function collectMediaFailure(): {
   };
 }
 
+type MediaReferenceOptions =
+  | {
+      caller: string;
+      onFailure?: MediaReferenceFailureHandler;
+      onUploadLookupFailure?: (reason: UploadLookupFailure) => void;
+      onStoredFileRead?: (path: string) => void;
+    }
+  | MediaReferenceFailureHandler;
+
+export type ResolvedMediaSource =
+  | { kind: "remote"; url: string }
+  | { kind: "bytes"; mimeType: string; data: Buffer }
+  | { kind: "inline"; mimeType: string; data: string; url: string };
+
+export function mediaSourceUrl(source: ResolvedMediaSource): string {
+  return source.kind === "bytes"
+    ? `data:${source.mimeType};base64,${source.data.toString("base64")}`
+    : source.url;
+}
+
 export async function resolveMediaReference(
   url: string,
   user: JwtPayloadType,
   logger: EndpointLogger,
   locale: CountryLanguage,
-  options?:
-    | {
-        caller: string;
-        /**
-         * `ownFilePaths`: for a link to a file id not stored in that chat, the
-         * exact paths of the caller's own files there (newest first). Pass
-         * them to {@link withStoredFilesHint} for the tool's answer.
-         */
-        onFailure?: MediaReferenceFailureHandler;
-        onUploadLookupFailure?: (reason: UploadLookupFailure) => void;
-        /** The stored chat file path, after the caller was allowed to read it. */
-        onStoredFileRead?: (path: string) => void;
-      }
-    | MediaReferenceFailureHandler,
+  options?: MediaReferenceOptions,
 ): Promise<string | null> {
+  const source = await resolveMediaSource(url, user, logger, locale, options);
+  return source ? mediaSourceUrl(source) : null;
+}
+
+/** Resolve caller-authorized files as bytes so byte consumers can skip base64. */
+export async function resolveMediaSource(
+  url: string,
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+  options?: MediaReferenceOptions,
+): Promise<ResolvedMediaSource | null> {
   const caller =
     typeof options === "object" ? options.caller : "resolve-media-reference";
   const onFailure =
     typeof options === "function" ? options : options?.onFailure;
   const trimmed = url.trim();
   if (trimmed.startsWith("data:")) {
-    if (BASE64_DATA_URI.test(trimmed)) {
-      return trimmed;
+    const inline = parseBase64DataUri(trimmed);
+    if (inline) {
+      return {
+        kind: "inline",
+        mimeType: inline.mimeType,
+        data: inline.base64,
+        url: trimmed,
+      };
     }
     onFailure?.("invalid-data-uri");
     return null;
@@ -216,7 +241,7 @@ export async function resolveMediaReference(
       locale,
     );
     if (path.startsWith("/uploads/")) {
-      return resolveMediaReference(path, user, logger, locale, options);
+      return resolveMediaSource(path, user, logger, locale, options);
     }
     if (user.isPublic) {
       onFailure?.("cortex-file-public-session");
@@ -237,7 +262,7 @@ export async function resolveMediaReference(
       mimeType: file.mimeType,
     });
     const mimeType = file.mimeType.split(";", 1)[0]?.trim() || "text/plain";
-    return `data:${mimeType};base64,${file.bytes.toString("base64")}`;
+    return { kind: "bytes", mimeType, data: file.bytes };
   }
   // A Cortex upload path ("/uploads/images/<thread>/<file>.md", sometimes
   // prefixed with our origin by the model) names a stored attachment, not a
@@ -256,13 +281,7 @@ export async function resolveMediaReference(
       logger.info("[Media] Resolved Cortex upload path to its stored file", {
         uploadPath,
       });
-      return resolveMediaReference(
-        attachmentUrl,
-        user,
-        logger,
-        locale,
-        options,
-      );
+      return resolveMediaSource(attachmentUrl, user, logger, locale, options);
     }
   }
   if (uploadPath) {
@@ -295,10 +314,10 @@ export async function resolveMediaReference(
         buildStorageFilePath(ref.threadId, ref.filename),
       );
     }
-    return `data:${mimeType};base64,${file.buffer.toString("base64")}`;
+    return { kind: "bytes", mimeType, data: file.buffer };
   }
   if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
-    return trimmed;
+    return { kind: "remote", url: trimmed };
   }
   onFailure?.("unsupported-reference");
   return null;

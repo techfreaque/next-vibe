@@ -23,9 +23,8 @@ import {
   type StorageFileReadFailure,
 } from "../chat/storage/url-utils";
 import {
-  parseBase64DataUri,
   rejectPdfInImageTool,
-  resolveMediaReference,
+  resolveMediaSource,
   withStoredFilesHint,
 } from "../shared/media-generation";
 import { AGENT_VIEW_IMAGE_ALIAS } from "./constants";
@@ -49,20 +48,26 @@ export class ViewImageRepository {
       failure?: string;
       ownFilePaths?: readonly string[];
     } = {};
-    const resolved = await resolveMediaReference(url, user, logger, locale, {
+    const resolved = await resolveMediaSource(url, user, logger, locale, {
       caller: AGENT_VIEW_IMAGE_ALIAS,
       onFailure: (failure, ownFilePaths) => {
         referenceEvidence.failure = failure;
         referenceEvidence.ownFilePaths = ownFilePaths;
       },
     });
-    const inline = resolved ? parseBase64DataUri(resolved) : null;
+    const inline = resolved && resolved.kind !== "remote" ? resolved : null;
+    const remoteUrl = resolved?.kind === "remote" ? resolved.url : null;
     const readEvidence: { failure?: StorageFileReadFailure } = {};
+    if (inline && isPdfMedia(inline.mimeType, inline.data)) {
+      return rejectPdfInImageTool("view-image", locale, logger);
+    }
     const base64 = inline
-      ? inline.base64
-      : resolved &&
+      ? typeof inline.data === "string"
+        ? inline.data
+        : inline.data.toString("base64")
+      : remoteUrl &&
         (await fetchStorageFileAsBase64(
-          resolved,
+          remoteUrl,
           user,
           createFixtureFetch(toolExecutionContext, logger),
           (failure) => {
@@ -70,7 +75,7 @@ export class ViewImageRepository {
           },
         ));
 
-    if (base64 && isPdfMedia(inline?.mimeType, base64)) {
+    if (!inline && base64 && isPdfMedia(undefined, base64)) {
       return rejectPdfInImageTool("view-image", locale, logger);
     }
 
@@ -121,7 +126,7 @@ export class ViewImageRepository {
 
     const mimeType = resolveImageMediaType(
       base64,
-      inline?.mimeType ?? mimeFromUrl(resolved ?? url),
+      inline?.mimeType ?? mimeFromUrl(remoteUrl ?? url),
     );
     return createContentResponse([
       { type: "text", text: `Image: ${source}` },

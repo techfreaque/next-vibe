@@ -10,7 +10,6 @@
 
 import type { ReferenceImageLimits } from "../models/models";
 import type { ImageDimensions } from "./image-dimensions";
-import { readImageDimensions } from "./image-dimensions";
 
 /**
  * Seedream (ByteDance) reference images, the model's own limits whichever
@@ -45,22 +44,6 @@ export type ReferenceLimitViolation =
       dimensions: ImageDimensions;
       limits: ReferenceImageLimits;
     };
-
-/**
- * Pixel size of a reference we hold as bytes (data URI). Null for a link the
- * provider fetches itself or an image format whose header we cannot read:
- * those are not judged here.
- */
-export function referenceDimensions(reference: string): ImageDimensions | null {
-  // Pure parse (this file is also read by the client-side model catalog).
-  const match = /^data:[^,;]+(?:;[^,;]+)*;base64,/i.exec(reference);
-  if (!match) {
-    return null;
-  }
-  return readImageDimensions(
-    Buffer.from(reference.slice(match[0].length), "base64"),
-  );
-}
 
 /** The first documented limit the image breaks, null when the route accepts it. */
 export function checkReferenceLimits(

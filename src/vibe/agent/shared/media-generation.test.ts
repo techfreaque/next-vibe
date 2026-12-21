@@ -435,7 +435,8 @@ describe("resolveMediaReference (own thread files)", () => {
     // form (cortex /uploads sidecars and generate_image results return it).
     const { ChatFileRepository } =
       await import("../chat/threads/files/[threadId]/[filename]/repository");
-    const { resolveMediaReference } = await import("./media-generation");
+    const { resolveMediaReference, resolveMediaSource } =
+      await import("./media-generation");
     const { createEndpointLogger } = await import("next-vibe/logger/server");
     const logger = createEndpointLogger(false, "en-GLOBAL");
     const threadId = "33333333-3333-4333-8333-333333333333";
@@ -470,6 +471,14 @@ describe("resolveMediaReference (own thread files)", () => {
       // The file route's own permission check runs for THIS user.
       expect(caller).toBe(user);
       expect(inProcessCaller).toBe("describe_image");
+
+      const source = await resolveMediaSource(relative, user, logger, "en-GLOBAL");
+      expect(source?.kind).toBe("bytes");
+      if (source?.kind === "bytes") {
+        expect(source.data).toBe(png);
+        expect(source.mimeType).toBe("image/png");
+      }
+
 
       // Same file under our origin or a legacy route resolves the same way,
       // even with accidental leading/trailing whitespace.

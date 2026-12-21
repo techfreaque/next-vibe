@@ -83,7 +83,8 @@ import {
   deductMediaCredits,
   keepsExplicitMediaModel,
   lessFilteredModelNames,
-  resolveMediaReference,
+  mediaSourceUrl,
+  resolveMediaSource,
 } from "../shared/media-generation";
 import { providerJobFailures } from "../shared/media-route-failover";
 import {
@@ -740,7 +741,7 @@ export class VideoGenerationRepository {
       // Own storage URLs sit behind the auth-gated files route: read them here
       // with the caller's permissions and hand providers a data URI (they have
       // no session, so a private-thread URL 404s for them). See
-      // resolveMediaReference.
+      // resolveMediaSource.
       const referenceStartedAt = performance.now();
       // A third-party link is checked once (the seed image is usually also a
       // frame reference): an image reaches the provider as bytes, a verified
@@ -783,7 +784,7 @@ export class VideoGenerationRepository {
         for (const frame of data.frameReferences) {
           const frameMissing = collectMediaFailure();
           let storedFramePath: string | undefined;
-          const resolvedUrl = await resolveMediaReference(
+          const source = await resolveMediaSource(
             frame.url,
             user,
             logger,
@@ -796,11 +797,13 @@ export class VideoGenerationRepository {
               },
             },
           );
-          const prepared = resolvedUrl ? await prepareLink(resolvedUrl) : null;
+          const prepared =
+            source?.kind === "remote" ? await prepareLink(source.url) : null;
           if (prepared && !prepared.usable) {
             return this.unusableReferenceLink(prepared.failure, t);
           }
-          const url = prepared ? prepared.url : resolvedUrl;
+          const readySource = prepared?.source ?? source;
+          const url = readySource ? mediaSourceUrl(readySource) : null;
           if (!url) {
             return withRouteFailureSource(
               fail({
@@ -835,18 +838,20 @@ export class VideoGenerationRepository {
       let resolvedSeedImageUrl: string | undefined;
       if (seedImageUrl) {
         const seedMissing = collectMediaFailure();
-        const resolvedUrl = await resolveMediaReference(
+        const source = await resolveMediaSource(
           seedImageUrl,
           user,
           logger,
           locale,
           { caller: VIDEO_GEN_ALIAS, onFailure: seedMissing.onFailure },
         );
-        const prepared = resolvedUrl ? await prepareLink(resolvedUrl) : null;
+        const prepared =
+          source?.kind === "remote" ? await prepareLink(source.url) : null;
         if (prepared && !prepared.usable) {
           return this.unusableReferenceLink(prepared.failure, t);
         }
-        const url = prepared?.url;
+        const readySource = prepared?.source ?? source;
+        const url = readySource ? mediaSourceUrl(readySource) : null;
         if (!url) {
           return withRouteFailureSource(
             fail({

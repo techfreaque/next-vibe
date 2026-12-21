@@ -307,7 +307,7 @@ describe("image generation reference links", () => {
     expect(provider).not.toHaveBeenCalled();
   });
 
-  it("passes an own storage file (inlined by resolveMediaReference) unchanged", async () => {
+  it("keeps own storage bytes until provider dispatch", async () => {
     const { calls, provider } = await setup(() => {
       throw new Error("own files are never fetched over HTTP");
     });
@@ -315,7 +315,11 @@ describe("image generation reference links", () => {
       create: { width: 32, height: 32, channels: 3, background: "#fff" },
     }).png().toBuffer();
     const ownFile = `data:image/png;base64,${png.toString("base64")}`;
-    spyOn(media, "resolveMediaReference").mockResolvedValue(ownFile);
+    spyOn(media, "resolveMediaSource").mockResolvedValue({
+      kind: "bytes",
+      mimeType: "image/png",
+      data: png,
+    });
     const result = await run(
       "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-1111-4111-8111-111111111111/ref.png",
     );

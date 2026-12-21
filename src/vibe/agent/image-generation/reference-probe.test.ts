@@ -167,6 +167,20 @@ function serving(
 describe("inlineExternalReference", () => {
   const OVERSIZED = MAX_UPLOAD_BYTES + 1024;
 
+  test("a small image stays binary until dispatch", async () => {
+    const bytes = bodyOf(PNG_HEAD, 256);
+    const result = await inlineExternalReference({
+      url: PAGE,
+      expected: "image",
+      fetchImpl: serving(bytes, "image/png"),
+    });
+    expect(result).toEqual({
+      kind: "inline",
+      mimeType: "image/png",
+      data: Buffer.from(bytes),
+    });
+  });
+
   test("an oversized real image stays a link", async () => {
     const result = await inlineExternalReference({
       url: PAGE,

@@ -32,7 +32,6 @@ import * as modelsLabProvider from "./providers/modelslab";
 import {
   checkReferenceLimits,
   formatAspectRatio,
-  referenceDimensions,
   SEEDREAM_REFERENCE_LIMITS,
 } from "./reference-limits";
 import { ImageGenerationRepository } from "./repository";
@@ -51,9 +50,7 @@ async function pngDataUri(width: number, height: number): Promise<string> {
 }
 
 describe("reference limits (pure)", () => {
-  it("reads the size of a data URI and judges Seedream's documented bounds", async () => {
-    const strip = referenceDimensions(await pngDataUri(330, 10));
-    expect(strip).toEqual({ width: 330, height: 10 });
+  it("judges Seedream's documented bounds", () => {
     expect(
       checkReferenceLimits(
         { width: 330, height: 10 },
@@ -80,8 +77,6 @@ describe("reference limits (pure)", () => {
         ?.kind,
     ).toBe("tooLarge");
     expect(checkReferenceLimits({ width: 330, height: 10 }, undefined)).toBeNull();
-    // A link the provider fetches is not judged here.
-    expect(referenceDimensions("https://example.com/a.png")).toBeNull();
     expect(formatAspectRatio(33.03)).toBe("33:1");
     expect(formatAspectRatio(1 / 16)).toBe("1:16");
   });

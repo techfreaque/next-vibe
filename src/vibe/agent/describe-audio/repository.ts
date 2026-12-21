@@ -43,9 +43,8 @@ import { downloadVisionMedia } from "../shared/fixture-download";
 import {
   blockedRemoteMediaAnswer,
   collectMediaFailure,
-  parseBase64DataUri,
   rejectPrivateRemoteMedia,
-  resolveMediaReference,
+  resolveMediaSource,
 } from "../shared/media-generation";
 import {
   type MediaProviderAttempt,
@@ -122,7 +121,7 @@ export class DescribeAudioRepository {
     // URL has no session, so a private-thread file 404s for it.
     const resolveStartedAt = performance.now();
     const referenceMissing = collectMediaFailure();
-    const fileReference = await resolveMediaReference(
+    const fileReference = await resolveMediaSource(
       data.fileUrl,
       user,
       logger,
@@ -148,8 +147,9 @@ export class DescribeAudioRepository {
         "describe-audio-reference-unavailable",
       );
     }
-    const inlineFile = parseBase64DataUri(fileReference);
-    const remoteUrl = inlineFile ? null : URL.parse(fileReference);
+    const inlineFile = fileReference.kind === "remote" ? null : fileReference;
+    const remoteUrl =
+      fileReference.kind === "remote" ? URL.parse(fileReference.url) : null;
     if (!inlineFile && !remoteUrl) {
       return fail({
         message: t("post.errors.not_found.description"),
@@ -234,7 +234,7 @@ export class DescribeAudioRepository {
               errorType: ErrorResponseTypes.NOT_FOUND,
             });
       }
-      const mediaData = inlineFile?.base64 ?? downloaded?.data;
+      const mediaData = inlineFile?.data ?? downloaded?.data;
       if (!mediaData) {
         return fail({
           message: t("post.errors.not_found.description"),

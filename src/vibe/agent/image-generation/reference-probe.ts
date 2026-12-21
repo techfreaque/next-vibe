@@ -42,6 +42,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { DIRECT_FILE_DEADLINE_MS } from "../fetch-url-content/direct-fetch";
 import { readBoundedBody } from "../shared/fixture-download";
+import type { ResolvedMediaSource } from "../shared/media-generation";
 import { describeAudioContainer } from "../speech-to-text/audio-container";
 
 export type ReferenceProbeResult =
@@ -333,7 +334,7 @@ async function readSignature(response: Response): Promise<Uint8Array> {
 
 export type ReferenceInlineResult =
   /** The link delivered a real image: hand the provider these bytes. */
-  | { kind: "inline"; dataUri: string; mimeType: string; bytes: number }
+  | { kind: "inline"; data: Buffer; mimeType: string }
   /**
    * Leave the reference as it is: not a public link (data URI, already
    * inlined own file), or verified media we do not inline (a video or audio
@@ -488,9 +489,12 @@ export async function inlineExternalReference(params: {
   }
   return {
     kind: "inline",
-    dataUri: `data:${mimeType};base64,${Buffer.from(body.data).toString("base64")}`,
+    data: Buffer.from(
+      body.data.buffer,
+      body.data.byteOffset,
+      body.data.byteLength,
+    ),
     mimeType,
-    bytes: body.data.byteLength,
   };
 }
 
@@ -509,7 +513,7 @@ export async function prepareExternalReference(params: {
   model: string;
   provider: string;
 }): Promise<
-  | { usable: true; url: string }
+  | { usable: true; source: ResolvedMediaSource }
   | { usable: false; failure: Extract<ReferenceProbeResult, { usable: false }> }
 > {
   const { url, expected, fetchImpl, logger, logTag, model, provider } = params;
@@ -519,9 +523,12 @@ export async function prepareExternalReference(params: {
     logger.debug(`[${logTag}] Third-party reference link sent as bytes`, {
       host: hostOf(url),
       mimeType: result.mimeType,
-      bytes: result.bytes,
+      bytes: result.data.byteLength,
     });
-    return { usable: true, url: result.dataUri };
+    return {
+      usable: true,
+      source: { kind: "bytes", mimeType: result.mimeType, data: result.data },
+    };
   }
   if (result.kind === "keep") {
     if (result.reason !== "not-http") {
@@ -530,7 +537,7 @@ export async function prepareExternalReference(params: {
         mediaKind: result.mediaKind ?? null,
       });
     }
-    return { usable: true, url };
+    return { usable: true, source: { kind: "remote", url } };
   }
   const { failure, mediaKind } = result;
   if (failure.guardRefusal === UNKNOWN_HOST_REFUSAL) {

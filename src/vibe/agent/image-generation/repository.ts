@@ -85,8 +85,9 @@ import {
   deductMediaCredits,
   keepsExplicitMediaModel,
   lessFilteredModelNames,
-  parseBase64DataUri,
-  resolveMediaReference,
+  mediaSourceUrl,
+  type ResolvedMediaSource,
+  resolveMediaSource,
   withStoredFilesHint,
 } from "../shared/media-generation";
 import {
@@ -154,11 +155,7 @@ import {
   generateWithVenice,
   type VeniceImageResponseEvidence,
 } from "./providers/venice";
-import {
-  checkReferenceLimits,
-  formatAspectRatio,
-  referenceDimensions,
-} from "./reference-limits";
+import { checkReferenceLimits, formatAspectRatio } from "./reference-limits";
 import {
   findUnusableReference,
   prepareExternalReference,
@@ -673,6 +670,7 @@ export class ImageGenerationRepository {
       // permissions and handed over as a data URI (providers have no session,
       // so a private-thread URL 404s for them); browser uploads already are one.
       let inputMediaUrl: string | undefined;
+      let referenceSize: ImageDimensions | null = null;
       if (data.inputMediaUrl) {
         const referenceStartedAt = performance.now();
         const reference = await this.resolveReference(
@@ -688,7 +686,8 @@ export class ImageGenerationRepository {
         if (!reference.success) {
           return reference;
         }
-        inputMediaUrl = reference.data;
+        inputMediaUrl = mediaSourceUrl(reference.data.source);
+        referenceSize = reference.data.dimensions;
       }
 
       // Same-model routes that can take over when the provider of this
@@ -725,9 +724,6 @@ export class ImageGenerationRepository {
       // wrong before anything is charged. The image is never altered.
       let startRoute = imageModel;
       let startAspectRatio = aspectRatio;
-      const referenceSize = inputMediaUrl
-        ? referenceDimensions(inputMediaUrl)
-        : null;
       if (referenceSize) {
         const violation = checkReferenceLimits(
           referenceSize,
@@ -1606,10 +1602,16 @@ export class ImageGenerationRepository {
     t: ImageGenerationT,
     fetchImpl: typeof globalThis.fetch,
     model: ImageGenModelOption,
-  ): Promise<ResponseType<string>> {
+  ): Promise<
+    ResponseType<{
+      source: ResolvedMediaSource;
+      bytes: Buffer | null;
+      dimensions: ImageDimensions | null;
+    }>
+  > {
     let referenceFailure = "unclassified";
     let ownFilePaths: readonly string[] = [];
-    const resolved = await resolveMediaReference(
+    const resolved = await resolveMediaSource(
       data.inputMediaUrl ?? "",
       user,
       logger,
@@ -1626,44 +1628,48 @@ export class ImageGenerationRepository {
       // Own files are bytes already; a third-party link becomes bytes here
       // (CDNs that block the provider's fetch, prod 2026-12-15 fbcdn) or is
       // refused before dispatch when it holds no image.
-      const prepared = await prepareExternalReference({
-        url: resolved,
-        expected: "image",
-        fetchImpl,
-        logger,
-        logTag: "ImageGen",
-        model: model.id,
-        provider: model.apiProvider,
-      });
+      const prepared: Awaited<ReturnType<typeof prepareExternalReference>> =
+        resolved.kind === "remote"
+          ? await prepareExternalReference({
+              url: resolved.url,
+              expected: "image",
+              fetchImpl,
+              logger,
+              logTag: "ImageGen",
+              model: model.id,
+              provider: model.apiProvider,
+            })
+          : { usable: true, source: resolved };
       if (prepared.usable) {
-        const inline = parseBase64DataUri(prepared.url);
-        if (inline) {
-          const bytes = Buffer.from(inline.base64, "base64");
+        const { source } = prepared;
+        const bytes =
+          source.kind === "remote"
+            ? null
+            : typeof source.data === "string"
+              ? Buffer.from(source.data, "base64")
+              : source.data;
+        const dimensions = bytes ? readImageDimensions(bytes) : null;
+        if (bytes) {
           const type = sniffReferenceImageType(bytes);
           if (
-            type === "image/png" ||
-            type === "image/jpeg" ||
-            type === "image/webp"
-          ) {
-            const dimensions = readImageDimensions(bytes);
+            (type === "image/png" ||
+              type === "image/jpeg" ||
+              type === "image/webp") &&
             // Leave oversized files to the route's existing size checks.
-            if (
-              (!dimensions ||
-                dimensions.width * dimensions.height <=
-                  IMAGE_TOOL_MAX_PIXELS) &&
-              !(await canDecodeImage(bytes))
-            ) {
-              return fail({
-                message: t("post.errors.referenceUnreadable", {
-                  model: model.name,
-                }),
-                errorType: ErrorResponseTypes.VALIDATION_ERROR,
-                expected: true,
-              });
-            }
+            (!dimensions ||
+              dimensions.width * dimensions.height <= IMAGE_TOOL_MAX_PIXELS) &&
+            !(await canDecodeImage(bytes))
+          ) {
+            return fail({
+              message: t("post.errors.referenceUnreadable", {
+                model: model.name,
+              }),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              expected: true,
+            });
           }
         }
-        return success(prepared.url);
+        return success({ source, bytes, dimensions });
       }
       const { failure } = prepared;
       return withRouteFailureSource(
@@ -1759,22 +1765,17 @@ export class ImageGenerationRepository {
       if (!reference.success) {
         return reference;
       }
-      const resolvedReference = reference.data;
-      const inline = parseBase64DataUri(resolvedReference);
-      if (inline) {
-        const extension = inline.mimeType.split("/")[1] ?? "png";
+      const { source, bytes } = reference.data;
+      if (source.kind === "remote") {
+        refHint = ` Use this image as reference: ${source.url}`;
+      } else if (bytes) {
+        const extension = source.mimeType.split("/")[1] ?? "png";
         referenceAttachments = [
-          new File(
-            [Buffer.from(inline.base64, "base64")],
-            `reference.${extension}`,
-            {
-              type: inline.mimeType,
-            },
-          ),
+          new File([new Uint8Array(bytes)], `reference.${extension}`, {
+            type: source.mimeType,
+          }),
         ];
         refHint = " Use the attached image as reference.";
-      } else {
-        refHint = ` Use this image as reference: ${resolvedReference}`;
       }
     }
 
