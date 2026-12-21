@@ -1,0 +1,78 @@
+{
+  "type": "json",
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "status": 200,
+  "headers": {
+    "access-control-allow-origin": "*",
+    "access-control-expose-headers": "WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,Retry-After,cf-ray,Accept-Ranges,Content-Range",
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cf-ray": "[redacted]",
+    "connection": "keep-alive",
+    "content-encoding": "gzip",
+    "content-type": "application/json",
+    "date": "Fri, 18 Dec 2026 03:04:27 GMT",
+    "permissions-policy": "payment=(self \"https://checkout.stripe.com\" \"https://connect-js.stripe.com\" \"https://js.stripe.com\" \"https://*.js.stripe.com\" \"https://hooks.stripe.com\")",
+    "referrer-policy": "no-referrer, strict-origin-when-cross-origin",
+    "server": "cloudflare",
+    "strict-transport-security": "max-age=63072000; includeSubDomains",
+    "transfer-encoding": "chunked",
+    "x-content-type-options": "nosniff",
+    "x-generation-id": "[redacted]",
+    "x-openrouter-release": "api;7792a926-6722-4178-b44b-bcf03ac59cb6",
+    "set-cookie": "[redacted]"
+  },
+  "body": {
+    "id": "gen-1797563065-cD7yQrksGarpykNsyWKE",
+    "object": "chat.completion",
+    "created": 1797563065,
+    "model": "xiaomi/mimo-v2.6-flash",
+    "provider": "Makora",
+    "system_fingerprint": null,
+    "service_tier": null,
+    "choices": [
+      {
+        "index": 0,
+        "logprobs": null,
+        "finish_reason": "stop",
+        "native_finish_reason": "stop",
+        "message": {
+          "role": "assistant",
+          "content": "A black bear walks behind a metal cage grid while dry branches are visible in the foreground.",
+          "refusal": null,
+          "reasoning": "The user wants a detailed description of the video in a single short sentence.\n\n1.  **Analyze the video content:**\n*   The video shows a view through a metal grid or cage.\n*   Behind the grid, there are branches and rocks.\n*   A large, dark animal is moving in the background. It looks like a bear.\n*   The bear is walking towards the left side of the frame.\n*   The camera is stationary, looking through the mesh.\n\n2.  **Synthesize a description:**\n*   Subject: A bear.\n*   Action: Walking/moving.\n*   Setting: Behind a cage/mesh.\n*   Details: There are branches/twigs in the foreground/middle ground.\n\n3.  **Draft a single short sentence:**\n*   *Draft 1:* A bear walks behind a metal cage grid.\n*   *Draft 2:* Through a metal mesh, a black bear walks past some branches.\n*   *Draft 3 (more detailed but still short):* A black bear is seen walking from right to left behind a metal cage grid, partially obscured by dry branches.\n\n4.  **Final Polish:** Keep it concise as requested (\"one short sentence\").\n*   \"A black bear walks behind a metal cage grid and branches.\"",
+          "reasoning_details": [
+            {
+              "type": "reasoning.text",
+              "text": "The user wants a detailed description of the video in a single short sentence.\n\n1.  **Analyze the video content:**\n*   The video shows a view through a metal grid or cage.\n*   Behind the grid, there are branches and rocks.\n*   A large, dark animal is moving in the background. It looks like a bear.\n*   The bear is walking towards the left side of the frame.\n*   The camera is stationary, looking through the mesh.\n\n2.  **Synthesize a description:**\n*   Subject: A bear.\n*   Action: Walking/moving.\n*   Setting: Behind a cage/mesh.\n*   Details: There are branches/twigs in the foreground/middle ground.\n\n3.  **Draft a single short sentence:**\n*   *Draft 1:* A bear walks behind a metal cage grid.\n*   *Draft 2:* Through a metal mesh, a black bear walks past some branches.\n*   *Draft 3 (more detailed but still short):* A black bear is seen walking from right to left behind a metal cage grid, partially obscured by dry branches.\n\n4.  **Final Polish:** Keep it concise as requested (\"one short sentence\").\n*   \"A black bear walks behind a metal cage grid and branches.\"",
+              "format": "unknown",
+              "index": 0
+            }
+          ]
+        }
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 1028,
+      "completion_tokens": 285,
+      "total_tokens": 1313,
+      "cost": 0.0004396,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.0004396,
+        "upstream_inference_prompt_cost": 0.0003598,
+        "upstream_inference_completions_cost": 0.0000798
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 264,
+        "image_tokens": 0,
+        "audio_tokens": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "type": "json",
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "status": 200,
+  "headers": {
+    "access-control-allow-origin": "*",
+    "access-control-expose-headers": "WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,Retry-After,cf-ray,Accept-Ranges,Content-Range",
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cf-ray": "[redacted]",
+    "connection": "keep-alive",
+    "content-encoding": "gzip",
+    "content-type": "application/json",
+    "date": "Sat, 19 Dec 2026 02:51:06 GMT",
+    "permissions-policy": "payment=(self \"https://checkout.stripe.com\" \"https://connect-js.stripe.com\" \"https://js.stripe.com\" \"https://*.js.stripe.com\" \"https://hooks.stripe.com\")",
+    "referrer-policy": "no-referrer, strict-origin-when-cross-origin",
+    "server": "cloudflare",
+    "strict-transport-security": "max-age=63072000; includeSubDomains",
+    "transfer-encoding": "chunked",
+    "x-content-type-options": "nosniff",
+    "x-generation-id": "[redacted]",
+    "x-openrouter-release": "api;adc5ea31-4455-4238-b06e-fd240c1f8838",
+    "set-cookie": "[redacted]"
+  },
+  "body": {
+    "id": "gen-1797648664-Fg1R7lIAgQBa7xO2MAV7",
+    "object": "chat.completion",
+    "created": 1797648664,
+    "model": "qwen/qwen3.8-flash",
+    "provider": "Alibaba",
+    "system_fingerprint": null,
+    "service_tier": null,
+    "choices": [
+      {
+        "index": 0,
+        "logprobs": null,
+        "finish_reason": "stop",
+        "native_finish_reason": "stop",
+        "message": {
+          "role": "assistant",
+          "content": "A black bear with a pale chest patch shifts and turns its head behind the metal grid bars of its enclosure.",
+          "refusal": null,
+          "reasoning": "The user wants a detailed description of a 1-second video based on 6 frames. The frames show a black bear (likely an Asian black bear given the white chest marking) inside a cage with metal grid bars in the foreground. The bear moves its head/body slightly between frames. I need to describe scenes, subjects, actions, changes, objects, and any text. There's no text visible. The bear appears to be turning its head or shifting posture, moving from facing somewhat forward to turning left. I should keep it as one short sentence per the instruction \"Answer in one short sentence.\" Wait, the instruction says \"Answer in one short sentence\" but then asks to \"Describe the video in detail.\" This is contradictory. The system hint says response must be self-contained. The user's first line \"Answer in one short sentence\" likely is the format constraint. But describing in detail in one sentence is tough. Let me re-read.\n\nThe prompt structure: \"Answer in one short sentence.\" Then \"These 6 images are still frames... Describe the video in detail: scenes, people, actions and how they change between frames, objects and any visible text. There is no audio.\"\n\nHmm. Possibly \"Answer in one short sentence\" is a leftover instruction or a constraint. I think the safest is to provide a detailed description but maybe they want a single sentence summary. Actually many of these benchmark prompts have \"Answer in one short sentence\" as the final expected output format, but here it's at the top. The detailed description request follows. This is confusing.\n\nLet me look at typical format. I think the expected answer is one short sentence describing the video. The \"describe in detail\" might be the prompt template but the actual required output is one short sentence. The first line \"Answer in one short sentence.\" is the directive. So I should produce one short sentence.\n\nBut then the rest asks for detail. I'll compromise: produce a single sentence that captures the key elements: a black bear behind cage bars turning its head/body.\n\nLet me look at frames: Frame 1 bear facing forward-ish, white chest patch visible. Frame 2 similar. Frame 3 head turning left. Frame 4 head lower/turning. Frame 5 more left. Frame 6 head turned left, body shifted. So the bear is turning its head to the left / shifting position behind the wire mesh.\n\nOne short sentence: \"A black bear with a white chest marking paces and turns its head behind the metal grid bars of its enclosure.\"\n\nThat's one sentence, detailed enough. I'll go with that.",
+          "reasoning_details": [
+            {
+              "type": "reasoning.text",
+              "text": "The user wants a detailed description of a 1-second video based on 6 frames. The frames show a black bear (likely an Asian black bear given the white chest marking) inside a cage with metal grid bars in the foreground. The bear moves its head/body slightly between frames. I need to describe scenes, subjects, actions, changes, objects, and any text. There's no text visible. The bear appears to be turning its head or shifting posture, moving from facing somewhat forward to turning left. I should keep it as one short sentence per the instruction \"Answer in one short sentence.\" Wait, the instruction says \"Answer in one short sentence\" but then asks to \"Describe the video in detail.\" This is contradictory. The system hint says response must be self-contained. The user's first line \"Answer in one short sentence\" likely is the format constraint. But describing in detail in one sentence is tough. Let me re-read.\n\nThe prompt structure: \"Answer in one short sentence.\" Then \"These 6 images are still frames... Describe the video in detail: scenes, people, actions and how they change between frames, objects and any visible text. There is no audio.\"\n\nHmm. Possibly \"Answer in one short sentence\" is a leftover instruction or a constraint. I think the safest is to provide a detailed description but maybe they want a single sentence summary. Actually many of these benchmark prompts have \"Answer in one short sentence\" as the final expected output format, but here it's at the top. The detailed description request follows. This is confusing.\n\nLet me look at typical format. I think the expected answer is one short sentence describing the video. The \"describe in detail\" might be the prompt template but the actual required output is one short sentence. The first line \"Answer in one short sentence.\" is the directive. So I should produce one short sentence.\n\nBut then the rest asks for detail. I'll compromise: produce a single sentence that captures the key elements: a black bear behind cage bars turning its head/body.\n\nLet me look at frames: Frame 1 bear facing forward-ish, white chest patch visible. Frame 2 similar. Frame 3 head turning left. Frame 4 head lower/turning. Frame 5 more left. Frame 6 head turned left, body shifted. So the bear is turning its head to the left / shifting position behind the wire mesh.\n\nOne short sentence: \"A black bear with a white chest marking paces and turns its head behind the metal grid bars of its enclosure.\"\n\nThat's one sentence, detailed enough. I'll go with that.",
+              "format": "unknown",
+              "index": 0
+            }
+          ]
+        }
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 562,
+      "completion_tokens": 561,
+      "total_tokens": 1123,
+      "cost": 0.00034797,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.00034797,
+        "upstream_inference_prompt_cost": 0.0000843,
+        "upstream_inference_completions_cost": 0.00026367
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 535,
+        "image_tokens": 0,
+        "audio_tokens": 0
+      }
+    }
+  }
+}
