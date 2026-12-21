@@ -157,21 +157,39 @@ function currentUserAgent(): string | null {
   }
 }
 
-/** The area itself, or why the browser refuses it (null or a thrown error). */
+/** The area itself, missing (SSR/worker), or refused by the browser (null or throwing getter). */
 function openWebStorageArea(
   area: WebStorageArea,
-): { store: WebStorageLike } | { disabledBy: Error | string } {
+):
+  | { kind: "missing" }
+  | { kind: "store"; store: WebStorageLike }
+  | { kind: "disabled"; disabledBy: Error | string } {
   try {
+    // Evaluate `typeof localStorage` / `typeof sessionStorage` inside try:
+    // Safari invokes the Window getter on `typeof` and throws SecurityError
+    // ("The operation is insecure.") when cookies/storage are blocked (prod
+    // XHuJHLjn9P-FldQn, iHl-0W4Tc7amD4cG, zwquSIQwsUUdsIDk 2026-12-21).
+    const missing =
+      area === "localStorage"
+        ? typeof localStorage === "undefined"
+        : typeof sessionStorage === "undefined";
+    if (missing) {
+      return { kind: "missing" };
+    }
     const store: WebStorageLike | null =
       area === "localStorage" ? localStorage : sessionStorage;
     if (store) {
-      return { store };
+      return { kind: "store", store };
     }
     return {
+      kind: "disabled",
       disabledBy: `${area} is null (Web Storage disabled by the browser)`,
     };
   } catch (error) {
-    return { disabledBy: error instanceof Error ? error : String(error) };
+    return {
+      kind: "disabled",
+      disabledBy: error instanceof Error ? error : String(error),
+    };
   }
 }
 
@@ -197,20 +215,16 @@ function resolveWebStorage(
   key: string,
   logger: EndpointLogger,
 ): WebStorageLike | null {
-  const missing =
-    area === "localStorage"
-      ? typeof localStorage === "undefined"
-      : typeof sessionStorage === "undefined";
-  if (missing) {
-    logger.debug(`[storage] ${area} unavailable (SSR/worker)`, { key });
-    return null;
-  }
   const fallback = memoryFallback[area];
   if (fallback) {
     return fallback;
   }
   const opened = openWebStorageArea(area);
-  if ("store" in opened) {
+  if (opened.kind === "missing") {
+    logger.debug(`[storage] ${area} unavailable (SSR/worker)`, { key });
+    return null;
+  }
+  if (opened.kind === "store") {
     return opened.store;
   }
   const memory = new MemoryWebStorage();
@@ -222,12 +236,8 @@ function resolveWebStorage(
   disabledStorageReported = true;
   const otherArea: WebStorageArea =
     area === "localStorage" ? "sessionStorage" : "localStorage";
-  const otherMissing =
-    otherArea === "localStorage"
-      ? typeof localStorage === "undefined"
-      : typeof sessionStorage === "undefined";
-  const other = otherMissing ? null : openWebStorageArea(otherArea);
-  const otherDisabled = other !== null && "disabledBy" in other;
+  const other = openWebStorageArea(otherArea);
+  const otherDisabled = other.kind === "disabled";
   if (otherDisabled) {
     memoryFallback[otherArea] = new MemoryWebStorage();
   }
@@ -243,7 +253,7 @@ function resolveWebStorage(
     extra: {
       disabledAreas: otherDisabled ? "localStorage+sessionStorage" : area,
       otherAreaErrorName:
-        other !== null && "disabledBy" in other
+        other.kind === "disabled"
           ? other.disabledBy instanceof Error
             ? other.disabledBy.name
             : "UnknownError"

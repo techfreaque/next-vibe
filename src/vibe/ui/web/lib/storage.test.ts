@@ -2009,6 +2009,52 @@ describe("localStorage disabled by the browser (null, Android WebView)", () => {
     expect(firefox).not.toBe(first);
   });
 
+  it("falls back to in-memory storage when localStorage and sessionStorage getters throw SecurityError (Safari)", async () => {
+    const throwingGetter = (): never => {
+      throw new DOMException("The operation is insecure.", "SecurityError");
+    };
+    Object.defineProperty(globalThis, "localStorage", {
+      get: throwingGetter,
+      configurable: true,
+    });
+    Object.defineProperty(globalThis, "sessionStorage", {
+      get: throwingGetter,
+      configurable: true,
+    });
+    try {
+      installUserAgent(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.4 Mobile/15E148 Safari/604.1",
+      );
+      const calls: LoggedCall[] = [];
+      const logger = createCapturingLogger(calls);
+
+      expect(await storage.getItem("locale", logger)).toBeNull();
+      expect(getLocalItem("theme_v2", logger)).toBeNull();
+      setLocalItem("locale", "en-GB", logger);
+      expect(await storage.getItem("locale", logger)).toBe("en-GB");
+
+      expect(calls).toHaveLength(1);
+      expect(calls[0]?.level).toBe("error");
+      expect(calls[0]?.message).toBe(
+        "[storage] localStorage disabled by the browser (safari), using in-memory storage for this page",
+      );
+      expect(calls[0]?.context).toMatchObject({
+        operation: "open",
+        disabled: true,
+        uaFamily: "safari",
+        disabledAreas: "localStorage+sessionStorage",
+        errorName: "SecurityError",
+        otherAreaErrorName: "SecurityError",
+      });
+    } finally {
+      Object.defineProperty(globalThis, "sessionStorage", {
+        value: undefined,
+        configurable: true,
+        writable: true,
+      });
+    }
+  });
+
   it("still uses real storage when it works", () => {
     const local = new FakeLocalStorage();
     installLocalStorage(local);
