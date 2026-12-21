@@ -159,5 +159,5 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/uncensored-ai": "1efb22c1",
   "/story/uncensored-ai-faq": "573d61c4",
   "/subscription": "5ebab3a3",
-  "/subscription/overview": "78b30c67",
+  "/subscription/overview": "edb2883d",
 };

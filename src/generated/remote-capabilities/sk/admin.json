@@ -1102794,6 +1102794,54 @@
           },
           "schemaType": "primitive"
         },
+        "NOWPAYMENTS_FEE_PAID_BY_USER": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Include NOWPayments fees in the customer's invoice quote. The sender's wallet or exchange may charge its own withdrawal fee separately.",
+          "description": "Include NOWPayments fees in the customer's invoice quote. The sender's wallet or exchange may charge its own withdrawal fee separately.",
+          "placeholder": "true",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "NOWPAYMENTS_MANUAL_PARTIAL_CREDITS": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Historical partial-payment receipts to link on reconciliation. Comma-separated NOWPayments payment ID:credit transaction UUID pairs.",
+          "description": "Historical partial-payment receipts to link on reconciliation. Comma-separated NOWPayments payment ID:credit transaction UUID pairs.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "NOWPAYMENTS_CALLBACK_DOMAIN": {
           "type": "form_field",
           "fieldType": "url",
