@@ -517958,6 +517958,9 @@
                                               "LOW_USAGE": "signal.lowUsage",
                                               "FAST_PAYMENT": "signal.fastPayment",
                                               "EARLY_UPSELL": "signal.earlyUpsell",
+                                              "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                                              "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                              "RAPID_CARDS": "signal.rapidCards",
                                               "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                               "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                               "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -517989,6 +517992,9 @@
                                             "LOW_USAGE": "signal.lowUsage",
                                             "FAST_PAYMENT": "signal.fastPayment",
                                             "EARLY_UPSELL": "signal.earlyUpsell",
+                                            "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                                            "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                            "RAPID_CARDS": "signal.rapidCards",
                                             "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                             "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                             "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -518018,6 +518024,9 @@
                                             "signal.lowUsage",
                                             "signal.fastPayment",
                                             "signal.earlyUpsell",
+                                            "signal.sameAmountAfterInsufficientFunds",
+                                            "signal.lowerAfterInsufficientFunds",
+                                            "signal.rapidCards",
                                             "signal.sameCardRecovered",
                                             "signal.repeatedPayments",
                                             "signal.paymentIdentities",
@@ -518070,6 +518079,9 @@
                                             "LOW_USAGE": "signal.lowUsage",
                                             "FAST_PAYMENT": "signal.fastPayment",
                                             "EARLY_UPSELL": "signal.earlyUpsell",
+                                            "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                                            "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                            "RAPID_CARDS": "signal.rapidCards",
                                             "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                             "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                             "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -518101,6 +518113,9 @@
                                           "LOW_USAGE": "signal.lowUsage",
                                           "FAST_PAYMENT": "signal.fastPayment",
                                           "EARLY_UPSELL": "signal.earlyUpsell",
+                                          "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                                          "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                          "RAPID_CARDS": "signal.rapidCards",
                                           "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                           "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                           "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -518130,6 +518145,9 @@
                                           "signal.lowUsage",
                                           "signal.fastPayment",
                                           "signal.earlyUpsell",
+                                          "signal.sameAmountAfterInsufficientFunds",
+                                          "signal.lowerAfterInsufficientFunds",
+                                          "signal.rapidCards",
                                           "signal.sameCardRecovered",
                                           "signal.repeatedPayments",
                                           "signal.paymentIdentities",
@@ -519243,6 +519261,9 @@
                                             "LOW_USAGE": "signal.lowUsage",
                                             "FAST_PAYMENT": "signal.fastPayment",
                                             "EARLY_UPSELL": "signal.earlyUpsell",
+                                            "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                                            "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                            "RAPID_CARDS": "signal.rapidCards",
                                             "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                             "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                             "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -519274,6 +519295,9 @@
                                           "LOW_USAGE": "signal.lowUsage",
                                           "FAST_PAYMENT": "signal.fastPayment",
                                           "EARLY_UPSELL": "signal.earlyUpsell",
+                                          "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                                          "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                          "RAPID_CARDS": "signal.rapidCards",
                                           "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                           "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                           "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -519303,6 +519327,9 @@
                                           "signal.lowUsage",
                                           "signal.fastPayment",
                                           "signal.earlyUpsell",
+                                          "signal.sameAmountAfterInsufficientFunds",
+                                          "signal.lowerAfterInsufficientFunds",
+                                          "signal.rapidCards",
                                           "signal.sameCardRecovered",
                                           "signal.repeatedPayments",
                                           "signal.paymentIdentities",
@@ -519355,6 +519382,9 @@
                                           "LOW_USAGE": "signal.lowUsage",
                                           "FAST_PAYMENT": "signal.fastPayment",
                                           "EARLY_UPSELL": "signal.earlyUpsell",
+                                          "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                                          "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                          "RAPID_CARDS": "signal.rapidCards",
                                           "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                           "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                           "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -519386,6 +519416,9 @@
                                         "LOW_USAGE": "signal.lowUsage",
                                         "FAST_PAYMENT": "signal.fastPayment",
                                         "EARLY_UPSELL": "signal.earlyUpsell",
+                                        "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                                        "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                        "RAPID_CARDS": "signal.rapidCards",
                                         "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                         "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                         "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -519415,6 +519448,9 @@
                                         "signal.lowUsage",
                                         "signal.fastPayment",
                                         "signal.earlyUpsell",
+                                        "signal.sameAmountAfterInsufficientFunds",
+                                        "signal.lowerAfterInsufficientFunds",
+                                        "signal.rapidCards",
                                         "signal.sameCardRecovered",
                                         "signal.repeatedPayments",
                                         "signal.paymentIdentities",
@@ -521325,6 +521361,9 @@
                                     "LOW_USAGE": "signal.lowUsage",
                                     "FAST_PAYMENT": "signal.fastPayment",
                                     "EARLY_UPSELL": "signal.earlyUpsell",
+                                    "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                                    "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                    "RAPID_CARDS": "signal.rapidCards",
                                     "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                     "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                     "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -521356,6 +521395,9 @@
                                   "LOW_USAGE": "signal.lowUsage",
                                   "FAST_PAYMENT": "signal.fastPayment",
                                   "EARLY_UPSELL": "signal.earlyUpsell",
+                                  "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                                  "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                  "RAPID_CARDS": "signal.rapidCards",
                                   "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                   "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -521385,6 +521427,9 @@
                                   "signal.lowUsage",
                                   "signal.fastPayment",
                                   "signal.earlyUpsell",
+                                  "signal.sameAmountAfterInsufficientFunds",
+                                  "signal.lowerAfterInsufficientFunds",
+                                  "signal.rapidCards",
                                   "signal.sameCardRecovered",
                                   "signal.repeatedPayments",
                                   "signal.paymentIdentities",
@@ -521601,6 +521646,9 @@
                                   "LOW_USAGE": "signal.lowUsage",
                                   "FAST_PAYMENT": "signal.fastPayment",
                                   "EARLY_UPSELL": "signal.earlyUpsell",
+                                  "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                                  "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                  "RAPID_CARDS": "signal.rapidCards",
                                   "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                   "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -521632,6 +521680,9 @@
                                 "LOW_USAGE": "signal.lowUsage",
                                 "FAST_PAYMENT": "signal.fastPayment",
                                 "EARLY_UPSELL": "signal.earlyUpsell",
+                                "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                                "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                "RAPID_CARDS": "signal.rapidCards",
                                 "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                 "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -521661,6 +521712,9 @@
                                 "signal.lowUsage",
                                 "signal.fastPayment",
                                 "signal.earlyUpsell",
+                                "signal.sameAmountAfterInsufficientFunds",
+                                "signal.lowerAfterInsufficientFunds",
+                                "signal.rapidCards",
                                 "signal.sameCardRecovered",
                                 "signal.repeatedPayments",
                                 "signal.paymentIdentities",
@@ -522022,6 +522076,86 @@
                                 "type": "number",
                                 "isFinite": true
                               },
+                              "sameAmountAfterInsufficientFunds": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "optional"
+                              },
+                              "lowerAfterInsufficientFunds": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "object",
+                                      "shape": {
+                                        "higherAmounts": {
+                                          "def": {
+                                            "type": "number",
+                                            "checks": [
+                                              {
+                                                "def": {
+                                                  "type": "number",
+                                                  "check": "number_format",
+                                                  "abort": false,
+                                                  "format": "safeint"
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              },
+                                              {}
+                                            ]
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        "cards": {
+                                          "def": {
+                                            "type": "number",
+                                            "checks": [
+                                              {
+                                                "def": {
+                                                  "type": "number",
+                                                  "check": "number_format",
+                                                  "abort": false,
+                                                  "format": "safeint"
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              },
+                                              {}
+                                            ]
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        }
+                                      }
+                                    },
+                                    "type": "object"
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "sameCardRecovered": {
                                 "def": {
                                   "type": "optional",
@@ -522067,6 +522201,32 @@
                                 },
                                 "type": "number",
                                 "isFinite": true
+                              },
+                              "rapidCardCount": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "optional"
                               },
                               "recentCardCount": {
                                 "def": {
@@ -522699,6 +522859,9 @@
                                   "LOW_USAGE": "signal.lowUsage",
                                   "FAST_PAYMENT": "signal.fastPayment",
                                   "EARLY_UPSELL": "signal.earlyUpsell",
+                                  "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                                  "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                  "RAPID_CARDS": "signal.rapidCards",
                                   "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                   "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -522730,6 +522893,9 @@
                                 "LOW_USAGE": "signal.lowUsage",
                                 "FAST_PAYMENT": "signal.fastPayment",
                                 "EARLY_UPSELL": "signal.earlyUpsell",
+                                "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                                "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                "RAPID_CARDS": "signal.rapidCards",
                                 "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                 "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -522759,6 +522925,9 @@
                                 "signal.lowUsage",
                                 "signal.fastPayment",
                                 "signal.earlyUpsell",
+                                "signal.sameAmountAfterInsufficientFunds",
+                                "signal.lowerAfterInsufficientFunds",
+                                "signal.rapidCards",
                                 "signal.sameCardRecovered",
                                 "signal.repeatedPayments",
                                 "signal.paymentIdentities",
@@ -522975,6 +523144,9 @@
                                 "LOW_USAGE": "signal.lowUsage",
                                 "FAST_PAYMENT": "signal.fastPayment",
                                 "EARLY_UPSELL": "signal.earlyUpsell",
+                                "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                                "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                "RAPID_CARDS": "signal.rapidCards",
                                 "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                 "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -523006,6 +523178,9 @@
                               "LOW_USAGE": "signal.lowUsage",
                               "FAST_PAYMENT": "signal.fastPayment",
                               "EARLY_UPSELL": "signal.earlyUpsell",
+                              "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
+                              "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                              "RAPID_CARDS": "signal.rapidCards",
                               "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                               "REPEATED_PAYMENTS": "signal.repeatedPayments",
                               "PAYMENT_IDENTITIES": "signal.paymentIdentities",
@@ -523035,6 +523210,9 @@
                               "signal.lowUsage",
                               "signal.fastPayment",
                               "signal.earlyUpsell",
+                              "signal.sameAmountAfterInsufficientFunds",
+                              "signal.lowerAfterInsufficientFunds",
+                              "signal.rapidCards",
                               "signal.sameCardRecovered",
                               "signal.repeatedPayments",
                               "signal.paymentIdentities",
@@ -523396,6 +523574,86 @@
                               "type": "number",
                               "isFinite": true
                             },
+                            "sameAmountAfterInsufficientFunds": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "lowerAfterInsufficientFunds": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "higherAmounts": {
+                                        "def": {
+                                          "type": "number",
+                                          "checks": [
+                                            {
+                                              "def": {
+                                                "type": "number",
+                                                "check": "number_format",
+                                                "abort": false,
+                                                "format": "safeint"
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            },
+                                            {}
+                                          ]
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      "cards": {
+                                        "def": {
+                                          "type": "number",
+                                          "checks": [
+                                            {
+                                              "def": {
+                                                "type": "number",
+                                                "check": "number_format",
+                                                "abort": false,
+                                                "format": "safeint"
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            },
+                                            {}
+                                          ]
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                }
+                              },
+                              "type": "optional"
+                            },
                             "sameCardRecovered": {
                               "def": {
                                 "type": "optional",
@@ -523441,6 +523699,32 @@
                               },
                               "type": "number",
                               "isFinite": true
+                            },
+                            "rapidCardCount": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "optional"
                             },
                             "recentCardCount": {
                               "def": {
