@@ -361,7 +361,7 @@ DNS_HEALTH_NO_ORIGIN = re.compile(r"ha-dns-health:\s+no passing origin;.*origins
 DNS_HEALTH_PROBE_FAIL = re.compile(r"ha-dns-health:\s+node\s+(s[12])\s+probe failing:\s*(.*)")
 READINESS_KV = re.compile(r"\b([A-Za-z][A-Za-z0-9_]*)=([^\s]+)")
 READINESS_TOKEN = re.compile(r"[a-z0-9][a-z0-9_-]{0,47}")
-APP_PROBE_STARTED = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z")
+PROBE_STARTED = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z")
 SMOKE_LINE = re.compile(r"\[ha-edge-smoke [^\]]+\]\s+rc=(\d+)\s+result=(\{.*\})")
 SYSTEMD_FAILED_RESULT = re.compile(r"Failed with result '([a-z0-9_-]{1,32})'")
 DOCKER_LEVEL = re.compile(r'\blevel=(error|fatal|panic)\b')
@@ -1814,7 +1814,7 @@ def probe_readiness_fields(values):
 def failover_app_probe_fields(message):
     values = dict(READINESS_KV.findall(message))
     details = probe_readiness_fields(values)
-    if APP_PROBE_STARTED.fullmatch(values.get("probeStartedAt", "")):
+    if PROBE_STARTED.fullmatch(values.get("probeStartedAt", "")):
         details["probeStartedAt"] = values["probeStartedAt"]
     for key, pattern in (("probeStatus", r"(?:000|[1-5]\d{2})"), ("curlExit", r"\d{1,2}")):
         if re.fullmatch(pattern, values.get(key, "")):
@@ -1961,10 +1961,18 @@ def journal_diagnostic_receipt(entry, app_container):
         kv = dict(READINESS_KV.findall(msg))
         if kv.get("db") == "false":
             details = {"haService": "ha-app-readiness"}
-            for src, dst in (("readiness", "readiness"), ("dbPath", "dbPath"), ("dbProbe", "dbProbe")):
-                val = kv.get(src, "")
+            for key in ("readiness", "dbPath", "dbProbe", "rendererProbe"):
+                val = kv.get(key, "")
                 if READINESS_TOKEN.fullmatch(val):
-                    details[dst] = val
+                    details[key] = val
+            for key in (
+                "dbProbeMs", "dbProbeConnectMs", "dbProbeQueryMs", "dbProbeHostCpuStealPct",
+                "rendererProbeMs", "rendererCpuPct", "hostCpuStealPct",
+            ):
+                if re.fullmatch(r"\d{1,9}", kv.get(key, "")):
+                    details[key] = kv[key]
+            if PROBE_STARTED.fullmatch(kv.get("dbProbeStartedAt", "")):
+                details["dbProbeStartedAt"] = kv["dbProbeStartedAt"]
             return ("error", "HA app readiness: database unavailable", details, readiness_unit)
         if kv.get("app") == "unavailable":
             readiness = kv.get("readiness", "")

@@ -165,15 +165,20 @@ async function run() {
   );
   rendererReady = true;
   await until(() => state(200, "v1-ready", null));
-  cpuSteal = false;
   dropLargeRequests = true;
   await until(() => state(503, "v1-db-unavailable", "db-query-ECONNRESET"));
   assert.ok(
     diagnostics.some(
       (line) =>
-        line.includes("dbProbe=query-ECONNRESET") && /dbProbeMs=\d+/.test(line),
+        line.includes("dbProbe=query-ECONNRESET") &&
+        line.includes("rendererProbe=http-200") &&
+        line.includes("dbProbeHostCpuStealPct=63") &&
+        /dbProbeConnectMs=\d+/.test(line) &&
+        /dbProbeQueryMs=\d+/.test(line) &&
+        /dbProbeStartedAt=\S+/.test(line),
     ),
   );
+  cpuSteal = false;
   dropLargeRequests = false;
   await until(() => state(200, "v1-ready"));
   writable = false;

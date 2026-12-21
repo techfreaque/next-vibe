@@ -49,6 +49,17 @@ async function readHostCpu() {
   return undefined;
 }
 
+function hostCpuStealPct(before, after) {
+  if (!before || !after) {
+    return undefined;
+  }
+  const total = after.total - before.total;
+  const steal = after.steal - before.steal;
+  return total > 0 && steal >= 0 && steal <= total
+    ? Math.round((100 * steal) / total)
+    : undefined;
+}
+
 // A renderer miss without host CPU steal needs the renderer's own CPU time:
 // near one full core means it was busy rendering (event-loop work under the
 // stall monitor's 1 s record floor), near zero means it waited on something.
@@ -116,8 +127,21 @@ async function databaseAnswers() {
   // Destroy a failed connection. A client-side query timeout by itself leaves
   // the socket and its outstanding command in the pool.
   let client;
+  const started = performance.now();
+  let connected;
+  const describe = (reason) => {
+    const ended = performance.now();
+    return {
+      reason,
+      elapsedMs: Math.round(ended - started),
+      connectMs: Math.round((connected ?? ended) - started),
+      queryMs:
+        connected === undefined ? undefined : Math.round(ended - connected),
+    };
+  };
   try {
     client = await pool.connect();
+    connected = performance.now();
     const { rows } = await client.query(
       "select $1::text as payload where not pg_is_in_recovery() and current_setting('transaction_read_only') = 'off'",
       [dbProbePayload],
@@ -128,7 +152,7 @@ async function databaseAnswers() {
         ? "payload-mismatch"
         : "ready";
     client.release(reason !== "ready");
-    return reason;
+    return describe(reason);
   } catch (error) {
     client?.release(true);
     // Log only a failure class, never the connection URL or driver message.
@@ -137,16 +161,21 @@ async function databaseAnswers() {
       : /timeout/i.test(error?.message ?? "")
         ? "timeout"
         : "failed";
-    return `${client ? "query" : "connect"}-${code}`;
+    return describe(`${client ? "query" : "connect"}-${code}`);
   }
 }
 async function sample() {
-  const dbStartedAt = performance.now();
-  const database = databaseAnswers().then((reason) => ({
-    reason,
-    elapsedMs: Math.round(performance.now() - dbStartedAt),
-  }));
   const before = await readHostCpu();
+  const dbProbeStartedAt = new Date().toISOString();
+  // Sample the VM again on a database miss even when the renderer answers.
+  // The driver timer can fire late if the companion itself lost CPU time.
+  const database = databaseAnswers().then(async (probe) => ({
+    ...probe,
+    hostCpuStealPct:
+      probe.reason === "ready" || !before
+        ? undefined
+        : hostCpuStealPct(before, await readHostCpu()),
+  }));
   const rendererBefore = await readRendererCpuTicks();
   const probeStartedAt = performance.now();
   const app = await localAppAnswers();
@@ -164,14 +193,7 @@ async function sample() {
     probeMs > 0
       ? Math.round(((rendererAfter - rendererBefore) * 1000) / probeMs)
       : undefined;
-  let cpuStealPct;
-  if (before && after) {
-    const total = after.total - before.total;
-    const steal = after.steal - before.steal;
-    if (total > 0 && steal >= 0 && steal <= total) {
-      cpuStealPct = Math.round((100 * steal) / total);
-    }
-  }
+  const cpuStealPct = hostCpuStealPct(before, after);
   const dbProbe = await database;
   const db = dbProbe.reason === "ready";
   const cpuStealDuringProbe = probeMs >= 250 && cpuStealPct >= 30;
@@ -200,6 +222,14 @@ async function sample() {
       `dbProbeMs=${dbProbe.elapsedMs}`,
       `rendererProbeMs=${probeMs}`,
       `hostCpuStealPct=${cpuStealPct ?? "unmeasured"}`,
+      ...(!db
+        ? [
+            `dbProbeStartedAt=${dbProbeStartedAt}`,
+            `dbProbeConnectMs=${dbProbe.connectMs}`,
+            `dbProbeQueryMs=${dbProbe.queryMs ?? "unmeasured"}`,
+            `dbProbeHostCpuStealPct=${dbProbe.hostCpuStealPct ?? "unmeasured"}`,
+          ]
+        : []),
       ...(app.state === "unavailable"
         ? [`rendererCpuPct=${rendererCpuPct ?? "unmeasured"}`]
         : []),
