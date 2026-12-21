@@ -193,11 +193,16 @@ export function normalizeForFingerprint(input: string): string {
         "<ts>",
       )
       .replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, "<ip>")
-      // Drizzle "Failed query" messages: the number of bound placeholders and
-      // the params dump vary per call (`in ($1, $2, $3)`), which split one DB
-      // outage into 9 credit-hold fingerprints (2026-12-14 10:39 UTC).
-      .replace(/\(\$\d+(?:,\s*\$\d+)*\)/g, "($<list>)")
-      .replace(/\nparams: [^\n]*/g, "\nparams: <p>")
+      // Drizzle "Failed query" messages: the number of bound placeholders,
+      // multi-row VALUES tuples, and the params dump vary per call
+      // (`in ($1, $2, $3)`, `values ($1, $2, $3), ($4, $5, $6)`, and
+      // JSON-escaped `\\nparams: ...` inside metadata), which split one DB
+      // outage into many singleton fingerprints (2026-12-14 & 2026-12-21).
+      .replace(
+        /\(\$\d+(?:,\s*\$\d+)*\)(?:\s*,\s*\(\$\d+(?:,\s*\$\d+)*\))*/g,
+        "($<list>)",
+      )
+      .replace(/(\n|\\n)params: (?:\\(?!n)|[^|\n"])*/g, "$1params: <p>")
       // URL query strings carry tokens, cache busters and tracking ids
       .replace(/\?[\w%.[\]-]+=[^\s"'\\)]*/g, "?<q>")
       // Zod echoes the rejected value: `(received "...")`

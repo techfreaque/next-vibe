@@ -1628,4 +1628,46 @@ describe("fingerprintFromEvidence", () => {
     expect(new Set(rows.map((row) => row.fingerprint)).size).toBe(2);
     expect(occurrencesFor(message)).toBe(3);
   });
+
+  it("groups Drizzle multi-row VALUES and JSON-escaped params lines in metadata while keeping DB causes distinct", async () => {
+    const message = "Failed to flush verified crawler page visits";
+    persistErrorLog(
+      "warn",
+      message,
+      {
+        error:
+          'Failed query: insert into "crawler_page_visits" ("bucket_day", "path", "visit_count") values ($1, $2, $3) on conflict do update\nparams: 2026-12-21T00:00:00.000Z,/en-US/story,1 | cause: Query read timeout',
+        buckets: 1,
+      },
+      [],
+      "en-GLOBAL",
+    );
+    persistErrorLog(
+      "warn",
+      message,
+      {
+        error:
+          'Failed query: insert into "crawler_page_visits" ("bucket_day", "path", "visit_count") values ($1, $2, $3), ($4, $5, $6), ($7, $8, $9) on conflict do update\nparams: 2026-12-21T00:00:00.000Z,/de-DE/chat,2,2026-12-21T00:00:00.000Z,/en-US/pricing,3,2026-12-21T00:00:00.000Z,/fr-FR/story,1 | cause: Query read timeout',
+        buckets: 3,
+      },
+      [],
+      "en-GLOBAL",
+    );
+    persistErrorLog(
+      "warn",
+      message,
+      {
+        error:
+          'Failed query: insert into "crawler_page_visits" ("bucket_day", "path", "visit_count") values ($1, $2, $3) on conflict do update\nparams: 2026-12-21T00:00:00.000Z,/en-US/story,1 | cause: timeout exceeded when trying to connect',
+        buckets: 1,
+      },
+      [],
+      "en-GLOBAL",
+    );
+    await settle(1300);
+    const rows = upserts.filter((row) => row.message === message);
+    // Two distinct DB causes (Query read timeout vs connect timeout), NOT three rows
+    expect(new Set(rows.map((row) => row.fingerprint)).size).toBe(2);
+    expect(occurrencesFor(message)).toBe(3);
+  });
 });
