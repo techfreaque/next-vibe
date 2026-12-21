@@ -1,4 +1,4 @@
-import { expect, it } from "bun:test";
+import { expect, it, mock } from "bun:test";
 import {
   DefaultFolderId,
   rootlessToolExecutionContext,
@@ -10,7 +10,11 @@ import { ChatMessageRole } from "../../../chat/enum";
 import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import { getChatModelById } from "../../models";
 import { ChatModelId } from "../../models-definitions";
-import { buildCurrentUserChatMessage, buildMessageContext } from "./history";
+import {
+  buildCurrentUserChatMessage,
+  buildMessageContext,
+  type HistoryPreparationTiming,
+} from "./history";
 
 it("continues as the replacement assistant with the original attachments", async () => {
   const threadId = crypto.randomUUID();
@@ -61,7 +65,18 @@ it("continues as the replacement assistant with the original attachments", async
     toolExecutionContext: rootlessToolExecutionContext(),
   } satisfies Parameters<typeof buildMessageContext>[0];
 
-  const messages = await buildMessageContext(params);
+  const reportHistoryPreparation =
+    mock<(timing: HistoryPreparationTiming) => void>(() => undefined);
+  const messages = await buildMessageContext({ ...params, reportHistoryPreparation });
+  expect(reportHistoryPreparation).toHaveBeenCalledWith({
+    historySource: "client",
+    historyMessageCount: 2,
+    branchReadMs: undefined,
+    attachmentReadMs: undefined,
+    attachmentReadCount: undefined,
+    conversionMs: expect.any(Number),
+    convertedMessageCount: 2,
+  });
   expect(messages.filter((message) => message.role !== "system").map((message) => message.role)).toEqual([
     "user",
     "assistant",

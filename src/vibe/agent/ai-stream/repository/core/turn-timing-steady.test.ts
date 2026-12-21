@@ -2470,6 +2470,46 @@ it("keeps a held tool-markup pause off the vendor when its wire kept streaming (
   );
 });
 
+it("reports which local work dominated a slow history phase", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    const endHistory = timing.phase("history");
+    const preparation = {
+      historySource: "database",
+      historyMessageCount: 18,
+      branchReadMs: 200,
+      attachmentReadMs: 150_000,
+      attachmentReadCount: 6,
+      conversionMs: 2_500,
+      convertedMessageCount: 19,
+    } satisfies Parameters<typeof timing.recordHistoryPreparation>[0];
+    now = 155_000;
+    timing.recordHistoryPreparation(preparation);
+    endHistory();
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.UNCENSORED_LM_V1_2,
+      "uncensored-ai",
+      "run-fixture",
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({
+        slowPhase: "history",
+        slowTurnTiming: expect.objectContaining({
+          slowPhaseMs: 155_000,
+          historyPreparation: preparation,
+        }),
+      }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it("names why the text was held in the held-output warning", () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);

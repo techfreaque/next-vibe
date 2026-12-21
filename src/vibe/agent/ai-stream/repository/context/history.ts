@@ -190,6 +190,16 @@ function buildContextLine(params: {
 
 // ─── Orchestrators (buildMessageContext, rebuildWithCompactedHistory) ───
 
+export type HistoryPreparationTiming = {
+  historySource: "client" | "database" | "none";
+  historyMessageCount: number;
+  branchReadMs?: number;
+  attachmentReadMs?: number;
+  attachmentReadCount?: number;
+  conversionMs: number;
+  convertedMessageCount: number;
+};
+
 interface BuildMessageContextParams {
   operation: "send" | "retry" | "edit" | "answer-as-ai" | "wakeup-resume";
   threadId: string | null | undefined;
@@ -228,6 +238,7 @@ interface BuildMessageContextParams {
   trailingSystemMessage: string;
   /** Fixture chain of the calling stream — attachment/media downloads bind it. */
   toolExecutionContext: ToolExecutionContext;
+  reportHistoryPreparation?: (timing: HistoryPreparationTiming) => void;
 }
 
 /**
@@ -269,8 +280,13 @@ export async function buildMessageContext(
 
   // Get message history - source depends on mode (incognito: passed, server: DB)
   let history: ChatMessage[] = [];
+  let historySource: HistoryPreparationTiming["historySource"] = "none";
+  let branchReadMs: number | undefined;
+  let attachmentReadMs: number | undefined;
+  let attachmentReadCount: number | undefined;
 
   if (params.isIncognito && params.messageHistory) {
+    historySource = "client";
     // Incognito: use passed message history, but trim at the last successful
     // compacting message so we don't send the full uncompacted history
     // alongside the compacting summary.
@@ -293,6 +309,8 @@ export async function buildMessageContext(
       },
     );
   } else if (!params.isIncognito && params.threadId) {
+    historySource = "database";
+    const branchReadStartedAt = performance.now();
     // Server: fetch message history from database
     if (
       (params.operation === "answer-as-ai" ||
@@ -314,8 +332,10 @@ export async function buildMessageContext(
         params.parentMessageId ?? null,
       );
     }
+    branchReadMs = Math.round(performance.now() - branchReadStartedAt);
 
     // Fetch file data for attachments in server mode
+    const attachmentReadStartedAt = performance.now();
     const { getStorageAdapter } = await import("../../../chat/storage");
     const storage = getStorageAdapter();
 
@@ -346,6 +366,8 @@ export async function buildMessageContext(
         }
       },
     );
+    attachmentReadMs = Math.round(performance.now() - attachmentReadStartedAt);
+    attachmentReadCount = pending.length;
 
     params.logger.debug(
       "[BuildMessageContext] Fetched message history from DB (server)",
@@ -450,6 +472,7 @@ export async function buildMessageContext(
     }
   }
 
+  const conversionStartedAt = performance.now();
   const messages =
     contextMessages.length > 0
       ? await toAiSdkMessages(
@@ -463,6 +486,15 @@ export async function buildMessageContext(
           params.locale,
         )
       : [];
+  params.reportHistoryPreparation?.({
+    historySource,
+    historyMessageCount: history.length,
+    branchReadMs,
+    attachmentReadMs,
+    attachmentReadCount,
+    conversionMs: Math.round(performance.now() - conversionStartedAt),
+    convertedMessageCount: contextMessages.length,
+  });
 
   params.logger.debug("[BuildMessageContext] Converted to AI SDK format", {
     convertedMessages: messages.length,

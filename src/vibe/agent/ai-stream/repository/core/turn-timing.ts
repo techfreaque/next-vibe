@@ -37,6 +37,7 @@ import type {
   WireTextHold,
 } from "../../providers/shared/stream-transport";
 import { AI_RUN_ALIAS } from "../../run/constants";
+import type { HistoryPreparationTiming } from "../context/history";
 import type { BridgeTextSource } from "../handlers/bridge-provider-time";
 import { modelDispatchControls } from "../loop/execute-tool-args";
 import { AbortReason, type StreamAbortError } from "./constants";
@@ -753,6 +754,7 @@ export class TurnTiming {
     readonly MediaProviderAttempt[]
   >();
   private initialCompactionProvider?: CompactionProviderTiming;
+  private historyPreparation?: HistoryPreparationTiming;
   /** Longest time per stage inside the turn's system prompt build. */
   private readonly systemPromptStages = new Map<string, number>();
   private readonly attachmentBridgeCalls: AttachmentBridgeCall[] = [];
@@ -1217,6 +1219,10 @@ export class TurnTiming {
     estimate: NonNullable<TurnTimingMetadata["promptEstimate"]>,
   ): void {
     this.promptEstimate = { ...estimate };
+  }
+
+  recordHistoryPreparation(preparation: HistoryPreparationTiming): void {
+    this.historyPreparation = preparation;
   }
 
   emittedText(): void {
@@ -2598,6 +2604,8 @@ export class TurnTiming {
         slowPhaseThresholdMs,
         slowStepIndex,
         slowAttemptIndex,
+        historyPreparation:
+          slowPhase === "history" ? this.historyPreparation : undefined,
         providerAttempts: providerAttempts?.length
           ? providerAttempts
           : undefined,

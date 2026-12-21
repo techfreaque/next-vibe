@@ -1621,6 +1621,8 @@ async function prepareAiStream(
     modelConfig,
     trailingSystemMessage,
     toolExecutionContext: toolExecutionContext,
+    reportHistoryPreparation: (preparation) =>
+      timing.recordHistoryPreparation(preparation),
   });
 
   endHistory();
