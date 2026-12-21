@@ -23,6 +23,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { z } from "zod";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
+import { toLedgerCredits } from "@/credits/precision";
 
 import {
   createE2ECreditUser,
@@ -33,7 +34,11 @@ import { seedFixtureThread } from "../ai-stream/testing/fixture-seed";
 import { fixtures } from "../ai-stream/testing/fixtures.db";
 import { agentEnv } from "../env";
 import * as envAvailability from "../env-availability";
-import { ApiProvider, resolveMediaCharge } from "../models/models";
+import {
+  ApiProvider,
+  getFreeTierCreditRatio,
+  resolveMediaCharge,
+} from "../models/models";
 import { scopedTranslation as consentScopedTranslation } from "../models/uncensored-consent/i18n";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import definition from "./definition";
@@ -251,9 +256,14 @@ describe("AI/ML API Seedream 5.5 Uncensored (recorded)", () => {
       ).credits;
       expect(result.data.creditCost).toBe(expected);
 
-      // Ledger: the usage debit at that charge, carrying the provider's cost.
+      // The buyer's free allowance covers both fixtures before its pack is
+      // used. The result quotes list price; the ledger uses the free tariff.
       const debits = await usageSince(buyer.user.id, since);
-      expect(debits.reduce((sum, row) => sum - row.amount, 0)).toBe(expected);
+      const expectedDebit = toLedgerCredits(
+        expected * getFreeTierCreditRatio(ApiProvider.AIMLAPI),
+      );
+      expect(toLedgerCredits(debits.reduce((sum, row) => sum - row.amount, 0)))
+        .toBe(expectedDebit);
       expect(debits.map((row) => row.modelId)).toContain(
         ImageGenModelId.SEEDREAM_5_5_UNCENSORED,
       );
