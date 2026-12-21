@@ -1051,17 +1051,20 @@ describe("Scrappey proxy failures", () => {
         t,
         context,
       );
-      expect(blocked).toMatchObject({ success: true, isErrorResponse: true, data: { message: expect.stringContaining("story/self-host") } });
+      expect(blocked).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: { message: t("get.errors.robotsDisallowed") },
+      });
       expect(takeFetchUrlTurnTiming("direct-hold-failure")).toMatchObject({
         winningLane: undefined,
         fetchMs: expect.any(Number),
         directLaneMs: expect.any(Number),
       });
-      expect(error).toHaveBeenCalledTimes(2);
-      expect(error).toHaveBeenLastCalledWith(
-        "Fetch URL error",
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.FETCH_ROBOTS_DISALLOWED,
         expect.objectContaining({
-          upstreamStatus: 403,
           directLane: expect.objectContaining({ outcome: "robots-disallowed" }),
           scrappeyAccountHold: expect.objectContaining({ status: 403 }),
         }),
@@ -2921,8 +2924,8 @@ describe("Scrappey proxy failures", () => {
       expect(JSON.stringify(info.mock.calls)).not.toContain(url);
       expect(JSON.stringify(info.mock.calls)).not.toContain("Direct page body");
 
-      // robots.txt disallows the path: the existing scraper failure answer
-      // and error row stand, the page is never requested.
+      // The robots refusal is presented while the prior scraper failures
+      // keep their evidence. The page itself is never requested.
       calls.length = 0;
       error.mockClear();
       context.callerToolCallId = "no-recovery";
@@ -2937,7 +2940,7 @@ describe("Scrappey proxy failures", () => {
       expect(disallowed).toMatchObject({
         success: true,
         isErrorResponse: true,
-        data: { message: expect.stringContaining("story/self-host") },
+        data: { message: t("get.errors.robotsDisallowed") },
       });
       expect(calls.map(({ lane }) => lane)).toEqual([
         "browser",
@@ -3329,7 +3332,17 @@ describe("Scrappey proxy failures", () => {
           timeElapsed: 50,
           timestamp: 0,
         },
-        scraperAttempts: [failedAttempt],
+        scraperAttempts: [
+          failedAttempt,
+          {
+            mode: "request",
+            ok: true,
+            startedAt: "2026-12-01T22:12:50.002Z",
+            elapsedMs: 1200,
+            deadlineMs: 25_000,
+            deadlineFired: false,
+          },
+        ],
       });
     const logger = createEndpointLogger(false, "en-US");
     const info = spyOn(logger, "info").mockImplementation(() => undefined);
@@ -3395,6 +3408,69 @@ describe("Scrappey proxy failures", () => {
       agentEnv.SCRAPPEY_API_KEY = apiKey;
     }
   });
+
+  it.each(["request", "browser"] satisfies ScrapeAttempt["mode"][])(
+    "counts a %s hedge win separately when the other lane was intentionally cancelled",
+    async (winningMode) => {
+      const cancelledMode = winningMode === "request" ? "browser" : "request";
+      const service = FetchUrlContentRepository.getFetchUrlService();
+      const scrape = spyOn(service, "fetchUrl").mockResolvedValue({
+        ok: true,
+        data: {
+          url: "https://example.test/fixture-hedge",
+          content: "fixture body",
+          statusCode: 200,
+          timeElapsed: 13,
+          timestamp: 0,
+        },
+        scraperAttempts: [
+          {
+            mode: cancelledMode,
+            ok: false,
+            cancelledByHedge: true,
+            startedAt: "2026-12-01T22:12:00.000Z",
+            elapsedMs: 13_000,
+            deadlineMs: 25_000,
+            deadlineFired: false,
+          },
+          {
+            mode: winningMode,
+            ok: true,
+            startedAt: "2026-12-01T22:12:12.000Z",
+            elapsedMs: 1_000,
+            deadlineMs: 25_000,
+            deadlineFired: false,
+          },
+        ],
+      });
+      const logger = createEndpointLogger(false, "en-US");
+      const info = spyOn(logger, "info").mockImplementation(() => undefined);
+      const error = spyOn(logger, "error").mockImplementation(() => undefined);
+      const { t } = scopedTranslation.scopedT("en-US");
+      try {
+        const result = await FetchUrlContentRepository.fetchUrl(
+          "https://example.test/fixture-hedge",
+          undefined,
+          logger,
+          t,
+          rootlessToolExecutionContext(),
+        );
+        expect(result.success).toBe(true);
+        const outcomes = info.mock.calls.map(([message]) => message);
+        expect(outcomes).not.toContain(OperationalOutcome.FETCH_REQUEST);
+        expect(outcomes).not.toContain(OperationalOutcome.FETCH_BROWSER);
+        expect(info).toHaveBeenCalledWith(
+          OperationalOutcome.FETCH_HEDGE_WON,
+          expect.objectContaining({ winningMode, cancelledMode }),
+        );
+        expect(error).not.toHaveBeenCalled();
+      } finally {
+        info.mockRestore();
+        error.mockRestore();
+        scrape.mockRestore();
+      }
+    },
+  );
 
   it("reports conversion failure after a verified scraper response", async () => {
     const apiKey = agentEnv.SCRAPPEY_API_KEY;

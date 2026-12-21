@@ -3947,7 +3947,6 @@ export class FetchUrlContentRepository {
       return failure;
     }
 
-    const recoveredFrom = result.scraperAttempts?.find((a) => !a.ok);
     const {
       content: rawContent,
       url: fetchedUrl,
@@ -3971,6 +3970,26 @@ export class FetchUrlContentRepository {
     const recoveredBy =
       (result.scrapingBeeMs !== undefined ? "scrapingbee" : winner?.mode) ??
       (result.directLane?.outcome === "recovered" ? "direct" : undefined);
+    // The hedge intentionally cancels a lane after another lane supplies
+    // a verified answer. That cancellation does not prove a fetch failed.
+    // The Scrappey recovery counters require a failed lane and its actual
+    // Scrappey winner; direct and secondary suppliers have different outcomes.
+    const scraperWinner =
+      winner?.ok && recoveredBy === winner.mode ? winner : undefined;
+    const recoveredFrom = scraperWinner
+      ? phases.find(
+          (attempt) =>
+            attempt.mode !== scraperWinner.mode &&
+            !attempt.ok &&
+            !attempt.cancelledByHedge,
+        )
+      : undefined;
+    const cancelledHedge = scraperWinner
+      ? phases.find(
+          (attempt) =>
+            attempt.mode !== scraperWinner.mode && attempt.cancelledByHedge,
+        )
+      : undefined;
     for (const attempt of phases) {
       if (
         attempt.ok ||
@@ -4076,13 +4095,11 @@ export class FetchUrlContentRepository {
           targetHost,
           requestedPathTag,
           requestedUrlTag,
-          failureKind: recoveredFrom.cancelledByHedge
-            ? "hedge-cancelled"
-            : scraperFailureKind(
-                recoveredFrom,
-                recoveredFrom.deadlineFired ||
-                  recoveredFrom.transportErrorName === "TimeoutError",
-              ),
+          failureKind: scraperFailureKind(
+            recoveredFrom,
+            recoveredFrom.deadlineFired ||
+              recoveredFrom.transportErrorName === "TimeoutError",
+          ),
           ...(browserFailed
             ? {
                 browserFailureStage: recoveredFrom.failureStage ?? null,
@@ -4103,6 +4120,19 @@ export class FetchUrlContentRepository {
           elapsedMs: Date.now() - startedAt,
         },
       );
+    } else if (cancelledHedge && scraperWinner) {
+      logger.info(OperationalOutcome.FETCH_HEDGE_WON, {
+        provider: "scrappey",
+        targetHost,
+        requestedPathTag,
+        requestedUrlTag,
+        winningMode: scraperWinner.mode,
+        cancelledMode: cancelledHedge.mode,
+        phases,
+        requestModePreference: result.requestModePreference,
+        scrapeCallerContext,
+        elapsedMs: Date.now() - startedAt,
+      });
     } else if (statusCode === 200 && scrapeCallerContext.hasAssistantTurn) {
       // The AI warning knows the total tool time. Record the source phases
       // for successful scrapes as well, including ephemeral turns.

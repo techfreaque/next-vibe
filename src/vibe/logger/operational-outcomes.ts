@@ -482,6 +482,8 @@ export const OperationalOutcome = {
   FETCH_NO_CONTENT: "Fetch URL target returned no content",
   FETCH_ROBOTS_DISALLOWED: "Fetch URL refused by the site's robots policy",
   FETCH_BROWSER: "Fetch URL recovered via scraper browser mode",
+  FETCH_HEDGE_WON:
+    "Fetch URL scraper race ended with an intentional cancellation",
   FETCH_DIRECT: "Fetch URL recovered via direct fetch",
   FETCH_STATUSLESS_PAGE:
     "Fetch URL delivered a verified page the scraper sent without the site status",
