@@ -285,7 +285,8 @@ export function logRouteRefusalOutcome(
     return;
   }
   if (
-    outcome.kind === "insufficient-balance" &&
+    (outcome.kind === "insufficient-balance" ||
+      outcome.kind === "upstream-empty-response") &&
     outcome.ending === "next-route-failed" &&
     refusedFailureLogged &&
     isProviderFailureLogged(outcome.nextError)
@@ -348,6 +349,20 @@ export function logRouteRefusalOutcome(
     return;
   }
   if (outcome.kind === "upstream-empty-response") {
+    if (outcome.ending === "next-route-failed") {
+      // The first provider returned an empty response. The replacement can
+      // fail differently, such as a 403 after a NanoGPT 502, and may not
+      // have written its own receipt.
+      context.logger.error(
+        "[Route failover] Replacement route failed after an empty response",
+        {
+          ...metadata,
+          apiProvider: next?.apiProvider ?? refused.apiProvider,
+          providerModel: next?.providerModel ?? refused.providerModel,
+        },
+      );
+      return;
+    }
     // Prod 2026-12-18 11:02 XWzs9e8mACe9ARgP: GPT-6.1 Terra had written the
     // answer and renamed the thread; NanoGPT answered the empty close with
     // 502 empty_response and AI/ML API closed empty too. Nothing was owed,

@@ -11,7 +11,7 @@
  * compaction failover with and without another route.
  */
 
-import { generateText, streamText, tool } from "ai";
+import { APICallError, generateText, streamText, tool } from "ai";
 import {
   afterAll,
   afterEach,
@@ -50,6 +50,7 @@ import {
   clearRouteStalls,
   isRouteStalled,
 } from "../../providers/route-stall-breaker";
+import { PROVIDER_FAILURE_LOGGED_HEADER } from "../../providers/shared/provider-failure-receipt";
 import { createVeniceAI } from "../../providers/venice-ai";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../stream/i18n";
 import { runCompactingLLM } from "../compacting/core";
@@ -1239,6 +1240,54 @@ describe("next route that fails before its provider answers", () => {
 });
 
 describe("empty close after the written answer", () => {
+  it.each([true, false])("keeps a replacement HTTP failure distinct from an empty response (receipt already logged: %s)", (replacementLogged) => {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const nano = route(ApiProvider.NANO_GPT);
+    const aiml = route(ApiProvider.AIMLAPI);
+    const context = { logger, threadId: null, source: "chat" as const };
+    logRouteRefusalOutcome(nano, {
+      kind: "upstream-empty-response",
+      recovered: false,
+      ending: "next-route-failed",
+      error: new APICallError({
+        message: "empty_response",
+        url: "https://example.test/completions",
+        requestBodyValues: {},
+        statusCode: 502,
+        responseHeaders: { "x-request-id": "req_empty", [PROVIDER_FAILURE_LOGGED_HEADER]: "1" },
+      }),
+      nextError: new APICallError({
+        message: "Forbidden",
+        url: "https://example.test/completions",
+        requestBodyValues: {},
+        statusCode: 403,
+        responseHeaders: {
+          "x-request-id": "req_forbidden",
+          ...(replacementLogged && { [PROVIDER_FAILURE_LOGGED_HEADER]: "1" }),
+        },
+      }),
+    }, context, aiml);
+
+    const receipts = expect.objectContaining({
+      refusedAttempt: expect.objectContaining({ providerRequestId: "req_empty", status: 502 }),
+      nextAttempt: expect.objectContaining({ providerRequestId: "req_forbidden", status: 403 }),
+    });
+    if (replacementLogged) {
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        "[Route failover] Both provider failures already recorded",
+        expect.objectContaining({ providerStepEvidence: receipts }),
+      );
+    } else {
+      expect(error).toHaveBeenCalledWith(
+        "[Route failover] Replacement route failed after an empty response",
+        expect.objectContaining({ apiProvider: aiml.apiProvider, providerStepEvidence: receipts }),
+      );
+    }
+  });
+
   it("logs both routes' empty close as owed nothing only when the prompt owed nothing", () => {
     // Prod 2026-12-18 11:02 XWzs9e8mACe9ARgP: answer + rename-thread, then
     // NanoGPT 502 empty_response and an empty AI/ML API close.
