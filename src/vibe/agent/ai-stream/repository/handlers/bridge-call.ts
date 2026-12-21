@@ -1733,10 +1733,15 @@ async function bridgeVideoFromFrames(
     filterImageVisionModels(null, user, availability)
       .filter(ModalityResolver.isVisionRoute)
       .find((candidate) => sameModelId(candidate.id, videoModelId)) ?? null;
-  const videoBytes = imageModel ? await mediaAttachmentBytes(videoData) : null;
-  const frames = videoBytes
-    ? await extractVideoFrames(videoBytes, logger)
+  const videoBytes = imageModel
+    ? await mediaAttachmentBytes(videoData, call.abortSignal)
     : null;
+  const frames = videoBytes
+    ? await extractVideoFrames(videoBytes, logger, call.abortSignal)
+    : null;
+  if (call.abortSignal.aborted) {
+    return null;
+  }
   if (!imageModel || !frames?.ok) {
     const framesReason = !imageModel
       ? `${videoModelId} takes no still images`
@@ -1827,7 +1832,11 @@ const AUDIO_UPLOAD_EXTENSIONS: Record<string, string> = {
 /** Raw bytes of an audio or video attachment part (inline data or our storage URL). */
 async function mediaAttachmentBytes(
   data: FilePart["data"],
+  signal: AbortSignal,
 ): Promise<Buffer | null> {
+  if (signal.aborted) {
+    return null;
+  }
   const inline = inlineDataToBuffer(data);
   if (inline) {
     return inline;
@@ -1837,7 +1846,13 @@ async function mediaAttachmentBytes(
   if (!href) {
     return null;
   }
-  const base64 = await fetchStorageFileAsBase64(href);
+  const base64 = await fetchStorageFileAsBase64(
+    href,
+    undefined,
+    undefined,
+    undefined,
+    signal,
+  );
   return base64 ? Buffer.from(base64, "base64") : null;
 }
 
@@ -1896,7 +1911,7 @@ async function transcribeAudioAttachment(params: {
   toolExecutionContext: ToolExecutionContext;
 }): Promise<SttAttachmentOutcome> {
   const { part, fileData, logger, user, canFallBackToDescription } = params;
-  const bytes = await mediaAttachmentBytes(fileData.data);
+  const bytes = await mediaAttachmentBytes(fileData.data, params.abortSignal);
   if (params.abortSignal.aborted) {
     return { kind: "aborted" };
   }
@@ -2440,7 +2455,11 @@ export class BridgeCall {
         inlineVideoBytes,
         fileData.mediaType,
         logger,
+        params.abortSignal,
       );
+      if (params.abortSignal.aborted) {
+        return null;
+      }
       if (compacted.unplayable) {
         return bridgeFail(unplayableVideoBridgeReason(compacted.unplayable));
       }
@@ -2564,7 +2583,16 @@ export class BridgeCall {
     // 1. It avoids the authentication requirement on the file-serving endpoint
     // 2. It works for localhost URLs in dev (no external access needed)
     // 3. It works for S3/CDN URLs in production
-    const base64Data = await fetchStorageFileAsBase64(mediaUrl);
+    const base64Data = await fetchStorageFileAsBase64(
+      mediaUrl,
+      undefined,
+      undefined,
+      undefined,
+      abortSignal,
+    );
+    if (abortSignal.aborted) {
+      return null;
+    }
     if (!base64Data) {
       logger.warn("[GapFill] Failed to resolve media for vision bridge", {
         mediaUrl: mediaUrl.slice(0, 80),
@@ -2596,7 +2624,11 @@ export class BridgeCall {
         Buffer.from(base64Data, "base64"),
         mediaType,
         logger,
+        abortSignal,
       );
+      if (abortSignal.aborted) {
+        return null;
+      }
       if (compacted.unplayable) {
         return bridgeFail(unplayableVideoBridgeReason(compacted.unplayable));
       }

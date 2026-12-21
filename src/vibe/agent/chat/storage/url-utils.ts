@@ -201,7 +201,11 @@ export async function fetchStorageFileAsBase64(
   // oxlint-disable-next-line restricted/restricted-syntax -- live-fetch default for callers without a fixture chain
   fetchImpl: typeof globalThis.fetch = fetch,
   onFailure?: (failure: StorageFileReadFailure) => void,
+  signal?: AbortSignal,
 ): Promise<string | null> {
+  if (signal?.aborted) {
+    return null;
+  }
   const parsed = parseStorageUrl(url);
   if (!parsed) {
     // External URL — user/AI supplied, so never let it reach internal hosts
@@ -209,7 +213,7 @@ export async function fetchStorageFileAsBase64(
     let stage: "upstream-fetch" | "upstream-body" = "upstream-fetch";
     try {
       const { fetchPublicUrl } = await import("../../../core/utils/ssrf-guard");
-      const response = await fetchPublicUrl(url, fetchImpl);
+      const response = await fetchPublicUrl(url, fetchImpl, { signal });
       if (!response) {
         onFailure?.({ kind: "public-url-refused" });
         return null;

@@ -28,6 +28,7 @@ let makeAbsoluteStorageUrl: (relativeUrl: string) => string;
 let resolveStorageUrl: (url: string) => string;
 let buildStorageFileUrl: (threadId: string, filename: string) => string;
 let isStorageFileOwner: typeof import("./url-utils").isStorageFileOwner;
+let fetchStorageFileAsBase64: typeof import("./url-utils").fetchStorageFileAsBase64;
 
 beforeAll(async () => {
   ({
@@ -35,11 +36,30 @@ beforeAll(async () => {
     resolveStorageUrl,
     buildStorageFileUrl,
     isStorageFileOwner,
+    fetchStorageFileAsBase64,
   } = await import("./url-utils"));
 });
 
 afterEach(() => {
   setAppUrl("https://unbottled.ai");
+});
+
+it("forwards the attachment cancellation signal to the guarded external fetch", async () => {
+  const controller = new AbortController();
+  const fetchImpl = mock(async (_input: RequestInfo | URL, _init?: RequestInit) => {
+    controller.abort();
+    return Promise.reject(new DOMException("Test cancelled", "AbortError"));
+  });
+  const result = await fetchStorageFileAsBase64(
+    "https://93.184.216.34/audio.wav",
+    undefined,
+    Object.assign(fetchImpl, { preconnect: fetch.preconnect }),
+    undefined,
+    controller.signal,
+  );
+  expect(result).toBeNull();
+  expect(fetchImpl).toHaveBeenCalledTimes(1);
+  expect(fetchImpl.mock.calls[0]?.[1]?.signal).toBe(controller.signal);
 });
 
 describe("makeAbsoluteStorageUrl", () => {

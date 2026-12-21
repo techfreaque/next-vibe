@@ -14,6 +14,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import * as spending from "@/credits/anti-farming/spending";
@@ -33,6 +34,30 @@ import { SttModelId, sttModelOptions } from "./models";
 import { SpeechToTextRepository } from "./repository";
 
 const locale = "en-US";
+
+it("releases stopped speech preparation while every encoder slot is occupied", async () => {
+  const logger = createEndpointLogger(false, locale);
+  const release = Promise.withResolvers<void>();
+  const occupied = Array.from({ length: ffmpeg.FFMPEG_MAX_PARALLEL }, () =>
+    ffmpeg.withFfmpegWorkspace(logger, async () => release.promise),
+  );
+  const controller = new AbortController();
+  const file = new File(["unused"], "queued.webm", { type: "audio/webm" });
+  const scan = ffmpeg.scanAudioDuration(file, controller.signal, logger);
+  const transcode = ffmpeg.transcodeAudioToWav(file, logger, controller.signal);
+  try {
+    controller.abort();
+    const result = await Promise.race([
+      Promise.all([scan, transcode]),
+      Bun.sleep(250).then(() => "still queued"),
+    ]);
+    expect(result).toEqual([null, null]);
+  } finally {
+    release.resolve();
+    await Promise.all([...occupied, scan, transcode]);
+  }
+});
+
 const { t } = scopedTranslation.scopedT(locale);
 const nanoUrl = "https://api.nano-gpt.com/api/v1/audio/transcriptions";
 const nanoKey = agentEnv.NANO_GPT_DEV_API_KEY;
@@ -1138,19 +1163,21 @@ describe("STT request cost", () => {
       debug: () => undefined,
       isDebugEnabled: false,
     };
+    const context = rootlessToolExecutionContext();
     const result = await SpeechToTextRepository.transcribeAudio(
       [webmFile],
       user,
       locale,
       logger,
       SttModelId.QWEN3_ASR_0_6B,
-      rootlessToolExecutionContext(),
+      context,
     );
     expect(result).toMatchObject({
       success: true,
       data: { response: { text: "hello from qwen" } },
     });
     expect(transcode).toHaveBeenCalledTimes(1);
+    expect(transcode).toHaveBeenCalledWith(webmFile, logger, context.abortSignal);
     expect(uploaded).toEqual([
       {
         name: "audio.wav",

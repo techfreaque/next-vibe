@@ -350,79 +350,81 @@ export async function scanAudioDuration(
   signal: AbortSignal,
   logger: EndpointLogger,
 ): Promise<number | null> {
-  return withEncodeSlot(async () => {
-    if (signal.aborted) {
-      return null;
-    }
-    const dir = await mkdtemp(path.join(tmpdir(), "vibe-stt-duration-"));
-    try {
-      const input = path.join(dir, "input.media");
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      await writeFile(input, bytes);
-      const run = await runBinary(
-        "ffmpeg",
-        [
-          "-v",
-          "error",
-          "-nostdin",
-          "-xerror",
-          "-progress",
-          "pipe:1",
-          "-nostats",
-          "-protocol_whitelist",
-          "file",
-          "-format_whitelist",
-          "aac,aiff,amr,ape,asf,flac,matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,mp3,ogg,wav",
-          "-threads",
-          String(FFMPEG_THREADS),
-          "-i",
-          input,
-          "-map",
-          "0:a:0",
-          "-f",
-          "null",
-          "-",
-        ],
-        undefined,
-        signal,
-      );
-      if (!run.ok) {
-        if (!signal.aborted) {
-          const containerEvidence = describeAudioContainer(bytes);
-          // Strip per-run temp directory and ffmpeg heap pointers so identical
-          // demux failures group together instead of opening a singleton row.
-          const detail = run.stderrTail
-            .replaceAll(dir, "<tmp>")
-            .replace(/\b0x[0-9a-f]{6,}\b/gi, "<ptr>");
-          logger.warn("[STT] Could not measure audio duration", {
-            reason: run.reason,
-            detail,
-            mimeType: file.type || null,
-            sizeBytes: bytes.length,
-            container: containerEvidence.container,
-            mp4Brand: containerEvidence.mp4Brand,
-            mp4Boxes: containerEvidence.mp4Boxes,
-            mp4Truncated: containerEvidence.mp4Truncated,
-          });
+  return withEncodeSlot(
+    async () => {
+      const dir = await mkdtemp(path.join(tmpdir(), "vibe-stt-duration-"));
+      try {
+        const input = path.join(dir, "input.media");
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        await writeFile(input, bytes);
+        const run = await runBinary(
+          "ffmpeg",
+          [
+            "-v",
+            "error",
+            "-nostdin",
+            "-xerror",
+            "-progress",
+            "pipe:1",
+            "-nostats",
+            "-protocol_whitelist",
+            "file",
+            "-format_whitelist",
+            "aac,aiff,amr,ape,asf,flac,matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,mp3,ogg,wav",
+            "-threads",
+            String(FFMPEG_THREADS),
+            "-i",
+            input,
+            "-map",
+            "0:a:0",
+            "-f",
+            "null",
+            "-",
+          ],
+          undefined,
+          signal,
+        );
+        if (!run.ok) {
+          if (!signal.aborted) {
+            const containerEvidence = describeAudioContainer(bytes);
+            // Strip per-run temp directory and ffmpeg heap pointers so identical
+            // demux failures group together instead of opening a singleton row.
+            const detail = run.stderrTail
+              .replaceAll(dir, "<tmp>")
+              .replace(/\b0x[0-9a-f]{6,}\b/gi, "<ptr>");
+            logger.warn("[STT] Could not measure audio duration", {
+              reason: run.reason,
+              detail,
+              mimeType: file.type || null,
+              sizeBytes: bytes.length,
+              container: containerEvidence.container,
+              mp4Brand: containerEvidence.mp4Brand,
+              mp4Boxes: containerEvidence.mp4Boxes,
+              mp4Truncated: containerEvidence.mp4Truncated,
+            });
+          }
+          return null;
         }
+        const time = [...run.stdout.matchAll(/^out_time_us=(\d+)$/gm)].at(
+          -1,
+        )?.[1];
+        const seconds = Number(time) / 1_000_000;
+        return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+      } catch (error) {
+        logger.error("[STT] Failed to read uploaded audio", parseError(error));
         return null;
+      } finally {
+        await rm(dir, { recursive: true, force: true }).catch(
+          (error: Error) => {
+            logger.warn("[ffmpeg] Temp folder not removed", {
+              error: parseError(error).message,
+            });
+          },
+        );
       }
-      const time = [...run.stdout.matchAll(/^out_time_us=(\d+)$/gm)].at(
-        -1,
-      )?.[1];
-      const seconds = Number(time) / 1_000_000;
-      return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
-    } catch (error) {
-      logger.error("[STT] Failed to read uploaded audio", parseError(error));
-      return null;
-    } finally {
-      await rm(dir, { recursive: true, force: true }).catch((error: Error) => {
-        logger.warn("[ffmpeg] Temp folder not removed", {
-          error: parseError(error).message,
-        });
-      });
-    }
-  });
+    },
+    { signal, cancelled: () => null },
+  );
 }
 
 /** Single-image containers ffprobe reports as a one-frame "video" stream. */
@@ -557,49 +559,57 @@ export function withFfmpegWorkspace<T>(
 export async function transcodeAudioToWav(
   file: File,
   logger: EndpointLogger,
+  signal?: AbortSignal,
 ): Promise<File | null> {
-  return withFfmpegWorkspace(logger, async (ws) => {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const input = await ws.writeInput("input.media", Buffer.from(bytes));
-    const output = ws.file("output.wav");
-    const run = await ws.ffmpeg([
-      "-v",
-      "error",
-      "-protocol_whitelist",
-      "file",
-      "-format_whitelist",
-      "aac,aiff,amr,ape,asf,flac,matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,mp3,ogg,wav",
-      "-i",
-      input,
-      "-map",
-      "0:a:0",
-      "-vn",
-      "-ac",
-      "1",
-      "-ar",
-      "16000",
-      "-c:a",
-      "pcm_s16le",
-      output,
-    ]);
-    if (!run.ok) {
-      const containerEvidence = describeAudioContainer(bytes);
-      const detail = run.stderrTail
-        .replaceAll(ws.dir, "<tmp>")
-        .replace(/\b0x[0-9a-f]{6,}\b/gi, "<ptr>");
-      logger.warn("[STT] Could not transcode audio to WAV", {
-        reason: run.reason,
-        detail,
-        mimeType: file.type || null,
-        sizeBytes: bytes.length,
-        container: containerEvidence.container,
-        mp4Brand: containerEvidence.mp4Brand,
+  return withFfmpegWorkspace<File | null>(
+    logger,
+    async (ws) => {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const input = await ws.writeInput("input.media", Buffer.from(bytes));
+      const output = ws.file("output.wav");
+      const run = await ws.ffmpeg([
+        "-v",
+        "error",
+        "-protocol_whitelist",
+        "file",
+        "-format_whitelist",
+        "aac,aiff,amr,ape,asf,flac,matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,mp3,ogg,wav",
+        "-i",
+        input,
+        "-map",
+        "0:a:0",
+        "-vn",
+        "-ac",
+        "1",
+        "-ar",
+        "16000",
+        "-c:a",
+        "pcm_s16le",
+        output,
+      ]);
+      if (signal?.aborted) {
+        return null;
+      }
+      if (!run.ok) {
+        const containerEvidence = describeAudioContainer(bytes);
+        const detail = run.stderrTail
+          .replaceAll(ws.dir, "<tmp>")
+          .replace(/\b0x[0-9a-f]{6,}\b/gi, "<ptr>");
+        logger.warn("[STT] Could not transcode audio to WAV", {
+          reason: run.reason,
+          detail,
+          mimeType: file.type || null,
+          sizeBytes: bytes.length,
+          container: containerEvidence.container,
+          mp4Brand: containerEvidence.mp4Brand,
+        });
+        return null;
+      }
+      const wavBytes = await ws.readOutput("output.wav");
+      return new File([new Uint8Array(wavBytes)], "audio.wav", {
+        type: "audio/wav",
       });
-      return null;
-    }
-    const wavBytes = await ws.readOutput("output.wav");
-    return new File([new Uint8Array(wavBytes)], "audio.wav", {
-      type: "audio/wav",
-    });
-  });
+    },
+    { signal, cancelled: () => null },
+  );
 }

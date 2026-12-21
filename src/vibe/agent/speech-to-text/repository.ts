@@ -428,6 +428,7 @@ export class SpeechToTextRepository {
     logger: EndpointLogger,
     t: SpeechToTextT,
     fetchImpl: typeof globalThis.fetch,
+    signal: AbortSignal,
     task: SttCallOptions["task"],
     onProviderJobId?: ProviderJobIdRecorder,
   ): Promise<SttChunkResponse> {
@@ -453,6 +454,7 @@ export class SpeechToTextRepository {
           logger,
           t,
           fetchImpl,
+          signal,
           "openAiStt",
           task,
         );
@@ -471,6 +473,7 @@ export class SpeechToTextRepository {
                 modelId: modelOption.id,
               })
             : fetchImpl,
+          signal,
           modelOption.apiProvider === ApiProvider.OPENROUTER
             ? "openRouter"
             : "nanoGPT",
@@ -863,6 +866,7 @@ export class SpeechToTextRepository {
             logger,
             t,
             fetchImpl,
+            toolExecutionContext.abortSignal,
             options.task,
             onProviderJobId,
           ).catch((error: Error): SttChunkResponse => {
@@ -1238,6 +1242,7 @@ export class SpeechToTextRepository {
     logger: EndpointLogger,
     t: SpeechToTextT,
     fetchImpl: typeof globalThis.fetch,
+    signal: AbortSignal,
     target: "openAiStt" | "nanoGPT" | "openRouter",
     task: SttCallOptions["task"] = "transcribe",
   ): Promise<SttChunkResponse> {
@@ -1289,7 +1294,7 @@ export class SpeechToTextRepository {
     let uploadMime: string;
     let useM4a = false;
     if (needsWavTranscode) {
-      const transcoded = await transcodeAudioToWav(file, logger);
+      const transcoded = await transcodeAudioToWav(file, logger, signal);
       if (!transcoded) {
         return fail({
           message: t("post.errors.durationUnavailable"),
