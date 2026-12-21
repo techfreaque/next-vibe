@@ -18,11 +18,11 @@ import { connect,createServer, type Server, type Socket } from "node:net";
 
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { Client } from "pg";
+import { Client, type PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { checkoutTimeoutEvidence } from "./checkout-evidence";
-import { createStandardPool } from "./pool";
+import { createStandardPool, describePgPoolCheckouts } from "./pool";
 
 const PG_URL =
   process.env["VIBE_TEST_PG_URL"] ??
@@ -240,6 +240,50 @@ describe("pool self-healing (real Postgres)", () => {
       expect(ok.ms).toBeLessThan(2_000);
     } finally {
       proxy.setBlackHole(false);
+      await pool.end();
+    }
+  });
+
+  it("discards the checked-out client when a transaction's BEGIN cannot complete", async () => {
+    if (!reachable) {
+      return;
+    }
+    const pool = createStandardPool({
+      connectionString: proxy.url,
+      max: 1,
+      statementTimeoutMs: 0,
+      queryTimeoutMs: 800,
+      connectionTimeoutMs: 2_000,
+    });
+    const db = drizzle(pool);
+    let leased: PoolClient | undefined;
+    pool.on("acquire", (client) => {
+      leased = client;
+    });
+    pool.on("release", () => {
+      leased = undefined;
+    });
+    try {
+      await db.execute(sql`SELECT 1`);
+      proxy.setBlackHole(true);
+      let callbackReached = false;
+      const failed = await elapsed(() =>
+        db.transaction(async () => {
+          callbackReached = true;
+        }),
+      );
+      expect(failed.error?.message).toContain("begin");
+      expect(failed.error?.cause).toMatchObject({ message: "Query read timeout" });
+      expect(callbackReached).toBe(false);
+      expect(describePgPoolCheckouts(pool)).toEqual([]);
+      expect(pool.totalCount).toBe(0);
+
+      proxy.setBlackHole(false);
+      const next = await pool.query<{ one: number }>("SELECT 1 AS one");
+      expect(next.rows[0]?.one).toBe(1);
+    } finally {
+      proxy.setBlackHole(false);
+      leased?.release(true);
       await pool.end();
     }
   });
