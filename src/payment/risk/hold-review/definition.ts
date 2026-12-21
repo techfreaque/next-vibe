@@ -17,6 +17,7 @@ import { z } from "zod";
 
 import { WhopRuleChange, WhopRuleChangeDB } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { ManagedWhopRule } from "./policy";
 
 const widget = lazyWidget(() =>
   import("./widget").then((module) => ({
@@ -27,7 +28,7 @@ const widget = lazyWidget(() =>
 export const WHOP_PAYMENT_RULES_ALIAS = "whop-payment-rules";
 
 const ruleSchema = z.object({
-  key: z.enum(["avs-review", "saved-card-watch"]),
+  key: z.enum(ManagedWhopRule),
   name: z.string(),
   action: z.string(),
   conditions: z.string(),
