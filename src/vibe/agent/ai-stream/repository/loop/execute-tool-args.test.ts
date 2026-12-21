@@ -1380,6 +1380,16 @@ describe("normalizeExecuteToolArgs: hand-written JSON around a source file (prod
     expect(out["input"]).toBe(truncated);
   });
 
+  it("decodes a local rename input with one surplus closing brace", () => {
+    const body = { title: "Weekend plans", description: "Train routes" };
+    const request = { toolName: "rename-thread", input: `${JSON.stringify(body)}}` };
+    expect(normalizeExecuteToolArgs(request)).toEqual({ ...request, input: body });
+    const remote = { ...request, instanceId: "fixture-peer" };
+    expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
+    const withControl = { ...request, input: `${JSON.stringify({ ...body, callbackMode: "endLoop" })}}` };
+    expect(normalizeExecuteToolArgs(withControl)).toEqual(withControl);
+  });
+
   it("leaves text after the object as a string", () => {
     const trailing = `${broken} and some prose`;
     const out = normalizeExecuteToolArgs({

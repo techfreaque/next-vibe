@@ -186,6 +186,33 @@ function parseWrappedInput(value: WidgetData): ArgsRecord | null {
   return isRecord(input) ? input : null;
 }
 
+function parseRenameInputWithExtraBrace(value: string): ArgsRecord | null {
+  const text = value.trim();
+  if (!/}\s*}$/.test(text)) {
+    return null;
+  }
+  try {
+    const parsed = WidgetDataSchema.safeParse(
+      JSON.parse(text.slice(0, -1)),
+    ).data;
+    if (
+      isRecord(parsed) &&
+      Object.hasOwn(parsed, "title") &&
+      typeof parsed["title"] === "string" &&
+      Object.keys(parsed).every(
+        (key) =>
+          key === "title" ||
+          (key === "description" && typeof parsed[key] === "string"),
+      )
+    ) {
+      return parsed;
+    }
+  } catch {
+    // Leave broken strings for normal argument validation.
+  }
+  return null;
+}
+
 const RUN_CODE_TARGETS: readonly string[] = [
   RUN_CODE_ALIAS,
   RUN_CODE_KEBAB_ALIAS,
@@ -436,7 +463,13 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
 
   const encodedInput = out["input"];
   if (typeof encodedInput === "string" || Array.isArray(encodedInput)) {
-    const decoded = parseWrappedInput(encodedInput);
+    const decoded =
+      parseWrappedInput(encodedInput) ??
+      (out["toolName"] === THREAD_RENAME_ALIAS &&
+      out["instanceId"] === undefined &&
+      typeof encodedInput === "string"
+        ? parseRenameInputWithExtraBrace(encodedInput)
+        : null);
     if (decoded) {
       out = { ...out, input: decoded };
     } else if (
