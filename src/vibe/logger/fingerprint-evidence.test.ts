@@ -35,6 +35,31 @@ it.each(["DescribeVideo", "DescribeAudio"])("groups %s HTTP 413s by serving rout
   )).toBeUndefined();
 });
 
+it("groups empty vision frame output limits by provider model and finish", () => {
+  const message = "[DescribeVideo] Frames Vision model failed";
+  const attempt = {
+    apiProvider: "openrouter",
+    providerModel: "qwen/qwen3.8-flash",
+    outputEmpty: true,
+    finishReason: "length",
+    requestId: "gen-first",
+  };
+  const key = fingerprintFromEvidence("error", null, message, [{ visionAttempt: attempt }]);
+  expect(key).toBeDefined();
+  expect(fingerprintFromEvidence("error", null, message, [{
+    visionAttempt: { ...attempt, requestId: "gen-second", outputTokens: 2000 },
+  }])).toBe(key);
+  expect(fingerprintFromEvidence("error", null, message, [{
+    visionAttempt: { ...attempt, providerModel: "other-model" },
+  }])).not.toBe(key);
+  expect(fingerprintFromEvidence("error", null, message, [{
+    visionAttempt: { ...attempt, finishReason: "other", rawFinishReason: "length" },
+  }])).toBe(key);
+  expect(fingerprintFromEvidence("error", null, message, [{
+    visionAttempt: { ...attempt, finishReason: "error" },
+  }])).toBeUndefined();
+});
+
 it("keeps wrapped and native Cortex filename misses in one group", () => {
   const message = "[AI Tool] Tool call failed";
   const refusal = {

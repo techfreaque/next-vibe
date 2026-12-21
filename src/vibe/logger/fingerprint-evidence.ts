@@ -251,6 +251,8 @@ const REMOTE_MEDIA_LOAD_FAILED =
   /^\[Describe(?:Image|Video|Audio)\] Remote media could not be loaded$/;
 const INLINE_MEDIA_VISION_FAILED =
   /^\[Describe(?:Video|Audio)\] Vision model failed$/;
+const MEDIA_VISION_FAILED =
+  /^\[Describe(?:Image|Video|Audio)\](?: Frames)? Vision model failed$/;
 const OPENROUTER_VIDEO_REFUSAL_COST_UNVERIFIED =
   "[OpenRouter Video] Refusal cost could not be verified";
 const VIDEO_GEN_START_IMAGE_REQUIRED =
@@ -536,7 +538,7 @@ function getEvidence(
     return [disposition, detail, field("ownPathKind")];
   }
 
-  if (INLINE_MEDIA_VISION_FAILED.test(message)) {
+  if (MEDIA_VISION_FAILED.test(message)) {
     const attempt = fields.get("visionAttempt");
     if (!isEvidenceRecord(attempt)) {
       return undefined;
@@ -545,11 +547,21 @@ function getEvidence(
     const apiProvider = attemptFields.get("apiProvider");
     const providerModel = attemptFields.get("providerModel");
     const upstreamStatus = attemptFields.get("upstreamStatus");
+    if (typeof apiProvider !== "string" || typeof providerModel !== "string") {
+      return undefined;
+    }
+    if (
+      attemptFields.get("outputEmpty") === true &&
+      [
+        attemptFields.get("finishReason"),
+        attemptFields.get("rawFinishReason"),
+      ].includes("length")
+    ) {
+      return [apiProvider, providerModel, "empty-output-limit"];
+    }
     // Both observed gateway messages describe the same HTTP payload limit.
     // Keep the text, request ID and media sizes on the sample.
-    return upstreamStatus === 413 &&
-      typeof apiProvider === "string" &&
-      typeof providerModel === "string"
+    return upstreamStatus === 413 && INLINE_MEDIA_VISION_FAILED.test(message)
       ? [apiProvider, providerModel, upstreamStatus]
       : undefined;
   }
@@ -2196,7 +2208,7 @@ export function fingerprintFromEvidence(
     !PROTECTIVE_REFUND_BALANCE_WAITS.has(message) &&
     message !== MODEL_OUTPUT_LOOPED &&
     !REMOTE_MEDIA_LOAD_FAILED.test(message) &&
-    !INLINE_MEDIA_VISION_FAILED.test(message) &&
+    !MEDIA_VISION_FAILED.test(message) &&
     message !== OPENROUTER_VIDEO_REFUSAL_COST_UNVERIFIED &&
     message !== VIDEO_GEN_START_IMAGE_REQUIRED &&
     message !== UNCENSORED_AI_INTERRUPTED_FLAT_ESTIMATE &&

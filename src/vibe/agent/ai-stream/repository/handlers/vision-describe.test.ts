@@ -175,6 +175,44 @@ describe("describeWithVisionFallback", () => {
     );
   });
 
+  test("records an empty Describe Video frames output limit once without labeling it a policy refusal", async () => {
+    const warn = mock<typeof logger.warn>();
+    const error = mock<typeof logger.error>();
+    const outcome = await describeWithVisionFallback({
+      model: primary!,
+      mediaSource: "storage-file",
+      resolveFallback: () => null,
+      run: async () => ({
+        ...fakeResult("", "length"),
+        response: {
+          id: "gen-frames-length-fixture",
+          timestamp: new Date(0),
+          modelId: primary!.providerModel,
+          messages: [],
+        },
+      }),
+      logger: { ...logger, warn, error },
+      logTag: "[DescribeVideo] Frames",
+    });
+    expect(outcome).toMatchObject({ ok: false });
+    if (!outcome.ok) {
+      expect(outcome.contentRefused).toBeUndefined();
+    }
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[DescribeVideo] Frames Vision model failed",
+      expect.objectContaining({
+        terminal: true,
+        visionAttempt: expect.objectContaining({
+          requestId: "gen-frames-length-fixture",
+          outputEmpty: true,
+          finishReason: "length",
+        }),
+      }),
+    );
+  });
+
   test("a moderation error falls back; both failing returns the reasons", async () => {
     const warn = mock(logger.warn);
     const error = mock<typeof logger.error>();

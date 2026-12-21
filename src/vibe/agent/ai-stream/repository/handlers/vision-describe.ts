@@ -70,6 +70,8 @@ type VisionFailureAttempt = {
   /** The provider's own finish reason behind an SDK "other" (prod ApIFre89). */
   rawFinishReason?: string;
   outputEmpty?: boolean;
+  outputTokens?: number;
+  reasoningTokens?: number;
   requestId?: string;
   upstreamStatus?: number;
   upstreamRetryable?: boolean;
@@ -324,6 +326,12 @@ export async function describeWithVisionFallback<
       const providerErrored =
         text.length === 0 &&
         (result.finishReason === "error" || rawFinishReason === "error");
+      // A length finish can use the entire output budget without producing
+      // visible text. Keep this failure separate from a policy refusal,
+      // which must stop media fallback.
+      const emptyAtOutputLimit =
+        text.length === 0 &&
+        (result.finishReason === "length" || rawFinishReason === "length");
       reason = providerErrored
         ? "provider error (empty output, finishReason=error)"
         : refusal;
@@ -333,14 +341,22 @@ export async function describeWithVisionFallback<
         ...(rawFinishReason !== undefined &&
           rawFinishReason !== result.finishReason && { rawFinishReason }),
         outputEmpty: text.length === 0,
+        ...(emptyAtOutputLimit && {
+          outputTokens: result.usage?.outputTokens,
+          reasoningTokens: result.usage?.outputTokenDetails?.reasoningTokens,
+        }),
         ...(requestId ? { requestId } : {}),
       };
-      const outcome = providerErrored ? "provider-error" : "unusable-output";
+      const outcome =
+        providerErrored || emptyAtOutputLimit
+          ? "provider-error"
+          : "unusable-output";
       failedAttempts.push({ ...refusedAttempt, outcome });
       const refusedRow: PendingPrimaryFailure = {
-        message: providerErrored
-          ? `${logTag} Vision model failed`
-          : `${logTag} Vision model refused`,
+        message:
+          outcome === "provider-error"
+            ? `${logTag} Vision model failed`
+            : `${logTag} Vision model refused`,
         metadata: {
           modelId: current.id,
           mediaSource,
