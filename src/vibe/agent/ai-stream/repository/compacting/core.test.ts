@@ -474,6 +474,8 @@ it.each([
           expect.objectContaining({
             requestedReasoningEffort: "high",
             summaryChars: 0,
+            interruption: "outer-stream",
+            outerAbortReason: AbortReason.USER_CANCELLED,
           }),
         );
       }

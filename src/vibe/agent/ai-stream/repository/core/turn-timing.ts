@@ -641,6 +641,8 @@ export type CompactionProviderTiming = {
   reasoningTokens?: number;
   summaryChars: number;
   finishReason?: NonNullable<Step["providerCompletion"]>["finishReason"];
+  interruption?: "outer-stream" | "stream-abort" | null;
+  outerAbortReason?: AbortReason;
 };
 
 /** Delivery decision for one tool validation error, made at turn end. */

@@ -51,6 +51,7 @@ import {
 } from "../../providers/openuncensored";
 import type { ProviderFamilyHold } from "../../providers/route-stall-breaker";
 import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
+import { isStreamAbort } from "../core/constants";
 import {
   compactingDoneCharge,
   type CompactingDoneParams,
@@ -1013,9 +1014,17 @@ export async function runCompactingLLM(params: {
     let interruption: CompactingInterruption | null = null;
     if (compactingSignal.aborted) {
       interruption = "outer-stream";
+      const reason: Error | undefined =
+        compactingSignal.reason instanceof Error
+          ? compactingSignal.reason
+          : undefined;
+      if (reason && isStreamAbort(reason)) {
+        providerTiming.outerAbortReason = reason.reason;
+      }
     } else if (lastPartType === "abort") {
       interruption = "stream-abort";
     }
+    providerTiming.interruption = interruption;
     return {
       status: "no-finish",
       compactedSummary:
