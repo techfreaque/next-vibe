@@ -4648,7 +4648,8 @@ export class CreditRepository {
           // pre-ramp price: `remaining` is in listed credits, the free
           // buckets are debited `freeRatio` free credits per listed credit.
           const freeRatio = getFreeTierCreditRatio(apiProvider);
-          const freeNeeded = roundHoldCredits(remaining * freeRatio);
+          const listedBeforeFree = remaining;
+          const freeNeeded = roundHoldCredits(listedBeforeFree * freeRatio);
           let freeCreditsToDeduct = Math.min(
             freeNeeded,
             freeCreditsAvailableInPool,
@@ -4756,17 +4757,24 @@ export class CreditRepository {
               });
             }
 
+            // Compare the total debited in ledger units and convert it once.
+            // Subtracting separately rounded shares left an artificial
+            // microcredit due even after the pool covered the full free price.
+            freeCreditsDeducted = roundHoldCredits(
+              freeCreditsDeducted + deduction,
+            );
             remaining =
-              deduction >= freeNeeded - freeCreditsDeducted
+              freeCreditsDeducted >= freeNeeded
                 ? 0
                 : Math.max(
                     0,
-                    roundHoldCredits(remaining - deduction / freeRatio),
+                    roundHoldCredits(
+                      listedBeforeFree - freeCreditsDeducted / freeRatio,
+                    ),
                   );
             freeCreditsToDeduct = roundHoldCredits(
               freeCreditsToDeduct - deduction,
             );
-            freeCreditsDeducted += deduction;
           }
         }
 

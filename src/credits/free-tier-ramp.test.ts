@@ -168,6 +168,71 @@ describe("free tier price ramp exemption", () => {
     }
   }, 30_000);
 
+  it("settles a full free-priced charge split across two lead wallets", async () => {
+    const user = await guestUser();
+    const linked = await guestUser();
+    await freeBalance(user);
+    await freeBalance(linked);
+
+    const [first] = await db
+      .update(creditWallets)
+      .set({ freeCreditsRemaining: 3.644062 })
+      .where(eq(creditWallets.leadId, user.leadId))
+      .returning();
+    const [second] = await db
+      .update(creditWallets)
+      .set({ freeCreditsRemaining: 5 })
+      .where(eq(creditWallets.leadId, linked.leadId))
+      .returning();
+    if (!first || !second) {
+      expect.unreachable("Expected both fixture wallets");
+      return;
+    }
+    // Keep the smaller wallet first to reproduce the two debit portions
+    // while exercising actual storage and settlement.
+    const pool = spyOn(CreditRepository, "getLeadPool").mockResolvedValue(
+      success({
+        userWallet: null,
+        leadWallets: [first, second],
+        poolId: user.leadId,
+        poolType: "LEAD_POOL",
+      }),
+    );
+    const feature = `split-free-ramp-${user.leadId}`;
+    try {
+      const result = await charge(user, 4.074842, feature);
+      expect(result.success).toBe(true);
+      const rows = await db
+        .select({ amount: creditTransactions.amount })
+        .from(creditTransactions)
+        .where(eq(creditTransactions.feature, feature));
+      expect(rows.map((row) => row.amount).toSorted((a, b) => a - b)).toEqual([
+        -3.644062,
+        -0.204393,
+      ]);
+
+      await db
+        .update(creditWallets)
+        .set({ freeCreditsRemaining: 3.644062 })
+        .where(eq(creditWallets.id, first.id));
+      await db
+        .update(creditWallets)
+        .set({ freeCreditsRemaining: 0.204392 })
+        .where(eq(creditWallets.id, second.id));
+      const shortfallFeature = `${feature}-short`;
+      const short = await charge(user, 4.074842, shortfallFeature);
+      expect(short.success).toBe(false);
+      expect(
+        await db
+          .select({ amount: creditTransactions.amount })
+          .from(creditTransactions)
+          .where(eq(creditTransactions.feature, shortfallFeature)),
+      ).toHaveLength(0);
+    } finally {
+      pool.mockRestore();
+    }
+  }, 30_000);
+
   it("refuses an Opus request before send when the guest pool cannot fund the minimum hold", async () => {
     const user = await guestUser();
     const model = getChatModelById(ChatModelId.CLAUDE_OPUS_5_5);
