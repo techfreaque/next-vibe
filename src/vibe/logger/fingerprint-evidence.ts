@@ -249,7 +249,8 @@ const MODEL_OUTPUT_LOOPED =
   "[AI Stream] Model output looped - repeated text cut";
 const REMOTE_MEDIA_LOAD_FAILED =
   /^\[Describe(?:Image|Video|Audio)\] Remote media could not be loaded$/;
-const VIDEO_VISION_MODEL_FAILED = "[DescribeVideo] Vision model failed";
+const INLINE_MEDIA_VISION_FAILED =
+  /^\[Describe(?:Video|Audio)\] Vision model failed$/;
 const OPENROUTER_VIDEO_REFUSAL_COST_UNVERIFIED =
   "[OpenRouter Video] Refusal cost could not be verified";
 const VIDEO_GEN_START_IMAGE_REQUIRED =
@@ -535,7 +536,7 @@ function getEvidence(
     return [disposition, detail, field("ownPathKind")];
   }
 
-  if (message === VIDEO_VISION_MODEL_FAILED) {
+  if (INLINE_MEDIA_VISION_FAILED.test(message)) {
     const attempt = fields.get("visionAttempt");
     if (!isEvidenceRecord(attempt)) {
       return undefined;
@@ -545,7 +546,7 @@ function getEvidence(
     const providerModel = attemptFields.get("providerModel");
     const upstreamStatus = attemptFields.get("upstreamStatus");
     // Both observed gateway messages describe the same HTTP payload limit.
-    // Keep the text, request ID and clip sizes on the sample.
+    // Keep the text, request ID and media sizes on the sample.
     return upstreamStatus === 413 &&
       typeof apiProvider === "string" &&
       typeof providerModel === "string"
@@ -2195,7 +2196,7 @@ export function fingerprintFromEvidence(
     !PROTECTIVE_REFUND_BALANCE_WAITS.has(message) &&
     message !== MODEL_OUTPUT_LOOPED &&
     !REMOTE_MEDIA_LOAD_FAILED.test(message) &&
-    message !== VIDEO_VISION_MODEL_FAILED &&
+    !INLINE_MEDIA_VISION_FAILED.test(message) &&
     message !== OPENROUTER_VIDEO_REFUSAL_COST_UNVERIFIED &&
     message !== VIDEO_GEN_START_IMAGE_REQUIRED &&
     message !== UNCENSORED_AI_INTERRUPTED_FLAT_ESTIMATE &&

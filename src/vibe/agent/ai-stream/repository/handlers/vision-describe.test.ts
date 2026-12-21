@@ -139,6 +139,42 @@ describe("describeWithVisionFallback", () => {
     );
   });
 
+  test("records the terminal provider receipt once when a single audio attempt rejects the payload", async () => {
+    const warn = mock<typeof logger.warn>();
+    const error = mock<typeof logger.error>();
+    const outcome = await describeWithVisionFallback({
+      model: primary!,
+      mediaSource: "storage-file",
+      resolveFallback: () => null,
+      run: () => Promise.reject(new APICallError({
+        message: "Payload Too Large",
+        url: "https://provider.example.test/audio",
+        requestBodyValues: {},
+        statusCode: 413,
+        responseHeaders: { "x-generation-id": "gen-audio-payload" },
+        isRetryable: false,
+      })),
+      logger: { ...logger, warn, error },
+      logTag: "[DescribeAudio]",
+    });
+
+    expect(outcome).toMatchObject({ ok: false });
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[DescribeAudio] Vision model failed",
+      expect.objectContaining({
+        mediaSource: "storage-file",
+        terminal: true,
+        visionAttempt: expect.objectContaining({
+          requestId: "gen-audio-payload",
+          upstreamStatus: 413,
+          upstreamRetryable: false,
+        }),
+      }),
+    );
+  });
+
   test("a moderation error falls back; both failing returns the reasons", async () => {
     const warn = mock(logger.warn);
     const error = mock<typeof logger.error>();

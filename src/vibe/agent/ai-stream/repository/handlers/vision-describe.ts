@@ -460,6 +460,20 @@ export async function describeWithVisionFallback<
     current = resolveFallback(triedRoutes);
   }
 
+  const reason = reasons.join("; ");
+  if (
+    !params.continuesWith &&
+    failedAttempts.length === 1 &&
+    pendingPrimary?.outcome === "provider-error"
+  ) {
+    // The provider receipt explains the entire failed description when no
+    // fallback ran. Keep its request ID and status on the terminal error.
+    logger.error(pendingPrimary.message, {
+      ...pendingPrimary.metadata,
+      terminal: true,
+    });
+    return { ok: false, reason };
+  }
   // When the primary was the only failed attempt, put the next step on its
   // supplier receipt. Another warning would count the same failure twice.
   const primaryContinuation =
@@ -467,7 +481,6 @@ export async function describeWithVisionFallback<
       ? params.continuesWith
       : undefined;
   flushPrimary(null, undefined, primaryContinuation);
-  const reason = reasons.join("; ");
   const exhausted = {
     reason,
     mediaSource,
