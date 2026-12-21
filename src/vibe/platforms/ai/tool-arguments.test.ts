@@ -838,6 +838,14 @@ describe("model tool arguments", () => {
         toolName: "generate_video",
         input: { prompt: "Offline video fixture", durationSeconds: 5 },
       };
+      const retired = await wrappedSchema.validate?.({
+        ...request,
+        input: { ...request.input, model: VideoGenModelId.SORA_2 },
+      });
+      expect(retired).toMatchObject({ success: false });
+      if (retired && !retired.success) {
+        expect(retired.error.message).toContain("Sora 2 was retired");
+      }
       const missingFrame = await wrappedSchema.validate?.(request);
       expect(missingFrame).toMatchObject({ success: false });
       if (missingFrame && !missingFrame.success) {
@@ -887,6 +895,20 @@ describe("model tool arguments", () => {
     if (nativeVideo) {
       const videoSchema = asSchema(nativeVideo.inputSchema);
       const request = { prompt: "Offline video fixture" };
+      const modelField = (await videoSchema.jsonSchema).properties?.model;
+      const advertisedModelIds =
+        typeof modelField === "object" ? modelField.enum : undefined;
+      expect(advertisedModelIds).toContain(VideoGenModelId.WAN_2_7_T2V);
+      expect(advertisedModelIds).not.toContain(VideoGenModelId.SORA_2);
+      expect(advertisedModelIds).not.toContain(VideoGenModelId.SORA_2_PRO);
+      const retired = await videoSchema.validate?.({
+        ...request,
+        model: VideoGenModelId.SORA_2_PRO,
+      });
+      expect(retired).toMatchObject({ success: false });
+      if (retired && !retired.success) {
+        expect(retired.error.message).toContain("Sora 2 Pro was retired");
+      }
       expect(await videoSchema.validate?.({
         ...request,
         model: VideoGenModelId.WAN_2_7_T2V,

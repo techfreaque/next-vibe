@@ -70,7 +70,9 @@ import { scopedTranslation as videoGenTranslation } from "../../agent/video-gene
 import {
   getVideoGenModelById,
   getVideoGenRoutes,
+  isRetiredVideoModel,
   videoFrameNeeds,
+  videoGenModelDefinitions,
   VideoGenModelId,
   videoGenModelRequiresImage,
 } from "../../agent/video-generation/models";
@@ -227,6 +229,12 @@ export function createToolFromEndpoint(
   const schemaObj = jsonSchemaObject as JSONSchema7 & {
     properties?: Record<string, JSONSchema7>;
   };
+  if (toolName === VIDEO_GEN_ALIAS) {
+    dropEnumValues(
+      schemaObj,
+      new Set(Object.values(VideoGenModelId).filter(isRetiredVideoModel)),
+    );
+  }
   if (toolName === EXECUTE_TOOL_ALIAS) {
     // The shared endpoint defaults omitted input for zero-argument calls.
     // Tell the model to supply the target's input explicitly, even if empty.
@@ -1114,7 +1122,10 @@ function imageOnlyVideoModelName(
 function videoModelIssues(
   input: WidgetData,
   context?: Pick<ServerDefaultContext, "locale" | "toolExecutionContext">,
-): Array<{ field: "frameReferences" | "resolution"; message: string }> {
+): Array<{
+  field: "frameReferences" | "model" | "resolution";
+  message: string;
+}> {
   const issues: Array<{
     field: "frameReferences" | "resolution";
     message: string;
@@ -1131,11 +1142,21 @@ function videoModelIssues(
     input["model"],
     context?.toolExecutionContext,
   );
+  const { t } = videoGenTranslation.scopedT(context?.locale ?? defaultLocale);
+  if (modelId && isRetiredVideoModel(modelId)) {
+    return [
+      {
+        field: "model",
+        message: t("post.errors.modelDiscontinued", {
+          model: videoGenModelDefinitions[modelId].name,
+        }),
+      },
+    ];
+  }
   const model = modelId ? getVideoGenModelById(modelId) : undefined;
   if (!modelId || !model) {
     return issues;
   }
-  const { t } = videoGenTranslation.scopedT(context?.locale ?? defaultLocale);
   const frames = input["frameReferences"];
   if (videoGenModelRequiresImage(modelId)) {
     const parsedFrames = z
