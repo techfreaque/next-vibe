@@ -827,10 +827,11 @@ it("dispatches the nested Flash rename with its original preview and endLoop", a
   expect(stored.mock.calls[0]?.[0].error).toBeUndefined();
 });
 
-it("finishes queued speech before stopping a completed tool turn", async () => {
+it("combines waiting speech after the first chunk before stopping the turn", async () => {
   const spoken = [
     "This is the first sentence of a complete reply.",
-    "This is the remainder of the reply.",
+    "This second sentence has enough text to become its own speech request.",
+    "This third sentence has enough text to queue behind the second sentence.",
   ];
   const { loop, replay, dispatch } = makeRenameReplay([
     { answer: spoken.join(" "), args: rename },
@@ -914,7 +915,10 @@ it("finishes queued speech before stopping a completed tool turn", async () => {
     expect(p.streamAbortController.signal.reason).toMatchObject({
       reason: AbortReason.LOOP_STOP,
     });
-    expect(synthesis.mock.calls.map(([params]) => params.text)).toEqual(spoken);
+    expect(synthesis.mock.calls.map(([params]) => params.text)).toEqual([
+      spoken[0],
+      spoken.slice(1).join(" "),
+    ]);
     expect(audioFrames).toEqual([
       { audioIsFinal: false, chunkIndex: 0 },
       { audioIsFinal: false, chunkIndex: 1 },

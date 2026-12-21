@@ -65,7 +65,10 @@ import { VoicesRepository } from "../../../text-to-speech/voices/repository";
 import type { VoiceForSynthesis } from "../../../text-to-speech/voices/types";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import { serializeError } from "../errors/error-utils";
-import { findTtsChunkBoundary } from "./streaming-tts-boundary";
+import {
+  findTtsChunkBoundary,
+  TTS_CHUNK_HARD_MAX,
+} from "./streaming-tts-boundary";
 import { toStoredAudioUrl } from "./streaming-tts-storage";
 
 /**
@@ -135,6 +138,7 @@ export class StreamingTTSHandler {
    * giving exactly one chunk of look-ahead without hammering the API.
    */
   private generationChain: Promise<void> = Promise.resolve();
+  private pendingChunk: { text: string; index: number } | null = null;
 
   constructor(params: {
     wsEmit: MessagesWsEmit;
@@ -272,20 +276,36 @@ export class StreamingTTSHandler {
       if (cut <= 0) {
         return;
       }
-      // Capture text & index, keep the rest buffered so deltas keep flowing
+      // Keep the remaining text buffered so deltas keep flowing.
       const textToEmit = cleanBuffer.slice(0, cut).trim();
       this.buffer = cleanBuffer.slice(cut);
       if (textToEmit.length === 0) {
         continue;
       }
-      const idx = this.chunkIndex++;
-
-      // Chain onto generationChain: sequential generation (1 API call at a time)
-      // but non-blocking for delta processing
-      this.generationChain = this.generationChain.then(() =>
-        this.generateAndEmitChunk(textToEmit, idx),
-      );
+      this.enqueueChunk(textToEmit);
     }
+  }
+
+  private enqueueChunk(text: string): void {
+    const pending = this.pendingChunk;
+    // Keep the first audio immediate. Later text can join a chunk that has
+    // not reached the provider yet, keeping playback and billing in order.
+    if (
+      pending &&
+      pending.index > 0 &&
+      pending.text.length + 1 + text.length <= TTS_CHUNK_HARD_MAX
+    ) {
+      pending.text += ` ${text}`;
+      return;
+    }
+    const chunk = { text, index: this.chunkIndex++ };
+    this.pendingChunk = chunk;
+    this.generationChain = this.generationChain.then(() => {
+      if (this.pendingChunk === chunk) {
+        this.pendingChunk = null;
+      }
+      return this.generateAndEmitChunk(chunk.text, chunk.index);
+    });
   }
 
   /**
@@ -756,13 +776,8 @@ export class StreamingTTSHandler {
     });
 
     if (cleanBuffer.length > 0) {
-      const idx = this.chunkIndex++;
       this.buffer = "";
-
-      // Chain like normal chunks
-      this.generationChain = this.generationChain.then(() =>
-        this.generateAndEmitChunk(cleanBuffer, idx),
-      );
+      this.enqueueChunk(cleanBuffer);
     } else {
       this.logger.debug("[Streaming TTS] flush() - no content to emit");
     }
@@ -814,6 +829,7 @@ export class StreamingTTSHandler {
     this.messageId = null;
     this.cancellation = new AbortController();
     this.generationChain = Promise.resolve();
+    this.pendingChunk = null;
   }
 
   /**
