@@ -24276,7 +24276,7 @@ const chunk2: EndpointMeta[] = [
         },
         withReferral: {
           id: "7a2d3c5f-9a1b-4d2e-8c3f-4b5a6e7f8091",
-          url: "https://unbottled.ai/track?ref=FRIEND2024&url=%2Fstory&utm_source=partner-newsletter&utm_medium=email&utm_campaign=nov-feature&utm_id=7a2d3c5f-9a1b-4d2e-8c3f-4b5a6e7f8091",
+          url: "https://unbottled.ai/r/FRIEND2024",
         },
       },
     },
@@ -40576,7 +40576,7 @@ const chunk3: EndpointMeta[] = [
               campaign: "uncensored-ai-review",
               destinationPath: "/",
               refCode: "MYCODE",
-              url: "https://unbottled.ai/track?ref=MYCODE&url=%2F&utm_source=youtube&utm_medium=referral&utm_campaign=uncensored-ai-review&utm_id=7a2d3c5f-9a1b-4d2e-8c3f-4b5a6e7f8091",
+              url: "https://unbottled.ai/r/MYCODE",
               visits: 1240,
               signups: 61,
               paid: 9,
@@ -40627,12 +40627,12 @@ const chunk3: EndpointMeta[] = [
       responses: {
         default: {
           id: "7a2d3c5f-9a1b-4d2e-8c3f-4b5a6e7f8091",
-          url: "https://unbottled.ai/track?ref=MYCODE&url=%2F&utm_source=youtube&utm_medium=referral&utm_campaign=uncensored-ai-review&utm_id=7a2d3c5f-9a1b-4d2e-8c3f-4b5a6e7f8091",
+          url: "https://unbottled.ai/r/MYCODE",
           refCode: "MYCODE",
         },
         withCode: {
           id: "8b3e4d6a-0b2c-4e3f-9d4a-5c6b7f8a9102",
-          url: "https://unbottled.ai/track?ref=MYCODE&url=%2Fstory%2Frefusal-index&utm_source=newsletter&utm_medium=email&utm_campaign=newsletter-issue-42&utm_id=8b3e4d6a-0b2c-4e3f-9d4a-5c6b7f8a9102",
+          url: "https://unbottled.ai/r/MYCODE/8b3e4d6a-0b2c-4e3f-9d4a-5c6b7f8a9102",
           refCode: "MYCODE",
         },
       },
