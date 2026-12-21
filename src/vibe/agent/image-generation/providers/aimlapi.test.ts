@@ -1285,11 +1285,10 @@ describe("generateWithAimlapi", () => {
       error.mockRestore();
     }
   });
-  test("retries once when AI/ML API times out downloading its own staged reference", async () => {
+  test.each(["url=", "url: "])("retries once on an AI/ML API staged reference timeout (%s)", async (urlPrefix) => {
     const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
-    const message =
-      "The parameter `image` specified in the request are not valid: Timeout while downloading url=https://files.aimlapi.com/files/fixture-staged.webp. Request id: fixture-timeout-1";
+    const message = `The parameter \`image\` specified in the request are not valid: Timeout while downloading ${urlPrefix}https://files.aimlapi.com/files/fixture-staged.webp. Request id: fixture-timeout-1`;
     try {
       expect(aimlapiImageFailureClass(400, message)).toBe(
         "staging-download-timeout",
@@ -1329,6 +1328,13 @@ describe("generateWithAimlapi", () => {
       info.mockRestore();
       error.mockRestore();
     }
+  });
+
+  test("keeps a download timeout on a lookalike host classified as invalid input", () => {
+    const message =
+      "The parameter `image` specified in the request are not valid: Timeout while downloading url: https://files.aimlapi.com.example.test/fixture.webp";
+    expect(aimlapiImageFailureClass(400, message)).toBe("invalid-parameter");
+    expect(isAimlapiInvalidParameter(400, message)).toBe(true);
   });
 });
 

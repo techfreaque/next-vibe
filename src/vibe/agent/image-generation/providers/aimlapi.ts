@@ -339,16 +339,16 @@ export function aimlapiImageFailureClass(
 
 /**
  * AI/ML API could not fetch a reference it staged on its own hosts
- * (mcdn.freecdn.io DNS miss; prod 2026-12-19: "Timeout while downloading
- * url=https://files.aimlapi.com/files/..."). Their storage, not our input:
- * retried once and never reported to the user as an invalid image.
+ * The provider reports CDN DNS misses and download timeouts with either
+ * `url=` or `url: ` before the URL. Retry once and keep the error
+ * classified as a provider failure.
  */
 export function isAimlapiStagingFailure(errorMessage: string): boolean {
   return (
     /error while downloading:\s*https?:\/\/mcdn\.freecdn\.io\/[^\s,]+.*no such host/i.test(
       errorMessage,
     ) ||
-    /timeout while downloading url=https?:\/\/(?:files\.aimlapi\.com|mcdn\.freecdn\.io)\//i.test(
+    /timeout while downloading url[=:]\s*https?:\/\/(?:files\.aimlapi\.com|mcdn\.freecdn\.io)\//i.test(
       errorMessage,
     )
   );
