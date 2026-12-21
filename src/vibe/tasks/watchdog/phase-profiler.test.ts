@@ -70,6 +70,42 @@ function fixtureSampler(streakMs: number, intervalMs = 1): {
 }
 
 describe("PhaseProfiler", () => {
+  it("waits for the native profile to return before sampling a newly held phase", async () => {
+    const emptyProfile: SamplingProfile = {
+      functions: "",
+      bytecodes: "",
+      stackTraces: { interval: 0.001, sources: [], traces: [] },
+    };
+    const first = Promise.withResolvers<SamplingProfile>();
+    const second = Promise.withResolvers<SamplingProfile>();
+    const sample = spyOn(jsc, "profile")
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
+    const logger = createEndpointLogger(false, defaultLocale);
+    const endFirst = PhaseProfiler.hold("cron:first", logger);
+    let endSecond: (() => void) | undefined;
+    try {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(sample.mock.calls).toHaveLength(1);
+      endFirst();
+      const firstFlush = PhaseProfiler.flush(Date.now());
+      endSecond = PhaseProfiler.hold("cron:second", logger);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(sample.mock.calls).toHaveLength(1);
+      first.resolve(emptyProfile);
+      await firstFlush;
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(sample.mock.calls).toHaveLength(2);
+    } finally {
+      endFirst();
+      endSecond?.();
+      first.resolve(emptyProfile);
+      second.resolve(emptyProfile);
+      await PhaseProfiler.flush(Date.now());
+      sample.mockRestore();
+    }
+  });
+
   it("rotates continuous windows during a phase and carries its label through the tail", async () => {
     jest.useFakeTimers();
     const emptyProfile: SamplingProfile = {

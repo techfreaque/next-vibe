@@ -425,6 +425,7 @@ function startSession(
   logger: EndpointLogger,
   previousPhases: readonly PhaseWindow[] = [],
 ): ProfileSession {
+  const previousSession = globalThis.__vibePhaseProfiler;
   let resolveWindow: () => void = noop;
   const sessionWindow = new Promise<void>((resolve) => {
     resolveWindow = resolve;
@@ -483,6 +484,14 @@ function startSession(
       const jsc = await loadJsc();
       if (!jsc) {
         return;
+      }
+      if (previousSession?.released) {
+        // Bun uses one native sampler. A phase can start after release but
+        // before the old profile has returned its samples.
+        await previousSession.done;
+        if (session.released) {
+          return;
+        }
       }
       const samplingStartedAt = Date.now();
       const result = await jsc.profile(
