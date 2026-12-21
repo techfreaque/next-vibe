@@ -98,6 +98,8 @@ export const translations: typeof enTranslations = {
       title: "Einnahmen nach Zahlungsanbieter",
       subtitle:
         "Hier siehst du die Einnahmen, Erstattungen, Rückbuchungen, Gebühren und den verbleibenden Betrag.",
+      totalFees: "Zahlungsgebühren",
+      disputeFeeAmount: "Gebühren für Streitfälle und Warnmeldungen {{amount}}",
       processingFees: "Transaktionsgebühren",
       processingFeesHint: "Gebühren pro Verkauf: {{rate}} vom Brutto",
       disputeCosts: "Streitfallkosten",
@@ -110,9 +112,8 @@ export const translations: typeof enTranslations = {
       afterFees: "Netto nach Gebühren",
       afterFeesHint:
         "Brutto abzüglich Erstattungen, Anbietergebühren und verlorener Rückbuchungen",
-      cryptoFees: "NOWPayments-Gebühren in Abrechnungswährung",
       footer:
-        "Gebühren und Rückbuchungen basieren auf bestätigten Buchungen. Für NOWPayments-Gebühren in Kryptowährung fehlt eine bestätigte USD-Belastung. Einbehaltene ursprüngliche Gebühren dienen der Einordnung.",
+        "Gebühren und Rückbuchungen basieren auf bestätigten Buchungen. Einbehaltene Gebühren sind in den Zahlungsgebühren enthalten.",
       movement: "Buchung",
       currentPeriod: "Dieser Zeitraum",
       priorPeriod: "Vorheriger Zeitraum",
@@ -241,7 +242,8 @@ export const translations: typeof enTranslations = {
       renewal: "Verlängerung, Plan nicht erfasst",
       rate: "1 {{currency}} = {{rate}} USD",
     },
-    fxNote: "Summen in ca. USD zu festen Kursen: {{rates}}.",
+    fxNote:
+      "Für Whop gilt der gespeicherte EZB-Kurs am jeweiligen Buchungstag. Pro Währung steht der gewichtete Kurs für den ausgewählten Zeitraum.",
     subscriptionNote:
       "Abo-Zahlen folgen nur den Filtern für Zahlungsanbieter und Plan.",
     filter: {
@@ -266,8 +268,8 @@ export const translations: typeof enTranslations = {
       "{{current}} netto eingenommen, {{change}} weniger als {{prior}} im Vorzeitraum.",
     answerSteady:
       "{{current}} netto eingenommen, unverändert gegenüber {{prior}} im Vorzeitraum.",
-    preset7dComplete: "7 Tage voll",
-    preset30dComplete: "30 Tage voll",
+    preset7d: "Letzte 7 Tage",
+    preset30d: "Letzte 30 Tage",
     presetThisMonth: "Dieser Monat",
     preset90d: "90 Tage",
     exportCsv: "CSV exportieren",

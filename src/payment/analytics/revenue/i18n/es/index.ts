@@ -99,6 +99,8 @@ export const translations: typeof enTranslations = {
       title: "Cobros por procesador",
       subtitle:
         "Consulta cuánto entró, cuánto se devolvió, qué comisiones se cobraron y cuánto quedó.",
+      totalFees: "Comisiones de pago",
+      disputeFeeAmount: "Comisiones por disputas y alertas {{amount}}",
       processingFees: "Comisiones de procesamiento",
       processingFeesHint: "Comisiones por venta: {{rate}} del bruto",
       disputeCosts: "Costes de disputas",
@@ -111,9 +113,8 @@ export const translations: typeof enTranslations = {
       afterFees: "Neto tras comisiones",
       afterFeesHint:
         "Bruto menos reembolsos, comisiones del procesador y contracargos perdidos",
-      cryptoFees: "Comisiones de NOWPayments en la moneda de liquidación",
       footer:
-        "Las comisiones y los cargos por disputa se basan en registros verificados. Las comisiones de NOWPayments carecen de un débito en USD verificado. Las comisiones originales retenidas figuran como referencia.",
+        "Las comisiones y los cargos por disputas proceden de movimientos verificados. Las comisiones retenidas están incluidas en las comisiones de procesamiento.",
       movement: "Movimiento",
       currentPeriod: "Este período",
       priorPeriod: "Período anterior",
@@ -244,7 +245,8 @@ export const translations: typeof enTranslations = {
       renewal: "Renovación, plan sin registrar",
       rate: "1 {{currency}} = {{rate}} USD",
     },
-    fxNote: "Totales en USD aprox. con tipos fijos: {{rates}}.",
+    fxNote:
+      "Los importes de Whop se convierten con el tipo de cambio del BCE guardado para la fecha de cada movimiento. Por moneda se muestra el tipo medio ponderado del periodo.",
     subscriptionNote:
       "Las cifras de suscripciones solo siguen los filtros de pasarela y plan.",
     filter: {
@@ -269,8 +271,8 @@ export const translations: typeof enTranslations = {
       "Se recaudaron {{current}} netos, {{change}} menos que {{prior}} en el periodo anterior.",
     answerSteady:
       "Se recaudaron {{current}} netos, sin cambios frente a {{prior}} en el periodo anterior.",
-    preset7dComplete: "7 d completos",
-    preset30dComplete: "30 d completos",
+    preset7d: "Últimos 7 días",
+    preset30d: "Últimos 30 días",
     presetThisMonth: "Este mes",
     preset90d: "90 d",
     exportCsv: "Exportar CSV",

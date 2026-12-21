@@ -24,9 +24,18 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { paymentWebhooks } from "../../db";
-import type { PaymentProviderValue } from "../../enum";
+import { subscriptions } from "@/subscription/db";
+
+import { paymentTransactions, paymentWebhooks } from "../../db";
+import {
+  PaymentProvider,
+  type PaymentProviderValue,
+  PaymentStatus,
+} from "../../enum";
+import { decimalToMinor } from "../../money";
 import type { WebhookEvent } from "../../providers/types";
+import { getWhopAccountId } from "../../providers/whop/api";
+import { readVerifiedWhopSaleScope } from "../evidence";
 import { paymentAccountingCaptureRetries } from "./db";
 import type {
   CaptureRetryRequestOutput,
@@ -247,6 +256,22 @@ export class PaymentAccountingCaptureRepository {
       dryRunApplied: data.dryRun,
     };
     try {
+      if (data.whopPaymentId) {
+        const replay = await this.replayWhopSale(
+          data.whopPaymentId,
+          data.dryRun,
+          logger,
+          locale,
+          now,
+        );
+        if (!replay) {
+          return fail({
+            message: t("post.errors.saleNotFound.description"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
+        return success({ ...counts, ...replay });
+      }
       if (!(await PaymentAccountingCaptureRepository.captureEnabled())) {
         return success(counts);
       }
@@ -365,5 +390,111 @@ export class PaymentAccountingCaptureRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /** Backfill one previously verified sale without replaying purchase side effects. */
+  private static async replayWhopSale(
+    paymentId: string,
+    dryRun: boolean,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    now: Date,
+  ): Promise<Pick<
+    CaptureRetryResponseOutput,
+    "dueCount" | "postedCount" | "pendingCount"
+  > | null> {
+    const eventId = `whop_payment_${paymentId}`;
+    const [row] = await db
+      .select({
+        transactionId: paymentTransactions.id,
+        eventType: paymentWebhooks.eventType,
+        data: paymentWebhooks.data,
+        amount: paymentTransactions.amount,
+        currency: paymentTransactions.currency,
+      })
+      .from(paymentWebhooks)
+      .innerJoin(
+        paymentTransactions,
+        and(
+          eq(paymentTransactions.provider, PaymentProvider.WHOP),
+          eq(paymentTransactions.providerPaymentIntentId, paymentId),
+          inArray(paymentTransactions.status, [
+            PaymentStatus.SUCCEEDED,
+            PaymentStatus.REFUNDED,
+          ]),
+        ),
+      )
+      .where(
+        and(
+          eq(paymentWebhooks.providerEventId, eventId),
+          eq(paymentWebhooks.processed, true),
+          inArray(paymentWebhooks.eventType, [
+            "checkout.session.completed",
+            "invoice.paid",
+          ]),
+        ),
+      )
+      .limit(1);
+    if (!row) {
+      return null;
+    }
+    const body =
+      typeof row.data === "string" ? row.data : JSON.stringify(row.data);
+    const scope = readVerifiedWhopSaleScope(body);
+    if (
+      !scope ||
+      scope.paymentId !== paymentId ||
+      scope.currency !== row.currency ||
+      scope.subtotalMinor !== decimalToMinor(row.amount)
+    ) {
+      return null;
+    }
+    if (dryRun) {
+      return { dueCount: 1, postedCount: 0, pendingCount: 0 };
+    }
+    if (scope.subscriptionId) {
+      const account = await getWhopAccountId();
+      if (!account.ok || scope.accountId !== account.data) {
+        return null;
+      }
+      await db
+        .update(paymentTransactions)
+        .set({
+          metadata: sql`COALESCE(${paymentTransactions.metadata}, '{}'::jsonb) ||
+            jsonb_build_object('subscriptionId', ${scope.subscriptionId}::text)`,
+        })
+        .where(
+          and(
+            eq(paymentTransactions.id, row.transactionId),
+            sql`${paymentTransactions.metadata}->>'subscriptionId' IS NULL`,
+            sql`EXISTS (
+              SELECT 1 FROM ${subscriptions}
+              WHERE ${subscriptions.provider} = ${PaymentProvider.WHOP}
+                AND ${subscriptions.providerSubscriptionId} = ${scope.subscriptionId}
+                AND ${subscriptions.userId} = ${paymentTransactions.userId}
+            )`,
+          ),
+        );
+    }
+    const result = await this.captureOnDelivery(
+      PaymentProvider.WHOP,
+      body,
+      {
+        id: eventId,
+        type: row.eventType,
+        data: { id: paymentId, payment_intent: paymentId },
+      },
+      logger,
+      locale,
+      now,
+    );
+    return {
+      dueCount: 1,
+      postedCount: result.kind === "posted" ? 1 : 0,
+      pendingCount:
+        result.kind === "captureMissing" || result.kind === "postPending"
+          ? 1
+          : 0,
+    };
   }
 }

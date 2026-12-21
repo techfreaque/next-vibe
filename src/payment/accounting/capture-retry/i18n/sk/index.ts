@@ -11,6 +11,10 @@ export const translations: typeof enTranslations = {
     yes: "Áno",
     no: "Nie",
     fields: {
+      whopPaymentId: {
+        label: "ID platby Whop",
+        description: "Znova zaúčtovať jeden už overený predaj cez Whop",
+      },
       limit: {
         label: "Max. platieb",
         description: "Horný limit platieb na jedno spustenie",
@@ -28,6 +32,10 @@ export const translations: typeof enTranslations = {
       dryRun: "Skúška",
     },
     errors: {
+      saleNotFound: {
+        title: "ID platby Whop",
+        description: "Zodpovedajúci overený predaj cez Whop sa nenašiel",
+      },
       unauthorized: {
         title: "Neprihlásený",
         description: "Prihlás sa ako admin, aby si to spustil",

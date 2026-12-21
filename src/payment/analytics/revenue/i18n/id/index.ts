@@ -96,6 +96,8 @@ export const translations: typeof enTranslations = {
       title: "Penerimaan menurut pemroses pembayaran",
       subtitle:
         "Lihat dana masuk, pengembalian, tagihan balik, biaya, dan dana yang tersisa.",
+      totalFees: "Biaya pembayaran",
+      disputeFeeAmount: "Biaya sengketa dan peringatan {{amount}}",
       processingFees: "Biaya pemrosesan",
       processingFeesHint: "Biaya per penjualan: {{rate}} dari bruto",
       disputeCosts: "Biaya sengketa",
@@ -108,9 +110,8 @@ export const translations: typeof enTranslations = {
       afterFees: "Tersisa setelah biaya",
       afterFeesHint:
         "Bruto dikurangi refund, biaya pemroses dan chargeback yang kalah",
-      cryptoFees: "Biaya NOWPayments dalam aset penyelesaian",
       footer:
-        "Biaya dan debit sengketa berasal dari catatan terverifikasi. Debit USD untuk biaya NOWPayments belum terverifikasi. Biaya awal yang ditahan ditampilkan sebagai informasi.",
+        "Biaya dan debit akibat sengketa berasal dari catatan terverifikasi. Biaya yang ditahan sudah termasuk dalam biaya pemrosesan.",
       movement: "Transaksi",
       currentPeriod: "Periode ini",
       priorPeriod: "Periode sebelumnya",
@@ -244,7 +245,7 @@ export const translations: typeof enTranslations = {
       rate: "1 {{currency}} = {{rate}} USD",
     },
     fxNote:
-      "Total berupa perkiraan dalam USD dengan kurs tetap berikut: {{rates}}.",
+      "Nilai transaksi Whop dikonversi dengan kurs ECB yang tersimpan untuk tanggal masing-masing transaksi. Tiap mata uang menampilkan kurs rata-rata tertimbang untuk periode yang dipilih.",
     subscriptionNote:
       "Angka langganan hanya mengikuti filter pemroses dan paket.",
     filter: {
@@ -269,8 +270,8 @@ export const translations: typeof enTranslations = {
       "Terkumpul {{current}} bersih, turun {{change}} dari {{prior}} di periode sebelumnya.",
     answerSteady:
       "Terkumpul {{current}} bersih, tetap dibanding {{prior}} di periode sebelumnya.",
-    preset7dComplete: "7 h penuh",
-    preset30dComplete: "30 h penuh",
+    preset7d: "7 hari terakhir",
+    preset30d: "30 hari terakhir",
     presetThisMonth: "Bulan ini",
     preset90d: "90 h",
     exportCsv: "Ekspor CSV",

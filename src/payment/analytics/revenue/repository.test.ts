@@ -4,14 +4,18 @@
 
 import "server-only";
 
+import { sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import { resolveAnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
 import { describe, expect, it } from "vitest";
 
-import { PaymentProvider } from "../../enum";
+import { PaymentProvider, PaymentStatus } from "../../enum";
+import { collectedAmountSql, collectionUsdSql } from "../money-sql";
 import { getMoneyOverview } from "../overview";
+import { rollingRevenueDays } from "./constants";
 import definitions, { type RevenueReportResponseOutput } from "./definition";
 import { RevenueKind } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -39,6 +43,44 @@ function sum(values: readonly number[]): number {
 }
 
 describe("revenue report", () => {
+  it("includes the current UTC day in both the preset and the default request", () => {
+    expect(rollingRevenueDays(30, new Date("2026-12-21T16:20:00Z"))).toEqual({
+      from: "2026-11-22",
+      to: "2026-12-21",
+    });
+    const parsed = definitions.GET.requestSchema.parse({});
+    expect(parsed.to).toBe(rollingRevenueDays(30).to);
+  });
+
+  it("counts partial crypto receipts until the finalized invoice takes over", async () => {
+    const receipts = JSON.stringify({ nowpayments: { payments: {
+      first: { status: "partially_paid", actuallyPaid: "0.00015705", payAmount: "0.00017705", payCurrency: "btc" },
+    } } });
+    const { rows } = await db.execute<{ collected: string }>(sql`
+      SELECT ${collectedAmountSql("pt")} AS collected
+      FROM (VALUES
+        (1, ${PaymentProvider.NOWPAYMENTS}, ${PaymentStatus.PROCESSING}, 8::numeric, ${receipts}::jsonb),
+        (2, ${PaymentProvider.NOWPAYMENTS}, ${PaymentStatus.SUCCEEDED}, 8::numeric, ${receipts}::jsonb)
+      ) AS pt(id, provider, status, amount, metadata)
+      ORDER BY id`);
+    expect(rows.map((row) => Number(row.collected))).toEqual([7.1, 8]);
+  });
+
+  it("uses the stored Whop rate as of the movement and keeps the Stripe basis", async () => {
+    const { rows } = await db.execute<{ usd: string }>(sql`
+      WITH exchange_rates(base_currency, quote_currency, rate, rate_date, source, company_id) AS (
+        VALUES ('EUR', 'USD', 1.09::numeric, DATE '2026-12-18', 'ECB', NULL::uuid),
+          ('EUR', 'USD', 1.25::numeric, DATE '2026-12-22', 'ECB', NULL::uuid)
+      )
+      SELECT ${collectionUsdSql("pt.amount", "pt.currency", "pt.provider", "pt.created_at")} AS usd
+      FROM (VALUES
+        (1, ${PaymentProvider.WHOP}, 'EUR', 100::numeric, TIMESTAMP '2026-12-21'),
+        (2, ${PaymentProvider.STRIPE}, 'EUR', 100::numeric, TIMESTAMP '2026-12-21')
+      ) AS pt(id, provider, currency, amount, created_at)
+      ORDER BY id`);
+    expect(rows.map((row) => Number(row.usd))).toEqual([109, 108]);
+  });
+
   it("returns a schema-valid report whose series add up to gross revenue", async () => {
     const data = await report({ range: AnalyticsRange.LAST_90_DAYS });
     expect(definitions.GET.responseSchema.safeParse(data).success).toBe(true);
@@ -52,7 +94,7 @@ describe("revenue report", () => {
     expect(data.kpis.netRevenueUsd).toEqual(data.kpis.afterFeesUsd);
     expect(data.kpis.mrrUsd.value).toBe(data.mrrBridge?.closingMrrUsd);
     expect(sum(data.collectionsTrend?.series.find(({ key }) => key === "netRevenueUsd")?.values ?? [])).toBeCloseTo(data.kpis.netRevenueUsd.value, 0);
-    expect(data.fxRates.length).toBeGreaterThan(0);
+    expect(data.fxRates.every(({ usdRate }) => usdRate > 0)).toBe(true);
     const [mrr, active] = data.mrrTrend.series;
     expect(mrr?.values.length).toBe(data.mrrTrend.buckets.length);
     expect(active?.values.at(-1)).toBe(data.kpis.activeSubscriptions.value);

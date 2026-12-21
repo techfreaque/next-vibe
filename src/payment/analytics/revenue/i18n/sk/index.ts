@@ -97,6 +97,8 @@ export const translations: typeof enTranslations = {
       title: "Príjmy podľa poskytovateľa platieb",
       subtitle:
         "Pozri si prijaté platby, vrátené sumy, spätné zúčtovania, poplatky a zostávajúcu sumu.",
+      totalFees: "Platobné poplatky",
+      disputeFeeAmount: "Poplatky za spory a upozornenia {{amount}}",
       processingFees: "Transakčné poplatky",
       processingFeesHint: "Poplatky z každého predaja: {{rate}} z hrubej sumy",
       disputeCosts: "Náklady na spory",
@@ -109,9 +111,8 @@ export const translations: typeof enTranslations = {
       afterFees: "Zostáva po poplatkoch",
       afterFeesHint:
         "Hrubá suma mínus vrátenia, poplatky brány a prehraté chargebacky",
-      cryptoFees: "Poplatky NOWPayments v zúčtovacích menách",
       footer:
-        "Poplatky a odpisy zo sporov vychádzajú z overených záznamov. Poplatky NOWPayments nemajú overenú sumu odpísanú v USD. Zadržané pôvodné poplatky uvádzame pre informáciu.",
+        "Poplatky a odpisy zo sporov vychádzajú z overených záznamov. Ponechané poplatky sú zahrnuté v poplatkoch za spracovanie.",
       movement: "Pohyb",
       currentPeriod: "Toto obdobie",
       priorPeriod: "Predchádzajúce obdobie",
@@ -242,7 +243,8 @@ export const translations: typeof enTranslations = {
       renewal: "Obnova, nezaznamenaný plán",
       rate: "1 {{currency}} = {{rate}} USD",
     },
-    fxNote: "Celkový súčet v cca. USD pri statických mierach: {{rates}}.",
+    fxNote:
+      "Sumy Whop sa prepočítavajú uloženým kurzom ECB k dátumu pohybu. Pri každej mene je uvedený vážený priemer za vybrané obdobie.",
     subscriptionNote:
       "Na údaje o predplatnom sa vzťahujú iba filtre podľa spracovateľa platieb a plánu.",
     filter: {
@@ -267,8 +269,8 @@ export const translations: typeof enTranslations = {
       "Vybrali sme {{current}} netto, o {{change}} menej než {{prior}} v predchádzajúcom období.",
     answerSteady:
       "Vybrali sme {{current}} netto, bez zmeny oproti {{prior}} v predchádzajúcom období.",
-    preset7dComplete: "7 celých dní",
-    preset30dComplete: "30 celých dní",
+    preset7d: "Posledných 7 dní",
+    preset30d: "Posledných 30 dní",
     presetThisMonth: "Tento mesiac",
     preset90d: "90 dní",
     exportCsv: "Exportovať CSV",

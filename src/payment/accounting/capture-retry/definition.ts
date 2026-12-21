@@ -58,6 +58,17 @@ const { POST } = createEndpoint({
         columns: 6,
         schema: z.coerce.number().int().min(1).max(200).default(50),
       }),
+      whopPaymentId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "post.fields.whopPaymentId.label",
+        description: "post.fields.whopPaymentId.description",
+        columns: 6,
+        schema: z
+          .string()
+          .regex(/^pay_[a-zA-Z0-9_]{1,120}$/u)
+          .optional(),
+      }),
       dryRun: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,

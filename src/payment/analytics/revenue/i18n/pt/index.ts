@@ -99,6 +99,8 @@ export const translations: typeof enTranslations = {
       title: "Recebimentos por processador",
       subtitle:
         "Veja o que entrou, o que foi devolvido, os estornos, as tarifas e o que ficou.",
+      totalFees: "Taxas de pagamento",
+      disputeFeeAmount: "Taxas de disputas e alertas {{amount}}",
       processingFees: "Taxas de processamento",
       processingFeesHint: "Taxas em cada venda: {{rate}} do bruto",
       disputeCosts: "Custos de disputas",
@@ -111,9 +113,8 @@ export const translations: typeof enTranslations = {
       afterFees: "Líquido após taxas",
       afterFeesHint:
         "Bruto menos reembolsos, taxas do processador e chargebacks perdidos",
-      cryptoFees: "Tarifas da NOWPayments nos ativos de liquidação",
       footer:
-        "As tarifas e os débitos de contestação vêm de registros verificados. As tarifas da NOWPayments não têm débito em USD confirmado. As tarifas originais retidas aparecem para referência.",
+        "As taxas e os débitos de disputas vêm de registos verificados. As taxas retidas estão incluídas nos custos de processamento.",
       movement: "Movimentação",
       currentPeriod: "Este período",
       priorPeriod: "Período anterior",
@@ -247,7 +248,8 @@ export const translations: typeof enTranslations = {
       renewal: "Renovação sem plano registrado",
       rate: "1 {{currency}} = {{rate}} USD",
     },
-    fxNote: "Totais aproximados em USD, com taxas fixas: {{rates}}.",
+    fxNote:
+      "Os valores da Whop são convertidos com a taxa do BCE disponível na data de cada movimento. Cada moeda apresenta a taxa média ponderada do período selecionado.",
     subscriptionNote:
       "Os números de assinaturas consideram apenas os filtros de processador e plano.",
     filter: {
@@ -272,8 +274,8 @@ export const translations: typeof enTranslations = {
       "Recebidos {{current}} líquidos, {{change}} abaixo de {{prior}} no período anterior.",
     answerSteady:
       "Recebidos {{current}} líquidos, igual a {{prior}} no período anterior.",
-    preset7dComplete: "7 d completos",
-    preset30dComplete: "30 d completos",
+    preset7d: "Últimos 7 dias",
+    preset30d: "Últimos 30 dias",
     presetThisMonth: "Este mês",
     preset90d: "90 d",
     exportCsv: "Exportar CSV",

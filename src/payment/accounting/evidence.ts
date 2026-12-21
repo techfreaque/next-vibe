@@ -392,6 +392,7 @@ const whopSale = z.object({
     "subscription_cycle",
   ]),
   variant_id: opaqueId.regex(/^plan_[a-zA-Z0-9_]+$/u),
+  membership_id: opaqueId.regex(/^mem_[a-zA-Z0-9_]+$/u).nullish(),
   checkout_configuration_id: opaqueId.nullish(),
   currency: isoCurrency,
   paid_at: sourceTimestamp,
@@ -447,6 +448,7 @@ export interface WhopRefundScope {
 export interface WhopSaleScope {
   accountId: string;
   paymentId: string;
+  subscriptionId?: string;
   currency: z.infer<typeof isoCurrency>;
   totalMinor: number;
   subtotalMinor: number;
@@ -615,6 +617,9 @@ function whopSaleScope(
   return {
     accountId,
     paymentId: sale.id,
+    ...(sale.billing_reason !== "one_time" && sale.membership_id
+      ? { subscriptionId: sale.membership_id }
+      : {}),
     currency,
     totalMinor,
     subtotalMinor,

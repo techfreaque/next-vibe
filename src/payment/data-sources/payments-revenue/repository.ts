@@ -1,7 +1,7 @@
 /**
  * Payments Revenue - Repository
  * Server-only. DB access.
- * Collected payments per bucket in approx. USD (static FX, money-sql.ts):
+ * Collected payments per bucket in USD (see money-sql.ts):
  * succeeded or later-refunded rows, no setup checkouts, no admin accounts.
  * Same definitions as the admin Revenue report.
  */
@@ -24,11 +24,11 @@ import { fillGaps } from "next-vibe/dataflow/shared/range";
 import type { QueryResultRow } from "pg";
 
 import {
-  paidStatusSql,
+  collectedAmountSql,
+  collectionUsdSql,
   paymentKindSql,
   REPORTABLE_PAYMENT_SQL,
   reportingPaymentUserSql,
-  usdSql,
   utcTs,
 } from "../../analytics/money-sql";
 import { CheckoutMode, PaymentProvider } from "../../enum";
@@ -73,13 +73,14 @@ export class QueryPaymentsRevenueRepository {
       QueryResultRow & { bucket: string; usd: string | null }
     >(sql`
       SELECT ${resolutionBucketExpr(resolution, sql`pt.created_at`)} AS bucket,
-        sum(${usdSql("pt.amount", "pt.currency")}) AS usd
+        sum(${collectionUsdSql("cash.amount", "pt.currency", "pt.provider", "pt.created_at")}) AS usd
       FROM payment_transactions pt
-      WHERE ${REPORTABLE_PAYMENT_SQL} AND ${paidStatusSql("pt")}
+      CROSS JOIN LATERAL (SELECT ${collectedAmountSql("pt")} AS amount) cash
+      WHERE ${REPORTABLE_PAYMENT_SQL} AND cash.amount > 0
         AND pt.mode <> ${CheckoutMode.SETUP}
         AND ${reportingPaymentUserSql()}
         AND pt.created_at >= ${utcTs(range.from)}
-        AND pt.created_at <= ${utcTs(range.to)}
+        AND pt.created_at < ${utcTs(range.to)}
         ${
           kinds
             ? sql`AND ${paymentKindSql("pt")} IN (${sql.join(

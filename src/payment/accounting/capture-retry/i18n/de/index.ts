@@ -11,6 +11,11 @@ export const translations: typeof enTranslations = {
     yes: "Ja",
     no: "Nein",
     fields: {
+      whopPaymentId: {
+        label: "Whop-Zahlungs-ID",
+        description:
+          "Buchung für eine bereits bestätigte Whop-Zahlung erneut versuchen",
+      },
       limit: {
         label: "Maximale Zahlungen",
         description: "Obergrenze der Zahlungen pro Lauf",
@@ -28,6 +33,10 @@ export const translations: typeof enTranslations = {
       dryRun: "Probelauf",
     },
     errors: {
+      saleNotFound: {
+        title: "Whop-Zahlungs-ID",
+        description: "Keine passende bestätigte Whop-Zahlung gefunden",
+      },
       unauthorized: {
         title: "Nicht angemeldet",
         description: "Als Admin anmelden, um das auszuführen",

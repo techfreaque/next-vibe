@@ -9,6 +9,10 @@ export const translations = {
     yes: "Yes",
     no: "No",
     fields: {
+      whopPaymentId: {
+        label: "Whop payment ID",
+        description: "Retry accounting for one previously verified Whop sale",
+      },
       limit: {
         label: "Max payments",
         description: "Upper bound of payments retried per run",
@@ -26,6 +30,10 @@ export const translations = {
       dryRun: "Dry run",
     },
     errors: {
+      saleNotFound: {
+        title: "Whop payment ID",
+        description: "No matching verified Whop sale was found",
+      },
       unauthorized: {
         title: "Not signed in",
         description: "Sign in as an admin to run this",

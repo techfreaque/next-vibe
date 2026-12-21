@@ -96,6 +96,8 @@ export const translations: typeof enTranslations = {
       title: "पेमेंट प्रोसेसर के हिसाब से वसूली",
       subtitle:
         "देखें कितनी रकम आई, कितनी रिफ़ंड या चार्जबैक में गई, कितनी फ़ीस लगी और कितना बचा।",
+      totalFees: "भुगतान शुल्क",
+      disputeFeeAmount: "विवाद और अलर्ट के शुल्क {{amount}}",
       processingFees: "प्रोसेसिंग फीस",
       processingFeesHint: "हर बिक्री पर फीस: ग्रॉस का {{rate}}",
       disputeCosts: "डिस्प्यूट की लागत",
@@ -107,9 +109,8 @@ export const translations: typeof enTranslations = {
       otherRefunds: "ग्राहक और अन्य रिफ़ंड",
       afterFees: "फीस के बाद बचा",
       afterFeesHint: "ग्रॉस में से रिफंड, प्रोसेसर फीस और हारे हुए चार्जबैक घटाकर",
-      cryptoFees: "सेटलमेंट की मुद्राओं में NOWPayments फ़ीस",
       footer:
-        "फ़ीस और विवाद की कटौतियाँ सत्यापित प्रविष्टियों पर आधारित हैं। NOWPayments फ़ीस की सत्यापित USD कटौती उपलब्ध नहीं है। रोकी गई मूल फ़ीस संदर्भ के लिए दिखाई गई है।",
+        "शुल्क और विवाद से जुड़ी कटौतियाँ सत्यापित रिकॉर्ड पर आधारित हैं। वापस न किए गए शुल्क प्रोसेसिंग शुल्क में शामिल हैं।",
       movement: "लेन-देन",
       currentPeriod: "यह अवधि",
       priorPeriod: "पिछली अवधि",
@@ -234,7 +235,8 @@ export const translations: typeof enTranslations = {
       renewal: "रिन्यूअल, प्लान दर्ज नहीं",
       rate: "1 {{currency}} = {{rate}} USD",
     },
-    fxNote: "कुल राशियाँ लगभग USD में स्थिर दरों पर: {{rates}}।",
+    fxNote:
+      "Whop की राशियाँ हर लेनदेन की तारीख के लिए दर्ज ECB दर पर बदली जाती हैं। हर मुद्रा के सामने चुनी हुई अवधि की भारित औसत दर दिखती है।",
     subscriptionNote: "सब्सक्रिप्शन आँकड़े सिर्फ़ प्रोसेसर और प्लान फ़िल्टर मानते हैं।",
     filter: {
       kind: "प्रकार",
@@ -257,8 +259,8 @@ export const translations: typeof enTranslations = {
     answerDown:
       "{{current}} शुद्ध एकत्र हुआ, पिछली अवधि के {{prior}} से {{change}} कम।",
     answerSteady: "{{current}} शुद्ध एकत्र हुआ, पिछली अवधि के {{prior}} के समान।",
-    preset7dComplete: "7 पूर्ण दिन",
-    preset30dComplete: "30 पूर्ण दिन",
+    preset7d: "पिछले 7 दिन",
+    preset30d: "पिछले 30 दिन",
     presetThisMonth: "यह महीना",
     preset90d: "90 दिन",
     exportCsv: "CSV निर्यात करें",

@@ -5,16 +5,24 @@
  */
 
 import { and, eq, inArray } from "drizzle-orm";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
+import { users } from "next-vibe/identity/user/db";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { paymentWebhooks } from "../../db";
-import { PaymentProvider } from "../../enum";
+import { subscriptions } from "@/subscription/db";
+import { SubscriptionPlan } from "@/subscription/enum";
+
+import { paymentTransactions, paymentWebhooks } from "../../db";
+import { PaymentProvider, PaymentStatus } from "../../enum";
 import type { WebhookEvent } from "../../providers/types";
+import * as whopApi from "../../providers/whop/api";
 import * as whopConfig from "../../providers/whop/config";
 import { deferWhopSaleLedgerCapture } from "../capture";
 import { paymentAccountingCaptureRetries } from "./db";
+import { scopedTranslation } from "./i18n";
 import { PaymentAccountingCaptureRepository } from "./repository";
 
 const MINUTE = 60_000;
@@ -57,6 +65,97 @@ describe("payment accounting capture retry rows", () => {
       await db
         .delete(paymentWebhooks)
         .where(inArray(paymentWebhooks.providerEventId, eventIds));
+    }
+  });
+
+  it("replays a verified Whop sale and restores a missing membership link", async () => {
+    const paymentId = `pay_${crypto.randomUUID().replaceAll("-", "")}`;
+    const eventId = `whop_payment_${paymentId}`;
+    const paymentRecordId = crypto.randomUUID();
+    const subscriptionId = `mem_${paymentId.slice(4)}`;
+    const userId = crypto.randomUUID();
+    eventIds.push(eventId);
+    const now = new Date("2026-12-11T16:20:10.878Z");
+    const money = (amount: string) => ({ amount, currency: "eur", decimals: 2 });
+    const request = { limit: 1, dryRun: true, whopPaymentId: paymentId };
+    const logger = createEndpointLogger(false, defaultLocale);
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    await db.insert(users).values({
+      id: userId,
+      email: `${userId}@example.test`,
+      publicName: "Capture retry test",
+      privateName: "Capture retry test",
+      password: "disabled",
+      locale: defaultLocale,
+    });
+    await db.insert(subscriptions).values({
+      userId,
+      planId: SubscriptionPlan.SUBSCRIPTION,
+      provider: PaymentProvider.WHOP,
+      providerSubscriptionId: subscriptionId,
+    });
+    await db.insert(paymentTransactions).values({
+      id: paymentRecordId,
+      userId,
+      provider: PaymentProvider.WHOP,
+      providerPaymentIntentId: paymentId,
+      status: PaymentStatus.SUCCEEDED,
+      amount: "5.99",
+      currency: "EUR",
+    });
+    const account = vi.spyOn(whopApi, "getWhopAccountId")
+      .mockResolvedValue({ ok: true, data: "biz_fixture" });
+    const capture = vi.spyOn(PaymentAccountingCaptureRepository, "captureOnDelivery")
+      .mockResolvedValue({ kind: "posted", status: "alreadyPosted", evidenceId: crypto.randomUUID() });
+    try {
+      await db.insert(paymentWebhooks).values({
+        providerEventId: eventId,
+        eventType: "checkout.session.completed",
+        processed: false,
+        data: JSON.stringify({
+          id: "msg_fixture",
+          type: "payment.succeeded",
+          account_id: "biz_fixture",
+          data: {
+            id: paymentId,
+            status: "paid",
+            substatus: "succeeded",
+            billing_reason: "subscription_create",
+            variant_id: "plan_fixture",
+            membership_id: subscriptionId,
+            currency: "eur",
+            paid_at: now.toISOString(),
+            total: money("5.99"),
+            subtotal: money("5.99"),
+            amount_after_fees: money("5.38"),
+            tax_amount: null,
+          },
+        }),
+      });
+      expect((await PaymentAccountingCaptureRepository.run(request, logger, defaultLocale, t, now)).success).toBe(false);
+      await db.update(paymentWebhooks)
+        .set({ processed: true })
+        .where(eq(paymentWebhooks.providerEventId, eventId));
+      expect(await PaymentAccountingCaptureRepository.run(request, logger, defaultLocale, t, now)).toMatchObject({
+        success: true,
+        data: { dueCount: 1, postedCount: 0, pendingCount: 0, dryRunApplied: true },
+      });
+      expect(await rows(eventId)).toEqual([]);
+      expect(capture).not.toHaveBeenCalled();
+      expect(await PaymentAccountingCaptureRepository.run({ ...request, dryRun: false }, logger, defaultLocale, t, now)).toMatchObject({
+        success: true,
+        data: { dueCount: 1, postedCount: 1 },
+      });
+      const [linked] = await db.select({ metadata:paymentTransactions.metadata })
+        .from(paymentTransactions).where(eq(paymentTransactions.id, paymentRecordId));
+      expect(linked?.metadata).toMatchObject({ subscriptionId });
+      expect(capture).toHaveBeenCalledTimes(1);
+    } finally {
+      account.mockRestore();
+      capture.mockRestore();
+      await db.delete(paymentTransactions).where(eq(paymentTransactions.id, paymentRecordId));
+      await db.delete(subscriptions).where(eq(subscriptions.userId, userId));
+      await db.delete(users).where(eq(users.id, userId));
     }
   });
 

@@ -11,6 +11,11 @@ export const translations: typeof enTranslations = {
     yes: "Ya",
     no: "Tidak",
     fields: {
+      whopPaymentId: {
+        label: "ID pembayaran Whop",
+        description:
+          "Ulangi pembukuan satu penjualan Whop yang sudah terverifikasi",
+      },
       limit: {
         label: "Maks. pembayaran",
         description: "Batas pembayaran per sekali jalan",
@@ -28,6 +33,10 @@ export const translations: typeof enTranslations = {
       dryRun: "Uji coba",
     },
     errors: {
+      saleNotFound: {
+        title: "ID pembayaran Whop",
+        description: "Penjualan Whop terverifikasi yang cocok tidak ditemukan",
+      },
       unauthorized: {
         title: "Belum masuk",
         description: "Masuk sebagai admin untuk menjalankan ini",

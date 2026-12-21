@@ -98,6 +98,8 @@ export const translations: typeof enTranslations = {
       title: "Incassi per gestore dei pagamenti",
       subtitle:
         "Segui gli incassi, i rimborsi, gli storni, le commissioni e l’importo rimasto.",
+      totalFees: "Commissioni di pagamento",
+      disputeFeeAmount: "Commissioni per contestazioni e avvisi {{amount}}",
       processingFees: "Commissioni di transazione",
       processingFeesHint: "Commissioni su ogni vendita: {{rate}} del lordo",
       disputeCosts: "Costi delle contestazioni",
@@ -110,9 +112,8 @@ export const translations: typeof enTranslations = {
       afterFees: "Netto dopo commissioni",
       afterFeesHint:
         "Lordo meno rimborsi, commissioni del processore e chargeback persi",
-      cryptoFees: "Commissioni NOWPayments nelle valute di regolamento",
       footer:
-        "Commissioni e addebiti per contestazioni provengono da registrazioni verificate. Per le commissioni NOWPayments manca un addebito verificato in USD. Le commissioni originarie trattenute sono riportate a titolo informativo.",
+        "Le commissioni e gli addebiti per contestazioni si basano su movimenti verificati. Le commissioni trattenute sono incluse nei costi di elaborazione.",
       movement: "Movimento",
       currentPeriod: "Questo periodo",
       priorPeriod: "Periodo precedente",
@@ -242,7 +243,8 @@ export const translations: typeof enTranslations = {
       renewal: "Rinnovo, piano non registrato",
       rate: "1 {{currency}} = {{rate}} USD",
     },
-    fxNote: "Totali in USD circa a tassi fissi: {{rates}}.",
+    fxNote:
+      "Gli importi Whop sono convertiti al cambio BCE registrato alla data del movimento. Per ogni valuta è indicato il tasso medio ponderato del periodo.",
     subscriptionNote:
       "I dati sugli abbonamenti seguono solo i filtri gestore e piano.",
     filter: {
@@ -267,8 +269,8 @@ export const translations: typeof enTranslations = {
       "Incassati {{current}} netti, -{{change}} rispetto a {{prior}} nel periodo precedente.",
     answerSteady:
       "Incassati {{current}} netti, invariato rispetto a {{prior}} nel periodo precedente.",
-    preset7dComplete: "7 gg completi",
-    preset30dComplete: "30 gg completi",
+    preset7d: "Ultimi 7 giorni",
+    preset30d: "Ultimi 30 giorni",
     presetThisMonth: "Questo mese",
     preset90d: "90 gg",
     exportCsv: "Esporta CSV",

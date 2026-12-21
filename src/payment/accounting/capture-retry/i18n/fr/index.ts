@@ -11,6 +11,11 @@ export const translations: typeof enTranslations = {
     yes: "Oui",
     no: "Non",
     fields: {
+      whopPaymentId: {
+        label: "Identifiant du paiement Whop",
+        description:
+          "Relancer la comptabilisation d’une vente Whop déjà vérifiée",
+      },
       limit: {
         label: "Paiements max.",
         description: "Nombre maximal de paiements par passage",
@@ -28,6 +33,11 @@ export const translations: typeof enTranslations = {
       dryRun: "Simulation",
     },
     errors: {
+      saleNotFound: {
+        title: "Identifiant du paiement Whop",
+        description:
+          "Aucune vente Whop vérifiée ne correspond à cet identifiant",
+      },
       unauthorized: {
         title: "Non connecté",
         description: "Connecte-toi en admin pour lancer ceci",

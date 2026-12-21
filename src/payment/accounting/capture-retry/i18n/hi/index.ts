@@ -11,6 +11,10 @@ export const translations: typeof enTranslations = {
     yes: "हां",
     no: "नहीं",
     fields: {
+      whopPaymentId: {
+        label: "Whop भुगतान आईडी",
+        description: "पहले से सत्यापित एक Whop बिक्री की बही प्रविष्टि दोबारा करें",
+      },
       limit: {
         label: "अधिकतम भुगतान",
         description: "एक बार में दोबारा आज़माए जाने वाले भुगतानों की सीमा",
@@ -28,6 +32,10 @@ export const translations: typeof enTranslations = {
       dryRun: "ट्रायल रन",
     },
     errors: {
+      saleNotFound: {
+        title: "Whop भुगतान आईडी",
+        description: "इस आईडी से मेल खाती सत्यापित Whop बिक्री नहीं मिली",
+      },
       unauthorized: {
         title: "लॉग इन नहीं",
         description: "इसे चलाने के लिए एडमिन के रूप में लॉग इन करें",

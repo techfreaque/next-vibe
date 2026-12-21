@@ -106,6 +106,7 @@ import {
   PaymentStatus,
   type PaymentStatusValue,
 } from "../../enum";
+import { rollingRevenueDays } from "./constants";
 import definitions, {
   type RevenueReportRequestOutput,
   type RevenueReportResponseOutput,
@@ -175,17 +176,13 @@ type RevenueEvidenceMetric = NonNullable<
   RevenueReportRequestOutput["evidence"]
 >["metric"];
 
-function completeDaysWindow(days: number): { from: string; to: string } {
-  const now = new Date();
-  const todayUtc = Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate(),
-  );
-  const yesterday = new Date(todayUtc - DAY_MS);
-  const start = new Date(yesterday.getTime() - (days - 1) * DAY_MS);
-  return { from: reportDay(start), to: reportDay(yesterday) };
-}
+const revenueEvidenceLabels = {
+  gross: "widget.kpi.grossRevenueUsd",
+  refunds: "widget.kpi.refundsUsd",
+  fees: "widget.costs.totalFees",
+  alerts: "widget.costs.alertRefunds",
+  net: "widget.kpi.netRevenueUsd",
+} as const;
 
 function csvCell(value: string | number | null | undefined): string {
   const text = value === null || value === undefined ? "" : String(value);
@@ -247,15 +244,13 @@ function buildRevenueCsv(
       {
         period: t("widget.costs.currentPeriod"),
         processors: data.processorCosts ?? [],
-        crypto: data.cryptoFees ?? [],
       },
       {
         period: t("widget.costs.priorPeriod"),
         processors: data.previousProcessorCosts ?? [],
-        crypto: data.previousCryptoFees ?? [],
       },
-    ].flatMap(({ period, processors, crypto }) => [
-      ...processors.flatMap((row) =>
+    ].flatMap(({ period, processors }) =>
+      processors.flatMap((row) =>
         collectionLines.map((line) =>
           [
             row.provider,
@@ -269,19 +264,7 @@ function buildRevenueCsv(
             .join(","),
         ),
       ),
-      ...crypto.map(({ currency, amount }) =>
-        [
-          PaymentProvider.NOWPAYMENTS,
-          t("widget.costs.cryptoFees"),
-          "",
-          "",
-          "",
-          `${period} · ${amount} ${currency}`,
-        ]
-          .map(csvCell)
-          .join(","),
-      ),
-    ]),
+    ),
     ...data.byPlan.map((row) =>
       [
         "plan",
@@ -591,9 +574,9 @@ export function RevenueReportWidget({
     submit();
   };
 
-  const preset7d = completeDaysWindow(7);
-  const preset30d = completeDaysWindow(30);
-  const preset90d = completeDaysWindow(90);
+  const preset7d = rollingRevenueDays(7);
+  const preset30d = rollingRevenueDays(30);
+  const preset90d = rollingRevenueDays(90);
   const thisMonthBounds = ((): { from: string; to: string } => {
     const r = reportPeriodRange("thisMonth");
     return { from: reportDay(r.from), to: reportDay(r.to) };
@@ -924,12 +907,6 @@ export function RevenueReportWidget({
           : undefined,
     }));
 
-  const rates = (value?.fxRates ?? [])
-    .map((r) =>
-      t("widget.label.rate", { currency: r.currency, rate: String(r.usdRate) }),
-    )
-    .join(", ");
-
   const currencySublabel = (row: BreakdownRow): string | undefined => {
     const code = CurrenciesArr.find((c) => c === row.key);
     if (!code || code === REPORT_CURRENCY) {
@@ -1021,7 +998,7 @@ export function RevenueReportWidget({
   const subscriptionRevenue =
     kindTotal("newSubscription") + kindTotal("renewal");
 
-  // Today so far pace strip (separate from complete-day comparison)
+  // A shortcut to the same collections restricted to today.
   const paceCard = value?.todayPace ? (
     <DashboardPaceCard
       label={t("widget.todayPaceLabel", {
@@ -1238,6 +1215,10 @@ export function RevenueReportWidget({
 
   const processorTotal = value?.processorTotal;
   const previousProcessorTotal = value?.previousProcessorTotal;
+  const totalFees = (costs: typeof processorTotal): number =>
+    (costs?.processingFeesUsd ?? 0) +
+    (costs?.refundFeesUsd ?? 0) +
+    (costs?.disputeFeesUsd ?? 0);
   const settlementColumns = processorTotal
     ? [
         {
@@ -1268,9 +1249,6 @@ export function RevenueReportWidget({
         })),
       ]
     : [];
-  const cryptoFeeFormat = new Intl.NumberFormat(intlLocale, {
-    maximumFractionDigits: 18,
-  });
   const settlement = processorTotal && (
     <Div className="min-w-0 overflow-hidden rounded-xl border bg-card">
       <Div className="border-b px-4 py-3">
@@ -1329,13 +1307,7 @@ export function RevenueReportWidget({
                       amount * line.direction < 0 && "text-destructive",
                     )}
                   >
-                    {(id === PaymentProvider.NOWPAYMENTS ||
-                      provider === PaymentProvider.NOWPAYMENTS) &&
-                    (line.amount === "processingFeesUsd" ||
-                      line.amount === "refundFeesUsd") &&
-                    amount === 0
-                      ? t("widget.costs.unavailable")
-                      : formatUsd(amount === 0 ? 0 : amount * line.direction)}
+                    {formatUsd(amount === 0 ? 0 : amount * line.direction)}
                     {count !== undefined && count > 0 && (
                       <Span className="block text-xs font-normal text-muted-foreground">
                         {t("widget.costs.eventCount", {
@@ -1357,31 +1329,6 @@ export function RevenueReportWidget({
           ))}
         </TableBody>
       </Table>
-      {(!!value?.cryptoFees?.length || !!value?.previousCryptoFees?.length) && (
-        <Div className="flex flex-col gap-1 border-t px-4 py-3 text-xs text-muted-foreground">
-          <Span className="font-medium text-foreground">
-            {t("widget.costs.cryptoFees")}
-          </Span>
-          {settlementColumns
-            .slice(0, previousProcessorTotal ? 2 : 1)
-            .map(({ id, label }) => {
-              const fees =
-                id === "prior" ? value?.previousCryptoFees : value?.cryptoFees;
-              return (
-                !!fees?.length && (
-                  <Span key={id} className="tabular-nums">
-                    {`${label} · ${fees
-                      .map(
-                        ({ currency: asset, amount }) =>
-                          `${cryptoFeeFormat.format(amount)} ${asset}`,
-                      )
-                      .join(" · ")}`}
-                  </Span>
-                )
-              );
-            })}
-        </Div>
-      )}
       <P className="border-t px-4 py-3 text-xs text-muted-foreground">
         {t("widget.costs.footer")}
       </P>
@@ -1540,13 +1487,13 @@ export function RevenueReportWidget({
                   [
                     {
                       id: "7d" as const,
-                      label: t("widget.preset7dComplete"),
+                      label: t("widget.preset7d"),
                       onClick: () =>
                         applyCustomBounds(preset7d.from, preset7d.to),
                     },
                     {
                       id: "30d" as const,
-                      label: t("widget.preset30dComplete"),
+                      label: t("widget.preset30d"),
                       onClick: () =>
                         applyCustomBounds(preset30d.from, preset30d.to),
                     },
@@ -1783,7 +1730,7 @@ export function RevenueReportWidget({
         kpis &&
         win &&
         value && (
-          <KpiGrid columns={4}>
+          <KpiGrid columns={6}>
             <KpiTile
               wrapLabel
               label={t("widget.kpi.grossRevenueUsd")}
@@ -1821,6 +1768,8 @@ export function RevenueReportWidget({
               wrapLabel
               label={t("widget.kpi.refundsUsd")}
               value={kpis.refundsUsd.value}
+              previous={kpis.refundsUsd.previous}
+              sparkline={refundsSeries}
               onClick={
                 dashboard && isInteractive && !isLoading
                   ? () => openEvidence("refunds")
@@ -1835,8 +1784,55 @@ export function RevenueReportWidget({
             />
             <KpiTile
               wrapLabel
+              label={t("widget.costs.totalFees")}
+              value={totalFees(processorTotal)}
+              previous={
+                previousProcessorTotal
+                  ? totalFees(previousProcessorTotal)
+                  : null
+              }
+              onClick={
+                dashboard && isInteractive && !isLoading
+                  ? () => openEvidence("fees")
+                  : undefined
+              }
+              format="currency"
+              currency={REPORT_CURRENCY}
+              invertDelta
+              tone={totalFees(processorTotal) > 0 ? "warning" : undefined}
+              hint={t("widget.costs.disputeFeeAmount", {
+                amount: formatUsd(processorTotal?.disputeFeesUsd ?? 0),
+              })}
+              locale={locale}
+            />
+            <KpiTile
+              wrapLabel
+              label={t("widget.costs.alertRefunds")}
+              value={processorTotal?.alertRefundsUsd ?? 0}
+              previous={previousProcessorTotal?.alertRefundsUsd ?? null}
+              onClick={
+                dashboard && isInteractive && !isLoading
+                  ? () => openEvidence("alerts")
+                  : undefined
+              }
+              format="currency"
+              currency={REPORT_CURRENCY}
+              invertDelta
+              tone={
+                (processorTotal?.alertRefundCount ?? 0) > 0
+                  ? "warning"
+                  : undefined
+              }
+              hint={t("widget.costs.eventCount", {
+                count: formatCount(processorTotal?.alertRefundCount ?? 0),
+              })}
+              locale={locale}
+            />
+            <KpiTile
+              wrapLabel
               label={t("widget.kpi.netRevenueUsd")}
               value={kpis.netRevenueUsd.value}
+              sparkline={netSeries}
               previous={kpis.netRevenueUsd.previous}
               onClick={
                 dashboard && isInteractive && !isLoading
@@ -1881,13 +1877,7 @@ export function RevenueReportWidget({
           {evidence && (
             <RevenueEvidence
               {...evidence}
-              title={t(
-                evidence.metric === "gross"
-                  ? "widget.kpi.grossRevenueUsd"
-                  : evidence.metric === "refunds"
-                    ? "widget.kpi.refundsUsd"
-                    : "widget.kpi.netRevenueUsd",
-              )}
+              title={t(revenueEvidenceLabels[evidence.metric])}
               scope={[
                 formatRevenueWindow(
                   evidence.window.from,
@@ -1920,7 +1910,7 @@ export function RevenueReportWidget({
             />
           )}
           <Span className="text-xs text-muted-foreground">
-            {t("widget.fxNote", { rates })} {t("widget.extra.subscriptionNote")}
+            {t("widget.fxNote")} {t("widget.extra.subscriptionNote")}
           </Span>
           {!hasCollections && (
             <ResultBanner

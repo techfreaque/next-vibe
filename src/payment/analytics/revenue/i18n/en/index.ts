@@ -94,6 +94,8 @@ export const translations = {
       title: "Collections by processor",
       subtitle:
         "Follow money in, refunds and chargebacks out, fees charged, and the balance kept.",
+      totalFees: "Processor fees",
+      disputeFeeAmount: "Dispute and alert fees {{amount}}",
       processingFees: "Processing fees",
       processingFeesHint: "Fees charged on each sale: {{rate}} of gross",
       disputeCosts: "Dispute costs",
@@ -105,9 +107,8 @@ export const translations = {
       otherRefunds: "Customer and other refunds",
       afterFees: "Kept after fees",
       afterFeesHint: "Gross minus refunds, processor fees and lost chargebacks",
-      cryptoFees: "NOWPayments fees in settlement assets",
       footer:
-        "Fees and dispute debits reflect verified records. NOWPayments settlement-asset fees have no verified USD debit. Retained original fees are shown for context.",
+        "Fees and dispute debits reflect verified records. Retained original fees are included in processing fees.",
       movement: "Movement",
       currentPeriod: "This period",
       priorPeriod: "Prior period",
@@ -235,7 +236,8 @@ export const translations = {
       renewal: "Renewal, plan not recorded",
       rate: "1 {{currency}} = {{rate}} USD",
     },
-    fxNote: "Totals in approx. USD at static rates: {{rates}}.",
+    fxNote:
+      "Whop amounts use the stored ECB rate for each movement date. Currency rows show the blended rate for the selected period.",
     subscriptionNote:
       "Subscription figures follow the processor and plan filters only.",
     filter: {
@@ -260,8 +262,8 @@ export const translations = {
       "Collected {{current}} net, down {{change}} from {{prior}} in the prior period.",
     answerSteady:
       "Collected {{current}} net, unchanged from {{prior}} in the prior period.",
-    preset7dComplete: "7d complete",
-    preset30dComplete: "30d complete",
+    preset7d: "Last 7 days",
+    preset30d: "Last 30 days",
     presetThisMonth: "This month",
     preset90d: "90d",
     exportCsv: "Export CSV",

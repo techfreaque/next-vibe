@@ -2,7 +2,7 @@
  * Revenue Report (admin)
  * Revenue by kind (packs, new subscriptions, renewals) and processor, refunds,
  * disputes, paying customers, active subscriptions, MRR and churn over time.
- * Totals are approx. USD at static FX rates (see money-sql.ts).
+ * Collections are expressed in USD using the payment analytics FX rules.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -30,7 +30,6 @@ import {
 import { z } from "zod";
 
 import { reportAnalyticsWindowFields } from "@/finance/report-analytics-fields";
-import { reportDay } from "@/finance/report-period";
 import { SubscriptionPlan, SubscriptionPlanOptions } from "@/subscription/enum";
 
 import {
@@ -39,7 +38,7 @@ import {
   PaymentProviderOptions,
   PaymentStatus,
 } from "../../enum";
-import { REVENUE_REPORT_ALIAS } from "./constants";
+import { REVENUE_REPORT_ALIAS, rollingRevenueDays } from "./constants";
 import { RevenueKind, RevenueKindOptions } from "./enum";
 import { scopedTranslation } from "./i18n";
 
@@ -47,21 +46,13 @@ const RevenueReportWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.RevenueReportWidget })),
 );
 
-const DAY_MS = 86_400_000;
-
-function defaultCompleteDaysBounds(days: number): { from: string; to: string } {
-  const now = new Date();
-  const todayUtc = Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate(),
-  );
-  const yesterday = new Date(todayUtc - DAY_MS);
-  const start = new Date(yesterday.getTime() - (days - 1) * DAY_MS);
-  return { from: reportDay(start), to: reportDay(yesterday) };
-}
-
-const revenueEvidenceMetric = z.enum(["gross", "refunds", "net"]);
+const revenueEvidenceMetric = z.enum([
+  "gross",
+  "refunds",
+  "fees",
+  "alerts",
+  "net",
+]);
 
 export const revenueMrrBridgeSchema = z.object({
   openingMrrUsd: z.number(),
@@ -119,13 +110,6 @@ export const revenueProcessorCostSchema = z.object({
   otherRefundsUsd: z.number(),
   afterFeesUsd: z.number(),
 });
-
-const cryptoFeesSchema = z.array(
-  z.object({
-    currency: z.string(),
-    amount: z.number(),
-  }),
-);
 
 export const revenueTodayPaceSchema = z.object({
   day: z.iso.date(),
@@ -186,11 +170,11 @@ const { GET } = createEndpoint({
       ...reportAnalyticsWindowFields,
       from: {
         ...reportAnalyticsWindowFields.from,
-        schema: z.iso.date().default(() => defaultCompleteDaysBounds(30).from),
+        schema: z.iso.date().default(() => rollingRevenueDays(30).from),
       },
       to: {
         ...reportAnalyticsWindowFields.to,
-        schema: z.iso.date().default(() => defaultCompleteDaysBounds(30).to),
+        schema: z.iso.date().default(() => rollingRevenueDays(30).to),
       },
       kind: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -319,16 +303,6 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "widget.costs.priorPeriod",
         schema: z.array(revenueProcessorCostSchema).optional(),
-      }),
-      cryptoFees: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "widget.costs.cryptoFees",
-        schema: cryptoFeesSchema.optional(),
-      }),
-      previousCryptoFees: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "widget.costs.priorPeriod",
-        schema: cryptoFeesSchema.optional(),
       }),
       collectionsTrend: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

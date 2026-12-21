@@ -12,6 +12,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
@@ -37,6 +38,10 @@ export function CaptureRetryWidget({
       {interactive && !responseOnly && (
         <Div className="flex max-w-xl flex-col gap-4">
           <NumberFieldWidget field={children.limit} fieldName="limit" />
+          <TextFieldWidget
+            field={children.whopPaymentId}
+            fieldName="whopPaymentId"
+          />
           <BooleanFieldWidget field={children.dryRun} fieldName="dryRun" />
           <SubmitButtonWidget<typeof definitions.POST>
             field={{ text: "post.submit" }}

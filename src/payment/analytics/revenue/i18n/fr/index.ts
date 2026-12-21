@@ -100,6 +100,8 @@ export const translations: typeof enTranslations = {
       title: "Encaissements par prestataire de paiement",
       subtitle:
         "Suivez les encaissements, les remboursements, les rétrofacturations, les frais et le solde conservé.",
+      totalFees: "Frais de paiement",
+      disputeFeeAmount: "Frais de litige et d’alerte {{amount}}",
       processingFees: "Frais de transaction",
       processingFeesHint: "Frais sur chaque vente : {{rate}} du brut",
       disputeCosts: "Coûts des litiges",
@@ -112,9 +114,8 @@ export const translations: typeof enTranslations = {
       afterFees: "Net après frais",
       afterFeesHint:
         "Brut moins remboursements, frais du prestataire et rétrofacturations perdues",
-      cryptoFees: "Frais NOWPayments dans les devises de règlement",
       footer:
-        "Les frais et débits de litige proviennent d’écritures vérifiées. Les frais NOWPayments n’ont pas de débit en USD vérifié. Les frais initiaux conservés sont indiqués à titre informatif.",
+        "Les frais et les débits liés aux litiges proviennent d’écritures vérifiées. Les frais conservés sont compris dans les frais de traitement.",
       movement: "Mouvement",
       currentPeriod: "Période en cours",
       priorPeriod: "Période précédente",
@@ -245,7 +246,8 @@ export const translations: typeof enTranslations = {
       renewal: "Renouvellement, offre non enregistrée",
       rate: "1 {{currency}} = {{rate}} USD",
     },
-    fxNote: "Totaux en USD approx. à taux fixes : {{rates}}.",
+    fxNote:
+      "Les montants Whop sont convertis au taux BCE enregistré à la date du mouvement. Chaque devise affiche le taux moyen pondéré de la période choisie.",
     subscriptionNote:
       "Les chiffres d'abonnement suivent uniquement les filtres prestataire et offre.",
     filter: {
@@ -270,8 +272,8 @@ export const translations: typeof enTranslations = {
       "{{current}} encaissés net, en baisse de {{change}} par rapport à {{prior}} avant.",
     answerSteady:
       "{{current}} encaissés net, stable par rapport à {{prior}} avant.",
-    preset7dComplete: "7 j complets",
-    preset30dComplete: "30 j complets",
+    preset7d: "7 derniers jours",
+    preset30d: "30 derniers jours",
     presetThisMonth: "Ce mois",
     preset90d: "90 j",
     exportCsv: "Exporter CSV",

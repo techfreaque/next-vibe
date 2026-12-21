@@ -11,6 +11,10 @@ export const translations: typeof enTranslations = {
     yes: "Tak",
     no: "Nie",
     fields: {
+      whopPaymentId: {
+        label: "Identyfikator płatności Whop",
+        description: "Ponów księgowanie jednej potwierdzonej sprzedaży Whop",
+      },
       limit: {
         label: "Maks. płatności",
         description: "Górny limit płatności na jedno uruchomienie",
@@ -28,6 +32,10 @@ export const translations: typeof enTranslations = {
       dryRun: "Próba",
     },
     errors: {
+      saleNotFound: {
+        title: "Identyfikator płatności Whop",
+        description: "Nie znaleziono pasującej potwierdzonej sprzedaży Whop",
+      },
       unauthorized: {
         title: "Brak logowania",
         description: "Zaloguj się jako admin, aby to uruchomić",

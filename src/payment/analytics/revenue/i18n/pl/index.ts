@@ -98,6 +98,8 @@ export const translations: typeof enTranslations = {
       title: "Wpływy według operatora płatności",
       subtitle:
         "Zobacz, ile wpłynęło, ile zwrócono lub cofnięto, ile wyniosły opłaty i ile pozostało.",
+      totalFees: "Opłaty operatorów",
+      disputeFeeAmount: "Opłaty za spory i alerty {{amount}}",
       processingFees: "Opłaty transakcyjne",
       processingFeesHint: "Opłaty od każdej sprzedaży: {{rate}} brutto",
       disputeCosts: "Koszty sporów",
@@ -110,9 +112,8 @@ export const translations: typeof enTranslations = {
       afterFees: "Zostaje po opłatach",
       afterFeesHint:
         "Brutto minus zwroty, opłaty operatora i przegrane obciążenia zwrotne",
-      cryptoFees: "Opłaty NOWPayments w walutach rozliczeniowych",
       footer:
-        "Opłaty i obciążenia z tytułu sporów pochodzą z potwierdzonych zapisów. Brak potwierdzonego obciążenia w USD za opłaty NOWPayments. Pierwotne zatrzymane opłaty podano informacyjnie.",
+        "Opłaty i obciążenia z tytułu sporów pochodzą z potwierdzonych zapisów. Zatrzymane opłaty ujęto w opłatach za obsługę płatności.",
       movement: "Operacja",
       currentPeriod: "Bieżący okres",
       priorPeriod: "Poprzedni okres",
@@ -241,7 +242,8 @@ export const translations: typeof enTranslations = {
       renewal: "Odnowienie, plan nieznany",
       rate: "1 {{currency}} = {{rate}} USD",
     },
-    fxNote: "Sumy w ok. USD po stałych kursach: {{rates}}.",
+    fxNote:
+      "Kwoty Whop przeliczamy według zapisanego kursu EBC z dnia operacji. Wiersze walut pokazują kurs ważony dla wybranego okresu.",
     subscriptionNote:
       "Dane subskrypcji uwzględniają tylko filtry operatora i planu.",
     filter: {
@@ -266,8 +268,8 @@ export const translations: typeof enTranslations = {
       "Zebrano {{current}} netto, spadek o {{change}} wobec {{prior}} w poprzednim okresie.",
     answerSteady:
       "Zebrano {{current}} netto, bez zmian wobec {{prior}} w poprzednim okresie.",
-    preset7dComplete: "7 pełnych dni",
-    preset30dComplete: "30 pełnych dni",
+    preset7d: "Ostatnie 7 dni",
+    preset30d: "Ostatnie 30 dni",
     presetThisMonth: "Ten miesiąc",
     preset90d: "90 dni",
     exportCsv: "Eksportuj CSV",
