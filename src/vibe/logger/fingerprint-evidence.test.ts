@@ -82,6 +82,29 @@ it("keeps wrapped and native Cortex filename misses in one group", () => {
   }])).not.toBe(nativeKey);
 });
 
+it("groups the same empty download across the Fetch URL aliases", () => {
+  const message = "[AI Tool] Tool call failed";
+  const refusal = {
+    toolName: "execute-tool",
+    errorKey: "errorTypes.bad_request",
+    denialCode: "fetch-save-empty",
+    denialEvidence: { status: 200, bodyBytes: 0 },
+  };
+  const fingerprint = (targetToolName: string) =>
+    fingerprintFromEvidence("error", null, message, [
+      { ...refusal, targetToolName },
+    ]);
+  const shortAlias = fingerprint("fetch-url");
+  expect(shortAlias).toBeDefined();
+  expect(fingerprint("fetch-url-content")).toBe(shortAlias);
+  expect(fingerprint("fetch")).toBe(shortAlias);
+  expect(fingerprintFromEvidence("error", null, message, [{
+    ...refusal,
+    targetToolName: "fetch-url-content",
+    denialCode: "fetch-target-own-instance-url",
+  }])).not.toBe(shortAlias);
+});
+
 it("groups the same reference compatibility refusal across image call forms", () => {
   const message = "[AI Tool] Tool call failed";
   const refusal = {

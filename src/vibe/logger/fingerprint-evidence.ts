@@ -10,6 +10,10 @@ import {
   CORTEX_EDIT_ALIAS,
   CORTEX_READ_ALIAS,
 } from "../agent/cortex/constants";
+import {
+  FETCH_URL_ALIAS,
+  FETCH_URL_SHORT_ALIAS,
+} from "../agent/fetch-url-content/constants";
 import { IMAGE_GEN_ALIAS } from "../agent/image-generation/constants";
 import {
   RUN_CODE_ALIAS,
@@ -1212,6 +1216,26 @@ function getEvidence(
     const target = field("targetToolName") ?? tool;
     const denial = field("denialCode");
     const detail = fields.get("denialEvidence");
+    if (
+      (target === FETCH_URL_ALIAS ||
+        target === FETCH_URL_SHORT_ALIAS ||
+        target === "fetch") &&
+      denial === "fetch-save-empty" &&
+      isEvidenceRecord(detail)
+    ) {
+      const evidence = fingerprintFields([detail]);
+      if (evidence.get("status") === 200 && evidence.get("bodyBytes") === 0) {
+        // All aliases reached the same download handler and empty origin
+        // response. Keep counting it under the existing short-alias group.
+        return [
+          FETCH_URL_SHORT_ALIAS,
+          EXECUTE_TOOL_ALIAS,
+          errorKey,
+          field("field"),
+          denial,
+        ];
+      }
+    }
     if (
       (target === RUN_CODE_ALIAS ||
         target === RUN_CODE_KEBAB_ALIAS ||
