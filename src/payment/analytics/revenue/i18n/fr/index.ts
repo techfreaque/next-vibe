@@ -97,23 +97,33 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     costs: {
-      title: "Coûts des prestataires de paiement",
+      title: "Encaissements par prestataire de paiement",
       subtitle:
-        "Ce que chaque prestataire a gardé ou repris sur les encaissements",
+        "Suivez les encaissements, les remboursements, les rétrofacturations, les frais et le solde conservé.",
       processingFees: "Frais de transaction",
       processingFeesHint: "Frais sur chaque vente : {{rate}} du brut",
       disputeCosts: "Coûts des litiges",
       disputeCostsHint:
         "Frais d'alerte et de litige, remboursements sur alerte et rétrofacturations perdues : {{rate}} du brut",
       disputeFees: "Frais de litige et d'alerte",
-      alertRefunds: "Remboursements sur alerte",
+      alertRefunds: "Remboursements après alerte de litige",
       chargebacks: "Rétrofacturations perdues",
-      otherRefunds: "Autres remboursements",
+      otherRefunds: "Remboursements clients et autres",
       afterFees: "Net après frais",
       afterFeesHint:
         "Brut moins remboursements, frais du prestataire et rétrofacturations perdues",
+      cryptoFees: "Frais NOWPayments dans les devises de règlement",
       footer:
-        "Les frais viennent du grand livre vérifié du prestataire, datés du jour du prélèvement. NOWPayments ne déclare aucun frais.",
+        "Les frais et débits de litige proviennent d’écritures vérifiées. Les frais NOWPayments n’ont pas de débit en USD vérifié. Les frais initiaux conservés sont indiqués à titre informatif.",
+      movement: "Mouvement",
+      currentPeriod: "Période en cours",
+      priorPeriod: "Période précédente",
+      protectiveRefunds: "Remboursements préventifs pour fraude",
+      refundFees: "Frais de remboursement",
+      eventCount: "Nombre {{count}}",
+      unavailable: "Indisponible",
+      retainedFees: "Frais initiaux conservés : {{amount}}",
+      deletedCustomer: "Compte client supprimé",
     },
     answer: "Les encaissements nets de la période s’élèvent à {{amount}}.",
     loadingReport: "Chargement du rapport des recettes…",
@@ -123,7 +133,7 @@ export const translations: typeof enTranslations = {
     todayInProgress: "La journée est encore en cours.",
     collectionsTrend: "Évolution des encaissements et remboursements",
     collectionsTrendHint:
-      "Chaque paiement et chaque remboursement apparaissent à leur date d’enregistrement.",
+      "Paiements, remboursements et encaissements nets par date de comptabilisation.",
     showMetrics: "Plus d’indicateurs",
     hideMetrics: "Moins d’indicateurs",
     emptyHint:
@@ -147,8 +157,9 @@ export const translations: typeof enTranslations = {
       subscriptionNote:
         "Les chiffres d’abonnement ignorent les filtres type et devise.",
       netHint:
-        "Brut moins remboursements de la période ; litiges et frais de paiement non déduits",
-      mrrHint: "Abonnements actifs en fin de période, offres annuelles ÷ 12",
+        "Montant brut moins les remboursements, les frais enregistrés et les rétrofacturations perdues.",
+      mrrHint:
+        "Abonnements payés en fin de période, hors paiements remboursés. Les paiements annuels sont répartis sur 12 mois.",
       mrrChart: "MRR dans le temps",
       mrrNote: "Revenu récurrent des abonnements actifs à chaque instant.",
       churnRate: "{{rate}} des abonnements actifs en début de période",
@@ -271,7 +282,8 @@ export const translations: typeof enTranslations = {
     resetFilters: "Réinitialiser les filtres",
     todayPaceLabel: "Aujourd'hui ({{day}} jusqu'à {{time}} UTC)",
     todayPaceHeadline: "{{net}} net en {{count}} paiements",
-    todayPaceDetail: "Brut {{gross}}, remboursements {{refunds}}",
+    todayPaceDetail:
+      "Brut {{gross}}, remboursements {{refunds}} (dont {{protective}} à titre préventif)",
     todayPaceOpen: "Voir aujourd'hui",
     whyMrrTitle: "Pourquoi le MRR a bougé",
     whyMrrSubtitle:

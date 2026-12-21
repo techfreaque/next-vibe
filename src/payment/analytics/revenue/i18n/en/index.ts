@@ -91,22 +91,32 @@ export const translations = {
   },
   widget: {
     costs: {
-      title: "Processor costs",
+      title: "Collections by processor",
       subtitle:
-        "What each processor kept or took back from the money you collected",
+        "Follow money in, refunds and chargebacks out, fees charged, and the balance kept.",
       processingFees: "Processing fees",
       processingFeesHint: "Fees charged on each sale: {{rate}} of gross",
       disputeCosts: "Dispute costs",
       disputeCostsHint:
         "Alert and dispute fees, alert refunds and lost chargebacks: {{rate}} of gross",
       disputeFees: "Dispute and alert fees",
-      alertRefunds: "Alert refunds",
+      alertRefunds: "Dispute alert refunds",
       chargebacks: "Lost chargebacks",
-      otherRefunds: "Other refunds",
+      otherRefunds: "Customer and other refunds",
       afterFees: "Kept after fees",
       afterFeesHint: "Gross minus refunds, processor fees and lost chargebacks",
+      cryptoFees: "NOWPayments fees in settlement assets",
       footer:
-        "Fees come from the processor's verified ledger, dated when the processor charged them. NOWPayments reports no fees.",
+        "Fees and dispute debits reflect verified records. NOWPayments settlement-asset fees have no verified USD debit. Retained original fees are shown for context.",
+      movement: "Movement",
+      currentPeriod: "This period",
+      priorPeriod: "Prior period",
+      protectiveRefunds: "Protective fraud refunds",
+      refundFees: "Refund fees",
+      eventCount: "Count {{count}}",
+      unavailable: "Unavailable",
+      retainedFees: "{{amount}} in original fees retained",
+      deletedCustomer: "Deleted customer",
     },
     answer: "Net collections for this period were {{amount}}.",
     loadingReport: "Loading operating revenue…",
@@ -116,7 +126,7 @@ export const translations = {
     todayInProgress: "Today is still in progress.",
     collectionsTrend: "Collections and refunds over time",
     collectionsTrendHint:
-      "Payments use the recorded transaction date. Refunds use the recorded refund date.",
+      "Payments, refunds and net collections by posting date.",
     showMetrics: "More metrics",
     hideMetrics: "Fewer metrics",
     emptyHint: "Change the dates or clear a filter to widen the report.",
@@ -138,9 +148,9 @@ export const translations = {
       paid: "Paid",
       subscriptionNote:
         "Subscription figures ignore the kind and currency filters.",
-      netHint:
-        "Gross minus refunds in the period; disputes and processor fees not deducted",
-      mrrHint: "Subscriptions running at period end, annual plans ÷ 12",
+      netHint: "Gross less refunds, recorded fees and lost chargebacks.",
+      mrrHint:
+        "Paid subscriptions at period end, excluding refunded charges. Annual payments are spread over 12 months.",
       mrrChart: "MRR over time",
       mrrNote: "Recurring revenue of the subscriptions running at each point.",
       churnRate: "{{rate}} of subscriptions active at period start",
@@ -262,7 +272,8 @@ export const translations = {
     resetFilters: "Reset filters",
     todayPaceLabel: "Today so far ({{day}} to {{time}} UTC)",
     todayPaceHeadline: "{{net}} net in {{count}} payments",
-    todayPaceDetail: "Gross {{gross}}, refunds {{refunds}}",
+    todayPaceDetail:
+      "Gross {{gross}}, refunds {{refunds}} ({{protective}} protective)",
     todayPaceOpen: "View today",
     whyMrrTitle: "Why MRR moved",
     whyMrrSubtitle:

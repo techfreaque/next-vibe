@@ -95,23 +95,33 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     costs: {
-      title: "Zahlungsanbieter-Kosten",
+      title: "Einnahmen nach Zahlungsanbieter",
       subtitle:
-        "Was jeder Anbieter von den eingenommenen Zahlungen einbehält oder zurückholt",
+        "Hier siehst du die Einnahmen, Erstattungen, Rückbuchungen, Gebühren und den verbleibenden Betrag.",
       processingFees: "Transaktionsgebühren",
       processingFeesHint: "Gebühren pro Verkauf: {{rate}} vom Brutto",
       disputeCosts: "Streitfallkosten",
       disputeCostsHint:
         "Alarm- und Streitfallgebühren, Alarm-Erstattungen und verlorene Rückbuchungen: {{rate}} vom Brutto",
       disputeFees: "Streitfall- und Alarmgebühren",
-      alertRefunds: "Alarm-Erstattungen",
+      alertRefunds: "Erstattungen nach Streitfallwarnung",
       chargebacks: "Verlorene Rückbuchungen",
-      otherRefunds: "Sonstige Erstattungen",
+      otherRefunds: "Kunden- und sonstige Erstattungen",
       afterFees: "Netto nach Gebühren",
       afterFeesHint:
         "Brutto abzüglich Erstattungen, Anbietergebühren und verlorener Rückbuchungen",
+      cryptoFees: "NOWPayments-Gebühren in Abrechnungswährung",
       footer:
-        "Gebühren stammen aus dem geprüften Kontoauszug des Anbieters, datiert auf den Tag der Belastung. NOWPayments meldet keine Gebühren.",
+        "Gebühren und Rückbuchungen basieren auf bestätigten Buchungen. Für NOWPayments-Gebühren in Kryptowährung fehlt eine bestätigte USD-Belastung. Einbehaltene ursprüngliche Gebühren dienen der Einordnung.",
+      movement: "Buchung",
+      currentPeriod: "Dieser Zeitraum",
+      priorPeriod: "Vorheriger Zeitraum",
+      protectiveRefunds: "Vorsorgliche Erstattungen bei Betrug",
+      refundFees: "Erstattungsgebühren",
+      eventCount: "Anzahl {{count}}",
+      unavailable: "Nicht verfügbar",
+      retainedFees: "{{amount}} an ursprünglichen Gebühren einbehalten",
+      deletedCustomer: "Gelöschtes Kundenkonto",
     },
     answer: "In diesem Zeitraum gingen netto {{amount}} ein.",
     loadingReport: "Umsatzbericht wird geladen…",
@@ -121,7 +131,7 @@ export const translations: typeof enTranslations = {
     todayInProgress: "Der heutige Tag ist noch nicht abgeschlossen.",
     collectionsTrend: "Zahlungseingänge und Erstattungen im Zeitverlauf",
     collectionsTrendHint:
-      "Zahlungen zählen am erfassten Zahlungstag, Erstattungen am erfassten Erstattungstag.",
+      "Zahlungen, Erstattungen und Nettoeinnahmen nach Buchungsdatum.",
     showMetrics: "Weitere Kennzahlen",
     hideMetrics: "Weniger Kennzahlen",
     emptyHint: "Ändere den Zeitraum oder entferne einen Filter.",
@@ -143,8 +153,9 @@ export const translations: typeof enTranslations = {
       subscriptionNote:
         "Abo-Kennzahlen ignorieren den Art- und Währungsfilter.",
       netHint:
-        "Brutto minus Erstattungen im Zeitraum; Rückbuchungen und Zahlungsgebühren nicht abgezogen",
-      mrrHint: "Laufende Abos zum Periodenende, Jahrespläne ÷ 12",
+        "Brutto abzüglich Erstattungen, erfasster Gebühren und verlorener Rückbuchungen.",
+      mrrHint:
+        "Bezahlte Abos zum Periodenende ohne erstattete Zahlungen. Jahreszahlungen werden auf 12 Monate verteilt.",
       mrrChart: "MRR im Zeitverlauf",
       mrrNote: "Wiederkehrender Umsatz der jeweils laufenden Abos.",
       churnRate: "{{rate}} der Abos, die zu Periodenbeginn aktiv waren",
@@ -267,7 +278,8 @@ export const translations: typeof enTranslations = {
     resetFilters: "Filter zurücksetzen",
     todayPaceLabel: "Heute bisher ({{day}} bis {{time}} UTC)",
     todayPaceHeadline: "{{net}} netto aus {{count}} Zahlungen",
-    todayPaceDetail: "Brutto {{gross}}, Erstattungen {{refunds}}",
+    todayPaceDetail:
+      "Brutto {{gross}}, Erstattungen {{refunds}} (davon {{protective}} vorsorglich)",
     todayPaceOpen: "Heute ansehen",
     whyMrrTitle: "Warum sich der MRR bewegt hat",
     whyMrrSubtitle:

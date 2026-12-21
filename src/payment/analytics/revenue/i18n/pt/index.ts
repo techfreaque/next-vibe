@@ -96,23 +96,33 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     costs: {
-      title: "Custos dos processadores",
+      title: "Recebimentos por processador",
       subtitle:
-        "Quanto cada processador reteve ou estornou do dinheiro recebido",
+        "Veja o que entrou, o que foi devolvido, os estornos, as tarifas e o que ficou.",
       processingFees: "Taxas de processamento",
       processingFeesHint: "Taxas em cada venda: {{rate}} do bruto",
       disputeCosts: "Custos de disputas",
       disputeCostsHint:
         "Taxas de alerta e disputa, reembolsos por alerta e chargebacks perdidos: {{rate}} do bruto",
       disputeFees: "Taxas de disputa e alerta",
-      alertRefunds: "Reembolsos por alerta",
+      alertRefunds: "Reembolsos por alerta de contestação",
       chargebacks: "Chargebacks perdidos",
-      otherRefunds: "Outros reembolsos",
+      otherRefunds: "Reembolsos a clientes e outros",
       afterFees: "Líquido após taxas",
       afterFeesHint:
         "Bruto menos reembolsos, taxas do processador e chargebacks perdidos",
+      cryptoFees: "Tarifas da NOWPayments nos ativos de liquidação",
       footer:
-        "As taxas vêm do livro verificado do processador, com a data da cobrança. A NOWPayments não informa taxas.",
+        "As tarifas e os débitos de contestação vêm de registros verificados. As tarifas da NOWPayments não têm débito em USD confirmado. As tarifas originais retidas aparecem para referência.",
+      movement: "Movimentação",
+      currentPeriod: "Este período",
+      priorPeriod: "Período anterior",
+      protectiveRefunds: "Reembolsos preventivos por fraude",
+      refundFees: "Tarifas de reembolso",
+      eventCount: "Quantidade {{count}}",
+      unavailable: "Indisponível",
+      retainedFees: "Tarifas originais retidas: {{amount}}",
+      deletedCustomer: "Conta de cliente excluída",
     },
     answer: "O valor líquido recebido no período foi de {{amount}}.",
     loadingReport: "Carregando receita operacional…",
@@ -122,7 +132,7 @@ export const translations: typeof enTranslations = {
     todayInProgress: "O dia de hoje ainda está em andamento.",
     collectionsTrend: "Recebimentos e reembolsos ao longo do tempo",
     collectionsTrendHint:
-      "Os pagamentos seguem a data de registro da transação. Os reembolsos seguem a data de registro do reembolso.",
+      "Pagamentos, reembolsos e recebimentos líquidos por data de lançamento.",
     showMetrics: "Mais indicadores",
     hideMetrics: "Menos indicadores",
     emptyHint: "Altere as datas ou remova um filtro para ampliar o relatório.",
@@ -148,9 +158,9 @@ export const translations: typeof enTranslations = {
       subscriptionNote:
         "Os números de assinaturas desconsideram os filtros de tipo e moeda.",
       netHint:
-        "Recebimentos brutos menos reembolsos no período, sem descontar contestações ou taxas do processador",
+        "Valor bruto menos reembolsos, tarifas registradas e estornos perdidos.",
       mrrHint:
-        "Assinaturas ativas no fim do período. Para planos anuais, divida o valor por 12.",
+        "Assinaturas pagas no fim do período, excluindo pagamentos reembolsados. Os pagamentos anuais são distribuídos em 12 meses.",
       mrrChart: "MRR ao longo do tempo",
       mrrNote: "Receita recorrente das assinaturas ativas em cada ponto.",
       churnRate: "{{rate}} das assinaturas ativas no início do período",
@@ -274,7 +284,8 @@ export const translations: typeof enTranslations = {
     resetFilters: "Redefinir filtros",
     todayPaceLabel: "Hoje até agora ({{day}} até {{time}} UTC)",
     todayPaceHeadline: "{{net}} líquidos em {{count}} pagamentos",
-    todayPaceDetail: "Bruto {{gross}}, reembolsos {{refunds}}",
+    todayPaceDetail:
+      "Bruto {{gross}}, reembolsos {{refunds}} ({{protective}} preventivos)",
     todayPaceOpen: "Ver hoje",
     whyMrrTitle: "Por que o MRR mudou",
     whyMrrSubtitle:

@@ -94,23 +94,33 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     costs: {
-      title: "Náklady platobných brán",
+      title: "Príjmy podľa poskytovateľa platieb",
       subtitle:
-        "Koľko si každá brána ponechala alebo vzala späť z prijatých platieb",
+        "Pozri si prijaté platby, vrátené sumy, spätné zúčtovania, poplatky a zostávajúcu sumu.",
       processingFees: "Transakčné poplatky",
       processingFeesHint: "Poplatky z každého predaja: {{rate}} z hrubej sumy",
       disputeCosts: "Náklady na spory",
       disputeCostsHint:
         "Poplatky za upozornenia a spory, vrátenia po upozornení a prehraté chargebacky: {{rate}} z hrubej sumy",
       disputeFees: "Poplatky za spory a upozornenia",
-      alertRefunds: "Vrátenia po upozornení",
+      alertRefunds: "Vrátenia po upozornení na spor",
       chargebacks: "Prehraté chargebacky",
-      otherRefunds: "Ostatné vrátenia",
+      otherRefunds: "Vrátenia zákazníkom a ostatné vrátenia",
       afterFees: "Zostáva po poplatkoch",
       afterFeesHint:
         "Hrubá suma mínus vrátenia, poplatky brány a prehraté chargebacky",
+      cryptoFees: "Poplatky NOWPayments v zúčtovacích menách",
       footer:
-        "Poplatky pochádzajú z overenej knihy brány, s dátumom stiahnutia. NOWPayments poplatky nehlási.",
+        "Poplatky a odpisy zo sporov vychádzajú z overených záznamov. Poplatky NOWPayments nemajú overenú sumu odpísanú v USD. Zadržané pôvodné poplatky uvádzame pre informáciu.",
+      movement: "Pohyb",
+      currentPeriod: "Toto obdobie",
+      priorPeriod: "Predchádzajúce obdobie",
+      protectiveRefunds: "Preventívne vrátenia pri podvode",
+      refundFees: "Poplatky za vrátenie",
+      eventCount: "Počet {{count}}",
+      unavailable: "Nedostupné",
+      retainedFees: "Zadržané pôvodné poplatky: {{amount}}",
+      deletedCustomer: "Odstránený zákaznícky účet",
     },
     answer: "Čisté inkaso za toto obdobie dosiahlo {{amount}}.",
     loadingReport: "Načítava sa prehľad tržieb…",
@@ -120,7 +130,7 @@ export const translations: typeof enTranslations = {
     todayInProgress: "Dnešný deň ešte prebieha.",
     collectionsTrend: "Vývoj prijatých a vrátených platieb",
     collectionsTrendHint:
-      "Prijaté aj vrátené platby sa zobrazujú k dátumu zaevidovania.",
+      "Platby, vrátené sumy a čisté príjmy podľa dátumu zaúčtovania.",
     showMetrics: "Viac ukazovateľov",
     hideMetrics: "Menej ukazovateľov",
     emptyHint: "Zmeňte dátumy alebo zrušte filter a rozšírte výber.",
@@ -143,9 +153,9 @@ export const translations: typeof enTranslations = {
       subscriptionNote:
         "Údaje o predplatnom nezohľadňujú filtre typu platby a meny.",
       netHint:
-        "Hrubé tržby po odpočítaní platieb vrátených v období. Spory a poplatky spracovateľa sa neodpočítavajú.",
+        "Hrubý príjem po odpočítaní vrátených súm, evidovaných poplatkov a prehratých spätných zúčtovaní.",
       mrrHint:
-        "Predplatné aktívne na konci obdobia. Ročné plány sa vydelia 12.",
+        "Zaplatené predplatné ku koncu obdobia bez vrátených platieb. Ročné platby sa rozpočítajú na 12 mesiacov.",
       mrrChart: "MRR v priebehu času",
       mrrNote:
         "Opakované tržby z predplatného aktívneho v jednotlivých časových bodoch.",
@@ -269,7 +279,8 @@ export const translations: typeof enTranslations = {
     resetFilters: "Resetovať filtre",
     todayPaceLabel: "Dnes zatiaľ ({{day}} do {{time}} UTC)",
     todayPaceHeadline: "{{net}} netto z {{count}} platieb",
-    todayPaceDetail: "Brutto {{gross}}, vrátenia {{refunds}}",
+    todayPaceDetail:
+      "Hrubý príjem {{gross}}, vrátené {{refunds}} (z toho preventívne {{protective}})",
     todayPaceOpen: "Zobraziť dnes",
     whyMrrTitle: "Prečo sa zmenil MRR",
     whyMrrSubtitle:

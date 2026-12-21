@@ -95,22 +95,33 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     costs: {
-      title: "Koszty operatorów płatności",
-      subtitle: "Ile każdy operator zatrzymał lub cofnął z zebranych wpłat",
+      title: "Wpływy według operatora płatności",
+      subtitle:
+        "Zobacz, ile wpłynęło, ile zwrócono lub cofnięto, ile wyniosły opłaty i ile pozostało.",
       processingFees: "Opłaty transakcyjne",
       processingFeesHint: "Opłaty od każdej sprzedaży: {{rate}} brutto",
       disputeCosts: "Koszty sporów",
       disputeCostsHint:
         "Opłaty za alerty i spory, zwroty po alertach i przegrane obciążenia zwrotne: {{rate}} brutto",
       disputeFees: "Opłaty za spory i alerty",
-      alertRefunds: "Zwroty po alertach",
+      alertRefunds: "Zwroty po ostrzeżeniu o sporze",
       chargebacks: "Przegrane obciążenia zwrotne",
-      otherRefunds: "Pozostałe zwroty",
+      otherRefunds: "Zwroty dla klientów i pozostałe",
       afterFees: "Zostaje po opłatach",
       afterFeesHint:
         "Brutto minus zwroty, opłaty operatora i przegrane obciążenia zwrotne",
+      cryptoFees: "Opłaty NOWPayments w walutach rozliczeniowych",
       footer:
-        "Opłaty pochodzą ze zweryfikowanej księgi operatora, z datą pobrania. NOWPayments nie raportuje opłat.",
+        "Opłaty i obciążenia z tytułu sporów pochodzą z potwierdzonych zapisów. Brak potwierdzonego obciążenia w USD za opłaty NOWPayments. Pierwotne zatrzymane opłaty podano informacyjnie.",
+      movement: "Operacja",
+      currentPeriod: "Bieżący okres",
+      priorPeriod: "Poprzedni okres",
+      protectiveRefunds: "Zwroty zapobiegające oszustwom",
+      refundFees: "Opłaty za zwroty",
+      eventCount: "Liczba {{count}}",
+      unavailable: "Brak danych",
+      retainedFees: "Zatrzymane pierwotne opłaty: {{amount}}",
+      deletedCustomer: "Usunięte konto klienta",
     },
     answer: "Wpływy netto w tym okresie wyniosły {{amount}}.",
     loadingReport: "Wczytywanie raportu przychodów…",
@@ -120,7 +131,7 @@ export const translations: typeof enTranslations = {
     todayInProgress: "Dzisiejszy dzień jeszcze się nie skończył.",
     collectionsTrend: "Wpływy i zwroty w czasie",
     collectionsTrendHint:
-      "Płatności i zwroty są ujmowane w dniach, w których je zapisano.",
+      "Płatności, zwroty i wpływy netto według daty księgowania.",
     showMetrics: "Więcej wskaźników",
     hideMetrics: "Mniej wskaźników",
     emptyHint: "Zmień daty albo usuń filtr, aby zobaczyć więcej wyników.",
@@ -142,8 +153,9 @@ export const translations: typeof enTranslations = {
       paid: "Opłacone",
       subscriptionNote: "Dane subskrypcji pomijają filtry rodzaju i waluty.",
       netHint:
-        "Brutto minus zwroty w okresie; spory i opłaty operatora nieodliczone",
-      mrrHint: "Subskrypcje aktywne na koniec okresu, plany roczne ÷ 12",
+        "Wpływy brutto pomniejszone o zwroty, zarejestrowane opłaty i przegrane obciążenia zwrotne.",
+      mrrHint:
+        "Opłacone subskrypcje na koniec okresu, z wyłączeniem zwróconych płatności. Płatności roczne rozkładają się na 12 miesięcy.",
       mrrChart: "MRR w czasie",
       mrrNote: "Przychód cykliczny z subskrypcji aktywnych w danym momencie.",
       churnRate: "{{rate}} subskrypcji aktywnych na początku okresu",
@@ -266,7 +278,8 @@ export const translations: typeof enTranslations = {
     resetFilters: "Resetuj filtry",
     todayPaceLabel: "Dzisiaj do {{time}} UTC ({{day}})",
     todayPaceHeadline: "{{net}} netto z {{count}} płatności",
-    todayPaceDetail: "Brutto {{gross}}, zwroty {{refunds}}",
+    todayPaceDetail:
+      "Brutto {{gross}}, zwroty {{refunds}} (w tym zapobiegawcze {{protective}})",
     todayPaceOpen: "Zobacz dzisiaj",
     whyMrrTitle: "Dlaczego MRR się zmienił",
     whyMrrSubtitle:

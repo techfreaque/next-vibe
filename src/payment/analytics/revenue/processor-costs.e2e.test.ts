@@ -149,26 +149,34 @@ describe("Revenue dashboard processor costs", () => {
       expect(data.kpis.processingFeesUsd.value).toBe(1.2);
       expect(data.kpis.disputeCostsUsd.value).toBe(47);
       expect(data.kpis.afterFeesUsd.value).toBe(-28.2);
+      expect(data.kpis.netRevenueUsd).toEqual(data.kpis.afterFeesUsd);
       expect(data.processorCosts).toEqual([
         {
           provider: PaymentProvider.WHOP,
           grossUsd: 20,
           processingFeesUsd: 1.2,
           disputeFeesUsd: 27,
+          refundFeesUsd: 0,
           alertRefundsUsd: 20,
+          alertRefundCount: 1,
+          customerRefundCount: 0,
+          protectiveRefundsUsd: 0,
+          protectiveRefundCount: 0,
+          protectiveFeesUsd: 0,
           chargebacksUsd: 0,
+          chargebackCount: 0,
           otherRefundsUsd: 0,
           afterFeesUsd: -28.2,
         },
       ]);
       for (const label of [
         t("widget.costs.processingFees"),
-        t("widget.costs.disputeCosts"),
+        t("widget.costs.alertRefunds"),
         t("widget.costs.afterFees"),
       ]) {
         await page.getByText(label, { exact: true }).first().waitFor();
       }
-      for (const amount of [1.2, 47, 27]) {
+      for (const amount of [-1.2, -20, -27, -28.2]) {
         await page
           .getByText(usd.format(amount), { exact: true })
           .first()

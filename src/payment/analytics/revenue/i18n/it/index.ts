@@ -95,22 +95,33 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     costs: {
-      title: "Costi dei processori di pagamento",
-      subtitle: "Quanto ogni processore ha trattenuto o ripreso sugli incassi",
+      title: "Incassi per gestore dei pagamenti",
+      subtitle:
+        "Segui gli incassi, i rimborsi, gli storni, le commissioni e l’importo rimasto.",
       processingFees: "Commissioni di transazione",
       processingFeesHint: "Commissioni su ogni vendita: {{rate}} del lordo",
       disputeCosts: "Costi delle contestazioni",
       disputeCostsHint:
         "Commissioni per alert e contestazioni, rimborsi da alert e chargeback persi: {{rate}} del lordo",
       disputeFees: "Commissioni contestazioni e alert",
-      alertRefunds: "Rimborsi da alert",
+      alertRefunds: "Rimborsi dopo un avviso di contestazione",
       chargebacks: "Chargeback persi",
-      otherRefunds: "Altri rimborsi",
+      otherRefunds: "Rimborsi ai clienti e altri rimborsi",
       afterFees: "Netto dopo commissioni",
       afterFeesHint:
         "Lordo meno rimborsi, commissioni del processore e chargeback persi",
+      cryptoFees: "Commissioni NOWPayments nelle valute di regolamento",
       footer:
-        "Le commissioni provengono dal registro verificato del processore, datate al giorno dell'addebito. NOWPayments non riporta commissioni.",
+        "Commissioni e addebiti per contestazioni provengono da registrazioni verificate. Per le commissioni NOWPayments manca un addebito verificato in USD. Le commissioni originarie trattenute sono riportate a titolo informativo.",
+      movement: "Movimento",
+      currentPeriod: "Questo periodo",
+      priorPeriod: "Periodo precedente",
+      protectiveRefunds: "Rimborsi preventivi per frode",
+      refundFees: "Commissioni di rimborso",
+      eventCount: "Numero {{count}}",
+      unavailable: "Non disponibile",
+      retainedFees: "Commissioni originarie trattenute: {{amount}}",
+      deletedCustomer: "Account cliente eliminato",
     },
     answer: "Gli incassi netti del periodo sono stati pari a {{amount}}.",
     loadingReport: "Caricamento del rapporto sui ricavi…",
@@ -120,7 +131,7 @@ export const translations: typeof enTranslations = {
     todayInProgress: "La giornata è ancora in corso.",
     collectionsTrend: "Andamento di incassi e rimborsi",
     collectionsTrendHint:
-      "Ogni pagamento e ogni rimborso conta alla data in cui è stato registrato.",
+      "Pagamenti, rimborsi e incassi netti per data di registrazione.",
     showMetrics: "Altri indicatori",
     hideMetrics: "Meno indicatori",
     emptyHint: "Cambia le date o rimuovi un filtro per ampliare il report.",
@@ -143,8 +154,9 @@ export const translations: typeof enTranslations = {
       subscriptionNote:
         "I dati sugli abbonamenti ignorano i filtri tipo e valuta.",
       netHint:
-        "Lordo meno rimborsi del periodo; contestazioni e commissioni non sottratte",
-      mrrHint: "Abbonamenti attivi a fine periodo, piani annuali ÷ 12",
+        "Lordo al netto di rimborsi, commissioni registrate e storni persi.",
+      mrrHint:
+        "Abbonamenti pagati a fine periodo, esclusi i pagamenti rimborsati. I pagamenti annuali sono ripartiti su 12 mesi.",
       mrrChart: "MRR nel tempo",
       mrrNote: "Ricavi ricorrenti degli abbonamenti attivi in ogni momento.",
       churnRate: "{{rate}} degli abbonamenti attivi a inizio periodo",
@@ -267,7 +279,8 @@ export const translations: typeof enTranslations = {
     resetFilters: "Reimposta filtri",
     todayPaceLabel: "Oggi finora ({{day}} fino alle {{time}} UTC)",
     todayPaceHeadline: "{{net}} netti in {{count}} pagamenti",
-    todayPaceDetail: "Lordo {{gross}}, rimborsi {{refunds}}",
+    todayPaceDetail:
+      "Lordo {{gross}}, rimborsi {{refunds}} ({{protective}} preventivi)",
     todayPaceOpen: "Vedi oggi",
     whyMrrTitle: "Perché il MRR si è mosso",
     whyMrrSubtitle:

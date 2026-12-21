@@ -27,7 +27,7 @@ import {
   paidStatusSql,
   paymentKindSql,
   REPORTABLE_PAYMENT_SQL,
-  reportingUserSql,
+  reportingPaymentUserSql,
   usdSql,
   utcTs,
 } from "../../analytics/money-sql";
@@ -77,7 +77,7 @@ export class QueryPaymentsRevenueRepository {
       FROM payment_transactions pt
       WHERE ${REPORTABLE_PAYMENT_SQL} AND ${paidStatusSql("pt")}
         AND pt.mode <> ${CheckoutMode.SETUP}
-        AND ${reportingUserSql("pt.user_id")}
+        AND ${reportingPaymentUserSql()}
         AND pt.created_at >= ${utcTs(range.from)}
         AND pt.created_at <= ${utcTs(range.to)}
         ${

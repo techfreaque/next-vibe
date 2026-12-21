@@ -15,7 +15,6 @@ import {
 import {
   type AnalyticsFilterChip,
   AnalyticsSegmented,
-  type BreakdownColumn,
   BreakdownTable,
   type BreakdownTableRow,
   KpiGrid,
@@ -37,6 +36,14 @@ import {
   StatusPill,
   type StatusPillVariant,
 } from "next-vibe/ui/components/status-pill";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "next-vibe/ui/components/table";
 import { H2, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
@@ -104,9 +111,65 @@ import definitions, {
   type RevenueReportResponseOutput,
 } from "./definition";
 import { RevenueKind, type RevenueKindValue } from "./enum";
+import type { RevenueReportT } from "./i18n";
 
 const REPORT_CURRENCY = "USD";
 const DAY_MS = 86_400_000;
+
+const collectionCategoryLabels = {
+  gross: "widget.kpi.grossRevenueUsd",
+  customer: "widget.costs.otherRefunds",
+  protective: "widget.costs.protectiveRefunds",
+  alert: "widget.costs.alertRefunds",
+  processing_fee: "widget.costs.processingFees",
+  refund_fee: "widget.costs.refundFees",
+  dispute_fee: "widget.costs.disputeFees",
+  chargeback: "widget.costs.chargebacks",
+} as const;
+
+const collectionLines = [
+  { label: collectionCategoryLabels.gross, amount: "grossUsd", direction: 1 },
+  {
+    label: collectionCategoryLabels.customer,
+    amount: "otherRefundsUsd",
+    count: "customerRefundCount",
+    direction: -1,
+  },
+  {
+    label: collectionCategoryLabels.protective,
+    amount: "protectiveRefundsUsd",
+    count: "protectiveRefundCount",
+    direction: -1,
+  },
+  {
+    label: collectionCategoryLabels.alert,
+    amount: "alertRefundsUsd",
+    count: "alertRefundCount",
+    direction: -1,
+  },
+  {
+    label: collectionCategoryLabels.chargeback,
+    amount: "chargebacksUsd",
+    count: "chargebackCount",
+    direction: -1,
+  },
+  {
+    label: collectionCategoryLabels.processing_fee,
+    amount: "processingFeesUsd",
+    direction: -1,
+  },
+  {
+    label: collectionCategoryLabels.refund_fee,
+    amount: "refundFeesUsd",
+    direction: -1,
+  },
+  {
+    label: collectionCategoryLabels.dispute_fee,
+    amount: "disputeFeesUsd",
+    direction: -1,
+  },
+  { label: "widget.costs.afterFees", amount: "afterFeesUsd", direction: 1 },
+] as const;
 
 type RevenueEvidenceMetric = NonNullable<
   RevenueReportRequestOutput["evidence"]
@@ -129,7 +192,10 @@ function csvCell(value: string | number | null | undefined): string {
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-function buildRevenueCsv(data: RevenueReportResponseOutput): {
+function buildRevenueCsv(
+  data: RevenueReportResponseOutput,
+  t: RevenueReportT,
+): {
   filename: string;
   content: string;
 } {
@@ -139,7 +205,7 @@ function buildRevenueCsv(data: RevenueReportResponseOutput): {
       .join(","),
     [
       "summary",
-      "Gross collections",
+      t("widget.kpi.grossRevenueUsd"),
       data.kpis.grossRevenueUsd.value,
       data.kpis.payingCustomers.value,
       "",
@@ -149,7 +215,7 @@ function buildRevenueCsv(data: RevenueReportResponseOutput): {
       .join(","),
     [
       "summary",
-      "Refunds",
+      t("widget.kpi.refundsUsd"),
       data.kpis.refundsUsd.value,
       "",
       data.kpis.refundsUsd.value,
@@ -157,12 +223,19 @@ function buildRevenueCsv(data: RevenueReportResponseOutput): {
     ]
       .map(csvCell)
       .join(","),
-    ["summary", "Net collections", data.kpis.netRevenueUsd.value, "", "", ""]
+    [
+      "summary",
+      t("widget.kpi.netRevenueUsd"),
+      data.kpis.netRevenueUsd.value,
+      "",
+      "",
+      "",
+    ]
       .map(csvCell)
       .join(","),
     [
       "summary",
-      "MRR",
+      t("widget.kpi.mrrUsd"),
       data.kpis.mrrUsd.value,
       data.kpis.activeSubscriptions.value,
       "",
@@ -170,18 +243,45 @@ function buildRevenueCsv(data: RevenueReportResponseOutput): {
     ]
       .map(csvCell)
       .join(","),
-    ...data.byProcessor.map((row) =>
-      [
-        "processor",
-        row.key ?? "none",
-        row.metrics.revenueUsd ?? 0,
-        row.metrics.payments ?? 0,
-        row.metrics.refundsUsd ?? 0,
-        "",
-      ]
-        .map(csvCell)
-        .join(","),
-    ),
+    ...[
+      {
+        period: t("widget.costs.currentPeriod"),
+        processors: data.processorCosts ?? [],
+        crypto: data.cryptoFees ?? [],
+      },
+      {
+        period: t("widget.costs.priorPeriod"),
+        processors: data.previousProcessorCosts ?? [],
+        crypto: data.previousCryptoFees ?? [],
+      },
+    ].flatMap(({ period, processors, crypto }) => [
+      ...processors.flatMap((row) =>
+        collectionLines.map((line) =>
+          [
+            row.provider,
+            t(line.label),
+            line.direction * row[line.amount],
+            "count" in line ? row[line.count] : "",
+            "",
+            period,
+          ]
+            .map(csvCell)
+            .join(","),
+        ),
+      ),
+      ...crypto.map(({ currency, amount }) =>
+        [
+          PaymentProvider.NOWPAYMENTS,
+          t("widget.costs.cryptoFees"),
+          "",
+          "",
+          "",
+          `${period} · ${amount} ${currency}`,
+        ]
+          .map(csvCell)
+          .join(","),
+      ),
+    ]),
     ...data.byPlan.map((row) =>
       [
         "plan",
@@ -303,7 +403,7 @@ function RevenueEvidence({
             >
               {t(row.provider)}
               <Span className="text-xs text-muted-foreground">
-                {eventTime.format(new Date(row.at))}
+                {`${t(collectionCategoryLabels[row.category])} · ${eventTime.format(new Date(row.at))}`}
               </Span>
             </Button>
             <Div className="flex flex-col items-end gap-1">
@@ -434,6 +534,7 @@ export function RevenueReportWidget({
   const filtersId = useId();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [mrrOpen, setMrrOpen] = useState(false);
   const [periodDrill, setPeriodDrill] = useState<RevenuePeriodDrill>();
   const { endpointMutations } = useWidgetContext();
   const navigate = useRelatedEntityNavigation();
@@ -675,8 +776,13 @@ export function RevenueReportWidget({
   const refundsSeries = collections?.series.find(
     (series) => series.key === "refundsUsd",
   )?.values;
+  const netSeries = collections?.series.find(
+    (series) => series.key === "netRevenueUsd",
+  )?.values;
   const hasCollections =
-    !!kpis && (kpis.grossRevenueUsd.value !== 0 || kpis.refundsUsd.value !== 0);
+    !!value?.processorCosts?.length ||
+    (!!kpis &&
+      (kpis.grossRevenueUsd.value !== 0 || kpis.refundsUsd.value !== 0));
 
   const showToday = (): void => {
     const today = reportDay(new Date());
@@ -687,8 +793,8 @@ export function RevenueReportWidget({
   };
 
   const csvExport = useMemo(
-    () => (value ? buildRevenueCsv(value) : null),
-    [value],
+    () => (value ? buildRevenueCsv(value, t) : null),
+    [value, t],
   );
 
   const formatUsd = (amount: number): string =>
@@ -802,62 +908,6 @@ export function RevenueReportWidget({
     },
   ] as const;
 
-  const costColumns: BreakdownColumn[] = [
-    {
-      key: "grossUsd",
-      label: t("widget.kpi.grossRevenueUsd"),
-      format: "currency",
-      currency: REPORT_CURRENCY,
-    },
-    {
-      key: "processingFeesUsd",
-      label: t("widget.costs.processingFees"),
-      format: "currency",
-      currency: REPORT_CURRENCY,
-    },
-    {
-      key: "disputeFeesUsd",
-      label: t("widget.costs.disputeFees"),
-      format: "currency",
-      currency: REPORT_CURRENCY,
-    },
-    {
-      key: "alertRefundsUsd",
-      label: t("widget.costs.alertRefunds"),
-      format: "currency",
-      currency: REPORT_CURRENCY,
-      hideOnNarrow: true,
-    },
-    {
-      key: "chargebacksUsd",
-      label: t("widget.costs.chargebacks"),
-      format: "currency",
-      currency: REPORT_CURRENCY,
-      secondary: true,
-    },
-    {
-      key: "otherRefundsUsd",
-      label: t("widget.costs.otherRefunds"),
-      format: "currency",
-      currency: REPORT_CURRENCY,
-      hideOnNarrow: true,
-    },
-    {
-      key: "afterFeesUsd",
-      label: t("widget.costs.afterFees"),
-      format: "currency",
-      currency: REPORT_CURRENCY,
-      negativeTone: true,
-    },
-  ];
-  const costRate = (amount: number): string =>
-    kpis && kpis.grossRevenueUsd.value > 0
-      ? formatAnalyticsValue(amount / kpis.grossRevenueUsd.value, {
-          format: "percent",
-          locale,
-        })
-      : "0%";
-
   const rowsFor = (
     rows: readonly BreakdownRow[],
     onPick: (key: string) => void,
@@ -935,7 +985,8 @@ export function RevenueReportWidget({
       parts.push(date);
       return {
         id: payment.id,
-        label: payment.email ?? payment.userId,
+        label:
+          payment.email ?? payment.userId ?? t("widget.costs.deletedCustomer"),
         sublabel: parts.join(" · "),
         marker: statusMarker(payment.status),
         values: { usd: collected ? payment.usd : null },
@@ -984,6 +1035,9 @@ export function RevenueReportWidget({
       detail={t("widget.todayPaceDetail", {
         gross: formatUsd(value.todayPace.grossUsd),
         refunds: formatUsd(value.todayPace.refundsUsd),
+        protective: formatUsd(
+          value.todayPace.processorTotal.protectiveRefundsUsd,
+        ),
       })}
       action={
         isInteractive ? (
@@ -1182,81 +1236,247 @@ export function RevenueReportWidget({
       })()
     : [];
 
+  const processorTotal = value?.processorTotal;
+  const previousProcessorTotal = value?.previousProcessorTotal;
+  const settlementColumns = processorTotal
+    ? [
+        {
+          id: "current",
+          label: t("widget.costs.currentPeriod"),
+          costs: processorTotal,
+        },
+        ...(previousProcessorTotal
+          ? [
+              {
+                id: "prior",
+                label: t("widget.costs.priorPeriod"),
+                costs: previousProcessorTotal,
+              },
+            ]
+          : []),
+        ...[
+          ...new Set([
+            ...(value?.processorCosts ?? []).map((costs) => costs.provider),
+            ...(value?.previousProcessorCosts ?? []).map(
+              (costs) => costs.provider,
+            ),
+          ]),
+        ].map((id) => ({
+          id,
+          label: keyLabel(id),
+          costs: value?.processorCosts?.find((costs) => costs.provider === id),
+        })),
+      ]
+    : [];
+  const cryptoFeeFormat = new Intl.NumberFormat(intlLocale, {
+    maximumFractionDigits: 18,
+  });
+  const settlement = processorTotal && (
+    <Div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+      <Div className="border-b px-4 py-3">
+        <H2 className="text-sm font-semibold">{t("widget.costs.title")}</H2>
+        <P className="mt-1 text-xs text-muted-foreground">
+          {t("widget.costs.subtitle")}
+        </P>
+      </Div>
+      <Table scrollLabel={t("widget.costs.title")}>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("widget.costs.movement")}</TableHead>
+            {settlementColumns.map(({ id, label }) => (
+              <TableHead key={id} className="whitespace-nowrap text-right">
+                {isInteractive && asProvider(id) && !provider ? (
+                  <Button
+                    variant="link"
+                    size="sm"
+                    onClick={() => setProvider(asProvider(id))}
+                  >
+                    {label}
+                  </Button>
+                ) : (
+                  label
+                )}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {collectionLines.map((line) => (
+            <TableRow
+              key={line.amount}
+              className={
+                line.amount === "afterFeesUsd"
+                  ? "border-t bg-muted/40 font-semibold"
+                  : undefined
+              }
+            >
+              <TableHead className="h-auto min-w-36 whitespace-normal py-2 text-foreground">
+                {t(line.label)}
+              </TableHead>
+              {settlementColumns.map(({ id, costs }) => {
+                const amount = costs?.[line.amount] ?? 0;
+                const count =
+                  "count" in line ? (costs?.[line.count] ?? 0) : undefined;
+                const retained =
+                  line.amount === "protectiveRefundsUsd"
+                    ? (costs?.protectiveFeesUsd ?? 0)
+                    : 0;
+                return (
+                  <TableCell
+                    key={id}
+                    className={cn(
+                      "whitespace-nowrap py-2 text-right tabular-nums",
+                      amount * line.direction < 0 && "text-destructive",
+                    )}
+                  >
+                    {(id === PaymentProvider.NOWPAYMENTS ||
+                      provider === PaymentProvider.NOWPAYMENTS) &&
+                    (line.amount === "processingFeesUsd" ||
+                      line.amount === "refundFeesUsd") &&
+                    amount === 0
+                      ? t("widget.costs.unavailable")
+                      : formatUsd(amount === 0 ? 0 : amount * line.direction)}
+                    {count !== undefined && count > 0 && (
+                      <Span className="block text-xs font-normal text-muted-foreground">
+                        {t("widget.costs.eventCount", {
+                          count: formatCount(count),
+                        })}
+                      </Span>
+                    )}
+                    {retained > 0 && (
+                      <Span className="block text-xs font-normal text-muted-foreground">
+                        {t("widget.costs.retainedFees", {
+                          amount: formatUsd(retained),
+                        })}
+                      </Span>
+                    )}
+                  </TableCell>
+                );
+              })}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      {(!!value?.cryptoFees?.length || !!value?.previousCryptoFees?.length) && (
+        <Div className="flex flex-col gap-1 border-t px-4 py-3 text-xs text-muted-foreground">
+          <Span className="font-medium text-foreground">
+            {t("widget.costs.cryptoFees")}
+          </Span>
+          {settlementColumns
+            .slice(0, previousProcessorTotal ? 2 : 1)
+            .map(({ id, label }) => {
+              const fees =
+                id === "prior" ? value?.previousCryptoFees : value?.cryptoFees;
+              return (
+                !!fees?.length && (
+                  <Span key={id} className="tabular-nums">
+                    {`${label} · ${fees
+                      .map(
+                        ({ currency: asset, amount }) =>
+                          `${cryptoFeeFormat.format(amount)} ${asset}`,
+                      )
+                      .join(" · ")}`}
+                  </Span>
+                )
+              );
+            })}
+        </Div>
+      )}
+      <P className="border-t px-4 py-3 text-xs text-muted-foreground">
+        {t("widget.costs.footer")}
+      </P>
+    </Div>
+  );
+
   const whyAndAttention =
     kpis && win && value ? (
-      <Div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <Div className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4">
-          <Div className="space-y-0.5">
-            <H2 className="text-sm font-semibold">{t("widget.whyMrrTitle")}</H2>
-            <Span className="block text-xs text-muted-foreground">
-              {t("widget.whyMrrSubtitle")}
-            </Span>
-          </Div>
-          {hasMrrMovement ? (
-            <DashboardBridgeList steps={mrrSteps} />
-          ) : (
-            <Div className="rounded-lg border border-dashed bg-muted/20 px-3.5 py-3">
-              <P className="text-xs text-muted-foreground">
-                {t("widget.mrrNoMovement")}
-              </P>
-            </Div>
-          )}
-          <Div className="space-y-2 border-t pt-3">
-            <Span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {t("widget.cancellationsTitle")}
-            </Span>
-            {cancellationReasons.length === 0 ? (
+      <Div
+        className={cn(
+          "grid min-w-0 gap-4",
+          (mrrOpen || !isInteractive) &&
+            "lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]",
+        )}
+      >
+        {(mrrOpen || !isInteractive) && (
+          <Div className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4">
+            <Div className="space-y-0.5">
+              <H2 className="text-sm font-semibold">
+                {t("widget.whyMrrTitle")}
+              </H2>
               <Span className="block text-xs text-muted-foreground">
-                {t("widget.cancellationsEmpty")}
+                {t("widget.whyMrrSubtitle")}
               </Span>
+            </Div>
+            {hasMrrMovement ? (
+              <DashboardBridgeList steps={mrrSteps} />
             ) : (
-              <Div className="flex flex-col gap-2">
-                {cancellationReasons.map((item) => {
-                  const reasonEnum = asCancellationReason(item.reason);
-                  const reasonLabel = reasonEnum
-                    ? subT(reasonEnum)
-                    : item.reason === "unspecified"
-                      ? t("widget.cancellationUnspecified")
-                      : item.reason;
-                  const widthPct = Math.max(
-                    6,
-                    Math.min(
-                      100,
-                      ((item.lostMrrUsd || item.count) / maxLostMrr) * 100,
-                    ),
-                  );
-                  return (
-                    <Div key={item.reason} className="space-y-1">
-                      <Div className="flex items-baseline justify-between gap-2 text-xs">
-                        <Span className="truncate font-medium">
-                          {reasonLabel}
-                        </Span>
-                        <Span className="shrink-0 tabular-nums text-muted-foreground">
-                          {t("widget.cancellationCount", {
-                            count: formatCount(item.count),
-                          })}
-                          {item.lostMrrUsd > 0
-                            ? ` · ${formatUsd(item.lostMrrUsd)}`
-                            : ""}
-                        </Span>
-                      </Div>
-                      <Progress
-                        value={widthPct}
-                        className="h-1.5 rounded bg-muted/60"
-                      >
-                        <ProgressIndicator
-                          value={widthPct}
-                          className="bg-destructive/75"
-                        />
-                      </Progress>
-                    </Div>
-                  );
-                })}
+              <Div className="rounded-lg border border-dashed bg-muted/20 px-3.5 py-3">
+                {mrrBridge && (
+                  <Span className="block text-sm font-semibold tabular-nums">
+                    {`${t("widget.mrrClosing")} · ${formatUsd(mrrBridge.closingMrrUsd)}`}
+                  </Span>
+                )}
+                <P className="text-xs text-muted-foreground">
+                  {t("widget.mrrNoMovement")}
+                </P>
               </Div>
             )}
+            <Div className="space-y-2 border-t pt-3">
+              <Span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {t("widget.cancellationsTitle")}
+              </Span>
+              {cancellationReasons.length === 0 ? (
+                <Span className="block text-xs text-muted-foreground">
+                  {t("widget.cancellationsEmpty")}
+                </Span>
+              ) : (
+                <Div className="flex flex-col gap-2">
+                  {cancellationReasons.map((item) => {
+                    const reasonEnum = asCancellationReason(item.reason);
+                    const reasonLabel = reasonEnum
+                      ? subT(reasonEnum)
+                      : item.reason === "unspecified"
+                        ? t("widget.cancellationUnspecified")
+                        : item.reason;
+                    const widthPct = Math.max(
+                      6,
+                      Math.min(
+                        100,
+                        ((item.lostMrrUsd || item.count) / maxLostMrr) * 100,
+                      ),
+                    );
+                    return (
+                      <Div key={item.reason} className="space-y-1">
+                        <Div className="flex items-baseline justify-between gap-2 text-xs">
+                          <Span className="truncate font-medium">
+                            {reasonLabel}
+                          </Span>
+                          <Span className="shrink-0 tabular-nums text-muted-foreground">
+                            {t("widget.cancellationCount", {
+                              count: formatCount(item.count),
+                            })}
+                            {item.lostMrrUsd > 0
+                              ? ` · ${formatUsd(item.lostMrrUsd)}`
+                              : ""}
+                          </Span>
+                        </Div>
+                        <Progress
+                          value={widthPct}
+                          className="h-1.5 rounded bg-muted/60"
+                        >
+                          <ProgressIndicator
+                            value={widthPct}
+                            className="bg-destructive/75"
+                          />
+                        </Progress>
+                      </Div>
+                    );
+                  })}
+                </Div>
+              )}
+            </Div>
           </Div>
-        </Div>
-
+        )}
         <DashboardSignalGrid
           title={t("widget.needsYouTitle")}
           subtitle={
@@ -1601,7 +1821,6 @@ export function RevenueReportWidget({
               wrapLabel
               label={t("widget.kpi.refundsUsd")}
               value={kpis.refundsUsd.value}
-              previous={kpis.refundsUsd.previous}
               onClick={
                 dashboard && isInteractive && !isLoading
                   ? () => openEvidence("refunds")
@@ -1636,8 +1855,7 @@ export function RevenueReportWidget({
               previous={kpis.mrrUsd.previous}
               onClick={
                 isInteractive && !isLoading
-                  ? () =>
-                      openSubscriptions(SubscriptionStatusAdminFilter.ACTIVE)
+                  ? () => setMrrOpen((open) => !open)
                   : undefined
               }
               format="currency"
@@ -1650,7 +1868,13 @@ export function RevenueReportWidget({
           </KpiGrid>
         )
       }
-      why={whyAndAttention}
+      why={
+        <Div className="flex min-w-0 flex-col gap-4">
+          {mrrOpen && whyAndAttention}
+          {settlement}
+          {!mrrOpen && whyAndAttention}
+        </Div>
+      }
     >
       {kpis && win && value && (
         <>
@@ -1732,109 +1956,50 @@ export function RevenueReportWidget({
               )}
             </ResultBanner>
           )}
-          {collections && grossSeries && refundsSeries && hasCollections && (
-            <TimeSeriesChart
-              title={t("widget.collectionsTrend")}
-              subtitle={t("widget.collectionsTrendHint")}
-              buckets={collections.buckets}
-              bucket={win.bucket}
-              series={[
-                {
-                  key: "gross",
-                  label: t("widget.kpi.grossRevenueUsd"),
-                  values: grossSeries,
-                  color: "positive",
-                },
-                {
-                  key: "refunds",
-                  label: t("widget.kpi.refundsUsd"),
-                  values: refundsSeries.map((amount) =>
-                    amount === 0 ? 0 : -amount,
-                  ),
-                  color: "negative",
-                },
-              ]}
-              variant="bar"
-              format="currency"
-              currency={REPORT_CURRENCY}
-              locale={locale}
-              activePeriod={chartPeriod("collections")}
-              onBucketClick={
-                isInteractive
-                  ? (start) => drillBucket("collections", start)
-                  : undefined
-              }
-            />
-          )}
-          {value.processorCosts && (
-            <>
-              <KpiGrid columns={3}>
-                <KpiTile
-                  wrapLabel
-                  label={t("widget.costs.processingFees")}
-                  value={kpis.processingFeesUsd.value}
-                  previous={kpis.processingFeesUsd.previous}
-                  format="currency"
-                  currency={REPORT_CURRENCY}
-                  invertDelta
-                  hint={t("widget.costs.processingFeesHint", {
-                    rate: costRate(kpis.processingFeesUsd.value),
-                  })}
-                  locale={locale}
-                />
-                <KpiTile
-                  wrapLabel
-                  label={t("widget.costs.disputeCosts")}
-                  value={kpis.disputeCostsUsd.value}
-                  previous={kpis.disputeCostsUsd.previous}
-                  format="currency"
-                  currency={REPORT_CURRENCY}
-                  invertDelta
-                  tone={kpis.disputeCostsUsd.value > 0 ? "warning" : undefined}
-                  hint={t("widget.costs.disputeCostsHint", {
-                    rate: costRate(kpis.disputeCostsUsd.value),
-                  })}
-                  locale={locale}
-                />
-                <KpiTile
-                  wrapLabel
-                  label={t("widget.costs.afterFees")}
-                  value={kpis.afterFeesUsd.value}
-                  previous={kpis.afterFeesUsd.previous}
-                  format="currency"
-                  currency={REPORT_CURRENCY}
-                  hint={t("widget.costs.afterFeesHint")}
-                  locale={locale}
-                />
-              </KpiGrid>
-              <BreakdownTable
-                title={t("widget.costs.title")}
-                subtitle={t("widget.costs.subtitle")}
-                dimensionLabel={t("widget.breakdown.processor")}
-                columns={costColumns}
-                rows={value.processorCosts.map((row) => ({
-                  id: row.provider,
-                  label: keyLabel(row.provider),
-                  values: {
-                    grossUsd: row.grossUsd,
-                    processingFeesUsd: row.processingFeesUsd,
-                    disputeFeesUsd: row.disputeFeesUsd,
-                    alertRefundsUsd: row.alertRefundsUsd,
-                    chargebacksUsd: row.chargebacksUsd,
-                    otherRefundsUsd: row.otherRefundsUsd,
-                    afterFeesUsd: row.afterFeesUsd,
+          {collections &&
+            grossSeries &&
+            refundsSeries &&
+            netSeries &&
+            hasCollections && (
+              <TimeSeriesChart
+                title={t("widget.collectionsTrend")}
+                subtitle={t("widget.collectionsTrendHint")}
+                buckets={collections.buckets}
+                bucket={win.bucket}
+                series={[
+                  {
+                    key: "gross",
+                    label: t("widget.kpi.grossRevenueUsd"),
+                    values: grossSeries,
+                    color: "positive",
                   },
-                  onClick: isInteractive
-                    ? (): void => setProvider(asProvider(row.provider))
-                    : undefined,
-                }))}
-                showShare={false}
-                footer={t("widget.costs.footer")}
+                  {
+                    key: "refunds",
+                    label: t("widget.kpi.refundsUsd"),
+                    values: refundsSeries.map((amount) =>
+                      amount === 0 ? 0 : -amount,
+                    ),
+                    color: "negative",
+                  },
+                  {
+                    key: "net",
+                    label: t("widget.kpi.netRevenueUsd"),
+                    values: netSeries,
+                    color: 2,
+                  },
+                ]}
+                variant="bar"
+                format="currency"
+                currency={REPORT_CURRENCY}
                 locale={locale}
-                emptyLabel={t("widget.empty")}
+                activePeriod={chartPeriod("collections")}
+                onBucketClick={
+                  isInteractive
+                    ? (start) => drillBucket("collections", start)
+                    : undefined
+                }
               />
-            </>
-          )}
+            )}
           {isInteractive && (
             <Button
               type="button"

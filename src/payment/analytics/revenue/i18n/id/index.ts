@@ -93,23 +93,33 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     costs: {
-      title: "Biaya pemroses pembayaran",
+      title: "Penerimaan menurut pemroses pembayaran",
       subtitle:
-        "Berapa yang ditahan atau ditarik kembali tiap pemroses dari uang yang masuk",
+        "Lihat dana masuk, pengembalian, tagihan balik, biaya, dan dana yang tersisa.",
       processingFees: "Biaya pemrosesan",
       processingFeesHint: "Biaya per penjualan: {{rate}} dari bruto",
       disputeCosts: "Biaya sengketa",
       disputeCostsHint:
         "Biaya peringatan dan sengketa, refund karena peringatan dan chargeback yang kalah: {{rate}} dari bruto",
       disputeFees: "Biaya sengketa dan peringatan",
-      alertRefunds: "Refund karena peringatan",
+      alertRefunds: "Pengembalian karena peringatan sengketa",
       chargebacks: "Chargeback yang kalah",
-      otherRefunds: "Refund lainnya",
+      otherRefunds: "Pengembalian kepada pelanggan dan lainnya",
       afterFees: "Tersisa setelah biaya",
       afterFeesHint:
         "Bruto dikurangi refund, biaya pemroses dan chargeback yang kalah",
+      cryptoFees: "Biaya NOWPayments dalam aset penyelesaian",
       footer:
-        "Biaya diambil dari buku besar pemroses yang terverifikasi, bertanggal saat dipotong. NOWPayments tidak melaporkan biaya.",
+        "Biaya dan debit sengketa berasal dari catatan terverifikasi. Debit USD untuk biaya NOWPayments belum terverifikasi. Biaya awal yang ditahan ditampilkan sebagai informasi.",
+      movement: "Transaksi",
+      currentPeriod: "Periode ini",
+      priorPeriod: "Periode sebelumnya",
+      protectiveRefunds: "Pengembalian untuk mencegah penipuan",
+      refundFees: "Biaya pengembalian dana",
+      eventCount: "Jumlah {{count}}",
+      unavailable: "Tidak tersedia",
+      retainedFees: "Biaya awal yang ditahan: {{amount}}",
+      deletedCustomer: "Akun pelanggan dihapus",
     },
     answer: "Dana bersih yang diterima pada periode ini sebesar {{amount}}.",
     loadingReport: "Memuat pendapatan operasional…",
@@ -119,7 +129,7 @@ export const translations: typeof enTranslations = {
     todayInProgress: "Data hari ini masih berjalan.",
     collectionsTrend: "Tren penerimaan dan pengembalian dana",
     collectionsTrendHint:
-      "Pembayaran mengikuti tanggal transaksi yang tercatat. Pengembalian dana mengikuti tanggal pengembalian yang tercatat.",
+      "Pembayaran, pengembalian dana, dan penerimaan bersih menurut tanggal pembukuan.",
     showMetrics: "Tampilkan lebih banyak metrik",
     hideMetrics: "Tampilkan lebih sedikit metrik",
     emptyHint:
@@ -144,9 +154,9 @@ export const translations: typeof enTranslations = {
       subscriptionNote:
         "Angka langganan mengabaikan filter jenis dan mata uang.",
       netHint:
-        "Penerimaan kotor dikurangi pengembalian dana pada periode ini. Sengketa dan biaya pemroses belum dikurangkan.",
+        "Penerimaan kotor dikurangi pengembalian, biaya tercatat, dan tagihan balik yang kalah.",
       mrrHint:
-        "Langganan aktif pada akhir periode, tarif paket tahunan dibagi 12",
+        "Langganan berbayar pada akhir periode, di luar pembayaran yang dikembalikan. Pembayaran tahunan dibagi ke 12 bulan.",
       mrrChart: "Tren MRR",
       mrrNote: "Pendapatan berulang dari langganan yang aktif pada tiap titik.",
       churnRate: "{{rate}} dari langganan yang aktif pada awal periode",
@@ -271,7 +281,8 @@ export const translations: typeof enTranslations = {
     resetFilters: "Reset filter",
     todayPaceLabel: "Hari ini sejauh ini ({{day}} hingga {{time}} UTC)",
     todayPaceHeadline: "{{net}} bersih dari {{count}} pembayaran",
-    todayPaceDetail: "Kotor {{gross}}, pengembalian {{refunds}}",
+    todayPaceDetail:
+      "Bruto {{gross}}, pengembalian {{refunds}} ({{protective}} untuk pencegahan)",
     todayPaceOpen: "Lihat hari ini",
     whyMrrTitle: "Mengapa MRR berubah",
     whyMrrSubtitle:

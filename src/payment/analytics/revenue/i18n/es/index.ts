@@ -96,22 +96,33 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     costs: {
-      title: "Costes del procesador",
-      subtitle: "Lo que cada procesador se quedó o retiró del dinero cobrado",
+      title: "Cobros por procesador",
+      subtitle:
+        "Consulta cuánto entró, cuánto se devolvió, qué comisiones se cobraron y cuánto quedó.",
       processingFees: "Comisiones de procesamiento",
       processingFeesHint: "Comisiones por venta: {{rate}} del bruto",
       disputeCosts: "Costes de disputas",
       disputeCostsHint:
         "Tarifas de alertas y disputas, reembolsos por alerta y contracargos perdidos: {{rate}} del bruto",
       disputeFees: "Tarifas de disputas y alertas",
-      alertRefunds: "Reembolsos por alerta",
+      alertRefunds: "Reembolsos por alerta de disputa",
       chargebacks: "Contracargos perdidos",
-      otherRefunds: "Otros reembolsos",
+      otherRefunds: "Reembolsos a clientes y otros",
       afterFees: "Neto tras comisiones",
       afterFeesHint:
         "Bruto menos reembolsos, comisiones del procesador y contracargos perdidos",
+      cryptoFees: "Comisiones de NOWPayments en la moneda de liquidación",
       footer:
-        "Las comisiones salen del libro verificado del procesador, con la fecha en que se cobraron. NOWPayments no informa comisiones.",
+        "Las comisiones y los cargos por disputa se basan en registros verificados. Las comisiones de NOWPayments carecen de un débito en USD verificado. Las comisiones originales retenidas figuran como referencia.",
+      movement: "Movimiento",
+      currentPeriod: "Este período",
+      priorPeriod: "Período anterior",
+      protectiveRefunds: "Reembolsos preventivos por fraude",
+      refundFees: "Comisiones por reembolso",
+      eventCount: "Cantidad {{count}}",
+      unavailable: "Sin datos",
+      retainedFees: "Comisiones originales retenidas: {{amount}}",
+      deletedCustomer: "Cuenta de cliente eliminada",
     },
     answer: "En este período se cobraron {{amount}} netos.",
     loadingReport: "Cargando el informe de ingresos…",
@@ -121,7 +132,7 @@ export const translations: typeof enTranslations = {
     todayInProgress: "El día de hoy aún está en curso.",
     collectionsTrend: "Evolución de cobros y reembolsos",
     collectionsTrendHint:
-      "Los cobros cuentan en la fecha del pago y los reembolsos en la fecha del reembolso, tal como se registraron.",
+      "Pagos, reembolsos y cobros netos por fecha de registro.",
     showMetrics: "Más indicadores",
     hideMetrics: "Menos indicadores",
     emptyHint: "Cambia las fechas o elimina un filtro para ampliar el informe.",
@@ -144,9 +155,9 @@ export const translations: typeof enTranslations = {
       subscriptionNote:
         "Las cifras de suscripción ignoran los filtros de tipo y moneda.",
       netHint:
-        "Bruto menos reembolsos del periodo; disputas y comisiones no restadas",
+        "Bruto menos reembolsos, comisiones registradas y contracargos perdidos.",
       mrrHint:
-        "Suscripciones activas al cierre del periodo, planes anuales ÷ 12",
+        "Suscripciones pagadas al cierre del período, salvo pagos reembolsados. Los pagos anuales se distribuyen en 12 meses.",
       mrrChart: "MRR en el tiempo",
       mrrNote:
         "Ingresos recurrentes de las suscripciones activas en cada momento.",
@@ -270,7 +281,8 @@ export const translations: typeof enTranslations = {
     resetFilters: "Restablecer filtros",
     todayPaceLabel: "Hoy hasta ahora ({{day}} hasta {{time}} UTC)",
     todayPaceHeadline: "{{net}} netos en {{count}} pagos",
-    todayPaceDetail: "Bruto {{gross}}, reembolsos {{refunds}}",
+    todayPaceDetail:
+      "Bruto {{gross}}, reembolsos {{refunds}} ({{protective}} preventivos)",
     todayPaceOpen: "Ver hoy",
     whyMrrTitle: "Por qué se movió el MRR",
     whyMrrSubtitle:

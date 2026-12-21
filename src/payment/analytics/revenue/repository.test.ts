@@ -49,10 +49,9 @@ describe("revenue report", () => {
     );
     expect(byKind).toBeCloseTo(gross, 0);
     expect(byProcessor).toBeCloseTo(gross, 0);
-    expect(data.kpis.netRevenueUsd.value).toBeCloseTo(
-      gross - data.kpis.refundsUsd.value,
-      1,
-    );
+    expect(data.kpis.netRevenueUsd).toEqual(data.kpis.afterFeesUsd);
+    expect(data.kpis.mrrUsd.value).toBe(data.mrrBridge?.closingMrrUsd);
+    expect(sum(data.collectionsTrend?.series.find(({ key }) => key === "netRevenueUsd")?.values ?? [])).toBeCloseTo(data.kpis.netRevenueUsd.value, 0);
     expect(data.fxRates.length).toBeGreaterThan(0);
     const [mrr, active] = data.mrrTrend.series;
     expect(mrr?.values.length).toBe(data.mrrTrend.buckets.length);
@@ -90,7 +89,7 @@ describe("revenue report", () => {
       0,
     );
     expect(
-      sum(rows.map((r) => r.alertRefundsUsd + r.otherRefundsUsd)),
+      sum(rows.map((r) => r.alertRefundsUsd + r.protectiveRefundsUsd + r.otherRefundsUsd)),
     ).toBeCloseTo(data.kpis.refundsUsd.value, 0);
     expect(sum(rows.map((r) => r.processingFeesUsd))).toBeCloseTo(
       data.kpis.processingFeesUsd.value,
@@ -104,6 +103,8 @@ describe("revenue report", () => {
         r.grossUsd -
           r.alertRefundsUsd -
           r.otherRefundsUsd -
+          r.protectiveRefundsUsd -
+          r.refundFeesUsd -
           r.processingFeesUsd -
           r.disputeFeesUsd -
           r.chargebacksUsd,

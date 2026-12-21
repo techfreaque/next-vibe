@@ -1,30 +1,9 @@
 /**
  * Revenue Report repository.
  *
- * Definitions (the widget hints repeat them):
- * - Paid payment: payment_transactions with status SUCCEEDED or REFUNDED (a
- *   refunded payment was collected first; the refund is subtracted in net).
- * - Kind: metadata.type (credit_pack / subscription / subscription_renewal),
- *   checkout mode as fallback (paymentKindSql in money-sql.ts).
- * - Gross = paid amounts; net = gross minus succeeded refunds dated in the win.
- * - All money is approx. USD at static FX rates (money-sql.ts).
- * - Processor costs come from the verified accounting evidence
- *   (payment_accounting_evidence, captured from signed provider events and
- *   corroborated against the provider ledger), matched to the filtered
- *   payments by provider payment id and dated on the provider posting day:
- *   processing fees = sale-time fee lines; dispute fees = issuer alert and
- *   dispute fee lines charged after the sale (their own ledger lines, stored
- *   with gross = fee, see whopPostSaleFeeEvidence); chargebacks = lost
- *   disputes; alert refunds = refunds the provider made on an issuer alert
- *   (Whop dispute protection). After fees = gross - refunds - fees - chargebacks.
- * - Active subscription at T: created before T, not incomplete, and not ended
- *   (ended_at, or canceled_at for canceled rows) before T.
- * - MRR at T: active subscriptions priced by the user's latest paid
- *   subscription payment before T, yearly plans divided by 12.
- * - Churned: subscriptions that ended inside the win.
- * - Subscription KPIs follow the provider/plan filters only (kind and currency
- *   describe payments, not subscriptions).
- * - Admin (internal) accounts are excluded unless includeInternal is set.
+ * Collections use payment transactions, succeeded refunds and verified processor
+ * debits on their respective event dates. Subscription snapshots use the
+ * payment attached to each subscription at the same cutoff as the MRR bridge.
  */
 
 import "server-only";
@@ -57,6 +36,7 @@ import { SUB_END_SQL } from "@/subscription/series-sql";
 
 import {
   CheckoutMode,
+  DisputeStatus,
   PaymentProvider,
   PaymentStatus,
   RefundStatus,
@@ -64,6 +44,7 @@ import {
 import {
   paymentKindSql,
   REPORTABLE_PAYMENT_SQL,
+  reportingPaymentUserSql,
   reportingUserSql,
   REVENUE_FX_RATES,
   usdSql,
@@ -139,6 +120,7 @@ function paymentsCte(filters: RevenueFilters): SQL {
           pt.id, pt.user_id, pt.amount::numeric AS amount, pt.currency,
           pt.status, pt.provider, pt.mode, pt.created_at AS at,
           pt.provider_payment_intent_id AS intent,
+          pt.provider_session_id AS checkout_id, pt.provider_invoice_id AS invoice_id,
           ${usdSql("pt.amount", "pt.currency")} AS usd,
           ${paymentKindSql("pt")} AS kind,
           COALESCE(NULLIF(pt.metadata->>'planId', ''), s.plan_id) AS plan,
@@ -147,9 +129,9 @@ function paymentsCte(filters: RevenueFilters): SQL {
           pt.status IN (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED}) AS paid
         FROM payment_transactions pt
         LEFT JOIN subscriptions s
-          ON s.provider_subscription_id = pt.metadata->>'subscriptionId'
+          ON s.provider = pt.provider AND s.provider_subscription_id = pt.metadata->>'subscriptionId'
         WHERE ${REPORTABLE_PAYMENT_SQL} AND pt.mode <> ${CheckoutMode.SETUP}
-          ${internalUserFilter("pt.user_id", filters.includeInternal)}
+          AND ${reportingPaymentUserSql(filters.includeInternal)}
           ${filters.provider ? sql`AND pt.provider = ${filters.provider}` : sql``}
           ${filters.currency ? sql`AND pt.currency = ${filters.currency}` : sql``}
       ) x
@@ -175,82 +157,234 @@ function tz(date: Date): SQL {
 }
 
 interface PaymentTotals {
-  gross: number;
   paying: number;
   renewals: number;
   firstPayments: number;
   packs: number;
   failed: number;
-  refunds: number;
   disputes: number;
 }
 
-function net(p: PaymentTotals): number {
-  return p.gross - p.refunds;
+const refundCategory = sql`CASE
+  WHEN r.metadata->>'providerReason' = 'dispute_alert'
+    OR (pa.provider = ${PaymentProvider.WHOP} AND r.metadata->>'issuerAlert' = 'true')
+    THEN 'alert'
+  WHEN r.metadata->>'source' = 'protective'
+    OR r.metadata->>'issuerAlert' = 'true'
+    OR r.metadata->>'providerReason' IN ('fraud', 'fraudulent')
+    OR r.reason IN ('fraud', 'fraudulent')
+    THEN 'protective'
+  ELSE 'customer'
+END`;
+
+const processorMetrics = {
+  gross: "gross",
+  refunds: "refunds",
+  alertRefunds: "alert_refunds",
+  protectiveRefunds: "protective_refunds",
+  customerCount: "customer_count",
+  alertCount: "alert_count",
+  protectiveCount: "protective_count",
+  processingFees: "processing_fees",
+  refundFees: "refund_fees",
+  protectiveFees: "protective_fees",
+  disputeFees: "dispute_fees",
+  chargebacks: "chargebacks",
+  chargebackCount: "chargeback_count",
+  paymentCount: "payment_count",
+} satisfies Record<string, string>;
+
+type ProcessorMetric = keyof typeof processorMetrics;
+
+type ProcessorCosts = Record<ProcessorMetric, number> & {
+  provider: string;
+  bucket: string | null;
+};
+
+function processorCostTotal(rows: ProcessorCosts[]): ProcessorCosts {
+  const total: ProcessorCosts = {
+    provider: "",
+    bucket: null,
+    gross: 0,
+    refunds: 0,
+    alertRefunds: 0,
+    protectiveRefunds: 0,
+    customerCount: 0,
+    alertCount: 0,
+    protectiveCount: 0,
+    processingFees: 0,
+    refundFees: 0,
+    protectiveFees: 0,
+    disputeFees: 0,
+    chargebacks: 0,
+    chargebackCount: 0,
+    paymentCount: 0,
+  };
+  for (const row of rows) {
+    for (const key of processorMetricKeys) {
+      total[key] += row[key];
+    }
+  }
+  return total;
 }
 
-/** Refunds the provider issued on a card issuer's alert (dispute protection). */
-const ALERT_REFUND_SQL = sql.raw(
-  `(r.metadata->>'issuerAlert' = 'true' OR r.metadata->>'providerReason' = 'dispute_alert')`,
+const processorMetricKeys = Object.keys(processorMetrics).filter(
+  (key): key is ProcessorMetric => Object.hasOwn(processorMetrics, key),
 );
 
-export interface ProcessorCosts {
-  provider: string;
-  gross: number;
-  refunds: number;
-  alertRefunds: number;
-  processingFees: number;
-  disputeFees: number;
-  chargebacks: number;
-}
-
-export function processorCostTotal(rows: ProcessorCosts[]): ProcessorCosts {
-  return rows.reduce<ProcessorCosts>(
-    (sum, row) => ({
-      provider: sum.provider,
-      gross: sum.gross + row.gross,
-      refunds: sum.refunds + row.refunds,
-      alertRefunds: sum.alertRefunds + row.alertRefunds,
-      processingFees: sum.processingFees + row.processingFees,
-      disputeFees: sum.disputeFees + row.disputeFees,
-      chargebacks: sum.chargebacks + row.chargebacks,
-    }),
-    {
-      provider: "",
-      gross: 0,
-      refunds: 0,
-      alertRefunds: 0,
-      processingFees: 0,
-      disputeFees: 0,
-      chargebacks: 0,
-    },
-  );
-}
-
-/** Gross minus refunds, processor fees, dispute fees and lost chargebacks. */
-export function afterProcessorCosts(row: ProcessorCosts): number {
+function afterProcessorCosts(row: ProcessorCosts): number {
   return (
     row.gross -
     row.refunds -
     row.processingFees -
+    row.refundFees -
     row.disputeFees -
     row.chargebacks
   );
 }
 
-/** Dispute and alert fees, alert refunds and lost chargebacks. */
 function disputeCosts(row: ProcessorCosts): number {
   return row.disputeFees + row.alertRefunds + row.chargebacks;
 }
 
-/** Fee or chargeback evidence (minor units) of the filtered payments as approx. USD. */
+function toProcessorCost(
+  row: ProcessorCosts,
+): NonNullable<RevenueReportResponseOutput["processorCosts"]>[number] {
+  return {
+    provider: row.provider,
+    grossUsd: round(row.gross),
+    processingFeesUsd: round(row.processingFees),
+    refundFeesUsd: round(row.refundFees),
+    disputeFeesUsd: round(row.disputeFees),
+    alertRefundsUsd: round(row.alertRefunds),
+    alertRefundCount: row.alertCount,
+    protectiveRefundsUsd: round(row.protectiveRefunds),
+    protectiveRefundCount: row.protectiveCount,
+    protectiveFeesUsd: round(row.protectiveFees),
+    customerRefundCount: row.customerCount,
+    chargebacksUsd: round(row.chargebacks),
+    chargebackCount: row.chargebackCount,
+    otherRefundsUsd: round(
+      row.refunds - row.alertRefunds - row.protectiveRefunds,
+    ),
+    afterFeesUsd: round(afterProcessorCosts(row)),
+  };
+}
+
 function evidenceUsd(column: "fee_minor" | "gross_minor"): SQL {
   return usdSql(`(e.${column}::numeric / 100)`, "e.currency");
 }
 
+/** Dated cash movements shared by the period, charts, Today and the drilldown. */
+function collectionEvents(
+  filters: RevenueFilters,
+  start: Date,
+  end: Date,
+): SQL {
+  const from = utcTs(start);
+  const to = utcTs(end);
+  return sql`${paymentsCte(filters)},
+    refunds AS (
+      SELECT r.id, r.transaction_id, r.created_at AS at, r.amount, r.currency,
+        pa.provider, pa.intent, ${usdSql("r.amount", "r.currency")} AS usd,
+        ${refundCategory} AS category
+      FROM payment_refunds r JOIN pa ON pa.id = r.transaction_id
+      WHERE r.status = ${RefundStatus.SUCCEEDED}
+        AND r.created_at >= ${from} AND r.created_at < ${to}
+    ), fee_evidence AS (
+      SELECT e.id, p.id AS transaction_id, e.provider, e.source_date AS at, e.currency,
+        CASE
+          WHEN e.source_kind = 'refund' THEN 'refund_fee'
+          WHEN e.source_kind = 'chargeback' THEN 'chargeback'
+          WHEN e.provider = ${PaymentProvider.WHOP} AND e.gross_minor = e.fee_minor THEN 'dispute_fee'
+          ELSE 'processing_fee'
+        END AS category,
+        (CASE WHEN e.source_kind = 'chargeback' THEN e.gross_minor ELSE e.fee_minor END)::numeric / 100 AS amount,
+        CASE WHEN e.source_kind = 'chargeback' THEN ${evidenceUsd("gross_minor")}
+          ELSE ${evidenceUsd("fee_minor")} END AS usd
+      FROM payment_accounting_evidence e
+      JOIN LATERAL (
+        SELECT pa.id FROM pa WHERE pa.provider = e.provider AND (
+          pa.intent = e.payment_intent_id OR pa.checkout_id = e.checkout_id OR pa.invoice_id = e.invoice_reference
+        )
+        ORDER BY (pa.intent = e.payment_intent_id) DESC NULLS LAST, pa.paid DESC, pa.at, pa.id LIMIT 1
+      ) p ON true
+      WHERE e.source_date >= ${from} AND e.source_date < ${to}
+        AND (e.source_kind IN ('fee', 'chargeback') OR (e.source_kind = 'refund' AND e.fee_minor IS NOT NULL))
+    ), events AS (
+      SELECT id, id AS transaction_id, provider, at, amount, currency, usd, 'gross' AS category
+      FROM pa WHERE paid AND at >= ${from} AND at < ${to}
+      UNION ALL
+      SELECT id, transaction_id, provider, at, amount, currency, usd, category FROM refunds
+      UNION ALL
+      SELECT id, transaction_id, provider, at, amount, currency, usd, category FROM fee_evidence
+      UNION ALL
+      SELECT d.id, d.transaction_id, pa.provider, d.updated_at, d.amount, d.currency,
+        ${usdSql("d.amount", "d.currency")}, 'chargeback'
+      FROM payment_disputes d JOIN pa ON pa.id = d.transaction_id
+      WHERE d.status = ${DisputeStatus.LOST}
+        AND d.reason IS DISTINCT FROM 'dispute_alert'
+        AND d.updated_at >= ${from} AND d.updated_at < ${to}
+        AND NOT EXISTS (
+          SELECT 1 FROM payment_accounting_evidence e WHERE e.provider = pa.provider
+            AND e.source_kind = 'chargeback' AND e.external_id = d.provider_dispute_id
+        )
+    )`;
+}
+
+/**
+ * The most recent charge of the subscription at the cutoff. Rank before
+ * applying refunds so a reversed renewal cannot revive an older payment.
+ */
+function subscriptionCharge(cutoff: SQL): SQL {
+  const at = sql`(${cutoff} AT TIME ZONE 'UTC')`;
+  return sql`(
+    SELECT
+      CASE WHEN EXISTS (
+        SELECT 1 FROM payment_refunds r
+        WHERE r.transaction_id = pt.id AND r.status = ${RefundStatus.SUCCEEDED} AND r.created_at < ${at}
+      ) OR (pt.status = ${PaymentStatus.REFUNDED} AND NOT EXISTS (
+        SELECT 1 FROM payment_refunds r WHERE r.transaction_id = pt.id AND r.status = ${RefundStatus.SUCCEEDED}
+      )) OR EXISTS (
+        SELECT 1 FROM payment_disputes d
+        WHERE d.transaction_id = pt.id AND d.status = ${DisputeStatus.LOST} AND d.updated_at < ${at}
+      ) OR EXISTS (
+        SELECT 1 FROM payment_accounting_evidence e WHERE e.provider = pt.provider
+          AND e.payment_intent_id = pt.provider_payment_intent_id
+          AND e.source_kind = 'chargeback' AND e.source_date < ${at}
+      ) THEN 0
+      ELSE ${usdSql("pt.amount", "pt.currency")}
+        / CASE WHEN s.billing_interval = ${BillingInterval.YEARLY} OR s.interval = 'year' THEN 12 ELSE 1 END
+      END AS mrr
+    FROM payment_transactions pt
+    WHERE pt.user_id = s.user_id AND pt.provider = s.provider AND ${REPORTABLE_PAYMENT_SQL}
+      AND pt.status IN (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED})
+      AND pt.created_at < ${at}
+      AND (pt.metadata->>'subscriptionId' = s.provider_subscription_id OR (
+        pt.metadata->>'subscriptionId' IS NULL
+        AND ${paymentKindSql("pt")} <> 'pack'
+        AND regexp_replace(pt.metadata->>'planId', '^app[.]api[.]subscription[.]', '') =
+          regexp_replace(s.plan_id, '^app[.]api[.]subscription[.]', '')
+        AND LEAST(
+          abs(extract(epoch from (pt.created_at - (s.current_period_start AT TIME ZONE 'UTC')))),
+          abs(extract(epoch from (pt.created_at - (s.created_at AT TIME ZONE 'UTC'))))
+        ) < 86400
+      ))
+    ORDER BY pt.created_at DESC, pt.id DESC
+    LIMIT 1
+  )`;
+}
+
+function activeSubscription(cutoff: SQL): SQL {
+  return sql`s.created_at < ${cutoff}
+    AND (LEAST(${SUB_END}, s.cancel_at,
+      CASE WHEN s.cancel_at_period_end THEN s.current_period_end END) IS NULL
+      OR LEAST(${SUB_END}, s.cancel_at,
+        CASE WHEN s.cancel_at_period_end THEN s.current_period_end END) >= ${cutoff})`;
+}
+
 interface SubTotals {
   active: number;
-  mrr: number;
   created: number;
   churned: number;
 }
@@ -295,7 +429,7 @@ export class RevenueReportRepository {
   static async dataFloor(includeInternal: boolean): Promise<Date | null> {
     const result = await db.execute<QueryResultRow & { first: string | null }>(
       sql`SELECT to_char(LEAST(
-            (SELECT min(created_at) FROM payment_transactions pt WHERE ${REPORTABLE_PAYMENT_SQL} AND ${reportingUserSql("pt.user_id", includeInternal)}),
+            (SELECT min(created_at) FROM payment_transactions pt WHERE ${REPORTABLE_PAYMENT_SQL} AND ${reportingPaymentUserSql(includeInternal)}),
             (SELECT min(created_at AT TIME ZONE 'UTC') FROM subscriptions s WHERE ${reportingUserSql("s.user_id", includeInternal)})
           ), 'YYYY-MM-DD') AS first`,
     );
@@ -315,43 +449,42 @@ export class RevenueReportRepository {
     payingCustomersTrend: number[];
     revenueTrend: number[];
   }> {
-    const cte = paymentsCte({ kind: RevenueKind.ALL, includeInternal: false });
+    const filters = { kind: RevenueKind.ALL, includeInternal: false };
     const from = utcTs(win.from);
     const first = utcTs(win.previousFrom ?? win.from);
     const to = utcTs(win.to);
-    const rows = await db.execute<
-      QueryResultRow & {
-        current: boolean;
-        total: boolean;
-        refunds: NumLike;
-        byCustomerBucket: boolean;
-        bucket: string | null;
-        revenue: NumLike;
-        payers: NumLike;
-      }
-    >(sql`${cte}, paid_window AS (
-      SELECT at >= ${from} AS current, ${bucketSql(sql.raw("at"), win.bucket)} AS bucket,
-        kind, provider, usd, user_id FROM pa
-      WHERE paid AND at >= ${first} AND at < ${to}
-    ), grouped AS (
-    SELECT current, grouping(bucket) = 1 AS total, grouping(kind) = 1 AS "byCustomerBucket", bucket,
-      sum(usd) AS revenue, count(DISTINCT user_id) AS payers
-    FROM paid_window
-    GROUP BY GROUPING SETS ((current), (current, bucket), (current, bucket, kind, provider)))
-    ${
+    const [rows, costs, previousCosts] = await Promise.all([
+      db.execute<
+        QueryResultRow & {
+          current: boolean;
+          total: boolean;
+          byCustomerBucket: boolean;
+          bucket: string | null;
+          revenue: NumLike;
+          payers: NumLike;
+        }
+      >(sql`${paymentsCte(filters)}, paid_window AS (
+        SELECT at >= ${from} AS current, ${bucketSql(sql.raw("at"), win.bucket)} AS bucket,
+          kind, provider, usd, user_id FROM pa
+        WHERE paid AND at >= ${first} AND at < ${to}
+      )
+      SELECT current, grouping(bucket) = 1 AS total, grouping(kind) = 1 AS "byCustomerBucket", bucket,
+        sum(usd) AS revenue, count(DISTINCT user_id) AS payers
+      FROM paid_window
+      GROUP BY GROUPING SETS ((current), (current, bucket), (current, bucket, kind, provider))`),
       includeRefunds
-        ? sql`, refunded AS (
-      SELECT r.created_at >= ${from} AS current, sum(${usdSql("r.amount", "r.currency")}) AS refunds
-      FROM payment_refunds r JOIN pa ON pa.id=r.transaction_id
-      WHERE r.status=${RefundStatus.SUCCEEDED} AND r.created_at>=${first} AND r.created_at<${to}
-      GROUP BY 1)
-      SELECT grouped.*, null::numeric AS refunds FROM grouped WHERE NOT total
-      UNION ALL
-      SELECT current, true AS total, true AS "byCustomerBucket", null AS bucket,
-        grouped.revenue, grouped.payers, refunded.refunds
-      FROM (SELECT * FROM grouped WHERE total) grouped FULL JOIN refunded USING (current)`
-        : sql`SELECT grouped.*, null::numeric AS refunds FROM grouped`
-    }`);
+        ? RevenueReportRepository.processorCosts(filters, win.from, win.to)
+        : [],
+      includeRefunds && win.previousFrom && win.previousTo
+        ? RevenueReportRepository.processorCosts(
+            filters,
+            win.previousFrom,
+            win.previousTo,
+          )
+        : null,
+    ]);
+    const currentCosts = processorCostTotal(costs);
+    const priorCosts = previousCosts && processorCostTotal(previousCosts);
     const current = rows.rows.find((row) => row.total && row.current);
     const previous = rows.rows.find((row) => row.total && !row.current);
     // The full report rounds the processor/kind buckets before combining them.
@@ -371,15 +504,10 @@ export class RevenueReportRepository {
       ),
       ...(includeRefunds
         ? {
-            refundsUsd: kpi(
-              num(current?.refunds),
-              win.previousFrom ? num(previous?.refunds) : null,
-            ),
+            refundsUsd: kpi(currentCosts.refunds, priorCosts?.refunds ?? null),
             netRevenueUsd: kpi(
-              num(current?.revenue) - num(current?.refunds),
-              win.previousFrom
-                ? num(previous?.revenue) - num(previous?.refunds)
-                : null,
+              afterProcessorCosts(currentCosts),
+              priorCosts ? afterProcessorCosts(priorCosts) : null,
             ),
           }
         : {}),
@@ -404,9 +532,6 @@ export class RevenueReportRepository {
   ): Promise<RevenueReportResponseOutput["evidenceResult"]> {
     const { metric, page = 1 } = evidence;
     const pageSize = 25;
-    const from = utcTs(win.from);
-    const to = utcTs(win.to);
-    const refundSign = metric === "net" ? -1 : 1;
     const {
       rows: [result],
     } = await db.execute<
@@ -417,15 +542,13 @@ export class RevenueReportRepository {
           RevenueReportResponseOutput["evidenceResult"]
         >["rows"];
       }
-    >(sql`${paymentsCte(filters)}, evidence_rows AS (
-      SELECT id, id AS transaction_id, provider, at, amount, currency, usd
-      FROM pa WHERE ${metric !== "refunds"} AND paid AND at >= ${from} AND at < ${to}
-      UNION ALL
-      SELECT r.id, r.transaction_id, pa.provider, r.created_at, ${refundSign} * r.amount::numeric, r.currency,
-        ${refundSign} * ${usdSql("r.amount", "r.currency")}
-      FROM payment_refunds r JOIN pa ON pa.id = r.transaction_id
-      WHERE ${metric !== "gross"} AND r.status = ${RefundStatus.SUCCEEDED}
-        AND r.created_at >= ${from} AND r.created_at < ${to}
+    >(sql`${collectionEvents(filters, win.from, win.to)}, evidence_rows AS (
+      SELECT id, transaction_id, provider, at, currency, category,
+        CASE WHEN ${metric === "net"} AND category <> 'gross' THEN -amount ELSE amount END AS amount,
+        CASE WHEN ${metric === "net"} AND category <> 'gross' THEN -usd ELSE usd END AS usd
+      FROM events
+      WHERE ${metric === "net"} OR (${metric === "gross"} AND category = 'gross')
+        OR (${metric === "refunds"} AND category IN ('alert', 'protective', 'customer'))
     ), counts AS (
       SELECT count(*)::int AS total,
         LEAST(${page}, GREATEST(1, (count(*)::int - 1) / ${pageSize} + 1))::int AS page
@@ -433,7 +556,7 @@ export class RevenueReportRepository {
     )
     SELECT total, page, coalesce((
       SELECT jsonb_agg(to_jsonb(evidence_page)) FROM (
-        SELECT id, transaction_id AS "transactionId", provider,
+        SELECT id, transaction_id AS "transactionId", provider, category,
           to_char(at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS at, amount, currency, usd
         FROM evidence_rows
         ORDER BY at DESC, id
@@ -453,103 +576,139 @@ export class RevenueReportRepository {
     const cte = paymentsCte(filters);
     const result = await db.execute<
       QueryResultRow & {
-        gross: NumLike;
         paying: NumLike;
         renewals: NumLike;
         first: NumLike;
         packs: NumLike;
         failed: NumLike;
-        refunds: NumLike;
         disputes: NumLike;
       }
     >(sql`${cte}
       SELECT
-        (SELECT sum(usd) FROM pa WHERE paid AND at >= ${utcTs(start)} AND at < ${utcTs(end)}) AS gross,
         (SELECT count(DISTINCT user_id) FROM pa WHERE paid AND at >= ${utcTs(start)} AND at < ${utcTs(end)}) AS paying,
         (SELECT count(*) FROM pa WHERE paid AND kind = 'renewal' AND at >= ${utcTs(start)} AND at < ${utcTs(end)}) AS renewals,
         (SELECT count(*) FROM pa WHERE paid AND kind = 'newSubscription' AND at >= ${utcTs(start)} AND at < ${utcTs(end)}) AS first,
         (SELECT count(*) FROM pa WHERE paid AND kind = 'pack' AND at >= ${utcTs(start)} AND at < ${utcTs(end)}) AS packs,
         (SELECT count(*) FROM pa WHERE status = ${PaymentStatus.FAILED} AND at >= ${utcTs(start)} AND at < ${utcTs(end)}) AS failed,
-        (SELECT sum(${usdSql("r.amount", "r.currency")}) FROM payment_refunds r JOIN pa ON pa.id = r.transaction_id
-          WHERE r.status = ${RefundStatus.SUCCEEDED} AND r.created_at >= ${utcTs(start)} AND r.created_at < ${utcTs(end)}) AS refunds,
         (SELECT count(*) FROM payment_disputes d JOIN pa ON pa.id = d.transaction_id
-          WHERE d.created_at >= ${utcTs(start)} AND d.created_at < ${utcTs(end)}) AS disputes`);
+          WHERE d.status IN (${DisputeStatus.NEEDS_RESPONSE}, ${DisputeStatus.UNDER_REVIEW}) AND d.created_at >= ${utcTs(start)} AND d.created_at < ${utcTs(end)}) AS disputes`);
     const row = result.rows[0];
     return {
-      gross: num(row?.gross),
       paying: num(row?.paying),
       renewals: num(row?.renewals),
       firstPayments: num(row?.first),
       packs: num(row?.packs),
       failed: num(row?.failed),
-      refunds: num(row?.refunds),
       disputes: num(row?.disputes),
     };
   }
 
-  /**
-   * Per processor: gross, refunds (alert refunds split out), processing fees,
-   * dispute and alert fees and lost chargebacks dated inside [start, end).
-   */
+  /** Cash movements by provider, with optional time buckets for the chart. */
   static async processorCosts(
     filters: RevenueFilters,
     start: Date,
     end: Date,
+    granularity?: AnalyticsWindow["bucket"],
   ): Promise<ProcessorCosts[]> {
-    const cte = paymentsCte(filters);
-    const from = utcTs(start);
-    const to = utcTs(end);
+    const bucket = granularity
+      ? bucketSql(sql.raw("at"), granularity)
+      : sql`NULL::text`;
     const result = await db.execute<
       QueryResultRow & {
         provider: string;
-        gross: NumLike;
-        refunds: NumLike;
-        alert_refunds: NumLike;
-        processing_fees: NumLike;
-        dispute_fees: NumLike;
-        chargebacks: NumLike;
-      }
-    >(sql`${cte},
-      ev AS (
-        SELECT e.provider, e.source_kind, e.gross_minor, e.fee_minor,
-          ${evidenceUsd("fee_minor")} AS fee_usd,
-          ${evidenceUsd("gross_minor")} AS gross_usd
-        FROM payment_accounting_evidence e
-        WHERE e.source_kind IN ('fee', 'chargeback')
-          AND e.source_date >= ${from} AND e.source_date < ${to}
-          AND EXISTS (SELECT 1 FROM pa WHERE pa.provider = e.provider AND pa.intent = e.payment_intent_id)
-      ),
-      x AS (
-        SELECT provider, usd AS gross, 0 AS refunds, 0 AS alert_refunds, 0 AS processing_fees, 0 AS dispute_fees, 0 AS chargebacks
-        FROM pa WHERE paid AND at >= ${from} AND at < ${to}
+        bucket: string | null;
+      } & Record<(typeof processorMetrics)[ProcessorMetric], NumLike>
+    >(sql`
+      ${collectionEvents(filters, start, end)}, movement AS (
+        SELECT provider, at, category, usd, 0::numeric AS retained_fees FROM events
         UNION ALL
-        SELECT pa.provider, 0, ${usdSql("r.amount", "r.currency")},
-          CASE WHEN ${ALERT_REFUND_SQL} THEN ${usdSql("r.amount", "r.currency")} ELSE 0 END, 0, 0, 0
-        FROM payment_refunds r JOIN pa ON pa.id = r.transaction_id
-        WHERE r.status = ${RefundStatus.SUCCEEDED} AND r.created_at >= ${from} AND r.created_at < ${to}
-        UNION ALL
-        SELECT provider, 0, 0, 0,
-          CASE WHEN source_kind = 'fee' AND gross_minor <> fee_minor THEN fee_usd ELSE 0 END,
-          CASE WHEN source_kind = 'fee' AND gross_minor = fee_minor THEN fee_usd ELSE 0 END,
-          CASE WHEN source_kind = 'chargeback' THEN gross_usd ELSE 0 END
-        FROM ev
+        SELECT r.provider, r.at, 'protective_fees', 0,
+          sum(${evidenceUsd("fee_minor")})
+        FROM refunds r
+        JOIN payment_accounting_evidence e ON e.provider = r.provider AND e.payment_intent_id = r.intent
+          AND e.source_kind = 'fee' AND e.source_date <= r.at
+          AND (e.provider <> ${PaymentProvider.WHOP} OR e.gross_minor <> e.fee_minor)
+        WHERE r.category = 'protective'
+          AND NOT EXISTS (
+            SELECT 1 FROM payment_refunds earlier
+            WHERE earlier.transaction_id = r.transaction_id AND earlier.status = ${RefundStatus.SUCCEEDED}
+              AND (earlier.created_at, earlier.id) < (r.at, r.id)
+              AND (earlier.metadata->>'source' = 'protective' OR earlier.metadata->>'issuerAlert' = 'true'
+                OR earlier.metadata->>'providerReason' IN ('fraud','fraudulent')
+                OR earlier.reason IN ('fraud','fraudulent'))
+          )
+        GROUP BY r.id, r.provider, r.at
       )
-      SELECT provider, sum(gross) AS gross, sum(refunds) AS refunds,
-        sum(alert_refunds) AS alert_refunds, sum(processing_fees) AS processing_fees,
-        sum(dispute_fees) AS dispute_fees, sum(chargebacks) AS chargebacks
-      FROM x GROUP BY provider ORDER BY sum(gross) DESC`);
-    return result.rows.map((row) => ({
-      provider: row.provider,
-      gross: num(row.gross),
-      refunds: num(row.refunds),
-      alertRefunds: num(row.alert_refunds),
-      processingFees: num(row.processing_fees),
-      disputeFees: num(row.dispute_fees),
-      chargebacks: num(row.chargebacks),
-    }));
+      SELECT provider, ${bucket} AS bucket,
+        sum(usd) FILTER (WHERE category = 'gross') AS gross,
+        sum(usd) FILTER (WHERE category IN ('alert', 'protective', 'customer')) AS refunds,
+        sum(usd) FILTER (WHERE category = 'alert') AS alert_refunds,
+        sum(usd) FILTER (WHERE category = 'protective') AS protective_refunds,
+        count(*) FILTER (WHERE category = 'customer') AS customer_count,
+        count(*) FILTER (WHERE category = 'alert') AS alert_count,
+        count(*) FILTER (WHERE category = 'protective') AS protective_count,
+        sum(usd) FILTER (WHERE category = 'processing_fee') AS processing_fees,
+        sum(usd) FILTER (WHERE category = 'refund_fee') AS refund_fees,
+        sum(retained_fees) AS protective_fees,
+        sum(usd) FILTER (WHERE category = 'dispute_fee') AS dispute_fees,
+        sum(usd) FILTER (WHERE category = 'chargeback') AS chargebacks,
+        count(*) FILTER (WHERE category = 'chargeback') AS chargeback_count,
+        count(*) FILTER (WHERE category = 'gross') AS payment_count
+      FROM movement GROUP BY provider, 2 ORDER BY sum(usd) FILTER (WHERE category = 'gross') DESC NULLS LAST`);
+    return result.rows.map((row) => {
+      const costs = processorCostTotal([]);
+      costs.provider = row.provider;
+      costs.bucket = row.bucket;
+      for (const key of processorMetricKeys) {
+        costs[key] = num(row[processorMetrics[key]]);
+      }
+      return costs;
+    });
   }
 
-  /** Active count and MRR at `at`, created/churned inside [start, at). */
+  /** NOWPayments preserves fees in the settlement asset in its processed IPN. */
+  private static async cryptoFees(
+    filters: RevenueFilters,
+    start: Date,
+    end: Date,
+  ): Promise<NonNullable<RevenueReportResponseOutput["cryptoFees"]>> {
+    if (filters.provider && filters.provider !== PaymentProvider.NOWPAYMENTS) {
+      return [];
+    }
+    const result = await db.execute<
+      QueryResultRow & {
+        currency: string;
+        amount: NumLike;
+      }
+    >(sql`${paymentsCte(filters)}, verified AS (
+      SELECT DISTINCT ON (w.provider_event_id) w.provider_event_id,
+        (w.data #>> '{}')::jsonb AS ipn
+      FROM pa
+      LEFT JOIN payment_accounting_evidence e ON e.provider = pa.provider
+        AND e.source_kind = 'sale' AND e.checkout_id = pa.checkout_id
+      JOIN payment_webhooks w ON w.provider_event_id = COALESCE(pa.intent, e.external_id) || '_finished'
+      WHERE pa.provider = ${PaymentProvider.NOWPAYMENTS} AND pa.paid AND w.processed
+        AND w.created_at >= ${utcTs(start)} AND w.created_at < ${utcTs(end)}
+    )
+    SELECT upper(ipn #>> '{fee,currency}') AS currency,
+      sum(CASE
+        WHEN jsonb_typeof(ipn #> '{fee,depositFee}') = 'number'
+          AND jsonb_typeof(ipn #> '{fee,serviceFee}') = 'number'
+          AND jsonb_typeof(ipn #> '{fee,withdrawalFee}') = 'number'
+        THEN (ipn #>> '{fee,depositFee}')::numeric +
+          (ipn #>> '{fee,serviceFee}')::numeric + (ipn #>> '{fee,withdrawalFee}')::numeric
+        END) AS amount
+    FROM verified
+    WHERE ipn->>'payment_status' = 'finished'
+      AND (ipn #>> '{fee,currency}') ~ '^[A-Za-z0-9]{2,20}$'
+      AND lower(ipn #>> '{fee,currency}') = lower(ipn->>'outcome_currency')
+    GROUP BY 1 ORDER BY 1`);
+    return result.rows.flatMap(({ currency, amount }) =>
+      num(amount) > 0 ? [{ currency, amount: num(amount) }] : [],
+    );
+  }
+
+  /** Active count at `at`, created/churned inside [start, at). */
   static async subscriptionTotals(
     filters: RevenueFilters,
     start: Date,
@@ -558,34 +717,19 @@ export class RevenueReportRepository {
     const result = await db.execute<
       QueryResultRow & {
         active: NumLike;
-        mrr: NumLike;
         created: NumLike;
         churned: NumLike;
       }
     >(sql`
       SELECT
-        count(*) FILTER (WHERE s.created_at < ${tz(at)} AND (${SUB_END} IS NULL OR ${SUB_END} >= ${tz(at)})) AS active,
-        sum(CASE WHEN s.billing_interval = ${BillingInterval.YEARLY} OR s.interval = 'year' THEN lp.usd / 12 ELSE lp.usd END)
-          FILTER (WHERE s.created_at < ${tz(at)} AND (${SUB_END} IS NULL OR ${SUB_END} >= ${tz(at)})) AS mrr,
+        count(*) FILTER (WHERE ${activeSubscription(tz(at))}) AS active,
         count(*) FILTER (WHERE s.created_at >= ${tz(start)} AND s.created_at < ${tz(at)}) AS created,
         count(*) FILTER (WHERE ${SUB_END} >= ${tz(start)} AND ${SUB_END} < ${tz(at)}) AS churned
       FROM subscriptions s
-      LEFT JOIN LATERAL (
-        SELECT ${usdSql("pt.amount", "pt.currency")} AS usd
-        FROM payment_transactions pt
-        WHERE pt.user_id = s.user_id
-          AND ${REPORTABLE_PAYMENT_SQL}
-          AND pt.mode = ${CheckoutMode.SUBSCRIPTION}
-          AND pt.status IN (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED})
-          AND pt.created_at < ${utcTs(at)}
-        ORDER BY pt.created_at DESC
-        LIMIT 1
-      ) lp ON true
       WHERE ${subsFilter(filters)}`);
     const row = result.rows[0];
     return {
       active: num(row?.active),
-      mrr: num(row?.mrr),
       created: num(row?.created),
       churned: num(row?.churned),
     };
@@ -621,41 +765,17 @@ export class RevenueReportRepository {
         WITH sub_states AS (
           SELECT
             s.id,
-            (s.created_at < ${tz(start)} AND (${SUB_END} IS NULL OR ${SUB_END} >= ${tz(start)})) AS was_active,
-            (s.created_at < ${tz(at)} AND (${SUB_END} IS NULL OR ${SUB_END} >= ${tz(at)})) AS is_active,
-            CASE WHEN s.billing_interval = ${BillingInterval.YEARLY} OR s.interval = 'year'
-              THEN coalesce(open_lp.usd, 0) / 12
-              ELSE coalesce(open_lp.usd, 0) END AS open_mrr,
-            CASE WHEN s.billing_interval = ${BillingInterval.YEARLY} OR s.interval = 'year'
-              THEN coalesce(close_lp.usd, 0) / 12
-              ELSE coalesce(close_lp.usd, 0) END AS close_mrr
+            (${activeSubscription(tz(start))} AND open_lp.mrr > 0) IS TRUE AS was_active,
+            (${activeSubscription(tz(at))} AND close_lp.mrr > 0) IS TRUE AS is_active,
+            COALESCE(open_lp.mrr, 0) AS open_mrr,
+            COALESCE(close_lp.mrr, 0) AS close_mrr
           FROM subscriptions s
-          LEFT JOIN LATERAL (
-            SELECT ${usdSql("pt.amount", "pt.currency")} AS usd
-            FROM payment_transactions pt
-            WHERE pt.user_id = s.user_id
-              AND ${REPORTABLE_PAYMENT_SQL}
-              AND pt.mode = ${CheckoutMode.SUBSCRIPTION}
-              AND pt.status IN (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED})
-              AND pt.created_at < ${utcTs(start)}
-            ORDER BY pt.created_at DESC
-            LIMIT 1
-          ) open_lp ON true
-          LEFT JOIN LATERAL (
-            SELECT ${usdSql("pt.amount", "pt.currency")} AS usd
-            FROM payment_transactions pt
-            WHERE pt.user_id = s.user_id
-              AND ${REPORTABLE_PAYMENT_SQL}
-              AND pt.mode = ${CheckoutMode.SUBSCRIPTION}
-              AND pt.status IN (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED})
-              AND pt.created_at < ${utcTs(at)}
-            ORDER BY pt.created_at DESC
-            LIMIT 1
-          ) close_lp ON true
+          LEFT JOIN LATERAL ${subscriptionCharge(tz(start))} open_lp ON ${activeSubscription(tz(start))}
+          LEFT JOIN LATERAL ${subscriptionCharge(tz(at))} close_lp ON ${activeSubscription(tz(at))}
           WHERE ${subsFilter(filters)}
             AND (
-              (s.created_at < ${tz(start)} AND (${SUB_END} IS NULL OR ${SUB_END} >= ${tz(start)}))
-              OR (s.created_at < ${tz(at)} AND (${SUB_END} IS NULL OR ${SUB_END} >= ${tz(at)}))
+              (${activeSubscription(tz(start))})
+              OR (${activeSubscription(tz(at))})
             )
         )
         SELECT
@@ -680,23 +800,9 @@ export class RevenueReportRepository {
         SELECT
           coalesce(nullif(btrim(s.cancellation_reason), ''), 'unspecified') AS reason,
           count(*)::int AS count,
-          coalesce(sum(
-            CASE WHEN s.billing_interval = ${BillingInterval.YEARLY} OR s.interval = 'year'
-              THEN coalesce(lp.usd, 0) / 12
-              ELSE coalesce(lp.usd, 0) END
-          ), 0) AS "lostMrr"
+          coalesce(sum(lp.mrr), 0) AS "lostMrr"
         FROM subscriptions s
-        LEFT JOIN LATERAL (
-          SELECT ${usdSql("pt.amount", "pt.currency")} AS usd
-          FROM payment_transactions pt
-          WHERE pt.user_id = s.user_id
-            AND ${REPORTABLE_PAYMENT_SQL}
-            AND pt.mode = ${CheckoutMode.SUBSCRIPTION}
-            AND pt.status IN (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED})
-            AND pt.created_at < ${utcTs(at)}
-          ORDER BY pt.created_at DESC
-          LIMIT 1
-        ) lp ON true
+        LEFT JOIN LATERAL ${subscriptionCharge(SUB_END)} lp ON true
         WHERE ${subsFilter(filters)}
           AND ${SUB_END} >= ${tz(start)} AND ${SUB_END} < ${tz(at)}
         GROUP BY 1
@@ -741,30 +847,21 @@ export class RevenueReportRepository {
     now: Date = new Date(),
   ): Promise<NonNullable<RevenueReportResponseOutput["todayPace"]>> {
     const start = utcDay(now);
-    const cte = paymentsCte(filters);
-    const {
-      rows: [row],
-    } = await db.execute<
-      QueryResultRow & {
-        gross: NumLike;
-        refunds: NumLike;
-        payments: NumLike;
-      }
-    >(sql`${cte}
-      SELECT
-        coalesce((SELECT sum(usd) FROM pa WHERE paid AND at >= ${utcTs(start)} AND at < ${utcTs(now)}), 0) AS gross,
-        coalesce((SELECT count(*) FROM pa WHERE paid AND at >= ${utcTs(start)} AND at < ${utcTs(now)}), 0)::int AS payments,
-        coalesce((SELECT sum(${usdSql("r.amount", "r.currency")}) FROM payment_refunds r JOIN pa ON pa.id = r.transaction_id
-          WHERE r.status = ${RefundStatus.SUCCEEDED} AND r.created_at >= ${utcTs(start)} AND r.created_at < ${utcTs(now)}), 0) AS refunds`);
-    const grossUsd = round(num(row?.gross));
-    const refundsUsd = round(num(row?.refunds));
+    const providers = await RevenueReportRepository.processorCosts(
+      filters,
+      start,
+      now,
+    );
+    const total = processorCostTotal(providers);
     return {
       day: toDayKey(start),
       asOfUtc: now.toISOString().slice(11, 16),
-      grossUsd,
-      refundsUsd,
-      netUsd: round(grossUsd - refundsUsd),
-      paymentCount: num(row?.payments),
+      grossUsd: round(total.gross),
+      refundsUsd: round(total.refunds),
+      netUsd: round(afterProcessorCosts(total)),
+      paymentCount: total.paymentCount,
+      processorTotal: toProcessorCost(total),
+      processorCosts: providers.map(toProcessorCost),
     };
   }
 
@@ -792,29 +889,17 @@ export class RevenueReportRepository {
       }
     >(sql`
       SELECT v.bucket,
-        count(s.id) FILTER (WHERE s.created_at < v.e AND (${SUB_END} IS NULL OR ${SUB_END} >= v.e)) AS active,
+        count(s.id) FILTER (WHERE ${activeSubscription(sql`v.e`)}) AS active,
         count(s.id) FILTER (WHERE ${SUB_END} >= v.e - interval '30 days' AND ${SUB_END} < v.e) AS churned30,
         count(s.id) FILTER (WHERE s.created_at < v.e - interval '30 days'
           AND (${SUB_END} IS NULL OR ${SUB_END} >= v.e - interval '30 days')) AS active30,
-        sum(CASE WHEN s.billing_interval = ${BillingInterval.YEARLY} OR s.interval = 'year' THEN lp.usd / 12 ELSE lp.usd END)
-          FILTER (WHERE s.created_at < v.e AND (${SUB_END} IS NULL OR ${SUB_END} >= v.e)) AS mrr
+        sum(lp.mrr) FILTER (WHERE ${activeSubscription(sql`v.e`)}) AS mrr
       FROM (VALUES ${sql.join(ends, sql`, `)}) AS v(bucket, e)
       LEFT JOIN subscriptions s
         ON ${subsFilter(filters)}
         AND s.created_at < v.e
         AND (${SUB_END} IS NULL OR ${SUB_END} >= v.e - interval '30 days')
-      LEFT JOIN LATERAL (
-        SELECT ${usdSql("pt.amount", "pt.currency")} AS usd
-        FROM payment_transactions pt
-        WHERE s.id IS NOT NULL
-          AND pt.user_id = s.user_id
-          AND ${REPORTABLE_PAYMENT_SQL}
-          AND pt.mode = ${CheckoutMode.SUBSCRIPTION}
-          AND pt.status IN (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED})
-          AND pt.created_at < (v.e AT TIME ZONE 'UTC')
-        ORDER BY pt.created_at DESC
-        LIMIT 1
-      ) lp ON true
+      LEFT JOIN LATERAL ${subscriptionCharge(sql`v.e`)} lp ON ${activeSubscription(sql`v.e`)}
       GROUP BY v.bucket`);
     const rows = result.rows;
     return {
@@ -849,6 +934,8 @@ export class RevenueReportRepository {
     const bucket = bucketSql(sql.raw("at"), win.bucket);
     const subBucketCreated = bucketSql(sql.raw("s.created_at"), win.bucket);
     const subBucketEnded = bucketSql(SUB_END, win.bucket);
+    const now = new Date();
+    const cutoff = new Date(Math.min(win.to.getTime(), now.getTime()));
     const prevFrom = win.previousFrom;
     const prevTo = win.previousTo;
 
@@ -891,7 +978,6 @@ export class RevenueReportRepository {
       movement,
       todayPace,
       series,
-      refundSeries,
       subSeries,
       byPlan,
       byCurrency,
@@ -900,25 +986,20 @@ export class RevenueReportRepository {
       trend,
       costs,
       prevCosts,
+      priorMrr,
+      cryptoFees,
+      previousCryptoFees,
     ] = await Promise.all([
       RevenueReportRepository.paymentTotals(filters, win.from, win.to),
       prevFrom && prevTo
         ? RevenueReportRepository.paymentTotals(filters, prevFrom, prevTo)
         : Promise.resolve(null),
-      RevenueReportRepository.subscriptionTotals(
-        filters,
-        win.from,
-        new Date(Math.min(win.to.getTime(), Date.now())),
-      ),
+      RevenueReportRepository.subscriptionTotals(filters, win.from, cutoff),
       prevFrom && prevTo
         ? RevenueReportRepository.subscriptionTotals(filters, prevFrom, prevTo)
         : Promise.resolve(null),
-      RevenueReportRepository.subscriptionMovement(
-        filters,
-        win.from,
-        new Date(Math.min(win.to.getTime(), Date.now())),
-      ),
-      RevenueReportRepository.todayPace(filters),
+      RevenueReportRepository.subscriptionMovement(filters, win.from, cutoff),
+      RevenueReportRepository.todayPace(filters, now),
       db.execute<
         QueryResultRow & {
           bucket: string;
@@ -930,13 +1011,6 @@ export class RevenueReportRepository {
         SELECT ${bucket} AS bucket, kind, provider, sum(usd) AS usd
         FROM pa WHERE paid AND at >= ${from} AND at < ${to}
         GROUP BY 1, 2, 3`),
-      db.execute<QueryResultRow & { bucket: string; usd: NumLike }>(sql`${cte}
-        SELECT ${bucketSql(sql.raw("r.created_at"), win.bucket)} AS bucket,
-          sum(${usdSql("r.amount", "r.currency")}) AS usd
-        FROM payment_refunds r JOIN pa ON pa.id = r.transaction_id
-        WHERE r.status = ${RefundStatus.SUCCEEDED}
-          AND r.created_at >= ${from} AND r.created_at < ${to}
-        GROUP BY 1`),
       db.execute<
         QueryResultRow & { bucket: string; created: NumLike; churned: NumLike }
       >(sql`
@@ -955,7 +1029,7 @@ export class RevenueReportRepository {
       db.execute<
         QueryResultRow & {
           id: string;
-          user_id: string;
+          user_id: string | null;
           email: string | null;
           amount: NumLike;
           currency: string;
@@ -978,11 +1052,32 @@ export class RevenueReportRepository {
         ORDER BY pa.at DESC
         LIMIT ${RECENT_LIMIT}`),
       RevenueReportRepository.subscriptionTrend(win, filters),
-      RevenueReportRepository.processorCosts(filters, win.from, win.to),
+      RevenueReportRepository.processorCosts(
+        filters,
+        win.from,
+        win.to,
+        win.bucket,
+      ),
       prevFrom && prevTo
         ? RevenueReportRepository.processorCosts(filters, prevFrom, prevTo)
         : Promise.resolve(null),
+      prevTo && prevTo.getTime() !== win.from.getTime()
+        ? RevenueReportRepository.subscriptionMovement(
+            filters,
+            prevFrom ?? prevTo,
+            prevTo,
+          )
+        : null,
+      RevenueReportRepository.cryptoFees(filters, win.from, win.to),
+      prevFrom && prevTo
+        ? RevenueReportRepository.cryptoFees(filters, prevFrom, prevTo)
+        : [],
     ]);
+    const providerCosts = (rows: ProcessorCosts[]): ProcessorCosts[] =>
+      [...new Set(rows.map((row) => row.provider))].map((provider) => ({
+        ...processorCostTotal(rows.filter((row) => row.provider === provider)),
+        provider,
+      }));
     const costTotal = processorCostTotal(costs);
     const prevCostTotal = prevCosts ? processorCostTotal(prevCosts) : null;
 
@@ -994,17 +1089,15 @@ export class RevenueReportRepository {
           .map((r) => ({ bucket: r.bucket, value: round(num(r.usd)) })),
       );
 
-    const grossByBucket = fillBuckets(
-      win.buckets,
-      series.rows.map((row) => ({ bucket: row.bucket, value: num(row.usd) })),
-    );
-    const refundsByBucket = fillBuckets(
-      win.buckets,
-      refundSeries.rows.map((row) => ({
-        bucket: row.bucket,
-        value: num(row.usd),
-      })),
-    );
+    const collectionSeries = (
+      getAmount: (row: ProcessorCosts) => number,
+    ): number[] =>
+      fillBuckets(
+        win.buckets,
+        costs.flatMap((row) =>
+          row.bucket ? [{ bucket: row.bucket, value: getAmount(row) }] : [],
+        ),
+      ).map((value) => round(value));
 
     const toBreakdown = (
       rows: BreakdownSqlRow[],
@@ -1047,6 +1140,7 @@ export class RevenueReportRepository {
           ...new Set<string>([
             PaymentProvider.STRIPE,
             PaymentProvider.NOWPAYMENTS,
+            PaymentProvider.WHOP,
             ...series.rows.map((r) => r.provider),
           ]),
         ];
@@ -1061,10 +1155,19 @@ export class RevenueReportRepository {
         includeInternal: filters.includeInternal,
       },
       kpis: {
-        grossRevenueUsd: kpi(current.gross, previous?.gross ?? null),
-        netRevenueUsd: kpi(net(current), previous ? net(previous) : null),
-        refundsUsd: kpi(current.refunds, previous?.refunds ?? null),
-        mrrUsd: kpi(subsNow.mrr, subsPrev?.mrr ?? null),
+        grossRevenueUsd: kpi(costTotal.gross, prevCostTotal?.gross ?? null),
+        netRevenueUsd: kpi(
+          afterProcessorCosts(costTotal),
+          prevCostTotal ? afterProcessorCosts(prevCostTotal) : null,
+        ),
+        refundsUsd: kpi(costTotal.refunds, prevCostTotal?.refunds ?? null),
+        mrrUsd: kpi(
+          movement.mrrBridge.closingMrrUsd,
+          prevTo
+            ? (priorMrr?.mrrBridge.closingMrrUsd ??
+                movement.mrrBridge.openingMrrUsd)
+            : null,
+        ),
         payingCustomers: kpi(current.paying, previous?.paying ?? null),
         activeSubscriptions: kpi(subsNow.active, subsPrev?.active ?? null),
         newSubscriptions: kpi(subsNow.created, subsPrev?.created ?? null),
@@ -1090,32 +1193,30 @@ export class RevenueReportRepository {
           prevCostTotal ? afterProcessorCosts(prevCostTotal) : null,
         ),
       },
-      processorCosts: costs.map((row) => ({
-        provider: row.provider,
-        grossUsd: round(row.gross),
-        processingFeesUsd: round(row.processingFees),
-        disputeFeesUsd: round(row.disputeFees),
-        alertRefundsUsd: round(row.alertRefunds),
-        chargebacksUsd: round(row.chargebacks),
-        otherRefundsUsd: round(row.refunds - row.alertRefunds),
-        afterFeesUsd: round(afterProcessorCosts(row)),
-      })),
+      processorCosts: providerCosts(costs).map(toProcessorCost),
+      processorTotal: toProcessorCost(costTotal),
+      previousProcessorTotal: prevCostTotal
+        ? toProcessorCost(prevCostTotal)
+        : undefined,
+      previousProcessorCosts: prevCosts
+        ? providerCosts(prevCosts).map(toProcessorCost)
+        : undefined,
+      cryptoFees,
+      previousCryptoFees,
       collectionsTrend: {
         buckets: win.buckets,
         series: [
           {
             key: "grossRevenueUsd",
-            values: grossByBucket.map((value) => round(value)),
+            values: collectionSeries((row) => row.gross),
           },
           {
             key: "refundsUsd",
-            values: refundsByBucket.map((value) => round(value)),
+            values: collectionSeries((row) => row.refunds),
           },
           {
             key: "netRevenueUsd",
-            values: grossByBucket.map((value, index) =>
-              round(value - (refundsByBucket[index] ?? 0)),
-            ),
+            values: collectionSeries(afterProcessorCosts),
           },
         ],
       },

@@ -219,7 +219,7 @@ describe("Revenue dashboard on Atlas", () => {
             { timeout: 60_000 },
           );
         const pageTitle = page.getByRole("heading", {
-          name: t("widget.operatingTitle"),
+          name: t("widget.costs.title"),
           exact: true,
         });
         const [received] = await Promise.all([
@@ -237,7 +237,7 @@ describe("Revenue dashboard on Atlas", () => {
         });
         await page
           .getByRole("heading", {
-            name: t("widget.operatingTitle"),
+            name: t("widget.costs.title"),
             exact: true,
           })
           .waitFor();

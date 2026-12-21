@@ -73,6 +73,12 @@ export function reportingUserSql(column: string, includeAdmins = false): SQL {
   return sql`${sql.raw(column)} IN (SELECT ${users.id} FROM ${users} WHERE ${audience})`;
 }
 
+/** Sales remain in the cash ledger after account deletion. Alias pt. */
+export function reportingPaymentUserSql(includeAdmins = false): SQL {
+  return sql`((pt.user_id IS NULL AND pt.deleted_user_ref IS NOT NULL)
+    OR ${reportingUserSql("pt.user_id", includeAdmins)})`;
+}
+
 /** Real processor activity. SQL callers use the payment_transactions alias pt. */
 export const REPORTABLE_PAYMENT_SQL = sql`
   (pt.metadata->>'type') IS DISTINCT FROM 'accounting_fixture'

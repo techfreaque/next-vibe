@@ -63,15 +63,6 @@ function defaultCompleteDaysBounds(days: number): { from: string; to: string } {
 
 const revenueEvidenceMetric = z.enum(["gross", "refunds", "net"]);
 
-export const revenueTodayPaceSchema = z.object({
-  day: z.iso.date(),
-  asOfUtc: z.string(),
-  grossUsd: z.number(),
-  refundsUsd: z.number(),
-  netUsd: z.number(),
-  paymentCount: z.number().int().nonnegative(),
-});
-
 export const revenueMrrBridgeSchema = z.object({
   openingMrrUsd: z.number(),
   newMrrUsd: z.number(),
@@ -115,6 +106,13 @@ export const revenueProcessorCostSchema = z.object({
   provider: z.string(),
   grossUsd: z.number(),
   processingFeesUsd: z.number(),
+  refundFeesUsd: z.number(),
+  protectiveRefundsUsd: z.number(),
+  protectiveRefundCount: z.int().nonnegative(),
+  protectiveFeesUsd: z.number(),
+  customerRefundCount: z.int().nonnegative(),
+  alertRefundCount: z.int().nonnegative(),
+  chargebackCount: z.int().nonnegative(),
   disputeFeesUsd: z.number(),
   alertRefundsUsd: z.number(),
   chargebacksUsd: z.number(),
@@ -122,9 +120,27 @@ export const revenueProcessorCostSchema = z.object({
   afterFeesUsd: z.number(),
 });
 
+const cryptoFeesSchema = z.array(
+  z.object({
+    currency: z.string(),
+    amount: z.number(),
+  }),
+);
+
+export const revenueTodayPaceSchema = z.object({
+  day: z.iso.date(),
+  asOfUtc: z.string(),
+  grossUsd: z.number(),
+  refundsUsd: z.number(),
+  netUsd: z.number(),
+  processorTotal: revenueProcessorCostSchema,
+  processorCosts: z.array(revenueProcessorCostSchema),
+  paymentCount: z.number().int().nonnegative(),
+});
+
 export const recentPaymentSchema = z.object({
   id: z.string(),
-  userId: z.string(),
+  userId: z.string().nullable(),
   email: z.string().nullable(),
   amount: z.number(),
   currency: z.enum(CurrenciesArr),
@@ -245,6 +261,16 @@ const { GET } = createEndpoint({
                 transactionId: z.uuid(),
                 at: z.iso.datetime(),
                 provider: z.enum(PaymentProvider),
+                category: z.enum([
+                  "gross",
+                  "customer",
+                  "protective",
+                  "alert",
+                  "processing_fee",
+                  "refund_fee",
+                  "dispute_fee",
+                  "chargeback",
+                ]),
                 amount: z.number(),
                 currency: z.enum(CurrenciesArr),
                 usd: z.number(),
@@ -278,6 +304,31 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "widget.costs.title" as const,
         schema: z.array(revenueProcessorCostSchema).optional(),
+      }),
+      processorTotal: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.costs.title",
+        schema: revenueProcessorCostSchema.optional(),
+      }),
+      previousProcessorTotal: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.costs.priorPeriod",
+        schema: revenueProcessorCostSchema.optional(),
+      }),
+      previousProcessorCosts: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.costs.priorPeriod",
+        schema: z.array(revenueProcessorCostSchema).optional(),
+      }),
+      cryptoFees: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.costs.cryptoFees",
+        schema: cryptoFeesSchema.optional(),
+      }),
+      previousCryptoFees: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.costs.priorPeriod",
+        schema: cryptoFeesSchema.optional(),
       }),
       collectionsTrend: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -422,7 +473,7 @@ const { GET } = createEndpoint({
         },
         kpis: {
           grossRevenueUsd: { value: 1840, previous: 1320 },
-          netRevenueUsd: { value: 1790, previous: 1300 },
+          netRevenueUsd: { value: 1668.6, previous: 1238.8 },
           refundsUsd: { value: 50, previous: 20 },
           mrrUsd: { value: 1210, previous: 980 },
           payingCustomers: { value: 61, previous: 48 },
@@ -443,6 +494,13 @@ const { GET } = createEndpoint({
             provider: "enums.paymentProvider.whop",
             grossUsd: 1840,
             processingFeesUsd: 92.4,
+            refundFeesUsd: 0,
+            protectiveRefundsUsd: 0,
+            protectiveRefundCount: 0,
+            protectiveFeesUsd: 0,
+            customerRefundCount: 2,
+            alertRefundCount: 1,
+            chargebackCount: 0,
             disputeFeesUsd: 29,
             alertRefundsUsd: 29,
             chargebacksUsd: 0,
