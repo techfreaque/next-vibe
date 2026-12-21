@@ -40,7 +40,7 @@ export type FfmpegRunResult =
   | { ok: true; stdout: string }
   | {
       ok: false;
-      reason: "missing-binary" | "timeout" | "failed";
+      reason: "missing-binary" | "timeout" | "failed" | "cancelled";
       exitCode: number | null;
       stderrTail: string;
     };
@@ -51,6 +51,14 @@ function runBinary(
   timeoutMs: number | undefined,
   signal?: AbortSignal,
 ): Promise<FfmpegRunResult> {
+  if (signal?.aborted) {
+    return Promise.resolve({
+      ok: false,
+      reason: "cancelled",
+      exitCode: null,
+      stderrTail: "",
+    });
+  }
   return new Promise((resolve) => {
     let stdout = "";
     let stderr = "";
@@ -73,6 +81,11 @@ function runBinary(
       stderr = (stderr + chunk.toString("utf8")).slice(-STDERR_TAIL_CHARS * 4);
     });
     child.on("error", (error: NodeJS.ErrnoException) => {
+      // Aborting a spawned child emits an error before it exits. Hold its
+      // workspace and encoder slot until the process and its pipes close.
+      if (error.code === "ABORT_ERR") {
+        return;
+      }
       clearTimeout(timer);
       resolve({
         ok: false,
@@ -83,13 +96,13 @@ function runBinary(
     });
     child.on("close", (code) => {
       clearTimeout(timer);
-      if (code === 0 && !timedOut) {
+      if (code === 0 && !timedOut && !signal?.aborted) {
         resolve({ ok: true, stdout });
         return;
       }
       resolve({
         ok: false,
-        reason: timedOut ? "timeout" : "failed",
+        reason: signal?.aborted ? "cancelled" : timedOut ? "timeout" : "failed",
         exitCode: code,
         stderrTail: stderr.slice(-STDERR_TAIL_CHARS),
       });
@@ -102,18 +115,54 @@ function runBinary(
 let running = 0;
 const waiting: Array<() => void> = [];
 
-async function withEncodeSlot<T>(job: () => Promise<T>): Promise<T> {
-  if (running >= FFMPEG_MAX_PARALLEL) {
-    await new Promise<void>((resolve) => {
-      waiting.push(resolve);
-    });
+interface EncodeCancellation<T> {
+  signal: AbortSignal | undefined;
+  cancelled: () => T;
+}
+
+async function withEncodeSlot<T>(
+  job: () => Promise<T>,
+  cancellation?: EncodeCancellation<T>,
+): Promise<T> {
+  const signal = cancellation?.signal;
+  if (signal?.aborted && cancellation) {
+    return cancellation.cancelled();
   }
-  running++;
+  if (running >= FFMPEG_MAX_PARALLEL) {
+    const granted = await new Promise<boolean>((resolve) => {
+      const grant = (): void => {
+        signal?.removeEventListener("abort", cancel);
+        resolve(true);
+      };
+      const cancel = (): void => {
+        const index = waiting.indexOf(grant);
+        if (index >= 0) {
+          waiting.splice(index, 1);
+        }
+        resolve(false);
+      };
+      waiting.push(grant);
+      signal?.addEventListener("abort", cancel, { once: true });
+    });
+    if (!granted && cancellation) {
+      return cancellation.cancelled();
+    }
+  } else {
+    running++;
+  }
   try {
+    if (signal?.aborted && cancellation) {
+      return cancellation.cancelled();
+    }
     return await job();
   } finally {
-    running--;
-    waiting.shift()?.();
+    // Transfer the existing reservation before another caller can claim it.
+    const next = waiting.shift();
+    if (next) {
+      next();
+    } else {
+      running--;
+    }
   }
 }
 
@@ -193,6 +242,7 @@ function parseDuration(value: string | undefined): number {
 export async function probeMedia(
   filePath: string,
   logger: EndpointLogger,
+  signal?: AbortSignal,
 ): Promise<{ probe: MediaProbe } | { probe: null; failure: FfmpegRunResult }> {
   const run = await runBinary(
     "ffprobe",
@@ -206,6 +256,7 @@ export async function probeMedia(
       filePath,
     ],
     FFPROBE_TIMEOUT_MS,
+    signal,
   );
   if (!run.ok) {
     return { probe: null, failure: run };
@@ -273,12 +324,13 @@ export async function probeMedia(
 export async function probeMediaBytes(
   bytes: Buffer,
   logger: EndpointLogger,
+  signal?: AbortSignal,
 ): Promise<Awaited<ReturnType<typeof probeMedia>>> {
   const dir = await mkdtemp(path.join(tmpdir(), "vibe-ffprobe-"));
   try {
     const file = path.join(dir, "input.media");
     await writeFile(file, bytes);
-    return await probeMedia(file, logger);
+    return await probeMedia(file, logger, signal);
   } finally {
     await rm(dir, { recursive: true, force: true }).catch((error: Error) => {
       logger.warn("[ffmpeg] Temp folder not removed", {
@@ -457,6 +509,7 @@ export interface FfmpegWorkspace {
 export function withFfmpegWorkspace<T>(
   logger: EndpointLogger,
   job: (workspace: FfmpegWorkspace) => Promise<T>,
+  cancellation?: EncodeCancellation<T>,
 ): Promise<T> {
   return withEncodeSlot(async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "vibe-ffmpeg-"));
@@ -480,6 +533,7 @@ export function withFfmpegWorkspace<T>(
             ...args,
           ],
           FFMPEG_JOB_TIMEOUT_MS,
+          cancellation?.signal,
         ),
       readOutput: (name) => readFile(path.join(dir, name)),
     };
@@ -492,7 +546,7 @@ export function withFfmpegWorkspace<T>(
         });
       });
     }
-  });
+  }, cancellation);
 }
 
 /**

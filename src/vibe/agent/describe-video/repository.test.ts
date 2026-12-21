@@ -195,7 +195,10 @@ it("samples frames in the middle of evenly spaced segments", () => {
  * describe_video against a mocked NanoGPT transport: the first call answers
  * `firstResponse`, later calls describe the clip.
  */
-async function describeClip(firstResponse: () => Response) {
+async function describeClip(
+  firstResponse: () => Response,
+  signal?: AbortSignal,
+) {
   const locale = "en-US";
   const logger = createEndpointLogger(false, locale);
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
@@ -290,10 +293,34 @@ async function describeClip(firstResponse: () => Response) {
     logger,
     t,
     undefined,
-    rootlessToolExecutionContext(),
+    signal
+      ? { ...rootlessToolExecutionContext(), abortSignal: signal }
+      : rootlessToolExecutionContext(),
   );
   return { result, send, bodies, deduct, info, warn, error, videoModel };
 }
+
+it("stops a cancelled local video preparation before provider dispatch or debit", async () => {
+  const controller = new AbortController();
+  const prepare = spyOn(videoCompaction, "compactVideoForVision").mockImplementation(
+    async (bytes, mimeType, _logger, signal) => {
+      expect(signal).toBe(controller.signal);
+      controller.abort();
+      return { bytes, mimeType, compacted: false, transcodeMs: 16 };
+    },
+  );
+  const { result, send, deduct } = await describeClip(
+    () => new Response(null, { status: 500 }),
+    controller.signal,
+  );
+  expect(prepare).toHaveBeenCalledTimes(1);
+  expect(result).toMatchObject({
+    success: false,
+    message: "Tool execution was cancelled.",
+  });
+  expect(send).not.toHaveBeenCalled();
+  expect(deduct).not.toHaveBeenCalled();
+});
 
 it("a refused clip names the refusing model and never goes to another model (prod 7aY2RLu4oXcmCSZ9)", async () => {
   const { result, send, deduct, videoModel } = await describeClip(() =>

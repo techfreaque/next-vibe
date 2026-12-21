@@ -1,6 +1,6 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -141,6 +141,26 @@ function ffmpegBytes(args: string[], name: string): Buffer {
 }
 
 describe("compactVideoForVision", () => {
+  it("skips local video preparation when the calling turn has already stopped", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const bytes = Buffer.from("unused");
+    const probe = spyOn(ffmpeg, "probeMediaBytes");
+    try {
+      const result = await compactVideoForVision(
+        bytes,
+        "video/mp4",
+        logger,
+        controller.signal,
+      );
+      expect(probe).not.toHaveBeenCalled();
+      expect(result.bytes).toBe(bytes);
+      expect(result.unplayable).toBeUndefined();
+    } finally {
+      probe.mockRestore();
+    }
+  });
+
   it("returns a small playable clip untouched without re-encoding", async () => {
     const clip = ffmpegBytes(
       ["-f", "lavfi", "-i", "testsrc=size=64x64:rate=5", "-t", "1"],
@@ -240,5 +260,62 @@ describe("compactVideoForVision", () => {
     );
     const result = await compactVideoForVision(audio, "video/mp4", logger);
     expect(result.unplayable).toBe("no-video-stream");
+  });
+});
+
+describe("Describe Video encoder cancellation", () => {
+  it("removes a stopped job from the queue while both encoders are still busy", async () => {
+    const release = Promise.withResolvers<void>();
+    const busy = Array.from({ length: ffmpeg.FFMPEG_MAX_PARALLEL }, () =>
+      ffmpeg.withFfmpegWorkspace(logger, async () => release.promise),
+    );
+    const controller = new AbortController();
+    const stopped = ffmpeg.withFfmpegWorkspace(
+      logger,
+      async () => "started",
+      { signal: controller.signal, cancelled: () => "cancelled" },
+    );
+    const next = ffmpeg.withFfmpegWorkspace(logger, async () => "next");
+    try {
+      controller.abort();
+      const disposition = await Promise.race([
+        stopped,
+        Bun.sleep(250).then(() => "still queued"),
+      ]);
+      expect(disposition).toBe("cancelled");
+    } finally {
+      release.resolve();
+      await Promise.all([...busy, stopped, next]);
+    }
+    expect(await next).toBe("next");
+  });
+
+  it("stops a running ffmpeg child and cleans up its workspace", async () => {
+    const controller = new AbortController();
+    const started = Promise.withResolvers<string>();
+    const finished = ffmpeg.withFfmpegWorkspace<ffmpeg.FfmpegRunResult>(
+      logger,
+      async (workspace) => {
+        const run = workspace.ffmpeg([
+          "-re", "-f", "lavfi", "-i", "testsrc=size=64x64:rate=5",
+          "-t", "1", "-f", "null", "-",
+        ]);
+        started.resolve(workspace.dir);
+        return run;
+      },
+      {
+        signal: controller.signal,
+        cancelled: () => ({
+          ok: false,
+          reason: "cancelled",
+          exitCode: null,
+          stderrTail: "",
+        }),
+      },
+    );
+    const directory = await started.promise;
+    controller.abort();
+    expect(await finished).toMatchObject({ ok: false, reason: "cancelled" });
+    expect(existsSync(directory)).toBe(false);
   });
 });

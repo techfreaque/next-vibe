@@ -195,12 +195,26 @@ export class DescribeVideoRepository {
     let videoProbeMs: number | undefined;
     let workspaceWaitMs: number | undefined;
     const attempts: MediaProviderAttempt[] = [];
+    const signal = toolExecutionContext.abortSignal;
+    const cancelled = (): ResponseType<DescribeVideoPostResponseOutput> => {
+      const { t: aiStreamT } = aiStreamTranslation.scopedT(locale);
+      return fail({
+        message: aiStreamT("errors.userDeclinedTool"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    };
     try {
+      if (signal.aborted) {
+        return cancelled();
+      }
       const downloadStartedAt = performance.now();
       const downloaded = remoteUrl
         ? await downloadVisionMedia(remoteUrl, toolExecutionContext, logger)
         : undefined;
       downloadMs = Math.round(performance.now() - downloadStartedAt);
+      if (signal.aborted) {
+        return cancelled();
+      }
       if (downloaded?.evidence.signInRequired) {
         return rejectPrivateRemoteMedia(
           "describe-video",
@@ -249,10 +263,14 @@ export class DescribeVideoRepository {
         rawBytes,
         initialMimeType,
         logger,
+        signal,
       );
       transcodeMs = compacted.transcodeMs;
       videoProbeMs = compacted.videoProbeMs;
       workspaceWaitMs = compacted.workspaceWaitMs;
+      if (signal.aborted) {
+        return cancelled();
+      }
       // No picture to watch (audio only, a still image, a zero-frame MP4):
       // every vision model refuses it, so say why before any paid call.
       if (compacted.unplayable) {
@@ -451,12 +469,8 @@ export class DescribeVideoRepository {
         if (outcome.creditRefusal) {
           return outcome.creditRefusal;
         }
-        if (outcome.cancelledByUser) {
-          const { t: aiStreamT } = aiStreamTranslation.scopedT(locale);
-          return fail({
-            message: aiStreamT("errors.userDeclinedTool"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
+        if (outcome.cancelledByUser || signal.aborted) {
+          return cancelled();
         }
         if (outcome.contentRefused) {
           // The vision handler already recorded the provider's refusal.
@@ -597,8 +611,11 @@ export class DescribeVideoRepository {
         .find((candidate) => sameModelId(candidate.id, params.videoModelId)) ??
       null;
     const frames = imageModel
-      ? await extractVideoFrames(params.videoBytes, logger)
+      ? await extractVideoFrames(params.videoBytes, logger, params.callerSignal)
       : null;
+    if (params.callerSignal?.aborted) {
+      return { ok: false, reason: "cancelled" };
+    }
     if (!imageModel || !frames?.ok) {
       const framesReason = !imageModel
         ? `${params.videoModelId} takes no still images`

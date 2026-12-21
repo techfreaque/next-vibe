@@ -31,7 +31,7 @@ export type VideoFramesResult =
   | { ok: true; frames: VideoFrame[]; durationSeconds: number }
   | {
       ok: false;
-      reason: "unreadable" | "no-picture" | "extract-failed";
+      reason: "unreadable" | "no-picture" | "extract-failed" | "cancelled";
       detail?: string;
     };
 
@@ -52,60 +52,75 @@ export function frameTimestamps(
 export function extractVideoFrames(
   videoBytes: Buffer,
   logger: EndpointLogger,
+  signal?: AbortSignal,
 ): Promise<VideoFramesResult> {
-  return withFfmpegWorkspace(logger, async (workspace) => {
-    const inputPath = await workspace.writeInput("input.media", videoBytes);
-    const probed = await probeMedia(inputPath, logger);
-    if (!probed.probe) {
-      return {
-        ok: false,
-        reason: "unreadable",
-        detail: probed.failure.ok ? undefined : probed.failure.reason,
-      };
-    }
-    const { video } = probed.probe;
-    if (!video) {
-      return { ok: false, reason: "no-picture" };
-    }
-    const durationSeconds =
-      video.durationSeconds > 0
-        ? video.durationSeconds
-        : probed.probe.durationSeconds;
-    const frames: VideoFrame[] = [];
-    for (const [index, atSeconds] of frameTimestamps(
-      durationSeconds,
-    ).entries()) {
-      const name = `frame-${index}.jpg`;
-      const run = await workspace.ffmpeg([
-        "-ss",
-        String(atSeconds),
-        "-i",
-        inputPath,
-        "-frames:v",
-        "1",
-        "-vf",
-        `scale='min(${FRAME_MAX_DIMENSION},iw)':'min(${FRAME_MAX_DIMENSION},ih)':force_original_aspect_ratio=decrease`,
-        "-q:v",
-        "4",
-        workspace.file(name),
-      ]);
-      if (!run.ok) {
-        // A seek past the last decodable frame (a duration the container
-        // over-reports) leaves the frames before it usable.
-        logger.debug("[DescribeVideo] Frame extraction stopped", {
-          atSeconds,
-          reason: run.reason,
-          exitCode: run.exitCode,
-        });
-        continue;
+  const cancelled: VideoFramesResult = {
+    ok: false,
+    reason: "cancelled",
+  };
+  return withFfmpegWorkspace<VideoFramesResult>(
+    logger,
+    async (workspace) => {
+      const inputPath = await workspace.writeInput("input.media", videoBytes);
+      const probed = await probeMedia(inputPath, logger, signal);
+      if (signal?.aborted) {
+        return cancelled;
       }
-      const bytes = await workspace.readOutput(name).catch(() => null);
-      if (bytes && bytes.byteLength > 0) {
-        frames.push({ atSeconds, bytes, mimeType: "image/jpeg" });
+      if (!probed.probe) {
+        return {
+          ok: false,
+          reason: "unreadable",
+          detail: probed.failure.ok ? undefined : probed.failure.reason,
+        };
       }
-    }
-    return frames.length > 0
-      ? { ok: true, frames, durationSeconds }
-      : { ok: false, reason: "extract-failed" };
-  });
+      const { video } = probed.probe;
+      if (!video) {
+        return { ok: false, reason: "no-picture" };
+      }
+      const durationSeconds =
+        video.durationSeconds > 0
+          ? video.durationSeconds
+          : probed.probe.durationSeconds;
+      const frames: VideoFrame[] = [];
+      for (const [index, atSeconds] of frameTimestamps(
+        durationSeconds,
+      ).entries()) {
+        const name = `frame-${index}.jpg`;
+        const run = await workspace.ffmpeg([
+          "-ss",
+          String(atSeconds),
+          "-i",
+          inputPath,
+          "-frames:v",
+          "1",
+          "-vf",
+          `scale='min(${FRAME_MAX_DIMENSION},iw)':'min(${FRAME_MAX_DIMENSION},ih)':force_original_aspect_ratio=decrease`,
+          "-q:v",
+          "4",
+          workspace.file(name),
+        ]);
+        if (signal?.aborted) {
+          return cancelled;
+        }
+        if (!run.ok) {
+          // A seek past the last decodable frame (a duration the container
+          // over-reports) leaves the frames before it usable.
+          logger.debug("[DescribeVideo] Frame extraction stopped", {
+            atSeconds,
+            reason: run.reason,
+            exitCode: run.exitCode,
+          });
+          continue;
+        }
+        const bytes = await workspace.readOutput(name).catch(() => null);
+        if (bytes && bytes.byteLength > 0) {
+          frames.push({ atSeconds, bytes, mimeType: "image/jpeg" });
+        }
+      }
+      return frames.length > 0
+        ? { ok: true, frames, durationSeconds }
+        : { ok: false, reason: "extract-failed" };
+    },
+    { signal, cancelled: () => cancelled },
+  );
 }

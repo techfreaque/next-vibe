@@ -181,12 +181,25 @@ export async function compactVideoForVision(
   rawBytes: Buffer,
   mimeType: string,
   logger: EndpointLogger,
+  signal?: AbortSignal,
 ): Promise<CompactVideoResult> {
+  const unchanged = {
+    bytes: rawBytes,
+    mimeType,
+    compacted: false,
+    transcodeMs: 0,
+  };
+  if (signal?.aborted) {
+    return unchanged;
+  }
   // A clip whose decoded and upload sizes fit never needs an encoder slot,
   // even when a large local encode or frame extraction is already queued.
   const probeStartedAt = performance.now();
-  const probed = await probeMediaBytes(rawBytes, logger);
+  const probed = await probeMediaBytes(rawBytes, logger, signal);
   const videoProbeMs = Math.round(performance.now() - probeStartedAt);
+  if (signal?.aborted) {
+    return { ...unchanged, videoProbeMs };
+  }
   const unplayable = unplayableVideoReason(probed);
   const probe = probed.probe;
   const plan = planVideoCompaction(rawBytes.byteLength, probe, mimeType);
@@ -201,93 +214,110 @@ export async function compactVideoForVision(
     };
   }
   const startedAt = performance.now();
-  return withFfmpegWorkspace(logger, async (workspace) => {
-    const workspaceWaitMs = Math.round(performance.now() - startedAt);
-    const inputPath = await workspace.writeInput("input.media", rawBytes);
-    const outputPath = workspace.file("compact.mp4");
-    // Drop frames before scaling so only frames sent to vision are resized.
-    const videoFilter = `fps=${String(plan.targetFps)},scale='min(${String(plan.maxDimension)},iw)':'min(${String(plan.maxDimension)},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2`;
-    const audioArgs = probe?.audio
-      ? ["-c:a", "aac", "-b:a", "64k", "-ac", "1"]
-      : ["-an"];
-    const run = await workspace.ffmpeg([
-      "-i",
-      inputPath,
-      "-vf",
-      videoFilter,
-      "-c:v",
-      "libx264",
-      "-preset",
-      "ultrafast",
-      "-crf",
-      "28",
-      "-pix_fmt",
-      "yuv420p",
-      ...audioArgs,
-      "-movflags",
-      "+faststart",
-      outputPath,
-    ]);
-    const transcodeMs = Math.round(performance.now() - startedAt);
-    const originalOverBudget =
-      plan.reason === "decoded-rgb-limit" ||
-      plan.reason === "payload-size-limit";
-    if (!run.ok) {
-      logger.warn("[DescribeVideo] Could not downscale oversized video", {
-        reason: run.reason,
-        exitCode: run.exitCode,
-        originalBytes: rawBytes.byteLength,
-        estimatedDecodedRgbBytes: plan.estimatedDecodedRgbBytes,
-        transcodeMs,
-      });
+  return withFfmpegWorkspace<CompactVideoResult>(
+    logger,
+    async (workspace) => {
+      const workspaceWaitMs = Math.round(performance.now() - startedAt);
+      const inputPath = await workspace.writeInput("input.media", rawBytes);
+      const outputPath = workspace.file("compact.mp4");
+      // Drop frames before scaling so only frames sent to vision are resized.
+      const videoFilter = `fps=${String(plan.targetFps)},scale='min(${String(plan.maxDimension)},iw)':'min(${String(plan.maxDimension)},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2`;
+      const audioArgs = probe?.audio
+        ? ["-c:a", "aac", "-b:a", "64k", "-ac", "1"]
+        : ["-an"];
+      const run = await workspace.ffmpeg([
+        "-i",
+        inputPath,
+        "-vf",
+        videoFilter,
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-crf",
+        "28",
+        "-pix_fmt",
+        "yuv420p",
+        ...audioArgs,
+        "-movflags",
+        "+faststart",
+        outputPath,
+      ]);
+      const transcodeMs = Math.round(performance.now() - startedAt);
+      if (signal?.aborted) {
+        return { ...unchanged, transcodeMs, videoProbeMs, workspaceWaitMs };
+      }
+      const originalOverBudget =
+        plan.reason === "decoded-rgb-limit" ||
+        plan.reason === "payload-size-limit";
+      if (!run.ok) {
+        logger.warn("[DescribeVideo] Could not downscale oversized video", {
+          reason: run.reason,
+          exitCode: run.exitCode,
+          originalBytes: rawBytes.byteLength,
+          estimatedDecodedRgbBytes: plan.estimatedDecodedRgbBytes,
+          transcodeMs,
+        });
+        return {
+          bytes: rawBytes,
+          mimeType,
+          compacted: false,
+          transcodeMs,
+          videoProbeMs,
+          workspaceWaitMs,
+          ...(originalOverBudget && { inlineLimitExceeded: true }),
+        };
+      }
+      const compactBytes = await workspace.readOutput("compact.mp4");
+      if (compactBytes.byteLength === 0) {
+        return {
+          bytes: rawBytes,
+          mimeType,
+          compacted: false,
+          transcodeMs,
+          videoProbeMs,
+          workspaceWaitMs,
+          ...(originalOverBudget && { inlineLimitExceeded: true }),
+        };
+      }
+      logger.info(
+        "[DescribeVideo] Downscaled oversized video for vision model",
+        {
+          reason: plan.reason,
+          originalBytes: rawBytes.byteLength,
+          compactBytes: compactBytes.byteLength,
+          estimatedDecodedRgbBytes: plan.estimatedDecodedRgbBytes,
+          targetFps: plan.targetFps,
+          maxDimension: plan.maxDimension,
+          transcodeMs,
+        },
+      );
+      const exceedsRawBudget =
+        compactBytes.byteLength > DESCRIBE_VIDEO_MAX_RAW_BYTES;
+      const exceedsDecodedBudget =
+        !exceedsRawBudget &&
+        estimateDecodedVideoRgbBytes(
+          (await probeMedia(outputPath, logger, signal)).probe,
+        ) > DESCRIBE_VIDEO_MAX_DECODED_RGB_BYTES;
       return {
-        bytes: rawBytes,
-        mimeType,
-        compacted: false,
+        bytes: compactBytes,
+        mimeType: "video/mp4",
+        compacted: true,
         transcodeMs,
         videoProbeMs,
         workspaceWaitMs,
-        ...(originalOverBudget && { inlineLimitExceeded: true }),
+        ...((exceedsRawBudget || exceedsDecodedBudget) && {
+          inlineLimitExceeded: true,
+        }),
       };
-    }
-    const compactBytes = await workspace.readOutput("compact.mp4");
-    if (compactBytes.byteLength === 0) {
-      return {
-        bytes: rawBytes,
-        mimeType,
-        compacted: false,
-        transcodeMs,
+    },
+    {
+      signal,
+      cancelled: () => ({
+        ...unchanged,
         videoProbeMs,
-        workspaceWaitMs,
-        ...(originalOverBudget && { inlineLimitExceeded: true }),
-      };
-    }
-    logger.info("[DescribeVideo] Downscaled oversized video for vision model", {
-      reason: plan.reason,
-      originalBytes: rawBytes.byteLength,
-      compactBytes: compactBytes.byteLength,
-      estimatedDecodedRgbBytes: plan.estimatedDecodedRgbBytes,
-      targetFps: plan.targetFps,
-      maxDimension: plan.maxDimension,
-      transcodeMs,
-    });
-    const exceedsRawBudget =
-      compactBytes.byteLength > DESCRIBE_VIDEO_MAX_RAW_BYTES;
-    const exceedsDecodedBudget =
-      !exceedsRawBudget &&
-      estimateDecodedVideoRgbBytes(
-        (await probeMedia(outputPath, logger)).probe,
-      ) > DESCRIBE_VIDEO_MAX_DECODED_RGB_BYTES;
-    return {
-      bytes: compactBytes,
-      mimeType: "video/mp4",
-      compacted: true,
-      transcodeMs,
-      videoProbeMs,
-      workspaceWaitMs,
-      ...((exceedsRawBudget || exceedsDecodedBudget) && {
-        inlineLimitExceeded: true,
+        workspaceWaitMs: Math.round(performance.now() - startedAt),
       }),
-    };
-  });
+    },
+  );
 }
