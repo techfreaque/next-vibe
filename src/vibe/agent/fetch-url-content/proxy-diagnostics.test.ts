@@ -176,6 +176,61 @@ it("returns CSS without interpreting stylesheet strings as HTML", async () => {
   });
 });
 
+it.each([
+  { mode: VibeMode.AGENT, host: "example.test", reset: false },
+  { mode: VibeMode.CLOUD, host: "raw.githubusercontent.com", reset: false },
+  { mode: VibeMode.AGENT, host: "example.test", reset: true },
+])("counts no supplier recovery when the direct lane was planned ($mode, reset $reset)", async ({ mode, host, reset }) => {
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = mode;
+  const service = FetchUrlContentRepository.getFetchUrlService();
+  const fetchUrl = service.fetchUrl.bind(service);
+  const url = `https://${host}/fixture/${crypto.randomUUID()}`;
+  const calls: string[] = [];
+  const fixture = Object.assign(
+    async (input: RequestInfo | URL) => {
+      const target = String(input);
+      calls.push(target);
+      if (target === url && reset && calls.length === 2) {
+        return Promise.reject(Object.assign(new Error("Fixture reset"), { code: "ECONNRESET" }));
+      }
+      return target.endsWith("/robots.txt")
+        ? new Response(null, { status: 404 })
+        : new Response("Fixture page", { headers: { "content-type": "text/plain" } });
+    },
+    { preconnect: fetch.preconnect },
+  );
+  const scrape = spyOn(service, "fetchUrl").mockImplementation((target) => fetchUrl(target, fixture));
+  const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+  const upload = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(() =>
+    Promise.reject(new Error("Fixture cache disabled")),
+  );
+  const logger = createEndpointLogger(false, "en-US");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT("en-US");
+  try {
+    expect(await FetchUrlContentRepository.fetchUrl(
+      url, undefined, logger, t, rootlessToolExecutionContext(),
+    )).toMatchObject({ success: true, data: { statusCode: 200, content: "Fixture page" } });
+    expect(calls).toEqual([`https://${host}/robots.txt`, url, ...(reset ? [url] : [])]);
+    if (reset) {
+      expect(error).toHaveBeenCalledWith(
+        "Fetch URL direct request reset before headers",
+        expect.objectContaining({ recovered: true, transportCode: "ECONNRESET" }),
+      );
+    } else {
+      expect(error).not.toHaveBeenCalled();
+    }
+    expect(info).not.toHaveBeenCalledWith(OperationalOutcome.FETCH_DIRECT, expect.anything());
+  } finally {
+    info.mockRestore();
+    error.mockRestore();
+    upload.mockRestore();
+    list.mockRestore();
+    scrape.mockRestore();
+  }
+});
+
 it.each(["robots-disallowed", "robots-unavailable", "deadline", "transport-error"] as const)(
   "keeps a direct-first robots %s out of the render providers",
   async (outcome) => {

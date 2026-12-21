@@ -3959,9 +3959,13 @@ export class FetchUrlContentRepository {
     const winner = phases.find(
       (attempt) => attempt.ok || attempt.mode === result.statuslessPageMode,
     );
+    const directSuccess =
+      result.directLane?.outcome === "recovered"
+        ? result.directLane
+        : undefined;
     if (winner) {
       recordLaneTiming(winner, winner.mode);
-    } else if (result.directLane?.outcome === "recovered") {
+    } else if (directSuccess) {
       recordLaneTiming(lastCompletedLane, "direct");
     } else if (result.scrapingBeeMs !== undefined) {
       recordLaneTiming(lastCompletedLane, "scrapingbee");
@@ -3969,7 +3973,7 @@ export class FetchUrlContentRepository {
 
     const recoveredBy =
       (result.scrapingBeeMs !== undefined ? "scrapingbee" : winner?.mode) ??
-      (result.directLane?.outcome === "recovered" ? "direct" : undefined);
+      (directSuccess ? "direct" : undefined);
     // The hedge intentionally cancels a lane after another lane supplies
     // a verified answer. That cancellation does not prove a fetch failed.
     // The Scrappey recovery counters require a failed lane and its actual
@@ -4040,23 +4044,29 @@ export class FetchUrlContentRepository {
       });
     }
 
-    if (result.directLane?.outcome === "recovered") {
-      if (result.directLane.targetResetBeforeRetry) {
-        logger.error("Fetch URL direct request reset before headers", {
-          recovered: true,
-          transportCode: "ECONNRESET",
-          targetHost,
-          requestedUrlTag,
-          directLane: { ...result.directLane },
-        });
-      }
-      // Both scraper lanes failed at the supplier; our own fetch delivered.
+    if (directSuccess?.targetResetBeforeRetry) {
+      logger.error("Fetch URL direct request reset before headers", {
+        recovered: true,
+        transportCode: "ECONNRESET",
+        targetHost,
+        requestedUrlTag,
+        directLane: { ...directSuccess },
+      });
+    }
+    // The direct lane reports "recovered" for every successful page, even
+    // when it was the planned first or only lane. The recovery counter tracks
+    // pages that needed it after a failed scraper attempt or account hold.
+    if (
+      directSuccess &&
+      (result.scrappeyAccountHold ||
+        phases.some((attempt) => !attempt.ok && !attempt.cancelledByHedge))
+    ) {
       logger.info(OperationalOutcome.FETCH_DIRECT, {
         provider: "scrappey",
         targetHost,
         requestedPathTag,
         requestedUrlTag,
-        directLane: { ...result.directLane },
+        directLane: { ...directSuccess },
         ...(result.scrappeyAccountHold && {
           scrappeyAccountHold: { ...result.scrappeyAccountHold },
         }),
