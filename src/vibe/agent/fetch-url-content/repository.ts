@@ -518,7 +518,7 @@ type FetchUrlOutcome = FetchResult<FetchUrlResult> & {
 /** Cache TTL in milliseconds (5 minutes) */
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-/** Keep the optional cache lookup within the 90 s route budget. */
+/** Keep an optional cache lookup from delaying the fetch lanes. */
 const CACHE_LOOKUP_DEADLINE_MS = 2_000;
 
 const HOT_CACHE_MAX_BYTES = 4 * 1024 * 1024;
@@ -793,8 +793,8 @@ class FetchUrlService {
    * Scrappey solves anti-bot pages in a real browser; ordinary pages (Google
    * Books, Open Library, fandom wikis, AliExpress) regularly passed 30 s, and
    * every such run came back as a timeout (prod error log, Aug-Nov 2026).
-   * The browser run gets 50 s, the plain-request fallback 25 s: both together
-   * leave room for cache lookup and conversion in the 90 s tool timeout.
+   * Browser and plain-request headers have separate limits. Each can then
+   * use its body-read grace period after headers arrive.
    */
   readonly BROWSER_DEADLINE_MS = 50_000;
   /** Plain-request fallback: no rendering, so a page answers in seconds. */
@@ -805,7 +805,7 @@ class FetchUrlService {
    * finish reading and decoding the response body instead of aborting mid-read.
    */
   readonly BODY_READ_GRACE_MS = 10_000;
-  /** Worst case of both attempts, still under the 90 s tool timeout. */
+  /** Budget used to calculate the time left for alternate fetch lanes. */
   readonly TIMEOUT = this.BROWSER_DEADLINE_MS + this.REQUEST_MODE_DEADLINE_MS;
   /**
    * A browser run with no answer after this long is quiet: request mode then

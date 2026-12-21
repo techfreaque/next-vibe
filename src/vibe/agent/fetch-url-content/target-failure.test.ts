@@ -1,8 +1,11 @@
 import { expect, it, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { handlerDeadlineMs } from "next-vibe/core/route/handler";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 
+import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import { FetchUrlContentRepository, type ScrapeAttempt } from "./repository";
 import { takeFetchUrlTurnTiming } from "./turn-timing-evidence";
@@ -10,6 +13,10 @@ import { takeFetchUrlTurnTiming } from "./turn-timing-evidence";
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const service = FetchUrlContentRepository.getFetchUrlService();
 type Outcome = Awaited<ReturnType<typeof service.fetchUrl>>;
+
+it("lets Fetch URL's per-phase limits determine its terminal result", () => {
+  expect(handlerDeadlineMs(definition.GET.timeoutMs, Platform.AI, undefined)).toBeNull();
+});
 
 const browser: ScrapeAttempt = {
   mode: "browser",

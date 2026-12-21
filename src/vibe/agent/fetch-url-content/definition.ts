@@ -35,6 +35,9 @@ const { GET } = createEndpoint({
   title: "get.title" as const,
   titleShort: "get.titleShort" as const,
   description: "get.description" as const,
+  // Sequential scraper lanes can each receive headers near their own deadline
+  // and still be reading a bounded body when the generic handler would expire.
+  timeoutMs: 0,
   category: "ai",
   subCategory: "Tools",
   tags: [
