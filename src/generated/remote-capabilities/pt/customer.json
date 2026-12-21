@@ -86505,6 +86505,294 @@
                             },
                             "type": "optional"
                           },
+                          "skRuzStatementFigures": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "reportId": {
+                                      "def": {
+                                        "type": "number",
+                                        "checks": [
+                                          {
+                                            "def": {
+                                              "type": "number",
+                                              "check": "number_format",
+                                              "abort": false,
+                                              "format": "safeint"
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          },
+                                          {}
+                                        ]
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    },
+                                    "currency": {
+                                      "def": {
+                                        "type": "literal",
+                                        "values": ["EUR"]
+                                      },
+                                      "type": "literal",
+                                      "values": {}
+                                    },
+                                    "current": {
+                                      "def": {
+                                        "type": "object",
+                                        "shape": {
+                                          "periodStart": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          "periodEnd": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          "totalAssets": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": [
+                                                    {
+                                                      "def": {
+                                                        "type": "number",
+                                                        "check": "number_format",
+                                                        "abort": false,
+                                                        "format": "safeint"
+                                                      },
+                                                      "type": "number",
+                                                      "isFinite": true
+                                                    }
+                                                  ]
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              }
+                                            },
+                                            "type": "nullable"
+                                          },
+                                          "equity": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": [
+                                                    {
+                                                      "def": {
+                                                        "type": "number",
+                                                        "check": "number_format",
+                                                        "abort": false,
+                                                        "format": "safeint"
+                                                      },
+                                                      "type": "number",
+                                                      "isFinite": true
+                                                    }
+                                                  ]
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              }
+                                            },
+                                            "type": "nullable"
+                                          },
+                                          "netTurnover": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": [
+                                                    {
+                                                      "def": {
+                                                        "type": "number",
+                                                        "check": "number_format",
+                                                        "abort": false,
+                                                        "format": "safeint"
+                                                      },
+                                                      "type": "number",
+                                                      "isFinite": true
+                                                    }
+                                                  ]
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              }
+                                            },
+                                            "type": "nullable"
+                                          },
+                                          "profitAfterTax": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": [
+                                                    {
+                                                      "def": {
+                                                        "type": "number",
+                                                        "check": "number_format",
+                                                        "abort": false,
+                                                        "format": "safeint"
+                                                      },
+                                                      "type": "number",
+                                                      "isFinite": true
+                                                    }
+                                                  ]
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              }
+                                            },
+                                            "type": "nullable"
+                                          }
+                                        }
+                                      },
+                                      "type": "object"
+                                    },
+                                    "prior": {
+                                      "def": {
+                                        "type": "nullable",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "object",
+                                            "shape": {
+                                              "periodStart": {
+                                                "def": {
+                                                  "type": "string"
+                                                },
+                                                "type": "string"
+                                              },
+                                              "periodEnd": {
+                                                "def": {
+                                                  "type": "string"
+                                                },
+                                                "type": "string"
+                                              },
+                                              "totalAssets": {
+                                                "def": {
+                                                  "type": "nullable",
+                                                  "innerType": {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "checks": [
+                                                        {
+                                                          "def": {
+                                                            "type": "number",
+                                                            "check": "number_format",
+                                                            "abort": false,
+                                                            "format": "safeint"
+                                                          },
+                                                          "type": "number",
+                                                          "isFinite": true
+                                                        }
+                                                      ]
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                },
+                                                "type": "nullable"
+                                              },
+                                              "equity": {
+                                                "def": {
+                                                  "type": "nullable",
+                                                  "innerType": {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "checks": [
+                                                        {
+                                                          "def": {
+                                                            "type": "number",
+                                                            "check": "number_format",
+                                                            "abort": false,
+                                                            "format": "safeint"
+                                                          },
+                                                          "type": "number",
+                                                          "isFinite": true
+                                                        }
+                                                      ]
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                },
+                                                "type": "nullable"
+                                              },
+                                              "netTurnover": {
+                                                "def": {
+                                                  "type": "nullable",
+                                                  "innerType": {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "checks": [
+                                                        {
+                                                          "def": {
+                                                            "type": "number",
+                                                            "check": "number_format",
+                                                            "abort": false,
+                                                            "format": "safeint"
+                                                          },
+                                                          "type": "number",
+                                                          "isFinite": true
+                                                        }
+                                                      ]
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                },
+                                                "type": "nullable"
+                                              },
+                                              "profitAfterTax": {
+                                                "def": {
+                                                  "type": "nullable",
+                                                  "innerType": {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "checks": [
+                                                        {
+                                                          "def": {
+                                                            "type": "number",
+                                                            "check": "number_format",
+                                                            "abort": false,
+                                                            "format": "safeint"
+                                                          },
+                                                          "type": "number",
+                                                          "isFinite": true
+                                                        }
+                                                      ]
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                },
+                                                "type": "nullable"
+                                              }
+                                            }
+                                          },
+                                          "type": "object"
+                                        }
+                                      },
+                                      "type": "nullable"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "type": "optional"
+                          },
                           "statementCount": {
                             "def": {
                               "type": "optional",
@@ -87305,6 +87593,294 @@
                                 }
                               },
                               "type": "nullable"
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "skRuzStatementFigures": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "object",
+                                "shape": {
+                                  "reportId": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  },
+                                  "currency": {
+                                    "def": {
+                                      "type": "literal",
+                                      "values": ["EUR"]
+                                    },
+                                    "type": "literal",
+                                    "values": {}
+                                  },
+                                  "current": {
+                                    "def": {
+                                      "type": "object",
+                                      "shape": {
+                                        "periodStart": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "periodEnd": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "totalAssets": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": [
+                                                  {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "check": "number_format",
+                                                      "abort": false,
+                                                      "format": "safeint"
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                ]
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "nullable"
+                                        },
+                                        "equity": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": [
+                                                  {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "check": "number_format",
+                                                      "abort": false,
+                                                      "format": "safeint"
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                ]
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "nullable"
+                                        },
+                                        "netTurnover": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": [
+                                                  {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "check": "number_format",
+                                                      "abort": false,
+                                                      "format": "safeint"
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                ]
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "nullable"
+                                        },
+                                        "profitAfterTax": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": [
+                                                  {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "check": "number_format",
+                                                      "abort": false,
+                                                      "format": "safeint"
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                ]
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "nullable"
+                                        }
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "prior": {
+                                    "def": {
+                                      "type": "nullable",
+                                      "innerType": {
+                                        "def": {
+                                          "type": "object",
+                                          "shape": {
+                                            "periodStart": {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            },
+                                            "periodEnd": {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            },
+                                            "totalAssets": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "number",
+                                                    "checks": [
+                                                      {
+                                                        "def": {
+                                                          "type": "number",
+                                                          "check": "number_format",
+                                                          "abort": false,
+                                                          "format": "safeint"
+                                                        },
+                                                        "type": "number",
+                                                        "isFinite": true
+                                                      }
+                                                    ]
+                                                  },
+                                                  "type": "number",
+                                                  "isFinite": true
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            },
+                                            "equity": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "number",
+                                                    "checks": [
+                                                      {
+                                                        "def": {
+                                                          "type": "number",
+                                                          "check": "number_format",
+                                                          "abort": false,
+                                                          "format": "safeint"
+                                                        },
+                                                        "type": "number",
+                                                        "isFinite": true
+                                                      }
+                                                    ]
+                                                  },
+                                                  "type": "number",
+                                                  "isFinite": true
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            },
+                                            "netTurnover": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "number",
+                                                    "checks": [
+                                                      {
+                                                        "def": {
+                                                          "type": "number",
+                                                          "check": "number_format",
+                                                          "abort": false,
+                                                          "format": "safeint"
+                                                        },
+                                                        "type": "number",
+                                                        "isFinite": true
+                                                      }
+                                                    ]
+                                                  },
+                                                  "type": "number",
+                                                  "isFinite": true
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            },
+                                            "profitAfterTax": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "number",
+                                                    "checks": [
+                                                      {
+                                                        "def": {
+                                                          "type": "number",
+                                                          "check": "number_format",
+                                                          "abort": false,
+                                                          "format": "safeint"
+                                                        },
+                                                        "type": "number",
+                                                        "isFinite": true
+                                                      }
+                                                    ]
+                                                  },
+                                                  "type": "number",
+                                                  "isFinite": true
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            }
+                                          }
+                                        },
+                                        "type": "object"
+                                      }
+                                    },
+                                    "type": "nullable"
+                                  }
+                                }
+                              },
+                              "type": "object"
                             }
                           },
                           "type": "optional"
@@ -88447,6 +89023,294 @@
                             },
                             "type": "optional"
                           },
+                          "skRuzStatementFigures": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "reportId": {
+                                      "def": {
+                                        "type": "number",
+                                        "checks": [
+                                          {
+                                            "def": {
+                                              "type": "number",
+                                              "check": "number_format",
+                                              "abort": false,
+                                              "format": "safeint"
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          },
+                                          {}
+                                        ]
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    },
+                                    "currency": {
+                                      "def": {
+                                        "type": "literal",
+                                        "values": ["EUR"]
+                                      },
+                                      "type": "literal",
+                                      "values": {}
+                                    },
+                                    "current": {
+                                      "def": {
+                                        "type": "object",
+                                        "shape": {
+                                          "periodStart": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          "periodEnd": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          "totalAssets": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": [
+                                                    {
+                                                      "def": {
+                                                        "type": "number",
+                                                        "check": "number_format",
+                                                        "abort": false,
+                                                        "format": "safeint"
+                                                      },
+                                                      "type": "number",
+                                                      "isFinite": true
+                                                    }
+                                                  ]
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              }
+                                            },
+                                            "type": "nullable"
+                                          },
+                                          "equity": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": [
+                                                    {
+                                                      "def": {
+                                                        "type": "number",
+                                                        "check": "number_format",
+                                                        "abort": false,
+                                                        "format": "safeint"
+                                                      },
+                                                      "type": "number",
+                                                      "isFinite": true
+                                                    }
+                                                  ]
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              }
+                                            },
+                                            "type": "nullable"
+                                          },
+                                          "netTurnover": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": [
+                                                    {
+                                                      "def": {
+                                                        "type": "number",
+                                                        "check": "number_format",
+                                                        "abort": false,
+                                                        "format": "safeint"
+                                                      },
+                                                      "type": "number",
+                                                      "isFinite": true
+                                                    }
+                                                  ]
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              }
+                                            },
+                                            "type": "nullable"
+                                          },
+                                          "profitAfterTax": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": [
+                                                    {
+                                                      "def": {
+                                                        "type": "number",
+                                                        "check": "number_format",
+                                                        "abort": false,
+                                                        "format": "safeint"
+                                                      },
+                                                      "type": "number",
+                                                      "isFinite": true
+                                                    }
+                                                  ]
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              }
+                                            },
+                                            "type": "nullable"
+                                          }
+                                        }
+                                      },
+                                      "type": "object"
+                                    },
+                                    "prior": {
+                                      "def": {
+                                        "type": "nullable",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "object",
+                                            "shape": {
+                                              "periodStart": {
+                                                "def": {
+                                                  "type": "string"
+                                                },
+                                                "type": "string"
+                                              },
+                                              "periodEnd": {
+                                                "def": {
+                                                  "type": "string"
+                                                },
+                                                "type": "string"
+                                              },
+                                              "totalAssets": {
+                                                "def": {
+                                                  "type": "nullable",
+                                                  "innerType": {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "checks": [
+                                                        {
+                                                          "def": {
+                                                            "type": "number",
+                                                            "check": "number_format",
+                                                            "abort": false,
+                                                            "format": "safeint"
+                                                          },
+                                                          "type": "number",
+                                                          "isFinite": true
+                                                        }
+                                                      ]
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                },
+                                                "type": "nullable"
+                                              },
+                                              "equity": {
+                                                "def": {
+                                                  "type": "nullable",
+                                                  "innerType": {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "checks": [
+                                                        {
+                                                          "def": {
+                                                            "type": "number",
+                                                            "check": "number_format",
+                                                            "abort": false,
+                                                            "format": "safeint"
+                                                          },
+                                                          "type": "number",
+                                                          "isFinite": true
+                                                        }
+                                                      ]
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                },
+                                                "type": "nullable"
+                                              },
+                                              "netTurnover": {
+                                                "def": {
+                                                  "type": "nullable",
+                                                  "innerType": {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "checks": [
+                                                        {
+                                                          "def": {
+                                                            "type": "number",
+                                                            "check": "number_format",
+                                                            "abort": false,
+                                                            "format": "safeint"
+                                                          },
+                                                          "type": "number",
+                                                          "isFinite": true
+                                                        }
+                                                      ]
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                },
+                                                "type": "nullable"
+                                              },
+                                              "profitAfterTax": {
+                                                "def": {
+                                                  "type": "nullable",
+                                                  "innerType": {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "checks": [
+                                                        {
+                                                          "def": {
+                                                            "type": "number",
+                                                            "check": "number_format",
+                                                            "abort": false,
+                                                            "format": "safeint"
+                                                          },
+                                                          "type": "number",
+                                                          "isFinite": true
+                                                        }
+                                                      ]
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                },
+                                                "type": "nullable"
+                                              }
+                                            }
+                                          },
+                                          "type": "object"
+                                        }
+                                      },
+                                      "type": "nullable"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "type": "optional"
+                          },
                           "statementCount": {
                             "def": {
                               "type": "optional",
@@ -89247,6 +90111,294 @@
                                 }
                               },
                               "type": "nullable"
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "skRuzStatementFigures": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "object",
+                                "shape": {
+                                  "reportId": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  },
+                                  "currency": {
+                                    "def": {
+                                      "type": "literal",
+                                      "values": ["EUR"]
+                                    },
+                                    "type": "literal",
+                                    "values": {}
+                                  },
+                                  "current": {
+                                    "def": {
+                                      "type": "object",
+                                      "shape": {
+                                        "periodStart": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "periodEnd": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "totalAssets": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": [
+                                                  {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "check": "number_format",
+                                                      "abort": false,
+                                                      "format": "safeint"
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                ]
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "nullable"
+                                        },
+                                        "equity": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": [
+                                                  {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "check": "number_format",
+                                                      "abort": false,
+                                                      "format": "safeint"
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                ]
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "nullable"
+                                        },
+                                        "netTurnover": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": [
+                                                  {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "check": "number_format",
+                                                      "abort": false,
+                                                      "format": "safeint"
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                ]
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "nullable"
+                                        },
+                                        "profitAfterTax": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": [
+                                                  {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "check": "number_format",
+                                                      "abort": false,
+                                                      "format": "safeint"
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                ]
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "nullable"
+                                        }
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "prior": {
+                                    "def": {
+                                      "type": "nullable",
+                                      "innerType": {
+                                        "def": {
+                                          "type": "object",
+                                          "shape": {
+                                            "periodStart": {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            },
+                                            "periodEnd": {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            },
+                                            "totalAssets": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "number",
+                                                    "checks": [
+                                                      {
+                                                        "def": {
+                                                          "type": "number",
+                                                          "check": "number_format",
+                                                          "abort": false,
+                                                          "format": "safeint"
+                                                        },
+                                                        "type": "number",
+                                                        "isFinite": true
+                                                      }
+                                                    ]
+                                                  },
+                                                  "type": "number",
+                                                  "isFinite": true
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            },
+                                            "equity": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "number",
+                                                    "checks": [
+                                                      {
+                                                        "def": {
+                                                          "type": "number",
+                                                          "check": "number_format",
+                                                          "abort": false,
+                                                          "format": "safeint"
+                                                        },
+                                                        "type": "number",
+                                                        "isFinite": true
+                                                      }
+                                                    ]
+                                                  },
+                                                  "type": "number",
+                                                  "isFinite": true
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            },
+                                            "netTurnover": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "number",
+                                                    "checks": [
+                                                      {
+                                                        "def": {
+                                                          "type": "number",
+                                                          "check": "number_format",
+                                                          "abort": false,
+                                                          "format": "safeint"
+                                                        },
+                                                        "type": "number",
+                                                        "isFinite": true
+                                                      }
+                                                    ]
+                                                  },
+                                                  "type": "number",
+                                                  "isFinite": true
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            },
+                                            "profitAfterTax": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "number",
+                                                    "checks": [
+                                                      {
+                                                        "def": {
+                                                          "type": "number",
+                                                          "check": "number_format",
+                                                          "abort": false,
+                                                          "format": "safeint"
+                                                        },
+                                                        "type": "number",
+                                                        "isFinite": true
+                                                      }
+                                                    ]
+                                                  },
+                                                  "type": "number",
+                                                  "isFinite": true
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            }
+                                          }
+                                        },
+                                        "type": "object"
+                                      }
+                                    },
+                                    "type": "nullable"
+                                  }
+                                }
+                              },
+                              "type": "object"
                             }
                           },
                           "type": "optional"
@@ -90335,6 +91487,294 @@
                             },
                             "type": "optional"
                           },
+                          "skRuzStatementFigures": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "reportId": {
+                                      "def": {
+                                        "type": "number",
+                                        "checks": [
+                                          {
+                                            "def": {
+                                              "type": "number",
+                                              "check": "number_format",
+                                              "abort": false,
+                                              "format": "safeint"
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          },
+                                          {}
+                                        ]
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    },
+                                    "currency": {
+                                      "def": {
+                                        "type": "literal",
+                                        "values": ["EUR"]
+                                      },
+                                      "type": "literal",
+                                      "values": {}
+                                    },
+                                    "current": {
+                                      "def": {
+                                        "type": "object",
+                                        "shape": {
+                                          "periodStart": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          "periodEnd": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          "totalAssets": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": [
+                                                    {
+                                                      "def": {
+                                                        "type": "number",
+                                                        "check": "number_format",
+                                                        "abort": false,
+                                                        "format": "safeint"
+                                                      },
+                                                      "type": "number",
+                                                      "isFinite": true
+                                                    }
+                                                  ]
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              }
+                                            },
+                                            "type": "nullable"
+                                          },
+                                          "equity": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": [
+                                                    {
+                                                      "def": {
+                                                        "type": "number",
+                                                        "check": "number_format",
+                                                        "abort": false,
+                                                        "format": "safeint"
+                                                      },
+                                                      "type": "number",
+                                                      "isFinite": true
+                                                    }
+                                                  ]
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              }
+                                            },
+                                            "type": "nullable"
+                                          },
+                                          "netTurnover": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": [
+                                                    {
+                                                      "def": {
+                                                        "type": "number",
+                                                        "check": "number_format",
+                                                        "abort": false,
+                                                        "format": "safeint"
+                                                      },
+                                                      "type": "number",
+                                                      "isFinite": true
+                                                    }
+                                                  ]
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              }
+                                            },
+                                            "type": "nullable"
+                                          },
+                                          "profitAfterTax": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": [
+                                                    {
+                                                      "def": {
+                                                        "type": "number",
+                                                        "check": "number_format",
+                                                        "abort": false,
+                                                        "format": "safeint"
+                                                      },
+                                                      "type": "number",
+                                                      "isFinite": true
+                                                    }
+                                                  ]
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              }
+                                            },
+                                            "type": "nullable"
+                                          }
+                                        }
+                                      },
+                                      "type": "object"
+                                    },
+                                    "prior": {
+                                      "def": {
+                                        "type": "nullable",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "object",
+                                            "shape": {
+                                              "periodStart": {
+                                                "def": {
+                                                  "type": "string"
+                                                },
+                                                "type": "string"
+                                              },
+                                              "periodEnd": {
+                                                "def": {
+                                                  "type": "string"
+                                                },
+                                                "type": "string"
+                                              },
+                                              "totalAssets": {
+                                                "def": {
+                                                  "type": "nullable",
+                                                  "innerType": {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "checks": [
+                                                        {
+                                                          "def": {
+                                                            "type": "number",
+                                                            "check": "number_format",
+                                                            "abort": false,
+                                                            "format": "safeint"
+                                                          },
+                                                          "type": "number",
+                                                          "isFinite": true
+                                                        }
+                                                      ]
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                },
+                                                "type": "nullable"
+                                              },
+                                              "equity": {
+                                                "def": {
+                                                  "type": "nullable",
+                                                  "innerType": {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "checks": [
+                                                        {
+                                                          "def": {
+                                                            "type": "number",
+                                                            "check": "number_format",
+                                                            "abort": false,
+                                                            "format": "safeint"
+                                                          },
+                                                          "type": "number",
+                                                          "isFinite": true
+                                                        }
+                                                      ]
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                },
+                                                "type": "nullable"
+                                              },
+                                              "netTurnover": {
+                                                "def": {
+                                                  "type": "nullable",
+                                                  "innerType": {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "checks": [
+                                                        {
+                                                          "def": {
+                                                            "type": "number",
+                                                            "check": "number_format",
+                                                            "abort": false,
+                                                            "format": "safeint"
+                                                          },
+                                                          "type": "number",
+                                                          "isFinite": true
+                                                        }
+                                                      ]
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                },
+                                                "type": "nullable"
+                                              },
+                                              "profitAfterTax": {
+                                                "def": {
+                                                  "type": "nullable",
+                                                  "innerType": {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "checks": [
+                                                        {
+                                                          "def": {
+                                                            "type": "number",
+                                                            "check": "number_format",
+                                                            "abort": false,
+                                                            "format": "safeint"
+                                                          },
+                                                          "type": "number",
+                                                          "isFinite": true
+                                                        }
+                                                      ]
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                },
+                                                "type": "nullable"
+                                              }
+                                            }
+                                          },
+                                          "type": "object"
+                                        }
+                                      },
+                                      "type": "nullable"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "type": "optional"
+                          },
                           "statementCount": {
                             "def": {
                               "type": "optional",
@@ -91135,6 +92575,294 @@
                                 }
                               },
                               "type": "nullable"
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "skRuzStatementFigures": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "object",
+                                "shape": {
+                                  "reportId": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  },
+                                  "currency": {
+                                    "def": {
+                                      "type": "literal",
+                                      "values": ["EUR"]
+                                    },
+                                    "type": "literal",
+                                    "values": {}
+                                  },
+                                  "current": {
+                                    "def": {
+                                      "type": "object",
+                                      "shape": {
+                                        "periodStart": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "periodEnd": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "totalAssets": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": [
+                                                  {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "check": "number_format",
+                                                      "abort": false,
+                                                      "format": "safeint"
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                ]
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "nullable"
+                                        },
+                                        "equity": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": [
+                                                  {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "check": "number_format",
+                                                      "abort": false,
+                                                      "format": "safeint"
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                ]
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "nullable"
+                                        },
+                                        "netTurnover": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": [
+                                                  {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "check": "number_format",
+                                                      "abort": false,
+                                                      "format": "safeint"
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                ]
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "nullable"
+                                        },
+                                        "profitAfterTax": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": [
+                                                  {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "check": "number_format",
+                                                      "abort": false,
+                                                      "format": "safeint"
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  }
+                                                ]
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "nullable"
+                                        }
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "prior": {
+                                    "def": {
+                                      "type": "nullable",
+                                      "innerType": {
+                                        "def": {
+                                          "type": "object",
+                                          "shape": {
+                                            "periodStart": {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            },
+                                            "periodEnd": {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            },
+                                            "totalAssets": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "number",
+                                                    "checks": [
+                                                      {
+                                                        "def": {
+                                                          "type": "number",
+                                                          "check": "number_format",
+                                                          "abort": false,
+                                                          "format": "safeint"
+                                                        },
+                                                        "type": "number",
+                                                        "isFinite": true
+                                                      }
+                                                    ]
+                                                  },
+                                                  "type": "number",
+                                                  "isFinite": true
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            },
+                                            "equity": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "number",
+                                                    "checks": [
+                                                      {
+                                                        "def": {
+                                                          "type": "number",
+                                                          "check": "number_format",
+                                                          "abort": false,
+                                                          "format": "safeint"
+                                                        },
+                                                        "type": "number",
+                                                        "isFinite": true
+                                                      }
+                                                    ]
+                                                  },
+                                                  "type": "number",
+                                                  "isFinite": true
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            },
+                                            "netTurnover": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "number",
+                                                    "checks": [
+                                                      {
+                                                        "def": {
+                                                          "type": "number",
+                                                          "check": "number_format",
+                                                          "abort": false,
+                                                          "format": "safeint"
+                                                        },
+                                                        "type": "number",
+                                                        "isFinite": true
+                                                      }
+                                                    ]
+                                                  },
+                                                  "type": "number",
+                                                  "isFinite": true
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            },
+                                            "profitAfterTax": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "number",
+                                                    "checks": [
+                                                      {
+                                                        "def": {
+                                                          "type": "number",
+                                                          "check": "number_format",
+                                                          "abort": false,
+                                                          "format": "safeint"
+                                                        },
+                                                        "type": "number",
+                                                        "isFinite": true
+                                                      }
+                                                    ]
+                                                  },
+                                                  "type": "number",
+                                                  "isFinite": true
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            }
+                                          }
+                                        },
+                                        "type": "object"
+                                      }
+                                    },
+                                    "type": "nullable"
+                                  }
+                                }
+                              },
+                              "type": "object"
                             }
                           },
                           "type": "optional"
