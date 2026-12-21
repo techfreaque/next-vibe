@@ -34,6 +34,7 @@ export const translations = {
     review: "Hold for review",
   },
   reason: {
+    highRiskOffer: "Declined before payment: high risk",
     score: "Risk score",
     checkoutPolicy: "Card checkout policy",
     scoringFailed: "Scoring failed",
@@ -60,6 +61,9 @@ export const translations = {
     unknown: "Something went wrong.",
   },
   email: {
+    declined:
+      "We declined the payment of {{amount}} before charging your card.",
+    paymentOptions: "View payment options",
     subject: "Your payment was cancelled. Nothing was charged.",
     cancelled:
       "We couldn’t verify the card payment of {{amount}}, so we cancelled it before any money moved. Your card was not charged.",

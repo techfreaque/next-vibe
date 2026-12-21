@@ -31,6 +31,7 @@ import {
 } from "../../checkout/risk-hold";
 import { paymentTransactions } from "../../db";
 import { PaymentProvider, PaymentStatus } from "../../enum";
+import { decimalToMinor } from "../../money";
 import {
   captureWhopPayment,
   getWhopPayment,
@@ -54,10 +55,12 @@ import {
 } from "../checkout-prevention";
 import { PaymentRiskLevel, PaymentRiskSignalCode } from "../enum";
 import { assessHeldCardPayment, loadRelatedAccountIds } from "../facts";
+import { shouldDeclineHighRiskOffer } from "../high-risk-offer";
 import type { RefundMailAmount } from "../protective-refund/email";
 import {
   type CardPaymentEvidence,
   isCardPaymentMethod,
+  paymentEvidenceDate,
   whopEvidenceFromPayment,
 } from "../provider-evidence";
 import type { PaymentRiskAssessment } from "../rules";
@@ -265,9 +268,42 @@ async function scoreHold(
       evidence &&
       (!evidence.method || isCardPaymentMethod(evidence.method))
     ) {
+      const payment = whopPaymentSchema.safeParse(signed).data;
+      const authorizationPrice = paymentAttemptAmountSchema.safeParse({
+        amountMinor: payment ? paymentSubtotalMinor(payment) : undefined,
+        currency: payment?.currency?.toUpperCase(),
+      }).data;
+      const attemptedAt = paymentEvidenceDate(payment?.last_payment_attempt_at);
       // Check admission before the scorer writes an assessment for this payment.
       let admission: "void" | "review" | null = "review";
       try {
+        const offer = checkoutRiskOfferMetadata.safeParse(row.metadata).data;
+        const checkoutPrice = paymentAttemptAmountSchema.safeParse({
+          amountMinor: decimalToMinor(row.amount),
+          currency: row.currency.toUpperCase(),
+        }).data;
+        if (
+          row.userId &&
+          (await shouldDeclineHighRiskOffer(
+            {
+              userId: row.userId,
+              productId:
+                offer?.productId ?? getTierProductForPlan(offer?.planId ?? ""),
+              prices: [checkoutPrice, authorizationPrice].filter(
+                (price) => price !== undefined,
+              ),
+              checkoutIp: evidence.checkoutIp,
+            },
+            attemptedAt && attemptedAt <= observedAt ? attemptedAt : observedAt,
+            logger,
+          ))
+        ) {
+          return {
+            assessment: null,
+            decision: HoldDecision.VOID,
+            reason: HoldReason.HIGH_RISK_OFFER,
+          };
+        }
         admission = await checkHeldCheckout(row, evidence, observedAt, logger);
       } catch (error) {
         logger.error("Held Whop payment admission check failed", {
@@ -275,7 +311,6 @@ async function scoreHold(
           error: parseError(error),
         });
       }
-      const payment = whopPaymentSchema.safeParse(signed).data;
       let assessment: PaymentRiskAssessment | null = null;
       try {
         assessment = await assessHeldCardPayment(
@@ -284,10 +319,7 @@ async function scoreHold(
           observedAt,
           logger,
           event.paymentId,
-          paymentAttemptAmountSchema.safeParse({
-            amountMinor: payment ? paymentSubtotalMinor(payment) : undefined,
-            currency: payment?.currency?.toUpperCase(),
-          }).data,
+          authorizationPrice,
         );
       } catch (error) {
         logger.error("Held Whop payment scoring failed", {
@@ -509,10 +541,11 @@ async function sendVoidNotice(
     return;
   }
   const { t } = scopedTranslation.scopedT(buyer.locale);
+  const highRiskOffer = review.reason === HoldReason.HIGH_RISK_OFFER;
   const sent = await sendViaPlatformMailer(
     {
       to: buyer.email,
-      subject: t("email.subject"),
+      subject: highRiskOffer ? t("reason.highRiskOffer") : t("email.subject"),
       replyToEmail: PLATFORM_SENDER,
       jsx: HoldVoidedEmail({
         locale: buyer.locale,
@@ -523,6 +556,7 @@ async function sendVoidNotice(
           envClient.NEXT_PUBLIC_APP_URL,
         ).href,
         amount,
+        highRiskOffer,
       }),
     },
     logger,
@@ -592,10 +626,10 @@ export async function decideWhopHold(
       );
     }
     if (outcome === HoldOutcome.CAPTURED_BEFORE_VOID) {
-      logger.error(
-        "Held Whop payment was captured before our void; refund it with the protective refund tool",
-        { paymentId: review.providerPaymentId, transactionId: row?.id ?? null },
-      );
+      logger.error("Held Whop payment was captured before our void", {
+        paymentId: review.providerPaymentId,
+        transactionId: row?.id ?? null,
+      });
     }
     if (voided) {
       if (review.userId && review.level === PaymentRiskLevel.CLEAR) {

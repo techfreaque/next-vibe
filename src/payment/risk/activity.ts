@@ -1,9 +1,10 @@
 import "server-only";
 
-import { and, eq, gte, inArray, lte, or } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { z } from "zod";
 
+import { HIGH_RISK_PRE_PAYMENT_FAILURE_CODE } from "../checkout/risk-hold";
 import { paymentTransactions } from "../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
 import { decimalToMinor } from "../money";
@@ -132,6 +133,7 @@ export async function loadPaymentAttemptActivity({
         inArray(paymentTransactions.userId, accountIds),
         inArray(paymentTransactions.provider, cardProviders),
         inArray(paymentTransactions.status, activityStatuses),
+        sql`${paymentTransactions.failureCode} is distinct from ${HIGH_RISK_PRE_PAYMENT_FAILURE_CODE}`,
         or(
           currentPaymentId
             ? eq(paymentTransactions.id, currentPaymentId)

@@ -5,7 +5,9 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ProductIds } from "@/products/repository-client";
+import type { IpNetwork } from "@/leads/geo/asn/network-type";
 
+import { HIGH_RISK_PRE_PAYMENT_FAILURE_CODE } from "../checkout/risk-hold";
 import { paymentTransactions, paymentWebhooks } from "../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
 import type * as CheckoutPrevention from "./checkout-prevention";
@@ -18,6 +20,7 @@ const db = drizzle(pg);
 const cluster = Array.from({ length: 5 }, () => crypto.randomUUID());
 const rotating = Array.from({ length: 3 }, () => crypto.randomUUID());
 const scriptAccount = crypto.randomUUID();
+const vpnAddress = "192.0.2.18";
 const logger = createEndpointLogger(false, defaultLocale);
 const date = (time: string): Date =>
   new Date(`2026-01-${time < "17:00:00" ? "04" : "03"}T${time}Z`);
@@ -50,8 +53,24 @@ void mock.module("./card-block/state", () => ({
 }));
 
 void mock.module("./signup-evidence", () => ({
+  loadSignupNetwork: (
+    _userId: string,
+    lookup: (ip: undefined) => IpNetwork,
+  ): Promise<IpNetwork> => Promise.resolve(lookup(undefined)),
   loadScriptSignup: (userId: string): Promise<{ hostingNetwork: boolean } | undefined> =>
     Promise.resolve(userId === scriptAccount ? { hostingNetwork: true } : undefined),
+}));
+void mock.module("@/leads/geo/asn/lookup", () => ({
+  ipNetworkLookup: (): Promise<(ip?: string | null) => IpNetwork> =>
+    Promise.resolve((ip) => ({
+      kind: ip === vpnAddress ? "vpn" : "unknown",
+      operator: null,
+      asn: null,
+      hosting: false,
+    })),
+}));
+void mock.module("./repository", () => ({
+  loadCreditUsageBefore: (): Promise<number> => Promise.resolve(0),
 }));
 
 let risk: typeof CheckoutPrevention;
@@ -229,7 +248,7 @@ it("denies from a previously recorded high assessment and from distinct signed n
     await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, now),
   ).toBe("priorRisk");
   const blocked = await risk.checkHostedCardCheckout(
-    offer,
+    { ...offer, price: { amountMinor: 500, currency: "EUR" } },
     PaymentProvider.WHOP,
     defaultLocale,
     logger,
@@ -265,6 +284,37 @@ it("denies from a previously recorded high assessment and from distinct signed n
       now,
     ),
   ).toBe("names");
+});
+
+it("refuses a high-value VPN checkout and records a local decline without the IP", async () => {
+  const userId = crypto.randomUUID();
+  const blocked = await risk.checkHostedCardCheckout(
+    {
+      userId,
+      productId: ProductIds.CREDIT_PACK,
+      interval: "one_time",
+      price: { amountMinor: 9000, currency: "EUR" },
+      checkoutIp: vpnAddress,
+    },
+    PaymentProvider.WHOP,
+    "en-US",
+    logger,
+  );
+  expect(blocked).toMatchObject({
+    success: false,
+    message: "Declined before payment: high risk",
+  });
+  const [row] = (await db.select().from(paymentTransactions)).filter(
+    (payment) => payment.userId === userId,
+  );
+  expect(row).toMatchObject({
+    providerSessionId: null,
+    providerPaymentIntentId: null,
+    status: PaymentStatus.FAILED,
+    failureCode: HIGH_RISK_PRE_PAYMENT_FAILURE_CODE,
+    metadata: { productId: ProductIds.CREDIT_PACK, interval: "one_time" },
+  });
+  expect(JSON.stringify(row)).not.toContain(vpnAddress);
 });
 
 it("refuses a card checkout after a protective refund or a dispute", async () => {

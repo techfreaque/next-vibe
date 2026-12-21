@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
     review: "Podržať na kontrolu",
   },
   reason: {
+    highRiskOffer: "Zamietnuté pred platbou: vysoké riziko",
     score: "Skóre rizika",
     checkoutPolicy: "Pravidlá platby kartou",
     scoringFailed: "Hodnotenie rizika zlyhalo",
@@ -63,6 +64,9 @@ export const translations: typeof enTranslations = {
     unknown: "Niečo sa pokazilo.",
   },
   email: {
+    declined:
+      "Platbu vo výške {{amount}} sme zamietli pred zaúčtovaním na karte.",
+    paymentOptions: "Zobraziť možnosti platby",
     subject: "Tvoju platbu sme zrušili. Nič sa nestrhlo.",
     cancelled:
       "Platbu kartou vo výške {{amount}} sa nám nepodarilo overiť, preto sme ju zrušili skôr, než sa pohli peniaze. Z tvojej karty sa nič nestrhlo.",

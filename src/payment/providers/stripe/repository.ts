@@ -31,6 +31,7 @@ import {
   PaymentProvider as PaymentProviderEnum,
 } from "../../enum";
 import { paymentEnv } from "../../env";
+import { decimalToMinor } from "../../money";
 import { checkHostedCardCheckout } from "../../risk/checkout-prevention";
 import type {
   CancelSubscriptionFeedback,
@@ -184,8 +185,26 @@ export class StripeProvider implements PaymentProvider {
       });
     }
     try {
+      const product = productsRepository.getProduct(
+        params.productId,
+        params.locale,
+        params.interval,
+      );
+      const mode = params.interval === "one_time" ? "payment" : "subscription";
+      // Packs are priced per unit; charge quantity units so the charge matches
+      // the credits granted (metadata.totalCredits = credits * quantity).
+      const lineQuantity =
+        mode === "payment"
+          ? Math.max(1, parseInt(params.metadata.quantity ?? "1", 10) || 1)
+          : 1;
       const denied = await checkHostedCardCheckout(
-        params,
+        {
+          ...params,
+          price: {
+            amountMinor: (decimalToMinor(product.price) ?? 0) * lineQuantity,
+            currency: product.currency,
+          },
+        },
         PaymentProviderEnum.STRIPE,
         locale,
         logger,
@@ -217,15 +236,6 @@ export class StripeProvider implements PaymentProvider {
         });
         return priceResult;
       }
-
-      // Determine mode based on interval
-      const mode = params.interval === "one_time" ? "payment" : "subscription";
-      // Packs are priced per unit; charge quantity units so the charge matches
-      // the credits granted (metadata.totalCredits = credits * quantity).
-      const lineQuantity =
-        mode === "payment"
-          ? Math.max(1, parseInt(params.metadata.quantity ?? "1", 10) || 1)
-          : 1;
 
       // Create checkout session
       const session = await stripeClient.checkout.sessions.create({
@@ -261,12 +271,6 @@ export class StripeProvider implements PaymentProvider {
       });
 
       // Always create a payment transaction record for tracking and referral payouts
-      const product = productsRepository.getProduct(
-        params.productId,
-        params.locale,
-        params.interval,
-      );
-
       try {
         await ensureCheckoutTransaction({
           userId: params.userId,

@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
     review: "Zur Prüfung halten",
   },
   reason: {
+    highRiskOffer: "Vor der Zahlung abgelehnt: hohes Risiko",
     score: "Risikobewertung",
     checkoutPolicy: "Richtlinie für Kartenzahlungen",
     scoringFailed: "Risikobewertung fehlgeschlagen",
@@ -65,6 +66,9 @@ export const translations: typeof enTranslations = {
     unknown: "Etwas ist schiefgelaufen.",
   },
   email: {
+    declined:
+      "Wir haben die Zahlung über {{amount}} vor der Belastung deiner Karte abgelehnt.",
+    paymentOptions: "Zahlungsoptionen ansehen",
     subject: "Deine Zahlung wurde storniert. Es wurde nichts abgebucht.",
     cancelled:
       "Wir konnten die Kartenzahlung über {{amount}} nicht bestätigen und haben sie storniert, bevor Geld geflossen ist. Deine Karte wurde nicht belastet.",

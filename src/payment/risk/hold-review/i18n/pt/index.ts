@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
     review: "Reter para análise",
   },
   reason: {
+    highRiskOffer: "Recusado antes da cobrança: risco alto",
     score: "Pontuação de risco",
     checkoutPolicy: "Política de pagamento com cartão",
     scoringFailed: "Falha na avaliação de risco",
@@ -63,6 +64,9 @@ export const translations: typeof enTranslations = {
     unknown: "Algo deu errado.",
   },
   email: {
+    declined:
+      "Recusámos o pagamento de {{amount}} antes de cobrar o seu cartão.",
+    paymentOptions: "Ver opções de pagamento",
     subject: "Cancelamos o seu pagamento. Nada foi cobrado.",
     cancelled:
       "Não conseguimos confirmar o pagamento com cartão de {{amount}}, por isso o cancelamos antes de qualquer cobrança. O seu cartão não foi debitado.",

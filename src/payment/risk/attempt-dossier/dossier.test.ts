@@ -10,12 +10,14 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
+import { HIGH_RISK_PRE_PAYMENT_FAILURE_CODE } from "../../checkout/risk-hold";
 import { PaymentProvider, PaymentStatus, RefundStatus } from "../../enum";
 import {
   PaymentRiskAction,
   PaymentRiskLevel,
   PaymentRiskSignalCode,
 } from "../enum";
+import { HoldOutcome, HoldReason } from "../hold-review/enum";
 import type { DossierRequest } from "./definition";
 
 const pg = new PGlite();
@@ -34,6 +36,10 @@ const stripePayment = crypto.randomUUID();
 const ambiguousPayment = crypto.randomUUID();
 const unobservedPayment = crypto.randomUUID();
 const refundId = crypto.randomUUID();
+const declinedAccount = crypto.randomUUID();
+const gateDecline = crypto.randomUUID();
+const voidedHold = crypto.randomUUID();
+const capturedBeforeVoid = crypto.randomUUID();
 const logger = createEndpointLogger(false, defaultLocale);
 const actor: JwtPrivatePayloadType = {
   id: crypto.randomUUID(),
@@ -58,6 +64,10 @@ beforeAll(async () => {
       payment_transaction_id uuid primary key, score integer not null,
       level text not null, action text not null, signals jsonb, assessed_at timestamp not null
     );
+    create table payment_hold_reviews (
+      id uuid primary key default gen_random_uuid(), payment_transaction_id uuid,
+      reason text not null, outcome text not null
+    );
     create table card_payment_block_decisions (
       id uuid primary key default gen_random_uuid(), user_id uuid, blocked boolean not null,
       reason text not null, decided_at timestamptz not null
@@ -77,6 +87,7 @@ beforeAll(async () => {
     );
     create table leads (id uuid, tracking_data jsonb, ip_address text, source text, metadata jsonb, user_agent text);
     insert into users values ('${target}', '2025-01-01'), ('${peer}', '2025-01-01'), ('${unlinked}', '2025-01-01');
+    insert into users values ('${declinedAccount}', '2025-01-01');
     insert into payment_transactions values
       ('${whopPayment}', '${target}', null, '${PaymentProvider.WHOP}', 'pay_fixture', '${PaymentStatus.REFUNDED}', '2025-02-05', 'bank_declined'),
       ('${stripePayment}', '${target}', null, '${PaymentProvider.STRIPE}', 'pi_fixture', '${PaymentStatus.SUCCEEDED}', '2025-02-04', 'private_sentinel'),
@@ -85,6 +96,13 @@ beforeAll(async () => {
       (gen_random_uuid(), '${peer}', null, '${PaymentProvider.STRIPE}', 'pi_shared', '${PaymentStatus.SUCCEEDED}', '2025-02-05', null),
       (gen_random_uuid(), null, 'private_sentinel', '${PaymentProvider.WHOP}', 'pay_deleted', '${PaymentStatus.SUCCEEDED}', '2025-02-01', null),
       (gen_random_uuid(), '${target}', null, '${PaymentProvider.NOWPAYMENTS}', 'crypto_fixture', '${PaymentStatus.SUCCEEDED}', '2025-02-01', null);
+    insert into payment_transactions values
+      ('${gateDecline}', '${declinedAccount}', null, '${PaymentProvider.STRIPE}', null, '${PaymentStatus.FAILED}', '2025-02-05', '${HIGH_RISK_PRE_PAYMENT_FAILURE_CODE}'),
+      ('${voidedHold}', '${declinedAccount}', null, '${PaymentProvider.WHOP}', null, '${PaymentStatus.FAILED}', '2025-02-04', null),
+      ('${capturedBeforeVoid}', '${declinedAccount}', null, '${PaymentProvider.WHOP}', null, '${PaymentStatus.SUCCEEDED}', '2025-02-03', null);
+    insert into payment_hold_reviews (payment_transaction_id, reason, outcome) values
+      ('${voidedHold}', '${HoldReason.HIGH_RISK_OFFER}', '${HoldOutcome.VOIDED}'),
+      ('${capturedBeforeVoid}', '${HoldReason.HIGH_RISK_OFFER}', '${HoldOutcome.CAPTURED_BEFORE_VOID}');
     insert into payment_transactions
       select gen_random_uuid(), '${target}', null, '${PaymentProvider.STRIPE}', null,
         '${PaymentStatus.FAILED}', '2025-01-15'::date - n, null
@@ -236,4 +254,18 @@ it("retains chronological retries and separates absent, negative and unchecked r
       ),
     ).toBe(true);
   }
+});
+
+it("reports completed pre-payment declines and excludes an authorization already captured", async () => {
+  const result = await lookup({ userId: declinedAccount, page: 1 });
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      payments: [
+        { id: gateDecline, declinedBeforePayment: true },
+        { id: voidedHold, declinedBeforePayment: true },
+        { id: capturedBeforeVoid, declinedBeforePayment: false },
+      ],
+    },
+  });
 });

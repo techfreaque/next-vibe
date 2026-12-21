@@ -1,12 +1,16 @@
 import "server-only";
 
 import { and, eq, gte, inArray, lte, ne, or, sql } from "drizzle-orm";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type CountryLanguage,
+  CurrenciesArr,
+} from "next-vibe/core/i18n/core/config";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
   fail,
 } from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -16,6 +20,7 @@ import {
   ProductIds,
 } from "@/products/repository-client";
 
+import { HIGH_RISK_PRE_PAYMENT_FAILURE_CODE } from "../checkout/risk-hold";
 import { paymentDisputes, paymentTransactions } from "../db";
 import {
   CheckoutMode,
@@ -23,7 +28,7 @@ import {
   type PaymentProviderValue,
   PaymentStatus,
 } from "../enum";
-import { decimalToMinor } from "../money";
+import { decimalToMinor, minorToDecimal } from "../money";
 import type { CheckoutSessionParams } from "../providers/types";
 import { loadPaymentAttemptActivity } from "./activity";
 import {
@@ -40,6 +45,8 @@ import { hasMultipleUnrelatedCardholderNames } from "./card-identity/names";
 import { paymentRiskAssessments } from "./db";
 import { PaymentRiskLevel, PaymentRiskSignalCode } from "./enum";
 import { loadRelatedAccountIds } from "./facts";
+import { shouldDeclineHighRiskOffer } from "./high-risk-offer";
+import { scopedTranslation as holdTranslation } from "./hold-review/i18n";
 import { protectiveRefundCases } from "./protective-refund/db";
 import {
   isCardPaymentMethod,
@@ -340,12 +347,57 @@ export async function loadCheckoutRisk(
 
 /** Card providers call this before requesting a hosted checkout. */
 export async function checkHostedCardCheckout(
-  offer: CheckoutOffer,
+  offer: CheckoutOffer & { price: PaymentAttemptAmount },
   provider: CheckoutProvider,
   locale: CountryLanguage,
   logger: EndpointLogger,
 ): Promise<ErrorResponseType | null> {
   const observedAt = new Date();
+  if (
+    await shouldDeclineHighRiskOffer(
+      { ...offer, prices: [offer.price] },
+      observedAt,
+      logger,
+    )
+  ) {
+    const currency = z.enum(CurrenciesArr).safeParse(offer.price.currency);
+    if (currency.success) {
+      await db
+        .insert(paymentTransactions)
+        .values({
+          userId: offer.userId,
+          provider,
+          amount: minorToDecimal(offer.price.amountMinor),
+          currency: currency.data,
+          mode:
+            offer.interval === "one_time"
+              ? CheckoutMode.PAYMENT
+              : CheckoutMode.SUBSCRIPTION,
+          status: PaymentStatus.FAILED,
+          failureCode: HIGH_RISK_PRE_PAYMENT_FAILURE_CODE,
+          metadata: { productId: offer.productId, interval: offer.interval },
+          createdAt: observedAt,
+          updatedAt: observedAt,
+        })
+        .catch((error: Error) => {
+          logger.error("Could not record pre-payment risk decline", {
+            userId: offer.userId,
+            provider,
+            errorName: parseError(error).name,
+          });
+        });
+    }
+    logger.info("Hosted card checkout declined before payment", {
+      userId: offer.userId,
+      provider,
+      reason: "highRiskOffer",
+    });
+    return fail({
+      message: holdTranslation.scopedT(locale).t("reason.highRiskOffer"),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+      expected: true,
+    });
+  }
   const anchors = await loadRelatedAccountIds(
     offer.userId,
     observedAt,

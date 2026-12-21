@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
+import { ProductIds } from "@/products/repository-client";
+
 import {
   PaymentRiskAction,
   PaymentRiskLevel,
@@ -11,10 +13,37 @@ import {
   type PaymentRiskSignal,
   isStolenCardPayment,
   isUnusedPlanAndPack,
+  mustDeclineHighRiskOffer,
   scorePaymentRisk,
   unusedPackCandidate,
 } from "./rules";
 import { usAddressMismatch } from "./us-address";
+
+it("requires a qualifying network, offer and prior usage", () => {
+  const offer = {
+    productId: ProductIds.CREDIT_PACK,
+    prices: [{ amountMinor: 9000, currency: "EUR" }],
+    networks: ["vpn"] as const,
+    usageCredits: 25,
+  };
+  expect(mustDeclineHighRiskOffer(offer)).toBe(true);
+  expect(mustDeclineHighRiskOffer({ ...offer, networks: ["proxy"] })).toBe(true);
+  expect(mustDeclineHighRiskOffer({ ...offer, networks: ["hosting"] })).toBe(true);
+  expect(mustDeclineHighRiskOffer({ ...offer, networks: ["relay", "unknown"] })).toBe(false);
+  expect(mustDeclineHighRiskOffer({ ...offer, usageCredits: 25.01 })).toBe(false);
+  expect(mustDeclineHighRiskOffer({ ...offer, usageCredits: null })).toBe(false);
+  expect(mustDeclineHighRiskOffer({
+    ...offer,
+    prices: [{ amountMinor: 8999, currency: "EUR" }],
+  })).toBe(false);
+  expect(mustDeclineHighRiskOffer({
+    ...offer,
+    prices: [{ amountMinor: 33750, currency: "PLN" }],
+  })).toBe(true);
+  for (const productId of [ProductIds.SUBSCRIPTION_PRO, ProductIds.SUBSCRIPTION_ULTRA]) {
+    expect(mustDeclineHighRiskOffer({ ...offer, productId, prices: [] })).toBe(true);
+  }
+});
 
 const missingEvidence: PaymentRiskFacts = {
   processorScore: null,

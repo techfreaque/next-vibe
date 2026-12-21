@@ -24,3 +24,4 @@ export const RISK_HOLD_STATES = [
 
 /** failureCode the checkout row gets when a held payment is voided. */
 export const RISK_HOLD_VOID_FAILURE_CODE = "risk_hold_voided";
+export const HIGH_RISK_PRE_PAYMENT_FAILURE_CODE = "high_risk_pre_payment";

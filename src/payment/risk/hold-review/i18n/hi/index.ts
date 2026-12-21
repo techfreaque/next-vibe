@@ -36,6 +36,7 @@ export const translations: typeof enTranslations = {
     review: "समीक्षा के लिए रोकें",
   },
   reason: {
+    highRiskOffer: "भुगतान से पहले अस्वीकृत: उच्च जोखिम",
     score: "जोखिम स्कोर",
     checkoutPolicy: "कार्ड भुगतान नीति",
     scoringFailed: "जोखिम आकलन विफल",
@@ -62,6 +63,9 @@ export const translations: typeof enTranslations = {
     unknown: "कुछ गलत हो गया।",
   },
   email: {
+    declined:
+      "हमने आपके कार्ड से राशि काटने से पहले {{amount}} का भुगतान अस्वीकार कर दिया।",
+    paymentOptions: "भुगतान के विकल्प देखें",
     subject: "आपका भुगतान रद्द कर दिया गया। कोई पैसा नहीं कटा।",
     cancelled:
       "हम {{amount}} के कार्ड भुगतान की पुष्टि नहीं कर सके, इसलिए पैसा कटने से पहले ही हमने इसे रद्द कर दिया। आपके कार्ड से कुछ नहीं कटा।",

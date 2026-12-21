@@ -23,30 +23,37 @@ export function HoldVoidedEmail({
   recipientEmail,
   optionsUrl,
   amount,
+  highRiskOffer = false,
 }: {
   locale: CountryLanguage;
   tracking: TrackingContext;
   recipientEmail: string;
   optionsUrl: string;
   amount: RefundMailAmount;
+  highRiskOffer?: boolean;
 }): ReactElement {
   const { t } = scopedTranslation.scopedT(locale);
+  const subject = highRiskOffer
+    ? t("reason.highRiskOffer")
+    : t("email.subject");
   return (
     <EmailTemplate
       locale={locale}
-      title={t("email.subject")}
-      previewText={t("email.subject")}
+      title={subject}
+      previewText={subject}
       recipientEmail={recipientEmail}
       tracking={tracking}
     >
       <Text>
-        {t("email.cancelled", {
+        {t(highRiskOffer ? "email.declined" : "email.cancelled", {
           amount: formatProtectiveRefundAmount(amount, locale),
         })}
       </Text>
       <Text>{t("email.free")}</Text>
       <Text>
-        <Link href={optionsUrl}>{t("email.options")}</Link>
+        <Link href={optionsUrl}>
+          {t(highRiskOffer ? "email.paymentOptions" : "email.options")}
+        </Link>
       </Text>
       <Text>{t("email.reply")}</Text>
     </EmailTemplate>

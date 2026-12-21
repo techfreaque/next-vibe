@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
     review: "Tahan untuk ditinjau",
   },
   reason: {
+    highRiskOffer: "Ditolak sebelum pembayaran: risiko tinggi",
     score: "Skor risiko",
     checkoutPolicy: "Kebijakan pembayaran kartu",
     scoringFailed: "Penilaian risiko gagal",
@@ -63,6 +64,9 @@ export const translations: typeof enTranslations = {
     unknown: "Terjadi kesalahan.",
   },
   email: {
+    declined:
+      "Kami menolak pembayaran sebesar {{amount}} sebelum membebankan biaya ke kartu Anda.",
+    paymentOptions: "Lihat opsi pembayaran",
     subject: "Pembayaranmu dibatalkan. Tidak ada dana yang ditagih.",
     cancelled:
       "Kami tidak bisa memverifikasi pembayaran kartu sebesar {{amount}}, jadi kami membatalkannya sebelum ada uang yang berpindah. Kartumu tidak ditagih.",

@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
     review: "Sospendi per revisione",
   },
   reason: {
+    highRiskOffer: "Rifiutato prima dell’addebito: rischio elevato",
     score: "Punteggio di rischio",
     checkoutPolicy: "Politica di pagamento con carta",
     scoringFailed: "Valutazione del rischio non riuscita",
@@ -63,6 +64,9 @@ export const translations: typeof enTranslations = {
     unknown: "Qualcosa è andato storto.",
   },
   email: {
+    declined:
+      "Abbiamo rifiutato il pagamento di {{amount}} prima di addebitarlo sulla tua carta.",
+    paymentOptions: "Vedi le opzioni di pagamento",
     subject:
       "Il tuo pagamento è stato annullato. Non ti abbiamo addebitato nulla.",
     cancelled:

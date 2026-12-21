@@ -21,6 +21,7 @@ export const { enum: HoldReason, Value: HoldReasonValue } = createEnumOptions(
   {
     SCORE: "reason.score",
     CHECKOUT_POLICY: "reason.checkoutPolicy",
+    HIGH_RISK_OFFER: "reason.highRiskOffer",
     SCORING_FAILED: "reason.scoringFailed",
     NO_CHECKOUT: "reason.noCheckout",
   },
@@ -28,6 +29,7 @@ export const { enum: HoldReason, Value: HoldReasonValue } = createEnumOptions(
 export const HoldReasonDB = [
   HoldReason.SCORE,
   HoldReason.CHECKOUT_POLICY,
+  HoldReason.HIGH_RISK_OFFER,
   HoldReason.SCORING_FAILED,
   HoldReason.NO_CHECKOUT,
 ] as const;

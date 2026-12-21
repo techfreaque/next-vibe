@@ -32,6 +32,7 @@ import {
 import { z } from "zod";
 
 import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
+import type { IpNetwork } from "@/leads/geo/asn/network-type";
 import type {
   PlatformMailInput,
   PlatformMailResult,
@@ -76,6 +77,19 @@ type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 // The risk score the stubbed engine returns next; "throw" = scoring fails.
 let nextScore: PaymentRiskAssessment | "throw" | null = null;
 let scoringCalls = 0;
+const vpnAddress = "192.0.2.18";
+void mock.module("@/leads/geo/asn/lookup", () => ({
+  ipNetworkLookup: (): Promise<(ip?: string | null) => IpNetwork> =>
+    Promise.resolve((ip) => ({
+      kind: ip === vpnAddress ? "vpn" : "unknown",
+      operator: null,
+      asn: null,
+      hosting: false,
+    })),
+  hostingAsnForIp: (): Promise<null> => Promise.resolve(null),
+  hostingAsnFromCache: (): null => null,
+  hostingIdentityLookup: (): Promise<() => null> => Promise.resolve(() => null),
+}));
 void mock.module("../facts", () => ({
   assessHeldCardPayment: (): Promise<PaymentRiskAssessment | null> => {
     scoringCalls += 1;
@@ -526,6 +540,59 @@ describe.skipIf(!secret)("held Whop payments", () => {
         "Your payment was cancelled. Nothing was charged.",
       );
       expect(await packsFor(checkoutId)).toEqual([]);
+    });
+  });
+
+  it("voids a high-risk offer using the signed authorization before ordinary scoring", async () => {
+    await withHeldPack(async ({ userId, checkoutId, paymentId, held }) => {
+      const expensive = {
+        ...held,
+        subtotal: money("90.00"),
+        total: money("90.00"),
+        ip_address: vpnAddress,
+      };
+      nextScore = assessment(PaymentRiskLevel.LOW);
+      answers.void = (): Response =>
+        Response.json({ ...expensive, status: "void", substatus: "canceled" });
+
+      expect((await deliver("payment.authorized", expensive)).success).toBe(true);
+      expect((await deliver("payment.authorized", expensive)).success).toBe(true);
+      expect(calls.filter(({ method }) => method === "POST").map(({ path }) => path))
+        .toEqual([`/api/v1/payments/${paymentId}/void`]);
+      expect(scoringCalls).toBe(0);
+      expect(await reviewOf(paymentId)).toMatchObject({
+        decision: HoldDecision.VOID,
+        reason: HoldReason.HIGH_RISK_OFFER,
+        outcome: HoldOutcome.VOIDED,
+      });
+      expect(await packsFor(checkoutId)).toEqual([]);
+      expect(await db.select().from(cardPaymentBlockDecisions)
+        .where(eq(cardPaymentBlockDecisions.userId, userId))).toEqual([]);
+      expect(mails.map(({ subject }) => subject)).toEqual([
+        "Declined before payment: high risk",
+      ]);
+    });
+  });
+
+  it("records a provider capture race for a high-risk offer without requesting a refund", async () => {
+    await withHeldPack(async ({ paymentId, held, paid }) => {
+      const expensive = {
+        ...held,
+        subtotal: money("90.00"),
+        ip_address: vpnAddress,
+      };
+      answers.void = (): Response =>
+        Response.json({ error: { message: "Already paid" } }, { status: 400 });
+      answers.get = (): Response => Response.json(paid);
+
+      expect((await deliver("payment.authorized", expensive)).success).toBe(true);
+      expect(await reviewOf(paymentId)).toMatchObject({
+        reason: HoldReason.HIGH_RISK_OFFER,
+        outcome: HoldOutcome.CAPTURED_BEFORE_VOID,
+      });
+      expect(calls.filter(({ method }) => method === "POST").map(({ path }) => path))
+        .toEqual([`/api/v1/payments/${paymentId}/void`]);
+      expect(mails).toHaveLength(0);
     });
   });
 

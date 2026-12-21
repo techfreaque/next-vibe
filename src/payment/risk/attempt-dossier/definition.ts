@@ -43,6 +43,7 @@ const paymentSchema = z.object({
   status: z.enum(PaymentStatusDB),
   createdAt: z.iso.datetime(),
   latestFailureCode: failureCodeSchema.nullable(),
+  declinedBeforePayment: z.boolean(),
   assessment: assessmentSchema.nullable(),
   network: networkSchema,
   providerAttempts: z.array(providerAttemptSchema),

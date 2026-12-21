@@ -27,6 +27,7 @@ import { formatIpNetwork } from "@/leads/geo/asn/network-type";
 import { scopedTranslation as geoTranslation } from "@/leads/geo/i18n";
 
 import { scopedTranslation as paymentTranslation } from "../../i18n";
+import { scopedTranslation as holdTranslation } from "../hold-review/i18n";
 import { scopedTranslation as riskTranslation } from "../i18n";
 import type definition from "./definition";
 
@@ -45,6 +46,7 @@ export function PaymentAttemptDossierWidget({
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const { t: paymentT } = paymentTranslation.scopedT(locale);
   const { t: geoT } = geoTranslation.scopedT(locale);
+  const { t: holdT } = holdTranslation.scopedT(locale);
   const { t: riskT } = riskTranslation.scopedT(locale);
   const missing = t("missing");
   const dateTime = new Intl.DateTimeFormat(toIntlLocale(locale), {
@@ -135,8 +137,12 @@ export function PaymentAttemptDossierWidget({
                 />
                 <DetailField
                   label={t("failure")}
-                  value={payment.latestFailureCode ?? missing}
-                  mono
+                  value={
+                    payment.declinedBeforePayment
+                      ? holdT("reason.highRiskOffer")
+                      : (payment.latestFailureCode ?? missing)
+                  }
+                  mono={!payment.declinedBeforePayment}
                 />
                 <DetailField
                   label={t("refunds")}

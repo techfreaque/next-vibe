@@ -1,10 +1,15 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { z } from "zod";
 
+import type { IpNetwork } from "@/leads/geo/asn/network-type";
+import { ProductIds, productsRepository } from "@/products/repository-client";
+
+import { decimalToMinor } from "../money";
 import {
   ATTEMPT_REVIEW_WINDOW_MINUTES,
   isCardTesting,
   lowerAfterInsufficientFundsSchema,
+  type PaymentAttemptAmount,
   purchaseClusterSchema,
   RAPID_CARD_MIN_CARDS,
 } from "./attempt-activity";
@@ -131,6 +136,60 @@ export interface PaymentRiskAssessment {
 }
 
 export const LOW_USAGE_CREDITS = 25;
+
+const HIGH_RISK_MIN_EUR_MINOR = 9_000;
+const proMonthlyPrices =
+  productsRepository.getProductDefinitions()[ProductIds.SUBSCRIPTION_PRO]
+    .priceByCountry;
+
+/** Compare regional checkout prices on the same scale as the EUR catalogue. */
+export function isExpensiveRiskOffer(
+  productId: ProductIds | null,
+  prices: readonly PaymentAttemptAmount[],
+): boolean {
+  if (
+    productId === ProductIds.SUBSCRIPTION_PRO ||
+    productId === ProductIds.SUBSCRIPTION_ULTRA
+  ) {
+    return true;
+  }
+  const eurPro = decimalToMinor(proMonthlyPrices.DE.price) ?? 0;
+  return prices.some(({ amountMinor, currency }) => {
+    const region = Object.values(proMonthlyPrices).find(
+      (price) => price.currency === currency.toUpperCase(),
+    );
+    const regionalPro = region && decimalToMinor(region.price);
+    return (
+      !!regionalPro &&
+      amountMinor * eurPro >= HIGH_RISK_MIN_EUR_MINOR * regionalPro
+    );
+  });
+}
+
+export function isHighRiskOfferNetwork(kind: IpNetwork["kind"]): boolean {
+  return kind === "vpn" || kind === "proxy" || kind === "hosting";
+}
+
+/** Decline-only policy evaluated before capture. */
+export function mustDeclineHighRiskOffer({
+  productId,
+  prices,
+  networks,
+  usageCredits,
+}: {
+  productId: ProductIds | null;
+  prices: readonly PaymentAttemptAmount[];
+  networks: readonly IpNetwork["kind"][];
+  usageCredits: number | null;
+}): boolean {
+  return (
+    usageCredits !== null &&
+    usageCredits <= LOW_USAGE_CREDITS &&
+    networks.some(isHighRiskOfferNetwork) &&
+    isExpensiveRiskOffer(productId, prices)
+  );
+}
+
 export const EARLY_UPSELL_WINDOW_MINUTES = 24 * 60;
 /**
  * Unused-plan pack rule (Max 2026-12-18): a card pack bought while the

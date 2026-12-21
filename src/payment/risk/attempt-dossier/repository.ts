@@ -1,6 +1,15 @@
 import "server-only";
 
-import { and, desc, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  notExists,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
   ErrorResponseTypes,
@@ -14,11 +23,14 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ipNetworkLookup } from "@/leads/geo/asn/lookup";
 
+import { HIGH_RISK_PRE_PAYMENT_FAILURE_CODE } from "../../checkout/risk-hold";
 import { paymentRefunds, paymentTransactions } from "../../db";
 import { PaymentProvider } from "../../enum";
 import { cardPaymentBlockDecisions } from "../card-block/db";
 import { resolveRelatedCardPaymentAnchors } from "../card-identity/resolver";
 import { paymentRiskAssessments } from "../db";
+import { paymentHoldReviews } from "../hold-review/db";
+import { HoldOutcome, HoldReason } from "../hold-review/enum";
 import { loadSignupNetwork } from "../signup-evidence";
 import {
   dossierPageSize,
@@ -55,6 +67,7 @@ export class PaymentAttemptDossierRepository {
       const payment = paymentTransactions;
       const risk = paymentRiskAssessments;
       const block = cardPaymentBlockDecisions;
+      const hold = paymentHoldReviews;
       const other = alias(payment, "other_payment");
       const [rows, [blockRow], related, lookup] = await Promise.all([
         db
@@ -66,6 +79,21 @@ export class PaymentAttemptDossierRepository {
             status: payment.status,
             createdAt: payment.createdAt,
             latestFailureCode: payment.failureCode,
+            declinedBeforePayment: exists(
+              db
+                .select({ id: hold.id })
+                .from(hold)
+                .where(
+                  and(
+                    eq(hold.paymentTransactionId, payment.id),
+                    eq(hold.reason, HoldReason.HIGH_RISK_OFFER),
+                    inArray(hold.outcome, [
+                      HoldOutcome.VOIDED,
+                      HoldOutcome.RELEASED_BEFORE_CAPTURE,
+                    ]),
+                  ),
+                ),
+            ).mapWith(Boolean),
             // A provider event cannot be assigned to two plausible owners.
             intent: sql<string | null>`case when ${notExists(
               db
@@ -193,6 +221,9 @@ export class PaymentAttemptDossierRepository {
             status: row.status,
             createdAt: row.createdAt.toISOString(),
             network: (paid ?? providerAttempts[0])?.network ?? lookup(null),
+            declinedBeforePayment:
+              row.declinedBeforePayment ||
+              row.latestFailureCode === HIGH_RISK_PRE_PAYMENT_FAILURE_CODE,
             latestFailureCode:
               failureCodeSchema.safeParse(row.latestFailureCode).data ?? null,
             assessment: row.assessment?.assessedAt

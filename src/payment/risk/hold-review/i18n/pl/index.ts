@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
     review: "Wstrzymaj do weryfikacji",
   },
   reason: {
+    highRiskOffer: "Odrzucono przed obciążeniem karty: wysokie ryzyko",
     score: "Ocena ryzyka",
     checkoutPolicy: "Zasady płatności kartą",
     scoringFailed: "Nie udało się ocenić ryzyka",
@@ -63,6 +64,9 @@ export const translations: typeof enTranslations = {
     unknown: "Coś poszło nie tak.",
   },
   email: {
+    declined:
+      "Odrzuciliśmy płatność w wysokości {{amount}} przed obciążeniem karty.",
+    paymentOptions: "Zobacz opcje płatności",
     subject: "Twoja płatność została anulowana. Nic nie pobraliśmy.",
     cancelled:
       "Nie udało nam się potwierdzić płatności kartą na {{amount}}, więc anulowaliśmy ją, zanim przepłynęły pieniądze. Twoja karta nie została obciążona.",

@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
     review: "Mettre en attente pour examen",
   },
   reason: {
+    highRiskOffer: "Refusé avant le débit : risque élevé",
     score: "Score de risque",
     checkoutPolicy: "Politique de paiement par carte",
     scoringFailed: "Échec de l’évaluation du risque",
@@ -63,6 +64,9 @@ export const translations: typeof enTranslations = {
     unknown: "Une erreur est survenue.",
   },
   email: {
+    declined:
+      "Nous avons refusé le paiement de {{amount}} avant de débiter votre carte.",
+    paymentOptions: "Voir les options de paiement",
     subject: "Ton paiement a été annulé. Rien n’a été débité.",
     cancelled:
       "Nous n’avons pas pu vérifier le paiement par carte de {{amount}}, alors nous l’avons annulé avant tout débit. Ta carte n’a pas été débitée.",
