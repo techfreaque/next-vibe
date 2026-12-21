@@ -334,6 +334,13 @@ function stripHash(url: string): string {
   return hash === -1 ? url : url.slice(0, hash);
 }
 
+function stripQueryAndHash(url: string): string {
+  const query = url.indexOf("?");
+  const hash = url.indexOf("#");
+  const cut = query === -1 ? hash : hash === -1 ? query : Math.min(query, hash);
+  return cut === -1 ? url : url.slice(0, cut);
+}
+
 function chromeIosTranslationFailure(
   input: ErrorSourceInput,
   stack: string,
@@ -562,18 +569,18 @@ export function classifyErrorSource(
         ? parseUrl(documentFrame, input.pageOrigin)
         : null;
       const eventUrl = filename ? parseUrl(filename, input.pageOrigin) : null;
-      const documentHref = stripHash(documentUrl?.href ?? "");
-      const eventHref = stripHash(eventUrl?.href ?? "");
-      const documentUrls = [input.pageUrl, input.navigationUrl]
-        .map((url) => stripHash(url ?? ""))
+      const documentPath = stripQueryAndHash(documentUrl?.href ?? "");
+      const eventPath = stripQueryAndHash(eventUrl?.href ?? "");
+      const documentPaths = [input.pageUrl, input.navigationUrl]
+        .map((url) => stripQueryAndHash(url ?? ""))
         .filter(Boolean);
       injectedBy =
         BRAVE_IOS_READER_ERRORS.has(input.message) &&
         documentUrl?.origin === input.pageOrigin &&
         !SCRIPT_PATH.test(documentUrl.pathname) &&
-        (eventHref === documentHref ||
-          (documentUrls.includes(documentHref) &&
-            documentUrls.includes(eventHref)))
+        (eventPath === documentPath ||
+          (documentPaths.includes(documentPath) &&
+            documentPaths.includes(eventPath)))
           ? BRAVE_IOS_READER_INJECTOR
           : "Brave for iOS (Firefox-compatible reader global)";
     }

@@ -360,6 +360,25 @@ describe("classifyErrorSource", () => {
     expect(errorSourceTag(report)).toContain("Brave iOS reader");
   });
 
+  it("attributes a Brave reader error when the page URL has a query string that WebKit omits from the stack (prod _gwY5d082o2dCh37)", () => {
+    const threadPath = `${pageOrigin}/en-GLOBAL/threads/private/76945e42-a45f-4300-83b1-df3ae865af9b`;
+    const message =
+      "undefined is not an object (evaluating 'window.__firefox__.reader')";
+    const report = classifyErrorSource({
+      message,
+      filename: `${threadPath}?message=123`,
+      stack: `global code@${threadPath}:1:19`,
+      pageOrigin,
+      pageUrl: `${threadPath}?message=123`,
+      navigationUrl: `${threadPath}?message=123`,
+      iosBrave: true,
+    });
+    expect(report.injectedBy).toBe("Brave for iOS reader script");
+    expect(errorSourceTag(report)).toBe(
+      "[injected-global: __firefox__ (Brave iOS reader)]",
+    );
+  });
+
   it("tags iOS Firefox reader-mode scripts as injected-global", () => {
     for (const message of [
       "undefined is not an object (evaluating 'window.__firefox__.reader.checkReadability')",

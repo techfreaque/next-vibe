@@ -800,6 +800,13 @@ const X_IOS_GAP_FILLER_CONFIG_STACK =
 const X_IOS_INSET_INIT_STACK =
   /^init@(https?:\/\/[^\s@]+):\d+:\d+\r?\nglobal code@\1:\d+:\d+\s*$/;
 
+function stripDocumentQueryAndHash(url: string): string {
+  const query = url.indexOf("?");
+  const hash = url.indexOf("#");
+  const cut = query === -1 ? hash : hash === -1 ? query : Math.min(query, hash);
+  return cut === -1 ? url : url.slice(0, cut);
+}
+
 function isDocumentOnlyWebKitInjectedStack(
   stack: string | null | undefined,
   documentUrls: readonly (string | undefined)[],
@@ -810,10 +817,7 @@ function isDocumentOnlyWebKitInjectedStack(
   const allowedUrls = new Set(
     documentUrls
       .filter((url): url is string => typeof url === "string" && url.length > 0)
-      .map((url) => {
-        const hash = url.indexOf("#");
-        return hash === -1 ? url : url.slice(0, hash);
-      }),
+      .map(stripDocumentQueryAndHash),
   );
   if (allowedUrls.size === 0) {
     return false;
@@ -832,8 +836,7 @@ function isDocumentOnlyWebKitInjectedStack(
     }
     const frameUrl = match[1];
     if (frameUrl) {
-      const hash = frameUrl.indexOf("#");
-      const cleanUrl = hash === -1 ? frameUrl : frameUrl.slice(0, hash);
+      const cleanUrl = stripDocumentQueryAndHash(frameUrl);
       if (!allowedUrls.has(cleanUrl)) {
         return false;
       }

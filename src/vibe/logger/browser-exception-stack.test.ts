@@ -659,6 +659,35 @@ describe("Brave for iOS reader failures (prod 9E610KoucEvEmM8Z)", () => {
     }
   });
 
+  it("classifies the Brave reader read when the document URL has a query string omitted from the WebKit stack (prod _gwY5d082o2dCh37)", () => {
+    const queryUrl = `${pageUrl}?message=abc`;
+    for (const { message } of cases) {
+      const attributed = classifyErrorSource({
+        message,
+        filename: queryUrl,
+        lineno: 1,
+        stack: documentStack,
+        pageOrigin: origin,
+        pageUrl: queryUrl,
+        navigationUrl: queryUrl,
+        iosBrave: true,
+      });
+      expect(
+        isHostWebViewBridgeException({
+          isTrusted: true,
+          fromDocument: true,
+          errorName: message.startsWith("Can't")
+            ? "ReferenceError"
+            : "TypeError",
+          errorMessage: message,
+          attributed,
+          stack: documentStack,
+          documentUrls: [queryUrl],
+        }),
+      ).toBe(true);
+    }
+  });
+
   it("keeps it an error when an app frame is in the stack", () => {
     for (const { message } of cases) {
       expect(
