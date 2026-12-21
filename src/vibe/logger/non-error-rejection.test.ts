@@ -4,6 +4,7 @@ import {
   describeNonErrorRejection,
   isInjectedWalletProviderRejection,
   isWebExtensionApiRejection,
+  nonErrorAbortEvidence,
   readHonorAdEmptyResponseRequestId,
   translateRejectionSource,
 } from "./global-error-listeners";
@@ -177,5 +178,22 @@ describe("isInjectedWalletProviderRejection", () => {
         isInjectedWalletProviderRejection(describeNonErrorRejection(reason), true),
       ).toBe(false);
     }
+  });
+});
+
+describe("nonErrorAbortEvidence", () => {
+  it("attaches transport and interaction context for WebKit non-Error AbortError rejections", () => {
+    const domAbort: Record<string, string | number> = {};
+    Object.defineProperty(domAbort, "name", { value: "AbortError" });
+    Object.defineProperty(domAbort, "message", {
+      value: "The operation was aborted.",
+    });
+    Object.defineProperty(domAbort, "code", { value: 20 });
+    const details = describeNonErrorRejection(domAbort);
+    const evidence = nonErrorAbortEvidence(details);
+    expect(evidence).toHaveProperty("browserTransportDetail");
+    expect(nonErrorAbortEvidence({ reasonName: "InvalidStateError" })).toEqual(
+      {},
+    );
   });
 });

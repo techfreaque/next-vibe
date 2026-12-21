@@ -5314,6 +5314,7 @@ function handleUnhandledRejection(
   const message = honorAdRequestId
     ? "Unhandled promise rejection [third-party-script: Honor Browser Ads SDK]: Empty ad response"
     : `Unhandled promise rejection: ${details.summary}`;
+  const abortEvidence = nonErrorAbortEvidence(details);
   logger.error(message, {
     source: "unhandledrejection",
     reasonType: details.reasonType,
@@ -5332,8 +5333,35 @@ function handleUnhandledRejection(
             honorAdsRequestId: honorAdRequestId,
           },
         }
-      : {}),
+      : abortEvidence),
   });
+}
+
+/**
+ * WebKit DOMException(AbortError) is not `instanceof Error`, so it misses the
+ * Error abort branch above (prod vezrQFWLs-I717c_ 12-21: iOS Safari 18.7).
+ * Attach the same transport, interaction and page-lifecycle context so the
+ * next occurrence explains what aborted it.
+ */
+export function nonErrorAbortEvidence(
+  details: Pick<NonErrorRejectionDetails, "reasonName">,
+): Record<string, LoggerMetadata> {
+  if (details.reasonName !== "AbortError") {
+    return {};
+  }
+  const now = Date.now();
+  return {
+    browserTransportDetail: {
+      ...navigationTimingEvidence(),
+      ...routeRenderTransportEvidence(now),
+      fetchWrapper: foreignFetchWrapperEvidence(),
+      lastTrustedInteraction: readOpaqueInteraction(),
+    },
+    ...pageLifecycle().lifecycleEvidence({
+      startedAt: now,
+      failedAt: now,
+    }),
+  };
 }
 
 /** Honor Ads code 30005 identifies an empty ad response when paired with its
