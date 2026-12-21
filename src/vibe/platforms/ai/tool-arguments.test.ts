@@ -841,9 +841,28 @@ describe("model tool arguments", () => {
           "Wan 2.2 Enhanced Uncensored animates an image",
         );
       }
+      for (const reference of [
+        { url: "https://example.test/end.png", role: "last" },
+        { url: "https://example.test/clip.mp4", role: "reference" },
+      ]) {
+        const unusableFrame = await wrappedSchema.validate?.({
+          ...request,
+          input: { ...request.input, frameReferences: [reference] },
+        });
+        expect(unusableFrame).toMatchObject({ success: false });
+        if (unusableFrame && !unusableFrame.success) {
+          expect(unusableFrame.error.message).toContain(
+            "Wan 2.2 Enhanced Uncensored animates an image",
+          );
+        }
+      }
       expect(await wrappedSchema.validate?.({
         ...request,
         input: { ...request.input, frameReferences: [{ url: "https://example.test/frame.png", role: "first" }] },
+      })).toMatchObject({ success: true });
+      expect(await wrappedSchema.validate?.({
+        ...request,
+        input: { ...request.input, frameReferences: [{ url: "https://example.test/frame.png", role: "reference" }] },
       })).toMatchObject({ success: true });
       const requestWithResolution = {
         ...request,
@@ -871,6 +890,10 @@ describe("model tool arguments", () => {
       })).toMatchObject({ success: false });
       const imageModel = { ...request, model: VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED };
       expect(await videoSchema.validate?.(imageModel)).toMatchObject({ success: false });
+      expect(await videoSchema.validate?.({
+        ...imageModel,
+        frameReferences: [{ url: "https://example.test/end.png", role: "last" }],
+      })).toMatchObject({ success: false });
       expect(await videoSchema.validate?.({
         ...imageModel,
         inputMediaUrl: "https://example.test/frame.png",

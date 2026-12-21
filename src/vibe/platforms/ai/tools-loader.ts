@@ -70,6 +70,7 @@ import { scopedTranslation as videoGenTranslation } from "../../agent/video-gene
 import {
   getVideoGenModelById,
   getVideoGenRoutes,
+  videoFrameNeeds,
   VideoGenModelId,
   videoGenModelRequiresImage,
 } from "../../agent/video-generation/models";
@@ -1136,16 +1137,29 @@ function videoModelIssues(
   }
   const { t } = videoGenTranslation.scopedT(context?.locale ?? defaultLocale);
   const frames = input["frameReferences"];
-  // The generation repository validates roles and media when a frame is
-  // present. Reject the missing-frame case before dispatch in both forms.
-  if (
-    (frames === undefined || (Array.isArray(frames) && frames.length === 0)) &&
-    videoGenModelRequiresImage(modelId)
-  ) {
-    issues.push({
-      field: "frameReferences",
-      message: t("post.errors.imageRequiredForModel", { model: model.name }),
-    });
+  if (videoGenModelRequiresImage(modelId)) {
+    const parsedFrames = z
+      .array(
+        z.object({
+          url: z.string(),
+          role: z.enum(["first", "last", "reference"]).optional(),
+        }),
+      )
+      .safeParse(frames);
+    // A final frame or an audio/video reference cannot seed an image-only
+    // route. Let the input schema report malformed frame objects separately.
+    if (
+      frames === undefined ||
+      (parsedFrames.success &&
+        !videoFrameNeeds(
+          parsedFrames.data.filter((frame) => frame.role !== "last"),
+        ).image)
+    ) {
+      issues.push({
+        field: "frameReferences",
+        message: t("post.errors.imageRequiredForModel", { model: model.name }),
+      });
+    }
   }
   const resolution = input["resolution"];
   if (typeof resolution === "string" && resolution.length > 0) {
