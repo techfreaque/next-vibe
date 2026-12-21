@@ -430,13 +430,14 @@ export async function tanstackLoader({
       initialThreadsData = threadsResult.data;
     }
     if (
-      initialRootFolderId === DefaultFolderId.PRIVATE &&
+      (initialRootFolderId === DefaultFolderId.PRIVATE ||
+        initialRootFolderId === DefaultFolderId.SHARED) &&
       !user.isPublic &&
       messagesResult?.success === false &&
       messagesResult.errorType === ErrorResponseTypes.FORBIDDEN
     ) {
       // The client already leaves another account's thread after a 403.
-      // Apply that navigation here when prefetch already has the answer.
+      // Leave before hydration can start the message, thread and vote reads.
       redirect(
         `/${locale}/threads/${initialRootFolderId}/${NEW_MESSAGE_ID}${prefillQuery}`,
       );
