@@ -1589,23 +1589,6 @@ export async function processStreamingResponseWithToolCalls(
                 }
               }
               const signalIncomplete = !recoveredTextOnly;
-              if (signalIncomplete) {
-                // Preserve genuine usage frames even when the vendor never
-                // sends a finish. The SDK needs an explicit failure for EOF.
-                const errorChunk = JSON.stringify({
-                  error: {
-                    message:
-                      "Upstream connection closed before the completion event",
-                    type: "server_error",
-                    code: "upstream_incomplete_stream",
-                  },
-                });
-                controller.enqueue(encoder.encode(`data: ${errorChunk}\n\n`));
-                if (usage) {
-                  const usageChunk = JSON.stringify({ choices: [], usage });
-                  controller.enqueue(encoder.encode(`data: ${usageChunk}\n\n`));
-                }
-              }
               const evidence = buildIncompleteEvidence({
                 recovered: recoveredTextOnly,
                 emittedIncompleteError: signalIncomplete,
@@ -1619,6 +1602,28 @@ export async function processStreamingResponseWithToolCalls(
                 `[${providerName}] Upstream stream ended before the completion event`,
                 evidence,
               );
+              if (signalIncomplete) {
+                // Preserve genuine usage frames even when the vendor never
+                // sends a finish. Put the logged receipt on the SDK's raw
+                // error frame so it can attribute the failure even if no
+                // earlier answer frame exposed the response id.
+                const responseId = readStreamTraceId(baseId);
+                markProviderRequestFailureLogged(responseId);
+                const errorChunk = JSON.stringify({
+                  ...(responseId ? { id: responseId } : {}),
+                  error: {
+                    message:
+                      "Upstream connection closed before the completion event",
+                    type: "server_error",
+                    code: "upstream_incomplete_stream",
+                  },
+                });
+                controller.enqueue(encoder.encode(`data: ${errorChunk}\n\n`));
+                if (usage) {
+                  const usageChunk = JSON.stringify({ choices: [], usage });
+                  controller.enqueue(encoder.encode(`data: ${usageChunk}\n\n`));
+                }
+              }
               if (recoveredTextOnly) {
                 logger.info(
                   OperationalOutcome.AI_TEXT_REPLY_ENDED_BY_DONE,
@@ -1654,46 +1659,41 @@ export async function processStreamingResponseWithToolCalls(
           return;
         }
       } finally {
-        if (replacedEcho) {
-          logger.warn(
-            `[${providerName}] Reply was only an echoed tool result, re-sent once`,
-            {
-              ...replacedEcho,
-              recovered:
-                completedWithOutput &&
-                !upstreamErrorReceived &&
-                !cancelled &&
-                !retryEmptyStream?.signal?.aborted,
-              replacementReceipt: {
-                responseId: readStreamTraceId(baseId),
-                proxyRequestId:
-                  readStreamTraceId(
-                    activeResponse.headers.get("sb-request-id"),
-                  ) ??
-                  readStreamTraceId(activeResponse.headers.get("x-request-id")),
-                httpStatus: activeResponse.status,
-                finishReason,
-                cancelled:
-                  cancelled || retryEmptyStream?.signal?.aborted === true,
-                sawDoneMarker,
-                upstreamErrorReceived,
-                echoedBlocks: echoedToolResults,
-              },
+        if (replacedEcho || firstIncomplete) {
+          const replacementCancelled =
+            cancelled || retryEmptyStream?.signal?.aborted === true;
+          const replacementOutcome = {
+            recovered:
+              completedWithOutput &&
+              !upstreamErrorReceived &&
+              !replacementCancelled,
+            replacementReceipt: {
+              responseId: readStreamTraceId(baseId),
+              proxyRequestId:
+                readStreamTraceId(
+                  activeResponse.headers.get("sb-request-id"),
+                ) ??
+                readStreamTraceId(activeResponse.headers.get("x-request-id")),
+              httpStatus: activeResponse.status,
+              finishReason,
+              cancelled: replacementCancelled,
+              sawDoneMarker,
+              upstreamErrorReceived,
+              echoedBlocks: echoedToolResults,
             },
-          );
-        }
-        if (firstIncomplete) {
-          logger.error(
-            `[${providerName}] Upstream stream ended before the completion event`,
-            {
-              ...firstIncomplete,
-              recovered:
-                completedWithOutput &&
-                !upstreamErrorReceived &&
-                !cancelled &&
-                !retryEmptyStream?.signal?.aborted,
-            },
-          );
+          };
+          if (replacedEcho) {
+            logger.warn(
+              `[${providerName}] Reply was only an echoed tool result, re-sent once`,
+              { ...replacedEcho, ...replacementOutcome },
+            );
+          }
+          if (firstIncomplete) {
+            logger.error(
+              `[${providerName}] Upstream stream ended before the completion event`,
+              { ...firstIncomplete, ...replacementOutcome },
+            );
+          }
         }
         reader.releaseLock();
         activeReader = undefined;

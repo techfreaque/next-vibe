@@ -14,7 +14,9 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
 import { ApiProvider } from "../../../models/models";
+import { readRawStreamResponseId } from "../../repository/errors/cut-off-cost";
 import { createGabAI } from "../gab-ai";
+import { createUncensoredAI } from "../uncensored-ai";
 import { createPromptEngineeredProvider } from "./openai-compatible-provider";
 import { isProviderRequestFailureLogged } from "./provider-failure-receipt";
 import {
@@ -140,8 +142,13 @@ it("keeps an empty attempt unrecovered when its replacement sends partial text a
     undefined,
     {
       resend: async () => new Response(
-        'data: {"choices":[{"index":0,"delta":{"content":"Partial"}}]}\n\n',
-        { headers: { "content-type": "text/event-stream" } },
+        'data: {"id":"fixture-partial-replacement","choices":[{"index":0,"delta":{"content":"Partial"}}]}\n\n',
+        {
+          headers: {
+            "content-type": "text/event-stream",
+            "x-request-id": "fixture-partial-proxy",
+          },
+        },
       ),
     },
   );
@@ -149,7 +156,15 @@ it("keeps an empty attempt unrecovered when its replacement sends partial text a
   expect(await response.text()).toContain("upstream_incomplete_stream");
   expect(error).toHaveBeenCalledWith(
     "[UncensoredAI] Upstream stream ended before the completion event",
-    expect.objectContaining({ retrying: true, recovered: false }),
+    expect.objectContaining({
+      retrying: true,
+      recovered: false,
+      replacementReceipt: expect.objectContaining({
+        responseId: "fixture-partial-replacement",
+        proxyRequestId: "fixture-partial-proxy",
+        finishReason: null,
+      }),
+    }),
   );
 });
 
@@ -466,6 +481,38 @@ describe("echoed tool results", () => {
 });
 
 describe("connection closed mid-answer (prod lpitc5DpkV0qd6eI 2026-12-18)", () => {
+  it("carries the logged response id on a synthetic incomplete-stream error", async () => {
+    const responseId = "fixture-incomplete-sse-response";
+    const send = mock(async () =>
+      new Response(
+        `data: ${JSON.stringify({ id: responseId, model: "fixture" })}\n\n`,
+        { headers: { "content-type": "text/event-stream" } },
+      ),
+    );
+    const provider = createUncensoredAI(
+      logger,
+      Object.assign(send, { preconnect: fetch.preconnect }),
+    );
+    const result = await provider.chat("fixture").doStream({
+      prompt: [
+        { role: "user", content: [{ type: "text", text: "Offline fixture" }] },
+      ],
+      includeRawChunks: true,
+    });
+    let activeResponseId: string | null = null;
+    let receiptedError = false;
+    for await (const part of result.stream) {
+      if (part.type === "raw") {
+        activeResponseId ??= readRawStreamResponseId(part);
+      } else if (part.type === "error") {
+        receiptedError = isProviderRequestFailureLogged(activeResponseId);
+      }
+    }
+
+    expect(activeResponseId).toBe(responseId);
+    expect(receiptedError).toBe(true);
+  });
+
   const cutStream = (): Response => {
     const line = `data: ${JSON.stringify({ id: "x", choices: [{ index: 0, delta: { content: "Hola, mi amigo. " } }] })}\n\n`;
     return new Response(line, {
