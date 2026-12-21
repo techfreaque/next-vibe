@@ -25353,6 +25353,7 @@ const chunk2: EndpointMeta[] = [
           source: "followups-2026-01-01",
           execute: false,
           scheduled: false,
+          strictWindow: false,
         },
       },
       responses: {

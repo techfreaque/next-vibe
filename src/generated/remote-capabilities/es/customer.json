@@ -380159,6 +380159,77 @@
           },
           "schemaType": "primitive"
         },
+        "mediaPreview": {
+          "type": "text",
+          "label": "Contenido",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "url": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "kind": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "image": "image",
+                          "audio": "audio",
+                          "video": "video"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "image": "image",
+                        "audio": "audio",
+                        "video": "video"
+                      },
+                      "options": ["image", "audio", "video"]
+                    },
+                    "size": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          {}
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "updatedAt": {
           "type": "text",
           "label": "Actualizado",
