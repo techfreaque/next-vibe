@@ -520704,16 +520704,22 @@
                       "def": {
                         "type": "enum",
                         "entries": {
-                          "avs-review": "avs-review",
-                          "saved-card-watch": "saved-card-watch"
+                          "AVS_REVIEW": "avs-review",
+                          "SAVED_CARD_WATCH": "saved-card-watch",
+                          "RISK_SCORE_REVIEW": "risk-score-review"
                         }
                       },
                       "type": "enum",
                       "enum": {
-                        "avs-review": "avs-review",
-                        "saved-card-watch": "saved-card-watch"
+                        "AVS_REVIEW": "avs-review",
+                        "SAVED_CARD_WATCH": "saved-card-watch",
+                        "RISK_SCORE_REVIEW": "risk-score-review"
                       },
-                      "options": ["avs-review", "saved-card-watch"]
+                      "options": [
+                        "avs-review",
+                        "saved-card-watch",
+                        "risk-score-review"
+                      ]
                     },
                     "name": {
                       "def": {
@@ -520804,16 +520810,22 @@
                     "def": {
                       "type": "enum",
                       "entries": {
-                        "avs-review": "avs-review",
-                        "saved-card-watch": "saved-card-watch"
+                        "AVS_REVIEW": "avs-review",
+                        "SAVED_CARD_WATCH": "saved-card-watch",
+                        "RISK_SCORE_REVIEW": "risk-score-review"
                       }
                     },
                     "type": "enum",
                     "enum": {
-                      "avs-review": "avs-review",
-                      "saved-card-watch": "saved-card-watch"
+                      "AVS_REVIEW": "avs-review",
+                      "SAVED_CARD_WATCH": "saved-card-watch",
+                      "RISK_SCORE_REVIEW": "risk-score-review"
                     },
-                    "options": ["avs-review", "saved-card-watch"]
+                    "options": [
+                      "avs-review",
+                      "saved-card-watch",
+                      "risk-score-review"
+                    ]
                   },
                   "name": {
                     "def": {
