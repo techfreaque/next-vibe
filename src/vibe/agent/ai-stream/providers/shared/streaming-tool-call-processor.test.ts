@@ -322,7 +322,7 @@ describe("generateToolSystemPrompt", () => {
     expect(limited).toContain(
       '{"name":"execute-tool","arguments":{"toolName":"generate_image","input":{"prompt":',
     );
-    expect(limited).toContain("keep `execute-tool` in the outer `name` field");
+    expect(limited).toContain("set name to execute-tool");
     expect(limited).not.toContain('"name":"generate_image"');
     expect(promptFor("cortex-write")).not.toContain("generate_image");
   });
@@ -332,7 +332,7 @@ describe("generateToolSystemPrompt", () => {
     const wrapped = promptFor("execute-tool");
     const unrelated = promptFor("cortex-write");
 
-    const guidance = "send at most one reference URL per call in inputMediaUrl";
+    const guidance = "Send one reference URL in inputMediaUrl";
     expect(native).toContain(guidance);
     expect(wrapped).toContain(guidance);
     expect(unrelated).not.toContain(guidance);
@@ -1013,6 +1013,32 @@ describe("processStreamingResponseWithToolCalls", () => {
         hasJsonArgumentsField: true,
         notReturnedBecause: "no-name",
         markupBodyShape: '{"a":{"a":"a a"}}',
+      }),
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("private fixture");
+  });
+
+  it("keeps the upstream receipt when an unfinished block names no call", async () => {
+    const warn = mock(() => undefined);
+    const upstreamResponse = upstream(
+      ["I can help.\n", "<tool_calls>private fixture without a named call"],
+      "stop",
+    );
+    upstreamResponse.headers.set("x-request-id", "fixture-markup-receipt");
+    upstreamResponse.headers.set("cf-ray", "fixture-markup-edge");
+    const output = await run(upstreamResponse, true, { ...logger, warn }, [
+      { type: "function", function: { name: "execute-tool" } },
+    ]);
+
+    expect(output.text).toBe("I can help.\n");
+    expect(output.toolCalls).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(
+      "[test] Tool-call markup did not parse",
+      expect.objectContaining({
+        parseStage: "incomplete-block",
+        providerRequestId: "fixture-markup-receipt",
+        providerEdgeRequestId: "fixture-markup-edge",
+        providerResponseId: "x",
       }),
     );
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private fixture");

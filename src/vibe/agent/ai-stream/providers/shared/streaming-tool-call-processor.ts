@@ -643,6 +643,21 @@ export async function processStreamingResponseWithToolCalls(
   let echoOnlyRetryRequested = false;
   let echoOnlyRetried = false;
 
+  const activeResponseReceipt = (): {
+    providerRequestId: string | null;
+    providerEdgeRequestId: string | null;
+    providerResponseDate: string | null;
+  } => ({
+    providerRequestId:
+      readStreamTraceId(activeResponse.headers.get("x-request-id")) ??
+      readStreamTraceId(activeResponse.headers.get("request-id")) ??
+      readStreamTraceId(baseId),
+    providerEdgeRequestId: readStreamTraceId(
+      activeResponse.headers.get("cf-ray"),
+    ),
+    providerResponseDate: readProviderResponseDate(activeResponse.headers),
+  });
+
   const enqueueContent = (
     controller: ReadableStreamDefaultController,
     content: string,
@@ -885,6 +900,8 @@ export async function processStreamingResponseWithToolCalls(
             visibleOutputChars: toolMarkupStart,
             finishReason,
             runawayCutOff,
+            ...activeResponseReceipt(),
+            providerResponseId: readStreamTraceId(baseId),
             // The parser's own failure evidence for this same block: one
             // row per event instead of a second "Failed to parse tool
             // calls JSON" error (prod 2026-12-09 a7960ba8).
@@ -913,7 +930,7 @@ export async function processStreamingResponseWithToolCalls(
       logger.error(held.parseFailure.message, held.parseFailure.evidence, {
         provider: providerName,
         model,
-        providerRequestId: readStreamTraceId(baseId),
+        ...activeResponseReceipt(),
         parsedToolCalls: parsedToolCalls.length,
         toolMarkupDetected: hasDetectedToolCalls,
         finishReason,
@@ -1010,18 +1027,7 @@ export async function processStreamingResponseWithToolCalls(
       // frames that only delivered reasoning or whitespace.
       ...(!toolCalls?.length &&
       (finishReason === "tool_calls" || accumulatedContent.trim() === "")
-        ? {
-            providerRequestId:
-              readStreamTraceId(activeResponse.headers.get("x-request-id")) ??
-              readStreamTraceId(activeResponse.headers.get("request-id")) ??
-              readStreamTraceId(baseId),
-            providerEdgeRequestId: readStreamTraceId(
-              activeResponse.headers.get("cf-ray"),
-            ),
-            providerResponseDate: readProviderResponseDate(
-              activeResponse.headers,
-            ),
-          }
+        ? activeResponseReceipt()
         : {}),
     });
 
