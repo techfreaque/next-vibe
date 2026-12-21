@@ -1224,7 +1224,9 @@ export class AiStreamRepository {
     // Notify the caller of the thread ID before any work starts (ai-run emits
     // a partial tool result so the parent UI can render the sub-thread live).
     if (onThreadCreated) {
-      await onThreadCreated(data.threadId);
+      await timing.timeAccessStage("threadNotification", () =>
+        onThreadCreated(data.threadId),
+      );
     }
 
     // ================================================================
@@ -1241,16 +1243,18 @@ export class AiStreamRepository {
         : streamFavoriteId
           ? undefined
           : data.skill || undefined;
-      const resolved = await resolveModelSkill({
-        model: streamModel,
-        skill: streamSkill,
-        favoriteConfig: data.favoriteConfig ?? null,
-        favoriteId: streamFavoriteId,
-        user,
-        locale,
-        logger,
-        t: aiStreamT,
-      });
+      const resolved = await timing.timeAccessStage("modelSource", () =>
+        resolveModelSkill({
+          model: streamModel,
+          skill: streamSkill,
+          favoriteConfig: data.favoriteConfig ?? null,
+          favoriteId: streamFavoriteId,
+          user,
+          locale,
+          logger,
+          t: aiStreamT,
+        }),
+      );
       if (!resolved.success) {
         return resolved;
       }
@@ -1263,11 +1267,8 @@ export class AiStreamRepository {
     }
 
     // ================================================================
-    const publicAccess = await requirePublicFolderConsent(
-      data.rootFolderId,
-      user,
-      logger,
-      locale,
+    const publicAccess = await timing.timeAccessStage("publicConsent", () =>
+      requirePublicFolderConsent(data.rootFolderId, user, logger, locale),
     );
     if (!publicAccess.success) {
       return publicAccess;
@@ -1289,13 +1290,15 @@ export class AiStreamRepository {
       !(data.toolConfirmations && data.toolConfirmations.length > 0)
     ) {
       const gateModel = getChatModelById(data.model);
-      const consentGate = await UncensoredConsentRepository.gate({
-        content: gateModel?.content,
-        modelName: gateModel?.name ?? data.model,
-        user,
-        locale,
-        logger,
-      });
+      const consentGate = await timing.timeAccessStage("modelConsent", () =>
+        UncensoredConsentRepository.gate({
+          content: gateModel?.content,
+          modelName: gateModel?.name ?? data.model,
+          user,
+          locale,
+          logger,
+        }),
+      );
       if (!consentGate.success) {
         return consentGate;
       }
@@ -1309,14 +1312,14 @@ export class AiStreamRepository {
     // every mode: an existing thread needs post access, whatever rootFolderId
     // the request claims.
     // ================================================================
-    const threadAccess = await ThreadsRepository.verifyPostAccessIfThreadExists(
-      {
+    const threadAccess = await timing.timeAccessStage("threadAccess", () =>
+      ThreadsRepository.verifyPostAccessIfThreadExists({
         threadId: data.threadId,
         userMessageId: data.userMessageId,
         user,
         logger,
         locale,
-      },
+      }),
     );
     if (!threadAccess.success) {
       return threadAccess;
@@ -1353,20 +1356,24 @@ export class AiStreamRepository {
       // ended, take a fresh claim. Each retry follows an observed state change.
       let retryingMain = false;
       while (true) {
-        const admission = await claimBackgroundMainStream({
-          threadId,
-          user,
-          logger,
-          occurrence: backgroundOccurrence,
-          userMessageId:
-            data.operation === "send"
-              ? (data.userMessageId ?? undefined)
-              : undefined,
-          fromQueue,
-          toolRevival: isRevival,
-          canResumeWaiting:
-            isRevival || Boolean(data.toolConfirmations?.length),
-        });
+        const admission = await timing.timeAccessStage(
+          "backgroundAdmission",
+          () =>
+            claimBackgroundMainStream({
+              threadId,
+              user,
+              logger,
+              occurrence: backgroundOccurrence,
+              userMessageId:
+                data.operation === "send"
+                  ? (data.userMessageId ?? undefined)
+                  : undefined,
+              fromQueue,
+              toolRevival: isRevival,
+              canResumeWaiting:
+                isRevival || Boolean(data.toolConfirmations?.length),
+            }),
+        );
         if (admission.status === "unmanaged") {
           if (retryingMain) {
             return conflict;
@@ -1402,18 +1409,20 @@ export class AiStreamRepository {
             responseThreadId: threadId,
           });
         }
-        const queued = await runAutoQueueBranch({
-          data,
-          user,
-          userId,
-          t: aiStreamT,
-          logger,
-          fixtureScopeId,
-          locale,
-          // A send competing with main admission must reach the durable queue.
-          allowNativeSteering: false,
-          backgroundMain: { fromQueue: fromQueue === true },
-        });
+        const queued = await timing.timeAccessStage("queueAdmission", () =>
+          runAutoQueueBranch({
+            data,
+            user,
+            userId,
+            t: aiStreamT,
+            logger,
+            fixtureScopeId,
+            locale,
+            // A send competing with main admission must reach the durable queue.
+            allowNativeSteering: false,
+            backgroundMain: { fromQueue: fromQueue === true },
+          }),
+        );
         if (queued) {
           return queued;
         }
@@ -1467,19 +1476,21 @@ export class AiStreamRepository {
     const allowGuestBackgroundCreation =
       request === undefined && awaitResult && !isRevival && !relayReceiver;
     if (effectiveHeadlessIntake) {
-      const intakeResult = await runHeadlessIntakePhase({
-        data,
-        intake: effectiveHeadlessIntake,
-        parentThreadId,
-        isRevival,
-        explicitParentMessageId,
-        deferredWakeUpPayload,
-        allowGuestBackgroundCreation,
-        user,
-        locale,
-        logger,
-        onThreadEnsured,
-      });
+      const intakeResult = await timing.timeAccessStage("headlessIntake", () =>
+        runHeadlessIntakePhase({
+          data,
+          intake: effectiveHeadlessIntake,
+          parentThreadId,
+          isRevival,
+          explicitParentMessageId,
+          deferredWakeUpPayload,
+          allowGuestBackgroundCreation,
+          user,
+          locale,
+          logger,
+          onThreadEnsured,
+        }),
+      );
       if (!intakeResult.success) {
         return intakeResult;
       }
@@ -1524,14 +1535,16 @@ export class AiStreamRepository {
       (turnStepLimitOverride === undefined ||
         turnCreditLimitOverride === undefined) &&
       maxToolCalls === undefined
-        ? await db
-            .select({
-              turnStepLimit: chatSettings.turnStepLimit,
-              turnCreditLimit: chatSettings.turnCreditLimit,
-            })
-            .from(chatSettings)
-            .where(eq(chatSettings.userId, userId))
-            .limit(1)
+        ? await timing.timeAccessStage("turnSettings", () =>
+            db
+              .select({
+                turnStepLimit: chatSettings.turnStepLimit,
+                turnCreditLimit: chatSettings.turnCreditLimit,
+              })
+              .from(chatSettings)
+              .where(eq(chatSettings.userId, userId))
+              .limit(1),
+          )
         : [];
     const turnStepLimit =
       turnStepLimitOverride ??
@@ -1543,27 +1556,29 @@ export class AiStreamRepository {
       DEFAULT_TURN_CREDIT_LIMIT;
 
     if (!relayReceiver && !backgroundLease.claim) {
-      const relayResult = await runRelayBranch({
-        data,
-        inboundRemoteLoad,
-        locale,
-        logger,
-        user,
-        userId,
-        leadId,
-        ipAddress,
-        headless: awaitResult,
-        cronTaskId,
-        requestSignal: request?.signal,
-        parentAbortSignal,
-        maxToolCalls,
-        turnStepLimit,
-        turnCreditLimit,
-        aiStreamT,
-        subAgentDepth,
-        availableToolsOverride,
-        pinnedToolsOverride,
-      });
+      const relayResult = await timing.timeAccessStage("relayResolution", () =>
+        runRelayBranch({
+          data,
+          inboundRemoteLoad,
+          locale,
+          logger,
+          user,
+          userId,
+          leadId,
+          ipAddress,
+          headless: awaitResult,
+          cronTaskId,
+          requestSignal: request?.signal,
+          parentAbortSignal,
+          maxToolCalls,
+          turnStepLimit,
+          turnCreditLimit,
+          aiStreamT,
+          subAgentDepth,
+          availableToolsOverride,
+          pinnedToolsOverride,
+        }),
+      );
       if (relayResult !== null) {
         if (
           relayResult.success &&
@@ -1584,7 +1599,9 @@ export class AiStreamRepository {
     // ================================================================
     if (
       data.userMessageId &&
-      (await isDuplicateIncognitoSend(data, userId ?? user.leadId))
+      (await timing.timeAccessStage("queueAdmission", () =>
+        isDuplicateIncognitoSend(data, userId ?? user.leadId),
+      ))
     ) {
       logger.info("[AI Stream] Duplicate incognito send ignored", {
         messageId: data.userMessageId,
@@ -1599,18 +1616,20 @@ export class AiStreamRepository {
     }
     const queueResult = backgroundLease.claim
       ? null
-      : await runAutoQueueBranch({
-          data,
-          user,
-          userId,
-          locale,
-          allowNativeSteering:
-            !inboundRemoteLoad && !relayReceiver && !originInstanceId,
-          t: aiStreamT,
-          logger,
-          fixtureScopeId,
-          fromQueue: fromQueue === true,
-        });
+      : await timing.timeAccessStage("queueAdmission", () =>
+          runAutoQueueBranch({
+            data,
+            user,
+            userId,
+            locale,
+            allowNativeSteering:
+              !inboundRemoteLoad && !relayReceiver && !originInstanceId,
+            t: aiStreamT,
+            logger,
+            fixtureScopeId,
+            fromQueue: fromQueue === true,
+          }),
+        );
     if (queueResult !== null) {
       return queueResult;
     }
@@ -1618,21 +1637,23 @@ export class AiStreamRepository {
     // Resolve relay context once for this stream — skips per-event DB queries
     // on originInstanceId + activeConnections throughout the entire stream.
     const resolvedRelayContext: ResolvedRelayContext | undefined = userId
-      ? await RemoteEventBridgeRepository.resolveRemoteEventContext(userId)
+      ? await timing.timeAccessStage("remoteEventContext", () =>
+          RemoteEventBridgeRepository.resolveRemoteEventContext(userId),
+        )
       : undefined;
 
     // Incognito history is client-supplied: drop storage files it names that
     // this caller may not read before setup or compaction reads them.
-    if (
-      data.rootFolderId === DefaultFolderId.INCOGNITO &&
-      data.messageHistory?.length
-    ) {
+    const incognitoHistory =
+      data.rootFolderId === DefaultFolderId.INCOGNITO
+        ? data.messageHistory
+        : undefined;
+    if (incognitoHistory?.length) {
       data = {
         ...data,
-        messageHistory: await restrictIncognitoHistoryStorage(
-          data.messageHistory,
-          user,
-          logger,
+        messageHistory: await timing.timeAccessStage(
+          "incognitoHistoryAccess",
+          () => restrictIncognitoHistoryStorage(incognitoHistory, user, logger),
         ),
       };
     }

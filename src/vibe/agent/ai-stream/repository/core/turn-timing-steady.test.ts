@@ -2510,6 +2510,48 @@ it("reports which local work dominated a slow history phase", () => {
   }
 });
 
+it("keeps local access stage durations in the slow warning", async () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    const endAccess = timing.phase("access");
+    const threadAccess = await timing.timeAccessStage("threadAccess", async () => {
+      now += 22_000;
+      return "thread-access-result";
+    });
+    await timing.timeAccessStage("queueAdmission", async () => {
+      now += 100;
+    });
+    await timing.timeAccessStage("queueAdmission", async () => {
+      now += 200;
+    });
+    endAccess();
+    expect(threadAccess).toBe("thread-access-result");
+    expect(timing.snapshot()).not.toHaveProperty("accessStages");
+
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.UNCENSORED_LM_V1_2,
+      "uncensored-ai",
+      "run-fixture",
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({
+        slowPhase: "access",
+        slowTurnTiming: expect.objectContaining({
+          slowPhaseMs: 22_300,
+          accessStages: { threadAccess: 22_000, queueAdmission: 300 },
+        }),
+      }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it("names why the text was held in the held-output warning", () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);

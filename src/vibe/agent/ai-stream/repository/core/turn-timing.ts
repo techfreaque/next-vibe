@@ -47,6 +47,19 @@ import type {
 } from "./turn-timing-schema";
 
 type Phase = keyof TurnTimingMetadata["phases"];
+type AccessStage =
+  | "threadNotification"
+  | "modelSource"
+  | "publicConsent"
+  | "modelConsent"
+  | "threadAccess"
+  | "backgroundAdmission"
+  | "headlessIntake"
+  | "turnSettings"
+  | "relayResolution"
+  | "queueAdmission"
+  | "remoteEventContext"
+  | "incognitoHistoryAccess";
 type Step = TurnTimingMetadata["steps"][number];
 type Attempt = Step["attempts"][number];
 type PreparationPhase = keyof NonNullable<Step["preparationBreakdown"]>;
@@ -686,6 +699,7 @@ function createsAssistantWithContent(
 
 export class TurnTiming {
   private readonly phases: TurnTimingMetadata["phases"] = {};
+  private readonly accessStages: Partial<Record<AccessStage, number>> = {};
   private readonly activePhases = new Map<Phase, number>();
   private readonly steps: Step[] = [];
   /**
@@ -814,6 +828,19 @@ export class TurnTiming {
       this.phases[phase] =
         (this.phases[phase] ?? 0) + Math.round(performance.now() - start);
     };
+  }
+
+  async timeAccessStage<T>(
+    stage: AccessStage,
+    work: () => PromiseLike<T>,
+  ): Promise<T> {
+    const start = performance.now();
+    try {
+      return await work();
+    } finally {
+      this.accessStages[stage] =
+        (this.accessStages[stage] ?? 0) + Math.round(performance.now() - start);
+    }
   }
 
   startStep(index: number): void {
@@ -2604,6 +2631,7 @@ export class TurnTiming {
         slowPhaseThresholdMs,
         slowStepIndex,
         slowAttemptIndex,
+        accessStages: slowPhase === "access" ? this.accessStages : undefined,
         historyPreparation:
           slowPhase === "history" ? this.historyPreparation : undefined,
         providerAttempts: providerAttempts?.length
