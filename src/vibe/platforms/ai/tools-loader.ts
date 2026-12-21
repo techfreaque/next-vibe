@@ -334,6 +334,12 @@ export function createToolFromEndpoint(
           ctx.addIssue({ code: "custom", path: ["rootFolderId"], message });
         }
       }
+      if (endpoint.aliases?.includes(THREAD_RENAME_ALIAS)) {
+        const message = threadRenamePreviewIssue(normalizeArgs(raw), schemaObj);
+        if (message) {
+          ctx.addIssue({ code: "custom", path: ["description"], message });
+        }
+      }
       if (endpoint.aliases?.includes(AI_RUN_ALIAS)) {
         const args = normalizeArgs(raw);
         for (const message of aiRunModelSourceIssues(args)) {
@@ -1278,6 +1284,20 @@ function incognitoMessageListIssue(
   return undefined;
 }
 
+function threadRenamePreviewIssue(
+  input: WidgetData,
+  schema: JSONSchema7,
+): string | undefined {
+  const field = schema.properties?.description;
+  const limit =
+    field && typeof field === "object" ? field.maxLength : undefined;
+  const preview = z.object({ description: z.string() }).safeParse(input)
+    .data?.description;
+  return preview !== undefined && limit !== undefined && preview.length > limit
+    ? `Write a short thread preview of at most ${String(limit)} characters. Omit description if you are only changing the title.`
+    : undefined;
+}
+
 export async function modelTargetIssues(
   toolName: string,
   input: WidgetData,
@@ -1329,6 +1349,12 @@ export async function modelTargetIssues(
   }
   const offeredSchema = toolInputToJsonSchema(schema);
   const issues = unknownToolFields(offeredSchema, modelInput, "input");
+  if (source === "model" && endpoint.aliases?.includes(THREAD_RENAME_ALIAS)) {
+    const message = threadRenamePreviewIssue(modelInput, offeredSchema);
+    if (message) {
+      issues.push(`input.description: ${message}`);
+    }
+  }
   if (
     source === "model" &&
     issues.length > 0 &&

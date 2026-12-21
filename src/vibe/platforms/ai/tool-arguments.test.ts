@@ -1684,6 +1684,38 @@ describe("model tool arguments", () => {
     expect(validator.safeParse({ ...input, userRequested: true }).success).toBe(true);
   });
 
+  it("gives a brief-preview correction before dispatching an overlong thread rename", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const title = "Fixture title";
+    const description = "x".repeat(1001);
+    expect(await modelTargetIssues("rename-thread", { title, description }, user)).toEqual([
+      "input.description: Write a short thread preview of at most 1000 characters. Omit description if you are only changing the title.",
+    ]);
+    expect(await modelTargetIssues("rename-thread", { title }, user)).toEqual([]);
+    expect(await modelTargetIssues("rename-thread", {
+      title,
+      description: description.slice(0, -1),
+    }, user)).toEqual([]);
+  });
+
+  it("explains the folder field when a chat-list alias is not a known root", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const folderId = crypto.randomUUID();
+    const issues = await modelTargetIssues("agent-chat-threads", { folderId, limit: 10 }, user);
+    expect(issues.join(" ")).toContain("Use subFolderId for the exact ID of a saved folder");
+    expect(issues.join(" ")).not.toContain(folderId);
+  });
+
   it("explains how to correct edit fields sent to a read tool", () => {
     const schema = z.object({
       path: z.string(),

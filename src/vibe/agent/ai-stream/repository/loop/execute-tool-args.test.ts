@@ -1259,6 +1259,27 @@ describe("unwrapSelfToolEnvelope", () => {
 });
 
 describe("renameToolFieldAliases", () => {
+  it("preserves exact thread-list root and page-size choices", () => {
+    const toolName = "agent-chat-threads";
+    const rootInput = { folderId: "private", pageSize: 10 };
+    const expected = { rootFolderId: "private", limit: 10 };
+    expect(normalizeExecuteToolArgs({ toolName, input: rootInput })).toEqual({
+      toolName,
+      input: expected,
+    });
+    expect(renameToolFieldAliases(toolName, Object.keys(expected), rootInput)).toEqual(expected);
+
+    const savedFolder = { folderId: "355e006d-b527-47c6-885a-671065ce966f", pageSize: 10 };
+    expect(normalizeExecuteToolArgs({ toolName, input: savedFolder })).toEqual({
+      toolName,
+      input: { folderId: savedFolder.folderId, limit: 10 },
+    });
+    const conflict = { ...rootInput, rootFolderId: "shared", limit: 20 };
+    expect(renameToolFieldAliases(toolName, Object.keys(expected), conflict)).toBe(conflict);
+    const remote = { toolName, input: rootInput, instanceId: "remote" };
+    expect(normalizeExecuteToolArgs(remote)).toBe(remote);
+  });
+
   const editFields = [
     "path",
     "find",

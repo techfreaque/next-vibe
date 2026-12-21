@@ -589,6 +589,16 @@ export function unknownToolFields(
         );
       } else if (speechFields && (key === "rate" || key === "pitch")) {
         hints.push(`Omit ${key}`);
+      } else if (
+        key === "folderId" &&
+        properties &&
+        ["rootFolderId", "subFolderId", "page", "limit"].every((filterKey) =>
+          Object.hasOwn(properties, filterKey),
+        )
+      ) {
+        hints.push(
+          "Use rootFolderId for a folder name from the schema. Use subFolderId for the exact ID of a saved folder",
+        );
       } else if (/^end[_-]?loop$/i.test(key)) {
         hints.push(
           callbackModes.includes(CallbackMode.END_LOOP)

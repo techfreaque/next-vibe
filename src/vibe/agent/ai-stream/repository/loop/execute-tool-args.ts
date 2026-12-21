@@ -42,6 +42,7 @@
  */
 
 import { mediaUrlSchema } from "next-vibe/agent/chat/storage/storage-url";
+import { CHAT_THREADS_ALIAS } from "next-vibe/agent/chat/threads/constants";
 import { THREAD_RENAME_ALIAS } from "next-vibe/agent/chat/threads/rename/constants";
 import { DESCRIBE_AUDIO_ALIAS } from "next-vibe/agent/describe-audio/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/describe-image/constants";
@@ -62,6 +63,7 @@ import { VIDEO_FRAME_ALIAS } from "next-vibe/agent/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
 import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
 import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import {
   CallbackMode,
@@ -1066,6 +1068,7 @@ const TOOL_FIELD_ALIASES: Readonly<
     targetResolution: "resolution",
     ...ASPECT_RATIO_ALIASES,
   },
+  [CHAT_THREADS_ALIAS]: { pageSize: "limit" },
   [IMAGE_GEN_ALIAS]: ASPECT_RATIO_ALIASES,
   [IMAGE_CROP_ALIAS]: ASPECT_RATIO_ALIASES,
   // The describe tools take one file, as fileUrl: venice-uncensored sent
@@ -1092,6 +1095,7 @@ const TOOL_FIELD_ALIASES: Readonly<
     provider: "query",
   },
 };
+const ROOT_FOLDER_IDS = new Set<string>(Object.values(DefaultFolderId));
 
 function isOptionalInputMediaTool(toolName: string): boolean {
   return (
@@ -1132,6 +1136,20 @@ export function renameToolFieldAliases(
   args: ArgsRecord,
 ): ArgsRecord {
   let result = args;
+  const folderId = result["folderId"];
+  if (
+    toolName === CHAT_THREADS_ALIAS &&
+    (schemaFields === null ||
+      (schemaFields.includes("rootFolderId") &&
+        !schemaFields.includes("folderId"))) &&
+    Object.hasOwn(result, "folderId") &&
+    !Object.hasOwn(result, "rootFolderId") &&
+    typeof folderId === "string" &&
+    ROOT_FOLDER_IDS.has(folderId)
+  ) {
+    // A folder id can also be a saved subfolder. Only recognize exact roots.
+    result = { ...without(result, "folderId"), rootFolderId: folderId };
+  }
   if (
     toolName === IMAGE_CROP_ALIAS &&
     (schemaFields === null || schemaFields.includes("aspectRatio")) &&
