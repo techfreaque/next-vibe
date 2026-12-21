@@ -1,0 +1,78 @@
+{
+  "type": "json",
+  "url": "https://api.nano-gpt.com/api/v1/chat/completions",
+  "status": 200,
+  "headers": {
+    "access-control-allow-origin": "*",
+    "access-control-expose-headers": "Retry-After, Location, WWW-Authenticate, X-Request-ID, traceparent, X-TypeSafe-Request-ID, x-nanogpt-byok-fallback, x-nanogpt-byok-attempt-provider, x-nanogpt-byok-exclusive, x-nanogpt-failure-classification, X-TEE-Verification-Route, X-TEE-Provider, X-TEE-Completion-ID, X-TEE-Signature-ID, X-TEE-Signature-Available, X-Receipt-Id, X-Aci-Version, X-Aci-Keyset-Digest, X-Aci-Identity, X-NanoGPT-TEE-Response, X-Requested-Model, X-NanoGPT-Effective-Reasoning-Effort, ETag",
+    "content-type": "application/json",
+    "date": "Fri, 18 Dec 2026 03:03:52 GMT",
+    "origin-agent-cluster": "?1",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "transfer-encoding": "chunked",
+    "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "via": "1.1 Caddy",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "x-nanogpt-api-key-masking": "on",
+    "x-request-id": "req_a44bd28c-714b-4ec7-a535-29118f7b750b",
+    "x-robots-tag": "noindex, nofollow",
+    "x-xss-protection": "1; mode=block"
+  },
+  "body": {
+    "id": "chatcmpl-13c9fe90-2648-480e-8ffb-2059b921b2a6",
+    "object": "chat.completion",
+    "created": 1797563031,
+    "model": "openuncensored/deepseek-v4.1-flash-1214-uncensored",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "This image displays the Google logo, featuring the word \"Google\" in its signature sans-serif font with the letters colored blue, red, yellow, blue, green, and red respectively against a plain white background.",
+          "refusal": null
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 236,
+      "completion_tokens": 43,
+      "total_tokens": 279,
+      "reasoning_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      },
+      "citation_tokens": 0,
+      "num_search_queries": 0,
+      "cache_creation_input_tokens": 0,
+      "input_tokens": 236,
+      "cost": 0.000047669999999999996,
+      "currency": "USD"
+    },
+    "service_tier": "default",
+    "system_fingerprint": "fp_569667e7-6957-4f5f-8909-b8e33ce0531d",
+    "x_nanogpt_pricing": {
+      "inputTokens": 236,
+      "outputTokens": 43,
+      "cacheReadInputTokens": 0,
+      "cost": 0.000047669999999999996,
+      "amount": 0.000047669999999999996,
+      "cacheCost": 0,
+      "currency": "USD",
+      "paymentSource": "USD",
+      "requestId": "req_a44bd28c-714b-4ec7-a535-29118f7b750b",
+      "cacheUsageReported": true,
+      "usageSource": "provider"
+    }
+  }
+}
