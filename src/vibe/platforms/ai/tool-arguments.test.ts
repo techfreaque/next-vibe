@@ -63,6 +63,21 @@ const rename = z.object({
 });
 
 describe("model tool arguments", () => {
+  it("rejects an oversized wrapped Python file list before dispatch", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const files = Array.from({ length: 51 }, (_, index) => `/documents/input-${index}.txt`);
+    const input = { code: "print(1)", files };
+    expect(await modelTargetIssues("run_code", input, user)).toContain(
+      "input.files: Send at most 50 items. This call included 51.",
+    );
+    expect(await modelTargetIssues("run_code", { ...input, files: files.slice(0, 50) }, user)).toEqual([]);
+  });
+
   it("names the complete Cortex Edit form when a wrapped edit nests its path", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,

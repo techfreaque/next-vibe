@@ -290,6 +290,15 @@ export function unknownToolFields(
       }
     }
   }
+  if (
+    Array.isArray(value) &&
+    schema.maxItems !== undefined &&
+    value.length > schema.maxItems
+  ) {
+    return [
+      `${path}: Send at most ${schema.maxItems} items. This call included ${value.length}.`,
+    ];
+  }
   if (Array.isArray(value) && schema.items) {
     const items = schema.items;
     return value.flatMap((entry, i) => {
