@@ -10,6 +10,7 @@ import {
   MAX_EVENT_STREAM_FRAMES_PER_POST,
   parseEventStreamClose,
   parseEventStreamOpen,
+  parseEventStreamPostBody,
 } from "./event-stream";
 
 describe("event stream wire", () => {
@@ -62,5 +63,30 @@ describe("event stream wire", () => {
       ).success,
     ).toBe(false);
     expect(eventStreamPostBodySchema.safeParse(["{}"]).success).toBe(true);
+  });
+
+  it("classifies truncated, non-JSON, and schema-invalid event stream frame posts", () => {
+    expect(parseEventStreamPostBody('["{}"]', 6)).toEqual({
+      ok: true,
+      frames: ["{}"],
+    });
+    expect(parseEventStreamPostBody('["{\\"channel\\":', 2520)).toEqual({
+      ok: false,
+      reason: "truncated",
+      receivedBytes: 15,
+      schemaIssue: null,
+    });
+    expect(parseEventStreamPostBody("not json", 8)).toEqual({
+      ok: false,
+      reason: "json-parse",
+      receivedBytes: 8,
+      schemaIssue: null,
+    });
+    expect(parseEventStreamPostBody("[]", 2)).toEqual({
+      ok: false,
+      reason: "schema",
+      receivedBytes: 2,
+      schemaIssue: "too_small",
+    });
   });
 });

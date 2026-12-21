@@ -68,10 +68,10 @@ import {
   EVENT_STREAM_LONG_POLL_PARAM,
   EVENT_STREAM_PATH,
   EVENT_STREAM_UNKNOWN,
-  eventStreamPostBodySchema,
   LONG_POLL_HOLD_MS,
   LONG_POLL_IDLE_MS,
   type LongPollResponse,
+  parseEventStreamPostBody,
 } from "../core/event-stream";
 import {
   wsHandshakeRefusalCookie,
@@ -1198,28 +1198,46 @@ async function postEventStreamFrames(
       { status: 404, headers: { "Cache-Control": "no-store" } },
     );
   }
-  const declaredLength = Number(req.headers.get("content-length") ?? "0");
-  if (declaredLength > MAX_WS_CLIENT_FRAME_BYTES) {
+  const declaredLengthHeader = req.headers.get("content-length");
+  const declaredLength =
+    declaredLengthHeader !== null ? Number(declaredLengthHeader) : null;
+  const contentLength =
+    declaredLength !== null && Number.isFinite(declaredLength)
+      ? declaredLength
+      : null;
+  if (contentLength !== null && contentLength > MAX_WS_CLIENT_FRAME_BYTES) {
     return new Response("Frames too large", { status: 413 });
   }
-  let frames: string[] | null = null;
+  let text: string;
   try {
-    const text = await req.text();
-    if (text.length > MAX_WS_CLIENT_FRAME_BYTES) {
-      return new Response("Frames too large", { status: 413 });
-    }
-    const parsed = eventStreamPostBodySchema.safeParse(JSON.parse(text));
-    frames = parsed.success ? parsed.data : null;
+    text = await req.text();
   } catch {
-    frames = null;
-  }
-  if (frames === null) {
     logger.warn("[WS] Ignored malformed event stream frame post", {
       requestId: peer.data.requestId,
-      contentLength: Number.isFinite(declaredLength) ? declaredLength : null,
+      contentLength,
+      receivedBytes: null,
+      reason: "body-read",
+      schemaIssue: null,
+      contentType: req.headers.get("content-type"),
     });
     return new Response("Malformed frames", { status: 400 });
   }
+  if (text.length > MAX_WS_CLIENT_FRAME_BYTES) {
+    return new Response("Frames too large", { status: 413 });
+  }
+  const parsed = parseEventStreamPostBody(text, contentLength);
+  if (!parsed.ok) {
+    logger.warn("[WS] Ignored malformed event stream frame post", {
+      requestId: peer.data.requestId,
+      contentLength,
+      receivedBytes: parsed.receivedBytes,
+      reason: parsed.reason,
+      schemaIssue: parsed.schemaIssue,
+      contentType: req.headers.get("content-type"),
+    });
+    return new Response("Malformed frames", { status: 400 });
+  }
+  const { frames } = parsed;
   peer.data.lastInboundAt = Date.now();
   for (const frame of frames) {
     if (peer.readyState !== 1) {

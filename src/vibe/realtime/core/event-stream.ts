@@ -196,3 +196,54 @@ export function createEventStreamParser(): (
     return events;
   };
 }
+
+export type EventStreamPostParseFailureReason =
+  | "truncated"
+  | "json-parse"
+  | "schema";
+
+export type EventStreamPostParseResult =
+  | { ok: true; frames: string[] }
+  | {
+      ok: false;
+      reason: EventStreamPostParseFailureReason;
+      receivedBytes: number;
+      schemaIssue: string | null;
+    };
+
+/**
+ * Parse a `POST /ws/events` body and classify why it failed so server logs
+ * distinguish a mid-body client abort (`truncated`) from invalid JSON or a
+ * schema violation without logging payload contents.
+ */
+export function parseEventStreamPostBody(
+  text: string,
+  declaredLength: number | null,
+): EventStreamPostParseResult {
+  const receivedBytes = new TextEncoder().encode(text).byteLength;
+  let parsed: ReturnType<typeof eventStreamPostBodySchema.safeParse>;
+  try {
+    parsed = eventStreamPostBodySchema.safeParse(JSON.parse(text));
+  } catch {
+    const truncated =
+      declaredLength !== null &&
+      declaredLength > 0 &&
+      receivedBytes < declaredLength;
+    return {
+      ok: false,
+      reason: truncated ? "truncated" : "json-parse",
+      receivedBytes,
+      schemaIssue: null,
+    };
+  }
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    return {
+      ok: false,
+      reason: "schema",
+      receivedBytes,
+      schemaIssue: firstIssue?.code ?? null,
+    };
+  }
+  return { ok: true, frames: parsed.data };
+}
