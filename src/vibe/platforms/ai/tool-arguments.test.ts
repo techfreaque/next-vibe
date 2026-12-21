@@ -491,6 +491,23 @@ describe("model tool arguments", () => {
     expect(unknownToolFields(schema, { title: "Plans" }, "input")).toEqual([]);
   });
 
+  it("asks the model to choose one preview when a nested rename disagrees", () => {
+    const schema = toolInputToJsonSchema(rename);
+    const hint = unknownToolFields(
+      schema,
+      {
+        description: "First preview",
+        input: { title: "Plans", description: "Second preview" },
+      },
+      "input",
+    ).join(" ");
+    expect(hint).toContain(
+      "Choose one description. Send title and that description together directly in input",
+    );
+    expect(hint).not.toContain("First preview");
+    expect(hint).not.toContain("Second preview");
+  });
+
   it("tells a direct tool call carrying another tool's envelope to call that tool", () => {
     const schema = toolInputToJsonSchema(rename);
     const [issue] = unknownToolFields(

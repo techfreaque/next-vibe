@@ -533,6 +533,22 @@ export function unknownToolFields(
           `To replace text, call ${CORTEX_EDIT_ALIAS} with path, find and replace. To read the file, omit find and replace`,
         );
       } else if (
+        path === "input" &&
+        key === "input" &&
+        properties &&
+        Object.hasOwn(properties, "title") &&
+        Object.hasOwn(properties, "description") &&
+        isRecord(entry) &&
+        typeof value["description"] === "string" &&
+        typeof entry["description"] === "string" &&
+        value["description"] !== entry["description"]
+      ) {
+        // A repeated rename supplied two different previews. The
+        // normalizer cannot infer which one should be saved.
+        hints.push(
+          "Choose one description. Send title and that description together directly in input",
+        );
+      } else if (
         (path === "input" && key === "input" && isRecord(entry)) ||
         (key === "inputinput" && isRecord(entry))
       ) {
