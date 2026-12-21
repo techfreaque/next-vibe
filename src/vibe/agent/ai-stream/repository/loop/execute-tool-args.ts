@@ -760,14 +760,15 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   ) {
     const repeatedInput = targetInput["input"];
     const repeatedFields = Object.keys(targetInput).length;
-    // The model can repeat the same preview on both levels of a local rename.
-    // Accept that envelope only when the two strings agree exactly.
+    // A local rename preview can surround an empty repeated input or repeat
+    // its inner preview exactly. Keep the preview in the actual tool input.
     const repeatedRenameDescription =
       targetTool === THREAD_RENAME_ALIAS &&
       repeatedFields === 3 &&
       typeof targetInput["description"] === "string" &&
       isRecord(repeatedInput) &&
-      targetInput["description"] === repeatedInput["description"];
+      (Object.keys(repeatedInput).length === 0 ||
+        targetInput["description"] === repeatedInput["description"]);
     const nestedRenameEndLoop =
       targetTool === THREAD_RENAME_ALIAS &&
       repeatedFields === 3 &&
@@ -804,7 +805,9 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
           ? { callbackMode: CallbackMode.END_LOOP }
           : {}),
         input: hasRepeatedEnvelope
-          ? repeatedInput
+          ? repeatedRenameDescription
+            ? { ...repeatedInput, description: targetInput["description"] }
+            : repeatedInput
           : without(targetInput, "toolName"),
       };
     }

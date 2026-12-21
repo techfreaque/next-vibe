@@ -828,6 +828,26 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("keeps a local rename preview outside an empty repeated input", () => {
+    const toolName = "rename-thread";
+    const description = "Trip ideas";
+    const args = {
+      toolName,
+      callbackMode: "endLoop",
+      input: { toolName, input: {}, description },
+    };
+    expect(normalizeExecuteToolArgs(args)).toEqual({
+      toolName,
+      callbackMode: "endLoop",
+      input: { description },
+    });
+    expect(normalizeExecuteToolArgs({ ...args, instanceId: "peer" })).toEqual({
+      ...args,
+      instanceId: "peer",
+      input: { input: {}, description },
+    });
+  });
+
   it("unwraps a second local cortex-edit input without a repeated toolName", () => {
     const input = {
       path: "/documents/example.md",
