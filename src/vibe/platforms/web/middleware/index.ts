@@ -16,6 +16,10 @@ import {
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
+import {
+  parseShortLinkPath,
+  SHORT_LINK_HOP_COOKIE,
+} from "@/leads/growth/attribution";
 import { compareCanonicalRedirectPath } from "@/seo/compare-canonical-redirect";
 import { legacyRedirectPath, pathAfterLocale } from "@/seo/legacy-routes";
 import { authPageHref } from "@/user/public/login/callback-url";
@@ -202,6 +206,79 @@ function stampCsrfCookie(request: NextRequest, response: NextResponse): void {
   });
 }
 
+function setShortLinkHop(
+  response: NextResponse,
+  path: string,
+  maxAge: number,
+): void {
+  response.cookies.set({
+    name: SHORT_LINK_HOP_COOKIE,
+    value: maxAge === 0 ? "" : "1",
+    httpOnly: true,
+    path,
+    secure:
+      coreEnv.NODE_ENV === Environment.PRODUCTION && !coreEnv.IS_PREVIEW_MODE,
+    sameSite: "lax",
+    maxAge,
+  });
+}
+
+async function recordVisit(
+  request: NextRequest,
+  leadId: string,
+  locale: CountryLanguage,
+  deadlineMs: number,
+  touch: ReturnType<typeof landingTouch>,
+  firstPage: ReturnType<typeof firstPageTouch>,
+): Promise<void> {
+  const logger = createEndpointLogger(false, locale);
+  const userAgent = request.headers.get("user-agent")?.trim();
+  const client = userAgent
+    ? { deviceType: parseLeadUserAgent(userAgent).deviceType, browser: null }
+    : null;
+  // The write always starts, also when provisioning the lead used the
+  // whole guest budget: skipping it lost the referrer and campaign of
+  // exactly the first request that carried them. The ordinary document
+  // response never waits beyond its guest budget; a late write finishes
+  // in the background.
+  const work = import("@/leads/growth/repository")
+    .then(({ GrowthJourneyRepository }) =>
+      touch
+        ? GrowthJourneyRepository.recordTouch(
+            leadId,
+            touch,
+            logger,
+            null,
+            client,
+          )
+        : firstPage
+          ? GrowthJourneyRepository.recordFirstTouchIfMissing(
+              leadId,
+              firstPage,
+              logger,
+              () => Promise.resolve(null),
+              client,
+            )
+          : undefined,
+    )
+    .catch((error: Error) => {
+      logger.error("Could not load visit measurement", parseError(error));
+    });
+  if (performance.now() >= deadlineMs) {
+    return;
+  }
+  const remaining = Promise.withResolvers<void>();
+  const timer = setTimeout(
+    remaining.resolve,
+    Math.max(0, deadlineMs - performance.now()),
+  );
+  try {
+    await Promise.race([work, remaining.promise]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Main middleware function that handles both language detection and leadId tracking
  *
@@ -321,6 +398,102 @@ export async function middleware(
       `/${canonicalSeoLocale(locale)}${target}`,
     );
   };
+
+  const shortLink =
+    request.method === "GET" || request.method === "HEAD"
+      ? parseShortLinkPath(path)
+      : null;
+  if (shortLink) {
+    const shortLocale =
+      detectLocale(request, options)?.locale ??
+      Object.values(CountryLanguageValues).find(
+        (locale) => locale === extractLocaleFromPath(path),
+      ) ??
+      options.defaultLocale;
+    const logger = createEndpointLogger(false, shortLocale);
+    const deadline = performance.now() + GUEST_LEAD_DB_BUDGET_MS;
+    const {
+      resolveShortLink,
+      shortLinkAttributionUrl,
+      shortLinkDestination,
+      shortLinkRedirectPath,
+    } = await import("@/leads/growth/short-link");
+    try {
+      const resolved = await resolveShortLink(shortLink.code, shortLink.linkId);
+      const destination = shortLinkDestination(
+        resolved,
+        request.nextUrl.searchParams.get("url"),
+      );
+      const touch = resolved
+        ? landingTouch(
+            request,
+            publicOrigin,
+            shortLinkAttributionUrl(
+              resolved,
+              publicOrigin,
+              destination,
+              shortLocale,
+            ),
+          )
+        : null;
+      const target = new URL(
+        shortLinkRedirectPath({
+          refCode: resolved?.refCode,
+          destination,
+          locale: shortLocale,
+          forSignup: touch !== null,
+          storyHome,
+        }),
+        publicOrigin,
+      );
+      const redirect = NextResponseClass.redirect(target, 307);
+      redirect.headers.set("Cache-Control", "private, no-store");
+      redirect.headers.set("X-Robots-Tag", "noindex, follow");
+
+      if (touch) {
+        const check = await checkLeadId(request, deadline);
+        let leadId =
+          check === LeadIdCheckResult.VALID
+            ? getLeadIdFromRequest(request)
+            : undefined;
+        if (
+          check === LeadIdCheckResult.MISSING ||
+          check === LeadIdCheckResult.INVALID
+        ) {
+          const created = await createLeadId(request, shortLocale, deadline);
+          if (created.status >= 400) {
+            return created;
+          }
+          leadId = created.cookies.get(LEAD_ID_COOKIE_NAME)?.value;
+          for (const cookie of created.headers.getSetCookie()) {
+            redirect.headers.append("Set-Cookie", cookie);
+          }
+        }
+        if (leadId) {
+          await recordVisit(
+            request,
+            leadId,
+            shortLocale,
+            deadline,
+            touch,
+            null,
+          );
+          setShortLinkHop(redirect, target.pathname, 30);
+        }
+      }
+      stampCsrfCookie(request, redirect);
+      return redirect;
+    } catch (error) {
+      return leadFailureResponse(
+        request,
+        logger,
+        parseError(error),
+        deadline,
+        shortLocale,
+        "lookup",
+      );
+    }
+  }
 
   // Step 1: Locale redirect. A locale-shaped first segment (/en/, /fr-FR/,
   // /en-us/) is REPLACED by the negotiated locale, any other path is prefixed.
@@ -594,62 +767,22 @@ export async function middleware(
     );
   }
 
+  const isShortLinkHop =
+    request.cookies.get(SHORT_LINK_HOP_COOKIE)?.value === "1";
+  const clearShortLinkHopCookie = (response: NextResponse): void => {
+    if (isShortLinkHop) {
+      setShortLinkHop(response, path, 0);
+    }
+  };
+
   const recordLanding = async (leadId: string | undefined): Promise<void> => {
-    const touch = leadId ? landingTouch(request, publicOrigin) : null;
-    // Not an acquisition (internal navigation): still the first page of a
-    // lead whose arrival was never measured.
-    const firstPage =
-      leadId && !touch ? firstPageTouch(request, publicOrigin) : null;
-    if (!leadId || (!touch && !firstPage)) {
+    if (!leadId || isShortLinkHop) {
       return;
     }
-    const userAgent = request.headers.get("user-agent")?.trim();
-    const client = userAgent
-      ? { deviceType: parseLeadUserAgent(userAgent).deviceType, browser: null }
-      : null;
-    // The write always starts, also when provisioning the lead used the
-    // whole guest budget: skipping it lost the referrer and campaign of
-    // exactly the first request that carried them. The ordinary document
-    // response never waits beyond its guest budget; a late write finishes
-    // in the background.
-    const work = import("@/leads/growth/repository")
-      .then(({ GrowthJourneyRepository }) =>
-        touch
-          ? GrowthJourneyRepository.recordTouch(
-              leadId,
-              touch,
-              createEndpointLogger(false, locale),
-              null,
-              client,
-            )
-          : firstPage
-            ? GrowthJourneyRepository.recordFirstTouchIfMissing(
-                leadId,
-                firstPage,
-                createEndpointLogger(false, locale),
-                () => Promise.resolve(null),
-                client,
-              )
-            : undefined,
-      )
-      .catch((error: Error) => {
-        createEndpointLogger(false, locale).error(
-          "Could not load visit measurement",
-          parseError(error),
-        );
-      });
-    if (performance.now() >= deadlineMs) {
-      return;
-    }
-    const remaining = Promise.withResolvers<void>();
-    const timer = setTimeout(
-      remaining.resolve,
-      Math.max(0, deadlineMs - performance.now()),
-    );
-    try {
-      await Promise.race([work, remaining.promise]);
-    } finally {
-      clearTimeout(timer);
+    const touch = landingTouch(request, publicOrigin);
+    const firstPage = touch ? null : firstPageTouch(request, publicOrigin);
+    if (touch || firstPage) {
+      await recordVisit(request, leadId, locale, deadlineMs, touch, firstPage);
     }
   };
 
@@ -2027,6 +2160,7 @@ export async function middleware(
       stampCsrfCookie(request, leadIdResp);
     }
     await recordLanding(newLeadId);
+    clearShortLinkHopCookie(leadIdResp);
     addCorsHeaders(request, leadIdResp, path);
     return leadIdResp;
   }
@@ -2049,6 +2183,7 @@ export async function middleware(
       sameSite: "lax" as const,
       maxAge: 365 * 24 * 60 * 60 * 10, // 10 years
     });
+    clearShortLinkHopCookie(response);
     stampCsrfCookie(request, response);
     addCorsHeaders(request, response, path);
     return response;
@@ -2056,6 +2191,7 @@ export async function middleware(
 
   // Valid leadId and session, continue
   const finalResponse = NextResponseClass.next();
+  clearShortLinkHopCookie(finalResponse);
   stampCsrfCookie(request, finalResponse);
   addCorsHeaders(request, finalResponse, path);
   return finalResponse;

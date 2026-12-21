@@ -464,11 +464,38 @@ export function normalizeChannelKey(input: string): string {
   return trimmed.startsWith("ref:") ? trimmed : trimmed.toLowerCase();
 }
 
-/**
- * Build the shareable URL for a campaign link. With a referral code the link
- * goes through /track so the code is credited; /track redirects to the
- * destination, and attribution reads the UTMs from the /track request itself.
- */
+const SHORT_LINK_CODE = /^[\w-]{1,64}$/;
+
+export const SHORT_LINK_HOP_COOKIE = "vibe_r_hop";
+
+export function parseShortLinkPath(
+  pathname: string,
+): { code: string; linkId: string | null } | null {
+  const match =
+    /^(?:\/[a-z]{2}-[a-z]{2,6})?\/r\/([\w-]{1,64})(?:\/([\w-]+))?\/?$/i.exec(
+      pathname,
+    );
+  const code = match?.[1];
+  const linkId = match?.[2] ?? null;
+  if (!code || (linkId && !UUID_PATTERN.test(linkId))) {
+    return null;
+  }
+  return { code, linkId };
+}
+
+export function buildShortCampaignUrl(
+  appUrl: string,
+  code: string,
+  linkId: string | null,
+): string | null {
+  if (!SHORT_LINK_CODE.test(code) || (linkId && !UUID_PATTERN.test(linkId))) {
+    return null;
+  }
+  const suffix = linkId ? `/${linkId}` : "";
+  return new URL(`/r/${code}${suffix}`, appUrl).href;
+}
+
+/** Legacy tracking URL and the canonical source of campaign parameters. */
 export function buildCampaignUrl(
   appUrl: string,
   link: {

@@ -28,6 +28,7 @@ import {
   normalizeDestinationPath,
 } from "@/leads/growth/attribution";
 import { growthCampaignLinks, growthJourneys } from "@/leads/growth/db";
+import { formatCampaignLinkUrls } from "@/leads/growth/short-link";
 
 import { referralCodes, referralEarnings } from "../db";
 import { ReferralEarningStatus } from "../enum";
@@ -124,6 +125,10 @@ export class ReferralLinksRepository {
               .groupBy(growthCampaignLinks.id);
 
       const earningsByLink = new Map(earnings.map((row) => [row.linkId, row]));
+      const urls = await formatCampaignLinkUrls(
+        coreEnv.NEXT_PUBLIC_APP_URL,
+        links,
+      );
 
       return success({
         links: links.map((link) => {
@@ -136,7 +141,9 @@ export class ReferralLinksRepository {
             campaign: link.campaign,
             destinationPath: link.destinationPath,
             refCode: link.refCode,
-            url: buildCampaignUrl(coreEnv.NEXT_PUBLIC_APP_URL, link),
+            url:
+              urls.get(link.id) ??
+              buildCampaignUrl(coreEnv.NEXT_PUBLIC_APP_URL, link),
             visits: link.visits,
             signups: link.signups,
             paid: link.paid,
@@ -242,9 +249,15 @@ export class ReferralLinksRepository {
         source: link.source,
       });
 
+      const urls = await formatCampaignLinkUrls(coreEnv.NEXT_PUBLIC_APP_URL, [
+        link,
+      ]);
+
       return success({
         id: link.id,
-        url: buildCampaignUrl(coreEnv.NEXT_PUBLIC_APP_URL, link),
+        url:
+          urls.get(link.id) ??
+          buildCampaignUrl(coreEnv.NEXT_PUBLIC_APP_URL, link),
         refCode: code.code,
       });
     } catch (error) {

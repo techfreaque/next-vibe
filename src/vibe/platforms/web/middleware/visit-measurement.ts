@@ -41,8 +41,7 @@ const UUID_SEGMENT =
  * A browser document load of a public page: no API call, prefetch, RSC
  * fetch, HEAD, crawler or signed-in request is ever a landing.
  */
-function isMeasurableDocument(request: NextRequest): boolean {
-  const { pathname } = request.nextUrl;
+function isMeasurableDocument(request: NextRequest, pathname: string): boolean {
   const destination = request.headers.get("sec-fetch-dest");
   return !(
     request.method !== "GET" ||
@@ -72,12 +71,13 @@ function pagePath(path: string | null): string | null {
 export function landingTouch(
   request: NextRequest,
   publicOrigin: string,
+  attributionUrl?: URL,
 ): Touch | null {
-  if (!isMeasurableDocument(request)) {
+  const { pathname, search } = request.nextUrl;
+  if (!isMeasurableDocument(request, attributionUrl?.pathname ?? pathname)) {
     return null;
   }
-  const { pathname, search } = request.nextUrl;
-  const url = URL.parse(`${pathname}${search}`, publicOrigin);
+  const url = attributionUrl ?? URL.parse(`${pathname}${search}`, publicOrigin);
   if (!url || url.origin !== publicOrigin) {
     return null;
   }
@@ -124,7 +124,7 @@ export function firstPageTouch(
 ): Touch | null {
   if (
     request.headers.get("sec-fetch-mode") !== "navigate" ||
-    !isMeasurableDocument(request)
+    !isMeasurableDocument(request, request.nextUrl.pathname)
   ) {
     return null;
   }

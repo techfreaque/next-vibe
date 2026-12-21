@@ -285,7 +285,7 @@ const { POST } = createEndpoint({
       },
       withReferral: {
         id: "7a2d3c5f-9a1b-4d2e-8c3f-4b5a6e7f8091",
-        url: "https://unbottled.ai/track?ref=FRIEND2024&url=%2Fstory&utm_source=partner-newsletter&utm_medium=email&utm_campaign=nov-feature&utm_id=7a2d3c5f-9a1b-4d2e-8c3f-4b5a6e7f8091",
+        url: "https://unbottled.ai/r/FRIEND2024",
       },
     },
   },

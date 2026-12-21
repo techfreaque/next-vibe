@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildCampaignUrl,
+  buildShortCampaignUrl,
   classifySignupFlow,
   deriveChannel,
   extractTouch,
@@ -19,6 +20,7 @@ import {
   localeFromPath,
   normalizeChannelKey,
   normalizeDestinationPath,
+  parseShortLinkPath,
   planTouch,
   referrerUrlOf,
   resolveSignupPath,
@@ -200,6 +202,17 @@ describe("link builder helpers", () => {
     expect(touch.refCode).toBe("FRIEND2024");
     expect(touch.source).toBe("reddit");
     expect(touch.linkId).toBe(LINK_ID);
+  });
+
+  it("round-trips the primary creator link and distinguishes later campaigns", () => {
+    const primary = buildShortCampaignUrl(APP, "CREATOR", null);
+    const secondary = buildShortCampaignUrl(APP, "CREATOR", LINK_ID);
+    expect(primary).toBe(`${APP}/r/CREATOR`);
+    expect(secondary).toBe(`${APP}/r/CREATOR/${LINK_ID}`);
+    expect(parseShortLinkPath("/r/CREATOR")).toEqual({ code: "CREATOR", linkId: null });
+    expect(parseShortLinkPath(`/de-GLOBAL/r/CREATOR/${LINK_ID}`)).toEqual({ code: "CREATOR", linkId: LINK_ID });
+    expect(parseShortLinkPath("/r/CREATOR/not-an-id")).toBeNull();
+    expect(buildShortCampaignUrl(APP, "../other", null)).toBeNull();
   });
 
   it("only accepts same-site landing paths", () => {

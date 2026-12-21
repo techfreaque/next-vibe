@@ -27,6 +27,7 @@ import {
 } from "../attribution";
 import { growthCampaignLinks, growthJourneys } from "../db";
 import type { GrowthT } from "../i18n";
+import { formatCampaignLinkUrls } from "../short-link";
 import type {
   CampaignLinkCreateRequestOutput,
   CampaignLinkCreateResponseOutput,
@@ -69,10 +70,17 @@ export class CampaignLinksRepository {
         .groupBy(growthCampaignLinks.id)
         .orderBy(desc(growthCampaignLinks.createdAt));
 
+      const urls = await formatCampaignLinkUrls(
+        coreEnv.NEXT_PUBLIC_APP_URL,
+        rows,
+      );
+
       return success({
         links: rows.map((row) => ({
           ...row,
-          url: buildCampaignUrl(coreEnv.NEXT_PUBLIC_APP_URL, row),
+          url:
+            urls.get(row.id) ??
+            buildCampaignUrl(coreEnv.NEXT_PUBLIC_APP_URL, row),
         })),
       });
     } catch (error) {
@@ -146,9 +154,15 @@ export class CampaignLinksRepository {
         source: link.source,
       });
 
+      const urls = await formatCampaignLinkUrls(coreEnv.NEXT_PUBLIC_APP_URL, [
+        link,
+      ]);
+
       return success({
         id: link.id,
-        url: buildCampaignUrl(coreEnv.NEXT_PUBLIC_APP_URL, link),
+        url:
+          urls.get(link.id) ??
+          buildCampaignUrl(coreEnv.NEXT_PUBLIC_APP_URL, link),
       });
     } catch (error) {
       logger.error("Failed to create campaign link", parseError(error));
