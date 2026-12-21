@@ -1,0 +1,22 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "Authorization": "[redacted]",
+    "Content-Type": "application/json",
+    "HTTP-Referer": "https://unbottled.ai",
+    "X-Title": "Unbottled AI"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/create-test-chef-bot-skill-and-favorite-0e0f7810-4040-4e19-afa8-f598f49deff0.md\n\n# Create Test Chef Bot skill and favorite\nFolder: private\nDescription: Created the Test Chef Bot skill with its default model variant and a linked favorite.",
+    "encoding_format": "float",
+    "provider": {
+      "order": [
+        "parasail",
+        "deepinfra"
+      ],
+      "allow_fallbacks": true
+    }
+  }
+}

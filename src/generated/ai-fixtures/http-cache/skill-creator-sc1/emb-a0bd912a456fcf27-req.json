@@ -1,0 +1,22 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "Authorization": "[redacted]",
+    "Content-Type": "application/json",
+    "HTTP-Referer": "https://unbottled.ai",
+    "X-Title": "Unbottled AI"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "Both steps completed:\n\n- **Skill created:** `test-chef-bot` — \"Test Chef Bot\" (tagline: \"Cooks up anything you crave\"), category assistant, icon chef, private, with the `default` variant using a filter-based model selection (smart → brilliant, mainstream content).\n- **Favorite created:** `test-chef-bot` linked to that skill.\n\n[TEST:PASS]",
+    "encoding_format": "float",
+    "provider": {
+      "order": [
+        "parasail",
+        "deepinfra"
+      ],
+      "allow_fallbacks": true
+    }
+  }
+}
