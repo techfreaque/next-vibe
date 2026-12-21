@@ -320,6 +320,27 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
   ) {
     return out;
   }
+  // The local image call already names its tool and model. Move the only
+  // nested prompt up one level when no other fields can conflict with it.
+  const nestedImageInput = Object.hasOwn(input, "input")
+    ? input["input"]
+    : undefined;
+  if (
+    target === IMAGE_GEN_ALIAS &&
+    Object.hasOwn(out, "toolName") &&
+    Object.keys(input).length === 2 &&
+    Object.hasOwn(input, "model") &&
+    typeof input["model"] === "string" &&
+    isRecord(nestedImageInput) &&
+    Object.keys(nestedImageInput).length === 1 &&
+    Object.hasOwn(nestedImageInput, "prompt") &&
+    typeof nestedImageInput["prompt"] === "string"
+  ) {
+    return {
+      ...out,
+      input: { model: input["model"], prompt: nestedImageInput["prompt"] },
+    };
+  }
   // A media model id used as the tool name is a call of that model's tool
   // with the model picked (prod 2026-12-20: glm-5.3 sent execute-tool
   // { toolName: "flux-3-klein", input: { prompt } }). The model stays the

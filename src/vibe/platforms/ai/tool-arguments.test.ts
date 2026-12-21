@@ -656,6 +656,10 @@ describe("model tool arguments", () => {
           toolName: "generate_image",
           input: imageInput,
         })).toMatchObject({ success: true });
+        expect(await schema.validate?.({
+          toolName: "generate_image",
+          input: { model: ImageGenModelId.CHROMA, input: { prompt: "An orchard" } },
+        })).toMatchObject({ success: true });
       }
     }
     expect(accountTools.systemPrompt).toContain(
@@ -1697,6 +1701,22 @@ describe("model tool arguments", () => {
     };
     expect(normalizeExecuteToolArgs(ambiguous)).toEqual(ambiguous);
     expect(argumentsSchema.safeParse(ambiguous).success).toBe(false);
+  });
+
+  it("joins the explicit model and a single nested prompt for a local image call", () => {
+    const request = {
+      toolName: "generate_image",
+      input: { model: ImageGenModelId.CHROMA, input: { prompt: "An orchard" } },
+    };
+    const repaired = {
+      toolName: "generate_image",
+      input: { model: ImageGenModelId.CHROMA, prompt: "An orchard" },
+    };
+    expect(normalizeExecuteToolArgs(request)).toEqual(repaired);
+    const remote = { ...request, instanceId: "fixture-peer" };
+    expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
+    const conflict = { ...request, input: { ...request.input, prompt: "A harbor" } };
+    expect(normalizeExecuteToolArgs(conflict)).toEqual(conflict);
   });
 
   it("validates remote input against the receiver's AI fields while accepting a server-supplied threadId", async () => {
