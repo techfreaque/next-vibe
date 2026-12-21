@@ -53,6 +53,7 @@ import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import {
+  buildStorageFilePath,
   isCortexDocumentPath,
   parseStorageFileRef,
 } from "../chat/storage/storage-url";
@@ -180,6 +181,8 @@ export async function resolveMediaReference(
          */
         onFailure?: MediaReferenceFailureHandler;
         onUploadLookupFailure?: (reason: UploadLookupFailure) => void;
+        /** The stored chat file path, after the caller was allowed to read it. */
+        onStoredFileRead?: (path: string) => void;
       }
     | MediaReferenceFailureHandler,
 ): Promise<string | null> {
@@ -287,6 +290,11 @@ export async function resolveMediaReference(
       file.contentType === "text/plain"
         ? mimeFromUrl(ref.filename)
         : file.contentType;
+    if (typeof options === "object") {
+      options.onStoredFileRead?.(
+        buildStorageFilePath(ref.threadId, ref.filename),
+      );
+    }
     return `data:${mimeType};base64,${file.buffer.toString("base64")}`;
   }
   if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {

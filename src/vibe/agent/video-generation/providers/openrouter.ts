@@ -13,6 +13,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { reconcileCutOffStepCost } from "../../ai-stream/repository/errors/cut-off-cost";
+import {
+  hasWellFormedSignedFileParams,
+  SIGNED_FILE_SIG_PARAM,
+} from "../../chat/storage/signed-file-url-params";
 import { agentEnv } from "../../env";
 import { classifyImageProviderError } from "../../image-generation/provider-error";
 import { mediaRefusalProvider } from "../../models/media-refusal";
@@ -463,6 +467,27 @@ export async function generateVideoWithOpenRouter(params: {
   if (generateAudio) {
     body.generate_audio = true;
   }
+  const signedReferences = inputReferenceParts.flatMap((part) => {
+    const url =
+      part.type === "video_url"
+        ? part.video_url.url
+        : part.type === "audio_url"
+          ? part.audio_url.url
+          : part.image_url.url;
+    const query = url.startsWith("https://")
+      ? URL.parse(url)?.searchParams
+      : null;
+    const signature =
+      query && hasWellFormedSignedFileParams(query)
+        ? query.get(SIGNED_FILE_SIG_PARAM)
+        : null;
+    return signature ? [signature] : [];
+  });
+  const redactReferenceSignatures = (text: string): string =>
+    signedReferences.reduce(
+      (redacted, signature) => redacted.replaceAll(signature, "[redacted]"),
+      text,
+    );
 
   // Per-model passthrough parameters
   const allowed = allowedPassthroughParameters ?? [];
@@ -524,14 +549,15 @@ export async function generateVideoWithOpenRouter(params: {
       return fail({
         message: t("post.errors.nonJsonResponse", {
           status: String(submitRes.status),
-          body: submitText.slice(0, 200),
+          body: redactReferenceSignatures(submitText).slice(0, 200),
         }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
 
     if (!submitRes.ok || submitData.error) {
-      const reason = providerErrorMessage(submitData.error);
+      const errorMessage = providerErrorMessage(submitData.error);
+      const reason = errorMessage && redactReferenceSignatures(errorMessage);
       if (submitRes.status === 404 && requiresLinkedKey(submitData.error)) {
         if (openRouterAccount === accountKey) {
           missingLinkedKey.set(
@@ -610,7 +636,7 @@ export async function generateVideoWithOpenRouter(params: {
           ? t("post.errors.providerError", { error: reason })
           : t("post.errors.providerHttpError", {
               status: String(submitRes.status),
-              body: submitText.slice(0, 200),
+              body: redactReferenceSignatures(submitText).slice(0, 200),
             }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
@@ -658,7 +684,7 @@ export async function generateVideoWithOpenRouter(params: {
         return fail({
           message: t("post.errors.providerHttpError", {
             status: String(statusRes.status),
-            body: statusText.slice(0, 200),
+            body: redactReferenceSignatures(statusText).slice(0, 200),
           }),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
@@ -728,7 +754,8 @@ export async function generateVideoWithOpenRouter(params: {
         statusData.status === "cancelled" ||
         statusData.status === "expired"
       ) {
-        const reason = providerErrorMessage(statusData.error);
+        const errorMessage = providerErrorMessage(statusData.error);
+        const reason = errorMessage && redactReferenceSignatures(errorMessage);
         const providerJobId =
           normalizeProviderJobId(statusData.generation_id) ??
           submittedJobId ??
@@ -916,7 +943,7 @@ export async function generateVideoWithOpenRouter(params: {
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     });
   } catch (error) {
-    const errorMessage = parseError(error).message;
+    const errorMessage = redactReferenceSignatures(parseError(error).message);
     logger.error("[OpenRouter Video] Request failed", { error: errorMessage });
     return fail({
       message: t("post.errors.providerError", { error: errorMessage }),

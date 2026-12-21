@@ -14,6 +14,7 @@ import sharp from "sharp";
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 
 import * as fixtureFetch from "../../ai-stream/testing/fetch-cache";
+import { withSignedFileParams } from "../../chat/storage/signed-file-url-params";
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
 import * as media from "../../shared/media-generation";
@@ -612,6 +613,39 @@ it("logs the provider's leading wording of a submit 400, never its quoted input"
   expect(JSON.stringify(error.mock.calls)).not.toContain("private fixture");
   expect(providerReasonPrefix(undefined)).toBeNull();
   expect(providerReasonPrefix("'quoted only'")).toBeNull();
+});
+
+it("keeps an echoed reference signature out of a Seedance refusal", async () => {
+  const signature = "a".repeat(64);
+  const url = withSignedFileParams(
+    "https://files.example.test/clip.mp4",
+    1797860000,
+    signature,
+  );
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const submit = mock(async (_input: RequestInfo | URL, _init?: RequestInit): Promise<Response> =>
+    Response.json({
+      error: { code: 400, message: `Invalid reference URL: ${url}` },
+    }, { status: 400 }),
+  );
+  const result = await generateVideoWithOpenRouter({
+    providerModel: "bytedance/seedance-2.0",
+    prompt: "Continue the clip",
+    frameReferences: [{ url, role: "reference" }],
+    fetchImpl: Object.assign(submit, { preconnect: fetch.preconnect }),
+    logger,
+    locale: "en-US",
+  });
+
+  expect(result.success).toBe(false);
+  expect(JSON.stringify(result)).not.toContain(signature);
+  expect(JSON.stringify(error.mock.calls)).not.toContain(signature);
+  expect(submit).toHaveBeenCalledTimes(1);
+  expect(String(submit.mock.calls[0]?.[1]?.body)).toContain(JSON.stringify({
+    type: "video_url",
+    video_url: { url },
+  }));
 });
 
 it("sends a frame-only route's guiding image as its first frame (prod 2026-12-17 coD-68XyyqO2w5Z9)", () => {

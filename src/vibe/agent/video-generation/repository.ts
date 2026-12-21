@@ -32,6 +32,8 @@ import {
 } from "../ai-stream/provider-costs/recorder";
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { type FileMetadata, getStorageAdapter } from "../chat/storage/index";
+import { signChatFileUrl } from "../chat/storage/signed-file-url";
+import { makeAbsoluteStorageUrl } from "../chat/storage/url-utils";
 import { getEnvAvailability } from "../env-availability";
 import { ASPECT_RATIO_AUTO } from "../image-generation/aspect-ratio";
 import {
@@ -773,16 +775,24 @@ export class VideoGenerationRepository {
         return prepared;
       };
       let resolvedFrameReferences: typeof data.frameReferences;
+      const storedFramePaths: Array<string | undefined> = [];
       if (data.frameReferences) {
         resolvedFrameReferences = [];
         for (const frame of data.frameReferences) {
           const frameMissing = collectMediaFailure();
+          let storedFramePath: string | undefined;
           const resolvedUrl = await resolveMediaReference(
             frame.url,
             user,
             logger,
             locale,
-            { caller: VIDEO_GEN_ALIAS, onFailure: frameMissing.onFailure },
+            {
+              caller: VIDEO_GEN_ALIAS,
+              onFailure: frameMissing.onFailure,
+              onStoredFileRead: (path) => {
+                storedFramePath = path;
+              },
+            },
           );
           const prepared = resolvedUrl ? await prepareLink(resolvedUrl) : null;
           if (prepared && !prepared.usable) {
@@ -817,6 +827,7 @@ export class VideoGenerationRepository {
             }
           }
           resolvedFrameReferences.push(resolvedFrame);
+          storedFramePaths.push(storedFramePath);
         }
       }
       let resolvedSeedImageUrl: string | undefined;
@@ -1044,13 +1055,30 @@ export class VideoGenerationRepository {
             break;
 
           case ApiProvider.OPENROUTER: {
+            // Seedance requires HTTPS for video and audio references. Give it
+            // a signed link only for a file the caller already read above.
+            const frameReferences = videoModel.providerModel.startsWith(
+              "bytedance/seedance-2.",
+            )
+              ? resolvedFrameReferences?.map((frame, index) => {
+                  const path = storedFramePaths[index];
+                  if (!path || !/^data:(?:audio|video)\//i.test(frame.url)) {
+                    return frame;
+                  }
+                  const signed = signChatFileUrl(path);
+                  const url = signed && makeAbsoluteStorageUrl(signed.url);
+                  return url?.startsWith("https://")
+                    ? { ...frame, url }
+                    : frame;
+                })
+              : resolvedFrameReferences;
             const result = await generateVideoWithOpenRouter({
               providerModel: videoModel.providerModel,
               prompt: data.prompt,
               durationSeconds: durationSeconds,
               aspectRatio: aspectRatio,
               resolution: routeResolution,
-              frameReferences: resolvedFrameReferences,
+              frameReferences,
               negativePrompt: data.negativePrompt,
 
               generateAudio: videoModel.generateAudio ?? false,
