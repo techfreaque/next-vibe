@@ -72,6 +72,7 @@ import { resolveToolParentId } from "./chain-tip";
 import {
   describeExecuteToolInputEncoding,
   describeExecuteToolValidationStage,
+  describeMalformedToolJson,
   describeNestedExecuteToolArgs,
   describeToolArgShape,
   describeWrappedJsonFailure,
@@ -539,6 +540,9 @@ async function logValidationFailure(
         : {
             argumentsShape: describeToolArgShape(raw),
             argumentsEncoding,
+            argumentsJson: wire
+              ? undefined
+              : describeMalformedToolJson(raw, argumentsEncoding),
           }),
     },
   };

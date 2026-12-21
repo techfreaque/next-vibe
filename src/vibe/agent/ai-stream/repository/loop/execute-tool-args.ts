@@ -279,6 +279,37 @@ export function describeExecuteToolInputEncoding(
   }
 }
 
+function jsonPunctuationOnly(shape: string): string {
+  return shape.replace(/[^a9{}[\]":,'\\\s]+/gu, "a");
+}
+
+/** Describe the broken delimiters without storing argument values. */
+export function describeMalformedToolJson(
+  value: WidgetData,
+  encoding: string | undefined,
+):
+  | {
+      reason: ReturnType<typeof describeJsonFailure>;
+      chars: number;
+      shape: string;
+      tailShape: string | null;
+    }
+  | undefined {
+  if (typeof value !== "string" || encoding !== "malformed-json") {
+    return undefined;
+  }
+  const json = value.trim();
+  return {
+    reason: describeJsonFailure(json, null),
+    chars: json.length,
+    shape: jsonPunctuationOnly(maskedMarkupShape(json)),
+    tailShape:
+      json.length > 120
+        ? jsonPunctuationOnly(maskedMarkupTailShape(json))
+        : null,
+  };
+}
+
 /** A valid outer tool call can still contain broken JSON in its input string. */
 export function describeWrappedJsonFailure(
   value: WidgetData,
@@ -289,20 +320,15 @@ export function describeWrappedJsonFailure(
   wrapperInputJsonShape?: string;
   wrapperInputJsonTailShape?: string | null;
 } {
-  if (typeof value !== "string" || encoding !== "malformed-json") {
+  const failure = describeMalformedToolJson(value, encoding);
+  if (!failure) {
     return {};
   }
-  const json = value.trim();
   return {
-    wrapperInputJsonFailure: describeJsonFailure(json, null),
-    wrapperInputJsonChars: json.length,
-    // "invalid-syntax" alone left the cause open: DeepSeek's contact-form
-    // input (896 chars, prod 2026-12-20 8iUbp1fJ) failed even the loose
-    // re-escape. The masked shape (letters a, digits 9) shows which
-    // delimiter broke, never the text.
-    wrapperInputJsonShape: maskedMarkupShape(json),
-    wrapperInputJsonTailShape:
-      json.length > 120 ? maskedMarkupTailShape(json) : null,
+    wrapperInputJsonFailure: failure.reason,
+    wrapperInputJsonChars: failure.chars,
+    wrapperInputJsonShape: failure.shape,
+    wrapperInputJsonTailShape: failure.tailShape,
   };
 }
 

@@ -75,6 +75,7 @@ import { createOpenUncensored } from "../../providers/openuncensored";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
 import { markProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import { waitForProviderStream } from "../../providers/shared/stream-transport";
+import * as toolCallWire from "../../providers/shared/tool-call-delta-buffer";
 import streamDefinition from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
 import { MidStreamCompactingHandler } from "../compacting/mid-stream";
@@ -1988,6 +1989,34 @@ it("reports malformed wire JSON separately from a missing wrapper target", async
     },
   });
   expect(JSON.stringify(warning)).not.toContain("private marker");
+});
+
+it("keeps the malformed argument shape when the provider supplied no wire receipt", async () => {
+  spyOn(toolCallWire, "takeToolCallWireEvidence").mockReturnValue(undefined);
+  const args = '{"toolName": "private marker ✨';
+  const { loop, dispatch, warnings } = makeRenameReplay(
+    [{ answer: "Hello!", args }, { args: rename }],
+    false,
+    getChatModelById(ChatModelId.UNCENSORED_LM_V1_2),
+  );
+  await loop.run();
+
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    issueKind: "arguments-invalid-json",
+    toolValidationTurnEvidence: {
+      wire: null,
+      argumentsJson: {
+        reason: "unterminated-string",
+        chars: args.length,
+      },
+    },
+  });
+  expect(JSON.stringify(warning)).not.toContain("private marker");
+  expect(JSON.stringify(warning)).not.toContain("✨");
 });
 
 it("explains a missing wrapper target before the model retries", async () => {
