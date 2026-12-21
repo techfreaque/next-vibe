@@ -1197,10 +1197,8 @@ export class ServerStartRepository {
             );
             if (observedLagMs < EL_LAG_ERROR_MS) {
               if (hostCpuStealLag) {
-                // Steal is the hosting vendor's fault, not ours: it stays a
-                // visible warning naming vendor and box, one row per box and
-                // UTC day (occurrences count the lag windows), with the
-                // evidence a support ticket needs.
+                // Keep one warning per box and UTC day, with the workload
+                // samples needed to check if local work amplified the pause.
                 const at = stall?.startedAt ?? windowStartedAt;
                 logger.warn(HOST_CPU_STEAL_VENDOR_WARNING, {
                   vendor: loggerEnv.HOST_VENDOR ?? "unknown",
@@ -1214,6 +1212,10 @@ export class ServerStartRepository {
                   hostCpuStealEvidence,
                   schedulerEvidence,
                   stallThreadCpuMs: scheduler?.counters?.stallThreadCpuMs,
+                  hostContainerCpu: await readHostContainerCpu(
+                    at,
+                    stall?.endedAt ?? windowEndedAt,
+                  ),
                 });
               }
               // Contention below 500 ms is our own deploy/ops work on the

@@ -321,6 +321,7 @@ export async function register(): Promise<void> {
       { isRendererAdmitted },
       { rendererWarmupDuring },
       { PhaseProfiler, describeStallProfile },
+      { readHostContainerCpu },
       { HOST_CPU_STEAL_VENDOR_WARNING },
       { loggerEnv },
       { hostname },
@@ -330,6 +331,7 @@ export async function register(): Promise<void> {
       import("@/vibe/platforms/web/renderer-admission"),
       import("@/vibe/platforms/web/start/renderer-listeners"),
       import("@/vibe/tasks/watchdog/phase-profiler"),
+      import("@/vibe/platforms/web/start/event-loop-scheduler"),
       import("@/vibe/logger/host-cpu-steal"),
       import("@/vibe/logger/env"),
       import("node:os"),
@@ -363,9 +365,13 @@ export async function register(): Promise<void> {
         // Close the sampling window that covers the pause, then log the row
         // with the frames that held the loop.
         void (async (): Promise<void> => {
-          await PhaseProfiler.flush(stall.startedAt, stall.endedAt);
+          const [hostContainerCpu] = await Promise.all([
+            readHostContainerCpu(stall.startedAt, stall.endedAt),
+            PhaseProfiler.flush(stall.startedAt, stall.endedAt),
+          ]);
           const profiled = {
             ...details,
+            hostContainerCpu,
             ...describeStallProfile(stall.stallMs, stall.startedAt),
           };
           if (stall.stallMs < RENDERER_STALL_ERROR_MS) {
