@@ -9,10 +9,22 @@ import type {
   PlatformMailResult,
 } from "@/messenger/system-mailbox/platform-send";
 
+import type { sendReversalOpsMail } from "../../refund/ops-mail";
+
 const pg = new PGlite();
 const db = drizzle(pg);
 const messages: PlatformMailInput[] = [];
+const opsNotices: Array<{
+  target: Parameters<typeof sendReversalOpsMail>[0];
+  notice: Parameters<typeof sendReversalOpsMail>[1];
+}> = [];
 void mock.module("next-vibe/database", () => ({ db }));
+void mock.module("../../refund/ops-mail", () => ({
+  sendReversalOpsMail: (...[target, notice]: Parameters<typeof sendReversalOpsMail>): Promise<void> => {
+    opsNotices.push({ target, notice });
+    return Promise.resolve();
+  },
+}));
 void mock.module("@/messenger/system-mailbox/platform-send", () => ({
   PLATFORM_SENDER: "billing@example.test",
   isProductionMailer: (): boolean => false,
@@ -52,9 +64,14 @@ it("claims one grouped customer notice and shows the confirmed GBP amounts", asy
     sendProtectiveRefundNotice(caseId, owner, amounts, logger),
     sendProtectiveRefundNotice(caseId, owner, amounts, logger),
   ]);
+  expect(opsNotices.length).toBeGreaterThan(0);
+  opsNotices.length = 0;
   expect(await sendProtectiveRefundNotice(caseId, owner, amounts, logger)).toBe(
     "sent",
   );
+  expect(opsNotices).toEqual([
+    { target: { kind: "protective", caseId }, notice: "sent" },
+  ]);
   expect(messages).toHaveLength(1);
   const [message] = messages;
   expect(message).toMatchObject({

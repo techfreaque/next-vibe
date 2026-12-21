@@ -23,7 +23,7 @@ export type RefundNotice = "pending" | "sent" | "unconfirmed";
 
 async function sendCaseOpsMail(
   caseId: string,
-  notice: RefundNotice | null,
+  notice: RefundNotice,
   logger: EndpointLogger,
 ): Promise<void> {
   const { sendReversalOpsMail } = await import("../../refund/ops-mail");
@@ -83,7 +83,12 @@ export async function sendProtectiveRefundNotice(
           ),
         )
         .limit(1);
-      return prior?.sentAt ? "sent" : "unconfirmed";
+      if (prior?.sentAt) {
+        // The customer notice may predate the ops mail or a process interruption.
+        await sendCaseOpsMail(caseId, "sent", logger);
+        return "sent";
+      }
+      return "unconfirmed";
     }
     ownedNotice = "unconfirmed";
     const { locale, email } = buyer;
@@ -153,8 +158,6 @@ export async function maybeSendCompletedProtectiveRefund(
       : "pending";
   if (notice === "pending") {
     await sendCaseOpsMail(caseId, notice, logger);
-  } else if (notice === "sent") {
-    await sendCaseOpsMail(caseId, null, logger);
   }
   return notice;
 }

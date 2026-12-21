@@ -51,6 +51,11 @@ import { cardPaymentBlockReasons } from "../card-block/db";
 import { checkCardCheckout, setCardPaymentsBlock } from "../card-block/state";
 import { admitVerifiedCardPurchase } from "../card-identity/admission";
 import {
+  whopCardDisplayKey,
+  whopCardFingerprint,
+  whopCardNumberKey,
+} from "../card-identity/whop";
+import {
   checkoutRiskOfferMetadata,
   loadCheckoutRisk,
 } from "../checkout-prevention";
@@ -98,6 +103,43 @@ function readSignedPayment(body: string): SignedPayment | null {
   } catch {
     return null;
   }
+}
+
+async function loadHeldEvidence(
+  event: HeldPaymentEvent,
+  signed: SignedPayment,
+  logger: EndpointLogger,
+): Promise<CardPaymentEvidence | null> {
+  const evidence = whopEvidenceFromPayment(signed);
+  if (
+    !evidence ||
+    evidence.cardIdentity ||
+    (evidence.method && !isCardPaymentMethod(evidence.method))
+  ) {
+    return evidence;
+  }
+  const payment = await getWhopPayment(event.paymentId);
+  if (!payment.ok) {
+    logger.error("Could not load card identity for held Whop payment", {
+      paymentId: event.paymentId,
+      status: payment.status,
+    });
+    return evidence;
+  }
+  const card = payment.data.payment_instrument?.card;
+  const cardIdentity = whopCardFingerprint(card);
+  if (!cardIdentity) {
+    return evidence;
+  }
+  return {
+    ...evidence,
+    whopCard: card,
+    cardIdentity,
+    attemptCardIdentity: whopCardNumberKey(card),
+    cardDisplayKey: whopCardDisplayKey(card),
+    last4: card?.last4 ?? evidence.last4,
+    cardCountry: card?.issuing_country ?? evidence.cardCountry,
+  };
 }
 
 function isPaid(
@@ -212,7 +254,7 @@ async function checkHeldCheckout(
 ): Promise<"void" | "review" | null> {
   const { userId, provider } = row;
   if (!userId) {
-    return null;
+    return "review";
   }
   const anchors = await loadRelatedAccountIds(
     userId,
@@ -245,7 +287,10 @@ async function checkHeldCheckout(
     anchors,
     row.id,
   );
-  return risk === "priorUnclear" ? "review" : risk && "void";
+  if (risk && risk !== "priorUnclear") {
+    return "void";
+  }
+  return risk || !evidence.cardIdentity ? "review" : null;
 }
 
 type HoldRisk = {
@@ -264,7 +309,7 @@ async function scoreHold(
   if (row) {
     reason = HoldReason.SCORING_FAILED;
     const signed = readSignedPayment(event.body);
-    const evidence = signed && whopEvidenceFromPayment(signed);
+    const evidence = signed && (await loadHeldEvidence(event, signed, logger));
     if (
       evidence &&
       (!evidence.method || isCardPaymentMethod(evidence.method))
@@ -381,19 +426,38 @@ async function claimReview(
   const row = await findCheckoutRow(event);
   if (existing) {
     // Older deployments persisted CAPTURE even when scoring failed or demanded review.
-    const requiredDecision = holdDecisionForLevel(existing.level);
+    let requiredDecision = holdDecisionForLevel(existing.level);
+    let reason = existing.reason;
     if (
       existing.outcome === HoldOutcome.PENDING &&
-      existing.decision === HoldDecision.CAPTURE &&
-      requiredDecision !== HoldDecision.CAPTURE
+      existing.decision === HoldDecision.CAPTURE
     ) {
+      if (requiredDecision === HoldDecision.CAPTURE) {
+        // A failed capture can be retried after the card or account was blocked.
+        const signed = readSignedPayment(event.body);
+        const evidence =
+          signed && (await loadHeldEvidence(event, signed, logger));
+        const admission =
+          row && evidence
+            ? await checkHeldCheckout(row, evidence, observedAt, logger)
+            : "review";
+        if (admission) {
+          requiredDecision =
+            admission === "void" ? HoldDecision.VOID : HoldDecision.REVIEW;
+          reason = HoldReason.CHECKOUT_POLICY;
+        }
+      }
+      if (requiredDecision === HoldDecision.CAPTURE) {
+        return { review: existing, row };
+      }
       const [corrected] = await db
         .update(paymentHoldReviews)
-        .set({ decision: requiredDecision })
+        .set({ decision: requiredDecision, reason })
         .where(
           and(
             eq(paymentHoldReviews.id, existing.id),
             eq(paymentHoldReviews.outcome, HoldOutcome.PENDING),
+            eq(paymentHoldReviews.decision, HoldDecision.CAPTURE),
           ),
         )
         .returning();
@@ -430,12 +494,7 @@ async function claimReview(
   if (inserted) {
     return { review: inserted, row };
   }
-  const [winner] = await db
-    .select()
-    .from(paymentHoldReviews)
-    .where(eq(paymentHoldReviews.providerPaymentId, event.paymentId))
-    .limit(1);
-  return { review: winner, row };
+  return claimReview(event, logger, observedAt);
 }
 
 type Execution =

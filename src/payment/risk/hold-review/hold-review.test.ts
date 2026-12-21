@@ -58,6 +58,7 @@ import {
 } from "../../providers/whop/signature";
 import { PaymentRepository } from "../../repository";
 import { cardPaymentBlockDecisions } from "../card-block/db";
+import { whopCardFingerprint } from "../card-identity/whop";
 import { PaymentRiskAction, PaymentRiskLevel } from "../enum";
 import type { loadRelatedAccountIds } from "../facts";
 import { whopAvsCheck } from "../provider-evidence";
@@ -77,6 +78,14 @@ type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 // The risk score the stubbed engine returns next; "throw" = scoring fails.
 let nextScore: PaymentRiskAssessment | "throw" | null = null;
 let scoringCalls = 0;
+const fixtureCard = {
+  brand: "visa",
+  issuer_identification_number: "41111100",
+  last4: "1234",
+  exp_month: 8,
+  exp_year: 2030,
+};
+let blockedCardOwner: string | null = null;
 const vpnAddress = "192.0.2.18";
 void mock.module("@/leads/geo/asn/lookup", () => ({
   ipNetworkLookup: (): Promise<(ip?: string | null) => IpNetwork> =>
@@ -99,8 +108,15 @@ void mock.module("../facts", () => ({
     return Promise.resolve(nextScore);
   },
   assessCardPaymentEvent: (): Promise<void> => Promise.resolve(),
-  loadRelatedAccountIds: (): ReturnType<typeof loadRelatedAccountIds> =>
-    Promise.resolve({ count: 0, userIds: [], deletedUserRefs: [] }),
+  loadRelatedAccountIds: (
+    ...[, , , evidence]: Parameters<typeof loadRelatedAccountIds>
+  ): ReturnType<typeof loadRelatedAccountIds> => {
+    const deletedUserRefs =
+      blockedCardOwner && evidence?.cardIdentity === whopCardFingerprint(fixtureCard)
+        ? [blockedCardOwner]
+        : [];
+    return Promise.resolve({ count: deletedUserRefs.length, userIds: [], deletedUserRefs });
+  },
 }));
 const mails: PlatformMailInput[] = [];
 void mock.module("@/messenger/system-mailbox/platform-send", () => ({
@@ -150,6 +166,7 @@ beforeEach(() => {
   mails.length = 0;
   smtpMails.length = 0;
   scoringCalls = 0;
+  blockedCardOwner = null;
   globalThis.fetch = Object.assign(
     (input: string | URL | Request, init?: RequestInit) => {
       const url = new URL(
@@ -297,6 +314,7 @@ async function withHeldPack(
     membership_id: null,
     checkout_configuration_id: checkoutId,
     payment_method_type: "card",
+    payment_instrument: { card: fixtureCard },
     three_ds_verified: false,
     risk_score: 33,
     verification_checks: { address_line1: "PASS", zip_code: "FAIL" },
@@ -619,6 +637,57 @@ describe.skipIf(!secret)("held Whop payments", () => {
       expect(await reviewOf(paymentId)).toMatchObject({
         outcome: HoldOutcome.CAPTURED,
         providerError: null,
+      });
+    });
+  });
+
+  it("voids a card linked to a blocked account using the authenticated lookup", async () => {
+    await withHeldPack(async ({ paymentId, held }) => {
+      const owner = crypto.randomUUID();
+      await db.insert(cardPaymentBlockDecisions).values({
+        deletedUserRef: owner,
+        blocked: true,
+        reason: "protective_refund",
+      });
+      blockedCardOwner = owner;
+      try {
+        nextScore = assessment(PaymentRiskLevel.LOW);
+        answers.get = (): Response => Response.json(held);
+        answers.void = (): Response =>
+          Response.json({ ...held, status: "void", substatus: "canceled" });
+        const event = { ...held, payment_instrument: null };
+        expect((await deliver("payment.authorized", event)).success).toBe(true);
+        expect((await deliver("payment.authorized", event)).success).toBe(true);
+        expect(calls.map(({ method, path }) => [method, path])).toEqual([
+          ["GET", `/api/v1/payments/${paymentId}`],
+          ["POST", `/api/v1/payments/${paymentId}/void`],
+        ]);
+        expect(await reviewOf(paymentId)).toMatchObject({
+          decision: HoldDecision.VOID,
+          reason: HoldReason.CHECKOUT_POLICY,
+          outcome: HoldOutcome.VOIDED,
+        });
+      } finally {
+        await db.delete(cardPaymentBlockDecisions)
+          .where(eq(cardPaymentBlockDecisions.deletedUserRef, owner));
+      }
+    });
+  });
+
+  it("voids a low-risk hold with scheduled capture if card identity stays unavailable", async () => {
+    await withHeldPack(async ({ paymentId, held }) => {
+      const event = { ...held, payment_instrument: null };
+      nextScore = assessment(PaymentRiskLevel.LOW);
+      answers.get = (): Response => Response.json(event);
+      answers.void = (): Response =>
+        Response.json({ ...event, status: "void", substatus: "canceled" });
+      expect((await deliver("payment.authorized", event)).success).toBe(true);
+      expect(calls.filter(({ method }) => method === "POST").map(({ path }) => path))
+        .toEqual([`/api/v1/payments/${paymentId}/void`]);
+      expect(await reviewOf(paymentId)).toMatchObject({
+        decision: HoldDecision.REVIEW,
+        reason: HoldReason.CHECKOUT_POLICY,
+        outcome: HoldOutcome.VOIDED,
       });
     });
   });
