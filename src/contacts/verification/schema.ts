@@ -39,6 +39,26 @@ export type VerificationProceeding = z.output<
   typeof verificationProceedingSchema
 >;
 
+const skRuzFigurePeriodSchema = z.object({
+  periodStart: z.string(),
+  periodEnd: z.string(),
+  totalAssets: z.number().int().nullable(),
+  equity: z.number().int().nullable(),
+  netTurnover: z.number().int().nullable(),
+  profitAfterTax: z.number().int().nullable(),
+});
+
+const skRuzStatementFiguresSchema = z.object({
+  reportId: z.number().int().positive(),
+  currency: z.literal("EUR"),
+  current: skRuzFigurePeriodSchema,
+  prior: skRuzFigurePeriodSchema.nullable(),
+});
+
+export type SkRuzStatementFigures = z.output<
+  typeof skRuzStatementFiguresSchema
+>;
+
 export const verificationDetailsSchema = z.object({
   registryName: z.string().nullable().optional(),
   registryAddress: z.string().nullable().optional(),
@@ -53,6 +73,7 @@ export const verificationDetailsSchema = z.object({
   debtCurrency: z.string().nullable().optional(),
   lastStatementPeriodEnd: z.string().nullable().optional(),
   lastStatementFiledOn: z.string().nullable().optional(),
+  skRuzStatementFigures: skRuzStatementFiguresSchema.optional(),
   statementCount: z.number().int().nonnegative().nullable().optional(),
   proceedings: z.array(verificationProceedingSchema).optional(),
   activeProceedings: z.number().int().nonnegative().nullable().optional(),

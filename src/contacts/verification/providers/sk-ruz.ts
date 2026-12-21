@@ -1,8 +1,7 @@
 /**
  * Slovak register of financial statements (RÚZ) public API: which annual
- * statements a company filed and when. Free, no key, CC0. A company with no
- * statements for the configured number of months is a warning (missed
- * filing is a classic sign of a dormant or troubled business).
+ * statements a company filed and when, with figures for supported reports.
+ * Free, no key, CC0. Missing recent filings trigger a warning.
  */
 
 import { z } from "zod";
@@ -13,6 +12,7 @@ import {
   VerificationStatus,
 } from "../enum";
 import { unavailableOutcome } from "./outcomes";
+import { getSkRuzStatementFigures } from "./sk-ruz-figures";
 import { identifierDigits, isoDay, readJson } from "./text";
 import type {
   HttpResponse,
@@ -127,6 +127,7 @@ export const skRuzAdapter: VerificationAdapter = {
       .slice(0, NEWEST_STATEMENTS_FETCHED);
     let lastPeriodEnd: string | null = null;
     let lastFiledOn: string | null = null;
+    let latestFiling: { id: number; body: Uint8Array } | null = null;
     for (const statementId of newest) {
       const statementResponse = await context.transport({
         url: `${SK_RUZ_API_URL}/uctovna-zavierka?id=${statementId}`,
@@ -149,6 +150,7 @@ export const skRuzAdapter: VerificationAdapter = {
       ) {
         lastPeriodEnd = periodEnd;
         lastFiledOn = isoDay(statement.datumPodania);
+        latestFiling = { id: statementId, body: statementResponse.body };
       }
     }
     const terminatedOn = isoDay(unit.datumZrusenia);
@@ -166,6 +168,13 @@ export const skRuzAdapter: VerificationAdapter = {
     const address = [unit.ulica, unit.psc, unit.mesto]
       .filter((part) => part && part.length > 0)
       .join(", ");
+    const figures = latestFiling
+      ? await getSkRuzStatementFigures(SK_RUZ_API_URL, context.transport, {
+          ...latestFiling,
+          unitId,
+          ico: padded,
+        })
+      : null;
     return {
       status:
         warnings.length > 0
@@ -181,6 +190,7 @@ export const skRuzAdapter: VerificationAdapter = {
         statementCount: statementIds.length,
         lastStatementPeriodEnd: lastPeriodEnd,
         lastStatementFiledOn: lastFiledOn,
+        ...(figures ? { skRuzStatementFigures: figures } : {}),
         attribution: ATTRIBUTION,
         warnings,
       },

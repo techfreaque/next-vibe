@@ -34,6 +34,7 @@ import type {
 } from "./providers/types";
 import { splitVatNumber, viesAdapter } from "./providers/vies";
 import { runPartnerChecks } from "./runner";
+import { verificationDetailsSchema } from "./schema";
 
 const NOW = new Date("2026-12-11T10:00:00.000Z");
 
@@ -576,6 +577,184 @@ describe("SK registers", () => {
     );
     expect(late.status).toBe(VerificationStatus.WARNING);
     expect(late.details.warnings).toEqual(["noRecentStatement"]);
+  });
+
+  function ruzFigureFiling(reportIds: number[]): string {
+    return JSON.stringify({
+      id: 7003,
+      idUJ: 4001,
+      typ: "Riadna",
+      obdobieOd: "2025-01",
+      obdobieDo: "2025-12",
+      datumPodania: "2026-03-31",
+      idUctovnychVykazov: reportIds,
+    });
+  }
+
+  function ruzFigureReport() {
+    const assets = Array.from({ length: 312 }, () => "");
+    const liabilities = Array.from({ length: 134 }, () => "");
+    const income = Array.from({ length: 122 }, () => "");
+    assets.splice(0, 4, "1200", "300", "900", "800");
+    liabilities.splice(0, 4, "900", "800", "410", "390");
+    income.splice(0, 2, "620", "590");
+    income.splice(120, 2, "-12", "0");
+    return {
+      id: 8012,
+      idUctovnejZavierky: 7003,
+      idSablony: 699,
+      pristupnostDat: "Verejné",
+      obsah: {
+        titulnaStrana: {
+          ico: "12345679",
+          typZavierky: "Riadna",
+          obdobieOd: "2025-01",
+          obdobieDo: "2025-12",
+          predchadzajuceObdobieOd: "2024-01",
+          predchadzajuceObdobieDo: "2024-12",
+        },
+        tabulky: [
+          { nazov: { sk: "Výkaz ziskov a strát" }, data: income },
+          { nazov: { sk: "Strana aktív" }, data: assets },
+          { nazov: { sk: "Strana pasív" }, data: liabilities },
+        ],
+      },
+    };
+  }
+
+  function ruzFigureReplay(reportIds: number[], reports: Array<[number, HttpResponse]>) {
+    const base = "https://www.registeruz.sk/cruz-public/api/";
+    const { transport, requests } = replay([
+      [`${base}uctovne-jednotky`, answer(200, RUZ_IDS)],
+      [`${base}uctovna-jednotka?id=4001`, answer(200, RUZ_UNIT)],
+      [`${base}uctovna-zavierka?id=7004`, answer(200, RUZ_STATEMENT_2024)],
+      [`${base}uctovna-zavierka?id=7003`, answer(200, ruzFigureFiling(reportIds))],
+      [`${base}uctovna-zavierka?id=7002`, answer(200, RUZ_STATEMENT_2023)],
+      ...reports.map(
+        ([id, response]): [string, HttpResponse] => [
+          `${base}uctovny-vykaz?id=${id}`,
+          response,
+        ],
+      ),
+    ]);
+    return {
+      requests,
+      outcome: skRuzAdapter.run(
+        subject({ registrationNumber: "12345679", country: "SK" }),
+        context(transport),
+        VerificationCheckKind.FINANCIAL_STATEMENTS,
+      ),
+    };
+  }
+
+  it("maps RÚZ current net and comparable prior whole euros through the details schema", async () => {
+    const { outcome, requests } = ruzFigureReplay(
+      [8011, 8012, 8013],
+      [
+        [8011, answer(200, '{"id":8011,"idSablony":700}')],
+        [8012, answer(200, JSON.stringify(ruzFigureReport()))],
+      ],
+    );
+    const { details, status } = await outcome;
+    expect(status).toBe(VerificationStatus.VERIFIED);
+    expect(details.lastStatementPeriodEnd).toBe("2025-12-31");
+    expect(verificationDetailsSchema.parse(details).skRuzStatementFigures).toEqual({
+      reportId: 8012,
+      currency: "EUR",
+      current: {
+        periodStart: "2025-01",
+        periodEnd: "2025-12",
+        totalAssets: 900,
+        equity: 410,
+        netTurnover: 620,
+        profitAfterTax: -12,
+      },
+      prior: {
+        periodStart: "2024-01",
+        periodEnd: "2024-12",
+        totalAssets: 800,
+        equity: 390,
+        netTurnover: 590,
+        profitAfterTax: 0,
+      },
+    });
+    expect(requests).toHaveLength(7);
+    expect(requests.at(-1)?.url.endsWith("/uctovny-vykaz?id=8012")).toBe(true);
+  });
+
+  it("omits unaligned RÚZ prior figures and leaves blank or unsafe amounts unavailable", async () => {
+    const report = ruzFigureReport();
+    report.obsah.titulnaStrana.predchadzajuceObdobieOd = "2024-02";
+    const income = report.obsah.tabulky[0]?.data;
+    income?.splice(0, 1, "");
+    income?.splice(120, 1, "9007199254740993");
+    const { outcome } = ruzFigureReplay([8012], [
+      [8012, answer(200, JSON.stringify(report))],
+    ]);
+    const { details } = await outcome;
+    expect(details.skRuzStatementFigures).toMatchObject({
+      current: { totalAssets: 900, netTurnover: null, profitAfterTax: null },
+      prior: null,
+    });
+  });
+
+  it("keeps RÚZ filing metadata after three unsuccessful report lookups", async () => {
+    const report = ruzFigureReport();
+    const { outcome, requests } = ruzFigureReplay(
+      [8011, 8012, 8012, 8013, 8014],
+      [
+        [8011, answer(503, "")],
+        [8012, answer(200, JSON.stringify({ ...report, idSablony: 700 }))],
+        [8013, answer(200, '{"id":8013,"stav":"ZMAZANÉ"}')],
+      ],
+    );
+    const { details, status } = await outcome;
+    expect(status).toBe(VerificationStatus.VERIFIED);
+    expect(details.lastStatementPeriodEnd).toBe("2025-12-31");
+    expect(details.lastStatementFiledOn).toBe("2026-03-31");
+    expect(details.skRuzStatementFigures).toBeUndefined();
+    expect(requests).toHaveLength(8);
+    expect(requests.at(-1)?.url.endsWith("/uctovny-vykaz?id=8013")).toBe(true);
+  });
+
+  it("rejects RÚZ reports with a different scale, parent, period, scope or layout", async () => {
+    const report = ruzFigureReport();
+    const invalidReports = [
+      { ...report, mena: "tis. EUR" },
+      { ...report, idUctovnejZavierky: 7004 },
+      {
+        ...report,
+        obsah: {
+          ...report.obsah,
+          titulnaStrana: { ...report.obsah.titulnaStrana, obdobieDo: "2025-11" },
+        },
+      },
+      {
+        ...report,
+        obsah: {
+          ...report.obsah,
+          titulnaStrana: { ...report.obsah.titulnaStrana, konsolidovana: true },
+        },
+      },
+      {
+        ...report,
+        obsah: {
+          ...report.obsah,
+          tabulky: report.obsah.tabulky.map((table) => ({
+            ...table,
+            data: table.data.slice(1),
+          })),
+        },
+      },
+    ];
+    for (const invalid of invalidReports) {
+      const { outcome } = ruzFigureReplay([8012], [
+        [8012, answer(200, JSON.stringify(invalid))],
+      ]);
+      const { status, details } = await outcome;
+      expect(status).toBe(VerificationStatus.VERIFIED);
+      expect(details.skRuzStatementFigures).toBeUndefined();
+    }
   });
 
   it("matches the tax debtor list by name without legal form and postal code", async () => {
