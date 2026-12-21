@@ -100,12 +100,31 @@ probe_cookie(){
   return 0
 }
 
-# curl_probe <label> <URL> <curl options...> → 0 if the complete response is ready.
+response_header(){ # response_header <name> <header dump>
+  awk -v h="$1" '{
+    sub(/\r$/, "")
+    if ($0 ~ /^HTTP\//) v = ""
+    i = index($0, ":")
+    if (i && tolower(substr($0, 1, i - 1)) == tolower(h)) {
+      v = substr($0, i + 1)
+      sub(/^[ \t]+/, "", v)
+      sub(/[ \t]+$/, "", v)
+    }
+  } END { print v }' "$2"
+}
+
+readiness_token(){
+  case "$1" in ""|*[!a-z0-9_-]*) return 1 ;; esac
+  [ "${#1}" -le 48 ]
+}
+
+# curl_probe <label> <URL> <header dump> <curl options...> → 0 if the complete response is ready.
 curl_probe(){
-  probe_label="$1"; probe_url="$2"; shift 2
+  probe_label="$1"; probe_url="$2"; probe_headers="$3"; shift 3
+  : > "$probe_headers"
   curl_exit=0
   probe_output="$(curl -s -w '\n%{http_code} %{time_connect} %{time_appconnect} %{time_starttransfer}' \
-    "$@" "$probe_url" 2>/dev/null)" || curl_exit=$?
+    -D "$probe_headers" "$@" "$probe_url" 2>/dev/null)" || curl_exit=$?
   read -r code connected tls_ready first_byte <<EOF
 $(printf '%s' "$probe_output" | tail -n1)
 EOF
@@ -120,7 +139,18 @@ EOF
     REASON="$probe_label http $code (curl_exit=$curl_exit phase=$phase)"
     return 1
   fi
-  if [ "$code" != "200" ]; then REASON="$probe_label http $code"; return 1; fi
+  if [ "$code" != "200" ]; then
+    REASON="$probe_label http $code"
+    probe_readiness="$(response_header X-HA-Readiness "$probe_headers")"
+    probe_detail="$(response_header X-HA-Readiness-Detail "$probe_headers")"
+    if readiness_token "$probe_readiness"; then
+      REASON="$REASON readiness=$probe_readiness"
+      if readiness_token "$probe_detail"; then
+        REASON="$REASON readinessDetail=$probe_detail"
+      fi
+    fi
+    return 1
+  fi
   [ -z "${HEALTH_EXPECT:-}" ] && return 0
   printf '%s' "$probe_output" | sed '$d' | grep -qF "$HEALTH_EXPECT" && return 0
   REASON="$probe_label body lacks expected marker"; return 1
@@ -141,9 +171,10 @@ direct_probe(){ # direct_probe <node>: DB-backed request straight to the app ove
   url="$(kv_get "$DIRECT_URLS" "$1")"
   [ -z "$url" ] && return 0
   cookie="$(probe_cookie)"
+  direct_hdr="$STATE_DIR/$1.direct.hdr"
   set -- --max-time "$DIRECT_TIMEOUT" -A "unbottled-ha-probe/1"
   [ -n "$cookie" ] && set -- "$@" -H "Cookie: $cookie"
-  curl_probe "direct ${url}" "${url}${HEALTH_PATH}" "$@"
+  curl_probe "direct ${url}" "${url}${HEALTH_PATH}" "$direct_hdr" "$@"
 }
 
 public_probe(){ # public_probe <node> <ip> → 0 if 200 (+ expect, + own upstream)
@@ -161,18 +192,17 @@ public_probe(){ # public_probe <node> <ip> → 0 if 200 (+ expect, + own upstrea
   # WG link, wedged pool) then fails the probe and leaves the A set, instead
   # of passing on the static /robots.txt while every real page hangs.
   pn="$1"; ip="$2"; cookie="$(probe_cookie)"
-  hdr="$STATE_DIR/$pn.hdr"; : > "$hdr"
-  set -- $insec -D "$hdr" --max-time "$PROBE_TIMEOUT" \
+  hdr="$STATE_DIR/$pn.hdr"
+  set -- $insec --max-time "$PROBE_TIMEOUT" \
     -A "unbottled-ha-probe/1" --resolve "${HEALTH_HOST}:443:$ip"
   [ -n "$cookie" ] && set -- "$@" -H "Cookie: $cookie"
-  curl_probe "public" "https://${HEALTH_HOST}${HEALTH_PATH}" "$@" || return 1
+  curl_probe "public" "https://${HEALTH_HOST}${HEALTH_PATH}" "$hdr" "$@" || return 1
   note_shed "$pn" "$hdr"
   # Served-by: the response must come from THIS node's local upstream, not
   # from the peer via Caddy's fallback.
   want="$(kv_get "$SERVED_BY" "$pn")"
   [ -z "$want" ] && return 0
-  hl="$(printf '%s' "$SERVED_BY_HEADER" | tr 'A-Z' 'a-z')"
-  got="$(tr -d '\r' < "$hdr" | awk -v h="$hl" '{ i = index($0, ":"); if (i && tolower(substr($0, 1, i - 1)) == h) { v = substr($0, i + 1); sub(/^[ \t]+/, "", v); sub(/[ \t]+$/, "", v) } } END { print v }')"
+  got="$(response_header "$SERVED_BY_HEADER" "$hdr")"
   case ",$want," in
     *",$got,"*) [ -n "$got" ] && return 0 ;;
   esac
@@ -185,8 +215,7 @@ public_probe(){ # public_probe <node> <ip> → 0 if 200 (+ expect, + own upstrea
 # during sustained host CPU steal, ha/edge-lb/steal-shed.py). It stays in
 # the set when no other node is passing, so a shed never darkens the zone.
 note_shed(){ # note_shed <node> <header dump>
-  sl="$(printf '%s' "$SHED_HEADER" | tr 'A-Z' 'a-z')"
-  sv="$(tr -d '\r' < "$2" | awk -v h="$sl" '{ i = index($0, ":"); if (i && tolower(substr($0, 1, i - 1)) == h) { v = substr($0, i + 1); sub(/^[ \t]+/, "", v); sub(/[ \t]+$/, "", v) } } END { print v }')"
+  sv="$(response_header "$SHED_HEADER" "$2")"
   if [ -n "$sv" ]; then printf '%s' "$sv" > "$STATE_DIR/$1.shed"; else rm -f "$STATE_DIR/$1.shed"; fi
 }
 

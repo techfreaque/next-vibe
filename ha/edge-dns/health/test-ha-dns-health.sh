@@ -29,7 +29,7 @@ curl_exit="$(sed -n 4p "$f")"; timings="$(sed -n 5p "$f")"
 if [ -n "$hdr" ]; then
   { printf 'HTTP/2 %s\r\n' "$code"; printf 'content-type: application/json\r\n'
     [ "$up" != "-" ] && printf 'X-Ha-Upstream: %s\r\n' "$up"
-    extra="$(sed -n 6p "$f")"; [ -n "$extra" ] && printf '%s\r\n' "$extra"
+    extra="$(sed -n '6,$p' "$f")"; [ -n "$extra" ] && printf '%s\r\n' "$extra"
     printf '\r\n'; } > "$hdr"
 fi
 printf '%s\n%s %s' "$body" "$code" "${timings:-0.000000 0.000000 0.000000}"
@@ -84,6 +84,14 @@ echo "== C: same incident seen from S1's daemon (self=s1, no direct probe of s2)
 setup $S1; sweeps 1
 resp $S2 200 192.0.2.1:3000 "$good"
 sweeps 2; expect "S1 drops S2 on header alone" "$S1 "
+
+echo "== C2: a refused readiness probe retains the edge reason"
+setup "$S1"
+printf '503\n-\nnot ready\n0\n0.1 0.1 0.2\nx-ha-readiness: v1-renderer-unavailable\nx-ha-readiness-detail: renderer-deadline\n' > "$SCEN/$S1"
+sweeps 2
+expect "S1 is removed after two readiness failures" "$S2 "
+grep -q 'public http 503 readiness=v1-renderer-unavailable readinessDetail=renderer-deadline' "$W/run/log" &&
+  ok "503 readiness reason retained" || bad "503 readiness reason missing"
 
 echo "== D: header missing (Caddy not updated) = fail"
 setup $S1; resp $S1 200 - "$good"; sweeps 2; expect "S1 without header dropped" "$S2 "

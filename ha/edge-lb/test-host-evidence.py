@@ -2204,6 +2204,19 @@ class Evidence(unittest.TestCase):
             ("error", "HA DNS health removed node from rotation", {"targetNode": "s1", "dnsHealthEvent": "removed-from-rotation"}, None),
         )
         self.assertNotIn("203.0.113.10", json.dumps(removed_receipt))
+        probe_failed = (
+            "10:59:40 ha-dns-health: node s1 probe failing: public http 503 "
+            "readiness=v1-renderer-unavailable readinessDetail=renderer-deadline"
+        )
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("dns-health", probe_failed, domain),
+            ("warn", "HA DNS health probe failing", {
+                "targetNode": "s1",
+                "probeFailure": "http-503",
+                "upstreamReadiness": "v1-renderer-unavailable",
+                "upstreamReadinessDetail": "renderer-deadline",
+            }, None),
+        )
         no_origin = "10:59:39 ha-dns-health: no passing origin; keeping administratively eligible addresses; origins: s1=probe-failed(2 consecutive) s2=drained"
         self.assertEqual(
             host.runtime_diagnostic_receipt("dns-health", no_origin, domain),

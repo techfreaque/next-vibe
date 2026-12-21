@@ -1164,12 +1164,17 @@ def runtime_diagnostic_receipt(role, line, domain):
                 failure = "body-mismatch"
             else:
                 failure = "other"
-            return (
-                "warn",
-                "HA DNS health probe failing",
-                {"targetNode": target, "probeFailure": failure},
-                None,
-            )
+            details = {"targetNode": target, "probeFailure": failure}
+            if http_match and http_match.group(1) == "503":
+                values = dict(READINESS_KV.findall(probe_fail.group(2)))
+                for source, field in (
+                    ("readiness", "upstreamReadiness"),
+                    ("readinessDetail", "upstreamReadinessDetail"),
+                ):
+                    value = values.get(source, "")
+                    if READINESS_TOKEN.fullmatch(value):
+                        details[field] = value
+            return "warn", "HA DNS health probe failing", details, None
         return None
     elif role == "pdns":
         lower = line.lower()
