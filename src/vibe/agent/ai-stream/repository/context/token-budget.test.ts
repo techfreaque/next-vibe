@@ -1,21 +1,131 @@
 import { jsonSchema, type ModelMessage, tool } from "ai";
 import { describe, expect, it, spyOn } from "bun:test";
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
+import type { ChatMessage } from "../../../chat/db";
+import { ChatMessageRole } from "../../../chat/enum";
+import { getChatModelById } from "../../models";
+import { ChatModelId } from "../../models-definitions";
 import { estimateRequestInputTokens } from "../core/request-input";
+import { buildCurrentUserChatMessage, buildMessageContext } from "./history";
 import {
   decidePreStreamCompacting,
   planContextTruncation,
   promptFitsContextWindow,
   RESERVED_OUTPUT_TOKENS,
+  shouldTriggerCompacting,
   truncateToContextWindow,
 } from "./token-budget";
 
 function text(role: "user" | "assistant", chars: number): ModelMessage {
   return { role, content: "x".repeat(chars) };
 }
+
+it("keeps a confirmed tool result with its original user request above the pre-stream compacting trigger", async () => {
+  const threadId = crypto.randomUUID();
+  const earlierRequest = buildCurrentUserChatMessage({
+    id: crypto.randomUUID(),
+    threadId,
+    parentId: null,
+    role: ChatMessageRole.USER,
+    content: "Earlier notes about the test garden. ".repeat(1_000),
+    metadata: null,
+    authorId: null,
+  });
+  const earlierReply = {
+    ...earlierRequest,
+    id: crypto.randomUUID(),
+    parentId: earlierRequest.id,
+    role: ChatMessageRole.ASSISTANT,
+    content: "Earlier notes saved.",
+  };
+  const userRequest = {
+    ...earlierRequest,
+    id: crypto.randomUUID(),
+    parentId: earlierReply.id,
+    content: "Record the test garden inspection and tell me its receipt.",
+  };
+  const confirmedTool: ChatMessage = {
+    ...userRequest,
+    id: crypto.randomUUID(),
+    parentId: userRequest.id,
+    role: ChatMessageRole.TOOL,
+    content: null,
+    isAI: true,
+    metadata: {
+      toolCall: {
+        toolName: "record-inspection",
+        toolCallId: "inspection-1",
+        args: {},
+        status: "completed",
+        isConfirmed: true,
+        result: { receipt: "garden-inspection-42" },
+      },
+    },
+  };
+  const context = {
+    threadId,
+    parentMessageId: confirmedTool.id,
+    messageHistory: [earlierRequest, earlierReply, userRequest, confirmedTool],
+    isIncognito: true,
+    locale: defaultLocale,
+    logger: createEndpointLogger(false, defaultLocale),
+    timezone: "UTC",
+    rootFolderId: DefaultFolderId.INCOGNITO,
+    modelConfig: getChatModelById(ChatModelId.META_MUSE_EMBER_1_1),
+    toolExecutionContext: rootlessToolExecutionContext(),
+  };
+  const budget = {
+    ...context,
+    currentUserMessageId: null,
+    systemPrompt: "",
+    tools: undefined,
+    compactTrigger: 1_000,
+  };
+  expect((await shouldTriggerCompacting(budget)).shouldCompact).toBe(true);
+  expect(
+    (await shouldTriggerCompacting({ ...budget, continuingExistingTurn: true }))
+      .shouldCompact,
+  ).toBe(false);
+
+  const messages = await buildMessageContext({
+    ...context,
+    operation: "send",
+    role: ChatMessageRole.USER,
+    content: "",
+    userId: undefined,
+    hasToolConfirmations: true,
+    userMessageId: null,
+    upcomingAssistantMessageId: crypto.randomUUID(),
+    upcomingAssistantMessageCreatedAt: new Date(),
+    trailingSystemMessage: "",
+  });
+  const plan = await planContextTruncation(
+    messages,
+    2_000,
+    "",
+    undefined,
+    context.modelConfig.id,
+    500,
+    context.modelConfig,
+    true,
+  );
+  expect(plan.report?.stillOverLimit).toBe(false);
+  expect(plan.messages.filter(({ role }) => role !== "system")).toMatchObject([
+    { role: "user", content: [{ type: "text", text: userRequest.content }] },
+    { role: "assistant", content: [{ toolCallId: "inspection-1" }] },
+    {
+      role: "tool",
+      content: [{ toolCallId: "inspection-1", output: { value: { receipt: "garden-inspection-42" } } }],
+    },
+  ]);
+});
 
 describe("truncateToContextWindow", () => {
   it("drops older history to make room for an asynchronously serialized tool schema", async () => {

@@ -243,6 +243,7 @@ export async function planContextTruncation(
   model: string,
   reservedOutputTokens = RESERVED_OUTPUT_TOKENS,
   route?: RequestInputRoute,
+  preserveLatestTurn = false,
 ): Promise<{
   messages: ModelMessage[];
   report: ContextTruncationReport | null;
@@ -279,24 +280,30 @@ export async function planContextTruncation(
     }
   }
 
-  // Partition: system messages + last user message are protected
-  const systemIndices = new Set<number>();
+  const protectedIndices = new Set<number>();
   let lastUserIndex = -1;
   for (let i = 0; i < messages.length; i++) {
     if (messages[i]?.role === "system") {
-      systemIndices.add(i);
+      protectedIndices.add(i);
     } else if (messages[i]?.role === "user") {
       lastUserIndex = i;
     }
   }
   if (lastUserIndex >= 0) {
-    systemIndices.add(lastUserIndex);
+    protectedIndices.add(lastUserIndex);
+  }
+  // A continuation answers the stored user turn and its completed work.
+  // If that turn alone cannot fit, refuse before calling the provider.
+  if (preserveLatestTurn) {
+    for (let i = Math.max(lastUserIndex, 0); i < messages.length; i++) {
+      protectedIndices.add(i);
+    }
   }
 
   // Build mutable list of droppable indices (oldest non-system first)
   const droppable: number[] = [];
   for (let i = 0; i < messages.length; i++) {
-    if (!systemIndices.has(i)) {
+    if (!protectedIndices.has(i)) {
       droppable.push(i);
     }
   }
@@ -305,12 +312,14 @@ export async function planContextTruncation(
   let tokens = currentTokens;
 
   for (const idx of droppable) {
-    if (tokens <= limit) {
-      break;
-    }
     const msg = messages[idx];
     if (!msg) {
       continue;
+    }
+    // Drop whole older turns on continuation, so the cut cannot leave a
+    // tool result whose assistant tool call was removed.
+    if (tokens <= limit && (!preserveLatestTurn || msg.role === "user")) {
+      break;
     }
     const msgTokens = messageTokens[idx] ?? 0;
     dropped.add(idx);
@@ -369,11 +378,11 @@ export async function planContextTruncation(
       // Only system messages + the last user message left (they are never
       // dropped) and the estimate still exceeds the limit. Predispatch
       // admission checks it again after message preparation.
-      protectedCount: systemIndices.size,
+      protectedCount: protectedIndices.size,
       stillOverLimit,
       refusalDetail: {
         overBudgetTokens: Math.max(0, tokens - limit),
-        largestMessageProtected: systemIndices.has(largestIndex),
+        largestMessageProtected: protectedIndices.has(largestIndex),
         largestContentTypes: Array.isArray(largestContent)
           ? [...new Set(largestContent.map((part) => part.type))]
           : typeof largestContent,
@@ -413,6 +422,8 @@ interface ShouldTriggerCompactingParams {
   logger: EndpointLogger;
   /** Per-user compact trigger override (cascade resolved in stream-setup). Falls back to COMPACT_TRIGGER. */
   compactTrigger?: number;
+  /** Existing user turn with no new user row to attach to a pre-stream summary. */
+  continuingExistingTurn?: boolean;
   /** Fixture chain of the stream — the estimation pass converts messages
    *  (attachment downloads) and must record/replay like every other call. */
   toolExecutionContext: ToolExecutionContext;
@@ -443,6 +454,7 @@ export async function shouldTriggerCompacting(
     locale,
     logger,
     compactTrigger,
+    continuingExistingTurn,
     toolExecutionContext,
   } = params;
 
@@ -570,7 +582,9 @@ export async function shouldTriggerCompacting(
   const absoluteTrigger = compactTrigger ?? COMPACT_TRIGGER;
   // MAX_SAFE_INTEGER is the sentinel for "compacting disabled" (revival streams,
   // disableCompacting flag). Skip both the regular trigger and the emergency threshold.
-  const compactingDisabled = absoluteTrigger === Number.MAX_SAFE_INTEGER;
+  const compactingDisabled =
+    continuingExistingTurn === true ||
+    absoluteTrigger === Number.MAX_SAFE_INTEGER;
   const effectiveTrigger = compactingDisabled
     ? Number.MAX_SAFE_INTEGER
     : Math.min(absoluteTrigger, modelContextLimit);

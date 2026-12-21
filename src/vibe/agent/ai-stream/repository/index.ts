@@ -2223,10 +2223,11 @@ export class AiStreamRepository {
         ctx.onCleanup(unsubscribeWakeUp);
 
         try {
-          // Check if compacting is needed (fetches branch messages from DB/storage).
-          // Revival streams (wakeUp/wait acknowledgment) never compact: they are short
-          // one-line responses confirming async task results. Compacting before "your
-          // image is ready" is wasteful. The next user-initiated turn compacts if needed.
+          // Pre-stream compaction replaces everything before a newly inserted
+          // user message. A continuation has no such row, so preserve its user
+          // prompt and completed tool results as the active turn.
+          const continuingExistingTurn =
+            lastConfirmed !== undefined || userMessageId === null;
           const endDecision = timing.phase("compactionDecision");
           const compactingCheck = await shouldTriggerCompacting({
             threadId: threadResultThreadId,
@@ -2235,7 +2236,8 @@ export class AiStreamRepository {
             currentUserRole: effectiveRole,
             currentUserMetadata: userMessageMetadata,
             userId,
-            parentMessageId: effectiveParentMessageId,
+            parentMessageId:
+              lastConfirmed?.messageId ?? effectiveParentMessageId,
             isIncognito,
             messageHistory: data.messageHistory ?? undefined,
             systemPrompt,
@@ -2248,6 +2250,7 @@ export class AiStreamRepository {
             compactTrigger: isRevival
               ? Number.MAX_SAFE_INTEGER
               : effectiveCompactTrigger,
+            continuingExistingTurn,
             toolExecutionContext: toolExecutionContext,
           });
           endDecision();
@@ -2676,6 +2679,7 @@ export class AiStreamRepository {
             data.model,
             reservedOutputTokens,
             modelConfig,
+            continuingExistingTurn,
           );
           const truncated = truncation.messages;
           if (truncated.length !== messages.length) {
