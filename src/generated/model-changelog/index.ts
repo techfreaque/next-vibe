@@ -12,8 +12,8 @@ import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog
 /** Commit date the history starts from; earlier models have no "added" entry. */
 export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
-/** Newest first. */
-export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
+const events: ModelChangelogEvent[] = [];
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -1550,6 +1550,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
       { metric: "character", from: 0.0056156, to: 0.00584023 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -3086,6 +3088,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
       { metric: "character", from: 0.000272599, to: 0.000283503 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -4622,6 +4626,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
       { metric: "character", from: 0.00411811, to: 0.00428283 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -6158,6 +6164,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
       { metric: "character", from: 0.00163559, to: 0.00170102 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -7718,6 +7726,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
       { metric: "output", from: 1.58749, to: 1.65099 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -9245,6 +9255,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
       { metric: "character", from: 0.00236391, to: 0.00243343 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -10781,6 +10793,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
       { metric: "character", from: 0.000727358, to: 0.000748747 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -12317,6 +12331,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
       { metric: "character", from: 0.018184, to: 0.0187187 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -13872,6 +13888,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
       { metric: "output", from: 2.87143, to: 2.95587 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -15190,6 +15208,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
     name: "Alain (Inworld Max)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
@@ -16345,6 +16365,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
     name: "Aiden (Qwen3 TTS)",
     content: "open",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -17497,6 +17519,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
     name: "Ioana (MAI-Voice, ro-RO)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -18649,6 +18673,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
     name: "Matilda (ElevenLabs v3)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -20011,6 +20037,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
       { metric: "clip", from: 27.3, to: 33.674 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-04",
     commit: "dbc0fbc033",
@@ -21591,6 +21619,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
       { metric: "output", from: 1.96066, to: 1.98107 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-03",
     commit: "a01cbe460e",
@@ -22943,6 +22973,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
     name: "Claude Fable 5.2",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-11-11",
     commit: "e4b0b8297f",
@@ -24218,6 +24250,8 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
     name: "Gemini 3.7 Flash",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-08-16",
     commit: "1475eb8aec",
@@ -24407,4 +24441,7 @@ export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
     name: "Claude Opus 4.7",
     content: "mainstream",
   },
-];
+);
+
+/** Newest first. */
+export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = events;
