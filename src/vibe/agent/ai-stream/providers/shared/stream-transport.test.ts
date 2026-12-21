@@ -184,6 +184,44 @@ it.each([false, true])(
   }
 });
 
+it("keeps Gab's completion ID separate from its HTTP request ID through the tool buffer", async () => {
+  const timing = new TurnTiming(performance.now());
+  timing.startStep(0);
+  const ids = ["fixture-gab-answer", "fixture-gab-later"];
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller): void {
+      const id = ids.shift();
+      if (!id) {
+        controller.error(new Error("fixture body failure"));
+        return;
+      }
+      controller.enqueue(encoder.encode(`data: ${JSON.stringify({
+        id,
+        choices: [{ index: 0, delta: { content: "fixture answer" } }],
+      })}\n\n`));
+    },
+  }, { highWaterMark: 0 });
+  const fetcher = fixtureFetch(async () => new Response(body, {
+    headers: { ...sseHeaders, "x-request-id": "fixture-gab-request" },
+  }));
+  const response = await waitForProviderStream(fetcher, timing, ApiProvider.GAB_AI)(
+    input,
+    { method: "POST", body: '{"stream":true,"model":"arya"}' },
+  );
+  await withBufferedToolCalls(response, {
+    provider: "GabAI",
+    logger: { ...logger, error: mock(() => undefined) },
+  })
+    .text()
+    .catch(() => undefined);
+
+  expect(timing.latestBodyReadFailure()).toMatchObject({
+    requestId: "fixture-gab-request",
+    responseId: "fixture-gab-answer",
+  });
+  expect(JSON.stringify(timing.snapshot())).not.toContain("fixture-gab-answer");
+});
+
 it("records a cancel after the [DONE] marker as completed, also when the marker spans two chunks", async () => {
   for (const chunks of [
     ['data: {"choices":[{"index":0,"delta":{"content":"hi"}}]}\n\n', "data: [DONE]\n\n"],

@@ -86,6 +86,7 @@ import {
   describeProviderTransportError,
   reportWireOutput,
   reportWirePrelude,
+  reportWireResponseId,
   reportWireServingHost,
 } from "./stream-transport";
 import {
@@ -1840,6 +1841,9 @@ async function* transformEvents(
         continue;
       }
       readProgress.parsedEvents++;
+      if (chunk.id) {
+        reportWireResponseId(activeBody, chunk.id);
+      }
       const onOpenUncensored = responseHost?.includes(":")
         ? responseHost.startsWith("openuncensored:")
         : opts.provider === "OpenUncensored";
