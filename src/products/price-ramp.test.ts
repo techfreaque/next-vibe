@@ -45,6 +45,12 @@ const base = {
   paidNetCashPerCreditUsd: 0.0089,
 };
 
+const december21Adjusted = {
+  standardMarkup: 0.697851,
+  openrouterMarkup: 0.716704,
+  paidNetCashPerCreditUsd: 0.008909,
+};
+
 describe("price ramp", () => {
   it("reads the live constants and keeps the approved ramp valid", () => {
     expect(current).not.toBeNull();
@@ -64,8 +70,37 @@ describe("price ramp", () => {
       expect(openRouter / previousOpenRouter).toBeGreaterThan(1);
       expect(standard / previousStandard).toBeLessThanOrEqual(1.04 + 1e-6);
       expect(openRouter / previousOpenRouter).toBeLessThanOrEqual(1.04 + 1e-6);
-      previousStandard = standard;
+      previousStandard =
+        step.effectiveFrom === "2026-12-21"
+          ? 1 + december21Adjusted.standardMarkup
+          : standard;
       previousOpenRouter = openRouter;
+    }
+  });
+
+  it("raises the adjusted December base by 4% and stops at the approved cap", () => {
+    expect(nextRampStep(PRICE_RAMP, december21Adjusted, "2026-12-21").kind).toBe(
+      "notDue",
+    );
+    const december = nextRampStep(PRICE_RAMP, december21Adjusted, "2026-12-28");
+    expect(december.kind).toBe("apply");
+    if (december.kind !== "apply") {
+      return;
+    }
+    expect(1 + december.step.standardMarkup).toBeCloseTo(
+      (1 + december21Adjusted.standardMarkup) * 1.04,
+      6,
+    );
+    const afterDecember = { ...december21Adjusted, ...december.step };
+    const january = nextRampStep(PRICE_RAMP, afterDecember, "2027-01-04");
+    expect(january).toMatchObject({
+      kind: "apply",
+      step: { standardMarkup: 0.7886, openrouterMarkup: 0.841196 },
+    });
+    if (january.kind === "apply") {
+      expect(
+        nextRampStep(PRICE_RAMP, { ...afterDecember, ...january.step }, "2027-01-11"),
+      ).toEqual({ kind: "atTarget" });
     }
   });
 

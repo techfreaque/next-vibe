@@ -59,7 +59,8 @@ export const PRICE_RAMP: PriceRamp = {
     },
     {
       effectiveFrom: "2026-12-28",
-      standardMarkup: 0.734371,
+      // 4% above the 1.697851x standard factor approved on December 21.
+      standardMarkup: 0.765765,
       openrouterMarkup: 0.785372,
     },
     {

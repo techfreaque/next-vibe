@@ -11,8 +11,12 @@ export const CREDIT_VALUE_USD = 0.01;
 /** Cash the platform keeps per paid credit, after payment fees and plan bonuses. */
 export const PAID_NET_CASH_PER_CREDIT_USD = 0.008909;
 
-/** Markup on funded provider cost. Targets a 30% contribution margin after payment and provider fees on the 30-day mix ending 2026-12-04. */
-export const STANDARD_MARKUP_PERCENTAGE = 0.667664;
+/**
+ * Markup on funded provider cost. The 1.697851x multiplier covers a 30% net
+ * contribution margin at the measured $0.008414 per paid credit. Round the
+ * factor up so the price meets the target before ledger rounding.
+ */
+export const STANDARD_MARKUP_PERCENTAGE = 0.697851;
 
 /** Markup on funded OpenRouter cost, targeting 32% net on the same payment mix. */
 export const OPENROUTER_MARKUP_PERCENTAGE = 0.716704;
