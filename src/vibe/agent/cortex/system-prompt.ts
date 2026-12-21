@@ -115,6 +115,69 @@ async function warmCortexPromptImports(): Promise<void> {
 
 // ─── Fragment ─────────────────────────────────────────────────────────────────
 
+export const cortexPinnedRulesFragment: SystemPromptFragment = {
+  id: "cortex-pinned-rules",
+  placement: "trailing",
+  priority: 1000,
+  build: async ({
+    user,
+    isIncognito,
+    rootFolderId,
+    excludeMemories,
+    logger,
+  }) => {
+    if (
+      user.isPublic ||
+      isIncognito ||
+      rootFolderId === DefaultFolderId.INCOGNITO ||
+      rootFolderId === DefaultFolderId.PUBLIC ||
+      excludeMemories
+    ) {
+      return null;
+    }
+
+    try {
+      const { db } = await import("next-vibe/database");
+      const { cortexNodes } = await import("./db");
+      const { CortexNodeType } = await import("./enum");
+      const { and, desc, eq, like, sql } = await import("drizzle-orm");
+      const files = await db
+        .select({ path: cortexNodes.path, content: cortexNodes.content })
+        .from(cortexNodes)
+        .where(
+          and(
+            eq(cortexNodes.userId, user.id),
+            eq(cortexNodes.nodeType, CortexNodeType.FILE),
+            eq(cortexNodes.isDeleted, false),
+            like(cortexNodes.path, `${CANONICAL_MEMORIES_ROOT}/%`),
+            sql`${cortexNodes.frontmatter} @> '{"pinned":true}'::jsonb`,
+            sql`NOT (${cortexNodes.frontmatter} @> '{"archived":true}'::jsonb OR ${cortexNodes.frontmatter} @> '{"isArchived":true}'::jsonb)`,
+          ),
+        )
+        .orderBy(desc(cortexNodes.updatedAt), cortexNodes.path);
+
+      const memories = files.flatMap(({ path, content }) => {
+        const body = stripFrontmatter(content ?? "").trim();
+        return body ? [`### ${path}\n\n${body}`] : [];
+      });
+      if (memories.length === 0) {
+        return null;
+      }
+      return [
+        "## Pinned Cortex rules",
+        "Apply the user's standing rules below throughout the turn. Where a standing rule conflicts with the skill's instructions or with recalled or compacted conversation context, follow the standing rule within the platform's requirements.",
+        ...memories,
+      ].join("\n\n");
+    } catch (error) {
+      logger.error("Failed to load pinned Cortex rules for system prompt", {
+        userId: user.id,
+        error: parseError(error),
+      });
+      return null;
+    }
+  },
+};
+
 export const cortexFragment: SystemPromptFragment = {
   id: "cortex",
   placement: "trailing",
@@ -256,7 +319,11 @@ export const cortexFragment: SystemPromptFragment = {
             return vectorSearch({
               userId,
               threadId: currentThreadId,
-              excludePrefixes: [KNOWLEDGE_ROOT, ...threadExcludePrefixes],
+              excludePrefixes: [
+                KNOWLEDGE_ROOT,
+                ...threadExcludePrefixes,
+                ...(params.excludeMemories ? [CANONICAL_MEMORIES_ROOT] : []),
+              ],
               limit: 40,
               threshold: 0.4,
               excerptLen: 200,
@@ -267,10 +334,12 @@ export const cortexFragment: SystemPromptFragment = {
         getCortexPromptMountCounts(userId, trackQuery),
         // cortex_nodes stores canonical English roots; the locale roots are
         // display only (the tree renders them, every tool maps them back).
-        trackQuery(
-          "memory-context",
-          loadMemoryContext(userId, CANONICAL_MEMORIES_ROOT, locale),
-        ),
+        params.excludeMemories
+          ? { pinned: [], recent: [], totalCount: 0, archivedCount: 0 }
+          : trackQuery(
+              "memory-context",
+              loadMemoryContext(userId, CANONICAL_MEMORIES_ROOT, locale),
+            ),
         trackQuery(
           "document-tree",
           buildTrimmedDocTree(userId, CANONICAL_DOCUMENTS_ROOT, locale),

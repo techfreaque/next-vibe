@@ -28,6 +28,7 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { buildSystemPrompt } from "../ai-stream/system-prompt/builder";
 import { cortexNodes } from "./db";
 import { CortexNodeType } from "./enum";
 import editEndpoint from "./edit/definition";
@@ -167,6 +168,81 @@ describe("Cortex full paths", () => {
       user: user!,
     });
   }
+
+  it(
+    "keeps full pinned rules in both system prompts without Cortex tools",
+    async () => {
+      expect(user, "setup failed").toBeTruthy();
+      const rule = "Verify claims against the supplied sources.";
+      const longBody = `${"A line of reference context.\n".repeat(300)}\n${rule}`;
+      await db.insert(cortexNodes).values([
+        {
+          userId: user!.id,
+          path: "/memories/long-rules.md",
+          nodeType: CortexNodeType.FILE,
+          content: `---\npinned: true\n---\n\n${longBody}`,
+          frontmatter: { pinned: true },
+        },
+        {
+          userId: user!.id,
+          path: "/memories/archived-rules.md",
+          nodeType: CortexNodeType.FILE,
+          content: "Archived standing rule",
+          frontmatter: { pinned: true, archived: true },
+        },
+        {
+          userId: user!.id,
+          path: "/memories/deleted-rules.md",
+          nodeType: CortexNodeType.FILE,
+          content: "Deleted standing rule",
+          frontmatter: { pinned: true },
+          isDeleted: true,
+        },
+      ]);
+      const params = {
+        toolExecutionContext: rootlessToolExecutionContext(),
+        user: user!,
+        logger: createEndpointLogger(false, "en-GLOBAL"),
+        locale: "en-GLOBAL",
+        rootFolderId: DefaultFolderId.PRIVATE,
+        subFolderId: null,
+        skillId: "uncensored-coder__deepseek",
+        callMode: null,
+        threadId: null,
+        subAgentDepth: 0,
+        toolsDisabled: true,
+      } satisfies Parameters<typeof buildSystemPrompt>[0];
+
+      const { systemPrompt, trailingSystemMessage } =
+        await buildSystemPrompt(params);
+      const refreshed = await buildSystemPrompt(params, "trailing");
+      for (const prompt of [
+        systemPrompt,
+        trailingSystemMessage,
+        refreshed.trailingSystemMessage,
+      ]) {
+        expect(prompt).toContain("## Pinned Cortex rules");
+        expect(prompt).toContain(longBody);
+        expect(prompt).not.toContain("Archived standing rule");
+        expect(prompt).not.toContain("Deleted standing rule");
+        expect(prompt).not.toContain("pinned: true\n---");
+      }
+      expect(systemPrompt.trimEnd().endsWith(rule)).toBe(true);
+      expect(trailingSystemMessage.trimEnd().endsWith(rule)).toBe(true);
+      expect(refreshed.systemPrompt).toBe("");
+
+      for (const privacy of [
+        { rootFolderId: DefaultFolderId.INCOGNITO },
+        { rootFolderId: DefaultFolderId.PUBLIC },
+        { excludeMemories: true, toolsDisabled: false },
+      ]) {
+        const excluded = await buildSystemPrompt({ ...params, ...privacy });
+        expect(excluded.systemPrompt).not.toContain(rule);
+        expect(excluded.trailingSystemMessage).not.toContain("long-rules.md");
+      }
+    },
+    TEST_TIMEOUT,
+  );
 
   it(
     "resolves a bare filename that matches exactly one file",

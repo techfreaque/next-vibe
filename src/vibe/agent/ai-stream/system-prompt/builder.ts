@@ -228,7 +228,7 @@ export async function buildSystemPrompt(
   };
 
   const fragmentsStartedAt = performance.now();
-  const { leading, trailing } = await loadAllPromptFragments(
+  const { leading, trailing, byId } = await loadAllPromptFragments(
     serverParams,
     placement === "trailing",
   );
@@ -238,7 +238,17 @@ export async function buildSystemPrompt(
   );
 
   const ordered = leading.toSorted((a, b) => a.priority - b.priority);
-  const systemPrompt = ordered.map(({ str }) => str).join("\n\n");
+  // Keep the rules in the leading system prompt independently of history
+  // compaction and clients that forward only the leading prompt. The trailing
+  // fragment also repeats them closest to generation and refreshes each step.
+  const pinnedRules = byId["cortex-pinned-rules"];
+  const systemPrompt = (
+    placement === "trailing"
+      ? []
+      : [...ordered.map(({ str }) => str), pinnedRules]
+  )
+    .filter(Boolean)
+    .join("\n\n");
   let bindProjectRefresh: SystemPromptResult["bindProjectRefresh"];
   if (projectRecallCache && subFolderId && !user.isPublic) {
     // Capture the slot structurally, including when it was empty. Other
@@ -257,7 +267,7 @@ export async function buildSystemPrompt(
       .join("\n\n");
     bindProjectRefresh = (appendedInstructions): ProjectPromptRefresh => {
       const assemble = (project: string | null): string =>
-        [before, project, after].filter(Boolean).join("\n\n") +
+        [before, project, after, pinnedRules].filter(Boolean).join("\n\n") +
         appendedInstructions;
       return {
         withoutProject: assemble(null),
