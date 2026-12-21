@@ -141,6 +141,7 @@ export function httpFailureSource(
 
 /** Preserve route evidence when an in-process validator copies the result. */
 export function copyHttpFailureSource(from: WeakKey, to: WeakKey): void {
+  copyToolRefusalEvidence(from, to);
   const source = httpFailureSources.get(from);
   if (source && !httpFailureSources.has(to)) {
     httpFailureSources.set(to, source);

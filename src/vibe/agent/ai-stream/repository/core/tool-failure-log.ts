@@ -18,13 +18,13 @@ import { createHash } from "node:crypto";
 import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { getToolRefusalEvidence } from "next-vibe/core/route/tool-refusal-evidence";
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import { TOOL_CALL_FAILED } from "next-vibe/logger/fingerprint-evidence";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   copyHttpFailureSource,
   httpFailureSource,
-  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
@@ -51,15 +51,10 @@ export function parseToolFailureOutput(
   output: WeakKey,
 ): ErrorResponseType | undefined {
   const parsed = errorResponseSchema.safeParse(output).data;
-  const source = httpFailureSource(output);
-  return parsed && source
-    ? withRouteFailureSource(
-        parsed,
-        source.stage,
-        source.denialCode,
-        source.evidence,
-      )
-    : parsed;
+  if (parsed) {
+    copyHttpFailureSource(output, parsed);
+  }
+  return parsed;
 }
 
 /** Who has to act on a failed tool call. */
@@ -220,6 +215,7 @@ export function logToolCallFailure(params: {
   }
   const errorKey = error.errorType.errorKey;
   const source = httpFailureSource(error);
+  const dispatchStage = getToolRefusalEvidence(error)?.dispatch;
   const failureClass =
     source?.denialCode && PROVIDER_FAILURE_DENIALS.has(source.denialCode)
       ? "provider"
@@ -243,6 +239,7 @@ export function logToolCallFailure(params: {
     // The deciding layer's own evidence (e.g. why a reference file was not
     // readable), so the row explains itself. Not part of the fingerprint.
     denialEvidence: source?.evidence ?? null,
+    ...(dispatchStage && { dispatchStage }),
     // Which refusal text the model read, without the text (it can carry
     // user values): a handler with several refusals under one error key is
     // told apart by hashing its candidate texts in the row's locale (prod

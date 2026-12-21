@@ -1,6 +1,6 @@
 import { Platform } from "../../platforms/platforms";
 import { getFullPath } from "../core-utils/path";
-import type { ErrorResponseType, ResponseType } from "./response.schema";
+import { ErrorResponseTypes, type ResponseType } from "./response.schema";
 
 interface ToolRefusalEvidence {
   targetTool: string;
@@ -8,12 +8,16 @@ interface ToolRefusalEvidence {
   caller: "guest" | "signed-in";
 }
 
-const toolRefusalEvidence = new WeakMap<
-  ErrorResponseType,
-  ToolRefusalEvidence
->();
+declare global {
+  var __vibeToolRefusalEvidence:
+    | WeakMap<WeakKey, ToolRefusalEvidence>
+    | undefined;
+}
 
-/** Keep the catalog target in the refusal log without putting it on the wire. */
+const toolRefusalEvidence = (globalThis.__vibeToolRefusalEvidence ??=
+  new WeakMap<WeakKey, ToolRefusalEvidence>());
+
+/** Keep the execution stage private, including for ambiguous AI 404 results. */
 export function recordToolRefusal<T>(
   result: ResponseType<T>,
   context: {
@@ -23,13 +27,18 @@ export function recordToolRefusal<T>(
     platform: Platform;
   },
 ): void {
-  if (
-    context.platform !== Platform.NEXT_API ||
-    result.success ||
-    result.errorType.errorCode < 400 ||
-    result.errorType.errorCode >= 600 ||
-    toolRefusalEvidence.has(result)
-  ) {
+  if (result.success || toolRefusalEvidence.has(result)) {
+    return;
+  }
+  const { errorCode, errorKey } = result.errorType;
+  const httpRefusal =
+    context.platform === Platform.NEXT_API &&
+    errorCode >= 400 &&
+    errorCode < 600;
+  const aiNotFound =
+    context.platform === Platform.AI &&
+    errorKey === ErrorResponseTypes.NOT_FOUND.errorKey;
+  if (!httpRefusal && !aiNotFound) {
     return;
   }
 
@@ -42,15 +51,15 @@ export function recordToolRefusal<T>(
 }
 
 export function getToolRefusalEvidence(
-  result: ErrorResponseType,
+  result: WeakKey,
 ): ToolRefusalEvidence | undefined {
   return toolRefusalEvidence.get(result);
 }
 
-/** Preserve the catalog target when HTTP handling copies a result. */
+/** Preserve execution evidence when HTTP or the AI loop copies a result. */
 export function copyToolRefusalEvidence(
-  source: ErrorResponseType,
-  result: ErrorResponseType,
+  source: WeakKey,
+  result: WeakKey,
 ): void {
   const evidence = toolRefusalEvidence.get(source);
   if (evidence) {

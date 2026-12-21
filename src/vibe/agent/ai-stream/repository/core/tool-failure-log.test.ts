@@ -1,5 +1,6 @@
 import { describe, expect, it, mock } from "bun:test";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
+import { recordToolRefusal } from "next-vibe/core/route/tool-refusal-evidence";
 import {
   noteErrorLogged,
   runWithErrorLogListener,
@@ -8,6 +9,7 @@ import { fingerprintFromEvidence } from "next-vibe/logger/fingerprint-evidence";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import { scopedTranslation } from "../../stream/i18n";
 import {
@@ -173,6 +175,44 @@ describe("logToolCallFailure", () => {
     });
     expect(JSON.stringify(parsed)).not.toContain("image-reference-unavailable");
   });
+
+  it.each(["local-wait", "non-local-dispatch", "resolve-dispatch"] as const)(
+    "keeps the %s stage of an AI wrapper not-found result",
+    (dispatch) => {
+      const { logger, error } = recordingLogger();
+      const refusal = fail({
+        message: t("errors.toolExecutionError"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+      recordToolRefusal(refusal, {
+        toolName: "cortex-write",
+        dispatch,
+        isPublic: false,
+        platform: Platform.AI,
+      });
+      const output = parseToolResultOutput(refusal);
+      const parsed = output && typeof output === "object"
+        ? parseToolFailureOutput(output)
+        : undefined;
+      if (!parsed) {
+        expect.unreachable("fixture error must parse");
+        return;
+      }
+      logToolCallFailure({
+        ...base,
+        targetToolName: "cortex-write",
+        toolName: "execute-tool",
+        logger,
+        toolCallId: `call-${crypto.randomUUID()}`,
+        error: parsed,
+      });
+      expect(error.mock.calls[0]?.[1]).toMatchObject({
+        failureClass: "model-input",
+        dispatchStage: dispatch,
+      });
+      expect(parsed).toEqual(refusal);
+    },
+  );
 
   it("classifies a typed media content denial as a provider decision", () => {
     const { logger, error } = recordingLogger();
