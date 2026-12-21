@@ -98,28 +98,32 @@ interface LanguageModelResponseId {
   headers?: Readonly<Record<string, string>>;
 }
 
-/** Rebind the SDK's original response metadata to the active NanoGPT receipt. */
-export function withNanoGptReceiptId(
+/** Rebind the SDK's original response metadata to the active provider receipt. */
+export function withActiveProviderReceiptId(
   response: LanguageModelResponseId | undefined,
   providerMetadata?: ProviderMetadata,
 ): LanguageModelResponseId | undefined {
   const nanoGptRequestId = providerMetadata?.["nano-gpt"]?.requestId;
-  if (typeof nanoGptRequestId === "string") {
-    return { headers: { "x-generation-id": nanoGptRequestId } };
+  const activeRequestId =
+    nanoGptRequestId === undefined
+      ? providerMetadata?.["uncensored-ai"]?.replacementRequestId
+      : nanoGptRequestId;
+  if (typeof activeRequestId === "string") {
+    return { headers: { "x-generation-id": activeRequestId } };
   }
-  return nanoGptRequestId === null ? undefined : response;
+  return activeRequestId === null ? undefined : response;
 }
 
 /**
  * Extract a real provider generation/request ID from an AI SDK language model
- * response metadata object. The active NanoGPT stream receipt takes
- * precedence over the original HTTP headers after a provider resend.
+ * response metadata object. After a provider resend, the active stream receipt
+ * takes precedence over the original HTTP headers.
  */
 export function extractLanguageModelRequestId(
   original: LanguageModelResponseId | undefined,
   providerMetadata?: ProviderMetadata,
 ): string | undefined {
-  const response = withNanoGptReceiptId(original, providerMetadata);
+  const response = withActiveProviderReceiptId(original, providerMetadata);
   if (!response) {
     return undefined;
   }

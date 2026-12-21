@@ -27,7 +27,7 @@ import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
 import {
   mergeProviderJobIds,
-  withNanoGptReceiptId,
+  withActiveProviderReceiptId,
 } from "../../../shared/provider-job-id";
 import type { OpenUncensoredCharge } from "../../providers/openuncensored";
 import type { RouteFailoverCharge } from "../../providers/route-failover";
@@ -651,7 +651,7 @@ export async function complete(
   );
   const aggregateProviderJobId = recordBilledProviderRequestIds(
     state.p.provider,
-    withNanoGptReceiptId(responseMeta, providerMeta),
+    withActiveProviderReceiptId(responseMeta, providerMeta),
     // Once step accounting has run, the aggregate response can name an
     // empty final step. Its id cannot establish a customer debit.
     state.p.ctx.tokenStepCount === 0 &&

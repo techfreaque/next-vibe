@@ -17,7 +17,7 @@ import { z } from "zod";
 
 import { ThreadStreamingState } from "../../../chat/enum";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
-import { withNanoGptReceiptId } from "../../../shared/provider-job-id";
+import { withActiveProviderReceiptId } from "../../../shared/provider-job-id";
 import { TtsSynthesis } from "../../../text-to-speech/synthesis";
 import { settledBudgetCredits } from "../../../usage-meter/budget";
 import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";
@@ -1159,7 +1159,10 @@ export function onStepFinish(
   ) {
     const cutRequestId = recordBilledProviderRequestIds(
       state.p.provider,
-      withNanoGptReceiptId(stepResult.response, stepResult.providerMetadata),
+      withActiveProviderReceiptId(
+        stepResult.response,
+        stepResult.providerMetadata,
+      ),
       undefined,
     );
     if (meteredEmptyStop) {
@@ -1206,7 +1209,10 @@ export function onStepFinish(
   // OpenUncensored settles the underlying HTTP attempts regardless of output.
   const stepProviderJobId = recordBilledProviderRequestIds(
     state.p.provider,
-    withNanoGptReceiptId(stepResult.response, stepResult.providerMetadata),
+    withActiveProviderReceiptId(
+      stepResult.response,
+      stepResult.providerMetadata,
+    ),
     billStep && upstream.nanoGptRouteFailover === undefined
       ? ctx.providerJobIds
       : undefined,

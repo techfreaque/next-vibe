@@ -122,6 +122,23 @@ describe("provider-job-id helpers", () => {
     });
   });
 
+  test("does not reuse the original receipt for an unidentified replacement", () => {
+    const original = {
+      id: "original-response",
+      headers: { "x-generation-id": "original-generation" },
+    };
+    expect(
+      extractLanguageModelRequestId(original, {
+        "uncensored-ai": { replacementRequestId: null },
+      }),
+    ).toBeUndefined();
+    expect(
+      extractLanguageModelRequestId(original, {
+        "uncensored-ai": { proxyRequestId: "original-proxy" },
+      }),
+    ).toBe("original-generation");
+  });
+
   test("edenAiTtsResponseSchema preserves public_id and id fields", () => {
     const parsed = edenAiTtsResponseSchema.parse({
       status: "success",

@@ -16,6 +16,7 @@ import {
   type ModelOptionBase,
   upstreamCostToCredits,
 } from "../../models/models";
+import { extractLanguageModelRequestId } from "../../shared/provider-job-id";
 import { ChatModelId, getChatModelById } from "../models";
 import { providerErrorTranslationKey } from "../repository/errors/provider-error-key";
 import { isTransientErrorText } from "../repository/errors/transient";
@@ -26,6 +27,7 @@ import {
   type TokenCounters,
   type UpstreamBilledModel,
 } from "../repository/loop/token-accumulator";
+import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
 import {
   activeProviderAccountHold,
   clearRouteStalls,
@@ -1470,6 +1472,66 @@ describe("Uncensored.ai billing and usage accounting", () => {
       error.mockRestore();
     }
   });
+
+  it("uses the delivered receipt for billing after a visible reply is replaced", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const send = mock(async () =>
+      sseResponse(
+        [
+          {
+            id: "chatcmpl-delivered",
+            choices: [{ index: 0, delta: { content: "Delivered reply" }, finish_reason: null }],
+          },
+          {
+            id: "chatcmpl-delivered",
+            choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+            usage: { prompt_tokens: 10, completion_tokens: 3, total_tokens: 13, cost: 0.03 },
+          },
+        ],
+        true,
+        { "sb-request-id": "delivered-proxy" },
+      ),
+    ).mockImplementationOnce(async () =>
+      sseResponse(
+        [
+          {
+            id: "chatcmpl-interrupted",
+            choices: [{ index: 0, delta: { content: "Interrupted reply" }, finish_reason: null }],
+          },
+        ],
+        false,
+        { "sb-request-id": "interrupted-proxy" },
+      ),
+    );
+    const absorbed = mock(() => Promise.resolve());
+    try {
+      const provider = createUncensoredAI(
+        logger,
+        Object.assign(send, { preconnect: fetch.preconnect }),
+        flatModel,
+        absorbed,
+      );
+      const result = streamText({
+        model: provider.chat("uncensored-lm"),
+        prompt: "Visible stream recovery",
+        headers: { [GARBLED_REPLACE_HEADER]: "1" },
+      });
+      expect(await result.finishReason).toBe("stop");
+      const metadata = await result.providerMetadata;
+      expect(readStepUpstreamCost(metadata).costUsd).toBe(0.03);
+      expect(absorbed).toHaveBeenCalledTimes(1);
+      expect(absorbed).toHaveBeenCalledWith(
+        expect.objectContaining({ providerJobId: "interrupted-proxy" }),
+      );
+      expect(extractLanguageModelRequestId(await result.response, metadata)).toBe(
+        "chatcmpl-delivered",
+      );
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   it("keeps a failed empty-stream replacement separate from the SDK's original attempt", async () => {
     const logger = createEndpointLogger(false, "en-US");
     spyOn(logger, "error").mockImplementation(() => undefined);

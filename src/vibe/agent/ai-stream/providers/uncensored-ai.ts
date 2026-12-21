@@ -387,6 +387,7 @@ interface UncensoredAiCallCapture {
   costUsd: number | null;
   proxyRequestId: string | null;
   edgeRayId: string | null;
+  replacementRequestId?: string | null;
   /** Where the finished response's output went (no text). An empty answer
    * with output tokens (prod 2026-12-15 cL_qO-L8sKF4SI9p: 161 tokens, 0
    * chars, finish "stop") is unexplained without it. */
@@ -822,6 +823,9 @@ class UncensoredAiChatModel extends OpenAICompatibleChatLanguageModel {
                   ...(capture.edgeRayId
                     ? { edgeRayId: capture.edgeRayId }
                     : {}),
+                  ...(capture.replacementRequestId !== undefined
+                    ? { replacementRequestId: capture.replacementRequestId }
+                    : {}),
                   usage: {
                     ...tokens,
                     costBasis: pricing.costBasis,
@@ -1194,6 +1198,11 @@ export function createUncensoredAI(
           if (costCapture) {
             costCapture.costUsd =
               readUncensoredAiCostUsd(chunk) ?? costCapture.costUsd;
+            if (costCapture.replacementRequestId !== undefined) {
+              costCapture.replacementRequestId =
+                readUncensoredTraceHeader(chunk.id ?? null) ??
+                costCapture.replacementRequestId;
+            }
           }
           return normalizeStreamRole(chunk);
         },
@@ -1223,10 +1232,13 @@ export function createUncensoredAI(
               attemptStartedAt,
               costCapture?.costUsd ?? undefined,
             );
+            recordTraceHeaders(retried);
             if (costCapture) {
               costCapture.costUsd = null;
+              // The SDK keeps the response ID from the interrupted stream.
+              // Use the replacement proxy ID until its own SSE ID arrives.
+              costCapture.replacementRequestId = costCapture.proxyRequestId;
             }
-            recordTraceHeaders(retried);
           },
         },
         costCapture
