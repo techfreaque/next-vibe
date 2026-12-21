@@ -11,7 +11,7 @@
 import "server-only";
 
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 
 import { eq, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -43,6 +43,7 @@ import {
   invalidateGeoCache,
 } from "./lookup";
 import { backfillLeadCountries, storeGeoRelease } from "./update/repository";
+import { prepareGeoRelease } from "./update/release-payload";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -86,6 +87,25 @@ it("builds the same tables from the inflated release bytes as from text", async 
   expect(await buildGeoTable(Buffer.from(FIXTURE_CSV, "utf8"))).toEqual(
     await buildGeoTable(FIXTURE_CSV),
   );
+});
+
+it("prepares a full ASN snapshot in a worker using the existing release format", async () => {
+  const csv = Array.from({ length: 10_000 }, (_, i) => {
+    const ip = `198.18.${Math.floor(i / 256)}.${i % 256}`;
+    return `${ip},${ip},${i + 1},"Example, Inc."`;
+  }).join("\n");
+  const payload = await prepareGeoRelease("full-asn", gzipSync(csv));
+  const bytes = gunzipSync(Buffer.from(payload.data, "base64"));
+  const reference = await buildAsnTable(csv, () => true, true);
+  expect(new Uint8Array(bytes)).toEqual(encodeAsnTable(reference));
+  expect(payload.v4Ranges).toBe(reference.v4Starts.length);
+  expect(payload.v6Ranges).toBe(reference.v6Hi.length);
+});
+
+it("rejects an incomplete ASN snapshot before it can replace the stored version", async () => {
+  const csv = '198.18.0.0,198.18.0.0,1,"Example, Inc."';
+  await expect(prepareGeoRelease("full-asn", gzipSync(csv)))
+    .rejects.toThrow("Incomplete ASN organization catalog");
 });
 
 describe("compact geo table", () => {

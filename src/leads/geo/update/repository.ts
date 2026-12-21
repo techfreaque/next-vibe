@@ -6,8 +6,6 @@ import "server-only";
  * country yet, a bounded batch per run (small WAL bursts on the replica).
  */
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
-import { promisify } from "node:util";
-import { gunzip, gzip } from "node:zlib";
 
 import { sql } from "drizzle-orm";
 import {
@@ -21,14 +19,13 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { DatabaseError, type QueryResultRow } from "pg";
 
-import { buildAsnTable, encodeAsnTable } from "../asn/compact";
 import { HOSTING_RULES_VERSION } from "../asn/hosting-asns";
 import {
   ASN_SOURCE_ID,
   invalidateAsnCache,
   NETWORK_ASN_SOURCE_ID,
 } from "../asn/lookup";
-import { buildGeoTable, encodeGeoTable, lookupCountry } from "../compact";
+import { lookupCountry } from "../compact";
 import { geoIpDatabases } from "../db";
 import { GeoUpdateStatus } from "../enum";
 import type { GeoT } from "../i18n";
@@ -38,13 +35,12 @@ import type {
   GeoUpdatePostResponseOutput,
 } from "./definition";
 import { updateNetworkFeeds } from "./network-repository";
+import { prepareGeoRelease } from "./release-payload";
 
 /** Leads resolved per run (hourly): ~2 MB of WAL at most. */
 export const GEO_BACKFILL_BATCH = 2000;
 
 const DOWNLOAD_TIMEOUT_MS = 120_000;
-const inflateRelease = promisify(gunzip);
-const compressRelease = promisify(gzip);
 
 /** DB-IP publishes `dbip-country-lite-YYYY-MM.csv.gz` on the 1st of a month. */
 export function geoReleaseUrl(version: string): string {
@@ -120,16 +116,10 @@ export async function storeGeoRelease(
   version: string,
   csvGz: Buffer,
 ): Promise<StoredRelease> {
-  const csv = await inflateRelease(csvGz);
-  const table = await buildGeoTable(csv);
-  const data = (
-    await compressRelease(encodeGeoTable(table), { level: 9 })
-  ).toString("base64");
+  const payload = await prepareGeoRelease("country", csvGz);
   const values = {
     version,
-    data,
-    v4Ranges: table.v4Starts.length,
-    v6Ranges: table.v6Hi.length,
+    ...payload,
     updatedAt: new Date(),
   };
   await db
@@ -153,21 +143,13 @@ export async function storeAsnRelease(
   csvGz: Buffer,
   full = false,
 ): Promise<StoredRelease> {
-  const csv = await inflateRelease(csvGz);
-  const table = full
-    ? await buildAsnTable(csv, () => true, true)
-    : await buildAsnTable(csv);
-  if (full && (table.organizations?.size ?? 0) < 10_000) {
-    return Promise.reject(new Error("Incomplete ASN organization catalog"));
-  }
-  const data = (
-    await compressRelease(encodeAsnTable(table), { level: 9 })
-  ).toString("base64");
+  const payload = await prepareGeoRelease(
+    full ? "full-asn" : "hosting-asn",
+    csvGz,
+  );
   const values = {
     version,
-    data,
-    v4Ranges: table.v4Starts.length,
-    v6Ranges: table.v6Hi.length,
+    ...payload,
     updatedAt: new Date(),
   };
   await db
