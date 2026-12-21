@@ -53,12 +53,30 @@ Transport is **plain WireGuard over UDP, direct between the public IPs**. Never
 wrap it in a TCP/WebSocket tunnel (wstunnel, chisel, frp, udp2raw, ...):
 Hostinger's in-VM scanner treats those processes as malware and hard-stops the
 VPS (S1, 2026-11-12, "Process: wstunnel"). The initial direct UDP test reached
-about 520 Mbit/s with no loss. Subsequent bursts triggered inter-node UDP loss.
-On 2026-12-21, paired captures showed primary-to-replica UDP loss after a 278 MB
-replication burst. Replication caught up after primary WireGuard egress was
-limited to 40 Mbit/s. The primary template installs that cap with `PostUp` so
-reprovisioning or recreating the interface preserves it. See
+about 520 Mbit/s with no loss. Subsequent high-volume transfers coincided with
+inter-node UDP loss. On 2026-12-21, paired captures showed primary-to-replica
+UDP loss. The primary's checkpoint redo positions advanced by 20.1 MiB from
+11:13:24 to 11:18:23 UTC and by 279.7 MiB through 11:58:23 UTC. The latter is
+an incident-window total. The statement and the exact start of packet loss
+within that WAL interval are unverified. Keepalives were configured and the
+watchdog switched endpoints on both address families during repeated outages.
+The cap did not recover the dead link immediately. Once it recovered, the
+40 Mbit/s queue transmitted about 425 MiB in 90 seconds. S1's reported replay
+lag fell from about 38 MiB to zero and the standby passed every readiness sample. Retain
+pacing while investigating the link loss. The primary template installs the
+cap with `PostUp` so reprovisioning or recreating the interface preserves it. See
 [`ha/README.md`](../README.md) for bulk transfer guidance.
+
+After the link recovered, one capture contained about 635 MB of TCP payload
+to the storage port and 76 MB from PostgreSQL. The primary's cap now gives
+database, heartbeat and other traffic first service when they share the
+queue with outbound TCP to port 9000. The storage band can use the full
+shaped link when the other band is empty. Install the matching `PostUp` lines
+in the existing S1 config and apply the child queue and filter to live `wg0`
+without cycling the interface. Check `tc -s qdisc show dev wg0` and
+`tc -s filter show dev wg0 parent 10:` for both bands and the selected port.
+To roll back the child queue, restore the previous `PostUp` lines and apply
+`tc qdisc replace dev wg0 parent 1:1 handle 10: fq_codel limit 256`.
 
 > Both boxes verified `modprobe wireguard` succeeds, so the kernel module is
 > present; only `wireguard-tools` (the `wg`/`wg-quick` userspace) needs

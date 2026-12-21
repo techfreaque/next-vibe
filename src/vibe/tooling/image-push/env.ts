@@ -124,7 +124,7 @@ export const {
     schema: z.string().default(""),
     example: "198.51.100.20",
     comment:
-      "Public address of SSH_SERVER2 (host or host:sshPort) for the box-to-box image relay: SSH_SERVER pipes docker save over plain SSH/TCP with its restricted image-relay SSH key, which SSH_SERVER2 only accepts from SSH_SERVER's IPs (see ha/README.md). Deliberately NOT the WireGuard IP: multi-GB transfers over WireGuard/UDP trip the provider's DDoS filter, which then drops all UDP between the boxes. Empty = upload to SSH_SERVER2 from this machine instead (much slower).",
+      "Public address of SSH_SERVER2 (host or host:sshPort) for the box-to-box image relay: SSH_SERVER pipes docker save over plain SSH/TCP with its restricted image-relay SSH key, which SSH_SERVER2 only accepts from SSH_SERVER's IPs (see ha/README.md). Keep image transfers off WireGuard so they cannot compete with replication or inter-node control traffic. Empty = upload to SSH_SERVER2 from this machine instead (much slower).",
     commented: true,
   },
   SSH_SERVER_ENV_PATH: {

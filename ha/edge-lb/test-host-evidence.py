@@ -2250,7 +2250,7 @@ class Evidence(unittest.TestCase):
         self.assertEqual(reports[1]["message"], "HA DNS health removed node from rotation")
         self.assertNotIn("203.0.113.10", json.dumps(reports))
 
-    def test_steal_shed_switches_are_vendor_warnings(self):
+    def test_steal_shed_switches_do_not_attribute_cause_to_vendor(self):
         entries = [
             {"_SYSTEMD_UNIT": "ha-steal-shed.service", "SYSLOG_IDENTIFIER": "python3",
              "__REALTIME_TIMESTAMP": str(101 * 1_000_000),
@@ -2264,7 +2264,7 @@ class Evidence(unittest.TestCase):
         ]
         raw = "\n".join(json.dumps(e) for e in entries).encode()
         with closing(sqlite3.connect(":memory:")) as db, patch.object(
-            host, "command", side_effect=lambda *args: b"" if "-k" in args else raw
+            host, "command", side_effect=lambda *args: raw if "-u" in args else b""
         ):
             edge.spool(db)
             db.execute("CREATE TABLE lines(day,source,line)")
@@ -2273,13 +2273,37 @@ class Evidence(unittest.TestCase):
         self.assertEqual(
             [(r["level"], r["message"]) for r in reports],
             [
-                ("warn", "HA steal shed: edge withdrawn from DNS during ExampleHost CPU steal"),
-                ("warn", "HA steal shed: edge back in DNS after ExampleHost CPU steal"),
+                ("warn", "HA steal shed: edge withdrawn from DNS during measured CPU steal"),
+                ("warn", "HA steal shed: edge back in DNS after measured CPU steal"),
             ],
         )
         on = reports[0]["metadata"][0]["hostRuntimeReceipt"]
-        self.assertEqual(on, {"haService": "steal-shed", "shedNode": "s1", "lastStealPct": "66"})
+        self.assertEqual(on, {"haService": "steal-shed", "shedNode": "s1", "lastStealPct": "66", "causeAttribution": "unverified"})
         self.assertEqual(reports[1]["metadata"][0]["hostRuntimeReceipt"]["shedEnd"], "quiet")
+        self.assertNotIn("ExampleHost", json.dumps(reports))
+
+    def test_rollout_handoff_is_collected_from_ssh_scope(self):
+        entry = {
+            "SYSLOG_IDENTIFIER": "ha-rollout",
+            "_SYSTEMD_UNIT": "session-10.scope",
+            "__REALTIME_TIMESTAMP": str(102 * 1_000_000),
+            "MESSAGE": "handoff blocked: target=s1 serving=s2 reason=cpu-steal-shed",
+        }
+        with closing(sqlite3.connect(":memory:")) as db, patch.object(
+            host, "command", side_effect=lambda *args: (
+                json.dumps(entry).encode() if "ha-rollout" in args else b""
+            )
+        ):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_journald(db, db, {"HA_APP_CONTAINER": "app"}, {"node": "s1"}, 100, 120)
+            report, = [json.loads(row[0]) for row in db.execute("SELECT payload FROM reports")]
+        self.assertEqual(report["level"], "error")
+        self.assertEqual(report["message"], "HA rollout handoff blocked by CPU steal shedding")
+        self.assertEqual(report["metadata"][0]["hostRuntimeReceipt"], {
+            "haService": "ha-rollout", "targetNode": "s1",
+            "servingNode": "s2", "causeAttribution": "unverified",
+        })
 
     def test_docker_dns_row_says_whether_every_upstream_failed_the_query(self):
         def dns_line(ts, port, server, name):
@@ -2304,7 +2328,7 @@ class Evidence(unittest.TestCase):
         ]
         raw = "\n".join(json.dumps(e) for e in entries).encode()
         with closing(sqlite3.connect(":memory:")) as db, patch.object(
-            host, "command", side_effect=lambda *args: b"" if "-k" in args else raw
+            host, "command", side_effect=lambda *args: raw if "-u" in args else b""
         ), patch.object(host, "docker_dns_upstream_count", return_value=3):
             edge.spool(db)
             db.execute("CREATE TABLE lines(day,source,line)")
@@ -2353,7 +2377,7 @@ class Evidence(unittest.TestCase):
             return name == "dead.example."
 
         with closing(sqlite3.connect(":memory:")) as db, patch.object(
-            host, "command", side_effect=lambda *args: b"" if "-k" in args else raw
+            host, "command", side_effect=lambda *args: raw if "-u" in args else b""
         ), patch.object(host, "docker_dns_upstream_count", return_value=3), patch.object(
             host, "dns_domain_is_dead", side_effect=dead
         ):
@@ -2529,7 +2553,7 @@ class Evidence(unittest.TestCase):
         with closing(sqlite3.connect(":memory:")) as db, patch.object(
             host,
             "command",
-            side_effect=lambda *args: kernel_raw if "-k" in args else unit_raw,
+            side_effect=lambda *args: kernel_raw if "-k" in args else unit_raw if "-u" in args else b"",
         ):
             edge.spool(db)
             db.execute("CREATE TABLE lines(day,source,line)")

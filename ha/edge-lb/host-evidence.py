@@ -366,6 +366,9 @@ SYSTEMD_FAILED_RESULT = re.compile(r"Failed with result '([a-z0-9_-]{1,32})'")
 DOCKER_LEVEL = re.compile(r'\blevel=(error|fatal|panic)\b')
 STEAL_SHED_SWITCH = re.compile(r"^steal shed (ON|OFF): ([a-z0-9-]{1,16}) (.*)vendor=([A-Za-z0-9 ._-]{1,40})$")
 STEAL_SHED_LAST = re.compile(r"\(last ([0-9]{1,3})%\)")
+ROLLOUT_HANDOFF_BLOCKED = re.compile(
+    r"^handoff blocked: target=(s[12]) serving=(s[12]) reason=cpu-steal-shed$"
+)
 DOCKER_MSG = re.compile(r'\bmsg="([^"]{1,160})"')
 DOCKER_EXEC_REF = re.compile(r"\berror running exec ([0-9a-f]{4,64}) in container:")
 STDOUT_DIAGNOSTIC_ROLES = frozenset({"redis", "minio", "dns-health", "pdns", "wg-forward"})
@@ -1792,6 +1795,12 @@ def monitored_containers(env, cfg):
     return ordered
 
 
+def host_incident_evidence(details):
+    # A local pressure signal or a missing peer response identifies a symptom.
+    # The collector cannot exclude local causes or observe the provider boundary.
+    return {**details, "causeAttribution": "unverified"}
+
+
 def journal_diagnostic_receipt(entry, app_container):
     """Classify HA host journald entries into bounded, privacy-safe receipts."""
     raw_msg = entry.get("MESSAGE")
@@ -1816,26 +1825,41 @@ def journal_diagnostic_receipt(entry, app_container):
             )
         return None
 
+    if ident == "ha-rollout":
+        blocked = ROLLOUT_HANDOFF_BLOCKED.fullmatch(msg)
+        if blocked and blocked[1] != blocked[2]:
+            return (
+                "error",
+                "HA rollout handoff blocked by CPU steal shedding",
+                host_incident_evidence({
+                    "haService": "ha-rollout",
+                    "targetNode": blocked[1],
+                    "servingNode": blocked[2],
+                }),
+                "ha-rollout",
+            )
+        return None
+
     if unit == "ha-steal-shed.service" and ident != "systemd":
         # steal-shed.py: one line per switch, vendor from the host's ha.env.
         shed = STEAL_SHED_SWITCH.match(msg)
         if not shed:
             return None
-        state, node, vendor = shed.group(1), shed.group(2), shed.group(4)
+        state, node = shed.group(1), shed.group(2)
         steal = STEAL_SHED_LAST.search(msg)
-        details = {"haService": "steal-shed", "shedNode": node[:8]}
+        details = host_incident_evidence({"haService": "steal-shed", "shedNode": node[:8]})
         if steal:
             details["lastStealPct"] = steal.group(1)
         if state == "ON":
             return (
                 "warn",
-                f"HA steal shed: edge withdrawn from DNS during {vendor[:40]} CPU steal",
+                "HA steal shed: edge withdrawn from DNS during measured CPU steal",
                 details,
                 "ha-steal-shed.service",
             )
         return (
             "warn",
-            f"HA steal shed: edge back in DNS after {vendor[:40]} CPU steal",
+            "HA steal shed: edge back in DNS after measured CPU steal",
             {**details, "shedEnd": "operator" if "removed by an operator" in msg else "quiet"},
             "ha-steal-shed.service",
         )
@@ -1849,7 +1873,7 @@ def journal_diagnostic_receipt(entry, app_container):
             return (
                 "warn",
                 "HA failover watch: WireGuard link degraded",
-                {"haService": "ha-failover-watch", "failoverEvent": "wg-link-degraded"},
+                host_incident_evidence({"haService": "ha-failover-watch", "failoverEvent": "wg-link-degraded"}),
                 "ha-failover-watch.service",
             )
         if "app probe failing" in lower:
@@ -1863,7 +1887,7 @@ def journal_diagnostic_receipt(entry, app_container):
             return (
                 "warn",
                 "HA failover watch: peer probe failed",
-                {"haService": "ha-failover-watch", "failoverEvent": "peer-probe-failed"},
+                host_incident_evidence({"haService": "ha-failover-watch", "failoverEvent": "peer-probe-failed"}),
                 "ha-failover-watch.service",
             )
         if re.search(r"\bfenc(?:e|ed|ing)\b", lower):
@@ -1930,7 +1954,7 @@ def journal_diagnostic_receipt(entry, app_container):
                 return (
                     "warn",
                     "HA app readiness: renderer paused by host CPU steal",
-                    details,
+                    host_incident_evidence(details),
                     readiness_unit,
                 )
             return ("error", "HA app readiness: renderer unavailable", details, readiness_unit)
@@ -2196,7 +2220,7 @@ def collect_journald(db, private, env, cfg, start, end):
     unit_args = [*base]
     for unit in units:
         unit_args.extend(["-u", unit])
-    chunks = [command(*unit_args), command(*base, "-k")]
+    chunks = [command(*unit_args), command(*base, "-k"), command(*base, "-t", "ha-rollout")]
     raw = b"\n".join(chunk for chunk in chunks if chunk)
     if not raw:
         return

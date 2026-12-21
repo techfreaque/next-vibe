@@ -1325,6 +1325,29 @@ https://:{h2_ingress} {{
             print("PASS: identical asset URLs resolve by release; cache misses fetch from the authenticated peer and an unknown release ends with a 404; stable (no ?dpl=) URLs serve the union of both builds.")
             print("PASS: only a tagged admission GET from the authenticated peer is marked as a scheduled health check.")
             print("PASS: completed and rejected WebSocket upgrades log a validated ID with request, response and upstream addresses redacted.")
+            # S2 loses the writer tunnel while both public edges can still
+            # reach S1. Keep S1's peer preference enabled during the drill.
+            marker.rename(work / "pause-drill-finished")
+            (work / "primary-s2").rename(work / "handoff-drill-finished")
+            (work / "use-warm").rename(work / "warm-drill-finished")
+            preference.touch()
+            for port, standby, writer in ((s1_ingress, peer, own), (ingress, own, peer)):
+                standby.ready = False
+                for method, path, payload in (
+                    ("POST", "/api/en-US/v1/chat/completions?db-path-loss", "once"),
+                    ("GET", "/en-US?db-path-loss", None),
+                ):
+                    own.calls.clear()
+                    peer.calls.clear()
+                    response, body = request(path, method, payload, port=port)
+                    assert response.status == 200 and not standby.calls, (port, method, response.status, body, standby.calls)
+                    if method == "POST":
+                        assert json.loads(body)[2] == payload
+                    assert writer.calls == [(method, path)], writer.calls
+                standby.ready = True
+                # The two ingress fixtures share the upstream health cache.
+                time.sleep(2.2)
+            print("PASS: both public edges serve reads and dispatch writes once while the standby has no database path.")
         finally:
             rst_stop.set()
             rst_srv.close()

@@ -9,9 +9,13 @@ ListenPort = 51820
 MTU = 1280
 PrivateKey = __SRV1_PRIVATE_KEY__
 # No DNS / no default-route changes: this tunnel carries ONLY @@HA_WG_SUBNET@@.
-# Pace primary replication bursts before they reach the provider's UDP path.
+# Pace primary replication bursts on the shared WireGuard interface.
 PostUp = /usr/sbin/tc qdisc replace dev %i root handle 1: tbf rate 40mbit burst 64kb latency 60ms
-PostUp = /usr/sbin/tc qdisc replace dev %i parent 1:1 handle 10: fq_codel limit 256
+# Serve DB and control traffic before the outbound MinIO replication backlog.
+PostUp = /usr/sbin/tc qdisc replace dev %i parent 1:1 handle 10: prio bands 2 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+PostUp = /usr/sbin/tc qdisc replace dev %i parent 10:1 handle 11: fq_codel limit 256
+PostUp = /usr/sbin/tc qdisc replace dev %i parent 10:2 handle 12: fq_codel limit 256
+PostUp = /usr/sbin/tc filter replace dev %i parent 10: protocol ip pref 10 flower skip_hw ip_proto tcp dst_port 9000 classid 10:2
 
 [Peer]
 # Server 2

@@ -154,7 +154,9 @@ require_unshed() {
     [ ! -f "$STEAL_SHED_MARKER" ] || die "$target is held by CPU steal shedding; keeping the drain"
     return 0
   fi
-  headers="$(curl -sS --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 +    -D - -o /dev/null --resolve "${PROBE_HOST}:443:$(node_ip "$target")" +    "https://${PROBE_HOST}/_ha/ready")" ||
+  headers="$(curl -sS --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 \
+    -D - -o /dev/null --resolve "${PROBE_HOST}:443:$(node_ip "$target")" \
+    "https://${PROBE_HOST}/_ha/ready")" ||
     die "$target shed state unavailable; keeping the DNS drain"
   if grep -qi '^X-HA-Shed:[[:space:]]*host-cpu-steal' <<< "$headers"; then
     die "$target is held by CPU steal shedding; keeping the DNS drain"
@@ -432,22 +434,15 @@ cmd_swap() {
   check_node "$from"; check_node "$to"
   [ "$from" != "$to" ] || die "swap needs two different nodes"
   if [ "$NODE" = "$from" ]; then
+    require_swap_capacity "$to"
     local_probe || die "this box's app fails the DB-backed probe: not taking traffic back"
     bash scripts/ha-edge-canary.sh || die "edge canary failed; refusing the swap"
     warm_up || die "required warm-up page failed; refusing the swap"
     stage_running_assets || die "running release assets could not be staged; refusing the swap"
-    if [ -f "$STEAL_SHED_MARKER" ]; then
-      log "swap: waiting for the CPU steal controller to release $NODE; $to keeps serving"
-      local deadline=$((SECONDS + DRAIN_MAX_WAIT))
-      while [ -f "$STEAL_SHED_MARKER" ]; do
-        [ "$SECONDS" -lt "$deadline" ] ||
-          die "$NODE is still held by CPU steal shedding after ${DRAIN_MAX_WAIT}s; $to keeps serving"
-        sleep "$DRAIN_POLL"
-      done
-    fi
+    require_swap_capacity "$to"
     wait_past_hourly_steal
     local_probe || die "this box's app fails the DB-backed probe after warm-up; refusing the swap"
-    require_unshed "$from"
+    require_swap_capacity "$to"
     rm -f "$CADDY_DRAIN_DIR/$NODE" "$AI_DRAIN_MARKER"
     log "caddy: $NODE serves its own traffic again"
   fi
@@ -471,6 +466,16 @@ cmd_swap() {
   fi
   touch "$ZONE_DIR/drain.$to"
   log "dns: drain moved from $from to $to"
+}
+
+# The only serving peer keeps traffic during a capacity hold. This is a
+# deferred handoff, so return control to the rollout caller immediately.
+require_swap_capacity() {
+  local serving="$1"
+  [ -f "$STEAL_SHED_MARKER" ] || return 0
+  logger -t ha-rollout -p daemon.err -- "handoff blocked: target=$NODE serving=$serving reason=cpu-steal-shed" ||
+    log "ERROR: could not record the blocked handoff in journald"
+  die "$NODE is held by CPU steal shedding; $serving keeps serving. Resume this revision after the controller releases $NODE."
 }
 
 # Both processes must report fresh status before the deploy can declare idle.

@@ -461,40 +461,36 @@ class SoftDrainShellTest(DrainShellFixture):
         self.assertEqual(proc.returncode, 1, proc.stdout)
         self.assertIn("held by CPU steal shedding", proc.stdout)
 
-    def test_swap_waits_for_the_shed_controller(self):
-        def setup(root):
-            self.prepare_existing_drain(root)
-            (root / "scripts" / "ha-edge-canary.sh").write_text("exit 0\n")
-            for name, body in (
-                ("curl", "printf 'ready\\n200'"),
-                ("systemd-run", "exit 0"),
-                ("sleep", "mv caddy-drain/shed.s2 controller-cleared"),
-            ):
-                path = root / "bin" / name
-                path.write_text(f"#!/bin/sh\n{body}\n")
-                path.chmod(0o700)
+    def test_swap_reports_shed_immediately_and_keeps_peer_serving(self):
+        for verb in ("swap", "soft-swap"):
+            with self.subTest(verb=verb):
+                def setup(root):
+                    self.prepare_existing_drain(root)
+                    for name, body in (
+                        ("curl", "touch unexpected-probe"),
+                        ("sleep", "touch unexpected-wait"),
+                        ("logger", 'printf "%s\\n" "$*" > journal'),
+                    ):
+                        path = root / "bin" / name
+                        path.write_text(f"#!/bin/sh\n{body}\n")
+                        path.chmod(0o700)
 
-        swap_env = {
-            "HA_SWAP_QUIET_BEFORE": "0", "HA_SWAP_QUIET_AFTER": "0",
-            "HA_SWAP_PULSE_BEFORE": "0", "HA_SWAP_PULSE_AFTER": "0",
-            "HA_SWAP_MAX_STEAL_PCT": "100",
-        }
-        for budget in ("0", "1"):
-            with self.subTest(budget=budget):
                 def inspect(root):
-                    if budget == "0":
-                        self.assert_existing_drain(root)
-                    else:
-                        self.assertEqual((root / "controller-cleared").read_text(), "CPU steal")
-                        self.assertFalse((root / "caddy-drain" / "s2").exists())
-                        self.assertFalse((root / "zones" / "drain.s2").exists())
+                    self.assert_existing_drain(root)
+                    self.assertFalse((root / "zones" / "drain.s1").exists())
+                    self.assertFalse((root / "unexpected-probe").exists())
+                    self.assertFalse((root / "unexpected-wait").exists())
+                    self.assertIn(
+                        "handoff blocked: target=s2 serving=s1 reason=cpu-steal-shed",
+                        (root / "journal").read_text(),
+                    )
 
                 proc = self.run_wait(
-                    "leak", {**swap_env, "HA_DRAIN_MAX_WAIT": budget},
-                    verb="soft-swap", args=("s2", "s1"), setup=setup, inspect=inspect,
+                    "leak", {"HA_DRAIN_MAX_WAIT": "7200"},
+                    verb=verb, args=("s2", "s1"), setup=setup, inspect=inspect,
                 )
-                self.assertEqual(proc.returncode, int(budget == "0"), proc.stdout)
-                self.assertIn("waiting for the CPU steal controller", proc.stdout)
+                self.assertEqual(proc.returncode, 1, proc.stdout)
+                self.assertIn("s1 keeps serving. Resume this revision", proc.stdout)
 
     def test_soft_drain_waits_for_the_old_run_and_keeps_the_marker(self):
         seen = {}

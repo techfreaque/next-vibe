@@ -90,6 +90,19 @@ context() {
     local now hs; now=$(date +%s)
     hs="$(wg show wg0 latest-handshakes 2>/dev/null | awk '{print $2}' | head -1)"
     echo "wg endpoint: $(wg show wg0 endpoints 2>/dev/null | awk '{print $2}' | head -1), handshake $((now - ${hs:-0}))s ago, transfer rx/tx: $(wg show wg0 transfer 2>/dev/null | awk '{print $2"/"$3}' | head -1)"
+    echo "wg keepalive (seconds): $(wg show wg0 persistent-keepalive 2>/dev/null | cut -f2)"
+  fi
+  echo "wg link and queue counters:"
+  ip -s link show dev wg0
+  tc -s qdisc show dev wg0
+  awk '/^Ip:/{print; if (++lines == 2) exit}' /proc/net/snmp
+  if [ -r /proc/sys/net/netfilter/nf_conntrack_count ]; then
+    echo "conntrack count/max: $(cat /proc/sys/net/netfilter/nf_conntrack_count)/$(cat /proc/sys/net/netfilter/nf_conntrack_max)"
+  fi
+  if [ -n "${HA_LOCAL_PG:-}" ]; then
+    echo "local PostgreSQL checkpoints and restartpoints (WAL positions and distances):"
+    docker logs --since 15m --tail 200 "$HA_LOCAL_PG" 2>&1 |
+      grep -E '^[0-9-]+ [0-9:.]+ UTC \[[0-9]+\] LOG:  (checkpoint|restartpoint) complete: wrote [0-9]+ buffers'
   fi
   echo "ping v4: $(ping -n -c3 -i0.3 -W1 "$PEER_PUBLIC" 2>&1 | grep -E 'loss|Unreachable|unreachable' | head -2 | tr '\n' ' ')"
   [ -n "$v6" ] && echo "ping v6: $(ping -6 -n -c3 -i0.3 -W1 "$v6" 2>&1 | grep -E 'loss|Unreachable|unreachable' | head -2 | tr '\n' ' ')"
