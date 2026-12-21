@@ -23,6 +23,83 @@ const modelBody = z.object({ model: z.string() });
 const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
   [ChatModelId.GEMINI_4_NEON, ApiProvider.NANO_GPT, "google/gemini-4-neon"],
   [ChatModelId.GEMINI_4_NEON, ApiProvider.AIMLAPI, "google/gemini-4-neon"],
+  [ChatModelId.GEMINI_4_HELIUM, ApiProvider.NANO_GPT, "google/gemini-4-helium"],
+  [ChatModelId.GEMINI_4_HELIUM, ApiProvider.VENICE_AI, "gemini-helium"],
+  [
+    ChatModelId.MISTRAL_5_FLASH,
+    ApiProvider.OPENROUTER,
+    "mistralai/mistral-5-flash",
+  ],
+  [ChatModelId.MISTRAL_5_FLASH, ApiProvider.VENICE_AI, "mistral-5-flash"],
+  [
+    ChatModelId.MISTRAL_5_FLASH,
+    ApiProvider.NANO_GPT,
+    "mistralai/mistral-5-flash",
+  ],
+  [
+    ChatModelId.MISTRAL_5_NANO,
+    ApiProvider.OPENROUTER,
+    "mistralai/mistral-5-nano",
+  ],
+  [ChatModelId.MISTRAL_5_NANO, ApiProvider.VENICE_AI, "mistral-5-nano"],
+  [
+    ChatModelId.MISTRAL_5_NANO,
+    ApiProvider.NANO_GPT,
+    "mistralai/mistral-5-nano",
+  ],
+  [
+    ChatModelId.MUSE_GLIMMER_1_5,
+    ApiProvider.OPENROUTER,
+    "meta/muse-glimmer-1.5",
+  ],
+  [ChatModelId.MUSE_GLIMMER_1_5, ApiProvider.NANO_GPT, "meta/muse-glimmer-1.5"],
+  [ChatModelId.MUSE_GLIMMER_1_5, ApiProvider.VENICE_AI, "muse-glimmer-1-5"],
+  [
+    ChatModelId.INTELLECT_4,
+    ApiProvider.OPENROUTER,
+    "prime-intellect/intellect-4",
+  ],
+  [
+    ChatModelId.INTELLECT_4,
+    ApiProvider.NANO_GPT,
+    "prime-intellect/intellect-4",
+  ],
+  [ChatModelId.NEX_IC, ApiProvider.OPENROUTER, "nex-agi/nex-ic"],
+  [
+    ChatModelId.HYDRA_1_FLASH,
+    ApiProvider.NANO_GPT,
+    "perplexity/hydra-1-flash",
+  ],
+  [
+    ChatModelId.ABLITERATED_LARGE_FLASH_V2,
+    ApiProvider.NANO_GPT,
+    "abliteration-ai/abliterated-model-large-flash-v2",
+  ],
+  [
+    ChatModelId.MUSE_GLIMMER_1_5_30B_UNCENSORED,
+    ApiProvider.OPENUNCENSORED,
+    "muse-glimmer-1.5-30b-uncensored",
+  ],
+  [
+    ChatModelId.INKLING_2_SMALL_UNCENSORED,
+    ApiProvider.OPENUNCENSORED,
+    "inkling-2-small-uncensored",
+  ],
+  [
+    ChatModelId.INKLING_2_MINI_UNCENSORED,
+    ApiProvider.OPENUNCENSORED,
+    "inkling-2-mini-uncensored",
+  ],
+  [
+    ChatModelId.NEMOCHONK_NANO_95B_UNCENSORED,
+    ApiProvider.OPENUNCENSORED,
+    "nemochonk-nano-95b-a7b-uncensored",
+  ],
+  [
+    ChatModelId.HY4_UNCENSORED,
+    ApiProvider.OPENUNCENSORED,
+    "hy4-uncensored",
+  ],
   [ChatModelId.GPT_6_3_ASTRA, ApiProvider.VENICE_AI, "openai-gpt-63-astra"],
   [ChatModelId.GPT_6_3_ASTRA, ApiProvider.NANO_GPT, "openai/gpt-6.3-astra"],
   [

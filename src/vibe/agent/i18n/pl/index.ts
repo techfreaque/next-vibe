@@ -1878,6 +1878,32 @@ export const translations: typeof enTranslations = {
           "Inkling 2 Mini w wersji Orca bez cenzury analizuje obrazy, wywołuje narzędzia i szybko rozumuje.",
         kimiK31ProObliteratus:
           "Kimi K3.1 Pro bez cenzury w wersji Obliteratus programuje z użyciem narzędzi i rozumuje na podstawie tekstu i obrazów.",
+        gemini4Helium:
+          "Szybki model Gemini 4 od Google do kodowania, analizy i rozumowania z tekstem, obrazami, wideo i dźwiękiem w oknie 1M tokenów. Stosuje standardowe filtry Google.",
+        mistral5Flash:
+          "Szybki multimodalny model Mistral z oknem kontekstu 1M, obsługą obrazów, rozumowaniem i wywoływaniem narzędzi w niskiej cenie.",
+        mistral5Nano:
+          "Kompaktowy, bardzo tani model Mistral z oknem 1M, obsługą obrazów, rozumowaniem i narzędziami do zadań o dużej skali.",
+        museGlimmer15:
+          "Multimodalny model Meta Muse Glimmer 1.5 obsługujący tekst, obrazy i wideo w oknie 1M z rozumowaniem i wywoływaniem narzędzi.",
+        intellect4:
+          "Otwarty model MoE 284B od Prime Intellect do rozumowania, programowania i analizy długiego kontekstu z narzędziami.",
+        nexIc:
+          "Multimodalny model agentowy Nex AGI do kodowania, analizy i pracy z narzędziami na tekście oraz obrazach.",
+        hydra1Flash:
+          "Szybki model Perplexity z oknem 1M do analizy, rozumowania i wywoływania narzędzi.",
+        museGlimmer1530bUncensored:
+          "Muse Glimmer 1.5 30B od Meta z usuniętymi odmowami przez abliterację. Szybki niecenzurowany czat, twórcze pisanie i narzędzia.",
+        inkling2SmallUncensored:
+          "Inkling 2 Small od Thinking Machines Lab bez odmów. Niecenzurowane kodowanie, analiza, rozumienie obrazów i narzędzia.",
+        inkling2MiniUncensored:
+          "Kompaktowy Inkling 2 Mini od Thinking Machines Lab bez odmów. Szybki niecenzurowany czat, obrazy i narzędzia.",
+        nemochonkNano95bUncensored:
+          "NemoChonk Nano 95B od Mistral z usuniętymi odmowami. Szybki niecenzurowany czat, fikcja i wywoływanie narzędzi.",
+        hy4Uncensored:
+          "Hy4 od Tencent z usuniętymi odmowami. Niecenzurowane rozumowanie w kontekście 1M, kodowanie, analiza obrazów i narzędzia.",
+        museImage2:
+          "Szybki model Meta do generowania i edycji obrazów w wielu proporcjach z obsługą obrazów referencyjnych w niskiej cenie.",
         apexFlash1Abliterated:
           "Apex Flash 1 bez odmów. Czyta obrazy, używa narzędzi i na życzenie przemyśli odpowiedź, zanim ją poda.",
         glm53Abliterated:

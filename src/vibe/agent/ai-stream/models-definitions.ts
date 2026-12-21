@@ -222,6 +222,19 @@ export enum ChatModelId {
   // Added 2026-12-11
   META_MUSE_EMBER_1_1 = "meta-muse-ember-1.1",
   AMAZON_ERGO_1_UNCENSORED = "amazon-ergo-1.0-uncensored",
+  // Added 2026-12-21
+  GEMINI_4_HELIUM = "gemini-4-helium",
+  MISTRAL_5_FLASH = "mistral-5-flash",
+  MISTRAL_5_NANO = "mistral-5-nano",
+  MUSE_GLIMMER_1_5 = "muse-glimmer-1.5",
+  INTELLECT_4 = "intellect-4",
+  NEX_IC = "nex-ic",
+  HYDRA_1_FLASH = "hydra-1-flash",
+  MUSE_GLIMMER_1_5_30B_UNCENSORED = "muse-glimmer-1.5-30b-uncensored",
+  INKLING_2_SMALL_UNCENSORED = "inkling-2-small-uncensored",
+  INKLING_2_MINI_UNCENSORED = "inkling-2-mini-uncensored",
+  NEMOCHONK_NANO_95B_UNCENSORED = "nemochonk-nano-95b-a7b-uncensored",
+  HY4_UNCENSORED = "hy4-uncensored",
 }
 
 // No OpenRouter routes for first-party OpenAI, Anthropic or Google models:
@@ -9578,6 +9591,16 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     providers: [
       {
         id: ChatModelId.ABLITERATED_LARGE_FLASH_V2,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "abliteration-ai/abliterated-model-large-flash-v2",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1, // updated: 2026-12-21 from nano-gpt-api
+        outputTokenCost: 2, // updated: 2026-12-21 from nano-gpt-api
+        cacheReadTokenCost: 0.1, // updated: 2026-12-21 from nano-gpt-api
+        maxOutputTokens: 262144, // updated: 2026-12-21 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.ABLITERATED_LARGE_FLASH_V2,
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "abliteration-abliterated-model-large-flash-v2",
         creditCost: calculateCreditCost,
@@ -10509,6 +10532,485 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
     features: { ...defaultFeatures, toolCalling: false },
+  },
+  [ChatModelId.GEMINI_4_HELIUM]: {
+    name: "Gemini Helium",
+    by: "google",
+    description: "chat.models.descriptions.gemini4Helium",
+    parameterCount: undefined,
+    contextWindow: 1048576, // updated: 2026-12-21 from nano-gpt-api
+    icon: "si-googlegemini",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.GEMINI_4_HELIUM,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "google/gemini-4-helium",
+        creditCost: calculateCreditCost,
+        preferred: true,
+        inputTokenCost: 1.5, // updated: 2026-12-21 from nano-gpt-api
+        outputTokenCost: 7.5, // updated: 2026-12-21 from nano-gpt-api
+        cacheReadTokenCost: 0.075, // updated: 2026-12-21 from nano-gpt-api
+        inputs: ["text", "image"],
+        maxOutputTokens: 65536, // updated: 2026-12-21 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GEMINI_4_HELIUM,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "gemini-helium",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1.875, // updated: 2026-12-21 from venice-api
+        outputTokenCost: 9.375, // updated: 2026-12-21 from venice-api
+        cacheReadTokenCost: 0.09375, // updated: 2026-12-21 from venice-api
+        inputs: ["text", "image"],
+        maxOutputTokens: 65536,
+        maxContextTokens: 1000000, // updated: 2026-12-21 from venice-api
+      },
+    ],
+    utilities: [
+      ModelUtility.SMART,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.REASONING,
+      ModelUtility.VISION,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.BRILLIANT,
+    content: ContentLevel.MAINSTREAM,
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.MISTRAL_5_FLASH]: {
+    name: "Mistral 5 Flash",
+    by: "mistralAI",
+    description: "chat.models.descriptions.mistral5Flash",
+    parameterCount: undefined,
+    contextWindow: 1048576, // updated: 2026-12-21 from openrouter-api
+    icon: "si-mistralai",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.MISTRAL_5_FLASH,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "mistralai/mistral-5-flash",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.084, // updated: 2026-12-21 from openrouter-api
+        outputTokenCost: 0.24, // updated: 2026-12-21 from openrouter-api
+        cacheReadTokenCost: 0.01, // updated: 2026-12-21 from openrouter-api
+        maxOutputTokens: 262144, // updated: 2026-12-21 from openrouter-api
+      },
+      {
+        id: ChatModelId.MISTRAL_5_FLASH,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "mistral-5-flash",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.084, // updated: 2026-12-21 from venice-api
+        outputTokenCost: 0.24, // updated: 2026-12-21 from venice-api
+        cacheReadTokenCost: 0.01, // updated: 2026-12-21 from venice-api
+        maxOutputTokens: 262144,
+        maxContextTokens: 1000000, // updated: 2026-12-21 from venice-api
+      },
+      {
+        id: ChatModelId.MISTRAL_5_FLASH,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "mistralai/mistral-5-flash",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.105, // updated: 2026-12-21 from nano-gpt-api
+        outputTokenCost: 0.3, // updated: 2026-12-21 from nano-gpt-api
+        cacheReadTokenCost: 0.0125, // updated: 2026-12-21 from nano-gpt-api
+        maxOutputTokens: 262144, // updated: 2026-12-21 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.FAST,
+      ModelUtility.CHAT,
+      ModelUtility.CODING,
+      ModelUtility.REASONING,
+      ModelUtility.VISION,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.OPEN,
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.MISTRAL_5_NANO]: {
+    name: "Mistral 5 Nano",
+    by: "mistralAI",
+    description: "chat.models.descriptions.mistral5Nano",
+    parameterCount: undefined,
+    contextWindow: 1048576, // updated: 2026-12-21 from openrouter-api
+    icon: "si-mistralai",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.MISTRAL_5_NANO,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "mistralai/mistral-5-nano",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.042, // updated: 2026-12-21 from openrouter-api
+        outputTokenCost: 0.12, // updated: 2026-12-21 from openrouter-api
+        cacheReadTokenCost: 0.005, // updated: 2026-12-21 from openrouter-api
+        maxOutputTokens: 262144, // updated: 2026-12-21 from openrouter-api
+      },
+      {
+        id: ChatModelId.MISTRAL_5_NANO,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "mistral-5-nano",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.042, // updated: 2026-12-21 from venice-api
+        outputTokenCost: 0.12, // updated: 2026-12-21 from venice-api
+        cacheReadTokenCost: 0.005, // updated: 2026-12-21 from venice-api
+        maxOutputTokens: 262144,
+        maxContextTokens: 1000000, // updated: 2026-12-21 from venice-api
+      },
+      {
+        id: ChatModelId.MISTRAL_5_NANO,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "mistralai/mistral-5-nano",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.0525, // updated: 2026-12-21 from nano-gpt-api
+        outputTokenCost: 0.15, // updated: 2026-12-21 from nano-gpt-api
+        cacheReadTokenCost: 0.00625, // updated: 2026-12-21 from nano-gpt-api
+        maxOutputTokens: 262144, // updated: 2026-12-21 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.FAST,
+      ModelUtility.CHAT,
+      ModelUtility.REASONING,
+      ModelUtility.VISION,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.OPEN,
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.MUSE_GLIMMER_1_5]: {
+    name: "Muse Glimmer 1.5",
+    by: "meta",
+    description: "chat.models.descriptions.museGlimmer15",
+    parameterCount: undefined,
+    contextWindow: 1048576, // updated: 2026-12-21 from openrouter-api
+    icon: "si-meta",
+    inputs: ["text", "image", "video"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.MUSE_GLIMMER_1_5,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "meta/muse-glimmer-1.5",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.3, // updated: 2026-12-21 from openrouter-api
+        outputTokenCost: 1.2, // updated: 2026-12-21 from openrouter-api
+        cacheReadTokenCost: 0.04, // updated: 2026-12-21 from openrouter-api
+        maxOutputTokens: 943718, // updated: 2026-12-21 from openrouter-api
+      },
+      {
+        id: ChatModelId.MUSE_GLIMMER_1_5,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "meta/muse-glimmer-1.5",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.3, // updated: 2026-12-21 from nano-gpt-api
+        outputTokenCost: 1.2, // updated: 2026-12-21 from nano-gpt-api
+        cacheReadTokenCost: 0.04, // updated: 2026-12-21 from nano-gpt-api
+        inputs: ["text", "image"],
+        maxOutputTokens: 943718, // updated: 2026-12-21 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.MUSE_GLIMMER_1_5,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "muse-glimmer-1-5",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.3, // updated: 2026-12-21 from venice-api
+        outputTokenCost: 1.2, // updated: 2026-12-21 from venice-api
+        cacheReadTokenCost: 0.04, // updated: 2026-12-21 from venice-api
+        inputs: ["text", "image"],
+        maxOutputTokens: 65536, // updated: 2026-12-21 from venice-api
+      },
+    ],
+    utilities: [
+      ModelUtility.SMART,
+      ModelUtility.CHAT,
+      ModelUtility.CODING,
+      ModelUtility.REASONING,
+      ModelUtility.VISION,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.MAINSTREAM,
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.INTELLECT_4]: {
+    name: "INTELLECT-4",
+    by: "primeIntellect",
+    description: "chat.models.descriptions.intellect4",
+    parameterCount: 284,
+    contextWindow: 1048576, // updated: 2026-12-21 from openrouter-api
+    icon: "brain",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.INTELLECT_4,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "prime-intellect/intellect-4",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.1, // updated: 2026-12-21 from openrouter-api
+        outputTokenCost: 0.4, // updated: 2026-12-21 from openrouter-api
+        cacheReadTokenCost: 0.01, // updated: 2026-12-21 from openrouter-api
+        maxOutputTokens: 131072, // updated: 2026-12-21 from openrouter-api
+      },
+      {
+        id: ChatModelId.INTELLECT_4,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "prime-intellect/intellect-4",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.1, // updated: 2026-12-21 from nano-gpt-api
+        outputTokenCost: 0.4, // updated: 2026-12-21 from nano-gpt-api
+        cacheReadTokenCost: 0.01, // updated: 2026-12-21 from nano-gpt-api
+        maxOutputTokens: 131072, // updated: 2026-12-21 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.SMART,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.OPEN,
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.NEX_IC]: {
+    name: "Nex-IC",
+    by: "nexAgi",
+    description: "chat.models.descriptions.nexIc",
+    parameterCount: undefined,
+    contextWindow: 262144, // updated: 2026-12-21 from openrouter-api
+    icon: "brain",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.NEX_IC,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "nex-agi/nex-ic",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.6, // updated: 2026-12-21 from openrouter-api
+        outputTokenCost: 2.4, // updated: 2026-12-21 from openrouter-api
+        cacheReadTokenCost: 0.012, // updated: 2026-12-21 from openrouter-api
+        maxOutputTokens: 235929, // updated: 2026-12-21 from openrouter-api
+      },
+    ],
+    utilities: [
+      ModelUtility.SMART,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.VISION,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.OPEN,
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.HYDRA_1_FLASH]: {
+    name: "Hydra 1 Flash",
+    by: "perplexity",
+    description: "chat.models.descriptions.hydra1Flash",
+    parameterCount: undefined,
+    contextWindow: 1048576, // updated: 2026-12-21 from nano-gpt-api
+    icon: "search",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.HYDRA_1_FLASH,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "perplexity/hydra-1-flash",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.15, // updated: 2026-12-21 from nano-gpt-api
+        outputTokenCost: 0.5, // updated: 2026-12-21 from nano-gpt-api
+        cacheReadTokenCost: 0.03, // updated: 2026-12-21 from nano-gpt-api
+        maxOutputTokens: 32768, // updated: 2026-12-21 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.FAST,
+      ModelUtility.CHAT,
+      ModelUtility.ANALYSIS,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.MAINSTREAM,
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.MUSE_GLIMMER_1_5_30B_UNCENSORED]: {
+    name: "Muse Glimmer 1.5 30B Uncensored",
+    by: "meta",
+    description: "chat.models.descriptions.museGlimmer1530bUncensored",
+    parameterCount: 30,
+    contextWindow: 262144, // updated: 2026-12-21 from openuncensored-api
+    icon: "si-meta",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.MUSE_GLIMMER_1_5_30B_UNCENSORED,
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        providerModel: "muse-glimmer-1.5-30b-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.15, // updated: 2026-12-21 from openuncensored-api
+        outputTokenCost: 0.6, // updated: 2026-12-21 from openuncensored-api
+        cacheReadTokenCost: 0.03, // updated: 2026-12-21 from openuncensored-api
+        maxOutputTokens: 65536,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.CREATIVE,
+      ModelUtility.FAST,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.INKLING_2_SMALL_UNCENSORED]: {
+    name: "Inkling 2 Small Uncensored",
+    by: "thinkingMachines",
+    description: "chat.models.descriptions.inkling2SmallUncensored",
+    parameterCount: undefined,
+    contextWindow: 262144, // updated: 2026-12-21 from openuncensored-api
+    icon: "brain",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.INKLING_2_SMALL_UNCENSORED,
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        providerModel: "inkling-2-small-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.6, // updated: 2026-12-21 from openuncensored-api
+        outputTokenCost: 2.4, // updated: 2026-12-21 from openuncensored-api
+        maxOutputTokens: 65536,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.VISION,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.INKLING_2_MINI_UNCENSORED]: {
+    name: "Inkling 2 Mini Uncensored",
+    by: "thinkingMachines",
+    description: "chat.models.descriptions.inkling2MiniUncensored",
+    parameterCount: undefined,
+    contextWindow: 262144, // updated: 2026-12-21 from openuncensored-api
+    icon: "brain",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.INKLING_2_MINI_UNCENSORED,
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        providerModel: "inkling-2-mini-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.15, // updated: 2026-12-21 from openuncensored-api
+        outputTokenCost: 0.6, // updated: 2026-12-21 from openuncensored-api
+        maxOutputTokens: 65536,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.FAST,
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.NEMOCHONK_NANO_95B_UNCENSORED]: {
+    name: "NemoChonk Nano 95B Uncensored",
+    by: "mistralAI",
+    description: "chat.models.descriptions.nemochonkNano95bUncensored",
+    parameterCount: 95,
+    contextWindow: 262144, // updated: 2026-12-21 from openuncensored-api
+    icon: "si-mistralai",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.NEMOCHONK_NANO_95B_UNCENSORED,
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        providerModel: "nemochonk-nano-95b-a7b-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.15, // updated: 2026-12-21 from openuncensored-api
+        outputTokenCost: 0.6, // updated: 2026-12-21 from openuncensored-api
+        cacheReadTokenCost: 0.03, // updated: 2026-12-21 from openuncensored-api
+        maxOutputTokens: 65536,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.CREATIVE,
+      ModelUtility.FAST,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.HY4_UNCENSORED]: {
+    name: "Hy4 Uncensored",
+    by: "tencent",
+    description: "chat.models.descriptions.hy4Uncensored",
+    parameterCount: undefined,
+    contextWindow: 1000000, // updated: 2026-12-21 from openuncensored-api
+    icon: "brain",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.HY4_UNCENSORED,
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        providerModel: "hy4-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1.35, // updated: 2026-12-21 from openuncensored-api
+        outputTokenCost: 3.75, // updated: 2026-12-21 from openuncensored-api
+        cacheReadTokenCost: 0.1, // updated: 2026-12-21 from openuncensored-api
+        maxOutputTokens: 65536,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: true },
   },
 };
 

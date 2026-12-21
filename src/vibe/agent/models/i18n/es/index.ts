@@ -69,6 +69,82 @@ export const translations: typeof enTranslations = {
     noSearchResults: "No se encontraron modelos para «{{query}}»",
     searchExtrasGroup: "Fuera de los filtros actuales",
   },
+  kind: {
+    modes: {
+      skill: "Predeterminado",
+      auto: "Mejor opción",
+      manual: "Elegir yo",
+      skillHint:
+        "Sigue la elección del skill, también cuando el skill la cambia.",
+      autoHint:
+        "Usa el mejor modelo según tus filtros. Los modelos nuevos entran solos.",
+      manualHint: "Usa siempre el modelo que elijas.",
+    },
+    current: {
+      skill: "Predeterminado ahora",
+      auto: "Mejor opción ahora",
+      manual: "Tu elección",
+    },
+    facts: {
+      context: "{{tokens}} de contexto",
+      editsImages: "Edita imágenes",
+      needsStartImage: "Necesita una imagen inicial",
+      startsFromImage: "Puede partir de una imagen",
+      withSound: "Con sonido",
+      upToSeconds: "Hasta {{seconds}} s",
+      songSeconds: "Canciones de {{seconds}} s",
+      female: "Femenina",
+      male: "Masculina",
+      neutral: "Neutra",
+    },
+    slots: {
+      chat: {
+        label: "Respuestas",
+        hint: "Escribe cada respuesta del chat.",
+      },
+      imageVision: {
+        label: "Tus imágenes",
+        hint: "Mira las imágenes y le cuenta al chat qué hay en ellas.",
+      },
+      videoVision: {
+        label: "Tus vídeos",
+        hint: "Mira los vídeos y le cuenta al chat qué pasa.",
+      },
+      stt: {
+        label: "Entrada de voz",
+        hint: "Convierte tus notas de voz en texto.",
+      },
+      tts: {
+        label: "Voz",
+        hint: "Lee las respuestas en voz alta.",
+      },
+      audioVision: {
+        label: "Tus audios",
+        hint: "Escucha los audios y le cuenta al chat qué se oye.",
+      },
+      imageGen: {
+        label: "Crear imágenes",
+        hint: "Crea imágenes cuando se las pides.",
+      },
+      musicGen: {
+        label: "Crear música",
+        hint: "Crea canciones y sonidos cuando los pides.",
+      },
+      videoGen: {
+        label: "Crear vídeos",
+        hint: "Crea clips de vídeo cuando los pides.",
+      },
+    },
+    price: {
+      per1kChars: "{{cost}} créditos/1000 caracteres",
+      perMinute: "{{cost}} créditos/min",
+      approxPerMinute: "~{{cost}} créditos/min",
+      perVideoSeconds: "{{cost}} créditos/{{seconds}} s",
+    },
+    back: "Volver a todos los modelos",
+    noVoices: "Ninguna voz coincide. Prueba con todos los idiomas.",
+    voicesCount: "{{count}} voces",
+  },
   tiers: {
     intelligence: {
       quick: "Rápido",
@@ -1015,6 +1091,19 @@ export const translations: typeof enTranslations = {
     INKLING_2_SMALL: "Inkling 2 Small",
     INKLING_2_MINI_ORCA: "Inkling 2 Mini Uncensored (Orca)",
     KIMI_K3_1_PRO_OBLITERATUS: "Kimi K3.1 Pro Uncensored (Obliteratus)",
+    GEMINI_4_HELIUM: "Gemini Helium",
+    MISTRAL_5_FLASH: "Mistral 5 Flash",
+    MISTRAL_5_NANO: "Mistral 5 Nano",
+    MUSE_GLIMMER_1_5: "Muse Glimmer 1.5",
+    INTELLECT_4: "INTELLECT-4",
+    NEX_IC: "Nex-IC",
+    HYDRA_1_FLASH: "Hydra 1 Flash",
+    MUSE_GLIMMER_1_5_30B_UNCENSORED: "Muse Glimmer 1.5 30B Uncensored",
+    INKLING_2_SMALL_UNCENSORED: "Inkling 2 Small Uncensored",
+    INKLING_2_MINI_UNCENSORED: "Inkling 2 Mini Uncensored",
+    NEMOCHONK_NANO_95B_UNCENSORED: "NemoChonk Nano 95B Uncensored",
+    HY4_UNCENSORED: "Hy4 Uncensored",
+    MUSE_IMAGE_2: "Muse Image 2",
     APEX_FLASH_1_ABLITERATED: "Apex Flash 1 Abliterated",
     GLM_5_3_ABLITERATED: "GLM 5.3 Abliterated",
     GLM_5_3_UNCENSORED_TEE: "GLM 5.3 Uncensored TEE",

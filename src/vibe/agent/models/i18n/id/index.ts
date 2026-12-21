@@ -69,6 +69,81 @@ export const translations: typeof enTranslations = {
     noSearchResults: 'Tidak ada model untuk "{{query}}"',
     searchExtrasGroup: "Di luar filter saat ini",
   },
+  kind: {
+    modes: {
+      skill: "Bawaan",
+      auto: "Pilihan terbaik",
+      manual: "Pilih sendiri",
+      skillHint: "Mengikuti pilihan skill, juga saat skill mengubahnya.",
+      autoHint:
+        "Memakai model terbaik sesuai filtermu. Model baru masuk sendiri.",
+      manualHint: "Selalu memakai model yang kamu pilih.",
+    },
+    current: {
+      skill: "Bawaan saat ini",
+      auto: "Terbaik saat ini",
+      manual: "Pilihanmu",
+    },
+    facts: {
+      context: "Konteks {{tokens}}",
+      editsImages: "Mengedit gambar",
+      needsStartImage: "Butuh gambar awal",
+      startsFromImage: "Bisa mulai dari gambar",
+      withSound: "Dengan suara",
+      upToSeconds: "Hingga {{seconds}} dtk",
+      songSeconds: "Lagu {{seconds}} dtk",
+      female: "Perempuan",
+      male: "Laki-laki",
+      neutral: "Netral",
+    },
+    slots: {
+      chat: {
+        label: "Balasan",
+        hint: "Menulis setiap balasan di chat.",
+      },
+      imageVision: {
+        label: "Gambar darimu",
+        hint: "Melihat gambar dan memberi tahu chat isinya.",
+      },
+      videoVision: {
+        label: "Video darimu",
+        hint: "Menonton video dan memberi tahu chat apa yang terjadi.",
+      },
+      stt: {
+        label: "Input suara",
+        hint: "Mengubah pesan suaramu jadi teks.",
+      },
+      tts: {
+        label: "Suara",
+        hint: "Membacakan balasan dengan suara.",
+      },
+      audioVision: {
+        label: "Audio darimu",
+        hint: "Mendengarkan file audio dan memberi tahu chat apa yang terdengar.",
+      },
+      imageGen: {
+        label: "Buat gambar",
+        hint: "Membuat gambar saat kamu minta.",
+      },
+      musicGen: {
+        label: "Buat musik",
+        hint: "Membuat lagu dan suara saat kamu minta.",
+      },
+      videoGen: {
+        label: "Buat video",
+        hint: "Membuat klip video saat kamu minta.",
+      },
+    },
+    price: {
+      per1kChars: "{{cost}} kredit/1.000 karakter",
+      perMinute: "{{cost}} kredit/mnt",
+      approxPerMinute: "~{{cost}} kredit/mnt",
+      perVideoSeconds: "{{cost}} kredit/{{seconds}} dtk",
+    },
+    back: "Kembali ke semua model",
+    noVoices: "Tidak ada suara yang cocok. Coba semua bahasa.",
+    voicesCount: "{{count}} suara",
+  },
   tiers: {
     intelligence: {
       quick: "Cepat",
@@ -1013,6 +1088,19 @@ export const translations: typeof enTranslations = {
     INKLING_2_SMALL: "Inkling 2 Small",
     INKLING_2_MINI_ORCA: "Inkling 2 Mini Uncensored (Orca)",
     KIMI_K3_1_PRO_OBLITERATUS: "Kimi K3.1 Pro Uncensored (Obliteratus)",
+    GEMINI_4_HELIUM: "Gemini Helium",
+    MISTRAL_5_FLASH: "Mistral 5 Flash",
+    MISTRAL_5_NANO: "Mistral 5 Nano",
+    MUSE_GLIMMER_1_5: "Muse Glimmer 1.5",
+    INTELLECT_4: "INTELLECT-4",
+    NEX_IC: "Nex-IC",
+    HYDRA_1_FLASH: "Hydra 1 Flash",
+    MUSE_GLIMMER_1_5_30B_UNCENSORED: "Muse Glimmer 1.5 30B Uncensored",
+    INKLING_2_SMALL_UNCENSORED: "Inkling 2 Small Uncensored",
+    INKLING_2_MINI_UNCENSORED: "Inkling 2 Mini Uncensored",
+    NEMOCHONK_NANO_95B_UNCENSORED: "NemoChonk Nano 95B Uncensored",
+    HY4_UNCENSORED: "Hy4 Uncensored",
+    MUSE_IMAGE_2: "Muse Image 2",
     APEX_FLASH_1_ABLITERATED: "Apex Flash 1 Abliterated",
     GLM_5_3_ABLITERATED: "GLM 5.3 Abliterated",
     GLM_5_3_UNCENSORED_TEE: "GLM 5.3 Uncensored TEE",

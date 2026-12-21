@@ -63,6 +63,81 @@ export const translations: typeof enTranslations = {
     noSearchResults: '"{{query}}" के लिए कोई मॉडल नहीं मिला',
     searchExtrasGroup: "मौजूदा फ़िल्टर से बाहर",
   },
+  kind: {
+    modes: {
+      skill: "डिफ़ॉल्ट",
+      auto: "सबसे सही मैच",
+      manual: "खुद चुनें",
+      skillHint: "स्किल की पसंद पर चलता है, स्किल उसे बदले तब भी।",
+      autoHint:
+        "आपके फ़िल्टर के हिसाब से सबसे अच्छा मॉडल लेता है। नए मॉडल अपने आप जुड़ते हैं।",
+      manualHint: "हमेशा वही मॉडल चलाता है जो आप चुनें।",
+    },
+    current: {
+      skill: "अभी का डिफ़ॉल्ट",
+      auto: "अभी का सबसे सही मैच",
+      manual: "आपकी पसंद",
+    },
+    facts: {
+      context: "{{tokens}} कॉन्टेक्स्ट",
+      editsImages: "इमेज एडिट करता है",
+      needsStartImage: "शुरुआती इमेज चाहिए",
+      startsFromImage: "इमेज से भी शुरू कर सकता है",
+      withSound: "आवाज़ के साथ",
+      upToSeconds: "{{seconds}} सेकंड तक",
+      songSeconds: "{{seconds}} सेकंड के गाने",
+      female: "महिला",
+      male: "पुरुष",
+      neutral: "न्यूट्रल",
+    },
+    slots: {
+      chat: {
+        label: "जवाब",
+        hint: "चैट का हर जवाब लिखता है।",
+      },
+      imageVision: {
+        label: "आपकी इमेज",
+        hint: "इमेज देखकर चैट को बताता है कि उसमें क्या है।",
+      },
+      videoVision: {
+        label: "आपके वीडियो",
+        hint: "वीडियो देखकर चैट को बताता है कि क्या हो रहा है।",
+      },
+      stt: {
+        label: "वॉइस इनपुट",
+        hint: "आपके वॉइस मैसेज को टेक्स्ट में बदलता है।",
+      },
+      tts: {
+        label: "आवाज़",
+        hint: "जवाब बोलकर सुनाता है।",
+      },
+      audioVision: {
+        label: "आपकी ऑडियो फ़ाइलें",
+        hint: "ऑडियो फ़ाइलें सुनकर चैट को बताता है कि क्या सुनाई दे रहा है।",
+      },
+      imageGen: {
+        label: "इमेज बनाना",
+        hint: "आप मांगें तो इमेज बनाता है।",
+      },
+      musicGen: {
+        label: "म्यूज़िक बनाना",
+        hint: "आप मांगें तो गाने और साउंड बनाता है।",
+      },
+      videoGen: {
+        label: "वीडियो बनाना",
+        hint: "आप मांगें तो वीडियो क्लिप बनाता है।",
+      },
+    },
+    price: {
+      per1kChars: "{{cost}} क्रेडिट/1,000 अक्षर",
+      perMinute: "{{cost}} क्रेडिट/मिनट",
+      approxPerMinute: "~{{cost}} क्रेडिट/मिनट",
+      perVideoSeconds: "{{cost}} क्रेडिट/{{seconds}} सेकंड",
+    },
+    back: "सभी मॉडल पर वापस",
+    noVoices: "कोई आवाज़ मेल नहीं खाती। सभी भाषाएँ आज़माएँ।",
+    voicesCount: "{{count}} आवाज़ें",
+  },
   tiers: {
     intelligence: {
       quick: "तेज़",
@@ -1005,6 +1080,19 @@ export const translations: typeof enTranslations = {
     INKLING_2_SMALL: "Inkling 2 Small",
     INKLING_2_MINI_ORCA: "Inkling 2 Mini Uncensored (Orca)",
     KIMI_K3_1_PRO_OBLITERATUS: "Kimi K3.1 Pro Uncensored (Obliteratus)",
+    GEMINI_4_HELIUM: "Gemini Helium",
+    MISTRAL_5_FLASH: "Mistral 5 Flash",
+    MISTRAL_5_NANO: "Mistral 5 Nano",
+    MUSE_GLIMMER_1_5: "Muse Glimmer 1.5",
+    INTELLECT_4: "INTELLECT-4",
+    NEX_IC: "Nex-IC",
+    HYDRA_1_FLASH: "Hydra 1 Flash",
+    MUSE_GLIMMER_1_5_30B_UNCENSORED: "Muse Glimmer 1.5 30B Uncensored",
+    INKLING_2_SMALL_UNCENSORED: "Inkling 2 Small Uncensored",
+    INKLING_2_MINI_UNCENSORED: "Inkling 2 Mini Uncensored",
+    NEMOCHONK_NANO_95B_UNCENSORED: "NemoChonk Nano 95B Uncensored",
+    HY4_UNCENSORED: "Hy4 Uncensored",
+    MUSE_IMAGE_2: "Muse Image 2",
     APEX_FLASH_1_ABLITERATED: "Apex Flash 1 Abliterated",
     GLM_5_3_ABLITERATED: "GLM 5.3 Abliterated",
     GLM_5_3_UNCENSORED_TEE: "GLM 5.3 Uncensored TEE",

@@ -64,6 +64,8 @@ export const IMAGE_PROMPT_LIMITS: Readonly<
   [ImageGenModelId.SEEDREAM_5_5_UNCENSORED]: SEEDREAM,
   // Venice catalog: nano-banana-3 32,768 (routed via AI/ML API).
   [ImageGenModelId.NANO_BANANA_3]: GEMINI_IMAGE,
+  // Venice catalog: muse-image-2 / muse-image-2-edit (10,000 chars).
+  [ImageGenModelId.MUSE_IMAGE_2]: { maxChars: 10000 },
   // Runway Gen-4 Image via ModelsLab.
   [ImageGenModelId.GEN4_T2I_TURBO]: RUNWAY,
   [ImageGenModelId.GEN4_IMAGE]: RUNWAY,

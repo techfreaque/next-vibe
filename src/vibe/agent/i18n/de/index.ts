@@ -1894,6 +1894,32 @@ export const translations: typeof enTranslations = {
           "Orcas unzensiertes Inkling 2 Mini wertet Bilder aus, ruft Werkzeuge auf und zieht schnell Schlüsse.",
         kimiK31ProObliteratus:
           "Obliteratus’ unzensiertes Kimi K3.1 Pro hilft beim Programmieren mit Werkzeugen und zieht Schlüsse aus Texten und Bildern.",
+        gemini4Helium:
+          "Googles schnelles Gemini-4-Modell für Code, Analyse und Reasoning mit Text, Bildern, Video und Audio im 1M-Kontextfenster. Nutzt Googles übliche Inhaltsfilter.",
+        mistral5Flash:
+          "Mistrals schnelles multimodales Modell mit 1M-Kontextfenster, Bilderkennung, Reasoning und Tool-Aufrufen zu niedrigen Kosten.",
+        mistral5Nano:
+          "Mistrals kompaktes, besonders günstiges Modell mit 1M-Kontextfenster, Bildeingabe, Reasoning und Tool-Aufrufen für hohes Aufkommen.",
+        museGlimmer15:
+          "Metas multimodales Muse Glimmer 1.5 verarbeitet Text, Bilder und Video im 1M-Kontextfenster mit Reasoning und Tool-Aufrufen.",
+        intellect4:
+          "Prime Intellects offenes 284B-MoE-Modell für Reasoning, Programmierung und Langkontext-Analysen mit Tool-Aufrufen.",
+        nexIc:
+          "Nex AGIs multimodales Agenten-Modell für Programmierung, Analyse und Tool-Nutzung mit Text und Bildern.",
+        hydra1Flash:
+          "Perplexitys schnelles Modell mit 1M-Kontextfenster für Analyse, Reasoning und Tool-Aufrufe.",
+        museGlimmer1530bUncensored:
+          "Metas Muse Glimmer 1.5 30B ohne Verweigerungen durch orthogonale Abliteration. Schneller unzensierter Chat, kreatives Schreiben und Tool-Aufrufe.",
+        inkling2SmallUncensored:
+          "Inkling 2 Small von Thinking Machines Lab ohne Verweigerungen. Unzensiertes Coding, Analyse, Bilderkennung und Tool-Aufrufe.",
+        inkling2MiniUncensored:
+          "Das kompakte Inkling 2 Mini von Thinking Machines Lab ohne Verweigerungen. Schneller unzensierter Chat, Bilderkennung und Tool-Aufrufe.",
+        nemochonkNano95bUncensored:
+          "Mistrals NemoChonk Nano 95B ohne Verweigerungen durch orthogonale Abliteration. Schneller unzensierter Chat, Geschichten und Tool-Aufrufe.",
+        hy4Uncensored:
+          "Tencents Hy4 ohne Verweigerungen. Unzensiertes Reasoning im 1M-Kontext, Coding, Bilderkennung und Tool-Aufrufe.",
+        museImage2:
+          "Metas schnelles Bildgenerierungs- und Bearbeitungsmodell für verschiedene Seitenverhältnisse und Referenzbilder zu niedrigen Kosten.",
         apexFlash1Abliterated:
           "Apex Flash 1 ohne Verweigerungen. Liest Bilder, ruft Werkzeuge auf und denkt auf Wunsch vor der Antwort nach.",
         glm53Abliterated:

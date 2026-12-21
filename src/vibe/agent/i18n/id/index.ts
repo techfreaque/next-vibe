@@ -1913,6 +1913,32 @@ export const translations: typeof enTranslations = {
           "Inkling 2 Mini versi Orca tanpa sensor bisa membaca gambar, memanggil alat, dan bernalar cepat.",
         kimiK31ProObliteratus:
           "Kimi K3.1 Pro versi Obliteratus tanpa sensor bisa memakai alat untuk menulis kode dan bernalar dari teks maupun gambar.",
+        gemini4Helium:
+          "Model Gemini 4 cepat dari Google untuk coding, analisis, dan penalaran lintas teks, gambar, video, dan audio dalam konteks 1M. Menggunakan filter konten standar Google.",
+        mistral5Flash:
+          "Model multimodal cepat dari Mistral dengan jendela konteks 1M, visi, penalaran, dan pemanggilan alat berbiaya rendah.",
+        mistral5Nano:
+          "Model ringkas dan sangat hemat dari Mistral dengan konteks 1M, input gambar, penalaran, dan pemanggilan alat untuk volume tinggi.",
+        museGlimmer15:
+          "Model multimodal Muse Glimmer 1.5 dari Meta yang membaca teks, gambar, dan video dalam konteks 1M dengan penalaran dan alat.",
+        intellect4:
+          "Model MoE open-weight 284B dari Prime Intellect untuk penalaran, coding, dan analisis konteks panjang dengan pemanggilan alat.",
+        nexIc:
+          "Model agentik multimodal dari Nex AGI untuk coding, analisis, dan penggunaan alat pada teks serta gambar.",
+        hydra1Flash:
+          "Model cepat berkonteks 1M dari Perplexity untuk analisis, penalaran, dan pemanggilan alat.",
+        museGlimmer1530bUncensored:
+          "Muse Glimmer 1.5 30B dari Meta dengan penolakan dihapus lewat abliterasi ortogonal. Obrolan tanpa sensor yang cepat, penulisan kreatif, dan alat.",
+        inkling2SmallUncensored:
+          "Inkling 2 Small dari Thinking Machines Lab tanpa penolakan. Coding, analisis, pemahaman gambar, dan pemanggilan alat tanpa sensor.",
+        inkling2MiniUncensored:
+          "Inkling 2 Mini ringkas dari Thinking Machines Lab tanpa penolakan. Obrolan cepat tanpa sensor, visi, dan pemanggilan alat.",
+        nemochonkNano95bUncensored:
+          "NemoChonk Nano 95B dari Mistral dengan penolakan dihapus lewat abliterasi ortogonal. Obrolan cepat tanpa sensor, fiksi, dan alat.",
+        hy4Uncensored:
+          "Hy4 dari Tencent tanpa penolakan. Penalaran konteks 1M, coding, pemahaman gambar, dan pemanggilan alat tanpa sensor.",
+        museImage2:
+          "Model pembuatan dan pengeditan gambar cepat dari Meta yang mendukung berbagai rasio aspek dan gambar referensi dengan biaya rendah.",
         apexFlash1Abliterated:
           "Apex Flash 1 tanpa penolakan. Bisa membaca gambar, memakai alat, dan berpikir dulu sebelum menjawab.",
         glm53Abliterated:

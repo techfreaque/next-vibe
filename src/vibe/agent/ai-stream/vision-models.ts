@@ -450,6 +450,28 @@ const imageVisionModelOptionsIndex: Record<
     makeImageVisionOption(
       ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
     ),
+  [ImageVisionModelId.GEMINI_4_HELIUM]: makeImageVisionOption(
+    ImageVisionModelId.GEMINI_4_HELIUM,
+  ),
+  [ImageVisionModelId.MISTRAL_5_FLASH]: makeImageVisionOption(
+    ImageVisionModelId.MISTRAL_5_FLASH,
+  ),
+  [ImageVisionModelId.MISTRAL_5_NANO]: makeImageVisionOption(
+    ImageVisionModelId.MISTRAL_5_NANO,
+  ),
+  [ImageVisionModelId.MUSE_GLIMMER_1_5]: makeImageVisionOption(
+    ImageVisionModelId.MUSE_GLIMMER_1_5,
+  ),
+  [ImageVisionModelId.NEX_IC]: makeImageVisionOption(ImageVisionModelId.NEX_IC),
+  [ImageVisionModelId.INKLING_2_SMALL_UNCENSORED]: makeImageVisionOption(
+    ImageVisionModelId.INKLING_2_SMALL_UNCENSORED,
+  ),
+  [ImageVisionModelId.INKLING_2_MINI_UNCENSORED]: makeImageVisionOption(
+    ImageVisionModelId.INKLING_2_MINI_UNCENSORED,
+  ),
+  [ImageVisionModelId.HY4_UNCENSORED]: makeImageVisionOption(
+    ImageVisionModelId.HY4_UNCENSORED,
+  ),
 };
 
 const videoVisionModelOptionsIndex: Record<
@@ -559,6 +581,9 @@ const videoVisionModelOptionsIndex: Record<
   ),
   [VideoVisionModelId.QWEN4_UNCENSORED_TEE]: makeVideoVisionOption(
     VideoVisionModelId.QWEN4_UNCENSORED_TEE,
+  ),
+  [VideoVisionModelId.MUSE_GLIMMER_1_5]: makeVideoVisionOption(
+    VideoVisionModelId.MUSE_GLIMMER_1_5,
   ),
 };
 

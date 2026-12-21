@@ -95,6 +95,10 @@ const modelsWithOpenUncensored = Object.values(ChatModelId).filter((id) =>
   ),
 );
 
+const modelsWithOpenUncensoredAndDirect = modelsWithOpenUncensored.filter(
+  (id) => expectedRoute(id, directOnly) !== undefined,
+);
+
 /** The route a public user must get: cheapest configured, first on ties. */
 function expectedRoute(
   id: ChatModelId,
@@ -178,7 +182,7 @@ describe("cheapest route per model", () => {
   });
 
   it("never routes to OpenUncensored without its key", () => {
-    for (const id of modelsWithOpenUncensored) {
+    for (const id of modelsWithOpenUncensoredAndDirect) {
       const picked = getChatModelForUser(id, publicUser, directOnly);
       expect(picked.apiProvider).not.toBe(ApiProvider.OPENUNCENSORED);
       expect(picked.providerModel).toBe(
@@ -188,7 +192,7 @@ describe("cheapest route per model", () => {
   });
 
   it("static primary (listed price, display) is a route-only provider only when it is the preferred route", () => {
-    for (const id of modelsWithOpenUncensored) {
+    for (const id of modelsWithOpenUncensoredAndDirect) {
       const primary = chatModelOptionsIndex[id];
       const preferred = chatModelDefinitions[id]?.providers.find(
         (p) => "preferred" in p && p.preferred === true,

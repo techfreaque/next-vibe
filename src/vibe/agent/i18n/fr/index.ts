@@ -1909,6 +1909,32 @@ export const translations: typeof enTranslations = {
           "Inkling 2 Mini dans la version non censurée d’Orca analyse les images, appelle des outils et raisonne rapidement.",
         kimiK31ProObliteratus:
           "Kimi K3.1 Pro dans la version non censurée d’Obliteratus écrit du code avec des outils et raisonne sur le texte et les images.",
+        gemini4Helium:
+          "Modèle rapide Gemini 4 de Google pour le code, l'analyse et le raisonnement sur texte, images, vidéo et audio dans un contexte de 1M. Applique les filtres standard de Google.",
+        mistral5Flash:
+          "Modèle multimodal rapide de Mistral avec contexte de 1M, vision, raisonnement et appels d'outils à faible coût.",
+        mistral5Nano:
+          "Modèle compact et très économique de Mistral avec contexte de 1M, entrée d'images, raisonnement et outils pour les gros volumes.",
+        museGlimmer15:
+          "Modèle multimodal Muse Glimmer 1.5 de Meta qui traite texte, images et vidéo sur 1M de contexte avec raisonnement et outils.",
+        intellect4:
+          "Modèle MoE ouvert de 284B de Prime Intellect conçu pour le raisonnement, le code et l'analyse longue avec outils.",
+        nexIc:
+          "Modèle agentique multimodal de Nex AGI pour le code, l'analyse et l'utilisation d'outils sur texte et images.",
+        hydra1Flash:
+          "Modèle rapide de Perplexity avec contexte de 1M pour l'analyse, le raisonnement et les appels d'outils.",
+        museGlimmer1530bUncensored:
+          "Muse Glimmer 1.5 30B de Meta sans refus par abliteration orthogonale. Chat non censuré rapide, écriture créative et outils.",
+        inkling2SmallUncensored:
+          "Inkling 2 Small de Thinking Machines Lab sans refus. Code, analyse, vision et appels d'outils non censurés.",
+        inkling2MiniUncensored:
+          "Inkling 2 Mini compact de Thinking Machines Lab sans refus. Chat non censuré rapide, vision et outils.",
+        nemochonkNano95bUncensored:
+          "NemoChonk Nano 95B de Mistral sans refus par abliteration orthogonale. Chat non censuré rapide, fiction et outils.",
+        hy4Uncensored:
+          "Hy4 de Tencent sans refus. Raisonnement sur 1M de contexte, code, vision et appels d'outils non censurés.",
+        museImage2:
+          "Modèle rapide de Meta pour créer et retoucher des images dans de nombreux formats avec images de référence à petit prix.",
         apexFlash1Abliterated:
           "Apex Flash 1 débarrassé de ses refus. Il lit les images, appelle des outils et peut réfléchir avant de répondre.",
         glm53Abliterated:

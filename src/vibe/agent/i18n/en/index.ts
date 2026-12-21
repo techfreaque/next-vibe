@@ -1898,6 +1898,32 @@ export const translations = {
           "Orca’s uncensored Inkling 2 Mini handles images, tool calls and quick reasoning.",
         kimiK31ProObliteratus:
           "Obliteratus’s uncensored Kimi K3.1 Pro for coding with tools and reasoning from text and images.",
+        gemini4Helium:
+          "Google's fast Gemini 4 model for coding, analysis and reasoning across text, images, video and audio in a 1M context window. Uses Google's standard content filters.",
+        mistral5Flash:
+          "Mistral's fast multimodal model with a 1M context window, vision, reasoning and tool calling at low cost.",
+        mistral5Nano:
+          "Mistral's compact, ultra-low-cost model with a 1M context window, image input, reasoning and tool calling for high-volume tasks.",
+        museGlimmer15:
+          "Meta's multimodal Muse Glimmer 1.5 reads text, images and video across a 1M context window with reasoning and tool calling.",
+        intellect4:
+          "Prime Intellect's 284B open-weight MoE model for reasoning, coding and long-context analysis with tool calling.",
+        nexIc:
+          "Nex AGI's multimodal agentic model for coding, analysis and tool use across text and images.",
+        hydra1Flash:
+          "Perplexity's fast 1M-context model for analysis, reasoning and tool calling.",
+        museGlimmer1530bUncensored:
+          "Meta's Muse Glimmer 1.5 30B with refusals removed via orthogonal abliteration. Fast uncensored chat, creative writing and tool calling.",
+        inkling2SmallUncensored:
+          "Thinking Machines Lab's Inkling 2 Small with refusals removed. Uncensored coding, analysis, image understanding and tool calling.",
+        inkling2MiniUncensored:
+          "Thinking Machines Lab's compact Inkling 2 Mini with refusals removed. Fast uncensored chat, vision and tool calling.",
+        nemochonkNano95bUncensored:
+          "Mistral's NemoChonk Nano 95B with refusals removed via orthogonal abliteration. Fast uncensored chat, fiction and tool calling.",
+        hy4Uncensored:
+          "Tencent's Hy4 with refusals removed. Uncensored 1M-context reasoning, coding, image understanding and tool calling.",
+        museImage2:
+          "Meta's fast text-to-image and image editing model supporting multiple aspect ratios and reference images at low cost.",
         apexFlash1Abliterated:
           "Apex Flash 1 with its refusals removed. It reads images, calls tools and can reason before it answers.",
         glm53Abliterated:

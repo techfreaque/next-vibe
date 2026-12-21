@@ -87,6 +87,8 @@ export enum ImageGenModelId {
   SEEDREAM_5_5_UNCENSORED = "seedream-5.5-uncensored",
   // Media refresh 2026-12-11
   NANO_BANANA_3 = "nano-banana-3",
+  // Media refresh 2026-12-21
+  MUSE_IMAGE_2 = "muse-image-2",
   // BEGIN:llm-generated - do not edit manually, updated by price updater
   GEMINI_3_1_FLASH_IMAGE_PREVIEW = "gemini-3.1-flash-image-preview",
   GEMINI_3_PRO_IMAGE_PREVIEW = "gemini-3-pro-image-preview",
@@ -1913,6 +1915,57 @@ export const imageGenModelDefinitions: Record<
     intelligence: IntelligenceLevel.SMART,
     // The provider filters copyright and other requests. ADULT_EXPLICIT still requires consent.
     content: ContentLevel.OPEN,
+    features: {
+      ...defaultFeatures,
+      streaming: false,
+    },
+  },
+  [ImageGenModelId.MUSE_IMAGE_2]: {
+    name: "Muse Image 2",
+    commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
+    by: "meta",
+    description: "chat.models.descriptions.museImage2",
+    parameterCount: undefined,
+    contextWindow: 0,
+    icon: "si-meta",
+    inputs: ["text", "image"],
+    outputs: ["image"],
+    providers: [
+      {
+        id: ImageGenModelId.MUSE_IMAGE_2,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "meta/muse-image-2",
+        creditCostPerImage: 1, // updated: 2026-12-21 from openrouter-api ($0.01/image)
+        supportedSizes: [],
+        supportedQualities: [],
+        supportedAspectRatios: [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+        ],
+      },
+      {
+        id: ImageGenModelId.MUSE_IMAGE_2,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "muse-image-2",
+        creditCostPerImage: 2, // updated: 2026-12-21 from venice-api ($0.02/image 1K/2K)
+        supportedSizes: [],
+        supportedQualities: [],
+      },
+    ],
+    utilities: [
+      ModelUtility.IMAGE_GEN,
+      ModelUtility.CREATIVE,
+      ModelUtility.FAST,
+    ],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
       streaming: false,

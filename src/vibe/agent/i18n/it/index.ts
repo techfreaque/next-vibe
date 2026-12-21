@@ -1920,6 +1920,32 @@ export const translations: typeof enTranslations = {
           "Inkling 2 Mini di Orca, senza censura, interpreta le immagini, usa strumenti e ragiona in fretta.",
         kimiK31ProObliteratus:
           "Kimi K3.1 Pro nella versione senza censura di Obliteratus programma con gli strumenti e ragiona su testi e immagini.",
+        gemini4Helium:
+          "Modello rapido Gemini 4 di Google per codice, analisi e ragionamento su testo, immagini, video e audio in 1M di contesto. Usa i filtri standard di Google.",
+        mistral5Flash:
+          "Modello multimodale rapido di Mistral con contesto da 1M, visione, ragionamento e uso di strumenti a basso costo.",
+        mistral5Nano:
+          "Modello compatto ed economico di Mistral con contesto da 1M, input di immagini, ragionamento e strumenti per alti volumi.",
+        museGlimmer15:
+          "Modello multimodale Muse Glimmer 1.5 di Meta che gestisce testo, immagini e video in 1M di contesto con ragionamento e strumenti.",
+        intellect4:
+          "Modello MoE aperto da 284B di Prime Intellect per ragionamento, programmazione e analisi su contesti lunghi con strumenti.",
+        nexIc:
+          "Modello agentico multimodale di Nex AGI per codice, analisi e uso di strumenti con testo e immagini.",
+        hydra1Flash:
+          "Modello rapido di Perplexity con contesto da 1M per analisi, ragionamento e chiamate a strumenti.",
+        museGlimmer1530bUncensored:
+          "Muse Glimmer 1.5 30B di Meta senza rifiuti tramite abliterazione ortogonale. Chat senza censura veloce, scrittura creativa e strumenti.",
+        inkling2SmallUncensored:
+          "Inkling 2 Small di Thinking Machines Lab senza rifiuti. Coding, analisi, visione e strumenti senza censura.",
+        inkling2MiniUncensored:
+          "Inkling 2 Mini compatto di Thinking Machines Lab senza rifiuti. Chat veloce senza censura, visione e strumenti.",
+        nemochonkNano95bUncensored:
+          "NemoChonk Nano 95B di Mistral senza rifiuti tramite abliterazione ortogonale. Chat senza censura veloce, narrativa e strumenti.",
+        hy4Uncensored:
+          "Hy4 di Tencent senza rifiuti. Ragionamento in 1M di contesto, codice, visione e strumenti senza censura.",
+        museImage2:
+          "Modello veloce di Meta per creare e modificare immagini in vari rapporti d'aspetto con immagini di riferimento a basso costo.",
         apexFlash1Abliterated:
           "Apex Flash 1 senza rifiuti. Legge le immagini, usa gli strumenti e può ragionare prima di rispondere.",
         glm53Abliterated:

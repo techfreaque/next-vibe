@@ -1018,6 +1018,9 @@ export const modelProviders: Record<string, ModelProvider> = {
   inclusionAI: { name: "inclusionAI", icon: "brain" },
   thinkingMachines: { name: "Thinking Machines Lab", icon: "brain" },
   cohere: { name: "Cohere", icon: "mic" },
+  primeIntellect: { name: "Prime Intellect", icon: "brain" },
+  perplexity: { name: "Perplexity", icon: "search" },
+  nexAgi: { name: "Nex AGI", icon: "brain" },
   stepfun: {
     // eslint-disable-next-line i18next/no-literal-string -- Provider name is technical identifier
     name: "StepFun",

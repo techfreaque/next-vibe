@@ -1905,6 +1905,32 @@ export const translations: typeof enTranslations = {
           "Necenzurovaný Inkling 2 Mini od Orcy rozumie obrázkom, používa nástroje a rýchlo uvažuje.",
         kimiK31ProObliteratus:
           "Kimi K3.1 Pro v necenzurovanej verzii od Obliteratus pri programovaní používa nástroje a vyhodnocuje text aj obrázky.",
+        gemini4Helium:
+          "Rýchly model Gemini 4 od Google na kódovanie, analýzu a uvažovanie s textom, obrázkami, videom a zvukom v 1M kontexte. Používa štandardné filtre Google.",
+        mistral5Flash:
+          "Rýchly multimodálny model Mistral s 1M kontextovým oknom, videním, uvažovaním a volaním nástrojov za nízku cenu.",
+        mistral5Nano:
+          "Kompaktný a veľmi lacný model Mistral s 1M kontextom, podporou obrázkov, uvažovaním a nástrojmi pre veľký objem úloh.",
+        museGlimmer15:
+          "Multimodálny model Meta Muse Glimmer 1.5 spracúva text, obrázky a video v 1M kontexte s uvažovaním a nástrojmi.",
+        intellect4:
+          "Otvorený 284B MoE model od Prime Intellect na uvažovanie, programovanie a analýzu dlhého kontextu s nástrojmi.",
+        nexIc:
+          "Multimodálny agentný model od Nex AGI na kódovanie, analýzu a prácu s nástrojmi pre text a obrázky.",
+        hydra1Flash:
+          "Rýchly model od Perplexity s 1M kontextom na analýzu, uvažovanie a volanie nástrojov.",
+        museGlimmer1530bUncensored:
+          "Meta Muse Glimmer 1.5 30B bez odmietnutí vďaka ortogonálnej abliterácii. Rýchly necenzurovaný chat, tvorivé písanie a nástroje.",
+        inkling2SmallUncensored:
+          "Inkling 2 Small od Thinking Machines Lab bez odmietnutí. Necenzurované kódovanie, analýza, čítanie obrázkov a nástroje.",
+        inkling2MiniUncensored:
+          "Kompaktný Inkling 2 Mini od Thinking Machines Lab bez odmietnutí. Rýchly necenzurovaný chat, videnie a nástroje.",
+        nemochonkNano95bUncensored:
+          "Mistral NemoChonk Nano 95B bez odmietnutí vďaka ortogonálnej abliterácii. Rýchly necenzurovaný chat, príbehy a nástroje.",
+        hy4Uncensored:
+          "Tencent Hy4 bez odmietnutí. Necenzurované uvažovanie v 1M kontexte, kódovanie, analýza obrázkov a nástroje.",
+        museImage2:
+          "Rýchly model od Meta na generovanie a úpravu obrázkov v rôznych pomeroch strán s referenčnými obrázkami za nízku cenu.",
         apexFlash1Abliterated:
           "Apex Flash 1 bez odmietnutí. Číta obrázky, používa nástroje a na požiadanie si odpoveď najprv premyslí.",
         glm53Abliterated:

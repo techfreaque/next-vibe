@@ -1923,6 +1923,32 @@ export const translations: typeof enTranslations = {
           "La versión de Orca de Inkling 2 Mini, sin censura, interpreta imágenes, usa herramientas y razona con rapidez.",
         kimiK31ProObliteratus:
           "Kimi K3.1 Pro sin censura, en la versión de Obliteratus, programa con herramientas y razona a partir de texto e imágenes.",
+        gemini4Helium:
+          "Modelo rápido Gemini 4 de Google para programación, análisis y razonamiento con texto, imágenes, video y audio en una ventana de 1M. Usa los filtros habituales de Google.",
+        mistral5Flash:
+          "Modelo multimodal rápido de Mistral con ventana de 1M, visión, razonamiento y uso de herramientas a bajo coste.",
+        mistral5Nano:
+          "Modelo compacto y económico de Mistral con ventana de 1M, entrada de imágenes, razonamiento y herramientas para alto volumen.",
+        museGlimmer15:
+          "Modelo multimodal Muse Glimmer 1.5 de Meta capaz de procesar texto, imágenes y video en 1M de contexto con razonamiento y herramientas.",
+        intellect4:
+          "Modelo MoE abierto de 284B de Prime Intellect para razonamiento, código y análisis de contexto largo con herramientas.",
+        nexIc:
+          "Modelo agéntico multimodal de Nex AGI para programación, análisis y uso de herramientas con texto e imágenes.",
+        hydra1Flash:
+          "Modelo rápido de Perplexity con contexto de 1M para análisis, razonamiento y llamadas a herramientas.",
+        museGlimmer1530bUncensored:
+          "Muse Glimmer 1.5 30B de Meta sin negativas mediante abliteración ortogonal. Chat sin censura rápido, escritura creativa y herramientas.",
+        inkling2SmallUncensored:
+          "Inkling 2 Small de Thinking Machines Lab sin negativas. Programación, análisis, visión y herramientas sin censura.",
+        inkling2MiniUncensored:
+          "Inkling 2 Mini compacto de Thinking Machines Lab sin negativas. Chat rápido sin censura, visión y herramientas.",
+        nemochonkNano95bUncensored:
+          "NemoChonk Nano 95B de Mistral sin negativas mediante abliteración ortogonal. Chat sin censura rápido, ficción y herramientas.",
+        hy4Uncensored:
+          "Hy4 de Tencent sin negativas. Razonamiento en 1M de contexto, código, visión y herramientas sin censura.",
+        museImage2:
+          "Modelo rápido de Meta para generar y editar imágenes en múltiples proporciones con imágenes de referencia a bajo coste.",
         apexFlash1Abliterated:
           "Apex Flash 1 sin negativas. Lee imágenes, usa herramientas y puede razonar antes de responder.",
         glm53Abliterated:

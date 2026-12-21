@@ -68,6 +68,81 @@ export const translations: typeof enTranslations = {
     noSearchResults: "Pre „{{query}}“ sa nenašiel žiadny model",
     searchExtrasGroup: "Mimo aktuálnych filtrov",
   },
+  kind: {
+    modes: {
+      skill: "Predvolené",
+      auto: "Najlepšia voľba",
+      manual: "Vlastný výber",
+      skillHint: "Drží sa voľby zručnosti, aj keď ju zručnosť zmení.",
+      autoHint:
+        "Berie najlepší model podľa tvojich filtrov. Nové modely pribúdajú samy.",
+      manualHint: "Vždy použije model, ktorý si vyberieš.",
+    },
+    current: {
+      skill: "Teraz predvolený",
+      auto: "Teraz najlepší",
+      manual: "Tvoj výber",
+    },
+    facts: {
+      context: "{{tokens}} kontextu",
+      editsImages: "Upravuje obrázky",
+      needsStartImage: "Potrebuje úvodný obrázok",
+      startsFromImage: "Vie začať z obrázka",
+      withSound: "So zvukom",
+      upToSeconds: "Do {{seconds}} s",
+      songSeconds: "Skladby po {{seconds}} s",
+      female: "Ženský",
+      male: "Mužský",
+      neutral: "Neutrálny",
+    },
+    slots: {
+      chat: {
+        label: "Odpovede",
+        hint: "Píše každú odpoveď v chate.",
+      },
+      imageVision: {
+        label: "Tvoje obrázky",
+        hint: "Pozrie sa na obrázky a povie chatu, čo na nich je.",
+      },
+      videoVision: {
+        label: "Tvoje videá",
+        hint: "Pozrie si videá a povie chatu, čo sa deje.",
+      },
+      stt: {
+        label: "Hlasový vstup",
+        hint: "Premení tvoje hlasové správy na text.",
+      },
+      tts: {
+        label: "Hlas",
+        hint: "Číta odpovede nahlas.",
+      },
+      audioVision: {
+        label: "Tvoje zvukové súbory",
+        hint: "Vypočuje si zvukové súbory a povie chatu, čo počuje.",
+      },
+      imageGen: {
+        label: "Tvorba obrázkov",
+        hint: "Vytvorí obrázky, keď o ne požiadaš.",
+      },
+      musicGen: {
+        label: "Tvorba hudby",
+        hint: "Vytvorí skladby a zvuky na požiadanie.",
+      },
+      videoGen: {
+        label: "Tvorba videa",
+        hint: "Vytvorí videoklipy na požiadanie.",
+      },
+    },
+    price: {
+      per1kChars: "Kredity za 1 000 znakov: {{cost}}",
+      perMinute: "Kredity za minútu: {{cost}}",
+      approxPerMinute: "Kredity za minútu: ~{{cost}}",
+      perVideoSeconds: "Kredity za {{seconds}} s: {{cost}}",
+    },
+    back: "Späť na všetky modely",
+    noVoices: "Žiadny hlas nesedí. Skús všetky jazyky.",
+    voicesCount: "Hlasy: {{count}}",
+  },
   tiers: {
     intelligence: {
       quick: "Rýchly",
@@ -1014,6 +1089,19 @@ export const translations: typeof enTranslations = {
     INKLING_2_SMALL: "Inkling 2 Small",
     INKLING_2_MINI_ORCA: "Inkling 2 Mini Uncensored (Orca)",
     KIMI_K3_1_PRO_OBLITERATUS: "Kimi K3.1 Pro Uncensored (Obliteratus)",
+    GEMINI_4_HELIUM: "Gemini Helium",
+    MISTRAL_5_FLASH: "Mistral 5 Flash",
+    MISTRAL_5_NANO: "Mistral 5 Nano",
+    MUSE_GLIMMER_1_5: "Muse Glimmer 1.5",
+    INTELLECT_4: "INTELLECT-4",
+    NEX_IC: "Nex-IC",
+    HYDRA_1_FLASH: "Hydra 1 Flash",
+    MUSE_GLIMMER_1_5_30B_UNCENSORED: "Muse Glimmer 1.5 30B Uncensored",
+    INKLING_2_SMALL_UNCENSORED: "Inkling 2 Small Uncensored",
+    INKLING_2_MINI_UNCENSORED: "Inkling 2 Mini Uncensored",
+    NEMOCHONK_NANO_95B_UNCENSORED: "NemoChonk Nano 95B Uncensored",
+    HY4_UNCENSORED: "Hy4 Uncensored",
+    MUSE_IMAGE_2: "Muse Image 2",
     APEX_FLASH_1_ABLITERATED: "Apex Flash 1 Abliterated",
     GLM_5_3_ABLITERATED: "GLM 5.3 Abliterated",
     GLM_5_3_UNCENSORED_TEE: "GLM 5.3 Uncensored TEE",
