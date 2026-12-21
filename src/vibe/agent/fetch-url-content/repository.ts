@@ -3590,12 +3590,21 @@ export class FetchUrlContentRepository {
         );
       }
 
-      const verifiedChallenge =
-        phases.length > 0 &&
-        phases.every(
-          (attempt) => attempt.solutionVerified && attempt.challengeMarker,
-        );
       const direct = result.directLane;
+      const directCorroboratedChallenge =
+        direct?.outcome === "bot-challenge" &&
+        direct.challengeMarker !== undefined &&
+        phases.some(
+          (attempt) =>
+            attempt.solutionVerified &&
+            attempt.challengeMarker === direct.challengeMarker,
+        );
+      const verifiedChallenge =
+        directCorroboratedChallenge ||
+        (phases.length > 0 &&
+          phases.every(
+            (attempt) => attempt.solutionVerified && attempt.challengeMarker,
+          ));
       const targetBodyDeadline =
         direct?.outcome === "deadline" &&
         direct.phase === "target-body" &&
@@ -3614,7 +3623,12 @@ export class FetchUrlContentRepository {
             ? "browser-verification"
             : "body-deadline",
         });
-        recordLaneTiming(lastCompletedLane, undefined);
+        recordLaneTiming(
+          lastCompletedLane,
+          undefined,
+          undefined,
+          verifiedChallenge && scrappeyHeadersDeadline,
+        );
         return success(
           {
             message: verifiedChallenge

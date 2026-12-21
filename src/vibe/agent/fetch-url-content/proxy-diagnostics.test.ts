@@ -108,6 +108,71 @@ it.each([
   }
 });
 
+it.each([true, false])("explains a verified target challenge after a browser timeout only with direct corroboration (%s)", async (directConfirmed) => {
+  const service = FetchUrlContentRepository.getFetchUrlService();
+  const scrape = spyOn(service, "fetchUrl").mockResolvedValue({
+    ok: false,
+    error: "The scraper returned a verification page",
+    failureStage: "proxy-result",
+    proxyBodyRead: "complete",
+    upstreamStatus: 200,
+    targetStatusCode: 200,
+    solutionVerified: true,
+    challengeMarker: "human-verification",
+    scraperAttempts: [
+      {
+        mode: "browser", ok: false, startedAt: "2026-12-01T22:00:00Z",
+        elapsedMs: 2000, deadlineMs: 2000, deadlineFired: true,
+        failureStage: "proxy-headers",
+      },
+      {
+        mode: "request", ok: false, startedAt: "2026-12-01T22:00:02Z",
+        elapsedMs: 50, deadlineMs: 2000, deadlineFired: false,
+        failureStage: "proxy-result", solutionVerified: true,
+        challengeMarker: "human-verification", upstreamStatus: 200,
+        targetStatusCode: 200,
+      },
+    ],
+    ...(directConfirmed && { directLane: {
+      outcome: "bot-challenge" as const,
+      challengeMarker: "human-verification" as const,
+      status: 200,
+      robotsStatus: 404,
+      phase: "target-body" as const,
+      elapsedMs: 20,
+      deadlineMs: 2000,
+    } }),
+  });
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT("en-US");
+  try {
+    const result = await FetchUrlContentRepository.fetchUrl(
+      "https://example.test/fixture-verification", undefined, logger, t,
+      rootlessToolExecutionContext(),
+    );
+    if (directConfirmed) {
+      expect(result).toMatchObject({
+        success: true, isErrorResponse: true,
+        data: { message: t("get.errors.target.browserVerification"), content: "" },
+      });
+      expect(error).toHaveBeenCalledWith("Fetch URL error", expect.objectContaining({
+        failureStage: "target-verification",
+        failureKind: "browser-verification",
+        phases: expect.arrayContaining([expect.objectContaining({ mode: "browser", deadlineFired: true })]),
+      }));
+    } else {
+      expect(result).toMatchObject({
+        success: true, isErrorResponse: true, data: { statusCode: 502 },
+      });
+      expect(error).toHaveBeenCalledWith("Fetch URL error", expect.objectContaining({ failureStage: "proxy-result" }));
+    }
+  } finally {
+    scrape.mockRestore();
+    error.mockRestore();
+  }
+});
+
 it("reports an empty direct 200 as an origin response and retains the error", async () => {
   coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.AGENT;
   const service = FetchUrlContentRepository.getFetchUrlService();
