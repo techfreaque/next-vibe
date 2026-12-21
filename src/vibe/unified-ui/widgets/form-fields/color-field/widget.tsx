@@ -120,34 +120,46 @@ export function ColorFieldWidget<
               )}
             </Div>
 
-            <FormControl>
-              {field.prefillDisplay &&
-              formField.value &&
-              !fieldState.isDirty ? (
-                renderPrefillDisplay(
+            {field.prefillDisplay && formField.value && !fieldState.isDirty ? (
+              <FormControl>
+                {renderPrefillDisplay(
                   formField.value,
                   field.label,
                   field.prefillDisplay,
                   tField,
-                )
-              ) : (
-                <Div className="flex gap-2 items-center">
+                )}
+              </FormControl>
+            ) : (
+              <Div className="flex gap-2 items-center">
+                <Input
+                  type="color"
+                  aria-label={field.label ? tField(field.label) : undefined}
+                  value={
+                    typeof formField.value === "string" &&
+                    /^#[0-9a-fA-F]{6}$/.test(formField.value)
+                      ? formField.value
+                      : "#000000"
+                  }
+                  onChange={(e) => formField.onChange(e.target.value)}
+                  onBlur={formField.onBlur}
+                  disabled={isDisabled || field.disabled || field.readonly}
+                  className={cn(
+                    styleClassName.inputClassName,
+                    "w-16 h-10 cursor-pointer",
+                  )}
+                />
+                <FormControl>
                   <Input
-                    type="color"
-                    value={String(formField.value ?? "#000000")}
-                    onChange={(e) => formField.onChange(e.target.value)}
-                    onBlur={formField.onBlur}
-                    disabled={isDisabled || field.disabled || field.readonly}
-                    className={cn(
-                      styleClassName.inputClassName,
-                      "w-16 h-10 cursor-pointer",
-                    )}
+                    ref={formField.ref}
                     name={formField.name}
-                  />
-                  <Input
                     type="text"
                     value={String(formField.value ?? "")}
-                    onChange={(e) => formField.onChange(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      formField.onChange(
+                        !isRequired && next.trim() === "" ? null : next,
+                      );
+                    }}
                     onBlur={formField.onBlur}
                     placeholder={
                       field.placeholder ? tField(field.placeholder) : "#000000"
@@ -155,9 +167,9 @@ export function ColorFieldWidget<
                     disabled={isDisabled || field.disabled || field.readonly}
                     className={cn(styleClassName.inputClassName, "font-mono")}
                   />
-                </Div>
-              )}
-            </FormControl>
+                </FormControl>
+              </Div>
+            )}
 
             {fieldState.error && (
               <Div className={styleClassName.errorClassName}>
