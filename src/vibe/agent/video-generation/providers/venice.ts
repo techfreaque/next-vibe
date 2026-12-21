@@ -13,6 +13,7 @@ import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { FIXTURE_REPLAY_HEADER } from "../../ai-stream/testing/fetch-cache";
 import {
   getWalletProviderApiKeyEnvName,
   resolveWalletProviderApiKey,
@@ -137,6 +138,47 @@ const veniceVideoRetrieveResponseSchema: z.ZodType<VeniceVideoRetrieveResponse> 
     execution_duration: z.number().optional(),
   });
 
+const veniceVideoQuoteSchema = z.object({ quote: z.number().positive() });
+
+async function quoteVeniceVideo(
+  body: VeniceVideoQueueBody,
+  logger: EndpointLogger,
+  fetchQuote: typeof globalThis.fetch,
+): Promise<number | undefined> {
+  const { model, duration, resolution, aspect_ratio, audio, image_url } = body;
+  try {
+    const response = await fetchQuote(`${VENICE_VIDEO_BASE_URL}/quote`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        duration,
+        resolution,
+        aspect_ratio,
+        audio,
+        // Venice reads the reference dimensions when deriving the aspect ratio.
+        image_url: aspect_ratio === "auto" ? image_url : undefined,
+      }),
+    });
+    const quote = response.ok
+      ? veniceVideoQuoteSchema.safeParse(await response.json()).data?.quote
+      : undefined;
+    if (quote === undefined) {
+      logger.warn("[Venice Video] Provider cost quote unavailable", {
+        model,
+        status: response.status,
+      });
+    }
+    return quote;
+  } catch (error) {
+    logger.warn("[Venice Video] Provider cost quote failed", {
+      model,
+      error: parseError(error).message,
+    });
+    return undefined;
+  }
+}
+
 const veniceErrorBodySchema: z.ZodType<VeniceErrorBody> = z.object({
   error: z
     .union([z.string(), z.object({ message: z.string().optional() })])
@@ -233,11 +275,14 @@ export async function generateVideoWithVenice(params: {
   locale: CountryLanguage;
   /** Fixture-aware fetch bound once per generation (see createFixtureFetch). */
   fetchImpl: typeof globalThis.fetch;
+  /** Keyless pricing lookup, kept off the generation fixture ordinal. */
+  fetchQuote?: typeof globalThis.fetch;
 }): Promise<
   ResponseType<{
     videoBytes: Uint8Array;
     mimeType: string;
     providerJobId?: string;
+    quotedUpstreamCostUsd?: number;
   }>
 > {
   const {
@@ -253,6 +298,8 @@ export async function generateVideoWithVenice(params: {
     logger,
     locale,
     fetchImpl,
+    // oxlint-disable-next-line restricted/restricted-syntax -- external keyless pricing API
+    fetchQuote = fetch,
   } = params;
   const { t } = scopedTranslation.scopedT(locale);
 
@@ -364,6 +411,12 @@ export async function generateVideoWithVenice(params: {
       onProviderJobId?.(providerJobId);
     }
     const downloadUrl = queueData.download_url;
+    // Start the pricing lookup as soon as the job is accepted. Older recorded
+    // queue responses keep their catalog estimate and original poll sequence.
+    const quote =
+      queueRes.headers.get(FIXTURE_REPLAY_HEADER) === "true"
+        ? undefined
+        : quoteVeniceVideo(body, logger, fetchQuote);
 
     logger.debug("[Venice Video] Job queued, polling", {
       queueId,
@@ -417,6 +470,7 @@ export async function generateVideoWithVenice(params: {
           videoBytes: bytes,
           mimeType: contentType.split(";")[0]?.trim() ?? "video/mp4",
           providerJobId,
+          quotedUpstreamCostUsd: await quote,
         });
       }
 
@@ -501,6 +555,7 @@ export async function generateVideoWithVenice(params: {
             ? (fileType.split(";")[0]?.trim() ?? "video/mp4")
             : "video/mp4",
           providerJobId,
+          quotedUpstreamCostUsd: await quote,
         });
       }
       if (statusData.status !== "PROCESSING") {

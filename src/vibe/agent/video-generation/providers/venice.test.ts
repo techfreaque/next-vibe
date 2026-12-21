@@ -8,6 +8,7 @@ import {
   classifyImageProviderError,
   ImageProviderFailureKind,
 } from "../../image-generation/provider-error";
+import { MediaJobPoll } from "../../shared/media-job-poll";
 import { generateVideoWithVenice } from "./venice";
 
 interface RecordedCall {
@@ -193,6 +194,54 @@ describe("generateVideoWithVenice", () => {
       image_url: "data:image/jpeg;base64,AAAA",
     });
   });
+
+  test.each([2.6, null])(
+    "keeps the Wan 3.0 billing quote (%s) separate from the generation response",
+    async (quote) => {
+      const { fetchImpl } = scriptedFetch([
+        new Response(JSON.stringify({ queue_id: "quoted-job" })),
+        mp4(),
+      ]);
+      const pricing = scriptedFetch([json({ quote })]);
+      const wait = spyOn(MediaJobPoll.prototype, "wait").mockResolvedValue(
+        undefined,
+      );
+      try {
+        const result = await generateVideoWithVenice({
+          ...baseParams,
+          providerModel: "wan-3-0-text-to-video",
+          inputImageUrl: "data:image/png;base64,AAAA",
+          durationSeconds: 10,
+          resolution: "1080p",
+          logger,
+          fetchImpl,
+          fetchQuote: pricing.fetchImpl,
+        });
+        expect(result).toMatchObject({
+          success: true,
+          data: {
+            providerJobId: "quoted-job",
+            quotedUpstreamCostUsd: quote ?? undefined,
+          },
+        });
+        expect(pricing.calls).toEqual([
+          {
+            url: "https://api.venice.ai/api/v1/video/quote",
+            method: "POST",
+            body: {
+              model: "wan-3-0-image-to-video",
+              duration: "10s",
+              resolution: "1080p",
+              aspect_ratio: "adaptive",
+              audio: true,
+            },
+          },
+        ]);
+      } finally {
+        wait.mockRestore();
+      }
+    },
+  );
 
   test("fixed-audio models get no audio field (Venice rejects any)", async () => {
     const wan22 = scriptedFetch([

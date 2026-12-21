@@ -144,6 +144,8 @@ type GeneratedVideo = {
   creditCost?: number;
   /** Real upstream USD charge (no markup), when the provider reports one. */
   upstreamCostUsd?: number;
+  /** Provider quote in USD, used only for cost accounting. */
+  quotedUpstreamCostUsd?: number;
   durationSeconds?: number;
   outputResolution?: string;
   /** Provider request/job/generation ID for dashboard charge matching. */
@@ -1604,9 +1606,11 @@ export class VideoGenerationRepository {
         generated.upstreamCostUsd,
         holdId ? [holdId] : undefined,
         publicCapReservationId,
-        videoModel.apiProvider === ApiProvider.VENICE_AI
-          ? routeCatalogProviderCredits
-          : undefined,
+        generated.quotedUpstreamCostUsd !== undefined
+          ? { quoteUsd: generated.quotedUpstreamCostUsd }
+          : videoModel.apiProvider === ApiProvider.VENICE_AI
+            ? routeCatalogProviderCredits
+            : undefined,
       );
       if (!deductResult.success) {
         return deductResult;

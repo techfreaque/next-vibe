@@ -817,12 +817,12 @@ export function chargeMediaGeneration(params: {
   return charge.credits;
 }
 
-/** Provider cost metadata for one media charge: invoice when reported, else listed price estimate. */
+/** Provider cost metadata for one media charge, with quotes stored as estimates. */
 export function resolveMediaUpstreamCost(
   creditCost: number,
   apiProvider: UsageAttribution["apiProvider"],
   upstreamCostUsd: number | undefined,
-  catalogProviderCredits?: number,
+  providerCostEstimate?: number | { quoteUsd: number },
 ): UsageUpstreamCost | undefined {
   if (
     upstreamCostUsd !== undefined &&
@@ -843,10 +843,12 @@ export function resolveMediaUpstreamCost(
   return {
     upstreamCostUsd: 0,
     fallbackCostUsd:
-      (catalogProviderCredits ??
-        creditCost /
-          (getProviderMarkupFactor(apiProvider) *
-            getProviderFundingFactor(apiProvider))) * CREDIT_VALUE_USD,
+      typeof providerCostEstimate === "object"
+        ? providerCostEstimate.quoteUsd
+        : (providerCostEstimate ??
+            creditCost /
+              (getProviderMarkupFactor(apiProvider) *
+                getProviderFundingFactor(apiProvider))) * CREDIT_VALUE_USD,
     upstreamProvider: null,
     billingBasis: "token_price",
   };
@@ -868,14 +870,14 @@ export async function deductMediaCredits(
   upstreamCostUsd?: number,
   holdIds?: readonly string[],
   publicCapReservationId?: string | null,
-  catalogProviderCredits?: number,
+  providerCostEstimate?: number | { quoteUsd: number },
   billedRefusal = false,
 ): Promise<ResponseType<void>> {
   const upstreamCost = resolveMediaUpstreamCost(
     creditCost,
     attribution.apiProvider,
     upstreamCostUsd,
-    catalogProviderCredits,
+    providerCostEstimate,
   );
   const deductResult = await CreditRepository.deductCreditsForFeature(
     user,

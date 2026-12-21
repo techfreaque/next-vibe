@@ -15,6 +15,24 @@ import {
 
 const JPEG_DATA_URI = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
 
+it("records a Venice quote as estimated upstream cost and prefers a receipt when present", async () => {
+  const { ApiProvider } = await import("../models/models");
+  const { resolveMediaUpstreamCost } = await import("./media-generation");
+  const quote = { quoteUsd: 2.6 };
+  expect(
+    resolveMediaUpstreamCost(293.30044, ApiProvider.VENICE_AI, undefined, quote),
+  ).toMatchObject({
+    upstreamCostUsd: 0,
+    fallbackCostUsd: 2.6,
+  });
+  expect(
+    resolveMediaUpstreamCost(293.30044, ApiProvider.VENICE_AI, 2.59, quote),
+  ).toMatchObject({
+    upstreamCostUsd: 2.59,
+    fallbackCostUsd: 0,
+  });
+});
+
 it("records a local media wallet refusal before generation and accepts the exact price", async () => {
   const { coreEnv } = await import("next-vibe/core/env");
   const { fail, success, ErrorResponseTypes } =
