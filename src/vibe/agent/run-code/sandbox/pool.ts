@@ -391,9 +391,9 @@ function allowProcessExit(timer: number | NodeJS.Timeout): void {
 
 /**
  * Take a run slot, or wait in line for one. `onQueued` hears the caller's
- * place in line once, when it has to wait. No timeout: a queued run waits as
- * long as the runs ahead of it (each bounded by its own limits). A caller
- * that leaves while queued gives up its place: resolves false, no slot taken.
+ * place in line once, when it has to wait. A queued AI run waits for the runs
+ * ahead of it unless its caller leaves. A direct HTTP run also passes its
+ * existing answer deadline here, so an expired request gives up its place.
  */
 async function acquireSlot(
   onQueued: ((position: number) => void) | undefined,
@@ -425,16 +425,18 @@ async function acquireSlot(
   if (onAbort) {
     signal?.removeEventListener("abort", onAbort);
   }
-  if (admitted) {
-    pool.running++;
-  }
   return admitted;
 }
 
 function releaseSlot(): void {
-  pool.running--;
   const next = pool.waiters.shift();
-  next?.();
+  if (next) {
+    // Transfer the occupied slot before the waiter resumes. A new arrival
+    // must not see the slot as free during that promise handoff.
+    next();
+  } else {
+    pool.running--;
+  }
 }
 
 /**
@@ -485,13 +487,41 @@ export async function runInSandbox(
     wallMs: Date.now() - started,
     timing,
   });
+  const answerExpired = (): SandboxRunOutcome => ({
+    ok: false,
+    kind: "wall-limit",
+    detail: "direct HTTP answer deadline expired before execution",
+    cpuSeconds: 0,
+    peakMemoryMb: 0,
+    wallMs: Date.now() - started,
+    timing,
+  });
+  const remainingAnswerMs =
+    request.answerBy === undefined ? undefined : request.answerBy - Date.now();
+  if (remainingAnswerMs !== undefined && remainingAnswerMs <= 0) {
+    return signal?.aborted ? cancelled() : answerExpired();
+  }
+  const answerDeadline =
+    remainingAnswerMs === undefined
+      ? undefined
+      : AbortSignal.timeout(remainingAnswerMs);
+  const admissionSignal =
+    signal && answerDeadline
+      ? AbortSignal.any([signal, answerDeadline])
+      : (signal ?? answerDeadline);
   const queueStartedAt = performance.now();
-  const acquired = await acquireSlot(onQueued, signal);
+  const acquired = await acquireSlot(onQueued, admissionSignal);
   timing.slotWaitMs = Math.round(performance.now() - queueStartedAt);
   if (!acquired) {
-    return cancelled();
+    return signal?.aborted ? cancelled() : answerExpired();
   }
   try {
+    if (signal?.aborted) {
+      return cancelled();
+    }
+    if (request.answerBy !== undefined && request.answerBy <= Date.now()) {
+      return answerExpired();
+    }
     const bootStartedAt = performance.now();
     let sandbox = pool.warm;
     let warmStart = true;
@@ -521,6 +551,10 @@ export async function runInSandbox(
       // Left while the interpreter booted: drop this process unused.
       sandbox.child.kill("SIGKILL");
       return cancelled();
+    }
+    if (request.answerBy !== undefined && request.answerBy <= Date.now()) {
+      sandbox.child.kill("SIGKILL");
+      return answerExpired();
     }
     const outcome = await executeOnce(
       sandbox,
@@ -600,7 +634,7 @@ function executeOnce(
       RUN_CODE_LIMITS.wallSeconds * 1000,
       request.answerBy === undefined
         ? Number.POSITIVE_INFINITY
-        : Math.max(1000, request.answerBy - Date.now()),
+        : Math.max(0, request.answerBy - Date.now()),
     );
     const wallTimer = setTimeout(() => {
       fail("wall-limit", `${String(Math.round(wallMs / 1000))} s`);

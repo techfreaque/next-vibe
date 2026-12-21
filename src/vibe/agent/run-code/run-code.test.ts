@@ -303,6 +303,62 @@ print(checks)
     expect(Date.now() - started).toBeLessThan(20_000);
   }, 60_000);
 
+  it("expires a queued direct HTTP call without waiting for the active run", async () => {
+    const caller = new AbortController();
+    const busy = runInSandbox(
+      {
+        code: "import time\ntime.sleep(60)",
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+      },
+      logger,
+      undefined,
+      caller.signal,
+    );
+    const positions: number[] = [];
+    const answerBy = Date.now() + 2_000;
+    const waiting = runInSandbox(
+      {
+        code: 'print("must not run")',
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+        answerBy,
+      },
+      logger,
+      (position) => positions.push(position),
+    );
+    // Bound the old behavior while letting both processes clean up.
+    let safetyTimer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const outcome = await Promise.race([
+        waiting,
+        new Promise<null>((resolve) => {
+          safetyTimer = setTimeout(() => resolve(null), 8_000);
+        }),
+      ]);
+      expect(positions).toEqual([1]);
+      expect(outcome).toMatchObject({
+        ok: false,
+        kind: "wall-limit",
+        cpuSeconds: 0,
+        timing: { slotWaitMs: expect.any(Number) },
+      });
+    } finally {
+      clearTimeout(safetyTimer);
+      caller.abort();
+      await Promise.all([busy, waiting]);
+    }
+    const next = await runInSandbox(
+      { code: 'print("next")', cwd: "/work", files: [], writableRoots: ["/documents"] },
+      logger,
+      (position) => positions.push(position),
+    );
+    expect(positions).toEqual([1]);
+    expect(next.ok && next.result.stdout).toBe("next");
+  }, 35_000);
+
   it("drops a queued run whose caller leaves, without taking a slot", async () => {
     const busy = runInSandbox(
       {
