@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
@@ -65,6 +65,44 @@ test("keeps the provider receipt for a terminal image refusal", async () => {
     });
     expect(requests).toEqual(["https://openrouter.ai/api/v1/images"]);
   } finally {
+    agentEnv.OPENROUTER_API_KEY = previousKey;
+  }
+});
+
+test("keeps a Meta content-management rejection as a terminal supplier refusal", async () => {
+  const previousKey = agentEnv.OPENROUTER_API_KEY;
+  agentEnv.OPENROUTER_API_KEY = "test-key";
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  let requests = 0;
+  const fetchImpl = Object.assign(
+    (): Promise<Response> => {
+      requests++;
+      return Promise.resolve(Response.json({
+        error: {
+          code: 400,
+          message: "The response was filtered due to the prompt triggering our content management policy.",
+          metadata: { provider_name: "Meta" },
+        },
+      }, { status: 400, headers: { "x-request-id": "fixture-meta-policy" } }));
+    },
+    { preconnect: fetch.preconnect },
+  );
+  try {
+    expect(await generateWithOpenRouter({
+      providerModel: "meta/muse-image-2", prompt: "Offline image fixture",
+      logger, locale: "en-US", fetchImpl,
+    })).toMatchObject({
+      success: true,
+      data: { imageUrl: "", providerJobId: "fixture-meta-policy", refusal: { kind: "contentPolicy" } },
+    });
+    expect(requests).toBe(1);
+    expect(error).toHaveBeenCalledWith(
+      "[OpenRouter Image] Request refused",
+      expect.objectContaining({ upstreamProvider: "Meta", failureKind: "contentPolicy", status: 400 }),
+    );
+  } finally {
+    error.mockRestore();
     agentEnv.OPENROUTER_API_KEY = previousKey;
   }
 });

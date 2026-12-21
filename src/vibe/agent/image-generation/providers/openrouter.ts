@@ -299,11 +299,19 @@ export async function generateWithOpenRouter(params: {
       const errorMsg = data.error?.message ?? `HTTP ${response.status}`;
       const errorStatus = data.error?.code ?? response.status;
       const errorWithStatus = `${errorMsg} (HTTP ${errorStatus})`;
-      const reportedKind = classifyImageProviderError(errorWithStatus);
       const providerName = data.error?.metadata?.provider_name;
       const callerRejection =
         (errorStatus === 400 || errorStatus === 422) &&
         (response.ok || response.status === 400 || response.status === 422);
+      const metaPolicyRefusal =
+        callerRejection &&
+        providerName === "Meta" &&
+        /^the response was filtered due to the prompt triggering our content management policy\.?$/i.test(
+          errorMsg.trim(),
+        );
+      const reportedKind = metaPolicyRefusal
+        ? ImageProviderFailureKind.CONTENT_POLICY
+        : classifyImageProviderError(errorWithStatus);
       const contentRefusal =
         (callerRejection ||
           (errorStatus === 403 && (response.ok || response.status === 403))) &&
@@ -393,7 +401,11 @@ export async function generateWithOpenRouter(params: {
         referenceStatus: badReference?.status,
       };
       if (contentRefusal || badReference) {
-        logger.info("[OpenRouter Image] Request refused", evidence);
+        if (metaPolicyRefusal) {
+          logger.error("[OpenRouter Image] Request refused", evidence);
+        } else {
+          logger.info("[OpenRouter Image] Request refused", evidence);
+        }
         return success({
           imageUrl: "",
           // Carry the receipt into tool timing even when no image was delivered.
@@ -413,9 +425,11 @@ export async function generateWithOpenRouter(params: {
               }
             : {
                 kind: "contentPolicy",
-                message: t("post.errors.contentRejected", {
-                  error: errorMsg.replace(/[.\s]+$/u, ""),
-                }),
+                message: metaPolicyRefusal
+                  ? t("post.errors.providerPromptRejected")
+                  : t("post.errors.contentRejected", {
+                      error: errorMsg.replace(/[.\s]+$/u, ""),
+                    }),
               },
         });
       }
