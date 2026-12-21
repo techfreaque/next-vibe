@@ -55,11 +55,15 @@ Hostinger's in-VM scanner treats those processes as malware and hard-stops the
 VPS (S1, 2026-11-12, "Process: wstunnel"). The initial direct UDP test reached
 about 520 Mbit/s with no loss. Subsequent high-volume transfers coincided with
 inter-node UDP loss. On 2026-12-21, paired captures showed primary-to-replica
-UDP loss. The primary's checkpoint redo positions advanced by 20.1 MiB from
-11:13:24 to 11:18:23 UTC and by 279.7 MiB through 11:58:23 UTC. The latter is
-an incident-window total. The statement and the exact start of packet loss
-within that WAL interval are unverified. Keepalives were configured and the
-watchdog switched endpoints on both address families during repeated outages.
+UDP loss. The reported 278 MB was WireGuard UDP payload received at 12:08:45
+to 12:08:49 UTC during a later recovery attempt. At the original onset, the
+primary's checkpoint redo positions advanced by 20.1 MiB from 11:13:24 to
+11:18:23 UTC and by 279.7 MiB through 11:58:23 UTC. The 12:08 receiver resumed
+at segment `2C/48000000`. Even the primary's 12:13 checkpoint was only about
+76 MiB past that segment start. The UDP capture includes other traffic and
+potential retransmits. The original trigger remains unverified. Keepalives
+were configured and the watchdog switched both address families during
+repeated outages.
 The cap did not recover the dead link immediately. Once it recovered, the
 40 Mbit/s queue transmitted about 425 MiB in 90 seconds. S1's reported replay
 lag fell from about 38 MiB to zero and the standby passed every readiness sample. Retain
