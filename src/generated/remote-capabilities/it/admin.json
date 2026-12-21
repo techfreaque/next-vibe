@@ -514369,6 +514369,7 @@
                                               "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                               "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                               "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                              "PURCHASE_CLUSTER": "signal.purchaseCluster",
                                               "CARD_TESTING": "signal.cardTesting",
                                               "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                               "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -514399,6 +514400,7 @@
                                             "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                             "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                             "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                            "PURCHASE_CLUSTER": "signal.purchaseCluster",
                                             "CARD_TESTING": "signal.cardTesting",
                                             "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                             "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -514427,6 +514429,7 @@
                                             "signal.repeatedPayments",
                                             "signal.paymentIdentities",
                                             "signal.cardNameChurn",
+                                            "signal.purchaseCluster",
                                             "signal.cardTesting",
                                             "signal.whopProfileNames",
                                             "signal.processorBlocks",
@@ -514478,6 +514481,7 @@
                                             "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                             "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                             "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                            "PURCHASE_CLUSTER": "signal.purchaseCluster",
                                             "CARD_TESTING": "signal.cardTesting",
                                             "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                             "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -514508,6 +514512,7 @@
                                           "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                           "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                           "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                          "PURCHASE_CLUSTER": "signal.purchaseCluster",
                                           "CARD_TESTING": "signal.cardTesting",
                                           "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                           "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -514536,6 +514541,7 @@
                                           "signal.repeatedPayments",
                                           "signal.paymentIdentities",
                                           "signal.cardNameChurn",
+                                          "signal.purchaseCluster",
                                           "signal.cardTesting",
                                           "signal.whopProfileNames",
                                           "signal.processorBlocks",
@@ -515648,6 +515654,7 @@
                                             "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                             "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                             "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                            "PURCHASE_CLUSTER": "signal.purchaseCluster",
                                             "CARD_TESTING": "signal.cardTesting",
                                             "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                             "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -515678,6 +515685,7 @@
                                           "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                           "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                           "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                          "PURCHASE_CLUSTER": "signal.purchaseCluster",
                                           "CARD_TESTING": "signal.cardTesting",
                                           "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                           "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -515706,6 +515714,7 @@
                                           "signal.repeatedPayments",
                                           "signal.paymentIdentities",
                                           "signal.cardNameChurn",
+                                          "signal.purchaseCluster",
                                           "signal.cardTesting",
                                           "signal.whopProfileNames",
                                           "signal.processorBlocks",
@@ -515757,6 +515766,7 @@
                                           "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                           "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                           "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                          "PURCHASE_CLUSTER": "signal.purchaseCluster",
                                           "CARD_TESTING": "signal.cardTesting",
                                           "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                           "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -515787,6 +515797,7 @@
                                         "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                         "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                         "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                        "PURCHASE_CLUSTER": "signal.purchaseCluster",
                                         "CARD_TESTING": "signal.cardTesting",
                                         "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                         "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -515815,6 +515826,7 @@
                                         "signal.repeatedPayments",
                                         "signal.paymentIdentities",
                                         "signal.cardNameChurn",
+                                        "signal.purchaseCluster",
                                         "signal.cardTesting",
                                         "signal.whopProfileNames",
                                         "signal.processorBlocks",
@@ -517724,6 +517736,7 @@
                                     "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                     "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                     "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                    "PURCHASE_CLUSTER": "signal.purchaseCluster",
                                     "CARD_TESTING": "signal.cardTesting",
                                     "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                     "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -517754,6 +517767,7 @@
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                   "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                   "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                  "PURCHASE_CLUSTER": "signal.purchaseCluster",
                                   "CARD_TESTING": "signal.cardTesting",
                                   "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                   "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -517782,6 +517796,7 @@
                                   "signal.repeatedPayments",
                                   "signal.paymentIdentities",
                                   "signal.cardNameChurn",
+                                  "signal.purchaseCluster",
                                   "signal.cardTesting",
                                   "signal.whopProfileNames",
                                   "signal.processorBlocks",
@@ -517997,6 +518012,7 @@
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                   "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                   "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                  "PURCHASE_CLUSTER": "signal.purchaseCluster",
                                   "CARD_TESTING": "signal.cardTesting",
                                   "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                   "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -518027,6 +518043,7 @@
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                 "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                 "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                "PURCHASE_CLUSTER": "signal.purchaseCluster",
                                 "CARD_TESTING": "signal.cardTesting",
                                 "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                 "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -518055,6 +518072,7 @@
                                 "signal.repeatedPayments",
                                 "signal.paymentIdentities",
                                 "signal.cardNameChurn",
+                                "signal.purchaseCluster",
                                 "signal.cardTesting",
                                 "signal.whopProfileNames",
                                 "signal.processorBlocks",
@@ -518251,6 +518269,60 @@
                           "def": {
                             "type": "object",
                             "shape": {
+                              "purchaseCluster": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "object",
+                                      "shape": {
+                                        "payments": {
+                                          "def": {
+                                            "type": "number",
+                                            "checks": [
+                                              {
+                                                "def": {
+                                                  "type": "number",
+                                                  "check": "number_format",
+                                                  "abort": false,
+                                                  "format": "safeint"
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              },
+                                              {}
+                                            ]
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        "names": {
+                                          "def": {
+                                            "type": "number",
+                                            "checks": [
+                                              {
+                                                "def": {
+                                                  "type": "number",
+                                                  "check": "number_format",
+                                                  "abort": false,
+                                                  "format": "safeint"
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              },
+                                              {}
+                                            ]
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        }
+                                      }
+                                    },
+                                    "type": "object"
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "observedAt": {
                                 "def": {
                                   "type": "optional",
@@ -519026,6 +519098,7 @@
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                   "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                   "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                  "PURCHASE_CLUSTER": "signal.purchaseCluster",
                                   "CARD_TESTING": "signal.cardTesting",
                                   "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                   "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -519056,6 +519129,7 @@
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                 "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                 "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                "PURCHASE_CLUSTER": "signal.purchaseCluster",
                                 "CARD_TESTING": "signal.cardTesting",
                                 "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                 "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -519084,6 +519158,7 @@
                                 "signal.repeatedPayments",
                                 "signal.paymentIdentities",
                                 "signal.cardNameChurn",
+                                "signal.purchaseCluster",
                                 "signal.cardTesting",
                                 "signal.whopProfileNames",
                                 "signal.processorBlocks",
@@ -519299,6 +519374,7 @@
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                 "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                 "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                "PURCHASE_CLUSTER": "signal.purchaseCluster",
                                 "CARD_TESTING": "signal.cardTesting",
                                 "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                 "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -519329,6 +519405,7 @@
                               "REPEATED_PAYMENTS": "signal.repeatedPayments",
                               "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                               "CARD_NAME_CHURN": "signal.cardNameChurn",
+                              "PURCHASE_CLUSTER": "signal.purchaseCluster",
                               "CARD_TESTING": "signal.cardTesting",
                               "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                               "PROCESSOR_BLOCKS": "signal.processorBlocks",
@@ -519357,6 +519434,7 @@
                               "signal.repeatedPayments",
                               "signal.paymentIdentities",
                               "signal.cardNameChurn",
+                              "signal.purchaseCluster",
                               "signal.cardTesting",
                               "signal.whopProfileNames",
                               "signal.processorBlocks",
@@ -519553,6 +519631,60 @@
                         "def": {
                           "type": "object",
                           "shape": {
+                            "purchaseCluster": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "payments": {
+                                        "def": {
+                                          "type": "number",
+                                          "checks": [
+                                            {
+                                              "def": {
+                                                "type": "number",
+                                                "check": "number_format",
+                                                "abort": false,
+                                                "format": "safeint"
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            },
+                                            {}
+                                          ]
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      "names": {
+                                        "def": {
+                                          "type": "number",
+                                          "checks": [
+                                            {
+                                              "def": {
+                                                "type": "number",
+                                                "check": "number_format",
+                                                "abort": false,
+                                                "format": "safeint"
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            },
+                                            {}
+                                          ]
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                }
+                              },
+                              "type": "optional"
+                            },
                             "observedAt": {
                               "def": {
                                 "type": "optional",
