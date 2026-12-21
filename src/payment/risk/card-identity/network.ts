@@ -52,6 +52,8 @@ const fingerprint = uaFingerprintSql(
 
 const notIpLinkExempt = sql`${leads.metadata}->>${IP_LINK_EXEMPT_METADATA_KEY} is distinct from 'true'`;
 
+const CANONICAL_IPV4_TEXT = "^(0|[1-9][0-9]{0,2})([.](0|[1-9][0-9]{0,2})){3}$";
+
 export interface PaymentNetworkIdentity {
   id: string;
   createdAt: Date;
@@ -183,6 +185,7 @@ export async function loadPaymentNetworkAnchors(
     : null;
   const subjectHostingAsn =
     subject && hostingLookup ? hostingLookup(subject.ip) : null;
+  const subjectFingerprint = subject?.fingerprint ?? null;
   const hasNetworkKey = subjectSubnet !== null || subjectHostingAsn !== null;
   if (signupLeadIds.length === 0 && !hasNetworkKey) {
     return [];
@@ -211,6 +214,45 @@ export async function loadPaymentNetworkAnchors(
     ),
   );
 
+  // Choose each peer's preferred lead before narrowing its network evidence.
+  // Filtering the leads first would let a secondary login replace the signup.
+  const primaryCandidates = db
+    .selectDistinctOn([users.id], {
+      id: users.id,
+      createdAt: users.createdAt,
+      ip: signupIp.as("candidate_ip"),
+      fingerprint: fingerprint.as("candidate_fingerprint"),
+    })
+    .from(users)
+    .innerJoin(userLeadLinks, eq(userLeadLinks.userId, users.id))
+    .innerJoin(leads, eq(leads.id, userLeadLinks.leadId))
+    .where(
+      and(
+        ne(users.id, userId),
+        between(users.createdAt, networkStart, networkEnd),
+        isNotNull(signupIp),
+        notIpLinkExempt,
+        linkVisibleAtObservation,
+      ),
+    )
+    .orderBy(
+      users.id,
+      sql`CASE WHEN ${userLeadLinks.linkReason} = 'signup' THEN 0 ELSE 1 END`,
+      userLeadLinks.createdAt,
+      userLeadLinks.leadId,
+    )
+    .as("payment_network_candidates");
+  const subnetCandidate =
+    subjectSubnet === null
+      ? undefined
+      : // Keep legacy and IPv4-mapped spellings for the shared TypeScript parser.
+        sql`(${primaryCandidates.ip} !~ ${CANONICAL_IPV4_TEXT}
+          OR ${primaryCandidates.ip} LIKE ${subjectSubnet.replace(/0\/24$/u, "%")})`;
+  const hostingDeviceCandidate =
+    subjectHostingAsn === null || subjectFingerprint === null
+      ? undefined
+      : eq(primaryCandidates.fingerprint, subjectFingerprint);
+
   const [sharedLeadPeers, networkCandidates] = await Promise.all([
     signupLeadIds.length > 0 && sharedLeadEnd >= sharedLeadStart
       ? db
@@ -228,30 +270,10 @@ export async function loadPaymentNetworkAnchors(
       : Promise.resolve([]),
     hasNetworkKey && networkEnd >= networkStart
       ? db
-          .selectDistinctOn([users.id], {
-            id: users.id,
-            createdAt: users.createdAt,
-            ip: signupIp,
-            fingerprint,
-          })
-          .from(users)
-          .innerJoin(userLeadLinks, eq(userLeadLinks.userId, users.id))
-          .innerJoin(leads, eq(leads.id, userLeadLinks.leadId))
-          .where(
-            and(
-              ne(users.id, userId),
-              between(users.createdAt, networkStart, networkEnd),
-              isNotNull(signupIp),
-              notIpLinkExempt,
-              linkVisibleAtObservation,
-            ),
-          )
-          .orderBy(
-            users.id,
-            sql`CASE WHEN ${userLeadLinks.linkReason} = 'signup' THEN 0 ELSE 1 END`,
-            userLeadLinks.createdAt,
-            userLeadLinks.leadId,
-          )
+          .select()
+          .from(primaryCandidates)
+          .where(or(subnetCandidate, hostingDeviceCandidate))
+          .orderBy(primaryCandidates.id)
       : Promise.resolve([]),
   ]);
 

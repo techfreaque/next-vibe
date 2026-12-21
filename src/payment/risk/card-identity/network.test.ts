@@ -458,6 +458,21 @@ describe("loadPaymentNetworkAnchors", () => {
       createdAt: base,
       ipAddress: "100.200.21.40",
     });
+    const legacyIpPeer = await seedAccount({
+      createdAt: base,
+      ipAddress: "100.200.020.41",
+    });
+    const matchingLoginPeer = await seedAccount({
+      createdAt: base,
+      ipAddress: "100.200.21.42",
+      extraLeads: [
+        {
+          ipAddress: "100.200.20.42",
+          linkReason: "login",
+          createdAt: atOffset(base, MINUTE_MS),
+        },
+      ],
+    });
 
     // metadata.signupIp wins over leads.ipAddress and metadata.ipAddress, and
     // signup link beats an earlier login link.
@@ -509,8 +524,10 @@ describe("loadPaymentNetworkAnchors", () => {
       atOffset(base, 6 * HOUR_MS),
     );
     expect(subjectMatches).toContain(targetSubnetPeer);
+    expect(subjectMatches).toContain(legacyIpPeer);
     expect(subjectMatches).toContain(fallbackSubject);
     expect(subjectMatches).not.toContain(staleIpPeer);
+    expect(subjectMatches).not.toContain(matchingLoginPeer);
     expect(subjectMatches).not.toContain(exemptAccount);
 
     expect(
