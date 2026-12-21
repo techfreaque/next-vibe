@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 import fcntl
 import gzip
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -110,7 +111,31 @@ def write_atomic(dest, data):
             Path(pending.name).unlink(missing_ok=True)
 
 
-def stage(source, root, patched=True, authoritative=frozenset(), shared_media=None):
+def link_atomic(src, dest):
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.parent / f".incoming-link-{os.getpid()}-{os.urandom(6).hex()}"
+    try:
+        os.link(src, tmp)
+        os.replace(tmp, dest)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def find_identical_peer(name, data, dest, dedup_roots):
+    size = len(data)
+    for peer_root in dedup_roots:
+        candidate = peer_root / name
+        if candidate == dest or candidate.is_symlink() or not candidate.is_file():
+            continue
+        try:
+            if candidate.stat().st_size == size and candidate.read_bytes() == data:
+                return candidate
+        except OSError:
+            continue
+    return None
+
+
+def stage(source, root, patched=True, authoritative=frozenset(), shared_media=None, dedup_roots=()):
     """Copy release assets into the edge cache; returns the staged names.
 
     The filename hash is computed BEFORE the container patches its runtime env
@@ -146,7 +171,23 @@ def stage(source, root, patched=True, authoritative=frozenset(), shared_media=No
                 # Old sidecars would serve the previous bytes: drop them
                 # first, so the gap serves the plain file, never stale data.
                 drop_sidecars(dest)
-                write_atomic(dest, data)
+                peer = find_identical_peer(name, data, dest, dedup_roots) if dedup_roots else None
+                linked = False
+                if peer is not None:
+                    try:
+                        link_atomic(peer, dest)
+                        linked = True
+                        for suffix in SIDECARS:
+                            peer_sidecar = peer.with_name(peer.name + suffix)
+                            if not peer_sidecar.is_symlink() and peer_sidecar.is_file():
+                                try:
+                                    link_atomic(peer_sidecar, dest.with_name(dest.name + suffix))
+                                except OSError:
+                                    pass
+                    except OSError:
+                        linked = False
+                if not linked:
+                    write_atomic(dest, data)
             if needs_sidecars(dest):
                 compress.append(dest)
             # CSS-relative font and image URLs need their content-hashed
@@ -179,9 +220,9 @@ def read_archive(command):
             raise RuntimeError("could not read release static directory")
 
 
-def stage_release(command, root, patched=True, authoritative=frozenset(), shared_media=None):
+def stage_release(command, root, patched=True, authoritative=frozenset(), shared_media=None, dedup_roots=()):
     with read_archive(command) as archive:
-        return stage(archive, root, patched, authoritative, shared_media)
+        return stage(archive, root, patched, authoritative, shared_media, dedup_roots)
 
 
 def stage_public_images(source, public):
@@ -293,6 +334,26 @@ def release_cache(releases, revision):
     return static
 
 
+def recent_release_roots(releases, exclude=frozenset(), limit=3):
+    if not releases.is_dir():
+        return []
+    staged = []
+    for release in releases.iterdir():
+        if (
+            release.name in exclude
+            or not REVISION.fullmatch(release.name)
+            or release.is_symlink()
+            or not release.is_dir()
+        ):
+            continue
+        static = release / "_next" / "static"
+        if static.parent.is_symlink() or static.is_symlink() or not static.is_dir():
+            continue
+        staged.append((release.stat().st_mtime, static))
+    staged.sort(reverse=True)
+    return [static for _, static in staged[:limit]]
+
+
 def main(app, image, edge_dir):
     public = Path(edge_dir) / "ha-public"
     cache = public / "_next" / "static"
@@ -306,9 +367,11 @@ def main(app, image, edge_dir):
             raise ValueError("release cache must be a directory")
         releases.mkdir(exist_ok=True)
         running_cache = release_cache(releases, revision) if revision else cache
+        running_dedup = recent_release_roots(releases, exclude={revision}) if revision else []
         outgoing = stage_release(
             ["docker", "exec", app, "tar", *args], running_cache,
             shared_media=cache if revision else None,
+            dedup_roots=running_dedup,
         )
         images = stage_running_public_images(app, public)
         if image == "--running":
@@ -336,6 +399,7 @@ def main(app, image, edge_dir):
         # the container are published by --running, after health succeeds.
         # Stable URLs share one cache: an equal name is an equal pre-patch
         # file, so the running container's patched copy stays authoritative.
+        incoming_dedup = recent_release_roots(releases, exclude={candidate}) if deployment else []
         incoming = stage_release(
             ["docker", "run", "--rm", "--network", "none", "--read-only",
              "--pull", "never", "--entrypoint", "tar", image, *args],
@@ -343,6 +407,7 @@ def main(app, image, edge_dir):
             patched=False,
             authoritative=frozenset(outgoing) if revision == deployment else frozenset(),
             shared_media=cache if deployment else None,
+            dedup_roots=incoming_dedup,
         )
         if revision:
             os.utime(releases / revision, None)
@@ -380,8 +445,87 @@ def backfill_sidecars(edge_dir, releases_kept=3):
         print(f"Wrote sidecars for {total} assets")
 
 
+def dedup_releases(edge_dir):
+    """Hardlink byte-identical assets and sidecars across staged release dirs.
+
+    Cuts disk usage across seven days of ?dpl= releases without removing any
+    release URL or mutating existing inodes (every write uses atomic rename).
+    """
+    public = Path(edge_dir) / "ha-public"
+    releases = public / "releases"
+    if releases.is_symlink() or not releases.is_dir():
+        print("No release cache to deduplicate")
+        return 0, 0
+    with (public / ".next-assets.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        roots = sorted(
+            (
+                r / "_next" / "static"
+                for r in releases.iterdir()
+                if REVISION.fullmatch(r.name)
+                and not r.is_symlink()
+                and r.is_dir()
+                and not (r / "_next").is_symlink()
+                and not (r / "_next" / "static").is_symlink()
+                and (r / "_next" / "static").is_dir()
+            ),
+            key=lambda root: root.parent.parent.stat().st_mtime,
+            reverse=True,
+        )
+        # First seen (newest release) becomes the canonical inode per (name, size, sha256).
+        canonical = {}
+        linked_files = 0
+        freed_bytes = 0
+        for root in roots:
+            for file in root.rglob("*"):
+                if file.is_symlink() or not file.is_file():
+                    continue
+                rel = file.relative_to(root).as_posix()
+                if not is_asset(rel):
+                    continue
+                try:
+                    st = file.stat()
+                except OSError:
+                    continue
+                with file.open("rb") as fh:
+                    digest = hashlib.file_digest(fh, "sha256").digest()
+                key = (rel, st.st_size, digest)
+                master = canonical.get(key)
+                if master is None:
+                    canonical[key] = (file, st.st_dev, st.st_ino)
+                    continue
+                master_path, master_dev, master_ino = master
+                if st.st_dev == master_dev and st.st_ino == master_ino:
+                    continue
+                try:
+                    link_atomic(master_path, file)
+                    linked_files += 1
+                    freed_bytes += st.st_size
+                except OSError:
+                    continue
+                for suffix in SIDECARS:
+                    master_sc = master_path.with_name(master_path.name + suffix)
+                    if master_sc.is_symlink() or not master_sc.is_file():
+                        continue
+                    file_sc = file.with_name(file.name + suffix)
+                    try:
+                        sc_size = file_sc.stat().st_size if file_sc.is_file() else 0
+                        link_atomic(master_sc, file_sc)
+                        freed_bytes += sc_size
+                    except OSError:
+                        pass
+        print(
+            f"Deduplicated {linked_files} assets ({freed_bytes / (1024 * 1024):.1f} MB freed) "
+            f"across {len(roots)} releases",
+            flush=True,
+        )
+        return linked_files, freed_bytes
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--sidecars"]:
         backfill_sidecars(sys.argv[2], *map(int, sys.argv[3:4]))
+    elif sys.argv[1:2] == ["--dedup"]:
+        dedup_releases(sys.argv[2])
     else:
         main(*sys.argv[1:])

@@ -56,10 +56,10 @@ class ReleaseAssetsTest(unittest.TestCase):
                **{k: b"private" for k in rejected}}
         commands = []
 
-        def staged(command, root, patched=True, authoritative=frozenset(), shared_media=None):
+        def staged(command, root, patched=True, authoritative=frozenset(), shared_media=None, dedup_roots=()):
             commands.append(command)
             files = old if command[1] == "exec" else {NEW_CHUNK: b"new"}
-            return assets.stage(bundle(files), root, patched, authoritative, shared_media)
+            return assets.stage(bundle(files), root, patched, authoritative, shared_media, dedup_roots)
 
         with (tempfile.TemporaryDirectory() as folder,
               patch.object(assets, "stage_release", staged),
@@ -105,9 +105,9 @@ class ReleaseAssetsTest(unittest.TestCase):
         image = {NEW_CHUNK: b"new", shared: b"shared", env_chunk: raw_env,
                  new_env_chunk: raw_env, MEDIA[0]: b"font"}
 
-        def staged(command, root, patched=True, authoritative=frozenset(), shared_media=None):
+        def staged(command, root, patched=True, authoritative=frozenset(), shared_media=None, dedup_roots=()):
             files = running if command[1] == "exec" else image
-            return assets.stage(bundle(files), root, patched, authoritative, shared_media)
+            return assets.stage(bundle(files), root, patched, authoritative, shared_media, dedup_roots)
 
         for running_release in ("", "b" * 40):
             with (self.subTest(running_release=running_release),
@@ -192,9 +192,9 @@ class ReleaseAssetsTest(unittest.TestCase):
             current = public / "releases" / NEW_RELEASE / "_next/static"
             assets.stage(bundle({NEW_CHUNK: b"raw"}), current, patched=False)
 
-            def staged(command, root, patched=True, authoritative=frozenset(), shared_media=None):
+            def staged(command, root, patched=True, authoritative=frozenset(), shared_media=None, dedup_roots=()):
                 return assets.stage(bundle({NEW_CHUNK: b"new-runtime-env", MEDIA[0]: b"font"}),
-                                    root, patched, authoritative, shared_media)
+                                    root, patched, authoritative, shared_media, dedup_roots)
 
             with (patch.object(assets, "stage_release", staged),
                   patch.object(assets, "stage_running_public_images", return_value=0),
@@ -346,6 +346,72 @@ class ReleaseAssetsTest(unittest.TestCase):
             self.assertFalse((releases / names[10]).exists())
             self.assertFalse((releases / names[11]).exists())
             self.assertTrue((releases / names[13]).is_dir())
+
+    def test_stage_hardlinks_identical_assets_and_sidecars_from_prior_release(self):
+        rel_a = "1" * 40
+        rel_b = "2" * 40
+        with tempfile.TemporaryDirectory() as folder:
+            public = Path(folder) / "ha-public"
+            root_a = public / "releases" / rel_a / "_next" / "static"
+            root_b = public / "releases" / rel_b / "_next" / "static"
+            assets.stage(bundle({OLD_CHUNK: b"same" * 50, NEW_CHUNK: b"v1" * 50}), root_a)
+            assets.stage(
+                bundle({OLD_CHUNK: b"same" * 50, NEW_CHUNK: b"v2" * 50}),
+                root_b,
+                dedup_roots=[root_a],
+            )
+            # Identical asset + its .gz sidecar share inodes across releases.
+            self.assertEqual(
+                (root_a / OLD_CHUNK).stat().st_ino,
+                (root_b / OLD_CHUNK).stat().st_ino,
+            )
+            self.assertEqual(
+                (root_a / (OLD_CHUNK + ".gz")).stat().st_ino,
+                (root_b / (OLD_CHUNK + ".gz")).stat().st_ino,
+            )
+            # Differing bytes stay on distinct inodes.
+            self.assertNotEqual(
+                (root_a / NEW_CHUNK).stat().st_ino,
+                (root_b / NEW_CHUNK).stat().st_ino,
+            )
+            self.assertEqual((root_a / NEW_CHUNK).read_bytes(), b"v1" * 50)
+            self.assertEqual((root_b / NEW_CHUNK).read_bytes(), b"v2" * 50)
+            # Replacing a hardlinked file in rel_b must not mutate rel_a.
+            assets.stage(bundle({OLD_CHUNK: b"patched" * 50}), root_b)
+            self.assertEqual((root_a / OLD_CHUNK).read_bytes(), b"same" * 50)
+            self.assertEqual((root_b / OLD_CHUNK).read_bytes(), b"patched" * 50)
+
+    def test_dedup_releases_hardlinks_existing_duplicates_and_is_idempotent(self):
+        rel_a = "3" * 40
+        rel_b = "4" * 40
+        with tempfile.TemporaryDirectory() as folder:
+            public = Path(folder) / "ha-public"
+            root_a = public / "releases" / rel_a / "_next" / "static"
+            root_b = public / "releases" / rel_b / "_next" / "static"
+            assets.stage(bundle({OLD_CHUNK: b"shared" * 50, NEW_CHUNK: b"alpha" * 50}), root_a)
+            assets.stage(bundle({OLD_CHUNK: b"shared" * 50, NEW_CHUNK: b"beta" * 50}), root_b)
+            self.assertNotEqual(
+                (root_a / OLD_CHUNK).stat().st_ino,
+                (root_b / OLD_CHUNK).stat().st_ino,
+            )
+            linked, freed = assets.dedup_releases(folder)
+            self.assertEqual(linked, 1)
+            self.assertGreater(freed, 0)
+            self.assertEqual(
+                (root_a / OLD_CHUNK).stat().st_ino,
+                (root_b / OLD_CHUNK).stat().st_ino,
+            )
+            self.assertEqual(
+                (root_a / (OLD_CHUNK + ".gz")).stat().st_ino,
+                (root_b / (OLD_CHUNK + ".gz")).stat().st_ino,
+            )
+            self.assertNotEqual(
+                (root_a / NEW_CHUNK).stat().st_ino,
+                (root_b / NEW_CHUNK).stat().st_ino,
+            )
+            # Second pass is a no-op.
+            linked2, freed2 = assets.dedup_releases(folder)
+            self.assertEqual((linked2, freed2), (0, 0))
 
 
 if __name__ == "__main__":
