@@ -177,9 +177,46 @@ it("keeps a renderer that answers other requests while its probe queues behind t
     expect(watchdog.wasKilled()).toBe(false);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
-      "[Start] Next.js renderer probe timed out while it kept answering requests",
-      expect.objectContaining({ pid: 123, inFlightPaths: "GET /en-US/story (900ms), +361 more" }),
+      "[Start] Next.js renderer probe failed while it kept answering requests",
+      expect.objectContaining({
+        pid: 123,
+        inFlightPaths: "GET /en-US/story (900ms), +361 more",
+        probeFailure: "deadline",
+        probeFailurePhase: "headers",
+      }),
     );
+  } finally {
+    watchdog.stop();
+    await renderer.stop(true);
+  }
+});
+
+it("retains the HTTP status when the failed probe received a response", async () => {
+  const warn = mock((_message: string, ..._metadata: LoggerMetadata[]) => {});
+  const kill = mock((_signal?: NodeJS.Signals | number) => true);
+  const renderer = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: () => new Response("unavailable", { status: 503 }),
+  });
+  const watchdog = new NextRendererWatchdog({
+    child: { killed: false, pid: 123 },
+    signalChild: kill,
+    nextPort: renderer.port ?? 0,
+    startupGraceMs: 0,
+    isCurrent: () => true,
+    summarizeInFlight: () => "GET /en-US/story (900ms)",
+    lastUpstreamResponseAt: () => Date.now(),
+    logger: { ...logger, warn },
+    intervalMs: 50,
+  });
+  try {
+    await waitFor(() => warn.mock.calls.length > 0);
+    expect(warn).toHaveBeenCalledWith(
+      "[Start] Next.js renderer probe failed while it kept answering requests",
+      expect.objectContaining({ probeFailure: "http-status", probeStatus: 503 }),
+    );
+    expect(kill).not.toHaveBeenCalled();
   } finally {
     watchdog.stop();
     await renderer.stop(true);

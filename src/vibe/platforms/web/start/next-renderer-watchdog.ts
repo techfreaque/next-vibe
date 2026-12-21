@@ -27,25 +27,45 @@ interface NextRendererWatchdogOptions {
   probeTimeoutMs?: number;
 }
 
+type RendererProbeResult =
+  | { ready: true }
+  | { ready: false; probeFailure: "http-status"; probeStatus: number }
+  | {
+      ready: false;
+      probeFailure: "deadline" | "transport-error";
+      probeFailurePhase: "headers" | "body";
+    };
+
 async function probeRenderer(
   port: number,
   timeoutMs: number,
-): Promise<boolean> {
+): Promise<RendererProbeResult> {
+  const signal = AbortSignal.timeout(timeoutMs);
+  let probeFailurePhase: "headers" | "body" = "headers";
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- probe the private renderer port independently of the Bun proxy
     const response = await fetch(`http://127.0.0.1:${port}/robots.txt`, {
       method: "GET",
       redirect: "manual",
-      signal: AbortSignal.timeout(timeoutMs),
+      signal,
     });
     if (response.status !== 200) {
-      await response.body?.cancel();
-      return false;
+      await response.body?.cancel().catch(() => undefined);
+      return {
+        ready: false,
+        probeFailure: "http-status",
+        probeStatus: response.status,
+      };
     }
+    probeFailurePhase = "body";
     await response.text();
-    return true;
+    return { ready: true };
   } catch {
-    return false;
+    return {
+      ready: false,
+      probeFailure: signal.aborted ? "deadline" : "transport-error",
+      probeFailurePhase,
+    };
   }
 }
 
@@ -108,7 +128,7 @@ export class NextRendererWatchdog {
 
     this.probing = true;
     const probeStartedAt = Date.now();
-    const ready = await probeRenderer(
+    const { ready, ...probeEvidence } = await probeRenderer(
       this.options.nextPort,
       this.probeTimeoutMs,
     );
@@ -134,11 +154,12 @@ export class NextRendererWatchdog {
       if (!this.slowUnderLoadReported) {
         this.slowUnderLoadReported = true;
         logger.warn(
-          "[Start] Next.js renderer probe timed out while it kept answering requests",
+          "[Start] Next.js renderer probe failed while it kept answering requests",
           {
             pid: child.pid,
             nextPort,
             probeTimeoutMs: this.probeTimeoutMs,
+            ...probeEvidence,
             lastAnswerAfterProbeStartMs: lastAnswerAt - probeStartedAt,
             inFlightPaths: this.options.summarizeInFlight(),
           },
@@ -159,6 +180,7 @@ export class NextRendererWatchdog {
       {
         pid: child.pid,
         nextPort,
+        ...probeEvidence,
         inFlightPaths: this.options.summarizeInFlight(),
         lastAnswerAgoMs: lastAnswerAt > 0 ? Date.now() - lastAnswerAt : null,
       },
