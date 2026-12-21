@@ -96,26 +96,45 @@ async function readRendererCpuTicks() {
 
 function localAppAnswers() {
   return new Promise((resolve) => {
+    let boundary = "acquiring-socket";
     const req = get("http://127.0.0.1:3000/robots.txt", (res) => {
       res.resume();
       resolve({
         state: res.statusCode === 200 ? "ready" : "unavailable",
         reason: `http-${res.statusCode}`,
+        boundary: "http-response",
       });
     });
+    const connected = () => {
+      boundary = "response-headers";
+    };
+    req.once("socket", (socket) => {
+      if (socket.connecting) {
+        boundary = "connect";
+        socket.once("connect", connected);
+        req.once("close", () => socket.removeListener("connect", connected));
+      } else {
+        connected();
+      }
+    });
     const timer = setTimeout(() => {
-      resolve({ state: "unavailable", reason: "deadline" });
+      resolve({ state: "unavailable", reason: "deadline", boundary });
       req.destroy();
     }, 850);
     req.once("close", () => {
       clearTimeout(timer);
-      resolve({ state: "unavailable", reason: "closed-before-response" });
+      resolve({
+        state: "unavailable",
+        reason: "closed-before-response",
+        boundary,
+      });
     });
     req.once("error", (error) => {
       resolve({
         state: error.code === "ECONNREFUSED" ? "not-listening" : "unavailable",
         reason:
           error.code === "ECONNREFUSED" ? "connection-refused" : "socket-error",
+        boundary,
       });
     });
   });
@@ -177,6 +196,7 @@ async function sample() {
         : hostCpuStealPct(before, await readHostCpu()),
   }));
   const rendererBefore = await readRendererCpuTicks();
+  const rendererProbeStartedAt = new Date().toISOString();
   const probeStartedAt = performance.now();
   const app = await localAppAnswers();
   const probeMs = Math.round(performance.now() - probeStartedAt);
@@ -231,7 +251,11 @@ async function sample() {
           ]
         : []),
       ...(app.state === "unavailable"
-        ? [`rendererCpuPct=${rendererCpuPct ?? "unmeasured"}`]
+        ? [
+            `rendererProbeStartedAt=${rendererProbeStartedAt}`,
+            `rendererProbeBoundary=${app.boundary}`,
+            `rendererCpuPct=${rendererCpuPct ?? "unmeasured"}`,
+          ]
         : []),
       ...(cpuStealDuringProbe
         ? ["evidence=hypervisor-cpu-steal-during-renderer-probe"]

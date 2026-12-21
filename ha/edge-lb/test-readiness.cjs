@@ -159,6 +159,8 @@ async function run() {
     diagnostics.some(
       (line) =>
         line.includes("rendererProbe=deadline") &&
+        line.includes("rendererProbeBoundary=response-headers") &&
+        /rendererProbeStartedAt=\S+/.test(line) &&
         /rendererCpuPct=[0-9]+$/.test(line.replace(/ evidence=\S+$/, "")),
     ),
     diagnostics.join("\n"),

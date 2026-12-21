@@ -2489,6 +2489,19 @@ class Evidence(unittest.TestCase):
             "dbProbeHostCpuStealPct": "63",
         })
 
+    def test_readiness_receipt_keeps_renderer_deadline_boundary(self):
+        entry = {
+            "_SYSTEMD_UNIT": "ha-app-readiness@next-vibe-app.service",
+            "MESSAGE": "2026-12-21T12:24:08.251Z db=true app=unavailable "
+            "readiness=v1-renderer-unavailable rendererProbe=deadline dbPath=local "
+            "rendererProbeStartedAt=2026-12-21T12:24:07.400Z rendererProbeBoundary=response-headers "
+            "rendererProbeMs=851 hostCpuStealPct=10 rendererCpuPct=55",
+        }
+        level, message, details, _ = host.journal_diagnostic_receipt(entry, "next-vibe-app")
+        self.assertEqual((level, message), ("error", "HA app readiness: renderer unavailable"))
+        self.assertEqual(details["rendererProbeStartedAt"], "2026-12-21T12:24:07.400Z")
+        self.assertEqual(details["rendererProbeBoundary"], "response-headers")
+
     def test_journald_collection_reports_ha_services_docker_and_kernel_oom_with_window_bounds(self):
         entries = [
             # At exact start boundary -> excluded so adjacent windows never double-count
