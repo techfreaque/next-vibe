@@ -28,6 +28,10 @@ import {
   type MediaToolTiming,
   takeMediaToolTiming,
 } from "../../../shared/media-tool-timing";
+import {
+  takeWebSearchTurnTiming,
+  type WebSearchTurnTiming,
+} from "../../../web-search/turn-timing-evidence";
 import { ChatModelId } from "../../models";
 import type {
   describeProviderTransportError,
@@ -763,6 +767,7 @@ export class TurnTiming {
   >();
   private fallbackToolMsTotal = 0;
   private readonly mediaToolTimings = new Map<number, MediaToolTiming>();
+  private readonly webSearchTimings = new Map<number, WebSearchTurnTiming>();
   private readonly stepSpeechAttempts = new Map<
     number,
     readonly MediaProviderAttempt[]
@@ -1161,6 +1166,10 @@ export class TurnTiming {
           if (mediaTiming) {
             this.mediaToolTimings.set(index, mediaTiming);
           }
+          const webSearchTiming = takeWebSearchTurnTiming(slowest.toolCallId);
+          if (webSearchTiming) {
+            this.webSearchTimings.set(index, webSearchTiming);
+          }
           const outcome = result?.content.find(
             (part) =>
               (part.type === "tool-error" || part.type === "tool-result") &&
@@ -1317,6 +1326,10 @@ export class TurnTiming {
       return;
     }
     this.slowestToolCallIds.set(index, fallback.toolCallId);
+    const webSearchTiming = takeWebSearchTurnTiming(fallback.toolCallId);
+    if (webSearchTiming) {
+      this.webSearchTimings.set(index, webSearchTiming);
+    }
     if (
       fallback.toolName === FETCH_URL_ALIAS ||
       fallback.toolName === FETCH_URL_SHORT_ALIAS
@@ -2650,6 +2663,10 @@ export class TurnTiming {
         mediaTool:
           slowPhase === "tool-execution" && slowStepIndex !== undefined
             ? this.mediaToolTimings.get(slowStepIndex)
+            : undefined,
+        webSearch:
+          slowPhase === "tool-execution" && slowStepIndex !== undefined
+            ? this.webSearchTimings.get(slowStepIndex)
             : undefined,
         speechAttempts:
           slowPhase === "step-finalization-speech" &&

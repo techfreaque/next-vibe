@@ -26,6 +26,7 @@ import {
   type WebSearchResponse,
 } from "./provider";
 import { WebSearchRepository } from "./repository";
+import { takeWebSearchTurnTiming } from "./turn-timing-evidence";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -104,6 +105,7 @@ function disableEngine(id: SearchProviderValue): void {
 async function run(
   data: { diverse?: boolean; provider?: typeof SearchProvider.AUTO },
   platform: Platform,
+  callerToolCallId?: string,
 ): ReturnType<typeof WebSearchRepository.search> {
   return WebSearchRepository.search(
     {
@@ -117,7 +119,7 @@ async function run(
     logger,
     t,
     defaultLocale,
-    makeHeadlessContext(undefined, undefined, "UTC"),
+    { ...makeHeadlessContext(undefined, undefined, "UTC"), callerToolCallId },
     platform,
   );
 }
@@ -154,7 +156,8 @@ describe("web search settlement", () => {
     ).mockResolvedValue(success({}));
     restores.push(() => deduct.mockRestore());
 
-    const result = await run({ diverse: true }, Platform.AI);
+    const toolCallId = "diverse-search-timing";
+    const result = await run({ diverse: true }, Platform.AI, toolCallId);
     expect(result.success).toBe(true);
     if (!result.success) {
       return;
@@ -170,6 +173,24 @@ describe("web search settlement", () => {
     expect(deduct.mock.calls[0]?.[1]).toBe(
       FEATURE_COSTS.MOJEEK_SEARCH,
     );
+    expect(takeWebSearchTurnTiming(toolCallId)).toMatchObject({
+      preferenceMs: expect.any(Number),
+      settlementMs: expect.any(Number),
+      attempts: [
+        {
+          provider: SearchProvider.BRAVE,
+          admissionMs: expect.any(Number),
+          adapterMs: expect.any(Number),
+          outcome: "served",
+        },
+        {
+          provider: SearchProvider.MOJEEK,
+          admissionMs: expect.any(Number),
+          adapterMs: expect.any(Number),
+          outcome: "served",
+        },
+      ],
+    });
   });
 
   it("logs one terminal error and preserves an empty response when every engine is empty", async () => {

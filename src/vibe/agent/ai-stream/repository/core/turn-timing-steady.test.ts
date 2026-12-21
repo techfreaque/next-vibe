@@ -10,6 +10,8 @@ import {
   type MediaToolTiming,
   recordMediaToolTiming,
 } from "../../../shared/media-tool-timing";
+import { SearchProvider } from "../../../web-search/enum";
+import { recordWebSearchTurnTiming } from "../../../web-search/turn-timing-evidence";
 import { ChatModelId } from "../../models";
 import {
   expectedOwnMediaToolMs,
@@ -2545,6 +2547,58 @@ it("keeps local access stage durations in the slow warning", async () => {
           slowPhaseMs: 22_300,
           accessStages: { threadAccess: 22_000, queueAdmission: 300 },
         }),
+      }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("includes the provider and local stages of a slow wrapped Web Search", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const webSearch = {
+      totalMs: 39_062,
+      preferenceMs: 103,
+      settlementMs: 278,
+      attempts: [
+        {
+          provider: SearchProvider.BRAVE,
+          startMs: 103,
+          admissionMs: 15,
+          adapterMs: 38_666,
+          outcome: "served",
+        },
+      ],
+    } satisfies Parameters<typeof recordWebSearchTurnTiming>[1];
+    recordWebSearchTurnTiming("search", webSearch);
+    now = 46_286;
+    timing.sdkStepEnded(0, now, 7_224, { search: 39_062 }, {
+      toolCalls: [
+        {
+          toolCallId: "search",
+          toolName: "execute-tool",
+          input: { toolName: "web-search", input: { query: "fixture" } },
+        },
+      ],
+      content: [],
+    });
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.DEEPSEEK_V4_1_FLASH,
+      "nano-gpt",
+      "run-fixture",
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({
+        slowPhase: "tool-execution",
+        slowCause: "web-search",
+        slowTurnTiming: expect.objectContaining({ webSearch }),
       }),
     );
   } finally {

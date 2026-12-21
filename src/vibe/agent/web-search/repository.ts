@@ -46,6 +46,10 @@ import {
   type WebSearchOptions,
   type WebSearchResponse,
 } from "./provider";
+import {
+  recordWebSearchTurnTiming,
+  type SearchAttemptTiming,
+} from "./turn-timing-evidence";
 
 /**
  * Unified Web Search Repository
@@ -117,7 +121,21 @@ export class WebSearchRepository {
 
     // Engine choice: an AI pick is a hint, the user's saved engine wins over it;
     // a human's explicit form choice wins over the saved one.
+    const startedAt = performance.now();
     const saved = await this.getUserSearchProvider(user, logger);
+    const preferenceMs = Math.round(performance.now() - startedAt);
+    const measurements: SearchMeasurements = {
+      startedAt,
+      settlementMs: 0,
+      attempts: [],
+    };
+    const record = (): void =>
+      recordWebSearchTurnTiming(toolExecutionContext.callerToolCallId, {
+        totalMs: Math.round(performance.now() - startedAt),
+        preferenceMs,
+        settlementMs: measurements.settlementMs,
+        attempts: measurements.attempts,
+      });
     const selection = selectSearchEngine({
       requested: data.provider ?? null,
       saved,
@@ -134,6 +152,7 @@ export class WebSearchRepository {
     }
 
     if (chain.length === 0) {
+      record();
       if (explicitProvider && explicitProvider !== SearchProvider.AUTO) {
         return fail({
           message: t("get.errors.providerUnavailable.title"),
@@ -163,8 +182,10 @@ export class WebSearchRepository {
         logger,
         locale,
         toolExecutionContext,
+        measurements,
       );
       if (diverse) {
+        record();
         return diverse;
       }
     }
@@ -183,7 +204,6 @@ export class WebSearchRepository {
     for (const [index, providerConfig] of chain.entries()) {
       logger.info("Web search dispatching", {
         provider: providerConfig.id,
-        query: data.query.slice(0, 50),
       });
 
       lastProvider = providerConfig.id;
@@ -202,6 +222,7 @@ export class WebSearchRepository {
           logger,
           locale,
           toolExecutionContext,
+          measurements,
         },
         FEATURE_COSTS.BRAVE_SEARCH,
         true,
@@ -283,9 +304,14 @@ export class WebSearchRepository {
     }
 
     if (served) {
+      const settlementStartedAt = performance.now();
       await this.settleCharge(user, [served], logger, locale);
+      measurements.settlementMs += Math.round(
+        performance.now() - settlementStartedAt,
+      );
     }
 
+    record();
     return (
       lastResult ??
       fail({
@@ -311,6 +337,7 @@ export class WebSearchRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
     toolExecutionContext: ToolExecutionContext,
+    measurements: SearchMeasurements,
   ): Promise<ResponseType<WebSearchResponse> | null> {
     const independent = resolveSearchProviderChain(SearchProvider.AUTO).filter(
       (p) => p.id !== SearchProvider.KAGI,
@@ -325,6 +352,7 @@ export class WebSearchRepository {
       locale,
       user,
       toolExecutionContext,
+      measurements,
     };
     const run = (
       config: SearchProviderConfig,
@@ -362,11 +390,15 @@ export class WebSearchRepository {
       served.map((s) => s.data.results),
       (data.maxResults ?? 5) * served.length,
     );
+    const settlementStartedAt = performance.now();
     await this.settleCharge(
       user,
       served.map((s) => s.run),
       logger,
       locale,
+    );
+    measurements.settlementMs += Math.round(
+      performance.now() - settlementStartedAt,
     );
     return success({
       usedProvider: served[0].run.config.id,
@@ -381,8 +413,23 @@ export class WebSearchRepository {
     includedCredits: number,
     acceptAnswer: boolean,
   ): Promise<SearchRun> {
-    const { user, logger, locale, query, options, toolExecutionContext } =
-      input;
+    const {
+      user,
+      logger,
+      locale,
+      query,
+      options,
+      toolExecutionContext,
+      measurements,
+    } = input;
+    const start = performance.now();
+    const attempt: SearchAttemptTiming = {
+      provider: config.id,
+      startMs: Math.round(start - measurements.startedAt),
+      admissionMs: 0,
+      outcome: "admission-refused",
+    };
+    measurements.attempts.push(attempt);
     const extra = this.additionalCharge(config, includedCredits);
     let holdId: string | undefined;
     let spendable: number | undefined;
@@ -402,9 +449,11 @@ export class WebSearchRepository {
         locale,
       );
       if (!reservation.success) {
+        attempt.admissionMs = Math.round(performance.now() - start);
         return { config, response: reservation, admissionFailed: true };
       }
       if (!reservation.data.holdId) {
+        attempt.admissionMs = Math.round(performance.now() - start);
         return {
           config,
           response: fail({
@@ -449,6 +498,7 @@ export class WebSearchRepository {
           });
         });
         if (!cap.success) {
+          attempt.admissionMs = Math.round(performance.now() - start);
           return { config, response: cap, admissionFailed: true };
         }
         capReservationId = cap.data?.reservationId;
@@ -463,8 +513,23 @@ export class WebSearchRepository {
           }
         }, CREDIT_HOLD_KEEPALIVE_MS);
       }
+      const adapterStart = performance.now();
+      attempt.admissionMs = Math.round(adapterStart - start);
       const response = await config
-        .search(query, options, logger, locale, user, toolExecutionContext)
+        .search(
+          query,
+          {
+            ...options,
+            observeSupplier: (evidence) => {
+              attempt.supplierStatus = evidence.status;
+              options.observeSupplier?.(evidence);
+            },
+          },
+          logger,
+          locale,
+          user,
+          toolExecutionContext,
+        )
         .catch((error) => {
           logger.error(
             `Web search failed while calling ${config.creditAttribution.label}`,
@@ -482,6 +547,12 @@ export class WebSearchRepository {
         response.success &&
         (response.data.results.length > 0 ||
           (acceptAnswer && Boolean(response.data.output?.trim())));
+      attempt.adapterMs = Math.round(performance.now() - adapterStart);
+      attempt.outcome = served
+        ? "served"
+        : response.success
+          ? "empty"
+          : "failed";
       return { config, response, holdId, capReservationId, keepAlive };
     } finally {
       if (!served) {
@@ -584,4 +655,11 @@ interface SearchDispatchInput {
   locale: CountryLanguage;
   user: JwtPayloadType;
   toolExecutionContext: ToolExecutionContext;
+  measurements: SearchMeasurements;
+}
+
+interface SearchMeasurements {
+  startedAt: number;
+  settlementMs: number;
+  attempts: SearchAttemptTiming[];
 }
