@@ -66,6 +66,7 @@ export type ReferenceProbeResult =
         | "magic-bytes";
       /** The SSRF guard's refusal when it stopped the link (null otherwise). */
       guardRefusal?: string | null;
+      deadlineExceeded?: true;
     };
 
 const PROBE_TIMEOUT_MS = 8000;
@@ -395,6 +396,7 @@ export async function inlineExternalReference(params: {
       status: null,
       contentType: null,
       probeStage: "fetch-error",
+      ...(signal.aborted && { deadlineExceeded: true }),
     });
   }
   if (!response) {
@@ -404,6 +406,7 @@ export async function inlineExternalReference(params: {
       contentType: null,
       probeStage: "public-url-guard",
       guardRefusal,
+      ...(signal.aborted && { deadlineExceeded: true }),
     });
   }
   const contentType =
@@ -453,6 +456,7 @@ export async function inlineExternalReference(params: {
         status: response.status,
         contentType,
         probeStage: "body",
+        ...(signal.aborted && { deadlineExceeded: true }),
       });
     }
     return hasMediaSignature(head, mediaKind)
@@ -469,6 +473,7 @@ export async function inlineExternalReference(params: {
       status: response.status,
       contentType,
       probeStage: "body",
+      ...(signal.aborted && { deadlineExceeded: true }),
     });
   }
   if (body.tooLarge) {

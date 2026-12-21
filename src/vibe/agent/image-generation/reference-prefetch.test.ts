@@ -26,6 +26,7 @@ import * as storageIndex from "../chat/storage/index";
 import * as envAvailability from "../env-availability";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import * as media from "../shared/media-generation";
+import { takeMediaToolTiming } from "../shared/media-tool-timing";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import { ImageGenModelId } from "./models";
@@ -41,7 +42,7 @@ const PROVIDER_IMAGE = "https://cdn.aimlapi.example.test/out.png";
 
 type FetchCall = { url: string };
 
-async function setup(reference: (url: string) => Response): Promise<{
+async function setup(reference: (url: string) => Response | Promise<Response>): Promise<{
   calls: FetchCall[];
   provider: ReturnType<typeof spyOn<typeof aimlapiProvider, "generateWithAimlapi">>;
   deduct: ReturnType<typeof spyOn<typeof media, "deductMediaCredits">>;
@@ -117,6 +118,7 @@ async function setup(reference: (url: string) => Response): Promise<{
 function run(
   inputMediaUrl: string,
   logger = createEndpointLogger(false, "en-US"),
+  callerToolCallId?: string,
 ): ReturnType<typeof ImageGenerationRepository.generateImage> {
   const { t } = scopedTranslation.scopedT("en-US");
   return ImageGenerationRepository.generateImage(
@@ -134,7 +136,7 @@ function run(
     "en-US",
     logger,
     t,
-    rootlessToolExecutionContext(),
+    { ...rootlessToolExecutionContext(), callerToolCallId },
     Platform.AI,
   );
 }
@@ -151,19 +153,26 @@ describe("image generation reference links", () => {
     const info = spyOn(logger, "info");
     const warn = spyOn(logger, "warn");
     const error = spyOn(logger, "error");
-    const result = await run(LOOKASIDE, logger);
+    const callerToolCallId = "reference-web-page";
+    const result = await run(LOOKASIDE, logger, callerToolCallId);
     expect(result.success).toBe(false);
     expect(result.success ? "" : result.message).toContain("93.184.215.14");
     expect(result.success ? null : result.expected).toBe(true);
     expect(httpFailureSource(result)).toEqual({
       stage: "handler-result",
       denialCode: "image-reference-not-media",
-      evidence: { publicHttpStatus: 200 },
+      evidence: { publicHttpStatus: 200, probeStage: "content-type" },
     });
     expect(provider).not.toHaveBeenCalled();
     expect(calls.map((call) => call.url)).toEqual([LOOKASIDE]);
     expect(deduct).not.toHaveBeenCalled();
     expect(releaseCalls).toEqual([false]);
+    expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
+      tool: "generate_image",
+      referenceMs: expect.any(Number),
+      deliveryMs: 0,
+      attempts: [],
+    });
     expect(info).toHaveBeenCalledWith(
       OperationalOutcome.REFERENCE_LINK_NOT_MEDIA,
       expect.objectContaining({
@@ -195,7 +204,7 @@ describe("image generation reference links", () => {
     expect(httpFailureSource(result)).toEqual({
       stage: "handler-result",
       denialCode: "image-reference-unreachable",
-      evidence: { publicHttpStatus: 403 },
+      evidence: { publicHttpStatus: 403, probeStage: "http-status" },
     });
     expect(provider).not.toHaveBeenCalled();
     expect(deduct).not.toHaveBeenCalled();
@@ -208,6 +217,35 @@ describe("image generation reference links", () => {
         probeStage: "http-status",
       }),
     );
+  });
+
+  it("records the existing reference deadline when headers never arrive", async () => {
+    const controller = new AbortController();
+    const { provider, deduct, releaseCalls } = await setup(() => {
+      controller.abort();
+      return Promise.reject(new DOMException("Fixture deadline", "TimeoutError"));
+    });
+    spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+    const callerToolCallId = "reference-header-deadline";
+    const result = await run(SIGNED_CDN, undefined, callerToolCallId);
+    expect(result.success).toBe(false);
+    expect(httpFailureSource(result)).toEqual({
+      stage: "handler-result",
+      denialCode: "image-reference-unreachable",
+      evidence: {
+        publicHttpStatus: null,
+        probeStage: "fetch-error",
+        deadlineExceeded: true,
+      },
+    });
+    expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
+      tool: "generate_image",
+      referenceMs: expect.any(Number),
+      attempts: [],
+    });
+    expect(provider).not.toHaveBeenCalled();
+    expect(deduct).not.toHaveBeenCalled();
+    expect(releaseCalls).toEqual([false]);
   });
 
   it("sends a fetchable third-party image to the provider as bytes", async () => {

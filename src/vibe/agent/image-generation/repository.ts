@@ -1581,7 +1581,9 @@ export class ImageGenerationRepository {
         ...deliveredSize(dimensions),
       });
     } finally {
-      if (providerAttempts.length > 0) {
+      // Reference preparation can account for the whole tool wait even when
+      // it refuses before a paid provider attempt exists.
+      if (data.inputMediaUrl || providerAttempts.length > 0) {
         recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
           tool: "generate_image",
           referenceMs,
@@ -1680,7 +1682,11 @@ export class ImageGenerationRepository {
         failure.reason === "notMedia"
           ? "image-reference-not-media"
           : "image-reference-unreachable",
-        { publicHttpStatus: failure.status ?? null },
+        {
+          publicHttpStatus: failure.status,
+          probeStage: failure.probeStage,
+          ...(failure.deadlineExceeded && { deadlineExceeded: true }),
+        },
       );
     }
     return withRouteFailureSource(
