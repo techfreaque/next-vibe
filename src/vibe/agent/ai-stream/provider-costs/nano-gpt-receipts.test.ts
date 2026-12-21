@@ -90,6 +90,45 @@ describe("NanoGPT receipt lookup", () => {
     });
   });
 
+  it("distinguishes a receipt transport failure before headers from an unreadable receipt", async () => {
+    const reset = Object.assign(new Error("fixture private diagnostic"), {
+      code: "ECONNRESET",
+    });
+    const rejected = await lookupNanoGptReceipt(requestId, {
+      apiKey: "test-key",
+      fetchImpl: Object.assign(mock(() => Promise.reject(reset)), {
+        preconnect: fetch.preconnect,
+      }),
+    });
+    expect(rejected).toMatchObject({
+      kind: "retry",
+      reason: "receipt-transport-error",
+      lookupReceipt: {
+        elapsedMs: expect.any(Number),
+        failureStage: "response-headers",
+        nativeErrorCode: "ECONNRESET",
+      },
+    });
+    expect(JSON.stringify(rejected)).not.toContain("fixture private diagnostic");
+    const unreadable = await lookupNanoGptReceipt(requestId, {
+      apiKey: "test-key",
+      fetchImpl: fakeFetch(new Response("fixture invalid JSON", {
+        headers: { "X-Request-Id": "fixture-unreadable-receipt" },
+      })),
+    });
+    expect(unreadable).toMatchObject({
+      kind: "retry",
+      reason: "receipt-transport-error",
+      lookupReceipt: {
+        status: 200,
+        requestId: "fixture-unreadable-receipt",
+        failureStage: "receipt-body",
+        errorName: "SyntaxError",
+      },
+    });
+    expect(JSON.stringify(unreadable)).not.toContain("fixture invalid JSON");
+  });
+
   it.each([
     { ...receipt, request_id: "another-receipt" },
     { ...receipt, currency: "XNO" },

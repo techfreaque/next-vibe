@@ -462,6 +462,13 @@ describe("ProviderCostsRepository.settle", () => {
         { providerJobId: ids.nanoBilledStep },
       );
       expect(charge.success).toBe(true);
+      const billed = await db
+        .select({ amount: creditTransactions.amount })
+        .from(creditTransactions)
+        .where(eq(creditTransactions.providerJobId, ids.nanoBilledStep));
+      expect(billed).toHaveLength(1);
+      const debitedCredits = -(billed[0]?.amount ?? 0);
+      expect(debitedCredits).toBeGreaterThan(0);
 
       const id = crypto.randomUUID();
       rowIds.push(id);
@@ -522,7 +529,7 @@ describe("ProviderCostsRepository.settle", () => {
         `${ids.nanoUnbilled}:body:-:200:${ChatModelId.CLAUDE_SONNET_5_5}:charged:0(turn `,
       );
       expect(errors[0]).toContain(
-        ` debited 0.69cr for its other steps):turnEnd:eof:resentTo:${ApiProvider.AIMLAPI}:lookupAttempts:1`,
+        ` debited ${debitedCredits}cr for its other steps):turnEnd:eof:resentTo:${ApiProvider.AIMLAPI}:lookupAttempts:1`,
       );
       expect(errors[0]).toContain(
         JSON.stringify({

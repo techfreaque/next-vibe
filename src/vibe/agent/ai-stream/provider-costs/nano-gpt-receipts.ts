@@ -13,7 +13,10 @@ import { resolveWalletProviderApiKey } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { mediaResponseReceipt } from "../../shared/media-tool-timing";
 import { sseEventData, SseEventDecoder } from "../providers/shared/sse-events";
-import { forwardWireObserver } from "../providers/shared/stream-transport";
+import {
+  describeProviderTransportError,
+  forwardWireObserver,
+} from "../providers/shared/stream-transport";
 import { readNanoGptCostUsd } from "../providers/shared/upstream-cost";
 import { closedBodyEnd } from "./body-end";
 import {
@@ -353,12 +356,17 @@ export function recordNanoGptRequest(
 
 export type NanoGptLookupReceipt = {
   elapsedMs: number;
-  status: number;
+  status?: number;
   requestId?: string;
   lookupStartedAt?: string;
   retryAfterAt?: string;
   providerResponseDate?: string;
   edgeRequestId?: string;
+  failureStage?: "response-headers" | "receipt-body";
+  errorName?: string;
+  nativeErrorCode?: string | null;
+  nativeCauseCode?: string | null;
+  nativeCauseName?: string | null;
 };
 
 type NanoGptReceiptResult =
@@ -390,12 +398,20 @@ export async function lookupNanoGptReceipt(
   const fetchImpl = options?.fetchImpl ?? fetch;
   const startedAt = performance.now();
   const lookupStartedAt = new Date();
+  let lookupReceipt: NanoGptLookupReceipt | undefined;
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- external NanoGPT billing API
     const response = await fetchImpl(
       `https://api.nano-gpt.com/api/v1/usage/requests/${encodeURIComponent(id)}`,
       { headers: { "x-api-key": apiKey }, signal: AbortSignal.timeout(3000) },
     );
+    lookupReceipt = {
+      status: response.status,
+      lookupStartedAt: lookupStartedAt.toISOString(),
+      elapsedMs: Math.round(performance.now() - startedAt),
+      requestId: readNanoGptRequestId(response.headers.get("x-request-id")),
+      ...mediaResponseReceipt(Object.fromEntries(response.headers)),
+    };
     if (response.ok) {
       const parsed = receiptSchema.safeParse(await response.json());
       return parsed.success && parsed.data.request_id === id
@@ -404,15 +420,12 @@ export async function lookupNanoGptReceipt(
             usd: parsed.data.cost,
             accountedAt: new Date(parsed.data.created_at),
           }
-        : { kind: "failed", reason: "invalid-or-non-USD-receipt" };
+        : {
+            kind: "failed",
+            reason: "invalid-or-non-USD-receipt",
+            lookupReceipt,
+          };
     }
-    const lookupReceipt: NanoGptLookupReceipt = {
-      status: response.status,
-      lookupStartedAt: lookupStartedAt.toISOString(),
-      elapsedMs: Math.round(performance.now() - startedAt),
-      requestId: readNanoGptRequestId(response.headers.get("x-request-id")),
-      ...mediaResponseReceipt(Object.fromEntries(response.headers)),
-    };
     // Headers already establish the HTTP result, even if the body is reset.
     await response.body?.cancel().catch(() => undefined);
     const reason = `HTTP ${response.status}`;
@@ -429,8 +442,23 @@ export async function lookupNanoGptReceipt(
       return { kind: "retry", reason, retryAt, lookupReceipt };
     }
     return { kind: "failed", reason, lookupReceipt };
-  } catch {
-    return { kind: "retry", reason: "receipt-transport-error", retryAt: NaN };
+  } catch (error) {
+    // Keep the failure evidence without copying an error message or body
+    // from the billing endpoint. The existing receipt retry window applies.
+    const transportError = error instanceof Error ? error : undefined;
+    return {
+      kind: "retry",
+      reason: "receipt-transport-error",
+      retryAt: NaN,
+      lookupReceipt: {
+        ...lookupReceipt,
+        lookupStartedAt: lookupStartedAt.toISOString(),
+        elapsedMs: Math.round(performance.now() - startedAt),
+        failureStage: lookupReceipt ? "receipt-body" : "response-headers",
+        errorName: transportError?.name.match(/^[a-z][a-z0-9_.-]{0,63}$/i)?.[0],
+        ...describeProviderTransportError(transportError),
+      },
+    };
   }
 }
 
