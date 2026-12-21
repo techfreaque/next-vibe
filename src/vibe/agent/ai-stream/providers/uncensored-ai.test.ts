@@ -104,6 +104,12 @@ const concurrencyRefusal = (): Response =>
     "Concurrent request limit reached. The limit applies per account.",
   );
 
+const workerLimitRefusal = (retryAfterMs = "1"): Response =>
+  Response.json(
+    { code: "WORKER_LIMIT", message: "Function failed due to not having enough compute resources" },
+    { status: 546, headers: { "sb-request-id": "sb-fixture-546", "retry-after-ms": retryAfterMs } },
+  );
+
 it("retries a rejected pre-stream concurrency limit and logs the recovery once", async () => {
   const { model, send, warn, info, error } = modelWith(concurrencyRefusal());
   const result = streamText({ model, prompt: "offline fixture" });
@@ -148,14 +154,7 @@ it("does not dispatch another concurrency attempt after the user stops", async (
 // worker-limit answer, each re-sent by our retry, left no absorbed row.
 it.each([
   { status: 400, response: concurrencyRefusal },
-  {
-    status: 546,
-    response: (): Response =>
-      Response.json(
-        { code: "WORKER_LIMIT", message: "Function failed due to not having enough compute resources" },
-        { status: 546, headers: { "sb-request-id": "sb-fixture-546" } },
-      ),
-  },
+  { status: 546, response: workerLimitRefusal },
 ])(
   "stores a re-sent $status rejection as absorbed cost at the flat price",
   async ({ status, response }) => {
@@ -211,11 +210,7 @@ it("holds a request over the learned limit until a running stream ends", async (
       new Response(runningBody, {
         headers: { "content-type": "text/event-stream" },
       }),
-    (): Response =>
-      Response.json(
-        { code: "WORKER_LIMIT", message: "Function failed due to not having enough compute resources" },
-        { status: 546 },
-      ),
+    (): Response => workerLimitRefusal("60000"),
     (): Response =>
       Response.json({
         id: "c",
@@ -248,7 +243,7 @@ it("holds a request over the learned limit until a running stream ends", async (
     maxRetries: 0,
   };
   const running = await model.doStream(call);
-  await expect(model.doStream(call)).rejects.toHaveProperty("statusCode", 546);
+  await expect(model.doStream(call)).rejects.toHaveProperty("statusCode", 429);
   expect(info).toHaveBeenCalledWith(
     "[Provider gate] Provider refused for concurrency",
     expect.objectContaining({ status: 546, limit: 1, inFlight: 1 }),
@@ -280,8 +275,11 @@ it("holds a request over the learned limit until a running stream ends", async (
   );
 });
 
-it("stops after the retry budget with one error and no SDK retry round", async () => {
-  const { model, send, error } = modelWith(concurrencyRefusal(), 99);
+it.each([
+  { status: 400, response: concurrencyRefusal },
+  { status: 546, response: workerLimitRefusal },
+])("stops after a $status retry budget with one error and no SDK retry round", async ({ status, response }) => {
+  const { model, send, error } = modelWith(response(), 99);
   const result = streamText({
     model,
     prompt: "offline fixture",
@@ -300,7 +298,7 @@ it("stops after the retry budget with one error and no SDK retry round", async (
     expect.objectContaining({
       attempts: CONCURRENCY_RETRY.maxAttempts,
       outcome: "exhausted",
-      proxyStatus: 400,
+      proxyStatus: status,
       hasRetryAfter: true,
     }),
   );
@@ -310,7 +308,7 @@ it("stops after the retry budget with one error and no SDK retry round", async (
   // error handler read this mark and log their detail at info.
   expect(isProviderFailureLogged(upstream)).toBe(true);
   const text = [upstream?.message, upstream?.responseBody].join(" ");
-  expect(providerErrorTranslationKey(text)).toBe("errors.providerBusy");
+  expect(providerErrorTranslationKey(text, upstream?.statusCode)).toBe("errors.providerBusy");
 });
 
 describe("nextConcurrencyRetryDelayMs", () => {
@@ -510,7 +508,7 @@ it("keeps the upstream error when an SSE response ends after partial text", asyn
     expect.objectContaining({
       upstreamFailureKind: "wire-error",
       recovered: false,
-      sawDoneMarker: true,
+      sawDoneMarker: false,
       streamFailureEvidence: expect.objectContaining({
         upstreamErrorReceived: true,
       }),

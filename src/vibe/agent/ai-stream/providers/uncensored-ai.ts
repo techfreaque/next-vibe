@@ -1151,12 +1151,11 @@ export function createUncensoredAI(
       ) {
         recordBilledWithoutCharge(response);
       }
-      if (await isWrappedConcurrencyRefusal(response)) {
+      if (await isProviderConcurrencyRefusal(response)) {
         const retryAfter = response.headers.get("retry-after") ?? "";
         const retryAfterMs = response.headers.get("retry-after-ms") ?? "";
-        // Restore the real status (429) so the error reads as a rate limit.
-        // The model's retry wrapper (retryConcurrencyRefusals) retries it
-        // before any byte is streamed and logs the outcome once.
+        // Use the same retry budget for wrapped 429s and worker limits.
+        // The header preserves the status we recorded on the billed attempt.
         logger.debug("[UncensoredAI] Upstream concurrency limit refusal", {
           proxyStatus: response.status,
           retryAfter: retryAfter || null,
