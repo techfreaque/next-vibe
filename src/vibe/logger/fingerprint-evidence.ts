@@ -269,12 +269,15 @@ const UNCENSORED_AI_INTERRUPTED_FLAT_ESTIMATE =
   "[AI Stream] UncensoredAI interrupted stream did not report cost - billing flat estimate";
 const CONTEXT_OVERFLOW_BREAKDOWN =
   "[AI Stream] Context overflow: prompt size breakdown";
+const UNCENSORED_ROUTE_FILTER =
+  "[Route failover] Provider filtered an uncensored route";
 const ROUTE_FAILOVER_REPORTS = new Set([
   "[Route failover] Provider overloaded on route",
   "[Route failover] Provider paused the model family",
   "[Route failover] Provider returned repeated empty responses",
   "[Route failover] Replacement provider returned no answer",
   "[Route failover] Provider account balance too low",
+  UNCENSORED_ROUTE_FILTER,
 ]);
 const WS_DROPS = new Set([
   "[client] [WS Client] Connection lost",
@@ -1935,6 +1938,12 @@ function getEvidence(
     // overloaded model and a dropped connection share one error shape.
     const cause = field("streamErrorCause");
     return typeof cause === "string" ? [...shape, cause] : shape;
+  }
+
+  if (message === UNCENSORED_ROUTE_FILTER) {
+    // The provider refusal is the same when the replacement succeeds or
+    // fails. The paired replacement outcome stays in recent_evidence.
+    return [field("apiProvider"), field("providerModel"), field("kind")];
   }
 
   if (ROUTE_FAILOVER_REPORTS.has(message)) {

@@ -2177,6 +2177,32 @@ it("groups empty replacements by the serving provider, independent of receipt ID
   expect(fp("aimlapi", "fixture-receipt-1")).not.toBe(venice);
 });
 
+it("groups one uncensored route's filter errors across replacement outcomes", () => {
+  const message = "[Route failover] Provider filtered an uncensored route";
+  const first = {
+    apiProvider: "nano-gpt",
+    providerModel: "dealignai/deepseek-v4.1-flash-1214-uncensored",
+    kind: "content-policy",
+    source: "chat",
+    recovered: true,
+    ending: "recovered",
+  };
+  const fingerprint = fingerprintFromEvidence("error", null, message, [first]);
+  expect(fingerprint).toBeDefined();
+  expect(fingerprintFromEvidence("error", null, message, [{
+    ...first,
+    recovered: false,
+    ending: "next-route-failed",
+  }])).toBe(fingerprint);
+  for (const other of [
+    { apiProvider: "other-provider" },
+    { providerModel: "other-model" },
+    { kind: "other-refusal" },
+  ]) {
+    expect(fingerprintFromEvidence("error", null, message, [{ ...first, ...other }])).not.toBe(fingerprint);
+  }
+});
+
 it("groups route failover provider errors by provider, route, kind, and recovery", () => {
   const message = "[Route failover] Provider overloaded on route";
   const fp = (
