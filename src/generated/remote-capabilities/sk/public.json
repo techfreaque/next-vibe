@@ -43514,7 +43514,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Pozadie",
-          "description": "Farba medzier a prázdnych políčok mriežky: #rrggbb, #rrggbbaa alebo transparent.",
+          "description": "Pre medzery a prázdne políčka mriežky použi #rgb, #rrggbb, #rrggbbaa alebo transparent.",
           "placeholder": "#000000",
           "columns": 6,
           "schema": {

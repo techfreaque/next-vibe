@@ -751329,7 +751329,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Fond",
-          "description": "Couleur des espacements et des cases vides : #rrggbb, #rrggbbaa ou transparent.",
+          "description": "Choisissez #rgb, #rrggbb, #rrggbbaa ou transparent pour les espacements et les cases vides.",
           "placeholder": "#000000",
           "columns": 6,
           "schema": {

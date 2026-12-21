@@ -43509,7 +43509,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "बैकग्राउंड",
-          "description": "गैप और खाली ग्रिड सेल का रंग: #rrggbb, #rrggbbaa या transparent.",
+          "description": "गैप और ग्रिड की खाली जगहों के लिए #rgb, #rrggbb, #rrggbbaa या transparent का इस्तेमाल करें।",
           "placeholder": "#000000",
           "columns": 6,
           "schema": {

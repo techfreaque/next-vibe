@@ -751300,7 +751300,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Hintergrund",
-          "description": "Farbe der Abstände und leeren Rasterfelder: #rrggbb, #rrggbbaa oder transparent.",
+          "description": "Verwende für Abstände und leere Rasterfelder #rgb, #rrggbb, #rrggbbaa oder transparent.",
           "placeholder": "#000000",
           "columns": 6,
           "schema": {

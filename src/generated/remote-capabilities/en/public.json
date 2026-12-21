@@ -43514,7 +43514,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Background",
-          "description": "Colour of the gaps and empty grid cells: #rrggbb, #rrggbbaa or transparent.",
+          "description": "Use #rgb, #rrggbb, #rrggbbaa or transparent for gaps and empty grid cells.",
           "placeholder": "#000000",
           "columns": 6,
           "schema": {

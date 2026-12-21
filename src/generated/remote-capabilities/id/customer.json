@@ -384671,7 +384671,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Latar",
-          "description": "Warna jarak dan sel grid kosong: #rrggbb, #rrggbbaa, atau transparent.",
+          "description": "Gunakan #rgb, #rrggbb, #rrggbbaa, atau transparent untuk celah dan sel kisi yang kosong.",
           "placeholder": "#000000",
           "columns": 6,
           "schema": {

@@ -751323,7 +751323,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Tło",
-          "description": "Kolor odstępów i pustych pól siatki: #rrggbb, #rrggbbaa lub transparent.",
+          "description": "Dla odstępów i pustych pól siatki użyj #rgb, #rrggbb, #rrggbbaa lub transparent.",
           "placeholder": "#000000",
           "columns": 6,
           "schema": {

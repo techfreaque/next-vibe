@@ -384694,7 +384694,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Sfondo",
-          "description": "Colore degli spazi e delle celle vuote: #rrggbb, #rrggbbaa o transparent.",
+          "description": "Usa #rgb, #rrggbb, #rrggbbaa o transparent per gli spazi e le celle vuote.",
           "placeholder": "#000000",
           "columns": 6,
           "schema": {

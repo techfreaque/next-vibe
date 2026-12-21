@@ -384704,7 +384704,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Fondo",
-          "description": "Color de las separaciones y de las celdas vacías: #rrggbb, #rrggbbaa o transparent.",
+          "description": "Usa #rgb, #rrggbb, #rrggbbaa o transparent para las separaciones y las celdas vacías.",
           "placeholder": "#000000",
           "columns": 6,
           "schema": {
