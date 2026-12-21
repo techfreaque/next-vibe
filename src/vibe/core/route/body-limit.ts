@@ -66,10 +66,24 @@ export function isContentLengthTooLarge(contentLength: string | null): boolean {
 const BODY_BYTES_PER_TURN = 4 * 1024 * 1024;
 const BODY_CHUNKS_PER_TURN = 128;
 
-function yieldToEventLoop(): Promise<void> {
-  return new Promise<void>((resolve) => {
-    setImmediate(resolve);
-  });
+/** Bound work across already-buffered chunks whose reads finish in microtasks. */
+export function bodyWorkBudget(
+  bytesPerTurn = BODY_BYTES_PER_TURN,
+): (bytes: number) => Promise<void> | undefined {
+  let bytesThisTurn = 0;
+  let chunksThisTurn = 0;
+  return (bytes) => {
+    bytesThisTurn += bytes;
+    chunksThisTurn++;
+    if (bytesThisTurn < bytesPerTurn && chunksThisTurn < BODY_CHUNKS_PER_TURN) {
+      return undefined;
+    }
+    bytesThisTurn = 0;
+    chunksThisTurn = 0;
+    return new Promise<void>((resolve) => {
+      setImmediate(resolve);
+    });
+  };
 }
 
 /**
@@ -90,7 +104,7 @@ export async function readBoundedRequestBody(
   const reader = body.getReader();
   const chunks: Uint8Array[] = [];
   let receivedBytes = 0;
-  let nextYieldAt = BODY_BYTES_PER_TURN;
+  const readBudget = bodyWorkBudget();
   try {
     for (;;) {
       const { done, value } = await reader.read();
@@ -103,14 +117,9 @@ export async function readBoundedRequestBody(
         return { tooLarge: true, receivedBytes };
       }
       chunks.push(value);
-      if (
-        receivedBytes >= nextYieldAt ||
-        chunks.length % BODY_CHUNKS_PER_TURN === 0
-      ) {
-        // Next may already have the whole body buffered. Those reads finish
-        // in microtasks, so give readiness and other requests an event-loop turn.
-        await yieldToEventLoop();
-        nextYieldAt = receivedBytes + BODY_BYTES_PER_TURN;
+      const pause = readBudget(value.byteLength);
+      if (pause) {
+        await pause;
       }
     }
   } finally {
@@ -118,14 +127,14 @@ export async function readBoundedRequestBody(
   }
   const bytes = new Uint8Array(receivedBytes);
   let offset = 0;
-  nextYieldAt = BODY_BYTES_PER_TURN;
+  const copyBudget = bodyWorkBudget();
   for (const chunk of chunks) {
-    if (offset >= nextYieldAt) {
-      await yieldToEventLoop();
-      nextYieldAt = offset + BODY_BYTES_PER_TURN;
-    }
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
+    const pause = copyBudget(chunk.byteLength);
+    if (pause) {
+      await pause;
+    }
   }
   return { tooLarge: false, bytes };
 }

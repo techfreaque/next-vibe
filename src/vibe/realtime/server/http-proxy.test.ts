@@ -577,6 +577,42 @@ it("frames a buffered request using its byte count and forwards a request id", a
   });
 });
 
+it("gives readiness a turn while copying an already buffered upload", async () => {
+  const chunk = new Uint8Array(512 * 1024);
+  const chunkCount = 18;
+  let pulled = 0;
+  let pulledAtOtherTurn = 0;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (pulled === 0) {
+        setImmediate(() => {
+          pulledAtOtherTurn = pulled;
+        });
+      }
+      controller.enqueue(chunk);
+      pulled++;
+      if (pulled === chunkCount) {
+        controller.close();
+      }
+    },
+  });
+  const length = chunk.byteLength * chunkCount;
+  const response = await handleHttpProxy(
+    new Request("http://127.0.0.1:3000/api/en-US/upload", {
+      method: "POST",
+      headers: { "content-length": String(length) },
+      body,
+    }),
+    { nextPort, logger, isShuttingDown: () => false },
+  );
+  expect(pulledAtOtherTurn).toBeGreaterThan(0);
+  expect(pulledAtOtherTurn).toBeLessThan(chunkCount);
+  expect(await response.json()).toMatchObject({
+    length: String(length),
+    bytes: length,
+  });
+});
+
 it("names the largest buffered request body in the recent-request summary", async () => {
   const body = JSON.stringify({ text: "x".repeat(1_500_000) });
   const response = await handleHttpProxy(

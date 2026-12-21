@@ -25,6 +25,7 @@ import http from "node:http";
 
 import { LEAD_ID_COOKIE_NAME, REQUEST_ID_HEADER_NAME } from "@/env/constants";
 
+import { bodyWorkBudget } from "../../core/route/body-limit";
 import { parseError } from "../../core/utils/parse-error";
 import {
   getVisitorTelemetryEndpoint,
@@ -407,6 +408,7 @@ async function readBodyIntoBuffer(
   const chunks: Uint8Array[] = [];
   let filled = 0;
   const reader = stream.getReader();
+  const readBudget = bodyWorkBudget();
   try {
     for (;;) {
       const { done, value } = await reader.read();
@@ -423,6 +425,10 @@ async function readBodyIntoBuffer(
         }
       }
       filled = end;
+      const pause = readBudget(value.byteLength);
+      if (pause) {
+        await pause;
+      }
     }
   } finally {
     reader.releaseLock();
@@ -435,16 +441,13 @@ async function readBodyIntoBuffer(
   }
   const result = new Uint8Array(filled);
   let offset = 0;
-  let copiedSinceYield = 0;
+  const copyBudget = bodyWorkBudget(FETCH_BODY_STREAM_CHUNK_BYTES);
   for (const chunk of chunks) {
     result.set(chunk, offset);
     offset += chunk.byteLength;
-    copiedSinceYield += chunk.byteLength;
-    if (copiedSinceYield >= FETCH_BODY_STREAM_CHUNK_BYTES) {
-      copiedSinceYield = 0;
-      await new Promise<void>((resolve) => {
-        setImmediate(resolve);
-      });
+    const pause = copyBudget(chunk.byteLength);
+    if (pause) {
+      await pause;
     }
   }
   return result;
