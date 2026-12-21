@@ -806,6 +806,7 @@ export function createNanoGPT(
 } {
   const createFetch = (
     requestModel: string,
+    requestKind: "sdk-request" | "route-failover",
     failover?: RouteFailoverAttempts,
   ): ((input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) => {
     const fetchAttempt = async (
@@ -892,7 +893,9 @@ export function createNanoGPT(
       retried: boolean,
       signal: AbortSignal | null | undefined,
     ): boolean => {
-      if (!retried || signal?.aborted) {
+      // The raw replacement makes one request. It returns its own receipt
+      // before the caller records the failover outcome.
+      if (requestKind === "route-failover" || !retried || signal?.aborted) {
         logFailedRequest(
           attempt,
           signal?.aborted ? "request-aborted" : "not-retried",
@@ -1828,12 +1831,15 @@ export function createNanoGPT(
 
   return {
     chatCompletionRequest: (modelId, body, signal) =>
-      createFetch(modelId)(`${NANO_GPT_BASE_URL}/chat/completions`, {
-        method: "POST",
-        headers: nanoGptHeaders(),
-        body,
-        signal,
-      }),
+      createFetch(modelId, "route-failover")(
+        `${NANO_GPT_BASE_URL}/chat/completions`,
+        {
+          method: "POST",
+          headers: nanoGptHeaders(),
+          body,
+          signal,
+        },
+      ),
     chat: (modelId: string): OpenAICompatibleChatLanguageModel => {
       const failover =
         failoverRoute?.providerModel === modelId
@@ -1856,7 +1862,7 @@ export function createNanoGPT(
           // metadata, so the call bills real cost x markup.
           metadataExtractor: nanoGptCostExtractor,
           url: ({ path }) => `${NANO_GPT_BASE_URL}${path}`,
-          fetch: Object.assign(createFetch(modelId, failover), {
+          fetch: Object.assign(createFetch(modelId, "sdk-request", failover), {
             preconnect: fetchImpl.preconnect,
           }),
         },

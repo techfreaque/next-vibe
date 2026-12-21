@@ -18,7 +18,11 @@ import {
   isRouteStalled,
   PROVIDER_BALANCE_REPROBE_MS,
 } from "./route-stall-breaker";
-import { isProviderFailureLogged } from "./shared/provider-failure-receipt";
+import {
+  isProviderFailureLogged,
+  PROVIDER_FAILURE_LOGGED_HEADER,
+  PROVIDER_FAILURE_PENDING_HEADER,
+} from "./shared/provider-failure-receipt";
 import { nanoGptCostExtractor } from "./shared/upstream-cost";
 
 const rateLimitBody = JSON.stringify({
@@ -110,6 +114,52 @@ it("keeps an exhausted NanoGPT source chain visible and holds only the affected 
   expect(isRouteStalled({ apiProvider: ApiProvider.NANO_GPT, providerModel: model })).toBe(true);
   expect(isRouteStalled({ apiProvider: ApiProvider.NANO_GPT, providerModel: "other-model" })).toBe(false);
   clearRouteStalls();
+});
+
+it("records an exhausted single-request NanoGPT replacement before returning", async () => {
+  const reporter = createEndpointLogger(false, "en-US");
+  const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+  const body = {
+    error: {
+      message: "The service is temporarily unavailable.",
+      type: "service_unavailable",
+      code: "all_fallbacks_failed",
+    },
+  };
+  const send = mock(async () =>
+    Response.json(body, {
+      status: 503,
+      headers: { "x-request-id": "nano-direct-outage", "retry-after": "1" },
+    }),
+  );
+  const model = "nano-direct-outage-fixture";
+  const provider = createNanoGPT(
+    reporter,
+    Object.assign(send, { preconnect: fetch.preconnect }),
+  );
+  const response = await provider.chatCompletionRequest(
+    model,
+    JSON.stringify({ model, stream: true }),
+    undefined,
+  );
+
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(response.status).toBe(503);
+  expect(response.headers.get("retry-after")).toBe("1");
+  expect(await response.json()).toEqual(body);
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    "[NanoGPT] API Error",
+    expect.objectContaining({
+      upstreamErrorCode: "all_fallbacks_failed",
+      providerStepEvidence: expect.objectContaining({
+        providerRequestId: "nano-direct-outage",
+      }),
+      retryEvidence: expect.objectContaining({ ending: "not-retried" }),
+    }),
+  );
+  expect(response.headers.get(PROVIDER_FAILURE_LOGGED_HEADER)).toBe("1");
+  expect(response.headers.has(PROVIDER_FAILURE_PENDING_HEADER)).toBe(false);
 });
 
 it("holds the route on an exhausted supplier chain when the turn fails over (prod 2026-12-18 Kimi 503s)", async () => {
@@ -1515,25 +1565,6 @@ describe("NanoGPT provider account hold", () => {
       undefined,
     );
     expect(response.status).toBe(502);
-    // Abort or single non-retried check: call twice more to exhaust retries.
-    await provider.chatCompletionRequest(
-      "TEE/qwen4-35b-a3b-uncensored",
-      JSON.stringify({
-        model: "TEE/qwen4-35b-a3b-uncensored",
-        messages: [
-          {
-            role: "user",
-            content: [
-              {
-                type: "video_url",
-                video_url: { url: "data:video/mp4;base64,AAAA" },
-              },
-            ],
-          },
-        ],
-      }),
-      AbortSignal.abort(),
-    );
       expect(error).toHaveBeenCalledWith(
         "[NanoGPT] API Error",
         expect.objectContaining({
