@@ -73,19 +73,44 @@ export function redactTurnBilling(
   };
 }
 
-/**
- * Every server read that hands a stored message to a viewer goes through
- * here: the credit-refusal redaction plus the billing receipt rule.
- */
+/** Project stored metadata for the current viewer of a message. */
 export function redactMessageForViewer(
   message: ChatMessage,
   thread: UsageThreadView,
   user: JwtPayloadType,
 ): ChatMessage {
-  return redactTurnBilling(
+  const visible = redactTurnBilling(
     redactCreditRefusal(message, thread.rootFolderId, user),
     canSeeTurnBilling(thread, user),
   );
+  const { metadata } = visible;
+  if (
+    !metadata ||
+    (metadata.voterIds === undefined && metadata.voteDetails === undefined)
+  ) {
+    return visible;
+  }
+
+  const ownVote =
+    user.isPublic || !Array.isArray(metadata.voteDetails)
+      ? undefined
+      : metadata.voteDetails.find((vote) => vote?.userId === user.id);
+  return {
+    ...visible,
+    metadata: {
+      ...metadata,
+      voterIds: undefined,
+      voteDetails: ownVote
+        ? [
+            {
+              userId: ownVote.userId,
+              vote: ownVote.vote,
+              timestamp: ownVote.timestamp,
+            },
+          ]
+        : undefined,
+    },
+  };
 }
 
 function isWidgetRecord(
