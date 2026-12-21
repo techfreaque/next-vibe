@@ -2186,7 +2186,8 @@ async function* transformEvents(
               ? code
               : undefined);
           // Recovery eligibility does not change the provider failure kind.
-          const genericErrorFinish = failedFinish && !nanoGptRetryableCause;
+          const genericErrorFinish =
+            failedFinish && !nanoGptRetryableCause && !interrupted;
           const upstreamFailureKind = genericErrorFinish
             ? "error-finish"
             : malformed

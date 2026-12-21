@@ -312,6 +312,11 @@ describe("providerErrorTranslationKey", () => {
         "The provider stopped responding in the middle of the stream; please retry.",
       ),
     ).toBe(true);
+    const nanoGptStop = "The upstream stream stopped making progress. Please retry.";
+    expect(providerErrorTranslationKey(nanoGptStop)).toBe(
+      "errors.upstreamConnectionClosed",
+    );
+    expect(isTransientErrorText(nanoGptStop)).toBe(true);
     expect(
       providerErrorTranslationKey("Stream interrupted: peer closed connection"),
     ).toBe("errors.upstreamConnectionClosed");

@@ -222,6 +222,30 @@ describe("OpenUncensored structured stream interruption", () => {
     error: { message: "Model stopped responding" },
   });
 
+  it("reports NanoGPT's terminal progress stop without replaying the partial reply", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const resend = mock(async () => sse([text("Unexpected replay.")]));
+    const stopped = data({
+      choices: [{ index: 0, delta: {}, finish_reason: "error" }],
+      error: { message: "The upstream stream stopped making progress. Please retry." },
+    });
+    const result = await withBufferedToolCalls(sse([text("Partial."), stopped]), {
+      provider: "NanoGPT",
+      logger: { ...logger, error },
+      retry: { resend, replaceVisible: true },
+    }).text();
+    expect(result).toContain("Partial.");
+    expect(resend).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] Upstream reported an interrupted stream",
+      expect.objectContaining({
+        recovered: false,
+        retryBlockedBy: "provider-error-finish",
+        upstreamFailureKind: "interrupted",
+      }),
+    );
+  });
+
   it("uses the existing replacement protocol when a partial answer can be replaced", async () => {
     const resend = mock(async () => sse([text("Recovered."), finish("stop")]));
     const result = await withBufferedToolCalls(

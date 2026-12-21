@@ -16,7 +16,7 @@ export const TRANSIENT_ERROR_PATTERN =
  * same text is transient for the loop's log line and the task retry policy.
  */
 export const UPSTREAM_INTERRUPTED_PATTERN =
-  /\bupstream (?:connection closed|closed the connection)\b|\b(?:model|provider|upstream) stopped responding\b|\bstream (?:interrupted|stalled)\b|\bpeer closed connection\b|\bstream ended without a finish (?:reason|chunk)\b|\bstream ended before a terminal response event\b|\brouter_restarting\b/i;
+  /\bupstream (?:connection closed|closed the connection|stream stopped making progress)\b|\b(?:model|provider|upstream) stopped responding\b|\bstream (?:interrupted|stalled)\b|\bpeer closed connection\b|\bstream ended without a finish (?:reason|chunk)\b|\bstream ended before a terminal response event\b|\brouter_restarting\b/i;
 
 export function isTransientErrorText(errorText: string): boolean {
   return (
