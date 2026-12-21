@@ -598,7 +598,7 @@ export type CompactionProviderTiming = {
   providerModel: string;
   estimatedInputTokens: number;
   inputMessageCount: number;
-  requestedReasoningEffort: "high" | null;
+  requestedReasoningEffort: "low" | "high" | null;
   elapsedMs: number;
   preparationMs?: number;
   sdkProviderMs?: number;

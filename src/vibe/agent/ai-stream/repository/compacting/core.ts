@@ -869,14 +869,15 @@ export async function runCompactingLLM(params: {
   let toolCallCount = 0;
   const requestStartedAt = Date.now();
   const monotonicStartedAt = performance.now();
-  const openUncensoredHighReasoningModels: ReadonlySet<string> = new Set([
-    ChatModelId.GLM_5_3_FLASH_UNCENSORED,
-    ChatModelId.GLM_5_3_UNCENSORED,
+  // The full GLM route exhausted the entire summary budget on reasoning at
+  // high effort. Request low effort for its summaries to leave room for text.
+  const openUncensoredSummaryEffort = new Map<string, "low" | "high">([
+    [ChatModelId.GLM_5_3_UNCENSORED, "low"],
+    [ChatModelId.GLM_5_3_FLASH_UNCENSORED, "high"],
   ]);
   const requestedReasoningEffort =
-    modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
-    openUncensoredHighReasoningModels.has(modelConfig.providerModel)
-      ? "high"
+    modelConfig.apiProvider === ApiProvider.OPENUNCENSORED
+      ? (openUncensoredSummaryEffort.get(modelConfig.providerModel) ?? null)
       : null;
   const providerTiming: CompactionProviderTiming = {
     apiProvider: modelConfig.apiProvider,
@@ -1223,8 +1224,6 @@ export async function runCompactingLLM(params: {
       // The summary budget within the route's own output limit, never the
       // host default (output-token-limit.ts).
       maxOutputTokens: compactingOutputLimit,
-      // OpenUncensored GLM 5.3 uses max reasoning unless requested. The
-      // flagship spent 7,236 reasoning tokens before returning a 771-char summary.
       providerOptions: requestedReasoningEffort
         ? {
             [ApiProvider.OPENUNCENSORED]: {

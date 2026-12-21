@@ -435,7 +435,7 @@ it.each([
         expect(recordCompaction).toHaveBeenCalledWith(
           expect.objectContaining({
             providerModel: modelConfig.providerModel,
-            requestedReasoningEffort: minimaxSummary ? null : "high",
+            requestedReasoningEffort: minimaxSummary ? null : "low",
             firstSummaryMs: expect.any(Number),
             midStreamPartition: {
               triggerTokens: 32_000,
@@ -472,7 +472,7 @@ it.each([
         });
         expect(recordCompaction).toHaveBeenCalledWith(
           expect.objectContaining({
-            requestedReasoningEffort: "high",
+            requestedReasoningEffort: "low",
             summaryChars: 0,
             interruption: "outer-stream",
             outerAbortReason: AbortReason.USER_CANCELLED,
@@ -484,7 +484,11 @@ it.each([
         providerModel.doStreamCalls[0]?.providerOptions?.[
           ApiProvider.OPENUNCENSORED
         ],
-      ).toEqual(minimaxSummary ? undefined : { reasoningEffort: "high" });
+      ).toEqual(
+        minimaxSummary
+          ? undefined
+          : { reasoningEffort: outcome === "length-finish" ? "high" : "low" },
+      );
       const requestPrompt = JSON.stringify(
         providerModel.doStreamCalls[0]?.prompt,
       );
