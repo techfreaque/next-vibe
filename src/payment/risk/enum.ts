@@ -52,6 +52,9 @@ export const {
   SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS:
     "signal.sameAmountAfterInsufficientFunds",
   LOWER_AFTER_INSUFFICIENT_FUNDS: "signal.lowerAfterInsufficientFunds",
+  SCRIPT_SIGNUP: "signal.scriptSignup",
+  SCRIPT_CARD_ABUSE: "signal.scriptCardAbuse",
+  CARDHOLDER_NAME_MISMATCH: "signal.cardholderNameMismatch",
   RAPID_CARDS: "signal.rapidCards",
   SAME_CARD_RECOVERED: "signal.sameCardRecovered",
   REPEATED_PAYMENTS: "signal.repeatedPayments",

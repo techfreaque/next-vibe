@@ -296,16 +296,8 @@ function LockedStatus({ status }: { status: ApiUnlockStatus }): JSX.Element {
           className="m-0 text-sm text-destructive"
         >
           {appeal
-            ? verification.rejectReason
-              ? t("status.widget.appealRejectedReason", {
-                  reason: t(verification.rejectReason),
-                })
-              : t("status.widget.appealRejected")
-            : t("status.widget.rejected", {
-                reason: verification.rejectReason
-                  ? t(verification.rejectReason)
-                  : t("enums.rejectReason.other"),
-              })}
+            ? t("status.widget.appealRejected")
+            : t("status.widget.rejected")}
         </P>
       )}
       {status.selfieCode && !waitingPeriod && (

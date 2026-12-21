@@ -48,6 +48,8 @@ export const paymentAttemptActivitySchema = z.object({
   differentWhopAccountNames: z.boolean().optional(),
   globalCardholderNames: z.number().int().nonnegative().optional(),
   /** Failed attempts of this account in the last CARD_TESTING_WINDOW_HOURS. */
+  distinctCards24h: z.number().int().nonnegative().optional(),
+  whopRiskScore24h: z.number().nonnegative().optional(),
   failedAttempts24h: z.number().int().nonnegative().optional(),
   /** Distinct cardholders across this account's attempts in that window. */
   cardholderNames24h: z.number().int().nonnegative().optional(),

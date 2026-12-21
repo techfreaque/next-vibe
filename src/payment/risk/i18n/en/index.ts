@@ -39,6 +39,10 @@ export const translations = {
     refundFailed: "Protective refund failed",
   },
   signal: {
+    scriptSignup: "Signup has signs of automation",
+    scriptCardAbuse:
+      "Script signup on a hosting network with multiple cards and elevated Whop risk",
+    cardholderNameMismatch: "Cardholder name requires review",
     sameAmountAfterInsufficientFunds:
       "Paid same amount after insufficient funds: lowers risk",
     lowerAfterInsufficientFunds:

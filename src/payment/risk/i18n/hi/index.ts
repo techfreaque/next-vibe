@@ -40,6 +40,10 @@ export const translations: typeof enTranslations = {
     refundFailed: "सावधानी वाला रिफ़ंड विफल",
   },
   signal: {
+    scriptSignup: "साइनअप में स्वचालन के संकेत हैं",
+    scriptCardAbuse:
+      "होस्टिंग नेटवर्क से स्वचालित साइनअप, कई कार्ड और Whop पर बढ़ा जोखिम",
+    cardholderNameMismatch: "कार्डधारक के नाम की समीक्षा ज़रूरी है",
     sameAmountAfterInsufficientFunds:
       "अपर्याप्त राशि के कारण अस्वीकृति के बाद उतनी ही राशि का भुगतान हुआ: जोखिम घटता है",
     lowerAfterInsufficientFunds:

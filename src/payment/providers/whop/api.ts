@@ -101,6 +101,7 @@ export const whopPaymentSchema = z.object({
     })
     .nullable()
     .optional(),
+  risk_score: z.number().min(0).max(100).nullish().catch(null),
   three_ds_verified: z.boolean().nullable().optional(),
   verification_checks: z
     .object({ card_holder_name: z.string().nullable().optional() })

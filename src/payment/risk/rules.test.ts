@@ -73,6 +73,44 @@ describe("Card payment risk", () => {
     ).toBe(PaymentRiskLevel.LOW);
   });
 
+  it("requires review for a name mismatch without other evidence", () => {
+    const result = scorePaymentRisk({
+      ...missingEvidence,
+      cardholderNameMismatch: true,
+    });
+    expect(result.level).toBe(PaymentRiskLevel.HIGH_UNCLEAR);
+    expect(result.score).toBe(0);
+  });
+
+  it("clears correlated card abuse while treating a script signup as evidence only", () => {
+    const facts = {
+      ...missingEvidence,
+      processorScore: 67,
+      threeDsVerified: false,
+      scriptSignup: { hostingNetwork: true },
+      distinctCards24h: 3,
+    };
+    expect(scorePaymentRisk(facts).level).toBe(PaymentRiskLevel.CLEAR);
+    expect(scorePaymentRisk({ ...facts, scriptSignup: undefined }).level).toBe(
+      PaymentRiskLevel.LOW,
+    );
+    expect(scorePaymentRisk({ ...facts, processorScore: null }).level).toBe(
+      PaymentRiskLevel.LOW,
+    );
+    expect(scorePaymentRisk({ ...facts, distinctCards24h: 2 }).level).toBe(
+      PaymentRiskLevel.LOW,
+    );
+    expect(scorePaymentRisk({
+      ...facts,
+      distinctCards24h: 2,
+      failedAttempts24h: 1,
+      cardholderNames24h: 2,
+    }).level).toBe(PaymentRiskLevel.CLEAR);
+    expect(scorePaymentRisk({ ...missingEvidence, scriptSignup: facts.scriptSignup }).level).toBe(
+      PaymentRiskLevel.LOW,
+    );
+  });
+
   it("requires an ID check for cardholder name churn with independent weights", () => {
     for (const [count, points] of [
       [2, 25],

@@ -77,6 +77,7 @@ const cardEvidenceSchema = z.object({
   /** Merged address check; Whop only (Stripe leaves it unknown). */
   avsCheck: avsCheckSchema.optional(),
   billingNameIssue: billingNameIssueSchema.optional(),
+  cardholderNameCheckFailed: z.boolean().optional(),
 });
 export type CardPaymentEvidence = z.infer<typeof cardEvidenceSchema>;
 
@@ -84,6 +85,7 @@ const whopEvidenceRowSchema = cardEvidenceSchema.extend({
   cardholderName: textField,
   avsAddressCheck: textField,
   avsZipCheck: textField,
+  cardholderNameCheck: textField,
 });
 
 export function whopAvsFailed(value: string | null | undefined): boolean {
@@ -108,6 +110,7 @@ const whopEvidenceFields = {
   checkoutIp: sql`${whopPaymentData}->'ip_address'`,
   avsAddressCheck: sql`${whopChecks}->'address_line1'`,
   avsZipCheck: sql`${whopChecks}->'zip_code'`,
+  cardholderNameCheck: sql`${whopChecks}->'card_holder_name'`,
 };
 
 export async function loadWhopEvidence(
@@ -224,8 +227,13 @@ function whopEvidenceFromRow(
   if (!parsed.success) {
     return null;
   }
-  const { cardholderName, avsAddressCheck, avsZipCheck, ...cardEvidence } =
-    parsed.data;
+  const {
+    cardholderName,
+    avsAddressCheck,
+    avsZipCheck,
+    cardholderNameCheck,
+    ...cardEvidence
+  } = parsed.data;
   return {
     ...cardEvidence,
     cardIdentity: whopCardFingerprint(cardEvidence.whopCard),
@@ -237,6 +245,7 @@ function whopEvidenceFromRow(
     avsAddressFailed: whopAvsFailed(avsAddressCheck),
     avsZipFailed: whopAvsFailed(avsZipCheck),
     avsCheck: whopAvsCheck(avsAddressCheck, avsZipCheck),
+    cardholderNameCheckFailed: whopAvsFailed(cardholderNameCheck),
     billingNameIssue: classifyBillingName(cardholderName, cardEvidence.city),
   };
 }
@@ -277,6 +286,7 @@ export function whopEvidenceFromPayment(
     checkoutIp: payment.ip_address,
     avsAddressCheck: checks?.address_line1,
     avsZipCheck: checks?.zip_code,
+    cardholderNameCheck: checks?.card_holder_name,
   });
 }
 

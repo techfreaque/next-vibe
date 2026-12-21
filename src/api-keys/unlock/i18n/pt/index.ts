@@ -129,8 +129,6 @@ export const translations: typeof enTranslations = {
       appealPending:
         "Você pediu uma revisão em {{date}}. Uma pessoa da nossa equipe vai ler o pedido e enviar o resultado por e-mail.",
       appealRejected: "Analisamos seu pedido e não podemos liberar a API.",
-      appealRejectedReason:
-        "Analisamos seu pedido e não podemos liberar a API: {{reason}}.",
       appealHint:
         "Deixamos passar alguma coisa? Conte para a gente o que precisamos saber, e alguém de nossa equipe vai analisar seu caso.",
       appealCta: "Pedir revisão",
@@ -145,7 +143,7 @@ export const translations: typeof enTranslations = {
         "Recebemos sua solicitação de verificação em {{date}}. Nossa assistente de IA Thea vai analisá-la, e vamos enviar o resultado por e-mail.",
       pendingPerson:
         "Recebemos sua solicitação de verificação em {{date}}. Uma pessoa da nossa equipe vai analisá-la, o que pode levar até {{hours}} horas. Vamos enviar o resultado por e-mail.",
-      rejected: "Sua verificação de documento foi recusada: {{reason}}.",
+      rejected: "Não conseguimos confirmar a identidade do titular do cartão.",
       verifyCta: "Liberar antes com verificação opcional",
       waitingTitle: "Acesso total à API a partir de {{date}}",
       idCheckOptional:
@@ -535,7 +533,7 @@ export const translations: typeof enTranslations = {
     rejected: {
       subject: "Sua verificação de documento não foi aprovada",
       greeting: "Olá, {{name}},",
-      body: "Não conseguimos aprovar a verificação porque {{reason}}.",
+      body: "Não conseguimos confirmar a identidade do titular do cartão.",
       next: "Na sua página de chaves de API você pode pedir que a gente revise essa decisão. Seus créditos continuam funcionando no chat.",
     },
     appealApproved: {
@@ -547,7 +545,6 @@ export const translations: typeof enTranslations = {
       subject: "Seu pedido de revisão não foi aprovado",
       greeting: "Olá, {{name}},",
       body: "Analisamos seu pedido de revisão e não conseguimos liberar seu acesso à API.",
-      reason: "Motivo: {{reason}}.",
       next: "Você pode enviar outro pedido a partir de {{date}} na sua página de chaves de API. Seus créditos continuam funcionando no chat.",
     },
     deleted:

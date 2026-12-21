@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { isCardPaymentMethod, stripeCardEvidence } from "./provider-evidence";
+import { isCardPaymentMethod, stripeCardEvidence, whopEvidenceFromPayment } from "./provider-evidence";
 
 const charge = {
   created: 1_755_360_000,
@@ -43,4 +43,17 @@ describe("Stripe Charge risk evidence", () => {
       ),
     ).toBe(false);
   });
+});
+
+it("uses the bank's cardholder name result when present", () => {
+  for (const [result, failed] of [
+    ["FAIL", true],
+    ["PASS", false],
+    ["UNCHECKED", false],
+    [null, false],
+  ] as const) {
+    expect(whopEvidenceFromPayment({
+      verification_checks: { card_holder_name: result },
+    })).toMatchObject({ cardholderNameCheckFailed: failed });
+  }
 });

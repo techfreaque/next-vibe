@@ -800,7 +800,7 @@ export class ApiUnlockRepository {
         });
       }
       const appeal = target.kind === ApiVerificationKind.APPEAL;
-      // An ID check rejection tells the user why; an appeal may just say no.
+      // Record the reviewer’s reason internally for an ID check.
       if (!approve && !appeal && !data.rejectReason) {
         return fail({
           message: t("review.decide.errors.reasonRequired"),
@@ -903,7 +903,6 @@ export class ApiUnlockRepository {
             kind: target.kind,
             reviewer: target.reviewer,
             status,
-            reason: data.rejectReason ? userT(data.rejectReason) : null,
             documentCleanup:
               row.documentType === null
                 ? "noDocument"

@@ -124,8 +124,6 @@ export const translations = {
       appealPending:
         "You asked for a review on {{date}}. A person on our team reads your request and emails you the result.",
       appealRejected: "We reviewed your request and could not unlock the API.",
-      appealRejectedReason:
-        "We reviewed your request and could not unlock the API: {{reason}}.",
       appealHint:
         "Think we missed something? Tell us why and a person on our team will take another look.",
       appealCta: "Request a review",
@@ -139,7 +137,7 @@ export const translations = {
         "You sent your ID check on {{date}}. Our AI assistant Thea reviews it, and we’ll email you the result.",
       pendingPerson:
         "You sent your ID check on {{date}}. A person on our team reviews it, which can take up to {{hours}} hours. We’ll email you the result.",
-      rejected: "Your ID check was rejected: {{reason}}.",
+      rejected: "We couldn’t confirm the cardholder.",
       verifyCta: "Unlock sooner with an optional ID check",
       waitingTitle: "Full API access opens on {{date}}",
       idCheckOptional:
@@ -524,7 +522,7 @@ export const translations = {
     rejected: {
       subject: "Your ID check did not go through",
       greeting: "Hi {{name}},",
-      body: "We couldn’t approve your ID check because {{reason}}.",
+      body: "We couldn’t confirm the cardholder.",
       next: "You can ask us to review this decision on your API keys page. Your credits keep working in the chat.",
     },
     appealApproved: {
@@ -536,7 +534,6 @@ export const translations = {
       subject: "Your review request did not go through",
       greeting: "Hi {{name}},",
       body: "We reviewed your appeal and couldn’t unlock your API access.",
-      reason: "Reason: {{reason}}.",
       next: "You can send another request from {{date}} on your API keys page. Your credits keep working in the chat.",
     },
     deleted:

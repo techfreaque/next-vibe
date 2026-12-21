@@ -42,6 +42,10 @@ export const translations: typeof enTranslations = {
     refundFailed: "Échec du remboursement préventif",
   },
   signal: {
+    scriptSignup: "L’inscription présente des signes d’automatisation",
+    scriptCardAbuse:
+      "Inscription automatisée depuis un réseau d’hébergement avec plusieurs cartes et un risque élevé selon Whop",
+    cardholderNameMismatch: "Le nom du titulaire de la carte doit être vérifié",
     sameAmountAfterInsufficientFunds:
       "Même montant payé après un refus pour fonds insuffisants : le risque diminue",
     lowerAfterInsufficientFunds:

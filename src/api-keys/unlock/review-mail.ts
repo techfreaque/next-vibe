@@ -396,7 +396,6 @@ export async function sendDecisionMail(
     status:
       | typeof ApiVerificationStatus.APPROVED
       | typeof ApiVerificationStatus.REJECTED;
-    reason: string | null;
     documentCleanup: "noDocument" | "confirmed" | "unconfirmed";
     /** Rejected appeals: when the next appeal is possible, formatted. */
     nextAppealAt: string | null;
@@ -429,9 +428,6 @@ export async function sendDecisionMail(
       : [
           t("mail.appealRejected.greeting", { name: params.name }),
           t("mail.appealRejected.body"),
-          ...(params.reason
-            ? [t("mail.appealRejected.reason", { reason: params.reason })]
-            : []),
           t("mail.appealRejected.next", { date: params.nextAppealAt ?? "" }),
         ]
     : approved
@@ -441,7 +437,7 @@ export async function sendDecisionMail(
         ]
       : [
           t("mail.rejected.greeting", { name: params.name }),
-          t("mail.rejected.body", { reason: params.reason ?? "" }),
+          t("mail.rejected.body"),
           t("mail.rejected.next"),
         ];
   const lines = [

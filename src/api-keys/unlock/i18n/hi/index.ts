@@ -125,8 +125,6 @@ export const translations: typeof enTranslations = {
       appealPending:
         "आपने {{date}} को दोबारा जाँच का अनुरोध भेजा था। हमारी टीम का कोई सदस्य अनुरोध पढ़कर आपको नतीजा ईमेल करेगा।",
       appealRejected: "हमने आपका अनुरोध देखा, लेकिन API नहीं खोल सकते।",
-      appealRejectedReason:
-        "हमने आपका अनुरोध देखा, लेकिन API नहीं खोल सकते: {{reason}}।",
       appealHint:
         "क्या हमसे कुछ छूट गया? हमें बताइए, हमारी टीम का कोई सदस्य आपका मामला फिर से देखेगा।",
       appealCta: "दोबारा जाँच माँगें",
@@ -140,7 +138,7 @@ export const translations: typeof enTranslations = {
         "आपने {{date}} को पहचान की जाँच के लिए अनुरोध भेजा था। हमारी AI सहायक थिया जाँच करेगी, और हम आपको नतीजा ईमेल करेंगे।",
       pendingPerson:
         "आपने {{date}} को पहचान की जाँच के लिए अनुरोध भेजा था। हमारी टीम का एक सदस्य जाँच करेगा, इसमें {{hours}} घंटे तक लग सकते हैं। हम आपको नतीजा ईमेल करेंगे।",
-      rejected: "आपकी ID जाँच नामंज़ूर हुई: {{reason}}।",
+      rejected: "हम कार्डधारक की पुष्टि नहीं कर सके।",
       verifyCta: "वैकल्पिक ID जाँच से जल्दी खोलें",
       waitingTitle: "पूरा API एक्सेस {{date}} से",
       idCheckOptional:
@@ -518,7 +516,7 @@ export const translations: typeof enTranslations = {
     rejected: {
       subject: "आपकी ID जाँच पास नहीं हुई",
       greeting: "नमस्ते {{name}},",
-      body: "हम आपकी पहचान की जाँच मंज़ूर नहीं कर पाए। वजह है कि {{reason}}।",
+      body: "हम कार्डधारक की पुष्टि नहीं कर सके।",
       next: "आप API कीज़ पेज से इस फ़ैसले की समीक्षा माँग सकते हैं। चैट में आपके क्रेडिट पहले की तरह चलते हैं।",
     },
     appealApproved: {
@@ -530,7 +528,6 @@ export const translations: typeof enTranslations = {
       subject: "आपका दोबारा जाँच का अनुरोध मंज़ूर नहीं हुआ",
       greeting: "नमस्ते {{name}},",
       body: "हमने आपकी अपील देखी, लेकिन API का इस्तेमाल शुरू नहीं कर सके।",
-      reason: "वजह: {{reason}}।",
       next: "आप {{date}} से API कीज़ पेज पर दोबारा अनुरोध भेज सकते हैं। चैट में आपके क्रेडिट पहले की तरह चलते हैं।",
     },
     deleted:

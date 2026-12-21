@@ -43,6 +43,10 @@ export const translations: typeof enTranslations = {
     refundFailed: "Vorsorgliche Rückerstattung fehlgeschlagen",
   },
   signal: {
+    scriptSignup: "Hinweise auf eine automatisierte Registrierung",
+    scriptCardAbuse:
+      "Automatisierte Registrierung über ein Hostingnetz mit mehreren Karten und erhöhtem Whop-Risiko",
+    cardholderNameMismatch: "Name des Karteninhabers muss geprüft werden",
     sameAmountAfterInsufficientFunds:
       "Gleicher Betrag nach Ablehnung wegen fehlender Deckung bezahlt: senkt das Risiko",
     lowerAfterInsufficientFunds:

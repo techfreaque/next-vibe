@@ -45,6 +45,9 @@ export type PlanPaymentEvidence = z.infer<typeof planPaymentEvidenceSchema>;
 
 export const paymentRiskFactsSchema = z.object({
   purchaseCluster: purchaseClusterSchema.optional(),
+  scriptSignup: z.object({ hostingNetwork: z.boolean() }).optional(),
+  cardholderNameMismatch: z.boolean().optional(),
+  distinctCards24h: z.number().int().nonnegative().optional(),
   processorScore: z.number().nullable(),
   processorRiskLevel: z.string().nullable(),
   threeDsVerified: z.boolean().nullable(),
@@ -141,7 +144,7 @@ export const EARLY_UPSELL_WINDOW_MINUTES = 24 * 60;
 export const UNUSED_SUBSCRIPTION_USAGE_RATIO = 0.1;
 export const UNUSED_SUBSCRIPTION_CHECK_DELAY_MS = 24 * 3_600_000;
 export const UNUSED_PLAN_PACK_PROCESSOR_RISK = 30;
-export const PAYMENT_RISK_RULES_VERSION = 15;
+export const PAYMENT_RISK_RULES_VERSION = 16;
 
 export const unusedPlanPackFactors = [
   "noThreeDs",
@@ -302,6 +305,38 @@ export function isStolenCardPayment(
 }
 
 /** Provider-agnostic scoring. Missing evidence cannot fire a signal. */
+// The score floor is for this corroborated pattern only. The first card's
+// score may be unknown until Whop supplies an authorization.
+export const SCRIPT_CARD_RISK_FLOOR = 65;
+
+export function isScriptCardAbuse({
+  scriptSignup,
+  processorScore,
+  threeDsVerified,
+  distinctCards24h,
+  failedAttempts24h,
+  cardholderNames24h,
+}: Pick<
+  PaymentRiskFacts,
+  | "scriptSignup"
+  | "processorScore"
+  | "threeDsVerified"
+  | "distinctCards24h"
+  | "failedAttempts24h"
+  | "cardholderNames24h"
+>): boolean {
+  const cards = distinctCards24h ?? 0;
+  return (
+    scriptSignup?.hostingNetwork === true &&
+    (processorScore ?? 0) >= SCRIPT_CARD_RISK_FLOOR &&
+    (cards >= RAPID_CARD_MIN_CARDS ||
+      (cards >= 2 &&
+        (cardholderNames24h ?? 0) >= 2 &&
+        (failedAttempts24h ?? 0) > 0 &&
+        threeDsVerified !== true))
+  );
+}
+
 export function scorePaymentRisk(
   facts: PaymentRiskFacts,
 ): PaymentRiskAssessment {
@@ -682,6 +717,25 @@ export function scorePaymentRisk(
       evidence: facts.purchaseCluster,
     });
   }
+  const scriptCardAbuse = isScriptCardAbuse(facts);
+  if (facts.scriptSignup) {
+    signals.push({
+      code: PaymentRiskSignalCode.SCRIPT_SIGNUP,
+      points: 0,
+      evidence: facts.scriptSignup,
+    });
+  }
+  if (scriptCardAbuse) {
+    signals.push({
+      code: PaymentRiskSignalCode.SCRIPT_CARD_ABUSE,
+      points: 100,
+      evidence: {
+        cards: facts.distinctCards24h ?? 0,
+        names: facts.cardholderNames24h ?? 0,
+        failedAttempts: facts.failedAttempts24h ?? 0,
+      },
+    });
+  }
   const score = Math.max(
     0,
     Math.min(
@@ -724,6 +778,7 @@ export function scorePaymentRisk(
     (billingNameIssue === "placeholder" || billingNameIssue === "city") &&
     threeDsVerified === false;
   const clear =
+    scriptCardAbuse ||
     facts.purchaseCluster !== undefined ||
     cardTesting ||
     stolenCard ||
@@ -739,7 +794,7 @@ export function scorePaymentRisk(
               paymentCountryMismatch &&
               bothAvsChecksFailed &&
               earlyRisingAttempts >= 3)))));
-  const needsIdentityReview =
+  const independentlyNeedsIdentityReview =
     score >= 50 ||
     cardNameChurn ||
     differentCardholderNames ||
@@ -748,9 +803,16 @@ export function scorePaymentRisk(
     (elevatedProcessorRisk &&
       (recentWhopAccountCount >= 2 ||
         (recentPaidCount >= 3 && identityChanges)));
+  if (facts.cardholderNameMismatch) {
+    signals.push({
+      code: PaymentRiskSignalCode.CARDHOLDER_NAME_MISMATCH,
+      points: 0,
+      evidence: { reviewOnly: !independentlyNeedsIdentityReview && !clear },
+    });
+  }
   const level = clear
     ? PaymentRiskLevel.CLEAR
-    : needsIdentityReview
+    : independentlyNeedsIdentityReview || facts.cardholderNameMismatch
       ? PaymentRiskLevel.HIGH_UNCLEAR
       : PaymentRiskLevel.LOW;
   const action = clear

@@ -90,6 +90,7 @@ export interface PaymentAttemptObservation {
   /** In-memory name evidence for comparison and internal mail. */
   cardholderName?: string | null;
   failureCode: string | null;
+  whopRiskScore?: number | null;
   failed: boolean;
   /** True for open/pending/processing attempts (not yet paid or declined). */
   open?: boolean;
@@ -279,6 +280,7 @@ export function summarizePaymentAttempts(
   const historical = end - CARD_IDENTITY_WINDOW_DAYS * 86_400_000;
   const testing = end - CARD_TESTING_WINDOW_HOURS * 3_600_000;
   const testingNames: CardholderNameEvidence[] = [];
+  const testingCards: PaymentAttemptObservation[] = [];
   let failedAttempts24h = 0;
   const ownAttempts: PaymentAttemptObservation[] = [];
   const rapidAttempts: PaymentAttemptObservation[] = [];
@@ -318,6 +320,13 @@ export function summarizePaymentAttempts(
     }
     if (at >= testing) {
       testingNames.push(nameEvidence);
+      testingCards.push(attempt);
+      if (typeof attempt.whopRiskScore === "number") {
+        counts.whopRiskScore24h = Math.max(
+          counts.whopRiskScore24h ?? 0,
+          attempt.whopRiskScore,
+        );
+      }
       if (attempt.failed && !recovered?.has(attempt)) {
         failedAttempts24h++;
       }
@@ -371,6 +380,7 @@ export function summarizePaymentAttempts(
     }
   }
   counts.cardholderNames24h = countDistinctCardholders(testingNames);
+  counts.distinctCards24h = countAttemptCards(testingCards);
   const rapidCards = countAttemptCards(rapidAttempts);
   if (rapidCards >= RAPID_CARD_MIN_CARDS) {
     counts.rapidCardCount = rapidCards;

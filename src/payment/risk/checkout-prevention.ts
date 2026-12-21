@@ -38,7 +38,7 @@ import { scopedTranslation } from "./card-block/i18n";
 import { checkCardCheckout } from "./card-block/state";
 import { hasMultipleUnrelatedCardholderNames } from "./card-identity/names";
 import { paymentRiskAssessments } from "./db";
-import { PaymentRiskLevel } from "./enum";
+import { PaymentRiskLevel, PaymentRiskSignalCode } from "./enum";
 import { loadRelatedAccountIds } from "./facts";
 import { protectiveRefundCases } from "./protective-refund/db";
 import {
@@ -47,6 +47,8 @@ import {
   loadWhopEvidence,
   paymentEvidenceDate,
 } from "./provider-evidence";
+import { isScriptCardAbuse } from "./rules";
+import { loadScriptSignup } from "./signup-evidence";
 
 type CheckoutProvider = typeof PaymentProviderValue;
 type CheckoutAnchors = Awaited<ReturnType<typeof loadRelatedAccountIds>>;
@@ -91,6 +93,7 @@ export async function loadCheckoutRisk(
   | "names"
   | "lowerAfterInsufficientFunds"
   | "rapidCards"
+  | "scriptCardAbuse"
   | null
 > {
   const anchors =
@@ -135,6 +138,12 @@ export async function loadCheckoutRisk(
           cardPayments,
           lte(paymentRiskAssessments.assessedAt, observedAt),
           inArray(paymentRiskAssessments.level, riskLevels),
+          sql`not (${paymentRiskAssessments.signals} @> ${JSON.stringify([
+            {
+              code: PaymentRiskSignalCode.CARDHOLDER_NAME_MISMATCH,
+              evidence: { reviewOnly: true },
+            },
+          ])}::jsonb)`,
         ),
       )
       .orderBy(
@@ -279,7 +288,7 @@ export async function loadCheckoutRisk(
   ) {
     return "velocity";
   }
-  if (provider === PaymentProvider.WHOP && offer.price) {
+  if (provider === PaymentProvider.WHOP && !currentPaymentId) {
     const activity = await loadPaymentAttemptActivity({
       userId: offer.userId,
       deviceUserIds: anchors.deviceUserIds,
@@ -287,10 +296,21 @@ export async function loadCheckoutRisk(
       observedAt,
       checkoutPrice: offer.price,
     });
+    if (
+      activity.whopRiskScore24h &&
+      isScriptCardAbuse({
+        ...activity,
+        scriptSignup: await loadScriptSignup(offer.userId, logger),
+        processorScore: activity.whopRiskScore24h,
+        threeDsVerified: null,
+      })
+    ) {
+      return "scriptCardAbuse";
+    }
     if (activity.lowerAfterInsufficientFunds) {
       return "lowerAfterInsufficientFunds";
     }
-    if (activity.rapidCardCount) {
+    if (offer.price && activity.rapidCardCount) {
       return "rapidCards";
     }
   }

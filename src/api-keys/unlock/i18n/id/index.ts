@@ -128,8 +128,6 @@ export const translations: typeof enTranslations = {
         "Anda mengajukan banding pada {{date}}. Anggota tim kami akan membaca permintaan Anda dan mengirim hasilnya lewat email.",
       appealRejected:
         "Kami sudah meninjau permintaanmu dan tidak bisa membuka API.",
-      appealRejectedReason:
-        "Kami sudah meninjau permintaanmu dan tidak bisa membuka API: {{reason}}.",
       appealHint:
         "Ada yang kami lewatkan? Beri tahu kami dan anggota tim kami akan memeriksa kembali keputusan itu.",
       appealCta: "Minta peninjauan",
@@ -144,7 +142,7 @@ export const translations: typeof enTranslations = {
         "Permintaan verifikasi Anda masuk pada {{date}}. Asisten AI kami, Thea, akan memeriksanya dan kami akan mengirim hasilnya lewat email.",
       pendingPerson:
         "Permintaan verifikasi Anda masuk pada {{date}}. Anggota tim kami akan memeriksanya, dan ini bisa memakan waktu hingga {{hours}} jam. Kami akan mengirim hasilnya lewat email.",
-      rejected: "Verifikasi identitasmu ditolak: {{reason}}.",
+      rejected: "Kami tidak dapat mengonfirmasi pemegang kartu.",
       verifyCta: "Buka lebih awal dengan verifikasi opsional",
       waitingTitle: "Akses API penuh mulai {{date}}",
       idCheckOptional:
@@ -531,7 +529,7 @@ export const translations: typeof enTranslations = {
     rejected: {
       subject: "Verifikasi identitas Anda belum lolos",
       greeting: "Halo {{name}},",
-      body: "Verifikasi identitas Anda belum bisa kami setujui karena {{reason}}.",
+      body: "Kami tidak dapat mengonfirmasi pemegang kartu.",
       next: "Anda bisa meminta peninjauan keputusan ini dari halaman kunci API. Kredit tetap bisa dipakai di chat.",
     },
     appealApproved: {
@@ -543,7 +541,6 @@ export const translations: typeof enTranslations = {
       subject: "Permintaan peninjauanmu tidak disetujui",
       greeting: "Halo {{name}},",
       body: "Kami sudah meninjau banding Anda dan belum bisa membuka akses API.",
-      reason: "Alasan: {{reason}}.",
       next: "Anda bisa mengajukan permintaan baru dari halaman kunci API mulai {{date}}. Kredit tetap bisa dipakai di chat.",
     },
     deleted:

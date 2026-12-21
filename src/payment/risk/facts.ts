@@ -75,6 +75,7 @@ import {
   type PaymentRiskFacts,
   scorePaymentRisk,
 } from "./rules";
+import { loadScriptSignup } from "./signup-evidence";
 import { usAddressMismatch, usAddressStates } from "./us-address";
 
 type Payment = typeof paymentTransactions.$inferSelect;
@@ -393,6 +394,7 @@ export async function collectPaymentRiskFacts(
     related,
     history,
     firstPeriodSubscription,
+    scriptSignup,
   ] = await Promise.all([
     loadBillingCountries(userId, logger),
     firstSeenEmailDomainDays(domain, paidAt),
@@ -407,6 +409,7 @@ export async function collectPaymentRiskFacts(
     ),
     loadHistory(userId, paidAt),
     loadFirstPeriodSubscription(userId, payment, paidAt, logger),
+    loadScriptSignup(userId, logger, evidence.checkoutIp),
   ]);
   const relatedAccounts = related.count;
   const activity = await loadPaymentAttemptActivity({
@@ -458,6 +461,8 @@ export async function collectPaymentRiskFacts(
     relatedAccounts,
     ...history,
     ...attemptActivity,
+    scriptSignup,
+    cardholderNameMismatch: evidence.cardholderNameCheckFailed,
     recentPaidCount: activity.recentPaidCount,
     firstPeriodSubscription,
   };
@@ -550,7 +555,10 @@ async function refundAtPayTime(
       );
       return;
     }
-    if (codes.has(PaymentRiskSignalCode.PURCHASE_CLUSTER)) {
+    if (
+      codes.has(PaymentRiskSignalCode.PURCHASE_CLUSTER) ||
+      codes.has(PaymentRiskSignalCode.SCRIPT_CARD_ABUSE)
+    ) {
       const [{ runCardRiskRefund }, { maybeSendCompletedProtectiveRefund }] =
         await Promise.all([
           import("./protective-refund/engine"),
@@ -561,7 +569,7 @@ async function refundAtPayTime(
         logger,
       );
       if (!result.success) {
-        logger.error("Purchase cluster protective refund could not start", {
+        logger.error("Clear card risk protective refund could not start", {
           paymentId,
           userId,
           message: result.message,

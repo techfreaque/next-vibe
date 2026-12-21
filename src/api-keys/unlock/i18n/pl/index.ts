@@ -130,8 +130,6 @@ export const translations: typeof enTranslations = {
       appealPending:
         "Odwołanie wpłynęło {{date}}. Ktoś z naszego zespołu je rozpatrzy i napisze do Ciebie z wynikiem.",
       appealRejected: "Sprawdziliśmy twoją prośbę i nie możemy odblokować API.",
-      appealRejectedReason:
-        "Sprawdziliśmy twoją prośbę i nie możemy odblokować API: {{reason}}.",
       appealHint:
         "Coś nam umknęło? Napisz, co powinniśmy wiedzieć, a ktoś z naszego zespołu wróci do Twojej sprawy.",
       appealCta: "Poproś o ponowne sprawdzenie",
@@ -145,7 +143,7 @@ export const translations: typeof enTranslations = {
         "Zgłoszenie wpłynęło {{date}}. Nasza asystentka AI Thea je sprawdzi, a wynik wyślemy Ci e-mailem.",
       pendingPerson:
         "Zgłoszenie wpłynęło {{date}}. Sprawdzi je osoba z naszego zespołu, co może potrwać do {{hours}} godzin. Wynik wyślemy Ci e-mailem.",
-      rejected: "Twoja weryfikacja dokumentu została odrzucona: {{reason}}.",
+      rejected: "Nie udało nam się potwierdzić tożsamości posiadacza karty.",
       verifyCta: "Odblokuj wcześniej dobrowolną weryfikacją",
       waitingTitle: "Pełny dostęp do API od {{date}}",
       idCheckOptional:
@@ -535,7 +533,7 @@ export const translations: typeof enTranslations = {
     rejected: {
       subject: "Twoja weryfikacja nie przeszła",
       greeting: "Cześć {{name}},",
-      body: "Nie udało się potwierdzić Twojej tożsamości, ponieważ {{reason}}.",
+      body: "Nie udało nam się potwierdzić tożsamości posiadacza karty.",
       next: "Na stronie z kluczami API możesz poprosić o ponowne sprawdzenie tej decyzji. Twoje kredyty dalej działają w czacie.",
     },
     appealApproved: {
@@ -547,7 +545,6 @@ export const translations: typeof enTranslations = {
       subject: "Twoja prośba o ponowne sprawdzenie nie przeszła",
       greeting: "Cześć {{name}},",
       body: "Rozpatrzyliśmy Twoje odwołanie, ale nie mogliśmy odblokować dostępu do API.",
-      reason: "Powód: {{reason}}.",
       next: "Kolejną prośbę możesz wysłać od {{date}} na stronie z kluczami API. Twoje kredyty dalej działają w czacie.",
     },
     deleted:

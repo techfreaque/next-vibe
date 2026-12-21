@@ -131,8 +131,6 @@ export const translations: typeof enTranslations = {
         "Hai chiesto un riesame il {{date}}. Una persona del nostro team leggerà la richiesta e ti scriverà per comunicarti l’esito.",
       appealRejected:
         "Abbiamo esaminato la tua richiesta e non possiamo sbloccare l’API.",
-      appealRejectedReason:
-        "Abbiamo esaminato la tua richiesta e non possiamo sbloccare l’API: {{reason}}.",
       appealHint:
         "Ci è sfuggito qualcosa? Spiegaci cosa dobbiamo sapere e una persona del nostro team riesaminerà il tuo caso.",
       appealCta: "Chiedi una revisione",
@@ -146,7 +144,8 @@ export const translations: typeof enTranslations = {
         "Hai inviato la verifica il {{date}}. La nostra assistente IA Thea se ne occupa e ti comunicheremo l’esito via e-mail.",
       pendingPerson:
         "Hai inviato la verifica il {{date}}. Una persona del nostro team se ne occupa e possono servire fino a {{hours}} ore. Ti comunicheremo l’esito via e-mail.",
-      rejected: "La tua verifica dell’identità è stata respinta: {{reason}}.",
+      rejected:
+        "Non siamo riusciti a confermare l’identità del titolare della carta.",
       verifyCta: "Sblocca prima con la verifica facoltativa",
       waitingTitle: "Accesso API completo dal {{date}}",
       idCheckOptional:
@@ -537,7 +536,7 @@ export const translations: typeof enTranslations = {
     rejected: {
       subject: "La tua verifica dell’identità non è andata a buon fine",
       greeting: "Ciao {{name}},",
-      body: "Non abbiamo potuto approvare la tua verifica d’identità perché {{reason}}.",
+      body: "Non siamo riusciti a confermare l’identità del titolare della carta.",
       next: "Puoi chiedere un riesame dalla pagina delle chiavi API. In chat puoi continuare a usare i tuoi crediti.",
     },
     appealApproved: {
@@ -549,7 +548,6 @@ export const translations: typeof enTranslations = {
       subject: "La tua richiesta di revisione non è andata a buon fine",
       greeting: "Ciao {{name}},",
       body: "Abbiamo esaminato il tuo ricorso e non abbiamo potuto sbloccare il tuo accesso all’API.",
-      reason: "Motivo: {{reason}}.",
       next: "Puoi inviare una nuova richiesta dalla pagina delle chiavi API a partire dal {{date}}. In chat puoi continuare a usare i tuoi crediti.",
     },
     deleted:

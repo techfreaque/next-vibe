@@ -132,8 +132,6 @@ export const translations: typeof enTranslations = {
         "Vous avez demandé un réexamen le {{date}}. Une personne de notre équipe lira votre demande et vous écrira pour vous donner le résultat.",
       appealRejected:
         "Nous avons examiné votre demande et ne pouvons pas débloquer l’API.",
-      appealRejectedReason:
-        "Nous avons examiné votre demande et ne pouvons pas débloquer l’API : {{reason}}.",
       appealHint:
         "Un élément nous a échappé ? Dites-nous ce qu’il faut prendre en compte et quelqu’un de notre équipe reprendra votre dossier.",
       appealCta: "Demander un réexamen",
@@ -149,7 +147,8 @@ export const translations: typeof enTranslations = {
         "Vous avez envoyé votre demande de vérification le {{date}}. Notre assistante IA Thea l’examine et nous vous écrirons pour vous donner le résultat.",
       pendingPerson:
         "Vous avez envoyé votre demande de vérification le {{date}}. Une personne de notre équipe l’examine, ce qui peut prendre jusqu’à {{hours}} heures. Nous vous écrirons pour vous donner le résultat.",
-      rejected: "Votre vérification d’identité a été refusée : {{reason}}.",
+      rejected:
+        "Nous n’avons pas pu confirmer l’identité du titulaire de la carte.",
       verifyCta: "Débloquer plus tôt (vérification facultative)",
       waitingTitle: "Accès complet à l’API le {{date}}",
       idCheckOptional:
@@ -542,7 +541,7 @@ export const translations: typeof enTranslations = {
     rejected: {
       subject: "Votre vérification d’identité n’a pas abouti",
       greeting: "Bonjour {{name}},",
-      body: "Nous n’avons pas pu valider votre vérification d’identité car {{reason}}.",
+      body: "Nous n’avons pas pu confirmer l’identité du titulaire de la carte.",
       next: "Sur votre page des clés API, vous pouvez nous demander de réexaminer cette décision. Vos crédits fonctionnent toujours dans le chat.",
     },
     appealApproved: {
@@ -554,7 +553,6 @@ export const translations: typeof enTranslations = {
       subject: "Votre demande de réexamen n’a pas abouti",
       greeting: "Bonjour {{name}},",
       body: "Nous avons examiné votre recours et n’avons pas pu ouvrir votre accès à l’API.",
-      reason: "Motif : {{reason}}.",
       next: "Vous pourrez envoyer une nouvelle demande à partir du {{date}} sur votre page des clés API. Vos crédits fonctionnent toujours dans le chat.",
     },
     deleted:

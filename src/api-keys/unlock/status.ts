@@ -562,7 +562,7 @@ export async function getApiUnlockStatus(
       documentType: apiUnlockVerifications.documentType,
       submittedAt: apiUnlockVerifications.createdAt,
       decidedAt: apiUnlockVerifications.decidedAt,
-      rejectReason: apiUnlockVerifications.rejectReason,
+      rejectReason: sql<null>`null`,
       reviewer: apiUnlockVerifications.reviewer,
     })
     .from(apiUnlockVerifications)

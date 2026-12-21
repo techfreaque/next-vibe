@@ -314,6 +314,7 @@ export async function loadPaymentAttemptActivity({
             ? whopSource?.attemptCardIdentity
             : undefined),
         cardDisplayKey: whop.cardDisplayKey,
+        whopRiskScore: whop.riskScore ?? whopSource?.riskScore,
         cardholderName:
           whop.cardholderKey &&
           whopSource?.cardholderKey &&
@@ -363,6 +364,7 @@ export async function loadPaymentAttemptActivity({
             ? failureSource?.attemptCardIdentity
             : null,
         providerAccount: failureSource?.providerAccount ?? null,
+        whopRiskScore: failureSource?.riskScore,
         cardholderName: failureSource?.cardholderName,
         cardholderTokens: failureSource?.cardholderTokens,
         cardholderKey: failureSource?.cardholderKey ?? null,
@@ -380,6 +382,7 @@ export async function loadPaymentAttemptActivity({
         cardIdentity: source.attemptCardIdentity,
         cardDisplayKey: source.cardDisplayKey,
         providerAccount: source.providerAccount,
+        whopRiskScore: source.riskScore,
         cardholderName: source.cardholderName,
         cardholderTokens: source.cardholderTokens,
         cardholderKey: source.cardholderKey,
@@ -419,6 +422,7 @@ export async function loadPaymentAttemptActivity({
           cardIdentity: source.attemptCardIdentity,
           cardDisplayKey: source.cardDisplayKey,
           providerAccount: source.providerAccount,
+          whopRiskScore: source.riskScore,
           cardholderName: source.cardholderName,
           cardholderKey: source.cardholderKey,
           cardholderTokens: source.cardholderTokens,
@@ -459,6 +463,7 @@ export async function loadPaymentAttemptActivity({
       cardDisplayKey: currentEvidence.cardDisplayKey,
       price: currentPaidPrice,
       providerAccount: currentEvidence.providerAccount,
+      whopRiskScore: currentEvidence.riskScore,
       cardholderName: currentEvidence.cardholderName,
       cardholderKey: currentEvidence.cardholderKey,
       cardholderTokens: currentEvidence.cardholderTokens,

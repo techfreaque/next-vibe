@@ -42,6 +42,11 @@ export const translations: typeof enTranslations = {
     refundFailed: "Falló el reembolso preventivo",
   },
   signal: {
+    scriptSignup: "El registro muestra indicios de automatización",
+    scriptCardAbuse:
+      "Registro automatizado desde una red de alojamiento con varias tarjetas y riesgo elevado en Whop",
+    cardholderNameMismatch:
+      "Hay que revisar el nombre del titular de la tarjeta",
     sameAmountAfterInsufficientFunds:
       "Se pagó el mismo importe tras un rechazo por fondos insuficientes: reduce el riesgo",
     lowerAfterInsufficientFunds:

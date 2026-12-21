@@ -42,6 +42,10 @@ export const translations: typeof enTranslations = {
     refundFailed: "Preventívne vrátenie platby sa nepodarilo",
   },
   signal: {
+    scriptSignup: "Registrácia vykazuje znaky automatizácie",
+    scriptCardAbuse:
+      "Automatizovaná registrácia z hostingovej siete s viacerými kartami a zvýšeným rizikom podľa Whop",
+    cardholderNameMismatch: "Meno držiteľa karty treba overiť",
     sameAmountAfterInsufficientFunds:
       "Po zamietnutí pre nedostatok prostriedkov bola zaplatená rovnaká suma: znižuje riziko",
     lowerAfterInsufficientFunds:

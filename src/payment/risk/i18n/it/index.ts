@@ -42,6 +42,10 @@ export const translations: typeof enTranslations = {
     refundFailed: "Rimborso precauzionale non riuscito",
   },
   signal: {
+    scriptSignup: "La registrazione mostra segni di automazione",
+    scriptCardAbuse:
+      "Registrazione automatizzata da una rete di hosting con più carte e rischio elevato secondo Whop",
+    cardholderNameMismatch: "Il nome del titolare della carta va verificato",
     sameAmountAfterInsufficientFunds:
       "Stesso importo pagato dopo un rifiuto per fondi insufficienti: il rischio diminuisce",
     lowerAfterInsufficientFunds:

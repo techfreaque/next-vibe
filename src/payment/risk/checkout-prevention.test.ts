@@ -10,13 +10,14 @@ import { paymentTransactions, paymentWebhooks } from "../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
 import type * as CheckoutPrevention from "./checkout-prevention";
 import { paymentRiskAssessments } from "./db";
-import { PaymentRiskAction, PaymentRiskLevel } from "./enum";
+import { PaymentRiskAction, PaymentRiskLevel, PaymentRiskSignalCode } from "./enum";
 import type { loadRelatedAccountIds } from "./facts";
 
 const pg = new PGlite();
 const db = drizzle(pg);
 const cluster = Array.from({ length: 5 }, () => crypto.randomUUID());
 const rotating = Array.from({ length: 3 }, () => crypto.randomUUID());
+const scriptAccount = crypto.randomUUID();
 const logger = createEndpointLogger(false, defaultLocale);
 const date = (time: string): Date =>
   new Date(`2026-01-${time < "17:00:00" ? "04" : "03"}T${time}Z`);
@@ -46,6 +47,11 @@ void mock.module("./facts", () => ({
 }));
 void mock.module("./card-block/state", () => ({
   checkCardCheckout: (): Promise<null> => Promise.resolve(null),
+}));
+
+void mock.module("./signup-evidence", () => ({
+  loadScriptSignup: (userId: string): Promise<{ hostingNetwork: boolean } | undefined> =>
+    Promise.resolve(userId === scriptAccount ? { hostingNetwork: true } : undefined),
 }));
 
 let risk: typeof CheckoutPrevention;
@@ -416,4 +422,53 @@ it("checks cheaper Whop quotes and recent distinct cards before creating a check
   await decline("bank_declined", "card-two");
   await decline("bank_declined", "card-three");
   expect(await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, at)).toBe("rapidCards");
+});
+
+it("refuses a script signup with prior high-risk card attempts across the full review window", async () => {
+  const at = date("01:00:00");
+  const failedAt = date("00:30:00");
+  for (const cardDisplayKey of ["one", "two", "three"]) {
+    await db.insert(paymentTransactions).values({
+      userId: scriptAccount,
+      provider: PaymentProvider.WHOP,
+      providerPaymentIntentId: crypto.randomUUID(),
+      mode: CheckoutMode.PAYMENT,
+      status: PaymentStatus.FAILED,
+      amount: "20.00",
+      currency: "EUR",
+      failureCode: "bank_declined",
+      metadata: {
+        whopAttempt: { attemptedAt: failedAt.toISOString(), cardDisplayKey, riskScore: 67 },
+      },
+      createdAt: failedAt,
+      updatedAt: failedAt,
+    });
+  }
+  expect(await risk.loadCheckoutRisk(
+    { userId: scriptAccount, interval: "one_time", productId: null },
+    PaymentProvider.WHOP, logger, at,
+  )).toBe("scriptCardAbuse");
+});
+
+it("allows a new checkout after a review based only on the cardholder name check", async () => {
+  const userId = crypto.randomUUID();
+  const id = await checkout(userId, date("19:30:00"), "20.00",
+    ProductIds.SUBSCRIPTION_PLUS, date("19:31:00"), "Alice Smith");
+  await db.insert(paymentRiskAssessments).values({
+    paymentTransactionId: id,
+    score: 0,
+    level: PaymentRiskLevel.HIGH_UNCLEAR,
+    action: PaymentRiskAction.IDENTITY_REVIEW,
+    signals: [{
+      code: PaymentRiskSignalCode.CARDHOLDER_NAME_MISMATCH,
+      points: 0,
+      evidence: { reviewOnly: true },
+    }],
+    rulesVersion: 16,
+    assessedAt: date("19:31:00"),
+  });
+  expect(await risk.loadCheckoutRisk(
+    { userId, interval: "one_time", productId: null },
+    PaymentProvider.WHOP, logger, date("20:00:00"),
+  )).toBeNull();
 });

@@ -404,6 +404,7 @@ it("voids CLEAR, holds elevated or unscored payments, and keeps the rule set rep
   expect(rules.map((rule) => rule.key)).toEqual([
     ManagedWhopRule.AVS_REVIEW,
     ManagedWhopRule.SAVED_CARD_WATCH,
+    ManagedWhopRule.RISK_SCORE_REVIEW,
   ]);
   expect(rules[0]?.conditions).toEqual([
     { field: "avs_check", operator: "in", value: ["FAIL", "PARTIAL"] },

@@ -127,8 +127,6 @@ export const translations: typeof enTranslations = {
       appealPending:
         "Žiadosť o preskúmanie sme dostali {{date}}. Prečíta si ju niekto z nášho tímu a výsledok ti pošle e-mailom.",
       appealRejected: "Tvoju žiadosť sme preskúmali a API odomknúť nemôžeme.",
-      appealRejectedReason:
-        "Tvoju žiadosť sme preskúmali a API odomknúť nemôžeme: {{reason}}.",
       appealHint:
         "Prehliadli sme niečo? Napíš nám, čo by sme mali vedieť, a niekto z nášho tímu sa na to pozrie.",
       appealCta: "Požiadať o preskúmanie",
@@ -142,7 +140,7 @@ export const translations: typeof enTranslations = {
         "Žiadosť o overenie sme dostali {{date}}. Skontroluje ju naša asistentka AI Thea a výsledok ti pošleme e-mailom.",
       pendingPerson:
         "Žiadosť o overenie sme dostali {{date}}. Skontroluje ju človek z nášho tímu, môže to trvať až {{hours}} hodín. Výsledok ti pošleme e-mailom.",
-      rejected: "Tvoje overenie dokladu bolo zamietnuté: {{reason}}.",
+      rejected: "Nepodarilo sa nám potvrdiť totožnosť držiteľa karty.",
       verifyCta: "Odomknúť skôr dobrovoľným overením",
       waitingTitle: "Plný prístup k API od {{date}}",
       idCheckOptional:
@@ -528,7 +526,7 @@ export const translations: typeof enTranslations = {
     rejected: {
       subject: "Overenie dokladu neprešlo",
       greeting: "Ahoj {{name}},",
-      body: "Overenie totožnosti sme nemohli schváliť, lebo {{reason}}.",
+      body: "Nepodarilo sa nám potvrdiť totožnosť držiteľa karty.",
       next: "Na stránke s API kľúčmi nás môžeš požiadať o preskúmanie tohto rozhodnutia. Kredity ti v chate fungujú ďalej.",
     },
     appealApproved: {
@@ -540,7 +538,6 @@ export const translations: typeof enTranslations = {
       subject: "Tvoja žiadosť o preskúmanie neprešla",
       greeting: "Ahoj {{name}},",
       body: "Tvoje odvolanie sme preskúmali, ale prístup k API sme nemohli odomknúť.",
-      reason: "Dôvod: {{reason}}.",
       next: "Ďalšiu žiadosť môžeš poslať od {{date}} na stránke s API kľúčmi. Kredity ti v chate fungujú ďalej.",
     },
     deleted:

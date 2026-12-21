@@ -24,6 +24,7 @@
 
 import type { WhopPaymentRuleInput } from "../../providers/whop/api";
 import { PaymentRiskLevel, type PaymentRiskLevelValue } from "../enum";
+import { SCRIPT_CARD_RISK_FLOOR } from "../rules";
 import { HoldDecision, type HoldDecisionValue } from "./enum";
 
 export function holdDecisionForLevel(
@@ -56,6 +57,7 @@ export const MANAGED_RULE_METADATA_KEY = "managed_by_next_vibe";
 export const ManagedWhopRule = {
   AVS_REVIEW: "avs-review",
   SAVED_CARD_WATCH: "saved-card-watch",
+  RISK_SCORE_REVIEW: "risk-score-review",
 } as const;
 export type ManagedWhopRuleValue =
   (typeof ManagedWhopRule)[keyof typeof ManagedWhopRule];
@@ -95,6 +97,17 @@ export function managedWhopRules(
       ],
       metadata: {
         [MANAGED_RULE_METADATA_KEY]: ManagedWhopRule.SAVED_CARD_WATCH,
+      },
+    },
+    {
+      key: ManagedWhopRule.RISK_SCORE_REVIEW,
+      name: "Review elevated-risk card payments",
+      action: "review",
+      conditions: [
+        { field: "risk_score", operator: "gte", value: SCRIPT_CARD_RISK_FLOOR },
+      ],
+      metadata: {
+        [MANAGED_RULE_METADATA_KEY]: ManagedWhopRule.RISK_SCORE_REVIEW,
       },
     },
   ];

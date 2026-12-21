@@ -1322,9 +1322,7 @@ describe("unlock chain on the real DB", () => {
     const status = await getApiUnlockStatus(rejected.user);
     expect(status.unlocked).toBe(false);
     expect(status.unlocksAt).toBeNull();
-    expect(status.verification?.rejectReason).toBe(
-      ApiVerificationRejectReason.NAME_MISMATCH,
-    );
+    expect(status.verification?.rejectReason).toBeNull();
     // Deciding twice is refused.
     const twice = await ApiUnlockRepository.decide(
       await resolveTestAdminUser(),

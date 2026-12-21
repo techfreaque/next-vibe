@@ -43,6 +43,10 @@ export const translations: typeof enTranslations = {
     refundFailed: "Nie udało się wykonać zwrotu zapobiegawczego",
   },
   signal: {
+    scriptSignup: "Rejestracja nosi ślady automatyzacji",
+    scriptCardAbuse:
+      "Automatyczna rejestracja z sieci hostingowej, kilka kart i podwyższone ryzyko w Whop",
+    cardholderNameMismatch: "Dane posiadacza karty wymagają weryfikacji",
     sameAmountAfterInsufficientFunds:
       "Po odmowie z powodu braku środków zapłacono tę samą kwotę: obniża ryzyko",
     lowerAfterInsufficientFunds:

@@ -41,6 +41,10 @@ export const translations: typeof enTranslations = {
     refundFailed: "Pengembalian dana pencegahan gagal",
   },
   signal: {
+    scriptSignup: "Pendaftaran menunjukkan tanda otomatisasi",
+    scriptCardAbuse:
+      "Pendaftaran otomatis dari jaringan hosting dengan beberapa kartu dan risiko Whop yang tinggi",
+    cardholderNameMismatch: "Nama pemegang kartu perlu ditinjau",
     sameAmountAfterInsufficientFunds:
       "Nominal yang sama berhasil dibayar setelah ditolak karena saldo kurang: risiko menurun",
     lowerAfterInsufficientFunds:

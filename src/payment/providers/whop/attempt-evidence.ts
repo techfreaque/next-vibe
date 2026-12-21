@@ -24,6 +24,7 @@ export const whopAttemptEvidenceSchema = z.object({
   cardNumberKey: z.string().optional(),
   cardholderTokens: z.array(z.string()).optional(),
   providerAccount: z.string().optional(),
+  riskScore: z.number().nonnegative().nullish().catch(null),
   cardholderKey: z.string().optional(),
   attemptedAt: z.iso.datetime(),
   price: paymentAttemptAmountSchema.optional(),
@@ -66,6 +67,7 @@ export function whopAttemptEvidence(
     cardNumberKey: whopCardNumberKey(card),
     cardholderTokens: cardholderTokenKeys(payment.billing_address?.name),
     providerAccount: payment.user?.id || undefined,
+    riskScore: payment.risk_score,
     cardholderKey: cardholderComparisonKey(payment.billing_address?.name),
     attemptedAt: attemptDate
       ? new Date(attemptDate).toISOString()

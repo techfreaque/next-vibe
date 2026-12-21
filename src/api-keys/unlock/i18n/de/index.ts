@@ -135,8 +135,6 @@ export const translations: typeof enTranslations = {
         "Du hast am {{date}} um eine erneute Prüfung gebeten. Jemand aus unserem Team liest deine Nachricht und schickt dir das Ergebnis per E-Mail.",
       appealRejected:
         "Wir haben deinen Antrag geprüft und können die API nicht freischalten.",
-      appealRejectedReason:
-        "Wir haben deinen Antrag geprüft und können die API nicht freischalten: {{reason}}.",
       appealHint:
         "Haben wir etwas übersehen? Schreib uns, was wir wissen sollten, damit jemand aus unserem Team deinen Fall prüfen kann.",
       appealCta: "Überprüfung beantragen",
@@ -151,7 +149,7 @@ export const translations: typeof enTranslations = {
         "Deine Ausweisprüfung ist am {{date}} eingegangen. Unsere KI-Assistentin Thea prüft sie und du bekommst das Ergebnis per E-Mail.",
       pendingPerson:
         "Deine Ausweisprüfung ist am {{date}} eingegangen. Ein Mensch aus unserem Team prüft sie, das kann bis zu {{hours}} Stunden dauern. Das Ergebnis bekommst du per E-Mail.",
-      rejected: "Deine Ausweisprüfung wurde abgelehnt: {{reason}}.",
+      rejected: "Wir konnten den Karteninhaber nicht bestätigen.",
       verifyCta: "Früher freischalten mit freiwilliger Ausweisprüfung",
       waitingTitle: "Voller API-Zugang ab {{date}}",
       idCheckOptional:
@@ -542,7 +540,7 @@ export const translations: typeof enTranslations = {
     rejected: {
       subject: "Deine Ausweisprüfung hat nicht geklappt",
       greeting: "Hallo {{name}},",
-      body: "Wir konnten deine Ausweisprüfung nicht bestätigen, weil {{reason}}.",
+      body: "Wir konnten den Karteninhaber nicht bestätigen.",
       next: "Auf deiner Seite mit den API-Schlüsseln kannst du eine Überprüfung dieser Entscheidung beantragen. Im Chat funktionieren deine Credits weiter.",
     },
     appealApproved: {
@@ -554,7 +552,6 @@ export const translations: typeof enTranslations = {
       subject: "Dein Überprüfungsantrag wurde abgelehnt",
       greeting: "Hallo {{name}},",
       body: "Wir haben deinen Einspruch geprüft und konnten deinen API-Zugang nicht freigeben.",
-      reason: "Grund: {{reason}}.",
       next: "Ab dem {{date}} kannst du auf deiner Seite mit den API-Schlüsseln einen neuen Antrag senden. Im Chat funktionieren deine Credits weiter.",
     },
     deleted:
