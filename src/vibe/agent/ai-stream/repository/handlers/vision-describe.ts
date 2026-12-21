@@ -131,11 +131,16 @@ export async function describeWithVisionFallback<
 >(params: {
   model: TOption;
   mediaSource: "inline-upload" | "storage-file" | "remote-url";
-  /** Non-PII diagnostics for remote media URLs (host + file extension). */
+  /** Media diagnostics. Never include a path, URL, or media bytes. */
   mediaContext?: {
     remoteHost?: string;
     urlExt?: string | null;
     mimeType?: string;
+    inlineVideo?: {
+      inputBytes: number;
+      submittedBytes: number;
+      compacted: boolean;
+    };
   };
   readMediaDownload?: () =>
     | (FixtureDownloadEvidence & { requestedMimeType: string })

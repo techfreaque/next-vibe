@@ -350,6 +350,11 @@ export class DescribeVideoRepository {
               model: visionModel,
               mediaSource,
               mediaContext: {
+                inlineVideo: {
+                  inputBytes: rawBytes.byteLength,
+                  submittedBytes: compacted.bytes.byteLength,
+                  compacted: compacted.compacted,
+                },
                 remoteHost: remoteUrl?.hostname,
                 urlExt: remoteUrl
                   ? (/\.([a-z0-9]{2,6})$/i

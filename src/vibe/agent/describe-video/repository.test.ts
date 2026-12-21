@@ -373,7 +373,14 @@ it("a clip the video model fails on is described from still frames by the same m
   ]);
   expect(warn).toHaveBeenCalledWith(
     "[DescribeVideo] Vision model failed",
-    expect.objectContaining({ continuesWith: "still frames" }),
+    expect.objectContaining({
+      continuesWith: "still frames",
+      inlineVideo: {
+        inputBytes: expect.any(Number),
+        submittedBytes: expect.any(Number),
+        compacted: false,
+      },
+    }),
   );
   expect(warn.mock.calls.map(([message]) => message)).not.toContain(
     "[DescribeVideo] Vision models gave no description, trying still frames",
