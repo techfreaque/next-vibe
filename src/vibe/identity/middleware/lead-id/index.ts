@@ -467,7 +467,7 @@ export async function createLeadId(
   if (
     matchesChrome131CrawlerHeaders(request.headers) &&
     !request.nextUrl.search &&
-    canRenderWithoutLead(request, { includeSkillPages: true })
+    canRenderWithoutLead(request)
   ) {
     return leadlessPublicDocument();
   }

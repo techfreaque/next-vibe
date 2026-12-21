@@ -21,10 +21,11 @@ const publicPages = new Set([
   "story",
   "story/abliterated-ai-chat",
   "story/about-us",
-  "story/business",
-  "story/dpa",
   "story/blog",
+  "story/build-a-skill",
+  "story/business",
   "story/careers",
+  "story/dpa",
   "story/earn",
   "story/framework",
   "story/imprint",
@@ -33,16 +34,15 @@ const publicPages = new Set([
   "story/partners",
   "story/privacy-policy",
   "story/refusal-index",
+  "story/security",
   "story/self-host",
+  "story/self-host/use-your-ai-subscription",
   "story/terms-of-service",
   "story/uncensored-ai",
   "story/uncensored-ai-faq",
 ]);
 
-export function isPublicDocumentPath(
-  path: string,
-  includeSkillPages = true,
-): boolean {
+export function isPublicDocumentPath(path: string): boolean {
   // The locale index only chooses a destination. Identity can be established
   // there when the anonymous entry request could not provision a lead.
   if (localeIndexPath.test(path)) {
@@ -56,18 +56,15 @@ export function isPublicDocumentPath(
       isCreateKind(route.slice("create/".length))) ||
     /^models\/[\w.-]+$/.test(route) ||
     /^models\/compare\/[\w.-]+\/[\w.-]+$/.test(route) ||
-    (includeSkillPages && /^skill\/[\w.-]+$/.test(route)) ||
+    /^skill\/[\w.-]+$/.test(route) ||
     /^story\/(?:blog|compare)\/[\w-]+$/.test(route)
   );
 }
 
-export function canRenderWithoutLead(
-  request: NextRequest,
-  { includeSkillPages = false } = {},
-): boolean {
+export function canRenderWithoutLead(request: NextRequest): boolean {
   return (
     isAnonymousDocumentRead(request) &&
-    isPublicDocumentPath(request.nextUrl.pathname, includeSkillPages) &&
+    isPublicDocumentPath(request.nextUrl.pathname) &&
     // The locale index's redirect drops query parameters. Let a failed
     // provisioning attempt surface when the request carries attribution.
     (!localeIndexPath.test(request.nextUrl.pathname) || !request.nextUrl.search)

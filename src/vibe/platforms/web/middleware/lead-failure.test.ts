@@ -1507,7 +1507,24 @@ it("limits public fallback to anonymous read-only documents and keeps real DB er
       "timeout exceeded when trying to connect",
       200,
     ],
-    ["/en-US/skill/uncensored", "GET", "", "insert", "Query read timeout", 503],
+    ["/en-US/skill/uncensored", "GET", "", "insert", "Query read timeout", 200],
+    ["/en-US/story/security", "GET", "", "insert", "Query read timeout", 200],
+    [
+      "/en-US/story/build-a-skill",
+      "GET",
+      "",
+      "insert",
+      "Query read timeout",
+      200,
+    ],
+    [
+      "/en-US/story/self-host/use-your-ai-subscription",
+      "GET",
+      "",
+      "insert",
+      "Query read timeout",
+      200,
+    ],
     ["/en-US/docs/api", "GET", "", "insert", "constraint error", 500],
     [
       "/en-US/docs/api",
@@ -2186,16 +2203,19 @@ it("renders public pages without a guest lead for unsolicited high-entropy clien
     "sec-ch-ua-full-version-list": '"Chromium";v="133.0.6943.98"',
     "sec-ch-ua-platform-version": '"15.0.0"',
   };
-  const page = await createLeadId(
-    new NextRequest(
-      "https://example.test/en-GB/models/compare/model-a/model-b",
-      { headers: scraper },
-    ),
-    defaultLocale,
-  );
-  expect(page.status).toBe(200);
-  expect(page.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
-  expect(forwardDegradedPublicDocument(new Headers(), page)).toBe(true);
+  for (const pathname of [
+    "/en-GB/models/compare/model-a/model-b",
+    "/en-GB/skill/philosopher",
+    "/en-GB/story/security",
+  ]) {
+    const page = await createLeadId(
+      new NextRequest(`https://example.test${pathname}`, { headers: scraper }),
+      defaultLocale,
+    );
+    expect(page.status).toBe(200);
+    expect(page.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
+    expect(forwardDegradedPublicDocument(new Headers(), page)).toBe(true);
+  }
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.PUBLIC_DOCUMENT_WITHOUT_LEAD_UNSOLICITED_HINTS,
     expect.objectContaining({ method: "GET" }),
@@ -2243,15 +2263,21 @@ it("renders public pages without a guest lead while the lead pool is congested",
     "sec-fetch-mode": "navigate",
     "sec-fetch-dest": "document",
   };
-  const congested = await createLeadId(
-    new NextRequest("https://example.test/en-US/story/uncensored-ai", {
-      headers: browser,
-    }),
-    defaultLocale,
-  );
-  expect(congested.status).toBe(200);
-  expect(congested.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
-  expect(forwardDegradedPublicDocument(new Headers(), congested)).toBe(true);
+  for (const pathname of [
+    "/en-US/story/uncensored-ai",
+    "/en-US/skill/philosopher",
+    "/en-US/story/security",
+  ]) {
+    const congested = await createLeadId(
+      new NextRequest(`https://example.test${pathname}`, {
+        headers: browser,
+      }),
+      defaultLocale,
+    );
+    expect(congested.status).toBe(200);
+    expect(congested.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
+    expect(forwardDegradedPublicDocument(new Headers(), congested)).toBe(true);
+  }
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.PUBLIC_DOCUMENT_WITHOUT_LEAD_CONGESTED,
     expect.objectContaining({ method: "GET" }),
