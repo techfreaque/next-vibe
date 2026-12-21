@@ -33964,6 +33964,12 @@ const chunk3: EndpointMeta[] = [
         default: {
           targetUserId: "00000000-0000-4000-8000-000000000001",
           currentPage: 1,
+          signupNetwork: {
+            kind: "unknown",
+            operator: null,
+            asn: null,
+            hosting: false,
+          },
           hasMore: false,
           block: null,
           relatedUserIds: [],

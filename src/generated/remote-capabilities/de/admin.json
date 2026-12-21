@@ -517612,6 +517612,90 @@
           },
           "schemaType": "primitive"
         },
+        "signupNetwork": {
+          "type": "text",
+          "label": "Konto-ID",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "kind": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "residential": "residential",
+                      "mobile": "mobile",
+                      "hosting": "hosting",
+                      "vpn": "vpn",
+                      "proxy": "proxy",
+                      "tor": "tor",
+                      "relay": "relay",
+                      "unknown": "unknown"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "residential": "residential",
+                    "mobile": "mobile",
+                    "hosting": "hosting",
+                    "vpn": "vpn",
+                    "proxy": "proxy",
+                    "tor": "tor",
+                    "relay": "relay",
+                    "unknown": "unknown"
+                  },
+                  "options": [
+                    "residential",
+                    "mobile",
+                    "hosting",
+                    "vpn",
+                    "proxy",
+                    "tor",
+                    "relay",
+                    "unknown"
+                  ]
+                },
+                "operator": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "asn": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "hosting": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "targetUserId": {
           "type": "text",
           "label": "Konto-ID",
@@ -518227,6 +518311,82 @@
                       },
                       "type": "nullable"
                     },
+                    "network": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "kind": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "residential": "residential",
+                                "mobile": "mobile",
+                                "hosting": "hosting",
+                                "vpn": "vpn",
+                                "proxy": "proxy",
+                                "tor": "tor",
+                                "relay": "relay",
+                                "unknown": "unknown"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "residential": "residential",
+                              "mobile": "mobile",
+                              "hosting": "hosting",
+                              "vpn": "vpn",
+                              "proxy": "proxy",
+                              "tor": "tor",
+                              "relay": "relay",
+                              "unknown": "unknown"
+                            },
+                            "options": [
+                              "residential",
+                              "mobile",
+                              "hosting",
+                              "vpn",
+                              "proxy",
+                              "tor",
+                              "relay",
+                              "unknown"
+                            ]
+                          },
+                          "operator": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "asn": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "hosting": {
+                            "def": {
+                              "type": "boolean"
+                            },
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
                     "providerAttempts": {
                       "def": {
                         "type": "array",
@@ -518560,6 +518720,88 @@
                                   }
                                 },
                                 "type": "nullable"
+                              },
+                              "network": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "object",
+                                      "shape": {
+                                        "kind": {
+                                          "def": {
+                                            "type": "enum",
+                                            "entries": {
+                                              "residential": "residential",
+                                              "mobile": "mobile",
+                                              "hosting": "hosting",
+                                              "vpn": "vpn",
+                                              "proxy": "proxy",
+                                              "tor": "tor",
+                                              "relay": "relay",
+                                              "unknown": "unknown"
+                                            }
+                                          },
+                                          "type": "enum",
+                                          "enum": {
+                                            "residential": "residential",
+                                            "mobile": "mobile",
+                                            "hosting": "hosting",
+                                            "vpn": "vpn",
+                                            "proxy": "proxy",
+                                            "tor": "tor",
+                                            "relay": "relay",
+                                            "unknown": "unknown"
+                                          },
+                                          "options": [
+                                            "residential",
+                                            "mobile",
+                                            "hosting",
+                                            "vpn",
+                                            "proxy",
+                                            "tor",
+                                            "relay",
+                                            "unknown"
+                                          ]
+                                        },
+                                        "operator": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "nullable"
+                                        },
+                                        "asn": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": []
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "nullable"
+                                        },
+                                        "hosting": {
+                                          "def": {
+                                            "type": "boolean"
+                                          },
+                                          "type": "boolean"
+                                        }
+                                      }
+                                    },
+                                    "type": "object"
+                                  }
+                                },
+                                "type": "optional"
                               }
                             }
                           },
@@ -518897,6 +519139,88 @@
                                 }
                               },
                               "type": "nullable"
+                            },
+                            "network": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "kind": {
+                                        "def": {
+                                          "type": "enum",
+                                          "entries": {
+                                            "residential": "residential",
+                                            "mobile": "mobile",
+                                            "hosting": "hosting",
+                                            "vpn": "vpn",
+                                            "proxy": "proxy",
+                                            "tor": "tor",
+                                            "relay": "relay",
+                                            "unknown": "unknown"
+                                          }
+                                        },
+                                        "type": "enum",
+                                        "enum": {
+                                          "residential": "residential",
+                                          "mobile": "mobile",
+                                          "hosting": "hosting",
+                                          "vpn": "vpn",
+                                          "proxy": "proxy",
+                                          "tor": "tor",
+                                          "relay": "relay",
+                                          "unknown": "unknown"
+                                        },
+                                        "options": [
+                                          "residential",
+                                          "mobile",
+                                          "hosting",
+                                          "vpn",
+                                          "proxy",
+                                          "tor",
+                                          "relay",
+                                          "unknown"
+                                        ]
+                                      },
+                                      "operator": {
+                                        "def": {
+                                          "type": "nullable",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "nullable"
+                                      },
+                                      "asn": {
+                                        "def": {
+                                          "type": "nullable",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "number",
+                                              "checks": []
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          }
+                                        },
+                                        "type": "nullable"
+                                      },
+                                      "hosting": {
+                                        "def": {
+                                          "type": "boolean"
+                                        },
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                }
+                              },
+                              "type": "optional"
                             }
                           }
                         },
@@ -519548,6 +519872,82 @@
                     },
                     "type": "nullable"
                   },
+                  "network": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "kind": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "residential": "residential",
+                              "mobile": "mobile",
+                              "hosting": "hosting",
+                              "vpn": "vpn",
+                              "proxy": "proxy",
+                              "tor": "tor",
+                              "relay": "relay",
+                              "unknown": "unknown"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "residential": "residential",
+                            "mobile": "mobile",
+                            "hosting": "hosting",
+                            "vpn": "vpn",
+                            "proxy": "proxy",
+                            "tor": "tor",
+                            "relay": "relay",
+                            "unknown": "unknown"
+                          },
+                          "options": [
+                            "residential",
+                            "mobile",
+                            "hosting",
+                            "vpn",
+                            "proxy",
+                            "tor",
+                            "relay",
+                            "unknown"
+                          ]
+                        },
+                        "operator": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        },
+                        "asn": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "nullable"
+                        },
+                        "hosting": {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
                   "providerAttempts": {
                     "def": {
                       "type": "array",
@@ -519881,6 +520281,88 @@
                                 }
                               },
                               "type": "nullable"
+                            },
+                            "network": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "object",
+                                    "shape": {
+                                      "kind": {
+                                        "def": {
+                                          "type": "enum",
+                                          "entries": {
+                                            "residential": "residential",
+                                            "mobile": "mobile",
+                                            "hosting": "hosting",
+                                            "vpn": "vpn",
+                                            "proxy": "proxy",
+                                            "tor": "tor",
+                                            "relay": "relay",
+                                            "unknown": "unknown"
+                                          }
+                                        },
+                                        "type": "enum",
+                                        "enum": {
+                                          "residential": "residential",
+                                          "mobile": "mobile",
+                                          "hosting": "hosting",
+                                          "vpn": "vpn",
+                                          "proxy": "proxy",
+                                          "tor": "tor",
+                                          "relay": "relay",
+                                          "unknown": "unknown"
+                                        },
+                                        "options": [
+                                          "residential",
+                                          "mobile",
+                                          "hosting",
+                                          "vpn",
+                                          "proxy",
+                                          "tor",
+                                          "relay",
+                                          "unknown"
+                                        ]
+                                      },
+                                      "operator": {
+                                        "def": {
+                                          "type": "nullable",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          }
+                                        },
+                                        "type": "nullable"
+                                      },
+                                      "asn": {
+                                        "def": {
+                                          "type": "nullable",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "number",
+                                              "checks": []
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          }
+                                        },
+                                        "type": "nullable"
+                                      },
+                                      "hosting": {
+                                        "def": {
+                                          "type": "boolean"
+                                        },
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                }
+                              },
+                              "type": "optional"
                             }
                           }
                         },
@@ -520213,6 +520695,88 @@
                               }
                             },
                             "type": "nullable"
+                          },
+                          "network": {
+                            "def": {
+                              "type": "optional",
+                              "innerType": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "kind": {
+                                      "def": {
+                                        "type": "enum",
+                                        "entries": {
+                                          "residential": "residential",
+                                          "mobile": "mobile",
+                                          "hosting": "hosting",
+                                          "vpn": "vpn",
+                                          "proxy": "proxy",
+                                          "tor": "tor",
+                                          "relay": "relay",
+                                          "unknown": "unknown"
+                                        }
+                                      },
+                                      "type": "enum",
+                                      "enum": {
+                                        "residential": "residential",
+                                        "mobile": "mobile",
+                                        "hosting": "hosting",
+                                        "vpn": "vpn",
+                                        "proxy": "proxy",
+                                        "tor": "tor",
+                                        "relay": "relay",
+                                        "unknown": "unknown"
+                                      },
+                                      "options": [
+                                        "residential",
+                                        "mobile",
+                                        "hosting",
+                                        "vpn",
+                                        "proxy",
+                                        "tor",
+                                        "relay",
+                                        "unknown"
+                                      ]
+                                    },
+                                    "operator": {
+                                      "def": {
+                                        "type": "nullable",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "nullable"
+                                    },
+                                    "asn": {
+                                      "def": {
+                                        "type": "nullable",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "number",
+                                            "checks": []
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        }
+                                      },
+                                      "type": "nullable"
+                                    },
+                                    "hosting": {
+                                      "def": {
+                                        "type": "boolean"
+                                      },
+                                      "type": "boolean"
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "type": "optional"
                           }
                         }
                       },
