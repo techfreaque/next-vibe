@@ -76,7 +76,9 @@ export function openErrorSpool(directory: string): ErrorSpool {
   try {
     db.exec("PRAGMA busy_timeout=1000");
     db.exec("PRAGMA journal_mode=WAL");
-    db.exec("PRAGMA synchronous=FULL");
+    // In WAL mode, synchronous=NORMAL is crash-safe and avoids an fsync() on
+    // the main event loop on every error/warning spool append or coalesce.
+    db.exec("PRAGMA synchronous=NORMAL");
     db.exec(
       "CREATE TABLE IF NOT EXISTS identity (id INTEGER PRIMARY KEY, source TEXT NOT NULL)",
     );
