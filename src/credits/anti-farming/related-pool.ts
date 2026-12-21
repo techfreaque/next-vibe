@@ -42,6 +42,7 @@ import {
 
 import { creditHolds, creditTransactions, creditWallets } from "../db";
 import { CreditTransactionType } from "../enum";
+import { monthlyFreeUsageCredits } from "../monthly-free-usage";
 import {
   peerGuestPoolWalletLeadIdsSql,
   userPoolLeadIdsSql,
@@ -1076,7 +1077,11 @@ export async function readRelatedFreeUsage(
       UNION ALL
       (${peerGuestPoolWalletLeadIdsSql(sql`SELECT id FROM members WHERE prefix = 'lead'`)})
     )
-    SELECT coalesce(sum((${creditTransactions.metadata}->>'freeCreditsUsed')::numeric), 0)::float8 AS spent,
+    SELECT coalesce(sum(${
+      since
+        ? sql`(${creditTransactions.metadata}->>'freeCreditsUsed')::numeric`
+        : monthlyFreeUsageCredits
+    }), 0)::float8 AS spent,
       ${carryover} AS carryover
     FROM ${creditTransactions}
     JOIN ${creditWallets} ON ${creditWallets.id} = ${creditTransactions.walletId}

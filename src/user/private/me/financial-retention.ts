@@ -6,6 +6,7 @@ import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 
 import {
   creditGrantAudit,
+  creditGuestDebitReversals,
   creditTransactions,
   creditWallets,
 } from "@/credits/db";
@@ -79,7 +80,7 @@ export async function retainDeletedAccountFinances(
       .set({
         metadata: sql`${creditTransactions.metadata}
           - ARRAY['actorLeadId', 'fromLeadId', 'publicCapUserId', 'publicCapPoolKey',
-                  'clusterPrefix', 'clusterFingerprint', 'userId', 'sourceUserId',
+                  'clusterPrefix', 'clusterFingerprint', 'guestDebitWalletSetHash', 'userId', 'sourceUserId',
                   'sourceUserEmail', 'note']
           - CASE WHEN position(${userId} in ${creditTransactions.metadata}->>'grantKey') > 0
             OR ${
@@ -106,6 +107,29 @@ export async function retainDeletedAccountFinances(
     .update(creditTransactions)
     .set({ metadata: sql`${creditTransactions.metadata} - 'adminId'` })
     .where(sql`${creditTransactions.metadata}->>'adminId' = ${userId}`);
+
+  if (exclusiveLeadIds.length) {
+    const erasedSpenders = inArray(
+      creditGuestDebitReversals.spendingLeadId,
+      exclusiveLeadIds,
+    );
+    const erasedWalletOwners = inArray(
+      creditGuestDebitReversals.walletLeadId,
+      exclusiveLeadIds,
+    );
+    const erasedPoolLeads = inArray(
+      creditGuestDebitReversals.poolLeadId,
+      exclusiveLeadIds,
+    );
+    await tx
+      .update(creditGuestDebitReversals)
+      .set({
+        spendingLeadId: sql`CASE WHEN ${erasedSpenders} THEN NULL ELSE ${creditGuestDebitReversals.spendingLeadId} END`,
+        walletLeadId: sql`CASE WHEN ${erasedWalletOwners} THEN NULL ELSE ${creditGuestDebitReversals.walletLeadId} END`,
+        poolLeadId: sql`CASE WHEN ${erasedPoolLeads} THEN NULL ELSE ${creditGuestDebitReversals.poolLeadId} END`,
+      })
+      .where(or(erasedSpenders, erasedWalletOwners, erasedPoolLeads));
+  }
 
   await tx
     .update(creditGrantAudit)

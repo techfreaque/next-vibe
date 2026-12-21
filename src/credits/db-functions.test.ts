@@ -27,6 +27,7 @@ beforeAll(async () => {
   }));
 
   await pg.exec(`
+    CREATE TABLE users (id uuid PRIMARY KEY);
     CREATE TABLE leads (id uuid PRIMARY KEY, converted_user_id uuid, is_bot boolean DEFAULT false);
     CREATE TABLE lead_lead_links (lead_id_1 uuid, lead_id_2 uuid, link_reason text);
     CREATE TABLE user_lead_links (user_id uuid, lead_id uuid);
@@ -41,6 +42,7 @@ beforeAll(async () => {
       expires_at timestamp, updated_at timestamp
     );
     CREATE TABLE credit_transactions (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       wallet_id uuid, free_period_id text, type text, metadata jsonb,
       amount numeric(16, 6), balance_after numeric(16, 6), pack_id uuid
     );
@@ -60,7 +62,8 @@ beforeAll(async () => {
   );
   await pg.exec(
     (await Bun.file("drizzle/20261220002617_public_onslaught.sql").text()) +
-      (await Bun.file("drizzle/20261220023421_powerful_magdalene.sql").text()),
+      (await Bun.file("drizzle/20261220023421_powerful_magdalene.sql").text()) +
+      (await Bun.file("drizzle/20261221135031_special_archangel.sql").text()),
   );
 });
 

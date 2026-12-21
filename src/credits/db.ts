@@ -275,6 +275,8 @@ interface UsageChargeMetadata
   actorLeadId?: string;
   /** Pool and account ids at the time this free debit counted toward the public cap. */
   publicCapPoolKey?: string;
+  /** Digest of the wallet IDs and owners sharing this standalone guest allowance. */
+  guestDebitWalletSetHash?: string;
   publicCapUserId?: string;
   /** Shared allowance keys and the simulated or enforced covered portion of this debit. */
   clusterPrefix?: string | null;
@@ -568,6 +570,37 @@ export const creditTransactions = pgTable(
       .on(sql`(${table.metadata}->>'grantKey')`)
       .where(sql`(${table.metadata}->>'grantKey') IS NOT NULL`),
   ],
+);
+
+/**
+ * One durable receipt per exact guest debit reversal. The debit and wallet IDs
+ * are retained even if the credit ledger is later deleted. Identity links can
+ * be detached on erasure without reopening the original debit for reversal.
+ */
+export const creditGuestDebitReversals = pgTable(
+  "credit_guest_debit_reversals",
+  {
+    originalDebitId: uuid("original_debit_id").primaryKey(),
+    walletId: uuid("wallet_id").notNull(),
+    walletLeadId: uuid("wallet_lead_id").references(() => leads.id, {
+      onDelete: "set null",
+    }),
+    spendingLeadId: uuid("spending_lead_id").references(() => leads.id, {
+      onDelete: "set null",
+    }),
+    poolLeadId: uuid("pool_lead_id").references(() => leads.id, {
+      onDelete: "set null",
+    }),
+    poolWalletSetHash: text("pool_wallet_set_hash").notNull(),
+    freePeriodId: text("free_period_id").notNull(),
+    amount: numericNumber("amount").notNull(),
+    actorUserId: uuid("actor_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    actorPlatform: text("actor_platform").notNull(),
+    caseReference: text("case_reference").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
 );
 
 /**

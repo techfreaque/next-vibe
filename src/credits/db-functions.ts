@@ -15,8 +15,14 @@ import { defineDbFunction } from "next-vibe/database/db-functions/define";
 import type { Plv8Global } from "next-vibe/database/db-functions/types";
 import { db } from "next-vibe/database/index";
 
-import { creditPacks, creditTransactions, creditWallets } from "./db";
+import {
+  creditGuestDebitReversals,
+  creditPacks,
+  creditTransactions,
+  creditWallets,
+} from "./db";
 import { spendablePacks } from "./funding";
+import { monthlyFreeUsageTotal } from "./monthly-free-usage";
 import { guestPoolWalletLeadIdsSql, userPoolLeadIdsSql } from "./pool-members";
 
 // plv8 is a global injected by PostgreSQL's V8 engine at runtime.
@@ -26,7 +32,12 @@ declare const plv8: Plv8Global;
 
 export const getPoolBalance = defineDbFunction({
   name: "credits_get_pool_balance",
-  tables: [creditWallets, creditPacks, creditTransactions],
+  tables: [
+    creditWallets,
+    creditPacks,
+    creditTransactions,
+    creditGuestDebitReversals,
+  ],
   // p_free_cap: the pool's monthly free allowance, resolved in TS
   // (tier + confirmed newsletter bonus, see credits/free-allowance.ts)
   params: {
@@ -174,7 +185,7 @@ export const getPoolBalance = defineDbFunction({
       ),
 
     freeUsageForWallets: db
-      .select({ metadata: creditTransactions.metadata })
+      .select({ spent: monthlyFreeUsageTotal.as("spent") })
       .from(creditTransactions)
       .where(
         and(
@@ -310,7 +321,6 @@ export const getPoolBalance = defineDbFunction({
 
     // ── Step 5: Calculate free credits spent this period ─────────────────
     // Read the current period once across the lead wallets in this pool.
-    let freeCreditsSpent = 0;
     const now = new Date();
     const activePeriodId = `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, "0")}`;
     const leadWalletIds = wallets
@@ -322,16 +332,7 @@ export const getPoolBalance = defineDbFunction({
           period_id: activePeriodId,
         })
       : [];
-    for (const { metadata } of usageRows) {
-      if (
-        metadata !== null &&
-        typeof metadata === "object" &&
-        "freeCreditsUsed" in metadata &&
-        metadata.freeCreditsUsed
-      ) {
-        freeCreditsSpent += readNumeric(metadata.freeCreditsUsed) || 0;
-      }
-    }
+    const freeCreditsSpent = readNumeric(usageRows[0]?.spent ?? 0);
 
     // ── Step 6: Final result ──────────────────────────────────────────────
     const freeAvailable = Math.max(

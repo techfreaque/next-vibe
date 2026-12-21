@@ -82,6 +82,7 @@ import { ensureGuestIpLinks } from "next-vibe/identity/lead/middleware-ops";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import { ApiUnlockHold } from "@/api-keys/unlock/enum";
 import { toLedgerCredits } from "@/credits/precision";
@@ -125,7 +126,19 @@ import {
   type AdminCreditGrant,
   isCompleteGrantActor,
 } from "./admin-add/grant-actor";
+import type {
+  GuestReversalRequest,
+  GuestReversalResponse,
+} from "./admin-guest-reversal/definition";
+import type { GuestReversalT } from "./admin-guest-reversal/i18n";
+import {
+  guestDebitWalletSetHash,
+  isCurrentGuestDebit,
+  isGuestDebitChannel,
+  readGuestDebitReceipt,
+} from "./admin-guest-reversal/receipt";
 import { SIGNUP_GUEST_SPEND_LOOKBACK_HOURS } from "./anti-farming/config";
+import { freePoolClaims } from "./anti-farming/db";
 import { protectionEnv } from "./anti-farming/env";
 import { recordAntiFarmingEvent } from "./anti-farming/events";
 import {
@@ -153,6 +166,7 @@ import {
 } from "./anti-farming/spending";
 import {
   creditGrantAudit,
+  creditGuestDebitReversals,
   creditHolds,
   creditPacks,
   type CreditTransactionMetadata,
@@ -220,6 +234,10 @@ import {
   usageKindCondition,
 } from "./history/filters";
 import type { CreditsT } from "./i18n";
+import {
+  monthlyFreeUsageCredits,
+  monthlyFreeUsageTotal,
+} from "./monthly-free-usage";
 import type { NativeWalletRunKey } from "./native-wallet/identity";
 import {
   lockNativeWalletRun,
@@ -695,8 +713,9 @@ export class CreditRepository {
    */
   private static async findStronglyLinkedLeadIds(
     leadId: string,
+    reader: Pick<typeof db, "execute"> = db,
   ): Promise<string[]> {
-    const result = await db.execute<{ lead_id: string; depth: number }>(sql`
+    const result = await reader.execute<{ lead_id: string; depth: number }>(sql`
       WITH RECURSIVE strong(lead_id, depth) AS (
         SELECT ${leadId}::uuid, 0
         UNION
@@ -729,19 +748,24 @@ export class CreditRepository {
    * so the nearest account wins. Ownership = user_lead_links or converted_user_id.
    * Null when every lead is a pure guest.
    */
-  private static async findPoolOwner(leadId: string): Promise<string | null> {
-    const connectedLeadIds =
-      await CreditRepository.findStronglyLinkedLeadIds(leadId);
+  private static async findPoolOwner(
+    leadId: string,
+    reader: Pick<typeof db, "execute" | "select"> = db,
+  ): Promise<string | null> {
+    const connectedLeadIds = await CreditRepository.findStronglyLinkedLeadIds(
+      leadId,
+      reader,
+    );
     if (connectedLeadIds.length === 0) {
       return null;
     }
     const [links, converted] = await Promise.all([
-      db
+      reader
         .select({ leadId: userLeadLinks.leadId, userId: userLeadLinks.userId })
         .from(userLeadLinks)
         .where(inArray(userLeadLinks.leadId, connectedLeadIds))
         .orderBy(userLeadLinks.createdAt),
-      db
+      reader
         .select({ leadId: leads.id, userId: leads.convertedUserId })
         .from(leads)
         .where(
@@ -1180,8 +1204,8 @@ export class CreditRepository {
       // Count ALL free-credit USAGE in this period across all lead wallets.
       // Do NOT filter by latestGrant cutoff - after a pool merge, each lead has
       // its own FREE_GRANT timestamp and filtering would miss the older lead's spending.
-      const usageTransactions = await db
-        .select()
+      const [usage] = await db
+        .select({ spent: monthlyFreeUsageTotal })
         .from(creditTransactions)
         .where(
           and(
@@ -1191,13 +1215,7 @@ export class CreditRepository {
           ),
         );
 
-      freeCreditsSpentThisPeriod = usageTransactions.reduce((sum, t) => {
-        const metadata = t.metadata;
-        return (
-          sum +
-          ("freeCreditsUsed" in metadata ? metadata?.freeCreditsUsed || 0 : 0)
-        );
-      }, 0);
+      freeCreditsSpentThisPeriod = usage?.spent ?? 0;
     }
 
     // Enforce pool limit: max `allowance` free credits can be spent per period
@@ -1775,8 +1793,8 @@ export class CreditRepository {
     // allowance - spent this period, and the top-up that runs right after
     // this brings the wallets to exactly that.
     const leadWalletIds = pool.leadWallets.map((w) => w.id);
-    const periodUsage = await db
-      .select({ metadata: creditTransactions.metadata })
+    const [periodUsage] = await db
+      .select({ spent: monthlyFreeUsageTotal })
       .from(creditTransactions)
       .where(
         and(
@@ -1785,14 +1803,7 @@ export class CreditRepository {
           eq(creditTransactions.type, CreditTransactionType.USAGE),
         ),
       );
-    const spentThisPeriod = periodUsage.reduce(
-      (sum, r) =>
-        sum +
-        ("freeCreditsUsed" in r.metadata
-          ? (r.metadata.freeCreditsUsed ?? 0)
-          : 0),
-      0,
-    );
+    const spentThisPeriod = periodUsage?.spent ?? 0;
     const freeAfter = Math.max(0, allowance - spentThisPeriod - carry);
     await db
       .insert(creditTransactions)
@@ -1994,6 +2005,7 @@ export class CreditRepository {
           type: creditTransactions.type,
           amount: creditTransactions.amount,
           metadata: creditTransactions.metadata,
+          monthlyFreeUsed: sql<number>`${monthlyFreeUsageCredits}::float8`,
         })
         .from(creditTransactions)
         .where(
@@ -2025,8 +2037,7 @@ export class CreditRepository {
             meta.signupCarryover
           )
         ) {
-          spentThisPeriod +=
-            "freeCreditsUsed" in meta ? (meta.freeCreditsUsed ?? 0) : 0;
+          spentThisPeriod += row.monthlyFreeUsed;
         } else if ("reason" in meta && meta.reason !== "admin_grant") {
           grantedThisPeriod += row.amount;
           reachedCap = Math.max(
@@ -3345,8 +3356,8 @@ export class CreditRepository {
     periodId: string,
     forUpdate: boolean,
   ): Promise<{ spentThisPeriod: number; available: number }> {
-    const usageTransactions = await tx
-      .select({ metadata: creditTransactions.metadata })
+    const [usage] = await tx
+      .select({ spent: monthlyFreeUsageTotal })
       .from(creditTransactions)
       .where(
         and(
@@ -3355,12 +3366,7 @@ export class CreditRepository {
           eq(creditTransactions.type, CreditTransactionType.USAGE),
         ),
       );
-    const spentThisPeriod = usageTransactions.reduce(
-      (sum, { metadata }) =>
-        sum +
-        ("freeCreditsUsed" in metadata ? metadata.freeCreditsUsed || 0 : 0),
-      0,
-    );
+    const spentThisPeriod = usage?.spent ?? 0;
 
     const walletQuery = tx
       .select({ freeCreditsRemaining: creditWallets.freeCreditsRemaining })
@@ -3453,6 +3459,222 @@ export class CreditRepository {
       }
     }
     return free + paid;
+  }
+
+  /** Restore the original debit to the same guest wallet and monthly pool. */
+  static async reverseGuestDebit(
+    data: GuestReversalRequest,
+    actor: JwtPayloadType,
+    platform: Platform,
+    logger: EndpointLogger,
+    t: GuestReversalT,
+  ): Promise<ResponseType<GuestReversalResponse>> {
+    if (
+      actor.isPublic ||
+      !actor.roles.includes(UserRole.ADMIN) ||
+      platform === Platform.AI ||
+      platform === Platform.CRON
+    ) {
+      return fail({
+        message: t("errors.forbidden.title"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    const debitId = data.debitId.toLowerCase();
+    const spendingLeadId = data.spendingLeadId.toLowerCase();
+    const conflict = (): ResponseType<GuestReversalResponse> =>
+      fail({
+        message: t("errors.conflict.description"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    try {
+      return await db.transaction(async (tx) => {
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtextextended(${`guest-debit-reversal:${debitId}`}, 0))`,
+        );
+        const [audit] = await tx
+          .select()
+          .from(creditGuestDebitReversals)
+          .where(eq(creditGuestDebitReversals.originalDebitId, debitId));
+        if (audit) {
+          if (audit.spendingLeadId !== spendingLeadId) {
+            return conflict();
+          }
+          return success({
+            originalDebitId: debitId,
+            restored: audit.amount,
+            periodId: audit.freePeriodId,
+            replayed: true,
+          });
+        }
+
+        const [debit] = await tx
+          .select()
+          .from(creditTransactions)
+          .where(eq(creditTransactions.id, debitId));
+        if (!debit) {
+          return fail({
+            message: t("errors.notFound.description"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
+        const receipt = readGuestDebitReceipt(debit, spendingLeadId);
+        if (!receipt) {
+          return conflict();
+        }
+
+        // Match reservation and deduction lock order, then protect the wallet's
+        // period and owner against monthly resets, spending and account erasure.
+        await CreditRepository.lockPoolHolds(tx, `LEAD_POOL:${receipt.leadId}`);
+        const [owner] = await tx
+          .select({ leadId: creditWallets.leadId })
+          .from(creditWallets)
+          .where(eq(creditWallets.id, receipt.walletId));
+        const walletLeadId = owner?.leadId;
+        if (!walletLeadId) {
+          return conflict();
+        }
+        const leadIds = [
+          ...new Set([spendingLeadId, receipt.leadId, walletLeadId]),
+        ];
+        const activeLeads = await tx
+          .select({ id: leads.id })
+          .from(leads)
+          .where(
+            and(
+              inArray(leads.id, leadIds),
+              eq(leads.isBot, false),
+              sql`(${leads.metadata}->>'hadAccount') IS DISTINCT FROM 'true'`,
+            ),
+          )
+          .orderBy(leads.id)
+          .for("update");
+        if (activeLeads.length !== leadIds.length) {
+          return conflict();
+        }
+        const [wallet] = await tx
+          .select()
+          .from(creditWallets)
+          .where(eq(creditWallets.id, receipt.walletId))
+          .for("no key update");
+        if (
+          !wallet ||
+          wallet.leadId !== walletLeadId ||
+          wallet.deletedUserRef
+        ) {
+          return conflict();
+        }
+
+        const poolWallets = await tx
+          .select({ id: creditWallets.id, leadId: creditWallets.leadId })
+          .from(creditWallets)
+          .where(
+            sql`${creditWallets.leadId} IN (${guestPoolWalletLeadIdsSql(spendingLeadId)})`,
+          )
+          .orderBy(creditWallets.createdAt, creditWallets.id);
+        const spendingOwner = await CreditRepository.findPoolOwner(
+          spendingLeadId,
+          tx,
+        );
+        const walletOwner = await CreditRepository.findPoolOwner(
+          walletLeadId,
+          tx,
+        );
+        const [related] = await tx
+          .select({ poolKey: freePoolClaims.poolKey })
+          .from(freePoolClaims)
+          .where(
+            and(
+              eq(freePoolClaims.kind, "related"),
+              eq(freePoolClaims.period, receipt.periodId),
+              eq(freePoolClaims.poolKey, `lead:${receipt.leadId}`),
+            ),
+          );
+        const [reset] = await tx
+          .select({ id: creditTransactions.id })
+          .from(creditTransactions)
+          .where(
+            and(
+              inArray(
+                creditTransactions.walletId,
+                poolWallets.map(({ id }) => id),
+              ),
+              eq(creditTransactions.type, CreditTransactionType.FREE_RESET),
+              gte(creditTransactions.createdAt, debit.createdAt),
+            ),
+          )
+          .limit(1);
+        const now = new Date();
+        const activePeriodId = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        if (
+          reset ||
+          !isCurrentGuestDebit(receipt, {
+            activePeriodId,
+            walletPeriodId: wallet.freePeriodId,
+            originalWalletInPool: poolWallets.some(
+              ({ id }) => id === wallet.id,
+            ),
+            walletUserId: wallet.userId,
+            spendingLeadIsGuest: spendingOwner === null,
+            walletLeadIsGuest: walletOwner === null,
+            relatedPool: related !== undefined,
+            pool: {
+              leadId: poolWallets[0]?.leadId ?? spendingLeadId,
+              walletSetHash: guestDebitWalletSetHash(poolWallets),
+            },
+          })
+        ) {
+          return conflict();
+        }
+
+        // The cutoff uses the same local calendar as the allowance. Check the
+        // database clock again at the wallet write in case a lock wait crossed it.
+        const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+        const [restored] = await tx
+          .update(creditWallets)
+          .set({
+            freeCreditsRemaining: sql`${creditWallets.freeCreditsRemaining} - ${debit.amount}`,
+            updatedAt: now,
+          })
+          .where(
+            and(
+              eq(creditWallets.id, wallet.id),
+              sql`clock_timestamp() < ${monthEnd.toISOString()}::timestamptz`,
+            ),
+          )
+          .returning({ id: creditWallets.id });
+        if (!restored) {
+          return conflict();
+        }
+        await tx.insert(creditGuestDebitReversals).values({
+          originalDebitId: receipt.debitId,
+          walletId: wallet.id,
+          walletLeadId,
+          spendingLeadId,
+          poolLeadId: receipt.leadId,
+          poolWalletSetHash: receipt.walletSetHash,
+          freePeriodId: receipt.periodId,
+          amount: receipt.amount,
+          caseReference: data.caseReference,
+          actorUserId: actor.id,
+          actorPlatform: platform,
+        });
+        return success({
+          originalDebitId: debitId,
+          restored: receipt.amount,
+          periodId: receipt.periodId,
+          replayed: false,
+        });
+      });
+    } catch (error) {
+      logger.error("Guest free debit reversal failed", parseError(error), {
+        debitId,
+      });
+      return fail({
+        message: t("errors.server.description"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
   }
 
   /** Serializes every reservation and hold-settling debit of one pool. */
@@ -4384,6 +4606,17 @@ export class CreditRepository {
         const currentPeriodId = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
         const leadWalletIds = pool.leadWallets.map((w) => w.id);
+        const guestDebitWalletHash =
+          isGuestDebitChannel(usageChannel.channel) &&
+          currentLeadId &&
+          "actorLeadId" in usageChannel &&
+          usageChannel.actorLeadId === currentLeadId &&
+          !identifier.userId &&
+          !pool.userWallet &&
+          !pool.relatedFreePool &&
+          pool.poolType === "LEAD_POOL"
+            ? guestDebitWalletSetHash(pool.leadWallets)
+            : undefined;
         if (leadWalletIds.length > 0 && !cryptoOnly) {
           const { cap, shared } = await CreditRepository.relatedFreeCap(
             pool,
@@ -4513,6 +4746,11 @@ export class CreditRepository {
                   packCreditsUsed: 0,
                   publicCapPoolKey,
                   publicCapUserId: identifier.userId,
+                  ...(guestDebitWalletHash &&
+                  lockedWallet.leadId &&
+                  part.fundingType === CreditFundingType.FREE_ALLOWANCE
+                    ? { guestDebitWalletSetHash: guestDebitWalletHash }
+                    : {}),
                   ...(currentLeadId ? { actorLeadId: currentLeadId } : {}),
                 },
               });
@@ -5153,7 +5391,7 @@ export class CreditRepository {
     const periodTxs = await db
       .select({
         type: creditTransactions.type,
-        metadata: creditTransactions.metadata,
+        monthlyFreeUsed: sql<number>`${monthlyFreeUsageCredits}::float8`,
       })
       .from(creditTransactions)
       .where(
@@ -5169,14 +5407,7 @@ export class CreditRepository {
     if (periodTxs.some((r) => r.type === CreditTransactionType.FREE_GRANT)) {
       return cap;
     }
-    const spent = periodTxs.reduce(
-      (sum, r) =>
-        sum +
-        ("freeCreditsUsed" in r.metadata
-          ? (r.metadata.freeCreditsUsed ?? 0)
-          : 0),
-      0,
-    );
+    const spent = periodTxs.reduce((sum, row) => sum + row.monthlyFreeUsed, 0);
     const wallets = await db
       .select()
       .from(creditWallets)
