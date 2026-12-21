@@ -19,6 +19,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { base64MediaHeader } from "next-vibe/core/utils/base64-media-header";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
@@ -71,10 +72,6 @@ import {
 } from "../models/models";
 import { ContentLevelDB } from "../skills/enum";
 import { describeOwnMediaPath } from "./remote-media-reference";
-
-/** `data:<type>/<subtype>[;params];base64,<payload>` */
-const BASE64_DATA_URI =
-  /^data:[a-z0-9.+-]+\/[a-z0-9.+-]+(?:;[^;,]+)*;base64,./i;
 
 /**
  * Turn a reference media URL from a generation request (inputMediaUrl, video
@@ -351,12 +348,10 @@ function cortexUploadPath(url: string): string | null {
 export function parseBase64DataUri(
   uri: string,
 ): { mimeType: string; base64: string } | null {
-  if (!BASE64_DATA_URI.test(uri)) {
-    return null;
-  }
-  const comma = uri.indexOf(",");
-  const mimeType = uri.slice(5, comma).split(";")[0] ?? "";
-  return { mimeType, base64: uri.slice(comma + 1) };
+  const header = base64MediaHeader(uri);
+  return header
+    ? { mimeType: header.mimeType, base64: uri.slice(header.payloadOffset) }
+    : null;
 }
 
 export function rejectPdfInImageTool(

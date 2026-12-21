@@ -305,6 +305,13 @@ describe("parseBase64DataUri", () => {
   it("rejects non-base64 data URIs and URLs", async () => {
     const { parseBase64DataUri } = await import("./media-generation");
     expect(parseBase64DataUri("data:text/plain,hello")).toBeNull();
+    expect(parseBase64DataUri("data:image/png;base64,")).toBeNull();
+    expect(parseBase64DataUri("data:image/png;base64\n,ABC")).toBeNull();
+    expect(parseBase64DataUri("data:image/png;base64,\nABC")).toBeNull();
+    expect(parseBase64DataUri("DATA:IMAGE/PNG;BASE64,ABC")).toEqual({
+      mimeType: "IMAGE/PNG",
+      base64: "ABC",
+    });
     expect(parseBase64DataUri("https://example.com/a.png")).toBeNull();
     expect(
       parseBase64DataUri(

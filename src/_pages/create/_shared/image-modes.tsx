@@ -2,6 +2,7 @@
 
 import { resolveMediaSrc } from "next-vibe/agent/chat/storage/media-src";
 import { isStorageUrl } from "next-vibe/agent/chat/storage/storage-url";
+import { base64MediaHeader } from "next-vibe/core/utils/base64-media-header";
 import { parseUrl } from "next-vibe/core/utils/parse-url";
 import { recordExternalImageFallback } from "next-vibe/logger/client-context";
 import { Div } from "next-vibe/ui/components/div";
@@ -67,8 +68,6 @@ export function ImageModeSwitch({ mode }: { mode: ImageMode }): JSX.Element {
 const THREAD_FILES_PATH_MARKER = "/vibe/agent/chat/threads/files/";
 const PREVIEW_IMAGE_EXT_RE =
   /\.(?:png|jpe?g|webp|gif|avif|svg|bmp|ico|tiff?)$/i;
-const BASE64_DATA_URI_RE =
-  /^data:[a-z0-9.+-]+\/[a-z0-9.+-]+(?:;[^;,]+)*;base64,./i;
 export const SOURCE_IMAGE_PREVIEW_DEBOUNCE_MS = 400;
 
 function hasCompleteThreadFilePath(pathname: string): boolean {
@@ -135,7 +134,7 @@ export function isValidStudioMediaReference(
   if (!trimmed) {
     return false;
   }
-  if (BASE64_DATA_URI_RE.test(trimmed)) {
+  if (base64MediaHeader(trimmed)) {
     return true;
   }
   if (isStorageUrl(trimmed)) {
