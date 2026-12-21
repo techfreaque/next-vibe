@@ -614,7 +614,45 @@ export class OpenRouterGenerationAttempts {
       buffer = text.slice(start);
     };
     let cancelled = false;
+    let abort: (() => void) | undefined;
+    const removeAbortListener = (): void => {
+      if (abort) {
+        signal?.removeEventListener("abort", abort);
+      }
+    };
+    const cancel = async (
+      reason: Error | string | undefined,
+    ): Promise<void> => {
+      cancelled = true;
+      removeAbortListener();
+      // A finish line still in the buffer counts (no trailing newline yet).
+      if (attempt.isEventStream) {
+        readLines("\n");
+      }
+      this.finish(attempt, closedBodyEnd(attempt.finishReason));
+      await reader.cancel(reason);
+    };
     return new ReadableStream<Uint8Array>({
+      start: (controller): void => {
+        if (attempt.isEventStream || !signal) {
+          return;
+        }
+        // generateText awaits the complete JSON document. Stop the local read
+        // even if the body returned by the transport never reacts to abort.
+        abort = (): void => {
+          const reason =
+            signal.reason instanceof Error
+              ? signal.reason
+              : new DOMException("OpenRouter request cancelled", "AbortError");
+          controller.error(reason);
+          void cancel(reason).catch(() => undefined);
+        };
+        if (signal.aborted) {
+          abort();
+        } else {
+          signal.addEventListener("abort", abort, { once: true });
+        }
+      },
       pull: async (controller): Promise<void> => {
         try {
           const { done, value } = await reader.read();
@@ -622,6 +660,7 @@ export class OpenRouterGenerationAttempts {
             return;
           }
           if (done) {
+            removeAbortListener();
             const last = decoder.decode();
             if (attempt.isEventStream) {
               readLines(`${last}\n`);
@@ -641,6 +680,7 @@ export class OpenRouterGenerationAttempts {
           controller.enqueue(value);
         } catch (error) {
           if (!cancelled) {
+            removeAbortListener();
             // An aborted request signal (stop, guard resend) is a cancel.
             this.finish(
               attempt,
@@ -652,15 +692,7 @@ export class OpenRouterGenerationAttempts {
           }
         }
       },
-      cancel: async (reason): Promise<void> => {
-        cancelled = true;
-        // A finish line still in the buffer counts (no trailing newline yet).
-        if (attempt.isEventStream) {
-          readLines("\n");
-        }
-        this.finish(attempt, closedBodyEnd(attempt.finishReason));
-        await reader.cancel(reason);
-      },
+      cancel,
     });
   }
 

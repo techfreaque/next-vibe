@@ -49,7 +49,7 @@ const recordedJsonSchema = z.object({
 });
 
 /** A recorded OpenRouter JSON response (images, videos, embeddings). */
-function recordedJson(path: string): () => Response {
+function recordedJson(path: string, responseId?: string): () => Response {
   const fixture = recordedJsonSchema.parse(
     JSON.parse(readFileSync(join(HTTP_CACHE, path), "utf8")),
   );
@@ -59,7 +59,7 @@ function recordedJson(path: string): () => Response {
     ),
   );
   return () =>
-    new Response(JSON.stringify(fixture.body), {
+    new Response(JSON.stringify(responseId ? { ...fixture.body, id: responseId } : fixture.body), {
       status: fixture.status,
       headers,
     });
@@ -357,6 +357,55 @@ describe("OpenRouterGenerationAttempts", () => {
     });
     // A later step does not see the earlier step's attempt.
     expect(attempts.latestGenerationIdSince(Date.now() + 1)).toBeNull();
+  });
+
+  it("settles an aborted JSON body even if the upstream reader ignores the signal", async () => {
+    const rec = recorder();
+    const attempts = new OpenRouterGenerationAttempts({
+      recorder: rec.recorder,
+      modelId: "qwen-3.8-flash",
+    });
+    const source = Promise.withResolvers<ReadableStreamDefaultController<Uint8Array>>();
+    const cancellation = Promise.withResolvers<void>();
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"id":'));
+        source.resolve(controller);
+      },
+      cancel() {
+        cancelled = true;
+        cancellation.resolve();
+      },
+    });
+    const fetchImpl = attempts.scope(replay([() => new Response(body, {
+      headers: { "content-type": "application/json", "x-generation-id": FIRST_ID },
+    })]));
+    const controller = new AbortController();
+    const response = await fetchImpl(URL_CHAT, { ...post({ stream: false }), signal: controller.signal });
+    const pending = response.text().then(() => "finished", (error: Error) => error);
+    const reason = new DOMException("User stopped the description", "AbortError");
+    try {
+      controller.abort(reason);
+      const completion = await Promise.race([
+        pending,
+        Bun.sleep(250).then(() => "still reading"),
+      ]);
+      expect(completion).toBe(reason);
+      await cancellation.promise;
+      await attempts.flush();
+      expect(rec.ended).toHaveLength(1);
+      expect(rec.ended[0]).toMatchObject({
+        generationId: FIRST_ID,
+        endedBy: "cancelled",
+        reportedCostUsd: null,
+      });
+    } finally {
+      if (!cancelled) {
+        (await source.promise).close();
+      }
+      await pending;
+    }
   });
 
   it("numbers a resend in the same request and bills only the resend", async () => {
@@ -687,7 +736,8 @@ describe("OpenRouterGenerationAttempts", () => {
       events: [
         `data: ${JSON.stringify({
           id: FIRST_ID,
-          choices: [{ index: 0, delta: {}, finish_reason: "error" }],
+          // A transport error before a finish boundary may be retried.
+          choices: [{ index: 0, delta: {} }],
           error: { message: "Upstream connection closed" },
           usage: { cost: 0.04419 },
         })}`,
@@ -734,7 +784,7 @@ describe("OpenRouterGenerationAttempts", () => {
     expect(consumed).not.toContain("0.04419");
     expect(rec.ended[0]).toMatchObject({
       generationId: FIRST_ID,
-      finishReason: "error",
+      finishReason: null,
       reportedCostUsd: 0.04419,
     });
     expect(rec.ended[1]).toMatchObject({
@@ -928,13 +978,14 @@ describe("OpenRouterGenerationAttempts for media and embeddings", () => {
   });
 
   it("records an embedding call with the id and cost from its body", async () => {
+    const responseId = "gen-emb-100-replay-fixture";
     const rec = recorder();
     const attempts = new OpenRouterGenerationAttempts({
       recorder: rec.recorder,
       modelId: "baai/bge-m3",
     });
     const fetchImpl = attempts.scope(
-      replay([recordedJson("direct-cheap/emb-295c82ce64236373-res.json")]),
+      replay([recordedJson("direct-cheap/emb-295c82ce64236373-res.json", responseId)]),
     );
     await (
       await fetchImpl(
@@ -946,7 +997,7 @@ describe("OpenRouterGenerationAttempts for media and embeddings", () => {
     // No x-generation-id header on embeddings: the body id is used.
     expect(rec.started[0]?.generationId).toBeNull();
     expect(rec.ended[0]).toMatchObject({
-      generationId: "gen-emb-1783638796-s1cjIQcwK8Lhv0n6kZB0",
+      generationId: responseId,
       upstreamProvider: "DeepInfra",
       endedBy: "body",
       reportedCostUsd: 6.3e-7,
