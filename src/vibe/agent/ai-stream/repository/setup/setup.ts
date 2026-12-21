@@ -1199,13 +1199,6 @@ async function prepareAiStream(
     role: effectiveRole,
     voiceTranscription,
   } = operationResult.data;
-  // Reassigned below to the parent the user-message row ACTUALLY received —
-  // createUserMessage falls back to the last committed message when the
-  // requested parent was never committed (interrupted stream, bogus client
-  // id). Every downstream consumer (event emits, compacting placement, ctx)
-  // must see the RESOLVED value or mirrors rebuild a different chain.
-  let effectiveParentMessageId = requestedParentMessageId;
-
   const threadResult = await ThreadsRepository.ensureThread({
     threadId: effectiveThreadId,
     rootFolderId: data.rootFolderId,
@@ -1267,6 +1260,14 @@ async function prepareAiStream(
     data.operation === "answer-as-ai" || data.operation === "wakeup-resume"
       ? null
       : data.userMessageId;
+
+  // A persistent thread created by this request has no message to reply to.
+  // Existing threads still pass their chosen parent through the write guard,
+  // and downstream consumers use the parent the message row actually received.
+  let effectiveParentMessageId =
+    userMessageId && !isIncognito && threadResult.data.isNew
+      ? null
+      : requestedParentMessageId;
 
   // Capture timestamp before user message insert so compacting message can be
   // assigned a timestamp strictly earlier (compacting re-parents user message,

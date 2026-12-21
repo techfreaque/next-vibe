@@ -140,10 +140,11 @@ export async function runHeadlessIntakePhase(params: {
 
     // For append mode, chain the user message off the thread's current last
     // message (explicit parent wins when the adapter provided one).
-    const preCallUserParentId =
-      data.parentMessageId ??
-      (await findLatestThreadMessage(data.threadId))?.id ??
-      null;
+    const preCallUserParentId = ensureResult.data.isNew
+      ? null
+      : (data.parentMessageId ??
+        (await findLatestThreadMessage(data.threadId))?.id ??
+        null);
 
     // Write the user message first
     await db.insert(chatMessages).values({
