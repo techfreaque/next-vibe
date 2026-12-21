@@ -120,6 +120,8 @@ export type MediaToolTiming =
       resolveMs: number;
       downloadMs: number;
       transcodeMs?: number;
+      videoProbeMs?: number;
+      workspaceWaitMs?: number;
       attempts: MediaProviderAttempt[];
     }
   | {

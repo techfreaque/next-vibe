@@ -154,6 +154,24 @@ describe("compactVideoForVision", () => {
     expect(result.unplayable).toBeUndefined();
   });
 
+  it("does not reserve an encode slot for a larger clip within both inline budgets", async () => {
+    const clip = ffmpegBytes(
+      ["-f", "lavfi", "-i", "testsrc=size=64x64:rate=5", "-t", "1"],
+      "clip.mp4",
+    );
+    const paddedClip = Buffer.concat([clip, Buffer.alloc(1024 * 1024)]);
+    const workspace = spyOn(ffmpeg, "withFfmpegWorkspace");
+    try {
+      const result = await compactVideoForVision(paddedClip, "video/mp4", logger);
+      expect(workspace).not.toHaveBeenCalled();
+      expect(result.bytes).toBe(paddedClip);
+      expect(result.compacted).toBe(false);
+      expect(result.unplayable).toBeUndefined();
+    } finally {
+      workspace.mockRestore();
+    }
+  });
+
   it("compacts a highly compressed clip when its decoded size is too large", async () => {
     const clip = ffmpegBytes(
       ["-f", "lavfi", "-i", "color=black:size=1920x1080:rate=30", "-t", "4"],
@@ -163,6 +181,7 @@ describe("compactVideoForVision", () => {
     const result = await compactVideoForVision(clip, "video/mp4", logger);
     expect(result.compacted).toBe(true);
     expect(result.inlineLimitExceeded).toBeUndefined();
+    expect(result.workspaceWaitMs).toBeGreaterThanOrEqual(0);
   });
 
   it("reports an oversized encoded output instead of treating compaction as proof it fits", async () => {

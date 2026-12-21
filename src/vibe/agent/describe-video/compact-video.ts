@@ -32,7 +32,7 @@ import {
   withFfmpegWorkspace,
 } from "../shared/ffmpeg";
 
-/** Clips below 1 MiB take the probe-only path if the decoded video also fits. */
+/** Size at which the chat attachment converter prepares inline video files. */
 export const DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES = 1 * 1024 * 1024;
 
 /** Raw byte ceiling (~10.7 MiB base64) to stay under upstream 413 limits. */
@@ -143,6 +143,8 @@ export interface CompactVideoResult {
   readonly mimeType: string;
   readonly compacted: boolean;
   readonly transcodeMs: number;
+  readonly videoProbeMs?: number;
+  readonly workspaceWaitMs?: number;
   /** The returned video is known to exceed the inline vision budget. */
   readonly inlineLimitExceeded?: true;
   /**
@@ -180,50 +182,28 @@ export async function compactVideoForVision(
   mimeType: string,
   logger: EndpointLogger,
 ): Promise<CompactVideoResult> {
-  if (
-    isNativeWebVideoMime(mimeType) &&
-    rawBytes.byteLength <= DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES
-  ) {
-    const probed = await probeMediaBytes(rawBytes, logger);
-    const unplayable = unplayableVideoReason(probed);
-    if (
-      unplayable ||
-      !planVideoCompaction(rawBytes.byteLength, probed.probe, mimeType)
-        .shouldCompact
-    ) {
-      return {
-        bytes: rawBytes,
-        mimeType,
-        compacted: false,
-        transcodeMs: 0,
-        ...(unplayable ? { unplayable } : {}),
-      };
-    }
+  // A clip whose decoded and upload sizes fit never needs an encoder slot,
+  // even when a large local encode or frame extraction is already queued.
+  const probeStartedAt = performance.now();
+  const probed = await probeMediaBytes(rawBytes, logger);
+  const videoProbeMs = Math.round(performance.now() - probeStartedAt);
+  const unplayable = unplayableVideoReason(probed);
+  const probe = probed.probe;
+  const plan = planVideoCompaction(rawBytes.byteLength, probe, mimeType);
+  if (unplayable || !plan.shouldCompact) {
+    return {
+      bytes: rawBytes,
+      mimeType,
+      compacted: false,
+      transcodeMs: 0,
+      videoProbeMs,
+      ...(unplayable ? { unplayable } : {}),
+    };
   }
   const startedAt = performance.now();
   return withFfmpegWorkspace(logger, async (workspace) => {
+    const workspaceWaitMs = Math.round(performance.now() - startedAt);
     const inputPath = await workspace.writeInput("input.media", rawBytes);
-    const probed = await probeMedia(inputPath, logger);
-    const unplayable = unplayableVideoReason(probed);
-    if (unplayable) {
-      return {
-        bytes: rawBytes,
-        mimeType,
-        compacted: false,
-        transcodeMs: 0,
-        unplayable,
-      };
-    }
-    const probe = probed.probe;
-    const plan = planVideoCompaction(rawBytes.byteLength, probe, mimeType);
-    if (!plan.shouldCompact) {
-      return {
-        bytes: rawBytes,
-        mimeType,
-        compacted: false,
-        transcodeMs: 0,
-      };
-    }
     const outputPath = workspace.file("compact.mp4");
     const scaleFilter = `scale='min(${String(plan.maxDimension)},iw)':'min(${String(plan.maxDimension)},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=${String(plan.targetFps)}`;
     const audioArgs = probe?.audio
@@ -264,6 +244,8 @@ export async function compactVideoForVision(
         mimeType,
         compacted: false,
         transcodeMs,
+        videoProbeMs,
+        workspaceWaitMs,
         ...(originalOverBudget && { inlineLimitExceeded: true }),
       };
     }
@@ -274,6 +256,8 @@ export async function compactVideoForVision(
         mimeType,
         compacted: false,
         transcodeMs,
+        videoProbeMs,
+        workspaceWaitMs,
         ...(originalOverBudget && { inlineLimitExceeded: true }),
       };
     }
@@ -298,6 +282,8 @@ export async function compactVideoForVision(
       mimeType: "video/mp4",
       compacted: true,
       transcodeMs,
+      videoProbeMs,
+      workspaceWaitMs,
       ...((exceedsRawBudget || exceedsDecodedBudget) && {
         inlineLimitExceeded: true,
       }),

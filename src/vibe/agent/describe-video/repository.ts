@@ -192,6 +192,8 @@ export class DescribeVideoRepository {
 
     let downloadMs = 0;
     let transcodeMs = 0;
+    let videoProbeMs: number | undefined;
+    let workspaceWaitMs: number | undefined;
     const attempts: MediaProviderAttempt[] = [];
     try {
       const downloadStartedAt = performance.now();
@@ -246,6 +248,8 @@ export class DescribeVideoRepository {
         logger,
       );
       transcodeMs = compacted.transcodeMs;
+      videoProbeMs = compacted.videoProbeMs;
+      workspaceWaitMs = compacted.workspaceWaitMs;
       // No picture to watch (audio only, a still image, a zero-frame MP4):
       // every vision model refuses it, so say why before any paid call.
       if (compacted.unplayable) {
@@ -552,6 +556,8 @@ export class DescribeVideoRepository {
         resolveMs,
         downloadMs,
         ...(transcodeMs > 0 ? { transcodeMs } : {}),
+        videoProbeMs,
+        workspaceWaitMs,
         attempts,
       });
     }
