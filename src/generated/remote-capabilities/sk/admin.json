@@ -517938,6 +517938,12 @@
                       },
                       "type": "nullable"
                     },
+                    "declinedBeforePayment": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
                     "assessment": {
                       "def": {
                         "type": "nullable",
@@ -519498,6 +519504,12 @@
                       }
                     },
                     "type": "nullable"
+                  },
+                  "declinedBeforePayment": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
                   },
                   "assessment": {
                     "def": {
@@ -523191,6 +523203,7 @@
                                   "entries": {
                                     "reason.score": "reason.score",
                                     "reason.checkoutPolicy": "reason.checkoutPolicy",
+                                    "reason.highRiskOffer": "reason.highRiskOffer",
                                     "reason.scoringFailed": "reason.scoringFailed",
                                     "reason.noCheckout": "reason.noCheckout"
                                   }
@@ -523199,12 +523212,14 @@
                                 "enum": {
                                   "reason.score": "reason.score",
                                   "reason.checkoutPolicy": "reason.checkoutPolicy",
+                                  "reason.highRiskOffer": "reason.highRiskOffer",
                                   "reason.scoringFailed": "reason.scoringFailed",
                                   "reason.noCheckout": "reason.noCheckout"
                                 },
                                 "options": [
                                   "reason.score",
                                   "reason.checkoutPolicy",
+                                  "reason.highRiskOffer",
                                   "reason.scoringFailed",
                                   "reason.noCheckout"
                                 ]
@@ -524747,6 +524762,7 @@
                                 "entries": {
                                   "reason.score": "reason.score",
                                   "reason.checkoutPolicy": "reason.checkoutPolicy",
+                                  "reason.highRiskOffer": "reason.highRiskOffer",
                                   "reason.scoringFailed": "reason.scoringFailed",
                                   "reason.noCheckout": "reason.noCheckout"
                                 }
@@ -524755,12 +524771,14 @@
                               "enum": {
                                 "reason.score": "reason.score",
                                 "reason.checkoutPolicy": "reason.checkoutPolicy",
+                                "reason.highRiskOffer": "reason.highRiskOffer",
                                 "reason.scoringFailed": "reason.scoringFailed",
                                 "reason.noCheckout": "reason.noCheckout"
                               },
                               "options": [
                                 "reason.score",
                                 "reason.checkoutPolicy",
+                                "reason.highRiskOffer",
                                 "reason.scoringFailed",
                                 "reason.noCheckout"
                               ]
