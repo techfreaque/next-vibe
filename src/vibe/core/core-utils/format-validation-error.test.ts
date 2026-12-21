@@ -1,6 +1,7 @@
 import { expect, it } from "bun:test";
 import { z } from "zod";
 
+import imageConcatEndpoints from "../../agent/image-concat/definition";
 import { scopedTranslation } from "../i18n/shared";
 import { formatValidationErrorDetails } from "./format-validation-error";
 
@@ -20,4 +21,24 @@ it("calls only absent values missing, not an invalid present value", () => {
   // 2026-12-20: a list over its limit was announced as "Missing required fields".
   expect(headerOf({ ids: ["a", "b", "c"], name: "x" })).toBe(t("validation.failedOne"));
   expect(headerOf({ ids: ["a", "b", "c"] })).toBe(t("validation.failedMany", { count: 2 }));
+});
+
+it("keeps a rejected value out of the copyable command and lets interactive users edit it", () => {
+  const endpoint = imageConcatEndpoints.POST;
+  const input = {
+    imageUrls: ["https://example.test/a.png", "https://example.test/b.png"],
+    background: "red",
+  };
+  const result = endpoint.formSchema.safeParse(input);
+  expect(result.success).toBe(false);
+  if (result.success) {
+    return;
+  }
+
+  const details = formatValidationErrorDetails(t, result.error.issues, endpoint, input);
+  const example = details.split("\n").find((line) => line.trim().startsWith("vibe concat_image"));
+  const interactive = details.split("\n").find((line) => line.endsWith("--interactive"));
+  expect(example).toContain('--image-urls="https://example.test/a.png,https://example.test/b.png"');
+  expect(example).not.toContain("--background");
+  expect(interactive).toContain('--background="red"');
 });

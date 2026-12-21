@@ -174,7 +174,24 @@ export function formatValidationErrorDetails(
 
   let hints = "";
   if (alias) {
-    const merged = { ...exampleValues, ...input };
+    const invalidFields = new Set(
+      issues.flatMap((issue) =>
+        issue.path.length === 0 && issue.code === "unrecognized_keys"
+          ? issue.keys
+          : issue.path.slice(0, 1),
+      ),
+    );
+    const hasWholeInputIssue = issues.some(
+      (issue) => issue.path.length === 0 && issue.code !== "unrecognized_keys",
+    );
+    // Keep endpoint examples for rejected fields. The interactive command
+    // separately prefills the original values so the caller can edit them.
+    const validInput = hasWholeInputIssue
+      ? {}
+      : Object.fromEntries(
+          Object.entries(input).filter(([field]) => !invalidFields.has(field)),
+        );
+    const merged = { ...exampleValues, ...validInput };
     const exampleFlags =
       Object.keys(merged).length > 0
         ? Object.entries(merged)
