@@ -112,13 +112,16 @@ export class VideoTrimRepository {
       onFailure: loadedMissing.onFailure,
     });
     if (!loaded) {
-      return fail({
-        message: loadedMissing.withHint(
-          t("post.errors.videoUnavailable"),
-          locale,
-        ),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return loadedMissing.refusal(
+        fail({
+          message: loadedMissing.withHint(
+            t("post.errors.videoUnavailable"),
+            locale,
+          ),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "video-trim-source-unavailable",
+      );
     }
     if (loaded.bytes.length > VIDEO_TRIM_MAX_BYTES) {
       return fail({

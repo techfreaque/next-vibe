@@ -17,12 +17,15 @@ import {
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "../ai-stream/testing/e2e-credit-user";
+import { servePublicMedia } from "../ai-stream/testing/public-media-server";
 import { ChatMessageRole } from "../chat/enum";
 import { getStorageAdapter } from "../chat/storage/index";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
@@ -39,6 +42,44 @@ import { VideoTrimRepository } from "./repository";
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const work = mkdtempSync(path.join(tmpdir(), "video-trim-test-"));
+
+it("keeps the upstream status when the source video cannot be opened", async () => {
+  const server = servePublicMedia({});
+  try {
+    const result = await VideoTrimRepository.trim(
+      definition.POST.requestSchema.parse({
+        inputVideoUrl: server.url("/missing.mp4"),
+        startMs: 0,
+        endMs: 1000,
+      }),
+      {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      defaultLocale,
+      logger,
+      t,
+      makeHeadlessContext(undefined, undefined, "UTC"),
+    );
+    expect(server.requested).toContain("/missing.mp4");
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    expect(result.success ? null : httpFailureSource(result)).toEqual({
+      stage: "handler-result",
+      denialCode: "video-trim-source-unavailable",
+      evidence: {
+        referenceFailure: "public-url-http-status",
+        storedFilesShown: 0,
+        publicHttpStatus: 404,
+      },
+    });
+  } finally {
+    server.stop();
+  }
+});
 
 function makeProbe(overrides?: {
   video?: Partial<NonNullable<MediaProbe["video"]>>;
