@@ -73,7 +73,7 @@ describe("E2E: referral codes", () => {
       await page.getByText(t("codes.list.widget.copied")).first().waitFor();
 
       const clipboard = await page.evaluate<string>(CLIPBOARD_PROBE);
-      expect(clipboard).toContain(`/track?ref=${code}`);
+      expect(clipboard).toContain(`/r/${code}`);
     },
   );
 });

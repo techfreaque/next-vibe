@@ -111,7 +111,11 @@ function LinkGenerator({
     if (!hasInput) {
       return;
     }
-    const trackUrl = `${getCurrentOrigin()}/track?ref=${code}&url=${encodeURIComponent(generatedPath)}`;
+    const encodedCode = encodeURIComponent(code);
+    const trackUrl =
+      generatedPath === "/"
+        ? `${getCurrentOrigin()}/r/${encodedCode}`
+        : `${getCurrentOrigin()}/r/${encodedCode}?url=${encodeURIComponent(generatedPath)}`;
     const copied = await copyToClipboard(trackUrl, logger);
     setManualLink(copied ? null : trackUrl);
     setCopiedLinkGen(copied);
@@ -200,7 +204,7 @@ export function ReferralCodesListContainer(): React.JSX.Element {
   const logger = useWidgetLogger();
 
   const handleCopy = async (code: string): Promise<void> => {
-    const url = `${getCurrentOrigin()}/track?ref=${code}`;
+    const url = `${getCurrentOrigin()}/r/${encodeURIComponent(code)}`;
     const copied = await copyToClipboard(url, logger);
     setManualCopy(copied ? null : { code, url });
     setCopiedCode(copied ? code : null);
@@ -287,7 +291,7 @@ export function ReferralCodesListContainer(): React.JSX.Element {
   );
 
   const row = (code: ReferralCode): React.JSX.Element => {
-    const referralUrl = `${envClient.NEXT_PUBLIC_APP_URL}/track?ref=${code.code}`;
+    const referralUrl = `${envClient.NEXT_PUBLIC_APP_URL}/r/${encodeURIComponent(code.code)}`;
     const copied = copiedCode === code.code;
     return (
       <Div
