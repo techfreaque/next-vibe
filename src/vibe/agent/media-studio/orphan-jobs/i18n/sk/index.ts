@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
     response: {
       candidates: "Zaseknuté záznamy",
       recovered: "Obnovené zadarmo",
-      waiting: "U poskytovateľa stále beží",
+      waiting: "Čakajú na potvrdenie poskytovateľa",
       failed: "Označené ako neúspešné",
       generationIds: "ID generovaní",
       executionTimeMs: "Čas behu (ms)",

@@ -34,7 +34,7 @@ export const translations = {
     response: {
       candidates: "Stuck rows found",
       recovered: "Recovered free",
-      waiting: "Still running at the provider",
+      waiting: "Awaiting provider confirmation",
       failed: "Marked failed",
       generationIds: "Generation IDs",
       executionTimeMs: "Execution time (ms)",

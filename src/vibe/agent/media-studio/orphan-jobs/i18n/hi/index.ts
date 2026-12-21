@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
     response: {
       candidates: "अटकी पंक्तियाँ मिलीं",
       recovered: "मुफ़्त में वापस लाई गईं",
-      waiting: "प्रोवाइडर पर अभी चल रही",
+      waiting: "प्रदाता की पुष्टि बाकी है",
       failed: "फ़ेल मार्क की गईं",
       generationIds: "जनरेशन ID",
       executionTimeMs: "रन समय (ms)",

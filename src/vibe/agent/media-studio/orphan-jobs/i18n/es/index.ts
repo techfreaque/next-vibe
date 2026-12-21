@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
     response: {
       candidates: "Filas atascadas",
       recovered: "Recuperadas gratis",
-      waiting: "Siguen en curso en el proveedor",
+      waiting: "Pendientes de confirmación del proveedor",
       failed: "Marcadas como fallidas",
       generationIds: "IDs de generación",
       executionTimeMs: "Tiempo de ejecución (ms)",

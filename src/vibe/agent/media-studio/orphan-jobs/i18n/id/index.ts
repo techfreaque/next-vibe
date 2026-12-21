@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
     response: {
       candidates: "Baris macet ditemukan",
       recovered: "Dipulihkan gratis",
-      waiting: "Masih berjalan di penyedia",
+      waiting: "Menunggu konfirmasi penyedia",
       failed: "Ditandai gagal",
       generationIds: "ID generasi",
       executionTimeMs: "Waktu eksekusi (ms)",
