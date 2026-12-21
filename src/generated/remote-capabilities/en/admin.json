@@ -126069,6 +126069,516 @@
                 },
                 "schemaType": "primitive"
               },
+              "staffNotifications": {
+                "type": "text",
+                "label": "Staff notifications",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "intake": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "queued": "queued",
+                                        "skipped": "skipped"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "queued": "queued",
+                                      "skipped": "skipped"
+                                    },
+                                    "options": ["queued", "skipped"]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "recipient": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "messageId": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "state": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "queued": "queued",
+                                        "claimed": "claimed",
+                                        "accepted": "accepted",
+                                        "deferred": "deferred",
+                                        "unknown": "unknown",
+                                        "failed": "failed"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "queued": "queued",
+                                      "claimed": "claimed",
+                                      "accepted": "accepted",
+                                      "deferred": "deferred",
+                                      "unknown": "unknown",
+                                      "failed": "failed"
+                                    },
+                                    "options": [
+                                      "queued",
+                                      "claimed",
+                                      "accepted",
+                                      "deferred",
+                                      "unknown",
+                                      "failed"
+                                    ]
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "attemptToken": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "check": "string_format",
+                                      "abort": false,
+                                      "pattern": {}
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "nextAttemptAt": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "pipe",
+                                      "in": {
+                                        "def": {
+                                          "type": "union",
+                                          "options": [
+                                            {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            },
+                                            {
+                                              "def": {
+                                                "type": "date"
+                                              },
+                                              "type": "date"
+                                            },
+                                            {
+                                              "def": {
+                                                "type": "number",
+                                                "coerce": true,
+                                                "checks": []
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          ]
+                                        },
+                                        "type": "union",
+                                        "options": [
+                                          {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "date"
+                                            },
+                                            "type": "date"
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "number",
+                                              "coerce": true,
+                                              "checks": []
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          }
+                                        ]
+                                      },
+                                      "out": {
+                                        "def": {
+                                          "type": "transform"
+                                        },
+                                        "type": "transform"
+                                      }
+                                    },
+                                    "type": "pipe",
+                                    "in": {
+                                      "def": {
+                                        "type": "union",
+                                        "options": [
+                                          {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "date"
+                                            },
+                                            "type": "date"
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "number",
+                                              "coerce": true,
+                                              "checks": []
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          }
+                                        ]
+                                      },
+                                      "type": "union",
+                                      "options": [
+                                        {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "date"
+                                          },
+                                          "type": "date"
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "coerce": true,
+                                            "checks": []
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        }
+                                      ]
+                                    },
+                                    "out": {
+                                      "def": {
+                                        "type": "transform"
+                                      },
+                                      "type": "transform"
+                                    }
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "downstreamFailure": {
+                                "def": {
+                                  "type": "boolean"
+                                },
+                                "type": "boolean"
+                              },
+                              "downstreamDelay": {
+                                "def": {
+                                  "type": "boolean"
+                                },
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "intake": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "queued": "queued",
+                                      "skipped": "skipped"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "queued": "queued",
+                                    "skipped": "skipped"
+                                  },
+                                  "options": ["queued", "skipped"]
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "recipient": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "messageId": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "state": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "queued": "queued",
+                                      "claimed": "claimed",
+                                      "accepted": "accepted",
+                                      "deferred": "deferred",
+                                      "unknown": "unknown",
+                                      "failed": "failed"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "queued": "queued",
+                                    "claimed": "claimed",
+                                    "accepted": "accepted",
+                                    "deferred": "deferred",
+                                    "unknown": "unknown",
+                                    "failed": "failed"
+                                  },
+                                  "options": [
+                                    "queued",
+                                    "claimed",
+                                    "accepted",
+                                    "deferred",
+                                    "unknown",
+                                    "failed"
+                                  ]
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "attemptToken": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "check": "string_format",
+                                    "abort": false,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "nextAttemptAt": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "pipe",
+                                    "in": {
+                                      "def": {
+                                        "type": "union",
+                                        "options": [
+                                          {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "date"
+                                            },
+                                            "type": "date"
+                                          },
+                                          {
+                                            "def": {
+                                              "type": "number",
+                                              "coerce": true,
+                                              "checks": []
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          }
+                                        ]
+                                      },
+                                      "type": "union",
+                                      "options": [
+                                        {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "date"
+                                          },
+                                          "type": "date"
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "coerce": true,
+                                            "checks": []
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        }
+                                      ]
+                                    },
+                                    "out": {
+                                      "def": {
+                                        "type": "transform"
+                                      },
+                                      "type": "transform"
+                                    }
+                                  },
+                                  "type": "pipe",
+                                  "in": {
+                                    "def": {
+                                      "type": "union",
+                                      "options": [
+                                        {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "date"
+                                          },
+                                          "type": "date"
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "coerce": true,
+                                            "checks": []
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        }
+                                      ]
+                                    },
+                                    "type": "union",
+                                    "options": [
+                                      {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      {
+                                        "def": {
+                                          "type": "date"
+                                        },
+                                        "type": "date"
+                                      },
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "coerce": true,
+                                          "checks": []
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      }
+                                    ]
+                                  },
+                                  "out": {
+                                    "def": {
+                                      "type": "transform"
+                                    },
+                                    "type": "transform"
+                                  }
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "downstreamFailure": {
+                              "def": {
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            },
+                            "downstreamDelay": {
+                              "def": {
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "sourceMailbox": {
                 "type": "text",
                 "label": "Mailbox",
