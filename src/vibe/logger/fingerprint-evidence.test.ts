@@ -2,6 +2,38 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("groups inline video HTTP 413s by serving route despite different supplier text", () => {
+  const message = "[DescribeVideo] Vision model failed";
+  const failure = {
+    error: "Request payload is too large.",
+    visionAttempt: {
+      apiProvider: "openrouter",
+      providerModel: "qwen/qwen3.8-flash",
+      upstreamStatus: 413,
+      requestId: "req_first",
+    },
+  };
+  const key = fingerprintFromEvidence("warn", null, message, [failure]);
+  expect(key).toBeDefined();
+  expect(fingerprintFromEvidence("warn", null, message, [{
+    ...failure,
+    error: "Upstream rejected the request size.",
+    inlineVideo: { inputBytes: 123_456, submittedBytes: 20_000 },
+    visionAttempt: { ...failure.visionAttempt, requestId: "req_second" },
+  }])).toBe(key);
+  expect(fingerprintFromEvidence("warn", null, message, [{
+    ...failure,
+    visionAttempt: { ...failure.visionAttempt, providerModel: "other-model" },
+  }])).not.toBe(key);
+  expect(fingerprintFromEvidence("warn", null, message, [{
+    ...failure,
+    visionAttempt: { ...failure.visionAttempt, upstreamStatus: 403 },
+  }])).toBeUndefined();
+  expect(fingerprintFromEvidence(
+    "warn", null, "[DescribeVideo] Frames Vision model failed", [failure],
+  )).toBeUndefined();
+});
+
 it("keeps wrapped and native Cortex filename misses in one group", () => {
   const message = "[AI Tool] Tool call failed";
   const refusal = {
