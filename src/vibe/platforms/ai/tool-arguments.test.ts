@@ -17,6 +17,7 @@ import { z } from "zod";
 
 import * as endpoints from "@/generated/endpoints/endpoint";
 
+import { ChatModelId } from "../../agent/ai-stream/models";
 import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/loop/execute-tool-args";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
 import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
@@ -26,7 +27,7 @@ import {
 } from "../../agent/image-generation/constants";
 import { ImageGenModelId } from "../../agent/image-generation/models";
 import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../agent/music-generation/constants";
-import { ModelSelectionType } from "../../agent/skills/enum";
+import { ModelSelectionType, SkillCategory } from "../../agent/skills/enum";
 import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../agent/video-generation/constants";
 import { VideoGenModelId } from "../../agent/video-generation/models";
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
@@ -63,6 +64,35 @@ const rename = z.object({
 });
 
 describe("model tool arguments", () => {
+  it("points wrapped skill creation at the actual variant model selection field", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const skill = {
+      name: "Fixture reviewer",
+      tagline: "Reviews fixture code",
+      description: "Reviews code changes in fixture projects.",
+      systemPrompt: "Review the changes in the fixture.",
+      category: SkillCategory.CODING,
+      isPublic: false,
+    };
+    const modelSelection = {
+      selectionType: ModelSelectionType.MANUAL,
+      manualModelId: ChatModelId.GPT_6_2_SOL,
+    };
+    const issues = await modelTargetIssues("skill-create", { ...skill, modelSelection }, user);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toContain("Unknown key 'modelSelection' in input.");
+    expect(issues[0]).toContain("Put modelSelection inside the intended entry in variants.");
+    expect(await modelTargetIssues("skill-create", {
+      ...skill,
+      variants: [{ id: "default", isDefault: true, modelSelection }],
+    }, user)).toEqual([]);
+  });
+
   it("explains quoted tool-help pagination when the other field is numeric", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,

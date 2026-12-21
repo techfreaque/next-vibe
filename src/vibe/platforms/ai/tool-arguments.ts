@@ -480,6 +480,15 @@ export function unknownToolFields(
           "Send one toolName per lookup. Call tool-help separately for each exact name",
         );
       } else if (
+        key === "modelSelection" &&
+        properties &&
+        Object.hasOwn(properties, "variants") &&
+        Object.hasOwn(properties, "systemPrompt")
+      ) {
+        hints.push(
+          'Put modelSelection inside the intended entry in variants. For a single default variant, use an entry with id "default", isDefault true, and modelSelection',
+        );
+      } else if (
         key === "model" &&
         properties &&
         !Object.hasOwn(properties, "model") &&
