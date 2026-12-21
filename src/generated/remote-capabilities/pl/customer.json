@@ -374286,7 +374286,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Tytuł na prośbę użytkownika",
-          "description": "Ustaw true tylko wtedy, gdy użytkownik wprost poprosił w tym czacie o ten tytuł albo sam nazwał wątek. Tytuł zostaje, dopóki użytkownik nie poprosi o inny. Pomiń przy tytułach wybranych przez ciebie.",
+          "description": "Ustaw true, jeśli użytkownik poprosił o ten tytuł lub podał stałą regułę, która ma teraz zastosowanie. Pomiń to pole, jeśli tytuł wybierasz samodzielnie.",
           "columns": 12,
           "schema": {
             "def": {

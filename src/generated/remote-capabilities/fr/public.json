@@ -41767,7 +41767,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Titre demandé par l'utilisateur",
-          "description": "Mettez true uniquement si l'utilisateur a explicitement demandé ce titre ou nommé le fil dans cette conversation. Le titre reste alors tel quel jusqu'à sa prochaine demande. À omettre pour les titres que vous choisissez vous-même.",
+          "description": "Mettez true si l'utilisateur a demandé ce titre ou donné une règle de nommage qui s'applique ici. Laissez ce champ vide si vous choisissez le titre vous-même.",
           "columns": 12,
           "schema": {
             "def": {

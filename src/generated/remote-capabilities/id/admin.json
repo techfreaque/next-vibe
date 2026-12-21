@@ -732357,7 +732357,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Judul permintaan pengguna",
-          "description": "Isi true hanya jika pengguna secara tegas meminta judul ini atau menamai percakapan ini sendiri di chat ini. Judul lalu tetap sampai pengguna meminta lagi. Kosongkan untuk judul yang kamu pilih sendiri.",
+          "description": "Isi true jika pengguna meminta judul ini atau pernah menetapkan aturan penamaan yang berlaku di sini. Kosongkan kolom ini jika kamu memilih judul sendiri.",
           "columns": 12,
           "schema": {
             "def": {

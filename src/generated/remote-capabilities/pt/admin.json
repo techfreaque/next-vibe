@@ -732375,7 +732375,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Título pedido pelo usuário",
-          "description": "Use true só quando o usuário pediu explicitamente este título ou deu nome à conversa neste chat. O título fica assim até o usuário pedir outro. Deixe de fora nos títulos que você mesmo escolher.",
+          "description": "Use true se o usuário pediu este título ou definiu uma regra de nomenclatura que se aplica aqui. Deixe o campo de fora se você escolher o título por conta própria.",
           "columns": 12,
           "schema": {
             "def": {

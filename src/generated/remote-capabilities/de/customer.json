@@ -374263,7 +374263,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Titel vom Nutzer gewünscht",
-          "description": "Nur auf true setzen, wenn der Nutzer in diesem Chat ausdrücklich diesen Titel verlangt oder den Thread so benannt hat. Der Titel bleibt dann, bis der Nutzer etwas anderes sagt. Bei selbst gewählten Titeln weglassen.",
+          "description": "Setze den Wert auf true, wenn der Nutzer diesen Titel gewünscht hat oder eine dauerhafte Namensregel dafür gilt. Lass das Feld bei selbst gewählten Titeln leer.",
           "columns": 12,
           "schema": {
             "def": {

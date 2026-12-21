@@ -41759,7 +41759,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Názov na želanie používateľa",
-          "description": "Nastav true, len ak používateľ v tomto chate výslovne požiadal o tento názov alebo vlákno sám pomenoval. Názov potom ostáva, kým používateľ nepovie inak. Pri názvoch, ktoré vyberáš sám, ho vynechaj.",
+          "description": "Nastav true, ak používateľ požiadal o tento názov alebo ak sa naň vzťahuje jeho trvalé pravidlo pomenovania. Ak názov vyberáš sám, pole vynechaj.",
           "columns": 12,
           "schema": {
             "def": {

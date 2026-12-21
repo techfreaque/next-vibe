@@ -41767,7 +41767,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Título pedido por el usuario",
-          "description": "Pon true solo si el usuario pidió expresamente este título o le puso nombre al hilo en este chat. El título se queda así hasta que el usuario pida otro. Omítelo en los títulos que elijas tú.",
+          "description": "Pon true si el usuario pidió este título o dejó una regla de nombres que se aplica en este caso. Omite el campo si eliges el título por tu cuenta.",
           "columns": 12,
           "schema": {
             "def": {

@@ -732345,7 +732345,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "User asked for this title",
-          "description": "Set true only when the user explicitly asked for this title or named the thread in this chat. The title then stays until the user asks again. Leave it out for titles you choose yourself.",
+          "description": "Set true when the user requested the title or gave a standing naming rule that applies now. Leave it out for titles you choose yourself.",
           "columns": 12,
           "schema": {
             "def": {
