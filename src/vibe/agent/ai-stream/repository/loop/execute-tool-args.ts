@@ -58,6 +58,7 @@ import {
   RUN_CODE_KEBAB_ALIAS,
 } from "next-vibe/agent/run-code/constants";
 import { FAVORITE_UPDATE_ALIAS } from "next-vibe/agent/skills/favorites/constants";
+import { VIDEO_FRAME_ALIAS } from "next-vibe/agent/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
 import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
 import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
@@ -996,6 +997,8 @@ const TOOL_FIELD_ALIASES: Readonly<
     url: "fileUrl",
   },
   [DESCRIBE_AUDIO_ALIAS]: { audioUrl: "fileUrl", url: "fileUrl" },
+  // Frame extraction received the same source field used by video inspection.
+  [VIDEO_FRAME_ALIAS]: { fileUrl: "videoUrl" },
   // deepseek-1214 named the favorite's id after the tool (prod 2026-12-19
   // dy3ChDxv: favorite-update { favoriteId, videoVisionModelSelection }).
   [FAVORITE_UPDATE_ALIAS]: {

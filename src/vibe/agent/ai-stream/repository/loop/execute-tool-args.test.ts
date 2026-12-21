@@ -415,6 +415,24 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
+  it("uses the supplied file URL for frame extraction without overriding conflicts", () => {
+    const toolName = "extract_video_frame";
+    const fileUrl = "https://example.test/clip.mp4";
+    expect(normalizeExecuteToolArgs({ toolName, input: { fileUrl } })).toEqual({
+      toolName,
+      input: { videoUrl: fileUrl },
+    });
+    expect(renameToolFieldAliases(toolName, ["videoUrl"], { fileUrl })).toEqual({
+      videoUrl: fileUrl,
+    });
+
+    const conflicting = {
+      toolName,
+      input: { fileUrl, videoUrl: "https://example.test/other.mp4" },
+    };
+    expect(normalizeExecuteToolArgs(conflicting)).toEqual(conflicting);
+  });
+
   it("renames favorite-update's favoriteId to its id", () => {
     expect(
       normalizeExecuteToolArgs({
