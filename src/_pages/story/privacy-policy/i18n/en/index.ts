@@ -67,7 +67,7 @@ export const translations = {
         personalize:
           "To personalize your experience and deliver relevant content",
         fraud:
-          "To prevent payment fraud and chargebacks, including the API limit for new card payments and the voluntary ID check reviewed by our AI assistant or, if you choose, by a person",
+          "To prevent payment fraud and chargebacks, including the API limit for new card payments and the voluntary ID check reviewed by our AI assistant or, if you choose, by a person. To help prevent abuse and payment fraud, we use public network lists to classify IP addresses on our servers. We do not send your IP address to the providers of these lists.",
       },
     },
     hosting: {

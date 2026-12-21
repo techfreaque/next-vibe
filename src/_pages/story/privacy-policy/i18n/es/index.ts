@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
         personalize:
           "Personalizar tu experiencia y ofrecerte contenido relevante",
         fraud:
-          "Para prevenir fraudes de pago y contracargos, incluido el límite de la API para nuevos pagos con tarjeta y la verificación de identidad voluntaria que revisa nuestra asistente de IA o, si lo prefieres, una persona",
+          "Para prevenir fraudes de pago y contracargos, incluido el límite de la API para nuevos pagos con tarjeta y la verificación de identidad voluntaria que revisa nuestra asistente de IA o, si lo prefieres, una persona. Para ayudar a prevenir el abuso y el fraude en los pagos, clasificamos las direcciones IP en nuestros servidores mediante listas públicas de redes. No enviamos tu dirección IP a los proveedores de estas listas.",
       },
     },
     hosting: {

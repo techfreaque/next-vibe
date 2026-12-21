@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
         monitor: "Para monitorar e analisar padrões de uso",
         personalize: "Para personalizar sua experiência",
         fraud:
-          "Para evitar fraudes de pagamento e chargebacks, incluindo o limite da API para novos pagamentos com cartão e a verificação de identidade voluntária analisada pela nossa assistente de IA ou, se você preferir, por uma pessoa",
+          "Para evitar fraudes de pagamento e chargebacks, incluindo o limite da API para novos pagamentos com cartão e a verificação de identidade voluntária analisada pela nossa assistente de IA ou, se você preferir, por uma pessoa. Para ajudar a evitar abusos e fraudes em pagamentos, classificamos endereços IP em nossos servidores com listas públicas de redes. Não enviamos seu endereço IP aos fornecedores dessas listas.",
       },
     },
     hosting: {

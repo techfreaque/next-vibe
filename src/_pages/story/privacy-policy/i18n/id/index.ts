@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
         monitor: "Memantau dan menganalisis pola penggunaan",
         personalize: "Menyesuaikan pengalaman Anda",
         fraud:
-          "Untuk mencegah penipuan pembayaran dan chargeback, termasuk batas API untuk pembayaran kartu baru dan verifikasi identitas sukarela yang diperiksa oleh asisten AI kami atau, jika Anda memilihnya, oleh manusia",
+          "Untuk mencegah penipuan pembayaran dan chargeback, termasuk batas API untuk pembayaran kartu baru dan verifikasi identitas sukarela yang diperiksa oleh asisten AI kami atau, jika Anda memilihnya, oleh manusia. Untuk membantu mencegah penyalahgunaan dan penipuan pembayaran, kami mengelompokkan alamat IP di server kami menggunakan daftar jaringan publik. Kami tidak mengirim alamat IP Anda ke penyedia daftar ini.",
       },
     },
     hosting: {

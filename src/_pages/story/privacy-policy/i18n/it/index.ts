@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
         personalize:
           "Personalizzare la tua esperienza e proporti contenuti pertinenti",
         fraud:
-          "Per prevenire frodi nei pagamenti e chargeback, compresi il limite dell’API per i nuovi pagamenti con carta e la verifica dell’identità facoltativa esaminata dalla nostra assistente IA o, se preferisci, da una persona",
+          "Per prevenire frodi nei pagamenti e chargeback, compresi il limite dell’API per i nuovi pagamenti con carta e la verifica dell’identità facoltativa esaminata dalla nostra assistente IA o, se preferisci, da una persona. Per prevenire abusi e frodi nei pagamenti, classifichiamo gli indirizzi IP sui nostri server usando elenchi pubblici di reti. Non inviamo il tuo indirizzo IP ai fornitori di questi elenchi.",
       },
     },
     hosting: {

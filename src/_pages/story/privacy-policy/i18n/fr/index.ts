@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
         personalize:
           "Personnaliser votre expérience et vous proposer des contenus pertinents",
         fraud:
-          "Pour prévenir la fraude au paiement et les rétrofacturations, y compris la limite de l’API pour les nouveaux paiements par carte et la vérification d’identité facultative examinée par notre assistante IA ou, si vous le souhaitez, par une personne",
+          "Pour prévenir la fraude au paiement et les rétrofacturations, y compris la limite de l’API pour les nouveaux paiements par carte et la vérification d’identité facultative examinée par notre assistante IA ou, si vous le souhaitez, par une personne. Pour prévenir les abus et la fraude aux paiements, nous classons les adresses IP sur nos serveurs à l’aide de listes publiques de réseaux. Nous ne transmettons pas votre adresse IP aux fournisseurs de ces listes.",
       },
     },
     hosting: {

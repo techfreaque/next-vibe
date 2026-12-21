@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
         monitor: "Um Nutzungsmuster zu überwachen und zu analysieren",
         personalize: "Um Ihre Erfahrung zu personalisieren",
         fraud:
-          "Um Zahlungsbetrug und Rückbuchungen zu verhindern, einschließlich des API-Limits für neue Kartenzahlungen und der freiwilligen Ausweisprüfung durch unsere KI-Assistentin oder, auf Wunsch, durch einen Menschen",
+          "Um Zahlungsbetrug und Rückbuchungen zu verhindern, einschließlich des API-Limits für neue Kartenzahlungen und der freiwilligen Ausweisprüfung durch unsere KI-Assistentin oder, auf Wunsch, durch einen Menschen. Zur Vorbeugung von Missbrauch und Zahlungsbetrug ordnen wir IP-Adressen auf unseren Servern anhand öffentlicher Netzwerklisten ein. Wir übermitteln Ihre IP-Adresse nicht an die Anbieter dieser Listen.",
       },
     },
     hosting: {

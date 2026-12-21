@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
         personalize:
           "Prispôsobenie služby vašim potrebám a poskytovanie relevantného obsahu",
         fraud:
-          "Na predchádzanie platobným podvodom a spätným zúčtovaniam vrátane limitu API pre nové platby kartou a dobrovoľného overenia totožnosti, ktoré posudzuje naša AI asistentka alebo, ak si to zvolíte, človek",
+          "Na predchádzanie platobným podvodom a spätným zúčtovaniam vrátane limitu API pre nové platby kartou a dobrovoľného overenia totožnosti, ktoré posudzuje naša AI asistentka alebo, ak si to zvolíte, človek. Na predchádzanie zneužívaniu a platobným podvodom triedime IP adresy na našich serveroch pomocou verejných zoznamov sietí. Vašu IP adresu neposielame poskytovateľom týchto zoznamov.",
       },
     },
     hosting: {

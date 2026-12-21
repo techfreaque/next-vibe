@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
         monitor: "Aby monitorować i analizować wzorce użytkowania",
         personalize: "Aby personalizować Twoje doświadczenie",
         fraud:
-          "Aby zapobiegać oszustwom płatniczym i obciążeniom zwrotnym, w tym przez limit API dla nowych płatności kartą i dobrowolną weryfikację tożsamości przeprowadzaną przez naszą asystentkę AI albo, jeśli wolisz, przez człowieka",
+          "Aby zapobiegać oszustwom płatniczym i obciążeniom zwrotnym, w tym przez limit API dla nowych płatności kartą i dobrowolną weryfikację tożsamości przeprowadzaną przez naszą asystentkę AI albo, jeśli wolisz, przez człowieka. Aby zapobiegać nadużyciom i oszustwom płatniczym, klasyfikujemy adresy IP na naszych serwerach za pomocą publicznych list sieci. Nie przekazujemy Twojego adresu IP dostawcom tych list.",
       },
     },
     hosting: {
