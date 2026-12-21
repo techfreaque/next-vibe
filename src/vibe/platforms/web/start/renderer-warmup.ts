@@ -36,8 +36,11 @@ const WARMUP_REQUEST_DEADLINE_MS = 120_000;
 export interface RendererWarmupStep {
   path: string;
   status: number | null;
+  startedAt: string;
   ms: number;
+  headersMs?: number;
   error?: string;
+  errorPhase?: "headers" | "body";
   /**
    * The router answered with the same page under another locale: no page
    * module loaded, so the step warmed nothing (a stale locale in the list).
@@ -100,6 +103,8 @@ export async function warmRenderer(options: {
   const steps: RendererWarmupStep[] = [];
   for (const path of options.paths ?? RENDERER_WARMUP_PATHS) {
     const started = performance.now();
+    const startedAt = new Date().toISOString();
+    let headersMs: number | undefined;
     try {
       const response = await fetchImpl(`${options.baseUrl}${path}`, {
         method: rendererWarmupMethod(path),
@@ -112,6 +117,7 @@ export async function warmRenderer(options: {
         },
         signal: AbortSignal.timeout(WARMUP_REQUEST_DEADLINE_MS),
       });
+      headersMs = Math.round(performance.now() - started);
       // Drain the body: a streamed page finishes rendering only when read.
       await response.arrayBuffer();
       cookie = mergeCookies(jar, response.headers.getSetCookie());
@@ -123,15 +129,20 @@ export async function warmRenderer(options: {
       steps.push({
         path,
         status: response.status,
+        startedAt,
         ms: Math.round(performance.now() - started),
+        headersMs,
         ...(localeRedirect === null ? {} : { localeRedirect }),
       });
     } catch (error) {
       steps.push({
         path,
         status: null,
+        startedAt,
         ms: Math.round(performance.now() - started),
+        headersMs,
         error: error instanceof Error ? error.name : "unknown",
+        errorPhase: headersMs === undefined ? "headers" : "body",
       });
     }
   }

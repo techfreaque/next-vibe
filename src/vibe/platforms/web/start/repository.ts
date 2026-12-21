@@ -2531,16 +2531,21 @@ export class ServerStartRepository {
             const summary = steps
               .map(
                 (step) =>
-                  `${step.path}=${String(step.status)}/${String(step.ms)}ms`,
+                  `${step.path}=${String(step.status)}/${String(step.ms)}ms${
+                    step.headersMs === undefined
+                      ? ""
+                      : `/${String(step.headersMs)}ms-to-headers`
+                  }@${step.startedAt}`,
               )
               .join(" ");
             if (failed.length > 0) {
               logger.warn("Renderer warmup failed for some routes", {
-                steps: summary,
+                warmupSteps: summary,
                 failedErrors: failed
                   .map(
                     (step) =>
-                      step.error ??
+                      (step.error &&
+                        `${step.path} ${step.errorPhase}: ${step.error}`) ??
                       (step.localeRedirect
                         ? `${step.path} redirects to ${step.localeRedirect}`
                         : String(step.status)),
@@ -2549,7 +2554,7 @@ export class ServerStartRepository {
               });
             } else {
               logger.info("Renderer warmed before the proxy opened", {
-                steps: summary,
+                warmupSteps: summary,
               });
             }
           }

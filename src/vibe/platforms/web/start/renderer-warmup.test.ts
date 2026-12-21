@@ -62,6 +62,24 @@ it("requests every path in order as one guest and records failures", async () =>
     ["/api/route", 405, undefined],
     ["/broken", null, "TypeError"],
   ]);
+  expect(steps[0]?.headersMs).toBeLessThanOrEqual(steps[0]?.ms ?? -1);
+  expect(steps[2]?.errorPhase).toBe("headers");
+});
+
+it("keeps warm-up timing when a streamed page fails after headers", async () => {
+  const [step] = await warmRenderer({
+    baseUrl: "http://127.0.0.1:1",
+    token: "t".repeat(48),
+    paths: ["/story"],
+    fetchImpl: async () =>
+      new Response(new ReadableStream({
+        start(controller) {
+          controller.error(new TypeError("disconnected"));
+        },
+      })),
+  });
+  expect(step?.headersMs).toBeLessThanOrEqual(step?.ms ?? -1);
+  expect(step?.errorPhase).toBe("body");
 });
 
 it("warms the read API modules using an unimplemented method", async () => {

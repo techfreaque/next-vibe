@@ -113,6 +113,8 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "rendererUptimeMs",
   "profileEvidence",
   "timerStallAlignment",
+  "timerAlignedStall",
+  "warmupSteps",
   // Per-request usage figures ("[AI Stream] Upstream cost missing for cut-off
   // step"): one row per model + abort reason, not one per stopped message.
   "messageId",
