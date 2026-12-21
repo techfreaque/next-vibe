@@ -275,6 +275,27 @@ describe("garbled guard: streaming", () => {
     expect(out.split('"finish_reason":"stop"').length - 1).toBe(1);
   });
 
+  it("keeps the existing output path when Venice is the only allowed host", async () => {
+    const body = chatBody();
+    body["model"] = "minimax/minimax-m3.1-flash";
+    applyPriceRouting(body);
+    const events = [
+      ...words("Venice", CLEAN_ANSWER),
+      ...words("Venice", DSML),
+      finish("Venice"),
+    ];
+    const fetchImpl = fakeFetch([
+      () => sse(events),
+      () => new Response("No allowed provider remains", { status: 404 }),
+    ]);
+
+    expect(await run(fetchImpl, true, body)).toBe(events.join(""));
+    expect(fetchImpl.bodies).toHaveLength(1);
+    expect(fetchImpl.bodies[0]?.["provider"]).toMatchObject({
+      only: ["venice"],
+    });
+  });
+
   it("garbled after release without a marker consumer: pass through", async () => {
     const bad = [
       ...words("BadHost", CLEAN_ANSWER),
@@ -332,6 +353,18 @@ describe("garbled guard: non-streaming (/v1 generate)", () => {
     );
     expect(fetchImpl.bodies.length).toBe(1);
   });
+
+  it("does not exclude the only configured host for a nonstreaming answer", async () => {
+    const body = chatBody(false);
+    body["provider"] = { only: ["venice"] };
+    const content = `Ok. ${DSML}`;
+    const fetchImpl = fakeFetch([() => json("Venice", content)]);
+
+    expect(await run(fetchImpl, false, body)).toBe(
+      await json("Venice", content).text(),
+    );
+    expect(fetchImpl.bodies).toHaveLength(1);
+  });
 });
 
 describe("garbled guard through the real OpenRouter provider", () => {
@@ -355,6 +388,18 @@ describe("garbled guard through the real OpenRouter provider", () => {
     const upstream = fakeFetch([() => interruptedSse([tool])]);
     await expect(run(upstream, true)).rejects.toThrow("fixture upstream body interrupted");
     expect(upstream.bodies).toHaveLength(1);
+  });
+
+  it("reports an interrupted body without excluding its only configured host", async () => {
+    const body = chatBody();
+    body["provider"] = { only: ["venice"], allow_fallbacks: true };
+    const fetchImpl = fakeFetch([
+      () => interruptedSse(words("Venice", CLEAN_ANSWER)),
+    ]);
+    await expect(run(fetchImpl, true, body)).rejects.toThrow(
+      "fixture upstream body interrupted",
+    );
+    expect(fetchImpl.bodies).toHaveLength(1);
   });
 
   it("SDK sees the retry; the marker arrives as a raw part", async () => {

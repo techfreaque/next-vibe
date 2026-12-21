@@ -316,6 +316,19 @@ function logGarbled(
   });
 }
 
+function allowsOtherHost(body: JsonRecord): boolean {
+  const provider = body["provider"];
+  if (!isJsonRecord(provider)) {
+    return true;
+  }
+  const only = provider["only"];
+  // Excluding the serving host would leave a single-host allowlist empty.
+  return (
+    provider["allow_fallbacks"] !== false &&
+    (!isJsonArray(only) || only.length !== 1)
+  );
+}
+
 async function retryOnOtherHost(
   url: string | Request | URL,
   init: RequestInit | undefined,
@@ -417,10 +430,7 @@ async function* guardStream(
   let textForwarded = false;
   let toolCallForwarded = false;
   let terminalForwarded = false;
-  const providerPreferences = body["provider"];
-  const allowFallback =
-    !isJsonRecord(providerPreferences) ||
-    providerPreferences["allow_fallbacks"] !== false;
+  const allowFallback = allowsOtherHost(body);
   let monitoring = true;
   let host: string | undefined;
 
@@ -561,6 +571,7 @@ async function* guardStream(
 
       if (verdict.garbled) {
         const canRetry =
+          allowFallback &&
           host !== undefined &&
           !toolCallForwarded &&
           (!textForwarded || opts.replaceAfterRelease);
@@ -769,7 +780,7 @@ async function guardJson(
   const chunk = parseJsonChunk(text);
   const message = chunk?.choices?.[0]?.message;
   const host = chunk?.provider;
-  if (!message || host === undefined) {
+  if (!message || host === undefined || !allowsOtherHost(body)) {
     return rebuilt();
   }
   const detector = new GarbledOutputDetector(
