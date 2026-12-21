@@ -63,6 +63,15 @@ export function isContentLengthTooLarge(contentLength: string | null): boolean {
   return Number.isFinite(bytes) && bytes > MAX_REQUEST_BODY_BYTES;
 }
 
+const BODY_BYTES_PER_TURN = 4 * 1024 * 1024;
+const BODY_CHUNKS_PER_TURN = 128;
+
+function yieldToEventLoop(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
+}
+
 /**
  * Reads a request body, counting bytes as they arrive. A body without a
  * Content-Length (chunked transfer) is only measurable this way; reading
@@ -81,6 +90,7 @@ export async function readBoundedRequestBody(
   const reader = body.getReader();
   const chunks: Uint8Array[] = [];
   let receivedBytes = 0;
+  let nextYieldAt = BODY_BYTES_PER_TURN;
   try {
     for (;;) {
       const { done, value } = await reader.read();
@@ -93,13 +103,27 @@ export async function readBoundedRequestBody(
         return { tooLarge: true, receivedBytes };
       }
       chunks.push(value);
+      if (
+        receivedBytes >= nextYieldAt ||
+        chunks.length % BODY_CHUNKS_PER_TURN === 0
+      ) {
+        // Next may already have the whole body buffered. Those reads finish
+        // in microtasks, so give readiness and other requests an event-loop turn.
+        await yieldToEventLoop();
+        nextYieldAt = receivedBytes + BODY_BYTES_PER_TURN;
+      }
     }
   } finally {
     reader.releaseLock();
   }
   const bytes = new Uint8Array(receivedBytes);
   let offset = 0;
+  nextYieldAt = BODY_BYTES_PER_TURN;
   for (const chunk of chunks) {
+    if (offset >= nextYieldAt) {
+      await yieldToEventLoop();
+      nextYieldAt = offset + BODY_BYTES_PER_TURN;
+    }
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }

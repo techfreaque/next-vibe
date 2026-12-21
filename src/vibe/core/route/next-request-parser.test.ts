@@ -13,13 +13,47 @@ import {
 } from "../../logger/security-event";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
-import { MAX_REQUEST_BODY_BYTES } from "./body-limit";
+import { MAX_REQUEST_BODY_BYTES, readBoundedRequestBody } from "./body-limit";
 import {
   MALFORMED_REQUEST_BODY,
   parseRequestBody,
   parseSearchParams,
   RequestBodyTooLarge,
 } from "./next-request-parser";
+
+it("gives other requests a turn while reading a buffered body", async () => {
+  const block = new Uint8Array(64 * 1024).fill(42);
+  const numberOfBlocks = 80;
+  let remaining = numberOfBlocks;
+  let served = false;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (remaining === 0) {
+        controller.close();
+        return;
+      }
+      remaining--;
+      controller.enqueue(block);
+    },
+  });
+  const otherRequest = new Promise<void>((resolve) => {
+    setImmediate(() => {
+      served = true;
+      resolve();
+    });
+  });
+  const result = await readBoundedRequestBody(body);
+  const servedDuringRead = served;
+  await otherRequest;
+
+  expect(servedDuringRead).toBe(true);
+  expect(result.tooLarge).toBe(false);
+  if (!result.tooLarge) {
+    expect(result.bytes.length).toBe(block.byteLength * numberOfBlocks);
+    expect(result.bytes.at(0)).toBe(42);
+    expect(result.bytes.at(-1)).toBe(42);
+  }
+});
 
 it.each([
   { wire: "", contentType: "application/json", shape: "empty" },
