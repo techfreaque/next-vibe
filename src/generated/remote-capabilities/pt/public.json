@@ -13851,7 +13851,19 @@
                           "QWEN_4_35B": "qwen-4-35b",
                           "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                           "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                          "GEMINI_4_HELIUM": "gemini-4-helium",
+                          "MISTRAL_5_FLASH": "mistral-5-flash",
+                          "MISTRAL_5_NANO": "mistral-5-nano",
+                          "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                          "INTELLECT_4": "intellect-4",
+                          "NEX_IC": "nex-ic",
+                          "HYDRA_1_FLASH": "hydra-1-flash",
+                          "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                          "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                          "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                          "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                          "HY4_UNCENSORED": "hy4-uncensored"
                         }
                       },
                       "type": "enum",
@@ -14050,7 +14062,19 @@
                         "QWEN_4_35B": "qwen-4-35b",
                         "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                         "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                        "GEMINI_4_HELIUM": "gemini-4-helium",
+                        "MISTRAL_5_FLASH": "mistral-5-flash",
+                        "MISTRAL_5_NANO": "mistral-5-nano",
+                        "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                        "INTELLECT_4": "intellect-4",
+                        "NEX_IC": "nex-ic",
+                        "HYDRA_1_FLASH": "hydra-1-flash",
+                        "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                        "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                        "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                        "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                        "HY4_UNCENSORED": "hy4-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -14247,7 +14271,19 @@
                         "qwen-4-35b",
                         "qwen-4-35b-uncensored",
                         "meta-muse-ember-1.1",
-                        "amazon-ergo-1.0-uncensored"
+                        "amazon-ergo-1.0-uncensored",
+                        "gemini-4-helium",
+                        "mistral-5-flash",
+                        "mistral-5-nano",
+                        "muse-glimmer-1.5",
+                        "intellect-4",
+                        "nex-ic",
+                        "hydra-1-flash",
+                        "muse-glimmer-1.5-30b-uncensored",
+                        "inkling-2-small-uncensored",
+                        "inkling-2-mini-uncensored",
+                        "nemochonk-nano-95b-a7b-uncensored",
+                        "hy4-uncensored"
                       ]
                     }
                   },
@@ -17189,7 +17225,19 @@
                               "QWEN_4_35B": "qwen-4-35b",
                               "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                               "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                              "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                              "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                              "GEMINI_4_HELIUM": "gemini-4-helium",
+                              "MISTRAL_5_FLASH": "mistral-5-flash",
+                              "MISTRAL_5_NANO": "mistral-5-nano",
+                              "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                              "INTELLECT_4": "intellect-4",
+                              "NEX_IC": "nex-ic",
+                              "HYDRA_1_FLASH": "hydra-1-flash",
+                              "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                              "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                              "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                              "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                              "HY4_UNCENSORED": "hy4-uncensored"
                             }
                           },
                           "type": "enum",
@@ -17388,7 +17436,19 @@
                             "QWEN_4_35B": "qwen-4-35b",
                             "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                             "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                            "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                            "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                            "GEMINI_4_HELIUM": "gemini-4-helium",
+                            "MISTRAL_5_FLASH": "mistral-5-flash",
+                            "MISTRAL_5_NANO": "mistral-5-nano",
+                            "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                            "INTELLECT_4": "intellect-4",
+                            "NEX_IC": "nex-ic",
+                            "HYDRA_1_FLASH": "hydra-1-flash",
+                            "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                            "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                            "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                            "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                            "HY4_UNCENSORED": "hy4-uncensored"
                           },
                           "options": [
                             "gpt-55",
@@ -17585,7 +17645,19 @@
                             "qwen-4-35b",
                             "qwen-4-35b-uncensored",
                             "meta-muse-ember-1.1",
-                            "amazon-ergo-1.0-uncensored"
+                            "amazon-ergo-1.0-uncensored",
+                            "gemini-4-helium",
+                            "mistral-5-flash",
+                            "mistral-5-nano",
+                            "muse-glimmer-1.5",
+                            "intellect-4",
+                            "nex-ic",
+                            "hydra-1-flash",
+                            "muse-glimmer-1.5-30b-uncensored",
+                            "inkling-2-small-uncensored",
+                            "inkling-2-mini-uncensored",
+                            "nemochonk-nano-95b-a7b-uncensored",
+                            "hy4-uncensored"
                           ]
                         }
                       },
@@ -18713,6 +18785,54 @@
             {
               "value": "amazon-ergo-1.0-uncensored",
               "label": "models.names.AMAZON_ERGO_1_UNCENSORED"
+            },
+            {
+              "value": "gemini-4-helium",
+              "label": "models.names.GEMINI_4_HELIUM"
+            },
+            {
+              "value": "mistral-5-flash",
+              "label": "models.names.MISTRAL_5_FLASH"
+            },
+            {
+              "value": "mistral-5-nano",
+              "label": "models.names.MISTRAL_5_NANO"
+            },
+            {
+              "value": "muse-glimmer-1.5",
+              "label": "models.names.MUSE_GLIMMER_1_5"
+            },
+            {
+              "value": "intellect-4",
+              "label": "models.names.INTELLECT_4"
+            },
+            {
+              "value": "nex-ic",
+              "label": "models.names.NEX_IC"
+            },
+            {
+              "value": "hydra-1-flash",
+              "label": "models.names.HYDRA_1_FLASH"
+            },
+            {
+              "value": "muse-glimmer-1.5-30b-uncensored",
+              "label": "models.names.MUSE_GLIMMER_1_5_30B_UNCENSORED"
+            },
+            {
+              "value": "inkling-2-small-uncensored",
+              "label": "models.names.INKLING_2_SMALL_UNCENSORED"
+            },
+            {
+              "value": "inkling-2-mini-uncensored",
+              "label": "models.names.INKLING_2_MINI_UNCENSORED"
+            },
+            {
+              "value": "nemochonk-nano-95b-a7b-uncensored",
+              "label": "models.names.NEMOCHONK_NANO_95B_UNCENSORED"
+            },
+            {
+              "value": "hy4-uncensored",
+              "label": "models.names.HY4_UNCENSORED"
             }
           ],
           "columns": 6,
@@ -18922,7 +19042,19 @@
                           "QWEN_4_35B": "qwen-4-35b",
                           "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                           "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                          "GEMINI_4_HELIUM": "gemini-4-helium",
+                          "MISTRAL_5_FLASH": "mistral-5-flash",
+                          "MISTRAL_5_NANO": "mistral-5-nano",
+                          "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                          "INTELLECT_4": "intellect-4",
+                          "NEX_IC": "nex-ic",
+                          "HYDRA_1_FLASH": "hydra-1-flash",
+                          "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                          "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                          "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                          "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                          "HY4_UNCENSORED": "hy4-uncensored"
                         }
                       },
                       "type": "enum",
@@ -19121,7 +19253,19 @@
                         "QWEN_4_35B": "qwen-4-35b",
                         "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                         "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                        "GEMINI_4_HELIUM": "gemini-4-helium",
+                        "MISTRAL_5_FLASH": "mistral-5-flash",
+                        "MISTRAL_5_NANO": "mistral-5-nano",
+                        "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                        "INTELLECT_4": "intellect-4",
+                        "NEX_IC": "nex-ic",
+                        "HYDRA_1_FLASH": "hydra-1-flash",
+                        "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                        "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                        "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                        "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                        "HY4_UNCENSORED": "hy4-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -19318,7 +19462,19 @@
                         "qwen-4-35b",
                         "qwen-4-35b-uncensored",
                         "meta-muse-ember-1.1",
-                        "amazon-ergo-1.0-uncensored"
+                        "amazon-ergo-1.0-uncensored",
+                        "gemini-4-helium",
+                        "mistral-5-flash",
+                        "mistral-5-nano",
+                        "muse-glimmer-1.5",
+                        "intellect-4",
+                        "nex-ic",
+                        "hydra-1-flash",
+                        "muse-glimmer-1.5-30b-uncensored",
+                        "inkling-2-small-uncensored",
+                        "inkling-2-mini-uncensored",
+                        "nemochonk-nano-95b-a7b-uncensored",
+                        "hy4-uncensored"
                       ]
                     },
                     {
@@ -19531,7 +19687,19 @@
                         "QWEN_4_35B": "qwen-4-35b",
                         "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                         "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                        "GEMINI_4_HELIUM": "gemini-4-helium",
+                        "MISTRAL_5_FLASH": "mistral-5-flash",
+                        "MISTRAL_5_NANO": "mistral-5-nano",
+                        "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                        "INTELLECT_4": "intellect-4",
+                        "NEX_IC": "nex-ic",
+                        "HYDRA_1_FLASH": "hydra-1-flash",
+                        "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                        "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                        "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                        "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                        "HY4_UNCENSORED": "hy4-uncensored"
                       }
                     },
                     "type": "enum",
@@ -19730,7 +19898,19 @@
                       "QWEN_4_35B": "qwen-4-35b",
                       "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                       "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                      "GEMINI_4_HELIUM": "gemini-4-helium",
+                      "MISTRAL_5_FLASH": "mistral-5-flash",
+                      "MISTRAL_5_NANO": "mistral-5-nano",
+                      "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                      "INTELLECT_4": "intellect-4",
+                      "NEX_IC": "nex-ic",
+                      "HYDRA_1_FLASH": "hydra-1-flash",
+                      "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                      "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                      "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                      "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                      "HY4_UNCENSORED": "hy4-uncensored"
                     },
                     "options": [
                       "gpt-55",
@@ -19927,7 +20107,19 @@
                       "qwen-4-35b",
                       "qwen-4-35b-uncensored",
                       "meta-muse-ember-1.1",
-                      "amazon-ergo-1.0-uncensored"
+                      "amazon-ergo-1.0-uncensored",
+                      "gemini-4-helium",
+                      "mistral-5-flash",
+                      "mistral-5-nano",
+                      "muse-glimmer-1.5",
+                      "intellect-4",
+                      "nex-ic",
+                      "hydra-1-flash",
+                      "muse-glimmer-1.5-30b-uncensored",
+                      "inkling-2-small-uncensored",
+                      "inkling-2-mini-uncensored",
+                      "nemochonk-nano-95b-a7b-uncensored",
+                      "hy4-uncensored"
                     ]
                   },
                   {
@@ -21374,6 +21566,7 @@
                                     "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                     "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                     "NANO_BANANA_3": "nano-banana-3",
+                                    "MUSE_IMAGE_2": "muse-image-2",
                                     "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                     "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                     "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -21427,6 +21620,7 @@
                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                   "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                   "NANO_BANANA_3": "nano-banana-3",
+                                  "MUSE_IMAGE_2": "muse-image-2",
                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -21478,6 +21672,7 @@
                                   "firered-image-edit",
                                   "seedream-5.5-uncensored",
                                   "nano-banana-3",
+                                  "muse-image-2",
                                   "gemini-3.1-flash-image-preview",
                                   "gemini-3-pro-image-preview",
                                   "gpt-5-image-mini",
@@ -22185,6 +22380,7 @@
                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                   "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                   "NANO_BANANA_3": "nano-banana-3",
+                                  "MUSE_IMAGE_2": "muse-image-2",
                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -22238,6 +22434,7 @@
                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                 "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                 "NANO_BANANA_3": "nano-banana-3",
+                                "MUSE_IMAGE_2": "muse-image-2",
                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -22289,6 +22486,7 @@
                                 "firered-image-edit",
                                 "seedream-5.5-uncensored",
                                 "nano-banana-3",
+                                "muse-image-2",
                                 "gemini-3.1-flash-image-preview",
                                 "gemini-3-pro-image-preview",
                                 "gpt-5-image-mini",
@@ -32221,7 +32419,19 @@
                         "QWEN_4_35B": "qwen-4-35b",
                         "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                         "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                        "GEMINI_4_HELIUM": "gemini-4-helium",
+                        "MISTRAL_5_FLASH": "mistral-5-flash",
+                        "MISTRAL_5_NANO": "mistral-5-nano",
+                        "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                        "INTELLECT_4": "intellect-4",
+                        "NEX_IC": "nex-ic",
+                        "HYDRA_1_FLASH": "hydra-1-flash",
+                        "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                        "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                        "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                        "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                        "HY4_UNCENSORED": "hy4-uncensored"
                       }
                     },
                     "type": "enum",
@@ -32420,7 +32630,19 @@
                       "QWEN_4_35B": "qwen-4-35b",
                       "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                       "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                      "GEMINI_4_HELIUM": "gemini-4-helium",
+                      "MISTRAL_5_FLASH": "mistral-5-flash",
+                      "MISTRAL_5_NANO": "mistral-5-nano",
+                      "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                      "INTELLECT_4": "intellect-4",
+                      "NEX_IC": "nex-ic",
+                      "HYDRA_1_FLASH": "hydra-1-flash",
+                      "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                      "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                      "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                      "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                      "HY4_UNCENSORED": "hy4-uncensored"
                     },
                     "options": [
                       "gpt-55",
@@ -32617,7 +32839,19 @@
                       "qwen-4-35b",
                       "qwen-4-35b-uncensored",
                       "meta-muse-ember-1.1",
-                      "amazon-ergo-1.0-uncensored"
+                      "amazon-ergo-1.0-uncensored",
+                      "gemini-4-helium",
+                      "mistral-5-flash",
+                      "mistral-5-nano",
+                      "muse-glimmer-1.5",
+                      "intellect-4",
+                      "nex-ic",
+                      "hydra-1-flash",
+                      "muse-glimmer-1.5-30b-uncensored",
+                      "inkling-2-small-uncensored",
+                      "inkling-2-mini-uncensored",
+                      "nemochonk-nano-95b-a7b-uncensored",
+                      "hy4-uncensored"
                     ]
                   }
                 },
@@ -35819,7 +36053,19 @@
                           "QWEN_4_35B": "qwen-4-35b",
                           "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                           "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                          "GEMINI_4_HELIUM": "gemini-4-helium",
+                          "MISTRAL_5_FLASH": "mistral-5-flash",
+                          "MISTRAL_5_NANO": "mistral-5-nano",
+                          "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                          "INTELLECT_4": "intellect-4",
+                          "NEX_IC": "nex-ic",
+                          "HYDRA_1_FLASH": "hydra-1-flash",
+                          "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                          "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                          "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                          "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                          "HY4_UNCENSORED": "hy4-uncensored"
                         }
                       },
                       "type": "enum",
@@ -36018,7 +36264,19 @@
                         "QWEN_4_35B": "qwen-4-35b",
                         "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                         "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                        "GEMINI_4_HELIUM": "gemini-4-helium",
+                        "MISTRAL_5_FLASH": "mistral-5-flash",
+                        "MISTRAL_5_NANO": "mistral-5-nano",
+                        "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                        "INTELLECT_4": "intellect-4",
+                        "NEX_IC": "nex-ic",
+                        "HYDRA_1_FLASH": "hydra-1-flash",
+                        "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                        "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                        "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                        "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                        "HY4_UNCENSORED": "hy4-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -36215,7 +36473,19 @@
                         "qwen-4-35b",
                         "qwen-4-35b-uncensored",
                         "meta-muse-ember-1.1",
-                        "amazon-ergo-1.0-uncensored"
+                        "amazon-ergo-1.0-uncensored",
+                        "gemini-4-helium",
+                        "mistral-5-flash",
+                        "mistral-5-nano",
+                        "muse-glimmer-1.5",
+                        "intellect-4",
+                        "nex-ic",
+                        "hydra-1-flash",
+                        "muse-glimmer-1.5-30b-uncensored",
+                        "inkling-2-small-uncensored",
+                        "inkling-2-mini-uncensored",
+                        "nemochonk-nano-95b-a7b-uncensored",
+                        "hy4-uncensored"
                       ]
                     }
                   },
@@ -37210,7 +37480,19 @@
                     "QWEN_4_35B": "qwen-4-35b",
                     "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                     "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                    "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                    "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                    "GEMINI_4_HELIUM": "gemini-4-helium",
+                    "MISTRAL_5_FLASH": "mistral-5-flash",
+                    "MISTRAL_5_NANO": "mistral-5-nano",
+                    "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                    "INTELLECT_4": "intellect-4",
+                    "NEX_IC": "nex-ic",
+                    "HYDRA_1_FLASH": "hydra-1-flash",
+                    "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                    "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                    "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                    "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                    "HY4_UNCENSORED": "hy4-uncensored"
                   }
                 },
                 "type": "enum",
@@ -37409,7 +37691,19 @@
                   "QWEN_4_35B": "qwen-4-35b",
                   "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                   "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                  "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                  "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                  "GEMINI_4_HELIUM": "gemini-4-helium",
+                  "MISTRAL_5_FLASH": "mistral-5-flash",
+                  "MISTRAL_5_NANO": "mistral-5-nano",
+                  "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                  "INTELLECT_4": "intellect-4",
+                  "NEX_IC": "nex-ic",
+                  "HYDRA_1_FLASH": "hydra-1-flash",
+                  "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                  "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                  "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                  "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                  "HY4_UNCENSORED": "hy4-uncensored"
                 },
                 "options": [
                   "gpt-55",
@@ -37606,7 +37900,19 @@
                   "qwen-4-35b",
                   "qwen-4-35b-uncensored",
                   "meta-muse-ember-1.1",
-                  "amazon-ergo-1.0-uncensored"
+                  "amazon-ergo-1.0-uncensored",
+                  "gemini-4-helium",
+                  "mistral-5-flash",
+                  "mistral-5-nano",
+                  "muse-glimmer-1.5",
+                  "intellect-4",
+                  "nex-ic",
+                  "hydra-1-flash",
+                  "muse-glimmer-1.5-30b-uncensored",
+                  "inkling-2-small-uncensored",
+                  "inkling-2-mini-uncensored",
+                  "nemochonk-nano-95b-a7b-uncensored",
+                  "hy4-uncensored"
                 ]
               }
             },
@@ -38402,7 +38708,19 @@
                           "QWEN_4_35B": "qwen-4-35b",
                           "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                           "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                          "GEMINI_4_HELIUM": "gemini-4-helium",
+                          "MISTRAL_5_FLASH": "mistral-5-flash",
+                          "MISTRAL_5_NANO": "mistral-5-nano",
+                          "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                          "INTELLECT_4": "intellect-4",
+                          "NEX_IC": "nex-ic",
+                          "HYDRA_1_FLASH": "hydra-1-flash",
+                          "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                          "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                          "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                          "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                          "HY4_UNCENSORED": "hy4-uncensored"
                         }
                       },
                       "type": "enum",
@@ -38601,7 +38919,19 @@
                         "QWEN_4_35B": "qwen-4-35b",
                         "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                         "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                        "GEMINI_4_HELIUM": "gemini-4-helium",
+                        "MISTRAL_5_FLASH": "mistral-5-flash",
+                        "MISTRAL_5_NANO": "mistral-5-nano",
+                        "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                        "INTELLECT_4": "intellect-4",
+                        "NEX_IC": "nex-ic",
+                        "HYDRA_1_FLASH": "hydra-1-flash",
+                        "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                        "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                        "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                        "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                        "HY4_UNCENSORED": "hy4-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -38798,7 +39128,19 @@
                         "qwen-4-35b",
                         "qwen-4-35b-uncensored",
                         "meta-muse-ember-1.1",
-                        "amazon-ergo-1.0-uncensored"
+                        "amazon-ergo-1.0-uncensored",
+                        "gemini-4-helium",
+                        "mistral-5-flash",
+                        "mistral-5-nano",
+                        "muse-glimmer-1.5",
+                        "intellect-4",
+                        "nex-ic",
+                        "hydra-1-flash",
+                        "muse-glimmer-1.5-30b-uncensored",
+                        "inkling-2-small-uncensored",
+                        "inkling-2-mini-uncensored",
+                        "nemochonk-nano-95b-a7b-uncensored",
+                        "hy4-uncensored"
                       ]
                     }
                   },
@@ -44037,6 +44379,10 @@
               "label": "models.names.NANO_BANANA_3"
             },
             {
+              "value": "muse-image-2",
+              "label": "models.names.MUSE_IMAGE_2"
+            },
+            {
               "value": "gemini-3.1-flash-image-preview",
               "label": "models.names.GEMINI_3_1_FLASH_IMAGE_PREVIEW"
             },
@@ -44099,6 +44445,7 @@
                     "FIRERED_IMAGE_EDIT": "firered-image-edit",
                     "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                     "NANO_BANANA_3": "nano-banana-3",
+                    "MUSE_IMAGE_2": "muse-image-2",
                     "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                     "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                     "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -44152,6 +44499,7 @@
                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
                   "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                   "NANO_BANANA_3": "nano-banana-3",
+                  "MUSE_IMAGE_2": "muse-image-2",
                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -44203,6 +44551,7 @@
                   "firered-image-edit",
                   "seedream-5.5-uncensored",
                   "nano-banana-3",
+                  "muse-image-2",
                   "gemini-3.1-flash-image-preview",
                   "gemini-3-pro-image-preview",
                   "gpt-5-image-mini",
@@ -44526,6 +44875,7 @@
                     "FIRERED_IMAGE_EDIT": "firered-image-edit",
                     "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                     "NANO_BANANA_3": "nano-banana-3",
+                    "MUSE_IMAGE_2": "muse-image-2",
                     "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                     "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                     "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -44579,6 +44929,7 @@
                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
                   "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                   "NANO_BANANA_3": "nano-banana-3",
+                  "MUSE_IMAGE_2": "muse-image-2",
                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -44630,6 +44981,7 @@
                   "firered-image-edit",
                   "seedream-5.5-uncensored",
                   "nano-banana-3",
+                  "muse-image-2",
                   "gemini-3.1-flash-image-preview",
                   "gemini-3-pro-image-preview",
                   "gpt-5-image-mini",
@@ -50376,7 +50728,19 @@
                                             "QWEN_4_35B": "qwen-4-35b",
                                             "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                             "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                            "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                            "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                            "GEMINI_4_HELIUM": "gemini-4-helium",
+                                            "MISTRAL_5_FLASH": "mistral-5-flash",
+                                            "MISTRAL_5_NANO": "mistral-5-nano",
+                                            "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                            "INTELLECT_4": "intellect-4",
+                                            "NEX_IC": "nex-ic",
+                                            "HYDRA_1_FLASH": "hydra-1-flash",
+                                            "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                            "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                            "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                            "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                            "HY4_UNCENSORED": "hy4-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -50575,7 +50939,19 @@
                                           "QWEN_4_35B": "qwen-4-35b",
                                           "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                           "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                          "GEMINI_4_HELIUM": "gemini-4-helium",
+                                          "MISTRAL_5_FLASH": "mistral-5-flash",
+                                          "MISTRAL_5_NANO": "mistral-5-nano",
+                                          "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                          "INTELLECT_4": "intellect-4",
+                                          "NEX_IC": "nex-ic",
+                                          "HYDRA_1_FLASH": "hydra-1-flash",
+                                          "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                          "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                          "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                          "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                          "HY4_UNCENSORED": "hy4-uncensored"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -50772,7 +51148,19 @@
                                           "qwen-4-35b",
                                           "qwen-4-35b-uncensored",
                                           "meta-muse-ember-1.1",
-                                          "amazon-ergo-1.0-uncensored"
+                                          "amazon-ergo-1.0-uncensored",
+                                          "gemini-4-helium",
+                                          "mistral-5-flash",
+                                          "mistral-5-nano",
+                                          "muse-glimmer-1.5",
+                                          "intellect-4",
+                                          "nex-ic",
+                                          "hydra-1-flash",
+                                          "muse-glimmer-1.5-30b-uncensored",
+                                          "inkling-2-small-uncensored",
+                                          "inkling-2-mini-uncensored",
+                                          "nemochonk-nano-95b-a7b-uncensored",
+                                          "hy4-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -51627,7 +52015,19 @@
                                           "QWEN_4_35B": "qwen-4-35b",
                                           "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                           "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                          "GEMINI_4_HELIUM": "gemini-4-helium",
+                                          "MISTRAL_5_FLASH": "mistral-5-flash",
+                                          "MISTRAL_5_NANO": "mistral-5-nano",
+                                          "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                          "INTELLECT_4": "intellect-4",
+                                          "NEX_IC": "nex-ic",
+                                          "HYDRA_1_FLASH": "hydra-1-flash",
+                                          "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                          "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                          "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                          "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                          "HY4_UNCENSORED": "hy4-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -51826,7 +52226,19 @@
                                         "QWEN_4_35B": "qwen-4-35b",
                                         "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                         "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                        "GEMINI_4_HELIUM": "gemini-4-helium",
+                                        "MISTRAL_5_FLASH": "mistral-5-flash",
+                                        "MISTRAL_5_NANO": "mistral-5-nano",
+                                        "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                        "INTELLECT_4": "intellect-4",
+                                        "NEX_IC": "nex-ic",
+                                        "HYDRA_1_FLASH": "hydra-1-flash",
+                                        "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                        "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                        "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                        "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                        "HY4_UNCENSORED": "hy4-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -52023,7 +52435,19 @@
                                         "qwen-4-35b",
                                         "qwen-4-35b-uncensored",
                                         "meta-muse-ember-1.1",
-                                        "amazon-ergo-1.0-uncensored"
+                                        "amazon-ergo-1.0-uncensored",
+                                        "gemini-4-helium",
+                                        "mistral-5-flash",
+                                        "mistral-5-nano",
+                                        "muse-glimmer-1.5",
+                                        "intellect-4",
+                                        "nex-ic",
+                                        "hydra-1-flash",
+                                        "muse-glimmer-1.5-30b-uncensored",
+                                        "inkling-2-small-uncensored",
+                                        "inkling-2-mini-uncensored",
+                                        "nemochonk-nano-95b-a7b-uncensored",
+                                        "hy4-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -53558,7 +53982,19 @@
                                           "QWEN_4_35B": "qwen-4-35b",
                                           "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                           "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                          "GEMINI_4_HELIUM": "gemini-4-helium",
+                                          "MISTRAL_5_FLASH": "mistral-5-flash",
+                                          "MISTRAL_5_NANO": "mistral-5-nano",
+                                          "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                          "INTELLECT_4": "intellect-4",
+                                          "NEX_IC": "nex-ic",
+                                          "HYDRA_1_FLASH": "hydra-1-flash",
+                                          "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                          "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                          "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                          "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                          "HY4_UNCENSORED": "hy4-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -53757,7 +54193,19 @@
                                         "QWEN_4_35B": "qwen-4-35b",
                                         "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                         "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                        "GEMINI_4_HELIUM": "gemini-4-helium",
+                                        "MISTRAL_5_FLASH": "mistral-5-flash",
+                                        "MISTRAL_5_NANO": "mistral-5-nano",
+                                        "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                        "INTELLECT_4": "intellect-4",
+                                        "NEX_IC": "nex-ic",
+                                        "HYDRA_1_FLASH": "hydra-1-flash",
+                                        "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                        "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                        "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                        "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                        "HY4_UNCENSORED": "hy4-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -53954,7 +54402,19 @@
                                         "qwen-4-35b",
                                         "qwen-4-35b-uncensored",
                                         "meta-muse-ember-1.1",
-                                        "amazon-ergo-1.0-uncensored"
+                                        "amazon-ergo-1.0-uncensored",
+                                        "gemini-4-helium",
+                                        "mistral-5-flash",
+                                        "mistral-5-nano",
+                                        "muse-glimmer-1.5",
+                                        "intellect-4",
+                                        "nex-ic",
+                                        "hydra-1-flash",
+                                        "muse-glimmer-1.5-30b-uncensored",
+                                        "inkling-2-small-uncensored",
+                                        "inkling-2-mini-uncensored",
+                                        "nemochonk-nano-95b-a7b-uncensored",
+                                        "hy4-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -54809,7 +55269,19 @@
                                         "QWEN_4_35B": "qwen-4-35b",
                                         "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                         "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                        "GEMINI_4_HELIUM": "gemini-4-helium",
+                                        "MISTRAL_5_FLASH": "mistral-5-flash",
+                                        "MISTRAL_5_NANO": "mistral-5-nano",
+                                        "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                        "INTELLECT_4": "intellect-4",
+                                        "NEX_IC": "nex-ic",
+                                        "HYDRA_1_FLASH": "hydra-1-flash",
+                                        "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                        "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                        "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                        "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                        "HY4_UNCENSORED": "hy4-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -55008,7 +55480,19 @@
                                       "QWEN_4_35B": "qwen-4-35b",
                                       "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                       "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                      "GEMINI_4_HELIUM": "gemini-4-helium",
+                                      "MISTRAL_5_FLASH": "mistral-5-flash",
+                                      "MISTRAL_5_NANO": "mistral-5-nano",
+                                      "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                      "INTELLECT_4": "intellect-4",
+                                      "NEX_IC": "nex-ic",
+                                      "HYDRA_1_FLASH": "hydra-1-flash",
+                                      "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                      "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                      "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                      "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                      "HY4_UNCENSORED": "hy4-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -55205,7 +55689,19 @@
                                       "qwen-4-35b",
                                       "qwen-4-35b-uncensored",
                                       "meta-muse-ember-1.1",
-                                      "amazon-ergo-1.0-uncensored"
+                                      "amazon-ergo-1.0-uncensored",
+                                      "gemini-4-helium",
+                                      "mistral-5-flash",
+                                      "mistral-5-nano",
+                                      "muse-glimmer-1.5",
+                                      "intellect-4",
+                                      "nex-ic",
+                                      "hydra-1-flash",
+                                      "muse-glimmer-1.5-30b-uncensored",
+                                      "inkling-2-small-uncensored",
+                                      "inkling-2-mini-uncensored",
+                                      "nemochonk-nano-95b-a7b-uncensored",
+                                      "hy4-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -56596,6 +57092,7 @@
                                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                                   "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                   "NANO_BANANA_3": "nano-banana-3",
+                                                  "MUSE_IMAGE_2": "muse-image-2",
                                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -56649,6 +57146,7 @@
                                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                                 "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                 "NANO_BANANA_3": "nano-banana-3",
+                                                "MUSE_IMAGE_2": "muse-image-2",
                                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -56700,6 +57198,7 @@
                                                 "firered-image-edit",
                                                 "seedream-5.5-uncensored",
                                                 "nano-banana-3",
+                                                "muse-image-2",
                                                 "gemini-3.1-flash-image-preview",
                                                 "gemini-3-pro-image-preview",
                                                 "gpt-5-image-mini",
@@ -57411,6 +57910,7 @@
                                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                                 "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                 "NANO_BANANA_3": "nano-banana-3",
+                                                "MUSE_IMAGE_2": "muse-image-2",
                                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -57464,6 +57964,7 @@
                                               "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                               "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                               "NANO_BANANA_3": "nano-banana-3",
+                                              "MUSE_IMAGE_2": "muse-image-2",
                                               "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                               "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                               "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -57515,6 +58016,7 @@
                                               "firered-image-edit",
                                               "seedream-5.5-uncensored",
                                               "nano-banana-3",
+                                              "muse-image-2",
                                               "gemini-3.1-flash-image-preview",
                                               "gemini-3-pro-image-preview",
                                               "gpt-5-image-mini",
@@ -72840,7 +73342,19 @@
                                           "QWEN_4_35B": "qwen-4-35b",
                                           "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                           "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                          "GEMINI_4_HELIUM": "gemini-4-helium",
+                                          "MISTRAL_5_FLASH": "mistral-5-flash",
+                                          "MISTRAL_5_NANO": "mistral-5-nano",
+                                          "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                          "INTELLECT_4": "intellect-4",
+                                          "NEX_IC": "nex-ic",
+                                          "HYDRA_1_FLASH": "hydra-1-flash",
+                                          "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                          "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                          "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                          "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                          "HY4_UNCENSORED": "hy4-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -73039,7 +73553,19 @@
                                         "QWEN_4_35B": "qwen-4-35b",
                                         "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                         "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                        "GEMINI_4_HELIUM": "gemini-4-helium",
+                                        "MISTRAL_5_FLASH": "mistral-5-flash",
+                                        "MISTRAL_5_NANO": "mistral-5-nano",
+                                        "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                        "INTELLECT_4": "intellect-4",
+                                        "NEX_IC": "nex-ic",
+                                        "HYDRA_1_FLASH": "hydra-1-flash",
+                                        "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                        "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                        "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                        "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                        "HY4_UNCENSORED": "hy4-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -73236,7 +73762,19 @@
                                         "qwen-4-35b",
                                         "qwen-4-35b-uncensored",
                                         "meta-muse-ember-1.1",
-                                        "amazon-ergo-1.0-uncensored"
+                                        "amazon-ergo-1.0-uncensored",
+                                        "gemini-4-helium",
+                                        "mistral-5-flash",
+                                        "mistral-5-nano",
+                                        "muse-glimmer-1.5",
+                                        "intellect-4",
+                                        "nex-ic",
+                                        "hydra-1-flash",
+                                        "muse-glimmer-1.5-30b-uncensored",
+                                        "inkling-2-small-uncensored",
+                                        "inkling-2-mini-uncensored",
+                                        "nemochonk-nano-95b-a7b-uncensored",
+                                        "hy4-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -74091,7 +74629,19 @@
                                         "QWEN_4_35B": "qwen-4-35b",
                                         "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                         "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                        "GEMINI_4_HELIUM": "gemini-4-helium",
+                                        "MISTRAL_5_FLASH": "mistral-5-flash",
+                                        "MISTRAL_5_NANO": "mistral-5-nano",
+                                        "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                        "INTELLECT_4": "intellect-4",
+                                        "NEX_IC": "nex-ic",
+                                        "HYDRA_1_FLASH": "hydra-1-flash",
+                                        "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                        "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                        "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                        "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                        "HY4_UNCENSORED": "hy4-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -74290,7 +74840,19 @@
                                       "QWEN_4_35B": "qwen-4-35b",
                                       "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                       "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                      "GEMINI_4_HELIUM": "gemini-4-helium",
+                                      "MISTRAL_5_FLASH": "mistral-5-flash",
+                                      "MISTRAL_5_NANO": "mistral-5-nano",
+                                      "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                      "INTELLECT_4": "intellect-4",
+                                      "NEX_IC": "nex-ic",
+                                      "HYDRA_1_FLASH": "hydra-1-flash",
+                                      "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                      "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                      "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                      "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                      "HY4_UNCENSORED": "hy4-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -74487,7 +75049,19 @@
                                       "qwen-4-35b",
                                       "qwen-4-35b-uncensored",
                                       "meta-muse-ember-1.1",
-                                      "amazon-ergo-1.0-uncensored"
+                                      "amazon-ergo-1.0-uncensored",
+                                      "gemini-4-helium",
+                                      "mistral-5-flash",
+                                      "mistral-5-nano",
+                                      "muse-glimmer-1.5",
+                                      "intellect-4",
+                                      "nex-ic",
+                                      "hydra-1-flash",
+                                      "muse-glimmer-1.5-30b-uncensored",
+                                      "inkling-2-small-uncensored",
+                                      "inkling-2-mini-uncensored",
+                                      "nemochonk-nano-95b-a7b-uncensored",
+                                      "hy4-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -76020,7 +76594,19 @@
                                         "QWEN_4_35B": "qwen-4-35b",
                                         "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                         "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                        "GEMINI_4_HELIUM": "gemini-4-helium",
+                                        "MISTRAL_5_FLASH": "mistral-5-flash",
+                                        "MISTRAL_5_NANO": "mistral-5-nano",
+                                        "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                        "INTELLECT_4": "intellect-4",
+                                        "NEX_IC": "nex-ic",
+                                        "HYDRA_1_FLASH": "hydra-1-flash",
+                                        "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                        "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                        "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                        "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                        "HY4_UNCENSORED": "hy4-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -76219,7 +76805,19 @@
                                       "QWEN_4_35B": "qwen-4-35b",
                                       "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                       "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                      "GEMINI_4_HELIUM": "gemini-4-helium",
+                                      "MISTRAL_5_FLASH": "mistral-5-flash",
+                                      "MISTRAL_5_NANO": "mistral-5-nano",
+                                      "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                      "INTELLECT_4": "intellect-4",
+                                      "NEX_IC": "nex-ic",
+                                      "HYDRA_1_FLASH": "hydra-1-flash",
+                                      "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                      "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                      "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                      "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                      "HY4_UNCENSORED": "hy4-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -76416,7 +77014,19 @@
                                       "qwen-4-35b",
                                       "qwen-4-35b-uncensored",
                                       "meta-muse-ember-1.1",
-                                      "amazon-ergo-1.0-uncensored"
+                                      "amazon-ergo-1.0-uncensored",
+                                      "gemini-4-helium",
+                                      "mistral-5-flash",
+                                      "mistral-5-nano",
+                                      "muse-glimmer-1.5",
+                                      "intellect-4",
+                                      "nex-ic",
+                                      "hydra-1-flash",
+                                      "muse-glimmer-1.5-30b-uncensored",
+                                      "inkling-2-small-uncensored",
+                                      "inkling-2-mini-uncensored",
+                                      "nemochonk-nano-95b-a7b-uncensored",
+                                      "hy4-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -77269,7 +77879,19 @@
                                       "QWEN_4_35B": "qwen-4-35b",
                                       "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                       "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                      "GEMINI_4_HELIUM": "gemini-4-helium",
+                                      "MISTRAL_5_FLASH": "mistral-5-flash",
+                                      "MISTRAL_5_NANO": "mistral-5-nano",
+                                      "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                      "INTELLECT_4": "intellect-4",
+                                      "NEX_IC": "nex-ic",
+                                      "HYDRA_1_FLASH": "hydra-1-flash",
+                                      "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                      "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                      "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                      "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                      "HY4_UNCENSORED": "hy4-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -77468,7 +78090,19 @@
                                     "QWEN_4_35B": "qwen-4-35b",
                                     "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                     "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                    "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                    "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                    "GEMINI_4_HELIUM": "gemini-4-helium",
+                                    "MISTRAL_5_FLASH": "mistral-5-flash",
+                                    "MISTRAL_5_NANO": "mistral-5-nano",
+                                    "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                    "INTELLECT_4": "intellect-4",
+                                    "NEX_IC": "nex-ic",
+                                    "HYDRA_1_FLASH": "hydra-1-flash",
+                                    "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                    "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                    "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                    "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                    "HY4_UNCENSORED": "hy4-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -77665,7 +78299,19 @@
                                     "qwen-4-35b",
                                     "qwen-4-35b-uncensored",
                                     "meta-muse-ember-1.1",
-                                    "amazon-ergo-1.0-uncensored"
+                                    "amazon-ergo-1.0-uncensored",
+                                    "gemini-4-helium",
+                                    "mistral-5-flash",
+                                    "mistral-5-nano",
+                                    "muse-glimmer-1.5",
+                                    "intellect-4",
+                                    "nex-ic",
+                                    "hydra-1-flash",
+                                    "muse-glimmer-1.5-30b-uncensored",
+                                    "inkling-2-small-uncensored",
+                                    "inkling-2-mini-uncensored",
+                                    "nemochonk-nano-95b-a7b-uncensored",
+                                    "hy4-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -79056,6 +79702,7 @@
                                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                                 "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                                 "NANO_BANANA_3": "nano-banana-3",
+                                                "MUSE_IMAGE_2": "muse-image-2",
                                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -79109,6 +79756,7 @@
                                               "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                               "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                               "NANO_BANANA_3": "nano-banana-3",
+                                              "MUSE_IMAGE_2": "muse-image-2",
                                               "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                               "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                               "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -79160,6 +79808,7 @@
                                               "firered-image-edit",
                                               "seedream-5.5-uncensored",
                                               "nano-banana-3",
+                                              "muse-image-2",
                                               "gemini-3.1-flash-image-preview",
                                               "gemini-3-pro-image-preview",
                                               "gpt-5-image-mini",
@@ -79871,6 +80520,7 @@
                                               "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                               "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                               "NANO_BANANA_3": "nano-banana-3",
+                                              "MUSE_IMAGE_2": "muse-image-2",
                                               "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                               "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                               "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -79924,6 +80574,7 @@
                                             "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                             "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
                                             "NANO_BANANA_3": "nano-banana-3",
+                                            "MUSE_IMAGE_2": "muse-image-2",
                                             "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                             "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                             "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -79975,6 +80626,7 @@
                                             "firered-image-edit",
                                             "seedream-5.5-uncensored",
                                             "nano-banana-3",
+                                            "muse-image-2",
                                             "gemini-3.1-flash-image-preview",
                                             "gemini-3-pro-image-preview",
                                             "gpt-5-image-mini",
@@ -95868,7 +96520,7 @@
           "variant": "muted",
           "label": "Escolha entre {{count}} modelos e ajuste os critérios de inteligência, conteúdo e custo.",
           "contentParams": {
-            "count": 818
+            "count": 831
           },
           "usage": {
             "response": true
@@ -96457,7 +97109,19 @@
                                       "QWEN_4_35B": "qwen-4-35b",
                                       "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                       "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                      "GEMINI_4_HELIUM": "gemini-4-helium",
+                                      "MISTRAL_5_FLASH": "mistral-5-flash",
+                                      "MISTRAL_5_NANO": "mistral-5-nano",
+                                      "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                      "INTELLECT_4": "intellect-4",
+                                      "NEX_IC": "nex-ic",
+                                      "HYDRA_1_FLASH": "hydra-1-flash",
+                                      "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                      "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                      "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                      "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                      "HY4_UNCENSORED": "hy4-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -96656,7 +97320,19 @@
                                     "QWEN_4_35B": "qwen-4-35b",
                                     "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                     "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                    "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                    "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                    "GEMINI_4_HELIUM": "gemini-4-helium",
+                                    "MISTRAL_5_FLASH": "mistral-5-flash",
+                                    "MISTRAL_5_NANO": "mistral-5-nano",
+                                    "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                    "INTELLECT_4": "intellect-4",
+                                    "NEX_IC": "nex-ic",
+                                    "HYDRA_1_FLASH": "hydra-1-flash",
+                                    "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                    "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                    "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                    "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                    "HY4_UNCENSORED": "hy4-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -96853,7 +97529,19 @@
                                     "qwen-4-35b",
                                     "qwen-4-35b-uncensored",
                                     "meta-muse-ember-1.1",
-                                    "amazon-ergo-1.0-uncensored"
+                                    "amazon-ergo-1.0-uncensored",
+                                    "gemini-4-helium",
+                                    "mistral-5-flash",
+                                    "mistral-5-nano",
+                                    "muse-glimmer-1.5",
+                                    "intellect-4",
+                                    "nex-ic",
+                                    "hydra-1-flash",
+                                    "muse-glimmer-1.5-30b-uncensored",
+                                    "inkling-2-small-uncensored",
+                                    "inkling-2-mini-uncensored",
+                                    "nemochonk-nano-95b-a7b-uncensored",
+                                    "hy4-uncensored"
                                   ]
                                 }
                               },
@@ -97096,7 +97784,19 @@
                                     "QWEN_4_35B": "qwen-4-35b",
                                     "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                     "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                    "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                    "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                    "GEMINI_4_HELIUM": "gemini-4-helium",
+                                    "MISTRAL_5_FLASH": "mistral-5-flash",
+                                    "MISTRAL_5_NANO": "mistral-5-nano",
+                                    "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                    "INTELLECT_4": "intellect-4",
+                                    "NEX_IC": "nex-ic",
+                                    "HYDRA_1_FLASH": "hydra-1-flash",
+                                    "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                    "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                    "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                    "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                    "HY4_UNCENSORED": "hy4-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -97295,7 +97995,19 @@
                                   "QWEN_4_35B": "qwen-4-35b",
                                   "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
                                   "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
-                                  "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
+                                  "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored",
+                                  "GEMINI_4_HELIUM": "gemini-4-helium",
+                                  "MISTRAL_5_FLASH": "mistral-5-flash",
+                                  "MISTRAL_5_NANO": "mistral-5-nano",
+                                  "MUSE_GLIMMER_1_5": "muse-glimmer-1.5",
+                                  "INTELLECT_4": "intellect-4",
+                                  "NEX_IC": "nex-ic",
+                                  "HYDRA_1_FLASH": "hydra-1-flash",
+                                  "MUSE_GLIMMER_1_5_30B_UNCENSORED": "muse-glimmer-1.5-30b-uncensored",
+                                  "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
+                                  "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
+                                  "NEMOCHONK_NANO_95B_UNCENSORED": "nemochonk-nano-95b-a7b-uncensored",
+                                  "HY4_UNCENSORED": "hy4-uncensored"
                                 },
                                 "options": [
                                   "gpt-55",
@@ -97492,7 +98204,19 @@
                                   "qwen-4-35b",
                                   "qwen-4-35b-uncensored",
                                   "meta-muse-ember-1.1",
-                                  "amazon-ergo-1.0-uncensored"
+                                  "amazon-ergo-1.0-uncensored",
+                                  "gemini-4-helium",
+                                  "mistral-5-flash",
+                                  "mistral-5-nano",
+                                  "muse-glimmer-1.5",
+                                  "intellect-4",
+                                  "nex-ic",
+                                  "hydra-1-flash",
+                                  "muse-glimmer-1.5-30b-uncensored",
+                                  "inkling-2-small-uncensored",
+                                  "inkling-2-mini-uncensored",
+                                  "nemochonk-nano-95b-a7b-uncensored",
+                                  "hy4-uncensored"
                                 ]
                               }
                             },

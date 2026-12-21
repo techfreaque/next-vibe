@@ -124,6 +124,14 @@ export enum ImageVisionModelId {
   MINIMAX_M4 = "minimax-m4",
   QWEN_4_35B = "qwen-4-35b",
   META_MUSE_EMBER_1_1 = "meta-muse-ember-1.1",
+  GEMINI_4_HELIUM = "gemini-4-helium",
+  MISTRAL_5_FLASH = "mistral-5-flash",
+  MISTRAL_5_NANO = "mistral-5-nano",
+  MUSE_GLIMMER_1_5 = "muse-glimmer-1.5",
+  NEX_IC = "nex-ic",
+  INKLING_2_SMALL_UNCENSORED = "inkling-2-small-uncensored",
+  INKLING_2_MINI_UNCENSORED = "inkling-2-mini-uncensored",
+  HY4_UNCENSORED = "hy4-uncensored",
 }
 
 export enum VideoVisionModelId {
@@ -162,6 +170,7 @@ export enum VideoVisionModelId {
   GLM_5_4 = "glm-5.4",
   MINIMAX_M4 = "minimax-m4",
   QWEN_4_35B = "qwen-4-35b",
+  MUSE_GLIMMER_1_5 = "muse-glimmer-1.5",
 }
 
 export enum AudioVisionModelId {

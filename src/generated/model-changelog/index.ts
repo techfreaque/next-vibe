@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 2197
+ * events: 2210
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,123 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 const events: ModelChangelogEvent[] = [];
 events.push(
+  {
+    date: "2026-12-21",
+    commit: "fc47cfb007",
+    type: "added",
+    modelId: "muse-image-2",
+    modelType: "image",
+    name: "Muse Image 2",
+    content: "mainstream",
+  },
+  {
+    date: "2026-12-21",
+    commit: "fc47cfb007",
+    type: "added",
+    modelId: "hy4-uncensored",
+    modelType: "text",
+    name: "Hy4 Uncensored",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-21",
+    commit: "fc47cfb007",
+    type: "added",
+    modelId: "nemochonk-nano-95b-a7b-uncensored",
+    modelType: "text",
+    name: "NemoChonk Nano 95B Uncensored",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-21",
+    commit: "fc47cfb007",
+    type: "added",
+    modelId: "inkling-2-mini-uncensored",
+    modelType: "text",
+    name: "Inkling 2 Mini Uncensored",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-21",
+    commit: "fc47cfb007",
+    type: "added",
+    modelId: "inkling-2-small-uncensored",
+    modelType: "text",
+    name: "Inkling 2 Small Uncensored",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-21",
+    commit: "fc47cfb007",
+    type: "added",
+    modelId: "muse-glimmer-1.5-30b-uncensored",
+    modelType: "text",
+    name: "Muse Glimmer 1.5 30B Uncensored",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-21",
+    commit: "fc47cfb007",
+    type: "added",
+    modelId: "hydra-1-flash",
+    modelType: "text",
+    name: "Hydra 1 Flash",
+    content: "mainstream",
+  },
+  {
+    date: "2026-12-21",
+    commit: "fc47cfb007",
+    type: "added",
+    modelId: "nex-ic",
+    modelType: "text",
+    name: "Nex-IC",
+    content: "open",
+  },
+  {
+    date: "2026-12-21",
+    commit: "fc47cfb007",
+    type: "added",
+    modelId: "intellect-4",
+    modelType: "text",
+    name: "INTELLECT-4",
+    content: "open",
+  },
+  {
+    date: "2026-12-21",
+    commit: "fc47cfb007",
+    type: "added",
+    modelId: "muse-glimmer-1.5",
+    modelType: "text",
+    name: "Muse Glimmer 1.5",
+    content: "mainstream",
+  },
+  {
+    date: "2026-12-21",
+    commit: "fc47cfb007",
+    type: "added",
+    modelId: "mistral-5-nano",
+    modelType: "text",
+    name: "Mistral 5 Nano",
+    content: "open",
+  },
+  {
+    date: "2026-12-21",
+    commit: "fc47cfb007",
+    type: "added",
+    modelId: "mistral-5-flash",
+    modelType: "text",
+    name: "Mistral 5 Flash",
+    content: "open",
+  },
+  {
+    date: "2026-12-21",
+    commit: "fc47cfb007",
+    type: "added",
+    modelId: "gemini-4-helium",
+    modelType: "text",
+    name: "Gemini Helium",
+    content: "mainstream",
+  },
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -1394,6 +1511,8 @@ events.push(
       { metric: "character", from: 0.0056156, to: 0.00584023 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -1550,8 +1669,6 @@ events.push(
       { metric: "character", from: 0.0056156, to: 0.00584023 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -2932,6 +3049,8 @@ events.push(
       { metric: "character", from: 0.000748747, to: 0.000778697 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -3088,8 +3207,6 @@ events.push(
       { metric: "character", from: 0.000272599, to: 0.000283503 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -4470,6 +4587,8 @@ events.push(
       { metric: "character", from: 0.00411811, to: 0.00428283 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -4626,8 +4745,6 @@ events.push(
       { metric: "character", from: 0.00411811, to: 0.00428283 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -6008,6 +6125,8 @@ events.push(
       { metric: "character", from: 0.0149749, to: 0.0155739 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -6164,8 +6283,6 @@ events.push(
       { metric: "character", from: 0.00163559, to: 0.00170102 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -7557,6 +7674,8 @@ events.push(
       { metric: "output", from: 2.32832, to: 2.42145 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -7702,15 +7821,15 @@ events.push(
   },
   {
     date: "2026-12-21",
-    commit: "d8e453e1ad",
+    commit: "fc47cfb007",
     type: "repriced",
     modelId: "abliterated-large-flash-v2",
     modelType: "text",
     name: "Abliterated Large Flash v2",
     content: "uncensored",
     priceChanges: [
-      { metric: "input", from: 2.01443, to: 2.095 },
-      { metric: "output", from: 4.02885, to: 4.19001 },
+      { metric: "input", from: 2.01443, to: 1.66766 },
+      { metric: "output", from: 4.02885, to: 3.33533 },
     ],
   },
   {
@@ -7726,8 +7845,6 @@ events.push(
       { metric: "output", from: 1.58749, to: 1.65099 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -9099,6 +9216,8 @@ events.push(
       { metric: "character", from: 0.00236391, to: 0.00243343 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -9255,8 +9374,6 @@ events.push(
       { metric: "character", from: 0.00236391, to: 0.00243343 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -10637,6 +10754,8 @@ events.push(
       { metric: "character", from: 0.000727358, to: 0.000748747 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -10793,8 +10912,6 @@ events.push(
       { metric: "character", from: 0.000727358, to: 0.000748747 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -12175,6 +12292,8 @@ events.push(
       { metric: "character", from: 0.018184, to: 0.0187187 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -12331,8 +12450,6 @@ events.push(
       { metric: "character", from: 0.018184, to: 0.0187187 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -13719,6 +13836,8 @@ events.push(
       { metric: "output", from: 36.3679, to: 37.4374 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -13888,8 +14007,6 @@ events.push(
       { metric: "output", from: 2.87143, to: 2.95587 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -15091,6 +15208,8 @@ events.push(
     name: "Yoona (Inworld Max)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
@@ -15208,8 +15327,6 @@ events.push(
     name: "Alain (Inworld Max)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
@@ -16245,6 +16362,8 @@ events.push(
     name: "Aquila (Aura-2, es-419)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
@@ -16365,8 +16484,6 @@ events.push(
     name: "Aiden (Qwen3 TTS)",
     content: "open",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -17402,6 +17519,8 @@ events.push(
     name: "Elif (MAI-Voice, tr-TR)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -17519,8 +17638,6 @@ events.push(
     name: "Ioana (MAI-Voice, ro-RO)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -18556,6 +18673,8 @@ events.push(
     name: "Compelling Lady (MiniMax)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -18673,8 +18792,6 @@ events.push(
     name: "Matilda (ElevenLabs v3)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -19881,6 +19998,8 @@ events.push(
       { metric: "character", from: 0.0104, to: 0.0128282 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-04",
     commit: "dbc0fbc033",
@@ -20037,8 +20156,6 @@ events.push(
       { metric: "clip", from: 27.3, to: 33.674 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-04",
     commit: "dbc0fbc033",
@@ -21469,6 +21586,8 @@ events.push(
       { metric: "fixed", from: 6.5, to: 8.01762 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-03",
     commit: "69d94cad46",
@@ -21619,8 +21738,6 @@ events.push(
       { metric: "output", from: 1.96066, to: 1.98107 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-03",
     commit: "a01cbe460e",
@@ -22827,6 +22944,8 @@ events.push(
     successorId: "deepseek-v4.1-flash",
     successorName: "DeepSeek V4.1 Flash",
   },
+);
+events.push(
   {
     date: "2026-11-13",
     commit: "f60f575d9f",
@@ -22973,8 +23092,6 @@ events.push(
     name: "Claude Fable 5.2",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-11-11",
     commit: "e4b0b8297f",
@@ -24133,6 +24250,8 @@ events.push(
     name: "Hailuo 3",
     content: "open",
   },
+);
+events.push(
   {
     date: "2026-08-16",
     commit: "1475eb8aec",
@@ -24250,8 +24369,6 @@ events.push(
     name: "Gemini 3.7 Flash",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-08-16",
     commit: "1475eb8aec",
