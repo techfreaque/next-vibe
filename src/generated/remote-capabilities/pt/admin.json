@@ -455228,6 +455228,28 @@
                 },
                 "schemaType": "primitive"
               },
+              "expectedVendorTierUnitPrice": {
+                "type": "text",
+                "label": "Preço unitário vigente na faixa de quantidade do fornecedor",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "taxRate": {
                 "type": "text",
                 "label": "Alíquota",

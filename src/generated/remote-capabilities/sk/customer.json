@@ -204519,6 +204519,28 @@
                 },
                 "schemaType": "primitive"
               },
+              "expectedVendorTierUnitPrice": {
+                "type": "text",
+                "label": "Aktuálna jednotková cena dodávateľa pre množstevné pásmo",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "taxRate": {
                 "type": "text",
                 "label": "Sadzba DPH",

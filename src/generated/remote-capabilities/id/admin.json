@@ -455225,6 +455225,28 @@
                 },
                 "schemaType": "primitive"
               },
+              "expectedVendorTierUnitPrice": {
+                "type": "text",
+                "label": "Harga satuan pada tingkat kuantitas pemasok saat ini",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "taxRate": {
                 "type": "text",
                 "label": "Tarif pajak",

@@ -455253,6 +455253,28 @@
                 },
                 "schemaType": "primitive"
               },
+              "expectedVendorTierUnitPrice": {
+                "type": "text",
+                "label": "Precio unitario vigente del tramo del proveedor",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "taxRate": {
                 "type": "text",
                 "label": "Tasa de impuestos",

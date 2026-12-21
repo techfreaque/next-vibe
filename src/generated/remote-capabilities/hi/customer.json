@@ -204514,6 +204514,28 @@
                 },
                 "schemaType": "primitive"
               },
+              "expectedVendorTierUnitPrice": {
+                "type": "text",
+                "label": "आपूर्तिकर्ता की मौजूदा मात्रा श्रेणी की प्रति इकाई कीमत",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "taxRate": {
                 "type": "text",
                 "label": "टैक्स दर",
