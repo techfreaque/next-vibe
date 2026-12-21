@@ -369,7 +369,7 @@ type StripeChargeInput = Pick<
 
 export async function loadStripeEvidence(
   intentId: string,
-  options?: { includeUnpaid?: boolean },
+  options?: { includeUnpaid?: boolean; through?: Date },
 ): Promise<CardPaymentEvidence | undefined> {
   const [row] = await db
     .select({
@@ -380,6 +380,9 @@ export async function loadStripeEvidence(
       and(
         options?.includeUnpaid ? stripeAllChargeEvents : stripeChargeEvent,
         eq(stripeChargeIntent(paymentWebhooks.data), intentId),
+        options?.through
+          ? lte(paymentWebhooks.createdAt, options.through)
+          : undefined,
         options?.includeUnpaid
           ? undefined
           : sql`${stripeChargeData}->'paid' = 'true'::jsonb`,

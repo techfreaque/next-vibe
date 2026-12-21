@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       "Gib die Konto-ID und einen Grund ein und lege fest, ob die Kartenzahlung gesperrt werden soll.",
     failed:
       "Die Entscheidung zur Kartenzahlung konnte nicht gespeichert werden.",
-    checkoutBlocked: "Für dieses Konto ist die Kartenzahlung gesperrt.",
+    checkoutBlocked:
+      "Für dieses Konto ist die Kartenzahlung gesperrt. Du kannst mit Kryptowährung bezahlen.",
   },
 };

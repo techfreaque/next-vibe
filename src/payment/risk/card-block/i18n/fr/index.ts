@@ -19,6 +19,7 @@ export const translations: typeof enTranslations = {
     validation:
       "Saisissez l’identifiant du compte, choisissez un état et indiquez le motif.",
     failed: "Impossible d’enregistrer la décision.",
-    checkoutBlocked: "Les paiements par carte sont bloqués sur ce compte.",
+    checkoutBlocked:
+      "Les paiements par carte sont bloqués sur ce compte. Vous pouvez payer en cryptomonnaie.",
   },
 };

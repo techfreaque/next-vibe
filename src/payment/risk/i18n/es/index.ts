@@ -42,6 +42,8 @@ export const translations: typeof enTranslations = {
     refundFailed: "Falló el reembolso preventivo",
   },
   signal: {
+    purchaseCluster:
+      "Varios titulares de tarjeta en intentos seguidos de pagar suscripciones de importe elevado",
     processor: "Riesgo según el procesador",
     threeDs: "3D Secure sin verificar",
     paymentCountry: "País del pago distinto",

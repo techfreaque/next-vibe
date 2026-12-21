@@ -19,6 +19,7 @@ export const translations: typeof enTranslations = {
     validation:
       "Informe o ID da conta, selecione a situação e indique o motivo.",
     failed: "Não foi possível salvar a decisão.",
-    checkoutBlocked: "Os pagamentos com cartão estão bloqueados nesta conta.",
+    checkoutBlocked:
+      "Os pagamentos com cartão estão bloqueados nesta conta. Você pode continuar pagando com criptomoeda.",
   },
 };

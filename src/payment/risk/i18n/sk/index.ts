@@ -42,6 +42,8 @@ export const translations: typeof enTranslations = {
     refundFailed: "Preventívne vrátenie platby sa nepodarilo",
   },
   signal: {
+    purchaseCluster:
+      "Viacerí držitelia kariet pri pokusoch o platbu drahého predplatného v krátkom čase",
     processor: "Riziko podľa spracovateľa platby",
     threeDs: "3D Secure neoverené",
     paymentCountry: "Odlišná krajina platby",

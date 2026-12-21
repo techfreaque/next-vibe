@@ -42,6 +42,8 @@ export const translations: typeof enTranslations = {
     refundFailed: "Échec du remboursement préventif",
   },
   signal: {
+    purchaseCluster:
+      "Plusieurs titulaires de carte lors de tentatives rapprochées de paiement d’abonnements coûteux",
     processor: "Risque selon le prestataire",
     threeDs: "3D Secure non confirmé",
     paymentCountry: "Pays du paiement différent",

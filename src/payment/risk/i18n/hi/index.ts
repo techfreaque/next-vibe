@@ -40,6 +40,8 @@ export const translations: typeof enTranslations = {
     refundFailed: "सावधानी वाला रिफ़ंड विफल",
   },
   signal: {
+    purchaseCluster:
+      "कम समय में महँगे सब्सक्रिप्शन के भुगतान प्रयासों में अलग-अलग कार्डधारकों के नाम",
     processor: "भुगतान सेवा का जोखिम आकलन",
     threeDs: "3D Secure की पुष्टि नहीं हुई",
     paymentCountry: "भुगतान का देश अलग है",

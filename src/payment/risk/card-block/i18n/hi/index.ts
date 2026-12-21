@@ -17,6 +17,7 @@ export const translations: typeof enTranslations = {
     missing: "खाता नहीं मिला।",
     validation: "खाते की आईडी डालें, भुगतान की स्थिति चुनें और कारण लिखें।",
     failed: "कार्ड भुगतान का फ़ैसला सहेजा नहीं जा सका।",
-    checkoutBlocked: "इस खाते से कार्ड भुगतान बंद है।",
+    checkoutBlocked:
+      "इस खाते से कार्ड भुगतान बंद है। आप क्रिप्टोकरेंसी से भुगतान कर सकते हैं।",
   },
 };

@@ -19,6 +19,7 @@ export const translations: typeof enTranslations = {
     validation:
       "Masukkan ID akun, pilih status pembayaran, lalu tulis alasannya.",
     failed: "Keputusan pembayaran dengan kartu gagal disimpan.",
-    checkoutBlocked: "Akun ini tidak bisa membayar dengan kartu.",
+    checkoutBlocked:
+      "Akun ini tidak bisa membayar dengan kartu. Kamu bisa melanjutkan dengan pembayaran kripto.",
   },
 };

@@ -823,3 +823,16 @@ describe("Stolen-card pattern", () => {
     ).toBe(true);
   });
 });
+
+
+it("classifies a corroborated multi-name purchase cluster as clear without processor risk", () => {
+  const purchaseCluster = { payments: 4, names: 3 };
+  expect(scorePaymentRisk({ ...missingEvidence, purchaseCluster })).toMatchObject({
+    level: PaymentRiskLevel.CLEAR,
+    action: PaymentRiskAction.REFUND_REVIEW,
+    signals: [{
+      code: PaymentRiskSignalCode.PURCHASE_CLUSTER,
+      evidence: purchaseCluster,
+    }],
+  });
+});

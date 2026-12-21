@@ -467,3 +467,21 @@ it("renders attempt names, masked card details and status only for the two ops i
   expect(await html(riskMail, defaultLocale, "support@example.test")).not.toContain("Kawin Silarom");
   expect(await html({ ...riskMail, kind: ConversionKind.SIGNUP })).not.toContain("Kawin Silarom");
 });
+
+
+it("puts the purchase cluster counts in the conversion alert subject", () => {
+  expect(composeConversionSubject({
+    ...conversionMailExample,
+    attemptActivity: {
+      processorBlockedAttempts: 0,
+      hardFraudDeclines: 0,
+      softDeclines: 0,
+      cardProblemDeclines: 0,
+      otherDeclines: 0,
+      recentCardCount: 0,
+      recentWhopAccountCount: 0,
+      differentCardholderNames: true,
+      purchaseCluster: { payments: 4, names: 3 },
+    },
+  }, t)).toStartWith("[risk] Possible fraud cluster: 4 payments, 3 names");
+});

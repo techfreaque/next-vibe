@@ -10,7 +10,7 @@ import { PaymentProvider, PaymentStatus } from "../../enum";
 import { whopAttemptEvidenceSchema } from "../../providers/whop/attempt-evidence";
 import { loadWhopEvidence } from "../provider-evidence";
 import { protectiveRefundPayments } from "./db";
-import { runStolenCardRefund } from "./engine";
+import { runCardRiskRefund } from "./engine";
 import {
   type ProtectiveRefundProvider,
   protectiveRefundProvider,
@@ -55,7 +55,7 @@ export async function refundStolenCardPayments(
   if (!rows.length) {
     return { started: false, noticeSent: false };
   }
-  const result = await runStolenCardRefund(
+  const result = await runCardRiskRefund(
     { userId: input.userId, paymentIds: rows.map(({ id }) => id) },
     logger,
     provider,

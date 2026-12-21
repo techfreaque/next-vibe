@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
     validation:
       "Podaj identyfikator konta i powód oraz zdecyduj, czy zablokować płatności kartą.",
     failed: "Nie udało się zapisać decyzji o płatnościach kartą.",
-    checkoutBlocked: "Na tym koncie płatności kartą są zablokowane.",
+    checkoutBlocked:
+      "Na tym koncie płatności kartą są zablokowane. Możesz zapłacić kryptowalutą.",
   },
 };

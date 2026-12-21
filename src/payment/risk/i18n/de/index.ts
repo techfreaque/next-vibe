@@ -43,6 +43,8 @@ export const translations: typeof enTranslations = {
     refundFailed: "Vorsorgliche Rückerstattung fehlgeschlagen",
   },
   signal: {
+    purchaseCluster:
+      "Mehrere Karteninhabernamen bei teuren Abo-Zahlungsversuchen in kurzer Zeit",
     processor: "Risikobewertung des Zahlungsdienstes",
     threeDs: "3-D Secure nicht bestätigt",
     paymentCountry: "Abweichendes Zahlungsland",

@@ -41,6 +41,8 @@ export const translations: typeof enTranslations = {
     refundFailed: "Pengembalian dana pencegahan gagal",
   },
   signal: {
+    purchaseCluster:
+      "Beberapa pemegang kartu pada percobaan pembayaran langganan bernilai tinggi dalam waktu singkat",
     processor: "Risiko menurut penyedia pembayaran",
     threeDs: "3D Secure belum terverifikasi",
     paymentCountry: "Negara pembayaran berbeda",

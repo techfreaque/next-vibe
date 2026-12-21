@@ -3,6 +3,7 @@ import {
   CARD_IDENTITY_WINDOW_DAYS,
   CARD_TESTING_WINDOW_HOURS,
   type PaymentAttemptActivity,
+  type PurchaseCluster,
 } from "./attempt-activity";
 import {
   areSamePersonNames,
@@ -66,8 +67,18 @@ export function isProcessorBlock(code: string | null): boolean {
   return code !== null && processorBlockCodes.has(code.toLowerCase());
 }
 
+export const PURCHASE_CLUSTER_WINDOW_MS = 4 * 3_600_000;
+export const PURCHASE_CLUSTER_MIN_EUR_MINOR = 7_500;
+
+interface HighValueSubscriptionAttempt {
+  id: string;
+  userId: string;
+  checkoutIp?: string | null;
+}
+
 export interface PaymentAttemptObservation {
   attemptedAt: Date;
+  highValueSubscription?: HighValueSubscriptionAttempt;
   cardIdentity: string | null | undefined;
   providerAccount: string | null | undefined;
   cardholderKey: string | null | undefined;
@@ -90,6 +101,58 @@ function attemptNameEvidence(
     tokens: attempt.cardholderTokens,
     key: attempt.cardholderKey,
   };
+}
+
+/** Only observed, named subscription attempts count. A broad account link
+ * needs checkout or card evidence, or an issuer fraud decline on that peer. */
+export function detectPurchaseCluster(
+  attempts: Iterable<PaymentAttemptObservation>,
+  current: PaymentAttemptObservation | undefined,
+  observedAt: Date,
+): PurchaseCluster | undefined {
+  const subject = current?.highValueSubscription;
+  if (!subject || !current || current.failed || current.open) {
+    return undefined;
+  }
+  const end = observedAt.getTime();
+  const start = end - PURCHASE_CLUSTER_WINDOW_MS;
+  const recent = [...attempts].filter(
+    (attempt) =>
+      attempt.highValueSubscription &&
+      !attempt.open &&
+      attempt.attemptedAt.getTime() >= start &&
+      attempt.attemptedAt.getTime() <= end,
+  );
+  const corroborated = new Set([subject.userId]);
+  for (const attempt of recent) {
+    const purchase = attempt.highValueSubscription;
+    if (
+      purchase &&
+      ((subject.checkoutIp && purchase.checkoutIp === subject.checkoutIp) ||
+        (current.cardIdentity &&
+          attempt.cardIdentity === current.cardIdentity) ||
+        (attempt.failed &&
+          hardFraudCodes.has(attempt.failureCode?.toLowerCase() ?? "")))
+    ) {
+      corroborated.add(purchase.userId);
+    }
+  }
+  const named = new Map<string, CardholderNameEvidence>();
+  for (const attempt of recent) {
+    const purchase = attempt.highValueSubscription;
+    const name = attemptNameEvidence(attempt);
+    if (
+      purchase &&
+      corroborated.has(purchase.userId) &&
+      countDistinctCardholders([name]) > 0
+    ) {
+      named.set(purchase.id, name);
+    }
+  }
+  const names = countDistinctCardholders(named.values());
+  return named.has(subject.id) && named.size >= 3 && names >= 2
+    ? { payments: named.size, names }
+    : undefined;
 }
 
 /** A paid card and its provider account must both be verified before crediting recovery. */

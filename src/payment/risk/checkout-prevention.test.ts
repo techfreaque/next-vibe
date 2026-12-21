@@ -1,0 +1,187 @@
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, expect, it, mock } from "bun:test";
+import { drizzle } from "drizzle-orm/pglite";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { ProductIds } from "@/products/repository-client";
+
+import { paymentTransactions, paymentWebhooks } from "../db";
+import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
+import { paymentRiskAssessments } from "./db";
+import { PaymentRiskAction, PaymentRiskLevel } from "./enum";
+
+const pg = new PGlite();
+const db = drizzle(pg);
+const cluster = Array.from({ length: 5 }, () => crypto.randomUUID());
+const rotating = Array.from({ length: 3 }, () => crypto.randomUUID());
+const logger = createEndpointLogger(false, defaultLocale);
+const date = (time: string): Date =>
+  new Date(`2026-01-${time < "17:00:00" ? "04" : "03"}T${time}Z`);
+
+void mock.module("next-vibe/database", () => ({ db }));
+void mock.module("./facts", () => ({
+  loadRelatedAccountIds: (id: string, asOf: Date) => {
+    const linked = cluster.includes(id)
+      ? cluster
+      : id === rotating[1] && asOf >= date("00:02:00")
+        ? [rotating[0]]
+        : id === rotating[2] && asOf >= date("00:09:00")
+          ? [rotating[1]]
+          : [];
+    return Promise.resolve({
+      userIds: linked.flatMap((peer) => peer && peer !== id ? [peer] : []),
+      deletedUserRefs: [],
+    });
+  },
+}));
+void mock.module("./card-block/state", () => ({
+  checkCardCheckout: () => Promise.resolve(null),
+}));
+
+let risk: typeof import("./checkout-prevention");
+
+beforeAll(async () => {
+  risk = await import("./checkout-prevention");
+  await pg.exec(`
+    create table payment_transactions (
+      id uuid primary key default gen_random_uuid(), user_id uuid,
+      provider_session_id text, provider_payment_intent_id text,
+      amount numeric not null, currency text not null, status text not null,
+      provider text not null, mode text not null, metadata jsonb, created_at timestamp not null,
+      updated_at timestamp not null, provider_invoice_id text, failure_code text,
+      failure_message text, deleted_user_ref text
+    );
+    create table payment_webhooks (
+      id uuid primary key default gen_random_uuid(), provider_event_id text not null,
+      event_type text not null, data jsonb not null, processed boolean not null default false,
+      created_at timestamp not null, processed_at timestamp
+    );
+    create table payment_risk_assessments (
+      payment_transaction_id uuid primary key, score integer not null,
+      level text not null, action text not null, signals jsonb not null,
+      attempt_activity jsonb, rules_version integer not null, assessed_at timestamp not null
+    );
+    create table payment_disputes (
+      id uuid primary key default gen_random_uuid(), transaction_id uuid not null,
+      created_at timestamp not null
+    );
+    create table payment_protective_refund_cases (
+      id uuid primary key default gen_random_uuid(), user_id uuid,
+      deleted_user_ref text, created_at timestamp not null
+    );
+  `);
+});
+
+afterAll(async () => {
+  await pg.close();
+});
+
+async function checkout(
+  userId: string,
+  at: Date,
+  amount: string,
+  productId: string,
+  capturedAt?: Date,
+  name?: string,
+): Promise<string> {
+  const id = crypto.randomUUID();
+  await db.insert(paymentTransactions).values({
+    id, userId,
+    provider: PaymentProvider.WHOP,
+    providerSessionId: id,
+    providerPaymentIntentId: capturedAt ? id : null,
+    mode: CheckoutMode.SUBSCRIPTION,
+    amount, currency: "EUR", metadata: { productId },
+    status: capturedAt ? PaymentStatus.SUCCEEDED : PaymentStatus.PENDING,
+    createdAt: at, updatedAt: capturedAt ?? at,
+  });
+  if (capturedAt) {
+    await db.insert(paymentWebhooks).values({
+      providerEventId: `whop_payment_${id}`, eventType: "invoice.paid",
+      data: { data: { paid_at: capturedAt.toISOString(), payment_method_type: "card", billing_address: { name } } },
+      createdAt: capturedAt,
+    });
+  }
+  return id;
+}
+
+it("replays the two linked checkout sequences using only earlier events", async () => {
+  const [first, second, third, fourth, fifth] = cluster;
+  const [rotated, bridge, last] = rotating;
+  if (!first || !second || !third || !fourth || !fifth || !rotated || !bridge || !last) {
+    return expect.unreachable("missing synthetic accounts");
+  }
+  const offer = (userId: string, interval: "month" | "year" = "month") => ({
+    userId, interval, productId: ProductIds.SUBSCRIPTION_PRO,
+  });
+  const result = (userId: string, at: string, interval?: "month" | "year") =>
+    risk.loadCheckoutRisk(offer(userId, interval), PaymentProvider.WHOP, logger, date(at));
+
+  await checkout(first, date("22:22:00"), "20.00", ProductIds.SUBSCRIPTION_PLUS, date("22:24:00"), "Alice Smith");
+  expect(await result(first, "22:21:00")).toBeNull();
+  // Denied checkouts contribute no captures or assessments to the replay.
+  expect(await result(first, "22:51:00")).toBe("velocity");
+  expect(await result(second, "23:04:00")).toBe("velocity");
+  expect(await result(third, "23:18:00")).toBe("velocity");
+  expect(await result(fourth, "23:26:00", "year")).toBe("velocity");
+  expect(await result(fifth, "23:32:00", "year")).toBe("velocity");
+
+  expect(await result(rotated, "23:55:00", "year")).toBeNull();
+  await checkout(rotated, date("23:56:00"), "1200.00", ProductIds.SUBSCRIPTION_PRO);
+  expect(await result(rotated, "23:58:00")).toBe("velocity");
+  expect(await result(bridge, "00:03:00")).toBe("velocity");
+  // The bridge was refused, so the final account can start its first checkout.
+  expect(await result(last, "00:15:00")).toBeNull();
+  await checkout(last, date("00:16:00"), "200.00", ProductIds.SUBSCRIPTION_PRO);
+  expect(await result(last, "00:18:00")).toBe("velocity");
+  expect(await result(crypto.randomUUID(), "00:18:00")).toBeNull();
+});
+
+it("denies from a previously recorded high assessment and from distinct signed names", async () => {
+  const userId = crypto.randomUUID();
+  const offer = { userId, interval: "one_time" as const, productId: ProductIds.CREDIT_PACK };
+  const id = await checkout(userId, date("18:03:00"), "20.00", ProductIds.SUBSCRIPTION_PLUS, date("18:04:00"), "Alice Smith");
+  const now = date("19:30:00");
+  await db.insert(paymentRiskAssessments).values({
+    paymentTransactionId: id, score: 55, level: PaymentRiskLevel.HIGH_UNCLEAR,
+    action: PaymentRiskAction.IDENTITY_REVIEW, signals: [], rulesVersion: 13,
+    assessedAt: date("19:00:00"),
+  });
+  expect(await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, date("18:30:00"))).toBeNull();
+  expect(await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, now)).toBe("priorRisk");
+  const blocked = await risk.checkHostedCardCheckout(offer, PaymentProvider.WHOP, defaultLocale, logger);
+  expect(blocked).toMatchObject({ success: false, cardPaymentAccess: { reason: "CARD_PAYMENTS_BLOCKED" } });
+  expect(blocked?.message).toContain("cryptocurrency");
+
+  const other = crypto.randomUUID();
+  await checkout(other, date("18:03:00"), "20.00", ProductIds.SUBSCRIPTION_PLUS, date("18:04:00"), "Alice Smith");
+  await checkout(other, date("18:54:00"), "20.00", ProductIds.SUBSCRIPTION_PLUS, date("18:56:00"), "Carol Fields");
+  expect(await risk.loadCheckoutRisk({ ...offer, userId: other }, PaymentProvider.WHOP, logger, now)).toBe("names");
+});
+
+it("refuses a card checkout after a protective refund or a dispute", async () => {
+  const subject = crypto.randomUUID();
+  await pg.query(
+    "insert into payment_protective_refund_cases (user_id, created_at) values ($1, $2)",
+    [subject, date("19:30:00")],
+  );
+  const offer = { userId: subject, interval: "one_time" as const, productId: ProductIds.CREDIT_PACK };
+  expect(await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, date("19:31:00"))).toBe("refundOrDispute");
+
+  const other = crypto.randomUUID();
+  const id = await checkout(other, date("18:03:00"), "20.00", ProductIds.SUBSCRIPTION_PLUS, date("18:04:00"), "Alice Smith");
+  await pg.query(
+    "insert into payment_disputes (transaction_id, created_at) values ($1, $2)",
+    [id, date("19:30:00")],
+  );
+  expect(await risk.loadCheckoutRisk({ ...offer, userId: other }, PaymentProvider.STRIPE, logger, date("19:31:00"))).toBe("refundOrDispute");
+});
+
+it("allows a card replacement for the same uncollected checkout", async () => {
+  const userId = crypto.randomUUID();
+  const anchor = await checkout(userId, date("19:30:00"), "100.00", ProductIds.SUBSCRIPTION_PRO);
+  const offer = { userId, interval: "month" as const, productId: ProductIds.SUBSCRIPTION_PRO };
+  expect(await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, date("19:31:00"))).toBe("velocity");
+  expect(await risk.loadCheckoutRisk({ ...offer, metadata: { cardSwitchAnchor: anchor } }, PaymentProvider.WHOP, logger, date("19:31:00"))).toBeNull();
+});

@@ -47,6 +47,7 @@ export async function resolveRelatedCardPaymentAnchors(
       and(
         eq(paymentTransactions.userId, userId),
         like(paymentCardIdentities.identityKey, "v2:%"),
+        lte(paymentCardIdentities.observedAt, observedAt),
         lte(paymentTransactions.createdAt, observedAt),
       ),
     );
@@ -86,6 +87,7 @@ export async function resolveRelatedCardPaymentAnchors(
         and(
           sql`${paymentTransactions.userId} is distinct from ${userId}::uuid`,
           like(matchingIdentities.identityKey, "v2:%"),
+          lte(matchingIdentities.observedAt, observedAt),
           lte(paymentTransactions.createdAt, observedAt),
           or(
             presentedKeys.length > 0

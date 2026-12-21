@@ -1174,7 +1174,7 @@ export function runUnusedSubscriptionPackRefund(
  * end the plan, block card checkout and revoke the remaining credits once
  * each refund confirms. Payments already in a case keep their case.
  */
-export function runStolenCardRefund(
+export function runCardRiskRefund(
   input: { userId: string; paymentIds: string[] },
   logger: EndpointLogger,
   provider = protectiveRefundProvider,

@@ -1,0 +1,319 @@
+import "server-only";
+
+import { and, eq, gte, inArray, lte, ne, or } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+  fail,
+} from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
+
+import {
+  getTierProductForPlan,
+  ProductIds,
+} from "@/products/repository-client";
+
+import { paymentDisputes, paymentTransactions } from "../db";
+import {
+  CheckoutMode,
+  PaymentProvider,
+  type PaymentProviderValue,
+  PaymentStatus,
+} from "../enum";
+import { decimalToMinor } from "../money";
+import type { CheckoutSessionParams } from "../providers/types";
+import { CARD_IDENTITY_WINDOW_DAYS } from "./attempt-activity";
+import {
+  PURCHASE_CLUSTER_MIN_EUR_MINOR,
+  PURCHASE_CLUSTER_WINDOW_MS,
+} from "./attempt-rules";
+import { scopedTranslation } from "./card-block/i18n";
+import { checkCardCheckout } from "./card-block/state";
+import { hasMultipleUnrelatedCardholderNames } from "./card-identity/names";
+import { paymentRiskAssessments } from "./db";
+import { PaymentRiskLevel } from "./enum";
+import { loadRelatedAccountIds } from "./facts";
+import { protectiveRefundCases } from "./protective-refund/db";
+import {
+  isCardPaymentMethod,
+  loadStripeEvidence,
+  loadWhopEvidence,
+  paymentEvidenceDate,
+} from "./provider-evidence";
+
+type CheckoutProvider = typeof PaymentProviderValue;
+type CheckoutAnchors = Awaited<ReturnType<typeof loadRelatedAccountIds>>;
+type CheckoutOffer = {
+  userId: string;
+  interval: CheckoutSessionParams["interval"];
+  productId: CheckoutSessionParams["productId"];
+  metadata?: Readonly<Record<string, string>>;
+};
+const cardProviders = [PaymentProvider.WHOP, PaymentProvider.STRIPE];
+const paidStatuses = [PaymentStatus.SUCCEEDED, PaymentStatus.REFUNDED];
+const riskLevels = [PaymentRiskLevel.HIGH_UNCLEAR, PaymentRiskLevel.CLEAR];
+const offerMetadata = z.object({
+  planId: z.string().nullable().optional(),
+  productId: z.enum(ProductIds).nullish().catch(null),
+  interval: z.string().optional(),
+});
+
+function isHighValueOffer(offer: {
+  productId: ProductIds | null;
+  interval: string;
+}): boolean {
+  return (
+    offer.interval === "year" || offer.productId === ProductIds.SUBSCRIPTION_PRO
+  );
+}
+
+export async function loadCheckoutRisk(
+  offer: CheckoutOffer,
+  provider: CheckoutProvider,
+  logger: EndpointLogger,
+  observedAt = new Date(),
+  matchedAccounts?: CheckoutAnchors,
+): Promise<"priorRisk" | "refundOrDispute" | "velocity" | "names" | null> {
+  const anchors =
+    matchedAccounts ??
+    (await loadRelatedAccountIds(
+      offer.userId,
+      observedAt,
+      provider,
+      undefined,
+      logger,
+    ));
+  const userIds = [offer.userId, ...anchors.userIds];
+  const deletedRefs = anchors.deletedUserRefs;
+  const payment = paymentTransactions;
+  const owners = or(
+    inArray(payment.userId, userIds),
+    deletedRefs.length
+      ? inArray(payment.deletedUserRef, deletedRefs)
+      : undefined,
+  );
+  const cardPayments = and(owners, inArray(payment.provider, cardProviders));
+  const historyStart = new Date(
+    observedAt.getTime() - CARD_IDENTITY_WINDOW_DAYS * 86_400_000,
+  );
+  const recent = new Date(observedAt.getTime() - PURCHASE_CLUSTER_WINDOW_MS);
+  const highValue = isHighValueOffer(offer);
+  const replacement = z.uuid().safeParse(offer.metadata?.cardSwitchAnchor);
+  const [scores, disputes, refunds, history] = await Promise.all([
+    db
+      .select({ id: payment.id })
+      .from(payment)
+      .innerJoin(
+        paymentRiskAssessments,
+        eq(paymentRiskAssessments.paymentTransactionId, payment.id),
+      )
+      .where(
+        and(
+          cardPayments,
+          lte(paymentRiskAssessments.assessedAt, observedAt),
+          inArray(paymentRiskAssessments.level, riskLevels),
+        ),
+      )
+      .limit(1),
+    db
+      .select({ id: payment.id })
+      .from(payment)
+      .innerJoin(paymentDisputes, eq(paymentDisputes.transactionId, payment.id))
+      .where(and(cardPayments, lte(paymentDisputes.createdAt, observedAt)))
+      .limit(1),
+    db
+      .select({ id: protectiveRefundCases.id })
+      .from(protectiveRefundCases)
+      .where(
+        and(
+          lte(protectiveRefundCases.createdAt, observedAt),
+          or(
+            inArray(protectiveRefundCases.userId, userIds),
+            deletedRefs.length
+              ? inArray(protectiveRefundCases.deletedUserRef, deletedRefs)
+              : undefined,
+          ),
+        ),
+      )
+      .limit(1),
+    db
+      .select({
+        intent: payment.providerPaymentIntentId,
+        session: payment.providerSessionId,
+        provider: payment.provider,
+        mode: payment.mode,
+        status: payment.status,
+        createdAt: payment.createdAt,
+        updatedAt: payment.updatedAt,
+        amount: payment.amount,
+        currency: payment.currency,
+        metadata: payment.metadata,
+      })
+      .from(payment)
+      .where(
+        and(
+          cardPayments,
+          lte(payment.createdAt, observedAt),
+          or(
+            and(
+              inArray(payment.status, paidStatuses),
+              or(
+                gte(payment.createdAt, historyStart),
+                gte(payment.updatedAt, historyStart),
+              ),
+            ),
+            highValue
+              ? and(
+                  eq(payment.mode, CheckoutMode.SUBSCRIPTION),
+                  gte(payment.createdAt, recent),
+                  replacement.success
+                    ? ne(payment.id, replacement.data)
+                    : undefined,
+                )
+              : undefined,
+          ),
+        ),
+      ),
+  ]);
+  if (scores.length) {
+    return "priorRisk";
+  }
+  if (disputes.length || refunds.length) {
+    return "refundOrDispute";
+  }
+  if (
+    highValue &&
+    history.some((row) => {
+      if (
+        row.mode !== CheckoutMode.SUBSCRIPTION ||
+        row.createdAt < recent ||
+        (!row.intent && !row.session)
+      ) {
+        return false;
+      }
+      const metadata = offerMetadata.safeParse(row.metadata);
+      const previousOffer = metadata.success
+        ? isHighValueOffer({
+            interval: metadata.data.interval ?? "",
+            productId:
+              metadata.data.productId ??
+              getTierProductForPlan(metadata.data.planId ?? ""),
+          })
+        : false;
+      return (
+        previousOffer ||
+        (row.currency.toUpperCase() === "EUR" &&
+          (decimalToMinor(row.amount) ?? 0) >= PURCHASE_CLUSTER_MIN_EUR_MINOR)
+      );
+    })
+  ) {
+    return "velocity";
+  }
+  const paid = history.filter((row) =>
+    paidStatuses.some((status) => status === row.status),
+  );
+  const whop = await loadWhopEvidence(
+    paid.flatMap((row) =>
+      row.intent && row.provider === PaymentProvider.WHOP ? [row.intent] : [],
+    ),
+    { through: observedAt },
+  );
+  const evidence = await Promise.all(
+    paid.map(async (row) => {
+      if (!row.intent) {
+        return undefined;
+      }
+      const source =
+        row.provider === PaymentProvider.WHOP
+          ? whop.get(row.intent)
+          : await loadStripeEvidence(row.intent, { through: observedAt });
+      const paidAt = paymentEvidenceDate(source?.paidAt) ?? row.updatedAt;
+      if (
+        paidAt > observedAt ||
+        paidAt < historyStart ||
+        (source?.method && !isCardPaymentMethod(source.method))
+      ) {
+        return undefined;
+      }
+      return { row, source, paidAt };
+    }),
+  );
+  // A second rapid tier purchase can also be funded by a fresh cheaper plan.
+  if (
+    highValue &&
+    evidence.some(
+      (item) =>
+        item &&
+        item.paidAt >= recent &&
+        item.row.mode === CheckoutMode.SUBSCRIPTION,
+    )
+  ) {
+    return "velocity";
+  }
+  return hasMultipleUnrelatedCardholderNames(
+    evidence.flatMap((item) =>
+      item?.source
+        ? [
+            {
+              rawName: item.source.cardholderName,
+              tokens: item.source.cardholderTokens,
+              key: item.source.cardholderKey,
+            },
+          ]
+        : [],
+    ),
+  )
+    ? "names"
+    : null;
+}
+
+/** Card providers call this before requesting a hosted checkout. */
+export async function checkHostedCardCheckout(
+  offer: CheckoutOffer,
+  provider: CheckoutProvider,
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+): Promise<ErrorResponseType | null> {
+  const observedAt = new Date();
+  const anchors = await loadRelatedAccountIds(
+    offer.userId,
+    observedAt,
+    provider,
+    undefined,
+    logger,
+  );
+  const blocked = await checkCardCheckout(
+    offer.userId,
+    provider,
+    locale,
+    logger,
+    () => Promise.resolve(anchors),
+  );
+  if (blocked) {
+    return blocked;
+  }
+  const reason = await loadCheckoutRisk(
+    offer,
+    provider,
+    logger,
+    observedAt,
+    anchors,
+  );
+  if (!reason) {
+    return null;
+  }
+  logger.info("Hosted card checkout refused by payment risk policy", {
+    userId: offer.userId,
+    provider,
+    reason,
+  });
+  return fail({
+    message: scopedTranslation.scopedT(locale).t("errors.checkoutBlocked"),
+    errorType: ErrorResponseTypes.FORBIDDEN,
+    cardPaymentAccess: { reason: "CARD_PAYMENTS_BLOCKED" },
+    expected: true,
+  });
+}

@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   ATTEMPT_REVIEW_WINDOW_MINUTES,
   isCardTesting,
+  purchaseClusterSchema,
 } from "./attempt-activity";
 import {
   PaymentRiskAction,
@@ -41,6 +42,7 @@ const planPaymentEvidenceSchema = z.object({
 export type PlanPaymentEvidence = z.infer<typeof planPaymentEvidenceSchema>;
 
 export const paymentRiskFactsSchema = z.object({
+  purchaseCluster: purchaseClusterSchema.optional(),
   processorScore: z.number().nullable(),
   processorRiskLevel: z.string().nullable(),
   threeDsVerified: z.boolean().nullable(),
@@ -134,7 +136,7 @@ export const EARLY_UPSELL_WINDOW_MINUTES = 24 * 60;
 export const UNUSED_SUBSCRIPTION_USAGE_RATIO = 0.1;
 export const UNUSED_SUBSCRIPTION_CHECK_DELAY_MS = 24 * 3_600_000;
 export const UNUSED_PLAN_PACK_PROCESSOR_RISK = 30;
-export const PAYMENT_RISK_RULES_VERSION = 13;
+export const PAYMENT_RISK_RULES_VERSION = 14;
 
 export const unusedPlanPackFactors = [
   "noThreeDs",
@@ -639,6 +641,13 @@ export function scorePaymentRisk(
       },
     });
   }
+  if (facts.purchaseCluster) {
+    signals.push({
+      code: PaymentRiskSignalCode.PURCHASE_CLUSTER,
+      points: 100,
+      evidence: facts.purchaseCluster,
+    });
+  }
   const score = Math.max(
     0,
     Math.min(
@@ -676,6 +685,7 @@ export function scorePaymentRisk(
     (billingNameIssue === "placeholder" || billingNameIssue === "city") &&
     threeDsVerified === false;
   const clear =
+    facts.purchaseCluster !== undefined ||
     cardTesting ||
     stolenCard ||
     unusedPlanPackClear ||

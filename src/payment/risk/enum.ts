@@ -53,6 +53,7 @@ export const {
   REPEATED_PAYMENTS: "signal.repeatedPayments",
   PAYMENT_IDENTITIES: "signal.paymentIdentities",
   CARD_NAME_CHURN: "signal.cardNameChurn",
+  PURCHASE_CLUSTER: "signal.purchaseCluster",
   CARD_TESTING: "signal.cardTesting",
   WHOP_PROFILE_NAMES: "signal.whopProfileNames",
   PROCESSOR_BLOCKS: "signal.processorBlocks",

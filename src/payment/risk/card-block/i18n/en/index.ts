@@ -15,6 +15,7 @@ export const translations = {
     missing: "Account not found.",
     validation: "Enter an account ID, choose a state and give a reason.",
     failed: "The card payment decision could not be saved.",
-    checkoutBlocked: "Card payments are blocked for this account.",
+    checkoutBlocked:
+      "Card payments are blocked for this account. You can continue with cryptocurrency.",
   },
 };

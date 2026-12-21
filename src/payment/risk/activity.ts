@@ -5,14 +5,17 @@ import { db } from "next-vibe/database";
 import { z } from "zod";
 
 import { paymentTransactions } from "../db";
-import { PaymentProvider, PaymentStatus } from "../enum";
+import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
+import { decimalToMinor } from "../money";
 import { whopAttemptEvidenceSchema } from "../providers/whop/attempt-evidence";
 import {
   ATTEMPT_REVIEW_WINDOW_MINUTES,
   CARD_IDENTITY_WINDOW_DAYS,
+  detectPurchaseCluster,
   findRecoveredCardDeclines,
   type PaymentAttemptActivity,
   type PaymentAttemptObservation,
+  PURCHASE_CLUSTER_MIN_EUR_MINOR,
   summarizePaymentAttempts,
 } from "./attempt-rules";
 import { loadWhopCardholderNameCount } from "./card-identity/global-names";
@@ -98,6 +101,9 @@ export async function loadPaymentAttemptActivity({
       provider: paymentTransactions.provider,
       intent: paymentTransactions.providerPaymentIntentId,
       session: paymentTransactions.providerSessionId,
+      mode: paymentTransactions.mode,
+      amount: paymentTransactions.amount,
+      currency: paymentTransactions.currency,
       status: paymentTransactions.status,
       createdAt: paymentTransactions.createdAt,
       updatedAt: paymentTransactions.updatedAt,
@@ -184,6 +190,7 @@ export async function loadPaymentAttemptActivity({
   const openAttempts = new Map<string, PaymentAttemptObservation>();
   const paid = new Map<string, PaymentAttemptObservation>();
   const subjectPaid = new Map<string, PaymentAttemptObservation>();
+  let currentAuthorization: PaymentAttemptObservation | undefined;
   let currentPaid: PaymentAttemptObservation | undefined;
   const failureIds = new Map<PaymentAttemptObservation, string>();
   const cardholderAttempts = new Map<string, CardholderAttempt>();
@@ -259,6 +266,16 @@ export async function loadPaymentAttemptActivity({
           : source;
     const whopSource =
       isOpenStatus && !row.failureCode ? source : failureSource;
+    const highValueSubscription =
+      row.userId &&
+      row.intent &&
+      row.provider === PaymentProvider.WHOP &&
+      row.mode === CheckoutMode.SUBSCRIPTION &&
+      row.currency.toUpperCase() === "EUR" &&
+      (decimalToMinor(row.amount) ?? 0) >= PURCHASE_CLUSTER_MIN_EUR_MINOR
+        ? { id: row.intent, userId: row.userId }
+        : undefined;
+
     if (whop) {
       const obs: PaymentAttemptObservation = {
         // Creation snapshots recover names, but do not prove which card was declined.
@@ -276,6 +293,10 @@ export async function loadPaymentAttemptActivity({
         cardholderTokens: whop.cardholderTokens?.length
           ? whop.cardholderTokens
           : whopSource?.cardholderTokens,
+        highValueSubscription: highValueSubscription && {
+          ...highValueSubscription,
+          checkoutIp: whopSource?.checkoutIp,
+        },
         providerAccount: whop.providerAccount ?? whopSource?.providerAccount,
         cardholderKey: whop.cardholderKey ?? whopSource?.cardholderKey,
         attemptedAt: paymentEvidenceDate(whop.attemptedAt) ?? row.createdAt,
@@ -301,6 +322,10 @@ export async function loadPaymentAttemptActivity({
       // Older checkout rows kept the latest decline on the same row as a
       // later paid retry. Count it only until the provider attempt is recorded.
       const obs: PaymentAttemptObservation = {
+        highValueSubscription: highValueSubscription && {
+          ...highValueSubscription,
+          checkoutIp: failureSource?.checkoutIp,
+        },
         attemptedAt: row.updatedAt,
         cardIdentity:
           row.provider === PaymentProvider.STRIPE
@@ -333,7 +358,9 @@ export async function loadPaymentAttemptActivity({
       openAttempts.set(dedupKey, obs);
       recordCardholderAttempt(dedupKey, obs, source);
     }
-    if (isPaidStatus) {
+    const isCurrentAuthorization =
+      row.id === currentPaymentId && isOpenStatus && currentEvidence?.paidAt;
+    if (isPaidStatus || isCurrentAuthorization) {
       if (source && (!source.method || isCardPaymentMethod(source.method))) {
         const attemptedAt = paymentEvidenceDate(source.paidAt) ?? row.updatedAt;
         if (
@@ -348,6 +375,10 @@ export async function loadPaymentAttemptActivity({
           sameCardAvsFailures.add(key);
         }
         const paidObs: PaymentAttemptObservation = {
+          highValueSubscription: highValueSubscription && {
+            ...highValueSubscription,
+            checkoutIp: source.checkoutIp,
+          },
           cardIdentity: source.attemptCardIdentity,
           providerAccount: source.providerAccount,
           cardholderName: source.cardholderName,
@@ -358,6 +389,10 @@ export async function loadPaymentAttemptActivity({
           failed: false,
           relatedAccount,
         };
+        if (isCurrentAuthorization) {
+          currentAuthorization = paidObs;
+          continue;
+        }
         paid.set(dedupKey, paidObs);
         recordCardholderAttempt(
           dedupKey,
@@ -404,8 +439,19 @@ export async function loadPaymentAttemptActivity({
     }
     currentPaid = duplicate?.[1] ?? currentObs;
   }
+  const clusterSubject = currentPaid ?? currentAuthorization;
+  const purchaseCluster = detectPurchaseCluster(
+    [
+      ...failures.values(),
+      ...paid.values(),
+      ...(clusterSubject ? [clusterSubject] : []),
+    ],
+    clusterSubject,
+    observedAt,
+  );
   const recovered = findRecoveredCardDeclines(failures.values(), currentPaid);
   return {
+    purchaseCluster,
     recoveredAttemptIds: [...recovered].flatMap((attempt) => {
       const id = failureIds.get(attempt);
       return id ? [id] : [];

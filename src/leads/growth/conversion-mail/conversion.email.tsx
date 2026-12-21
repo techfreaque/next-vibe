@@ -171,6 +171,11 @@ export function composeConversionSubject(
   })
     .replaceAll(/\s{2,}/g, " ")
     .trim();
+  const cluster = props.attemptActivity?.purchaseCluster;
+  if (cluster) {
+    const alert = t("subject.purchaseCluster", cluster);
+    return `[risk] ${alert} | ${subject}`;
+  }
   return props.highPaymentRisk ? `[risk] ${subject}` : subject;
 }
 

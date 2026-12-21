@@ -43,6 +43,8 @@ export const translations: typeof enTranslations = {
     refundFailed: "Nie udało się wykonać zwrotu zapobiegawczego",
   },
   signal: {
+    purchaseCluster:
+      "Różni posiadacze kart przy próbach opłacenia drogich subskrypcji w krótkim czasie",
     processor: "Ocena operatora płatności",
     threeDs: "Brak potwierdzenia 3D Secure",
     paymentCountry: "Niezgodny kraj płatności",

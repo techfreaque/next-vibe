@@ -42,6 +42,8 @@ export const translations: typeof enTranslations = {
     refundFailed: "Rimborso precauzionale non riuscito",
   },
   signal: {
+    purchaseCluster:
+      "Più titolari di carte in tentativi ravvicinati di pagare abbonamenti costosi",
     processor: "Rischio secondo il gestore dei pagamenti",
     threeDs: "3D Secure non verificato",
     paymentCountry: "Paese del pagamento diverso",

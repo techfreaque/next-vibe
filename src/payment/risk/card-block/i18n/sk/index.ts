@@ -17,6 +17,7 @@ export const translations: typeof enTranslations = {
     missing: "Účet sa nenašiel.",
     validation: "Zadajte ID účtu, vyberte stav a uveďte dôvod.",
     failed: "Rozhodnutie sa nepodarilo uložiť.",
-    checkoutBlocked: "Platby kartou sú na tomto účte zablokované.",
+    checkoutBlocked:
+      "Platby kartou sú na tomto účte zablokované. Môžeš zaplatiť kryptomenou.",
   },
 };

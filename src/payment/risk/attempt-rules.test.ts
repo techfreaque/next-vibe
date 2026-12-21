@@ -2,6 +2,7 @@ import { cardholderTokenKeys } from "./card-identity/name-tokens";
 import { describe, expect, it } from "bun:test";
 
 import {
+  detectPurchaseCluster,
   findRecoveredCardDeclines,
   isCardTesting,
   type PaymentAttemptObservation,
@@ -355,5 +356,47 @@ describe("same-card decline recovery", () => {
       [{ ...retry, cardholderName: "Jonas Windham" }],
       { ...paid, cardholderName: "Amara Castleton" },
     ).size).toBe(0);
+  });
+});
+
+describe("rapid high-value subscription attempts", () => {
+  const purchase = (
+    id: string,
+    userId: string,
+    name: string,
+    minutesAgo = 10,
+    checkoutIp?: string,
+    failureCode: string | null = null,
+  ): PaymentAttemptObservation =>
+    attempt(minutesAgo, failureCode, {
+      highValueSubscription: { id, userId, checkoutIp },
+      cardholderName: name,
+    });
+  const current = purchase("current", "subject", "Alice Smith", 0, "192.0.2.1");
+  const sharedIp = purchase("nearby", "peer", "Carol Lane", 20, "192.0.2.1");
+  const declined = purchase("declined", "peer", "Diana Wells", 30, undefined, "stolen_card");
+
+  it("counts distinct resolved attempts and names with a strong link", () => {
+    expect(
+      detectPurchaseCluster([current, sharedIp, declined, declined], current, now),
+    ).toEqual({ payments: 3, names: 3 });
+  });
+
+  it("requires velocity, distinct people, and observations available at scoring time", () => {
+    const differentName = purchase("different", "subject", "Diana Wells");
+    const sameName = purchase("variant", "subject", "Dr Alice Smith");
+    const third = purchase("third", "subject", "Alice Smith");
+    expect(detectPurchaseCluster([current, sameName, differentName], current, now))
+      .toEqual({ payments: 3, names: 2 });
+    expect(detectPurchaseCluster([current, sameName, third], current, now)).toBeUndefined();
+    expect(detectPurchaseCluster([current, sharedIp, { ...declined, attemptedAt: new Date(now.getTime() + 1) }], current, now)).toBeUndefined();
+    expect(detectPurchaseCluster([current, sharedIp, { ...declined, attemptedAt: new Date(now.getTime() - 5 * 3_600_000) }], current, now)).toBeUndefined();
+    expect(detectPurchaseCluster([current, sharedIp, { ...declined, open: true }], current, now)).toBeUndefined();
+    expect(detectPurchaseCluster([current, sharedIp, { ...declined, highValueSubscription: undefined }], current, now)).toBeUndefined();
+  });
+
+  it("excludes a peer linked only by broad network evidence", () => {
+    const peer = purchase("outside", "outside", "Carol Lane", 5, "192.0.2.2");
+    expect(detectPurchaseCluster([current, sharedIp, peer], current, now)).toBeUndefined();
   });
 });

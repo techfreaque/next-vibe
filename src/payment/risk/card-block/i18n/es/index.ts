@@ -19,6 +19,7 @@ export const translations: typeof enTranslations = {
     validation:
       "Introduce el ID de la cuenta, elige el estado e indica el motivo.",
     failed: "No se pudo guardar la decisión.",
-    checkoutBlocked: "Los pagos con tarjeta están bloqueados en esta cuenta.",
+    checkoutBlocked:
+      "Los pagos con tarjeta están bloqueados en esta cuenta. Puedes continuar pagando con criptomonedas.",
   },
 };

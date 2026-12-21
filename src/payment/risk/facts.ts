@@ -145,7 +145,7 @@ export async function loadRelatedAccountIds(
   provider: (typeof paymentTransactions.$inferSelect)["provider"],
   evidence: CardPaymentEvidence | undefined,
   logger: EndpointLogger,
-): Promise<{ count: number; userIds: string[] }> {
+): Promise<{ count: number; userIds: string[]; deletedUserRefs: string[] }> {
   const at = observedAt.toISOString();
   const cardKeys = evidence
     ? provider === PaymentProvider.WHOP
@@ -198,6 +198,7 @@ export async function loadRelatedAccountIds(
   ];
   return {
     count: userIds.length + related.deletedUserRefs.length,
+    deletedUserRefs: related.deletedUserRefs,
     userIds,
   };
 }
@@ -531,6 +532,27 @@ async function refundAtPayTime(
         { userId, reason: "threeCountries", paymentId },
         logger,
       );
+      return;
+    }
+    if (codes.has(PaymentRiskSignalCode.PURCHASE_CLUSTER)) {
+      const [{ runCardRiskRefund }, { maybeSendCompletedProtectiveRefund }] =
+        await Promise.all([
+          import("./protective-refund/engine"),
+          import("./protective-refund/send-mail"),
+        ]);
+      const result = await runCardRiskRefund(
+        { userId, paymentIds: [paymentId] },
+        logger,
+      );
+      if (!result.success) {
+        logger.error("Purchase cluster protective refund could not start", {
+          paymentId,
+          userId,
+          message: result.message,
+        });
+        return;
+      }
+      await maybeSendCompletedProtectiveRefund(result.data, logger);
       return;
     }
     if (codes.has(PaymentRiskSignalCode.PACK_UNUSED_SUBSCRIPTION)) {

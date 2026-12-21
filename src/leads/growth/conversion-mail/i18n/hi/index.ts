@@ -28,6 +28,7 @@ export const translations: typeof enTranslations = {
     pack: "क्रेडिट पैक बिका",
   },
   subject: {
+    purchaseCluster: "संभावित धोखाधड़ी: {{payments}} भुगतान, {{names}} नाम",
     signup: "नया साइनअप: {{flow}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionNew:
       "नई सदस्यता: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",

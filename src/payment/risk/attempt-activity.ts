@@ -12,7 +12,14 @@ export const CARD_TESTING_WINDOW_HOURS = 24;
 export const CARD_TESTING_MIN_NAMES = 3;
 export const CARD_TESTING_MIN_FAILURES = 2;
 
+export const purchaseClusterSchema = z.object({
+  payments: z.number().int().min(3),
+  names: z.number().int().min(2),
+});
+export type PurchaseCluster = z.infer<typeof purchaseClusterSchema>;
+
 export const paymentAttemptActivitySchema = z.object({
+  purchaseCluster: purchaseClusterSchema.optional(),
   observedAt: z.number().int().nonnegative().optional(),
   processorBlockedAttempts: z.number().int().nonnegative(),
   hardFraudDeclines: z.number().int().nonnegative(),

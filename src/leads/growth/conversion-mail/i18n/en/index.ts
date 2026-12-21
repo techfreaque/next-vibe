@@ -27,6 +27,8 @@ export const translations = {
     pack: "Credit pack sold",
   },
   subject: {
+    purchaseCluster:
+      "Possible fraud cluster: {{payments}} payments, {{names}} names",
     signup: "New signup: {{flow}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionNew:
       "New sub: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",

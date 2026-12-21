@@ -29,6 +29,8 @@ export const translations: typeof enTranslations = {
     pack: "Sprzedany pakiet kredytów",
   },
   subject: {
+    purchaseCluster:
+      "Możliwa seria oszustw: {{payments}} płatności, {{names}} nazwisk",
     signup:
       "Nowa rejestracja: {{flow}} | {{source}} -> {{landing}} | {{country}}",
     subscriptionNew:

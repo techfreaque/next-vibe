@@ -39,6 +39,8 @@ export const translations = {
     refundFailed: "Protective refund failed",
   },
   signal: {
+    purchaseCluster:
+      "Multiple cardholder names in rapid high-value subscription attempts",
     processor: "Processor risk",
     threeDs: "3DS not verified",
     paymentCountry: "Payment country mismatch",

@@ -31,6 +31,7 @@ import {
   PaymentProvider as PaymentProviderEnum,
 } from "../../enum";
 import { paymentEnv } from "../../env";
+import { checkHostedCardCheckout } from "../../risk/checkout-prevention";
 import type {
   CancelSubscriptionFeedback,
   CheckoutSessionParams,
@@ -183,6 +184,15 @@ export class StripeProvider implements PaymentProvider {
       });
     }
     try {
+      const denied = await checkHostedCardCheckout(
+        params,
+        PaymentProviderEnum.STRIPE,
+        locale,
+        logger,
+      );
+      if (denied) {
+        return denied;
+      }
       logger.debug("Creating checkout session", {
         productId: params.productId,
         interval: params.interval,

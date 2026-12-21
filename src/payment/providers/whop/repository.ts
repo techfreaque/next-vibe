@@ -41,6 +41,7 @@ import {
   PaymentProvider as PaymentProviderEnum,
 } from "../../enum";
 import { decimalToMinor, minorToDecimal } from "../../money";
+import { checkHostedCardCheckout } from "../../risk/checkout-prevention";
 import type {
   CancelSubscriptionFeedback,
   CheckoutSessionParams,
@@ -173,6 +174,15 @@ export class WhopProvider implements PaymentProvider {
       });
     }
     try {
+      const denied = await checkHostedCardCheckout(
+        params,
+        PaymentProviderEnum.WHOP,
+        locale,
+        logger,
+      );
+      if (denied) {
+        return denied;
+      }
       const product = productsRepository.getProduct(
         params.productId,
         params.locale,
