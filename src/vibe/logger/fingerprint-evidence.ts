@@ -1195,6 +1195,22 @@ function getEvidence(
     const target = field("targetToolName") ?? tool;
     const denial = field("denialCode");
     const detail = fields.get("denialEvidence");
+    if (
+      target === "[unrecognized]" &&
+      denial === "image-model-does-not-accept-reference" &&
+      isEvidenceRecord(detail) &&
+      typeof fingerprintFields([detail]).get("model") === "string"
+    ) {
+      // The reference check runs in Generate Image. A masked invocation name
+      // still has the same typed refusal and the configured model.
+      return [
+        IMAGE_GEN_ALIAS,
+        IMAGE_GEN_ALIAS,
+        errorKey,
+        field("field"),
+        denial,
+      ];
+    }
     const missingCortexFilename =
       target === CORTEX_READ_ALIAS &&
       denial === "cortex-read-target-not-found" &&

@@ -74,6 +74,15 @@ it("groups the same reference compatibility refusal across image call forms", ()
   expect(nativeKey).toBeDefined();
   expect(fingerprintFromEvidence("error", null, message, [wrapped])).toBe(nativeKey);
   expect(fingerprintFromEvidence("error", null, message, [{
+    ...refusal,
+    toolName: "[unrecognized]",
+  }])).toBe(nativeKey);
+  expect(fingerprintFromEvidence("error", null, message, [{
+    ...refusal,
+    toolName: "[unrecognized]",
+    denialEvidence: {},
+  }])).not.toBe(nativeKey);
+  expect(fingerprintFromEvidence("error", null, message, [{
     ...wrapped,
     denialCode: "image-reference-download-failed",
   }])).not.toBe(nativeKey);
