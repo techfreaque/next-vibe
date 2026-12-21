@@ -1,6 +1,16 @@
 import "server-only";
 
-import { and, eq, gte, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+} from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import { creditTransactions } from "@/credits/db";
@@ -10,7 +20,10 @@ import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-cost
 import { allModelDefinitions } from "@/vibe/agent/models/all-models";
 import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/media-refusal";
 import { ApiProvider } from "@/vibe/agent/models/models";
+import { agentUsageLedger } from "@/vibe/agent/usage-meter/db";
+import { usageSourceKey } from "@/vibe/agent/usage-meter/measurement";
 
+import { FINANCE_CONFIG } from "./config";
 import type { OpenRouterLedgerCost } from "./openrouter-reconciliation";
 
 export const openRouterModelSlugs: ReadonlyMap<string, string> = new Map(
@@ -19,6 +32,22 @@ export const openRouterModelSlugs: ReadonlyMap<string, string> = new Map(
       .filter(({ apiProvider }) => apiProvider === ApiProvider.OPENROUTER)
       .map(({ id, providerModel }): [string, string] => [id, providerModel]),
   ),
+);
+
+const upstreamCost = sql`${creditTransactions.metadata}->'upstreamCostUsd'`;
+const fallbackCost = sql`${creditTransactions.metadata}->'fallbackCostUsd'`;
+const walletCost = sql`case
+  when ${creditTransactions.metadata}->>'billingBasis' in ('token_price', 'mixed')
+    and jsonb_typeof(${fallbackCost}) = 'number'
+    then (case when jsonb_typeof(${upstreamCost}) = 'number'
+      then (${upstreamCost})::numeric else 0 end) + (${fallbackCost})::numeric
+  when jsonb_typeof(${upstreamCost}) = 'number' then (${upstreamCost})::numeric
+end`;
+const hasOpenRouterWalletCost = and(
+  eq(creditTransactions.type, CreditTransactionType.USAGE),
+  notSignupCarryover,
+  sql`${creditTransactions.metadata}->>'apiProvider' = ${ApiProvider.OPENROUTER}`,
+  isNotNull(walletCost),
 );
 
 /** A submitted attempt can prove ownership before its customer debit exists. */
@@ -91,7 +120,6 @@ export async function loadOpenRouterReceiptCost(
 
   // A refused video poll can omit the price. Its debit carries the verified
   // generation lookup cost, split across the packs used for that job.
-  const upstreamCost = sql`${creditTransactions.metadata}->'upstreamCostUsd'`;
   const refusalCosts = db
     .select({
       jobId: sql<string>`${creditTransactions.providerJobId}`.as(
@@ -138,46 +166,79 @@ export async function loadOpenRouterLedgerCosts(
   from: Date,
   to: Date,
 ): Promise<OpenRouterLedgerCost[]> {
-  const upstream = sql`${creditTransactions.metadata}->'upstreamCostUsd'`;
-  const fallback = sql`${creditTransactions.metadata}->'fallbackCostUsd'`;
-  const cost = sql`case
-    when ${creditTransactions.metadata}->>'billingBasis' in ('token_price', 'mixed')
-      and jsonb_typeof(${fallback}) = 'number'
-      then (case when jsonb_typeof(${upstream}) = 'number'
-        then (${upstream})::numeric else 0 end) + (${fallback})::numeric
-    when jsonb_typeof(${upstream}) = 'number' then (${upstream})::numeric
-  end`;
   const ledger = db
     .select({
       day: sql<string>`${creditTransactions.createdAt}::date::text`,
       modelId: creditTransactions.modelId,
-      ledgerUsd: sql<number>`sum(${cost})`.mapWith(Number),
+      ledgerUsd: sql<number>`sum(${walletCost})`.mapWith(Number),
     })
     .from(creditTransactions)
     .where(
       and(
-        eq(creditTransactions.type, CreditTransactionType.USAGE),
-        notSignupCarryover,
-        sql`${creditTransactions.metadata}->>'apiProvider' = ${ApiProvider.OPENROUTER}`,
-        sql`(${cost}) is not null`,
+        hasOpenRouterWalletCost,
         gte(creditTransactions.createdAt, from),
         lt(creditTransactions.createdAt, to),
       ),
     )
     .groupBy(sql`1, 2`);
-  const [debits, absorbed] = await Promise.all([
+  const [debits, receipts] = await Promise.all([
     ledger,
-    loadOpenRouterAbsorbedCosts(from, to),
+    loadOpenRouterNonWalletCosts(from, to),
   ]);
-  return [...debits, ...absorbed];
+  return [...debits, ...receipts];
 }
 
-/** Verified provider receipts for generations the settlement task found unbilled. */
-async function loadOpenRouterAbsorbedCosts(
+/** Verified supplier costs from the owner usage ledger or absorbed by the service. */
+async function loadOpenRouterNonWalletCosts(
   from: Date,
   to: Date,
 ): Promise<OpenRouterLedgerCost[]> {
   const attempts = providerGenerationAttempts;
+  // Attribute a generation by its start day. Its ledger row can arrive on
+  // the following day when the turn ends across midnight.
+  const ledgerEnd = new Date(to.getTime() + FINANCE_CONFIG.dayMs);
+  const meterIds = sql`${agentUsageLedger.entry}#>'{evidence,providerRequestIds}'`;
+  const ownerReceipts = db.$with("owner_receipts").as(
+    db
+      .selectDistinct({
+        id: sql<string>`jsonb_array_elements_text(
+          case when jsonb_typeof(${meterIds}) = 'array' then ${meterIds} else '[]'::jsonb end
+        )`.as("owner_generation_id"),
+      })
+      .from(agentUsageLedger)
+      .where(
+        and(
+          eq(
+            agentUsageLedger.source,
+            usageSourceKey({
+              kind: "api-key",
+              provider: ApiProvider.OPENROUTER,
+            }),
+          ),
+          sql`${agentUsageLedger.entry}#>>'{evidence,provider}' = ${ApiProvider.OPENROUTER}`,
+          gte(agentUsageLedger.createdAt, from),
+          lt(agentUsageLedger.createdAt, ledgerEnd),
+        ),
+      ),
+  );
+  const walletIds = sql`${creditTransactions.metadata}->'providerJobIds'`;
+  const walletReceipts = db.$with("wallet_receipts").as(
+    db
+      .selectDistinct({
+        id: sql<string>`jsonb_array_elements_text(
+          jsonb_build_array(${creditTransactions.providerJobId}) ||
+          case when jsonb_typeof(${walletIds}) = 'array' then ${walletIds} else '[]'::jsonb end
+        )`.as("wallet_generation_id"),
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          hasOpenRouterWalletCost,
+          gte(creditTransactions.createdAt, from),
+          lt(creditTransactions.createdAt, ledgerEnd),
+        ),
+      ),
+  );
   const receipts = db
     .select({
       day: sql<string>`min(${attempts.startedAt})::date::text`.as(
@@ -188,13 +249,19 @@ async function loadOpenRouterAbsorbedCosts(
           "receipt_model",
         ),
       cost: sql<number>`max(${attempts.providerCostUsd})`.as("receipt_cost"),
+      metered: sql<boolean>`bool_or(${ownerReceipts.id} is not null)`.as(
+        "owner_metered",
+      ),
     })
     .from(attempts)
+    .leftJoin(ownerReceipts, eq(ownerReceipts.id, attempts.generationId))
+    .leftJoin(walletReceipts, eq(walletReceipts.id, attempts.generationId))
     .where(
       and(
         eq(attempts.apiProvider, ApiProvider.OPENROUTER),
         eq(attempts.lookupState, "settled"),
-        eq(attempts.ledgered, false),
+        or(eq(attempts.ledgered, false), isNotNull(ownerReceipts.id)),
+        isNull(walletReceipts.id),
         inArray(attempts.costSource, [
           "stream-usage",
           "generation-lookup",
@@ -211,13 +278,20 @@ async function loadOpenRouterAbsorbedCosts(
     .having(
       sql`min(${attempts.providerCostUsd}) = max(${attempts.providerCostUsd})`,
     )
-    .as("unbilled_receipts");
+    .as("non_wallet_receipts");
   return db
+    .with(ownerReceipts, walletReceipts)
     .select({
       day: receipts.day,
       modelId: receipts.modelId,
-      ledgerUsd: sql<number>`0`.mapWith(Number),
-      absorbedUsd: sql<number>`sum(${receipts.cost})`.mapWith(Number),
+      ledgerUsd:
+        sql<number>`coalesce(sum(${receipts.cost}) filter (where ${receipts.metered}), 0)`.mapWith(
+          Number,
+        ),
+      absorbedUsd:
+        sql<number>`coalesce(sum(${receipts.cost}) filter (where not ${receipts.metered}), 0)`.mapWith(
+          Number,
+        ),
     })
     .from(receipts)
     .groupBy(receipts.day, receipts.modelId);
