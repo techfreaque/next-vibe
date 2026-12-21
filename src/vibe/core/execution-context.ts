@@ -477,6 +477,8 @@ export interface ToolExecutionContext {
    * headless tool contexts that never claim streaming.
    */
   streamRunId?: string;
+  /** Record an actual phase transition or work received from a pending tool. */
+  reportToolProgress?: (toolCallId: string, phase: string) => void;
 }
 
 /**

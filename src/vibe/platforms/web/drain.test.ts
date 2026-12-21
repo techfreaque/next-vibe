@@ -277,7 +277,7 @@ describe("active run tracking", () => {
           {
             id: "progress-run",
             abort: () => undefined,
-            pendingTools: () => tools,
+            pendingTools: (now) => tools.map((label) => ({ label, phase: "encode", idleMs: Math.round(now) })),
           },
           async (setPhase) => {
             await sleep(60);
@@ -306,6 +306,7 @@ describe("active run tracking", () => {
         (entry) => entry.id === "progress-run",
       );
       expect(waiting?.pendingTools).toEqual(["coding-agent"]);
+      expect(waiting?.toolProgress).toEqual([{ label: "coding-agent", phase: "encode", idleMs: expect.any(Number) }]);
       expect(waiting?.idleMs).toBeGreaterThanOrEqual(25);
     } finally {
       pending.resolve();

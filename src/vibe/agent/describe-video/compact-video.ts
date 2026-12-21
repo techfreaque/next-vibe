@@ -182,6 +182,7 @@ export async function compactVideoForVision(
   mimeType: string,
   logger: EndpointLogger,
   signal?: AbortSignal,
+  onProgress?: (phase: string) => void,
 ): Promise<CompactVideoResult> {
   const unchanged = {
     bytes: rawBytes,
@@ -195,6 +196,7 @@ export async function compactVideoForVision(
   // A clip whose decoded and upload sizes fit never needs an encoder slot,
   // even when a large local encode or frame extraction is already queued.
   const probeStartedAt = performance.now();
+  onProgress?.("video-probe");
   const probed = await probeMediaBytes(rawBytes, logger, signal);
   const videoProbeMs = Math.round(performance.now() - probeStartedAt);
   if (signal?.aborted) {
@@ -214,10 +216,12 @@ export async function compactVideoForVision(
     };
   }
   const startedAt = performance.now();
+  onProgress?.("video-encode-queued");
   return withFfmpegWorkspace<CompactVideoResult>(
     logger,
     async (workspace) => {
       const workspaceWaitMs = Math.round(performance.now() - startedAt);
+      onProgress?.("video-encode");
       const inputPath = await workspace.writeInput("input.media", rawBytes);
       const outputPath = workspace.file("compact.mp4");
       // Drop frames before scaling so only frames sent to vision are resized.
@@ -225,24 +229,27 @@ export async function compactVideoForVision(
       const audioArgs = probe?.audio
         ? ["-c:a", "aac", "-b:a", "64k", "-ac", "1"]
         : ["-an"];
-      const run = await workspace.ffmpeg([
-        "-i",
-        inputPath,
-        "-vf",
-        videoFilter,
-        "-c:v",
-        "libx264",
-        "-preset",
-        "ultrafast",
-        "-crf",
-        "28",
-        "-pix_fmt",
-        "yuv420p",
-        ...audioArgs,
-        "-movflags",
-        "+faststart",
-        outputPath,
-      ]);
+      const run = await workspace.ffmpeg(
+        [
+          "-i",
+          inputPath,
+          "-vf",
+          videoFilter,
+          "-c:v",
+          "libx264",
+          "-preset",
+          "ultrafast",
+          "-crf",
+          "28",
+          "-pix_fmt",
+          "yuv420p",
+          ...audioArgs,
+          "-movflags",
+          "+faststart",
+          outputPath,
+        ],
+        onProgress && ((): void => onProgress("video-encode")),
+      );
       const transcodeMs = Math.round(performance.now() - startedAt);
       if (signal?.aborted) {
         return { ...unchanged, transcodeMs, videoProbeMs, workspaceWaitMs };
@@ -290,6 +297,7 @@ export async function compactVideoForVision(
           targetFps: plan.targetFps,
           maxDimension: plan.maxDimension,
           transcodeMs,
+          workspaceWaitMs,
         },
       );
       const exceedsRawBudget =

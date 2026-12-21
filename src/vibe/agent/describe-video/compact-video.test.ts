@@ -198,10 +198,13 @@ describe("compactVideoForVision", () => {
       "compressible.mp4",
     );
     expect(clip.byteLength).toBeLessThan(1024 * 1024);
-    const result = await compactVideoForVision(clip, "video/mp4", logger);
+    const phases: string[] = [];
+    const result = await compactVideoForVision(clip, "video/mp4", logger, undefined, (phase) => phases.push(phase));
     expect(result.compacted).toBe(true);
     expect(result.inlineLimitExceeded).toBeUndefined();
     expect(result.workspaceWaitMs).toBeGreaterThanOrEqual(0);
+    expect(phases.slice(0, 3)).toEqual(["video-probe", "video-encode-queued", "video-encode"]);
+    expect(phases.slice(3).filter((phase) => phase === "video-encode").length).toBeGreaterThan(0);
   });
 
   it("reports an oversized encoded output instead of treating compaction as proof it fits", async () => {

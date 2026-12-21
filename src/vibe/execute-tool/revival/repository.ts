@@ -11,6 +11,8 @@ import {
   resetStreamingToIdle as resetStreamingToIdleShared,
 } from "../../agent/ai-stream/repository/core/stream";
 import { walkToLeafMessage } from "../../agent/ai-stream/repository/core/tree-walk";
+import { trackActiveRun } from "../../agent/ai-stream/repository/loop/active-loops";
+import { drainHandoffTaskId } from "../../agent/ai-stream/repository/revival/drain-handoff";
 import {
   emitStreamFinished,
   fireWakeUpRevival,
@@ -378,6 +380,142 @@ export class RevivalRepository {
     }
   }
 
+  private static async resumeDrainHandoff(
+    data: RevivalRequestOutput,
+    user: JwtPayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    t: RevivalT,
+  ): Promise<ResponseType<RevivalResponseOutput>> {
+    const taskId =
+      data.drainHandoff && drainHandoffTaskId(data.drainHandoff.runId);
+    const task =
+      taskId && data.resumeTaskId === taskId
+        ? await CronTasksRepository.findByIdTyped(revivalEndpoints.POST, taskId)
+        : null;
+    const checkpoint = task?.taskInput;
+    if (
+      user.isPublic ||
+      task?.userId !== user.id ||
+      !checkpoint?.drainHandoff ||
+      !checkpoint.leafMessageId ||
+      !checkpoint.modelId ||
+      !checkpoint.skillId ||
+      checkpoint.threadId !== data.threadId
+    ) {
+      return fail({
+        message: t("post.errors.forbidden.description"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    const {
+      threadId,
+      modelId,
+      skillId,
+      leafMessageId,
+      favoriteId,
+      drainHandoff,
+    } = checkpoint;
+    const [leaf] = await db
+      .select({
+        rootFolderId: chatThreads.rootFolderId,
+        subFolderId: chatThreads.folderId,
+        sequenceId: chatMessages.sequenceId,
+      })
+      .from(chatThreads)
+      .innerJoin(chatMessages, eq(chatMessages.threadId, chatThreads.id))
+      .where(
+        and(
+          eq(chatThreads.id, threadId),
+          eq(chatThreads.userId, user.id),
+          eq(chatMessages.id, leafMessageId),
+        ),
+      )
+      .limit(1);
+    const claimRunId = crypto.randomUUID();
+    if (
+      !leaf ||
+      !(await claimRevivalSlot(threadId, claimRunId, logger, user, {
+        runId: drainHandoff.runId,
+        userId: user.id,
+      }))
+    ) {
+      return success({ resumed: false, lastAiMessageId: null });
+    }
+
+    // The cron task acknowledges the claim. The resumed turn has its own
+    // lifecycle, so the cron execution's deadline does not bound inference.
+    const rootFolderId = leaf.rootFolderId ?? DefaultFolderId.PRIVATE;
+    trackBackgroundWork(
+      trackActiveRun(
+        {
+          id: claimRunId,
+          threadId,
+          userId: user.id,
+          kind: "headless",
+        },
+        async () => {
+          try {
+            const favorite = favoriteId
+              ? await resolveFavoriteConfig(favoriteId, user.id)
+              : null;
+            const result = await fireWakeUpRevival({
+              threadId,
+              rootFolderId,
+              subFolderId: leaf.subFolderId ?? undefined,
+              explicitParentMessageId: leafMessageId,
+              sequenceIdOverride: leaf.sequenceId ?? undefined,
+              model: modelId,
+              skill: skillId,
+              favoriteId: favorite ? favoriteId : undefined,
+              favoriteConfig:
+                favorite ??
+                (favoriteId
+                  ? buildFavoriteConfig({
+                      id: favoriteId,
+                      skillId,
+                      availableTools: [],
+                      pinnedTools: [],
+                    })
+                  : null),
+              subAgentDepth: 0,
+              user,
+              locale,
+              logger,
+              t: aiStreamScopedTranslation.scopedT(locale).t,
+              abortSignal: new AbortController().signal,
+              turnStepLimitOverride: drainHandoff.remainingSteps,
+              turnCreditLimitOverride: drainHandoff.remainingCredits,
+              drainRevivalRunId: claimRunId,
+            });
+            if (!result.success) {
+              logger.error("[Revival] Deploy drain continuation failed", {
+                threadId,
+                runId: drainHandoff.runId,
+                errorType: result.errorType.errorKey,
+              });
+            }
+          } catch (error) {
+            logger.error("[Revival] Deploy drain continuation failed", {
+              threadId,
+              runId: drainHandoff.runId,
+              error: parseError(error).message,
+            });
+          } finally {
+            await RevivalRepository.finishRevivalClaim({
+              threadId,
+              rootFolderId,
+              claimRunId,
+              user,
+              logger,
+            });
+          }
+        },
+      ),
+    );
+    return success({ resumed: true, lastAiMessageId: null });
+  }
+
   static async resume(
     data: RevivalRequestOutput,
     user: JwtPayloadType,
@@ -386,6 +524,15 @@ export class RevivalRepository {
     t: RevivalT,
     ...[, subAgentDepth]: [abortSignal: AbortSignal, subAgentDepth: number]
   ): Promise<ResponseType<RevivalResponseOutput>> {
+    if (data.drainHandoff) {
+      return await RevivalRepository.resumeDrainHandoff(
+        data,
+        user,
+        locale,
+        logger,
+        t,
+      );
+    }
     const {
       threadId,
       favoriteId,

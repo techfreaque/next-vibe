@@ -65,7 +65,11 @@ interface ActiveLoop extends ActiveWork<ActiveLoopPhase> {
    * blocked in a long tool (inline WAIT on a session) emits no stream parts,
    * so the drain reports the tool instead of calling the loop a leak.
    */
-  pendingTools?: () => readonly string[];
+  pendingTools?: (now: number) => readonly {
+    label: string;
+    phase?: string;
+    idleMs?: number;
+  }[];
 }
 
 interface ActiveRun extends ActiveWork<ActiveRunPhase> {
@@ -132,6 +136,11 @@ export interface ActiveAiWork {
     idleMs: number;
     creditHoldIds?: readonly string[];
     pendingTools?: readonly string[];
+    toolProgress?: ReadonlyArray<{
+      label: string;
+      phase: string;
+      idleMs: number;
+    }>;
   }>;
   runs: Array<{
     id: string;
@@ -445,7 +454,13 @@ export function activeAiWork(): ActiveAiWork {
         pendingTools,
       }) => {
         const holds = creditHoldIds?.();
-        const tools = pendingTools?.();
+        const tools = pendingTools?.(now);
+        const toolProgress = tools?.flatMap(
+          ({ label, phase: toolPhase, idleMs }) =>
+            toolPhase !== undefined && idleMs !== undefined
+              ? [{ label, phase: toolPhase, idleMs }]
+              : [],
+        );
         return {
           id,
           ...(threadId ? { threadId } : {}),
@@ -455,7 +470,10 @@ export function activeAiWork(): ActiveAiWork {
           ageMs: Math.round(now - startedAt),
           idleMs: Math.round(now - lastProgressAt),
           ...(holds?.length ? { creditHoldIds: [...holds] } : {}),
-          ...(tools?.length ? { pendingTools: [...tools] } : {}),
+          ...(tools?.length
+            ? { pendingTools: tools.map(({ label }) => label) }
+            : {}),
+          ...(toolProgress?.length ? { toolProgress } : {}),
         };
       },
     ),

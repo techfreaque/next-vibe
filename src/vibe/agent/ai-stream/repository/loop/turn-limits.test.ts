@@ -32,6 +32,7 @@ import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import { EXECUTE_TOOL_ENVELOPE_HINT } from "next-vibe/platforms/ai/tool-arguments";
 import { createToolFromEndpoint } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
+import * as webDrain from "next-vibe/platforms/web/drain";
 import type { EmitResult } from "next-vibe/realtime/core/structured-events";
 import { TaskIncidentType } from "next-vibe/tasks/watchdog/enum";
 import { TaskGuard } from "next-vibe/tasks/watchdog/guard";
@@ -387,6 +388,34 @@ function makeToolLoop(params: {
 }
 
 afterEach(() => mock.restore());
+
+it("keeps a paid tool in flight and checkpoints before opening another model request during drain", async () => {
+  const { loop, execute, replay, notice, settled } = makeToolLoop({ turnStepLimit: 5, creditBalance: 100_000 });
+  const entered = Promise.withResolvers<void>();
+  const result = Promise.withResolvers<string>();
+  execute.mockImplementation(() => {
+    entered.resolve();
+    return result.promise;
+  });
+  loop.p.canCheckpointForDrain = true;
+  spyOn(webDrain, "isDrainRequested").mockReturnValue(true);
+  const run = loop.run();
+  try {
+    await entered.promise;
+    expect(replay).toHaveBeenCalledTimes(1);
+    expect(loop.p.ctx.drainHandoffBudget).toBeUndefined();
+    result.resolve("paid tool result");
+    await run;
+    expect(replay).toHaveBeenCalledTimes(1);
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(notice).not.toHaveBeenCalled();
+    expect(settled).not.toHaveBeenCalled();
+    expect(loop.p.ctx.drainHandoffBudget).toEqual({ remainingSteps: 4, remainingCredits: 0 });
+  } finally {
+    result.resolve("paid tool result");
+    await run;
+  }
+});
 
 it("settles cancellation during attachment preparation before opening a chat request", async () => {
   const { loop, reserve, replay, notice, deduction } = makeToolLoop({

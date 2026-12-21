@@ -56,6 +56,7 @@ import {
 import {
   type MediaProviderAttempt,
   mediaResponseReceipt,
+  mediaToolProgress,
   recordMediaToolTiming,
 } from "../shared/media-tool-timing";
 import {
@@ -90,6 +91,7 @@ export class DescribeVideoRepository {
     toolExecutionContext: ToolExecutionContext,
   ): Promise<ResponseType<DescribeVideoPostResponseOutput>> {
     const tCredits = creditsScopedTranslation.scopedT(locale).t;
+    const progress = mediaToolProgress(toolExecutionContext);
     const userId = !user.isPublic && "id" in user ? user.id : undefined;
 
     // Resolve favorite on demand from favoriteId - picks up latest DB state
@@ -130,6 +132,7 @@ export class DescribeVideoRepository {
     // Own storage files sit behind the auth-gated files route: read them with
     // the caller's permissions and send the bytes. The provider fetching our
     // URL has no session, so a private-thread file 404s for it.
+    progress?.("video-source");
     const resolveStartedAt = performance.now();
     const referenceMissing = collectMediaFailure();
     const fileReference = await resolveMediaSource(
@@ -208,6 +211,7 @@ export class DescribeVideoRepository {
         return cancelled();
       }
       const downloadStartedAt = performance.now();
+      progress?.("video-download");
       const downloaded = remoteUrl
         ? await downloadVisionMedia(remoteUrl, toolExecutionContext, logger)
         : undefined;
@@ -264,6 +268,7 @@ export class DescribeVideoRepository {
         initialMimeType,
         logger,
         signal,
+        progress,
       );
       transcodeMs = compacted.transcodeMs;
       videoProbeMs = compacted.videoProbeMs;
@@ -451,6 +456,7 @@ export class DescribeVideoRepository {
               availability,
               logger,
               callerSignal: toolExecutionContext.abortSignal,
+              progress,
               checkCredits: (model) =>
                 balance === null
                   ? Promise.resolve(success(Number.POSITIVE_INFINITY))
@@ -522,6 +528,7 @@ export class DescribeVideoRepository {
       });
 
       if (creditCost > 0) {
+        progress?.("video-billing");
         const deductResult =
           wireBilling.deduction ??
           (await CreditRepository.deductCreditsForModelUsage(
@@ -597,6 +604,7 @@ export class DescribeVideoRepository {
     availability: Awaited<ReturnType<typeof getEnvAvailability>>;
     logger: EndpointLogger;
     callerSignal: AbortSignal | undefined;
+    progress: ((phase: string) => void) | undefined;
     checkCredits: (model: DescribeVisionModel) => Promise<ResponseType<number>>;
     callVision: (
       model: DescribeVisionModel,
@@ -611,7 +619,12 @@ export class DescribeVideoRepository {
         .find((candidate) => sameModelId(candidate.id, params.videoModelId)) ??
       null;
     const frames = imageModel
-      ? await extractVideoFrames(params.videoBytes, logger, params.callerSignal)
+      ? await extractVideoFrames(
+          params.videoBytes,
+          logger,
+          params.callerSignal,
+          params.progress,
+        )
       : null;
     if (params.callerSignal?.aborted) {
       return { ok: false, reason: "cancelled" };

@@ -19,6 +19,7 @@ import { type WidgetData, WidgetDataSchema } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
 import { databaseFailureDiagnostics } from "../../database/error-diagnostics";
+import type { DbTransaction } from "../../database/utils/repository-helpers";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
@@ -681,13 +682,14 @@ export class CronTasksRepository {
     values: Omit<typeof cronTasks.$inferInsert, "taskInput"> & {
       taskInput: z.input<TSchema>;
     },
+    transaction?: DbTransaction,
   ): Promise<z.output<TSchema>> {
     const parsed = z.parse(definition.requestSchema, values.taskInput);
     const row: typeof cronTasks.$inferInsert = {
       ...values,
       taskInput: cronTaskInputSchema.parse(parsed),
     };
-    await db.insert(cronTasks).values(row);
+    await (transaction ?? db).insert(cronTasks).values(row);
     return parsed;
   }
 

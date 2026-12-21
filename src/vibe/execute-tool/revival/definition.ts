@@ -121,6 +121,18 @@ const { POST } = createEndpoint({
         schema: z.string().uuid().optional(),
       }),
 
+      drainHandoff: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        schema: z
+          .object({
+            runId: z.uuid(),
+            remainingSteps: z.number().int().positive(),
+            remainingCredits: z.number().nonnegative(),
+          })
+          .optional(),
+      }),
+
       subAgentDepth: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,

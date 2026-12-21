@@ -277,14 +277,164 @@ export function forwardWireObserver(
  */
 export function waitForProviderResponse(
   fetchImpl: typeof globalThis.fetch,
+  bridge?: { progress?: (phase: string) => void; route: string },
 ): typeof globalThis.fetch {
   return Object.assign(
-    (input: RequestInfo | URL, init?: BunFetchRequestInit): Promise<Response> =>
-      init?.method?.toUpperCase() === "POST" && typeof init.body === "string"
-        ? fetchImpl(input, { ...init, timeout: false })
-        : fetchImpl(input, init),
+    (
+      input: RequestInfo | URL,
+      init?: BunFetchRequestInit,
+    ): Promise<Response> => {
+      if (
+        init?.method?.toUpperCase() !== "POST" ||
+        typeof init.body !== "string"
+      ) {
+        return fetchImpl(input, init);
+      }
+      const request = { ...init, timeout: false };
+      return bridge
+        ? observeBridgeResponse(fetchImpl, input, request, bridge)
+        : fetchImpl(input, request);
+    },
     { preconnect: fetchImpl.preconnect },
   );
+}
+
+/** Preserve a media endpoint's transport policy while making its cancellation
+ * observable through both headers and body. */
+export function observeMediaProviderFetch(
+  fetchImpl: typeof globalThis.fetch,
+  parentSignal: AbortSignal,
+  route: string,
+  progress?: (phase: string) => void,
+): typeof globalThis.fetch {
+  return Object.assign(
+    (
+      input: RequestInfo | URL,
+      init?: BunFetchRequestInit,
+    ): Promise<Response> => {
+      const requestSignal =
+        init?.signal ?? (input instanceof Request ? input.signal : undefined);
+      return observeBridgeResponse(
+        fetchImpl,
+        input,
+        {
+          ...init,
+          signal: requestSignal
+            ? AbortSignal.any([requestSignal, parentSignal])
+            : parentSignal,
+        },
+        { route, progress },
+      );
+    },
+    { preconnect: fetchImpl.preconnect },
+  );
+}
+
+/** Abort the application await even if the underlying fetch or body reader
+ * fails to settle on cancellation. Socket errors still come from fetch.
+ * A silent, connected JSON provider has no advertised heartbeat interval. */
+async function observeBridgeResponse(
+  fetchImpl: typeof globalThis.fetch,
+  input: RequestInfo | URL,
+  init: BunFetchRequestInit,
+  bridge: { progress?: (phase: string) => void; route: string },
+): Promise<Response> {
+  const { signal } = init;
+  const { progress, route } = bridge;
+  signal?.throwIfAborted();
+  progress?.(`provider-headers:${route}`);
+  const fetchResponse = fetchImpl(input, init);
+  const response = signal
+    ? await new Promise<Response>((resolve, reject) => {
+        const abort = (): void => reject(signal.reason);
+        signal.addEventListener("abort", abort, { once: true });
+        if (signal.aborted) {
+          abort();
+        }
+        void fetchResponse.then(
+          (received): void => {
+            signal.removeEventListener("abort", abort);
+            if (signal.aborted) {
+              void received.body?.cancel(signal.reason).catch(() => undefined);
+            } else {
+              resolve(received);
+            }
+            return undefined;
+          },
+          (error: Error): void => {
+            signal.removeEventListener("abort", abort);
+            reject(error);
+          },
+        );
+      })
+    : await fetchResponse;
+  const requestId = extractHeaderRequestId(response.headers)?.match(
+    /^[a-z0-9._:-]{1,128}$/i,
+  )?.[0];
+  const phase = `provider-body:${route}${requestId ? `:${requestId}` : ""}`;
+  progress?.(phase);
+  if (!response.body) {
+    return response;
+  }
+  const reader = response.body.getReader();
+  const cancel = (reason: Error | undefined): void => {
+    void reader.cancel(reason).catch(() => undefined);
+    reader.releaseLock();
+  };
+  let end: (() => void) | undefined;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller): void {
+      const abort = (): void => {
+        end?.();
+        controller.error(signal?.reason);
+        cancel(z.instanceof(Error).safeParse(signal?.reason).data);
+      };
+      end = (): void => signal?.removeEventListener("abort", abort);
+      signal?.addEventListener("abort", abort, { once: true });
+      if (signal?.aborted) {
+        abort();
+      }
+    },
+    async pull(controller): Promise<void> {
+      try {
+        const result = await reader.read();
+        if (signal?.aborted) {
+          return;
+        }
+        if (result.done) {
+          end?.();
+          reader.releaseLock();
+          controller.close();
+        } else {
+          if (result.value.byteLength > 0) {
+            progress?.(phase);
+          }
+          controller.enqueue(result.value);
+        }
+      } catch (error) {
+        if (signal?.aborted) {
+          return;
+        }
+        end?.();
+        reader.releaseLock();
+        controller.error(error);
+      }
+    },
+    cancel(reason): void {
+      end?.();
+      cancel(z.instanceof(Error).safeParse(reason).data);
+    },
+  });
+  const observed = new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+  return Object.defineProperties(observed, {
+    url: { value: response.url },
+    redirected: { value: response.redirected },
+    type: { value: response.type },
+  });
 }
 
 /**

@@ -5,6 +5,7 @@ import { ChatModelId } from "../../agent/ai-stream/models";
 import * as modalityResolver from "../../agent/ai-stream/repository/core/modality-resolver";
 import { ownedRunIds, releaseOwnedRun } from "../../agent/ai-stream/repository/core/run-heartbeat";
 import * as revival from "../../agent/ai-stream/repository/revival/revival";
+import { drainHandoffTaskId, parkDrainHandoff } from "../../agent/ai-stream/repository/revival/drain-handoff";
 import { chatMessages, chatThreads } from "../../agent/chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../agent/chat/enum";
 import { DefaultFolderId } from "../../core/execution-context";
@@ -15,6 +16,7 @@ import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { users } from "../../identity/user/db";
 import { createEndpointLogger } from "../../logger/server";
+import { cronTasks } from "../../tasks/cron/db";
 import { scopedTranslation } from "./i18n";
 import { RevivalRepository } from "./repository";
 
@@ -48,6 +50,60 @@ const scenarios: { mode: "wakeUp" | "wait"; superseded: boolean }[] = [
   { mode: "wait", superseded: false },
   { mode: "wakeUp", superseded: true },
 ];
+
+it("continues a parked tool batch once, using the existing leaf and remaining turn budget", async () => {
+  const threadId = crypto.randomUUID();
+  const leafMessageId = crypto.randomUUID();
+  const runId = crypto.randomUUID();
+  const resumeTaskId = drainHandoffTaskId(runId);
+  const drainHandoff = { runId, remainingSteps: 3, remainingCredits: 1.25 };
+  const finish = Promise.withResolvers<void>();
+  const emit = spyOn(revival, "emitStreamFinished").mockImplementation(async () => {
+    finish.resolve();
+    return { delivered: false, relayed: false, dropped: true };
+  });
+  const resume = Promise.withResolvers<void>();
+  const fire = spyOn(revival, "fireWakeUpRevival").mockImplementation(async () => {
+    await resume.promise;
+    return fail({ message: t("errors.modelNotResolved"), errorType: ErrorResponseTypes.PAYMENT_REQUIRED });
+  });
+  try {
+    await db.insert(chatThreads).values({
+      id: threadId, title: "Drain checkpoint fixture", userId: owner.id,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      streamingState: ThreadStreamingState.STREAMING,
+      streamingRunId: runId,
+    });
+    await db.insert(chatMessages).values({
+      id: leafMessageId, threadId, authorId: owner.id, role: ChatMessageRole.TOOL,
+      metadata: { toolCall: { toolCallId: "completed", toolName: "describe_video", args: {}, status: "completed" } },
+    });
+    const config = { threadId, userId: owner.id, modelId: model, skillId: "default", leafMessageId };
+    expect(await parkDrainHandoff({ ...config, drainHandoff: { ...drainHandoff, runId: crypto.randomUUID() } })).toBeNull();
+    expect(await parkDrainHandoff({ ...config, drainHandoff })).toBeInstanceOf(Date);
+    expect(await parkDrainHandoff({ ...config, drainHandoff })).toBeNull();
+    const contenders = await Promise.all([0, 1].map(() => RevivalRepository.resume(
+      { threadId, drainHandoff, resumeTaskId, subAgentDepth: 0 },
+      owner, defaultLocale, logger, t, new AbortController().signal, 0,
+    )));
+    expect(contenders.filter((result) => result.success && result.data.resumed)).toHaveLength(1);
+    expect(fire).toHaveBeenCalledTimes(1);
+    expect(fire.mock.calls[0]?.[0]).toMatchObject({
+      explicitParentMessageId: leafMessageId, turnStepLimitOverride: 3, turnCreditLimitOverride: 1.25,
+    });
+    resume.resolve();
+    await finish.promise;
+    const [settled] = await db.select({ state: chatThreads.streamingState, claim: chatThreads.streamingRunId })
+      .from(chatThreads).where(eq(chatThreads.id, threadId));
+    expect(settled).toEqual({ state: ThreadStreamingState.IDLE, claim: null });
+  } finally {
+    resume.resolve();
+    fire.mockRestore();
+    emit.mockRestore();
+    await db.delete(cronTasks).where(eq(cronTasks.id, resumeTaskId));
+    await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
+  }
+});
 
 it.each(scenarios)("settles a refused revival claim %j", async ({ mode, superseded }) => {
   const threadId = crypto.randomUUID();

@@ -34,6 +34,7 @@ import { CreditRepository } from "@/credits/repository";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import { trackOpenRouterFetch } from "../ai-stream/provider-costs/recorder";
+import { observeMediaProviderFetch } from "../ai-stream/providers/shared/stream-transport";
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { readSpeechLanguagePreference } from "../chat/settings/speech-language";
 import { agentEnv } from "../env";
@@ -68,6 +69,7 @@ import {
   keepsExplicitMediaModel,
   type MediaBalanceCheckResult,
 } from "../shared/media-generation";
+import { mediaToolProgress } from "../shared/media-tool-timing";
 import { resolveOpenRouterUsageCost } from "../shared/openrouter-usage-cost";
 import { pollDelay } from "../shared/poll-delay";
 import {
@@ -834,20 +836,17 @@ export class SpeechToTextRepository {
     // One fixture-aware fetch per transcription - carries the repeat counter
     // for poll loops, so it must not be recreated per call.
     const fixtureFetch = createFixtureFetch(toolExecutionContext, logger);
-    const fetchImpl: typeof globalThis.fetch = Object.assign(
-      (input: RequestInfo | URL, init?: BunFetchRequestInit) =>
-        fixtureFetch(input, {
-          ...init,
-          signal: init?.signal
-            ? AbortSignal.any([init.signal, toolExecutionContext.abortSignal])
-            : toolExecutionContext.abortSignal,
-        }),
-      { preconnect: fixtureFetch.preconnect },
-    );
+    const progress = mediaToolProgress(toolExecutionContext);
 
     const transcribeFiles = async (
       model: SttModelOption,
     ): Promise<SttChunkResponse[]> => {
+      const fetchImpl = observeMediaProviderFetch(
+        fixtureFetch,
+        toolExecutionContext.abortSignal,
+        `${model.apiProvider}:${model.providerModel}`,
+        progress,
+      );
       const results: SttChunkResponse[] = Array.from({ length: files.length });
       const languageHint = sttProviderLanguage(
         model.apiProvider,

@@ -240,6 +240,20 @@ class DecideSoftTest(unittest.TestCase):
             elapsed=1200)
         self.assertEqual(verdict, "wait")
 
+    def test_video_tool_progress_distinguishes_local_encoding_from_provider_read(self):
+        label = "execute-tool:describe_video"
+        verdict, _, _, _, summary = decide_soft(
+            status("next", {"loops": 1}, loops=[loop(
+                "video", 3600, STALL + 5, pendingTools=[label, label],
+                toolProgress=[
+                    {"label": label, "phase": "video-encode", "idleMs": 800},
+                    {"label": label, "phase": "provider-body:openrouter:qwen", "idleMs": 65000},
+                ],
+            )]), elapsed=1200)
+        self.assertEqual(verdict, "wait")
+        self.assertIn("describe_video:video-encode:0s", summary)
+        self.assertIn("describe_video:provider-body:openrouter:qwen:1m05s", summary)
+
     def test_soft_ceiling(self):
         verdict, _, _, _, _ = decide_soft(
             status("next", {"loops": 1, "runs": 0, "tasks": 0, "http": 0}, loops=[loop("long", 9000, 1)]),

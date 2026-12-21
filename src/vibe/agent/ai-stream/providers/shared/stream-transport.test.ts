@@ -1347,6 +1347,58 @@ it("waits for a silent non-streaming API completion and keeps the catalog deadli
   ]);
 });
 
+it("settles a silent media bridge when the run stops while fetch is still waiting for headers", async () => {
+  const upstream = Promise.withResolvers<Response>();
+  const abort = new AbortController();
+  const progress = mock((_phase: string) => undefined);
+  const guarded = waitForProviderResponse(fixtureFetch(() => upstream.promise), {
+    route: "openrouter:qwen/qwen3.8-flash",
+    progress,
+  });
+  const request = guarded(input, {
+    method: "POST",
+    body: '{"stream":false}',
+    signal: abort.signal,
+  });
+  const reason = new Error("owner stopped run");
+  abort.abort(reason);
+  await expect(request).rejects.toBe(reason);
+  expect(progress.mock.calls).toEqual([["provider-headers:openrouter:qwen/qwen3.8-flash"]]);
+
+  const cancelled = mock(() => undefined);
+  upstream.resolve(new Response(new ReadableStream({ cancel: cancelled })));
+  await upstream.promise;
+  expect(cancelled).toHaveBeenCalledTimes(1);
+});
+
+it.each(["stop", "socket reset"])("releases a stalled media response reader on %s", async (event) => {
+  const abort = new AbortController();
+  const reason = new Error(event);
+  const readerWaiting = Promise.withResolvers<void>();
+  const cancel = mock(() => new Promise<void>(() => undefined));
+  let upstreamController: ReadableStreamDefaultController<Uint8Array> | undefined;
+  const upstream = new ReadableStream<Uint8Array>({
+    start(controller) { upstreamController = controller; },
+    pull() { readerWaiting.resolve(); },
+    cancel,
+  });
+  const guarded = waitForProviderResponse(
+    fixtureFetch(async () => new Response(upstream, { headers: { "x-request-id": "fixture-id" } })),
+    { route: "openrouter:qwen/qwen3.8-flash" },
+  );
+  const response = await guarded(input, { method: "POST", body: "{}", signal: abort.signal });
+  const read = response.text();
+  await readerWaiting.promise;
+  if (event === "stop") {
+    abort.abort(reason);
+  } else {
+    upstreamController?.error(reason);
+  }
+  await expect(read).rejects.toBe(reason);
+  expect(upstream.locked).toBe(false);
+  expect(cancel).toHaveBeenCalledTimes(event === "stop" ? 1 : 0);
+});
+
 it("leaves a split tool call pending across a quiet period and executes it once at finish", async () => {
   const wire = new TransformStream<Uint8Array, Uint8Array>();
   const writer = wire.writable.getWriter();

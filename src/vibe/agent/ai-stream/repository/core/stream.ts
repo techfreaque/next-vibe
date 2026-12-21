@@ -151,6 +151,7 @@ export class ToolExecutionContextImpl {
   /** SDK side: which stopWhen check ended the tool loop (turn-end evidence
    *  for a model mistake the model never read back). */
   sdkStopReason: string | null = null;
+  drainHandoffBudget?: { remainingSteps: number; remainingCredits: number };
   /** SDK callbacks run independently of the stream consumer. */
   sdkTurnHasAnswerText = false;
   /** SDK side: model steps finished this stream (onStepFinish). */
@@ -915,6 +916,7 @@ export async function claimRevivalSlot(
   claimRunId: string,
   logger: EndpointLogger,
   user: JwtPayloadType,
+  handoff?: { runId: string; userId: string },
 ): Promise<boolean> {
   const [claimed] = await db
     .update(chatThreads)
@@ -926,7 +928,19 @@ export async function claimRevivalSlot(
     .where(
       and(
         eq(chatThreads.id, threadId),
-        sql`${chatThreads.streamingState} IN ('idle', 'waiting')`,
+        handoff
+          ? and(
+              eq(chatThreads.streamingState, ThreadStreamingState.WAITING),
+              eq(chatThreads.streamingRunId, handoff.runId),
+              eq(chatThreads.userId, handoff.userId),
+            )
+          : or(
+              eq(chatThreads.streamingState, ThreadStreamingState.IDLE),
+              and(
+                eq(chatThreads.streamingState, ThreadStreamingState.WAITING),
+                isNull(chatThreads.streamingRunId),
+              ),
+            ),
       ),
     )
     .returning({

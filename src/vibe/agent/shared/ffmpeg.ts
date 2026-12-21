@@ -50,6 +50,7 @@ function runBinary(
   args: readonly string[],
   timeoutMs: number | undefined,
   signal?: AbortSignal,
+  onProgress?: () => void,
 ): Promise<FfmpegRunResult> {
   if (signal?.aborted) {
     return Promise.resolve({
@@ -62,6 +63,8 @@ function runBinary(
   return new Promise((resolve) => {
     let stdout = "";
     let stderr = "";
+    let progressTail = "";
+    const progress = { frame: 0, out_time_us: 0 };
     let timedOut = false;
     const child = spawn(binary, [...args], {
       stdio: ["ignore", "pipe", "pipe"],
@@ -75,7 +78,27 @@ function runBinary(
             child.kill("SIGKILL");
           }, timeoutMs);
     child.stdout.on("data", (chunk: Buffer) => {
-      stdout += chunk.toString("utf8");
+      if (!onProgress) {
+        stdout += chunk.toString("utf8");
+        return;
+      }
+      const lines = (progressTail + chunk.toString("utf8")).split("\n");
+      progressTail = lines.pop()?.slice(-100) ?? "";
+      let advanced = false;
+      for (const line of lines) {
+        const [key, value] = line.split("=", 2);
+        if (key !== "frame" && key !== "out_time_us") {
+          continue;
+        }
+        const next = Number(value);
+        if (Number.isFinite(next) && next > progress[key]) {
+          progress[key] = next;
+          advanced = true;
+        }
+      }
+      if (advanced) {
+        onProgress();
+      }
     });
     child.stderr.on("data", (chunk: Buffer) => {
       stderr = (stderr + chunk.toString("utf8")).slice(-STDERR_TAIL_CHARS * 4);
@@ -499,8 +522,11 @@ export interface FfmpegWorkspace {
   writeInput: (name: string, bytes: Buffer) => Promise<string>;
   /** Full path for a file in the workspace. */
   file: (name: string) => string;
-  /** Run ffmpeg with `args` (thread cap and overwrite flags added). */
-  ffmpeg: (args: readonly string[]) => Promise<FfmpegRunResult>;
+  /** Progress uses stdout for FFmpeg's counters. Use it with file outputs. */
+  ffmpeg: (
+    args: readonly string[],
+    onProgress?: () => void,
+  ) => Promise<FfmpegRunResult>;
   readOutput: (name: string) => Promise<Buffer>;
 }
 
@@ -523,19 +549,21 @@ export function withFfmpegWorkspace<T>(
         await writeFile(target, bytes);
         return target;
       },
-      ffmpeg: (args) =>
+      ffmpeg: (args, onProgress) =>
         runBinary(
           "ffmpeg",
           [
             "-hide_banner",
             "-nostdin",
             "-y",
+            ...(onProgress ? ["-nostats", "-progress", "pipe:1"] : []),
             "-threads",
             String(FFMPEG_THREADS),
             ...args,
           ],
           FFMPEG_JOB_TIMEOUT_MS,
           cancellation?.signal,
+          onProgress,
         ),
       readOutput: (name) => readFile(path.join(dir, name)),
     };

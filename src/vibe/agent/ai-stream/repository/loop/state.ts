@@ -62,6 +62,8 @@ export interface StreamLoopParams {
   model: ChatModelId;
   skill: string;
   isIncognito: boolean;
+  /** This local interactive turn can be resumed from persisted history. */
+  canCheckpointForDrain?: boolean;
   userId: string | undefined;
   emittedToolResultIds: Set<string> | undefined;
   ttsHandler: StreamingTTSHandler | null;

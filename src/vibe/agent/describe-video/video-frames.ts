@@ -53,14 +53,17 @@ export function extractVideoFrames(
   videoBytes: Buffer,
   logger: EndpointLogger,
   signal?: AbortSignal,
+  onProgress?: (phase: string) => void,
 ): Promise<VideoFramesResult> {
   const cancelled: VideoFramesResult = {
     ok: false,
     reason: "cancelled",
   };
+  onProgress?.("video-frames-queued");
   return withFfmpegWorkspace<VideoFramesResult>(
     logger,
     async (workspace) => {
+      onProgress?.("video-frames-probe");
       const inputPath = await workspace.writeInput("input.media", videoBytes);
       const probed = await probeMedia(inputPath, logger, signal);
       if (signal?.aborted) {
@@ -86,19 +89,23 @@ export function extractVideoFrames(
         durationSeconds,
       ).entries()) {
         const name = `frame-${index}.jpg`;
-        const run = await workspace.ffmpeg([
-          "-ss",
-          String(atSeconds),
-          "-i",
-          inputPath,
-          "-frames:v",
-          "1",
-          "-vf",
-          `scale='min(${FRAME_MAX_DIMENSION},iw)':'min(${FRAME_MAX_DIMENSION},ih)':force_original_aspect_ratio=decrease`,
-          "-q:v",
-          "4",
-          workspace.file(name),
-        ]);
+        onProgress?.("video-frame-extraction");
+        const run = await workspace.ffmpeg(
+          [
+            "-ss",
+            String(atSeconds),
+            "-i",
+            inputPath,
+            "-frames:v",
+            "1",
+            "-vf",
+            `scale='min(${FRAME_MAX_DIMENSION},iw)':'min(${FRAME_MAX_DIMENSION},ih)':force_original_aspect_ratio=decrease`,
+            "-q:v",
+            "4",
+            workspace.file(name),
+          ],
+          onProgress && ((): void => onProgress("video-frame-extraction")),
+        );
         if (signal?.aborted) {
           return cancelled;
         }

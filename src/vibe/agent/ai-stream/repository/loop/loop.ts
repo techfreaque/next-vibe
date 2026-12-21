@@ -58,6 +58,7 @@ import {
 } from "next-vibe/identity/auth/account-access";
 import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { isDrainRequested } from "next-vibe/platforms/web/drain";
 import { z } from "zod";
 
 import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/i18n";
@@ -1059,6 +1060,13 @@ export class StreamLoop implements StreamLoopState {
     const id = ctx.streamRunId ?? ctx.preGeneratedAssistantMessageId;
     // Paid tools of this turn tell its own holds from other requests'.
     this.p.toolExecutionContext.turnCreditHoldIds = ctx.dbWriter.creditHoldIds;
+    const toolProgress = new Map<string, { phase: string; at: number }>();
+    this.p.toolExecutionContext.reportToolProgress = (
+      toolCallId,
+      phase,
+    ): void => {
+      toolProgress.set(toolCallId, { phase, at: performance.now() });
+    };
     return await trackActiveLoop(
       {
         id,
@@ -1066,13 +1074,21 @@ export class StreamLoop implements StreamLoopState {
         userId: this.p.userId,
         leadId: this.p.user.leadId,
         creditHoldIds: () => ctx.dbWriter.creditHoldIds,
-        pendingTools: () =>
-          Array.from(ctx.pendingToolMessages.values(), (pending) =>
-            formatPendingToolLabel(
+        pendingTools: (now) =>
+          Array.from(ctx.pendingToolMessages, ([toolCallId, pending]) => {
+            const label = formatPendingToolLabel(
               pending.toolCallData.toolCall.toolName,
               pending.toolCallData.toolCall.args,
-            ),
-          ),
+            );
+            const progress = toolProgress.get(toolCallId);
+            return progress
+              ? {
+                  label,
+                  phase: progress.phase,
+                  idleMs: Math.round(now - progress.at),
+                }
+              : { label };
+          }),
         abort: (reason) => {
           if (!streamAbortController.signal.aborted) {
             streamAbortController.abort(
@@ -2013,6 +2029,31 @@ export class StreamLoop implements StreamLoopState {
                     return true;
                   }
                 }
+              }
+              if (
+                this.p.canCheckpointForDrain &&
+                maxToolCalls === undefined &&
+                lastStep?.finishReason === "tool-calls" &&
+                lastStep.content.some(
+                  (part) =>
+                    part.type === "tool-result" || part.type === "tool-error",
+                ) &&
+                !ctx.forceAnswerNextStep &&
+                !ctx.endLoopAwaitingAnswer &&
+                ctx.pendingWakeUpInjections.length === 0 &&
+                !QueueRegistry.hasQueued(this.p.threadId) &&
+                isDrainRequested()
+              ) {
+                const creditLimit = this.p.turnCreditLimit ?? 0;
+                ctx.drainHandoffBudget = {
+                  remainingSteps:
+                    (this.p.turnStepLimit ?? DEFAULT_TURN_STEP_LIMIT) -
+                    (steps.length - ctx.turnStepOffset),
+                  remainingCredits:
+                    creditLimit > 0 ? creditLimit - this.turnCreditsUsed() : 0,
+                };
+                ctx.sdkStopReason = "drain-checkpoint";
+                return true;
               }
               nextStep = await this.prepareAffordableNextStep(steps);
               if (nextStep === null || streamAbortController.signal.aborted) {

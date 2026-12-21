@@ -1197,6 +1197,10 @@ export async function complete(
     !ctx.creditBudgetStopped
       ? (turnPause(ctx) ?? (hitOutputLimit ? { kind: "output" } : null))
       : null;
+  const checkpointedToolStep =
+    ctx.drainHandoffBudget !== undefined &&
+    !providerFailed &&
+    finishReason === "tool-calls";
   const budgetMessageKey = ctx.creditBudgetStopped
     ? "errors.insufficientCredits"
     : "errors.creditBudgetReached";
@@ -1378,7 +1382,7 @@ export async function complete(
       });
     } else if (
       pausedAt === null &&
-      (isEmptyAnswer || providerFailed) &&
+      ((isEmptyAnswer && !checkpointedToolStep) || providerFailed) &&
       finishReason !== "content-filter"
     ) {
       // The turn created a message but never answered (reasoning-only, or
@@ -1527,11 +1531,15 @@ export async function complete(
       streamFailureEvidence: {
         ...toolLoopFailureEvidence,
         errorMessageId:
-          pausedAt !== null || finishReason === "content-filter"
+          pausedAt !== null ||
+          checkpointedToolStep ||
+          finishReason === "content-filter"
             ? null
             : errorMessageId,
         presentedErrorKey:
-          pausedAt !== null || finishReason === "content-filter"
+          pausedAt !== null ||
+          checkpointedToolStep ||
+          finishReason === "content-filter"
             ? null
             : emptyKey,
         nativeFinishReason:
@@ -1545,7 +1553,12 @@ export async function complete(
         turnHadOutputTokens: usage.outputTokens > 0,
       },
     };
-    if (pausedAt !== null) {
+    if (checkpointedToolStep) {
+      logger.debug(
+        "[AI Stream] Tool step completed at deploy drain boundary",
+        emptyStreamMeta,
+      );
+    } else if (pausedAt !== null) {
       logger.debug(
         "[AI Stream] Paused after tool rounds without assistant text",
         emptyStreamMeta,
@@ -1585,7 +1598,11 @@ export async function complete(
     });
     // A content filter already emitted its specific error above. All other
     // empty streams need a visible explanation, including balance caps.
-    if (finishReason !== "content-filter" && pausedAt === null) {
+    if (
+      finishReason !== "content-filter" &&
+      pausedAt === null &&
+      !checkpointedToolStep
+    ) {
       const emptyMessage =
         emptyKey === budgetMessageKey ? budgetMessage : t(emptyKey);
       await ctx.dbWriter.emitErrorMessage({
@@ -1723,12 +1740,16 @@ export async function complete(
 
   // Clear streaming state in DB + registry — owned clear: no-ops if a newer
   // stream (queued turn, revival) has taken over the claim.
-  await clearStreamingState(
-    threadId,
-    logger,
-    user,
-    state.p.toolExecutionContext.streamRunId,
-  );
+  // The run finalizer swaps a checkpointed step's claim for a durable task.
+  // Clearing here would leave a window for a different turn to take it.
+  if (!checkpointedToolStep) {
+    await clearStreamingState(
+      threadId,
+      logger,
+      user,
+      state.p.toolExecutionContext.streamRunId,
+    );
+  }
 
   // Fire-and-forget: mirror the finished thread to connected peers via the
   // thread-updated remote EVENT (column-gated by syncEligible/incognito, NOT by

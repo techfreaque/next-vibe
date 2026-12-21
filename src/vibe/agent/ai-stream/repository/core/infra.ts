@@ -15,6 +15,7 @@ import { z } from "zod";
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { agentEnv } from "../../../env";
 import { ApiProvider, type ModelOptionBase } from "../../../models/models";
+import { mediaToolProgress } from "../../../shared/media-tool-timing";
 import { withCancelledBeforeHeadersEstimate } from "../../provider-costs/cancelled-before-headers";
 import { createUnreportedChatAttemptRecorder } from "../../provider-costs/estimated-attempts";
 import {
@@ -153,6 +154,13 @@ export class ProviderFactory {
     // cuts) are stored as absorbed provider cost.
     const recordAbsorbedCharge: AbsorbedChargeRecorder = (charge) =>
       recordAbsorbedProviderCharge(charge, logger);
+    const bridge =
+      mode === "bridge"
+        ? {
+            progress: mediaToolProgress(toolExecutionContext),
+            route: `${modelOption.apiProvider}:${modelOption.providerModel}`,
+          }
+        : undefined;
     // Chat turns: a provider's context-window 400 with its own token count
     // is re-sent once with older turns dropped (context-overflow-retry.ts).
     const fetchImpl =
@@ -173,7 +181,7 @@ export class ProviderFactory {
               : undefined,
           )
         : mode === "api" || mode === "bridge"
-          ? waitForProviderResponse(rawFetchImpl)
+          ? waitForProviderResponse(rawFetchImpl, bridge)
           : rawFetchImpl;
     switch (modelOption.apiProvider) {
       case ApiProvider.CLAUDE_CODE:
@@ -318,7 +326,7 @@ export class ProviderFactory {
                   "OpenRouter",
                 )
               : mode === "api" || mode === "bridge"
-                ? waitForProviderResponse(scopedFetch)
+                ? waitForProviderResponse(scopedFetch, bridge)
                 : scopedFetch;
           // Sort all object keys in request body for stable caching
           let normalizedBody = options?.body;

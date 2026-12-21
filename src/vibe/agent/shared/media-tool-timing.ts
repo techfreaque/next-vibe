@@ -1,11 +1,21 @@
 import "server-only";
 
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 
 import {
   extractHeaderRequestId,
   readProviderResponseDate,
 } from "./provider-job-id";
+
+export function mediaToolProgress(
+  context: ToolExecutionContext,
+): ((phase: string) => void) | undefined {
+  const { callerToolCallId, reportToolProgress } = context;
+  return callerToolCallId && reportToolProgress
+    ? (phase) => reportToolProgress(callerToolCallId, phase)
+    : undefined;
+}
 
 export type MediaProviderAttempt = {
   provider: string;

@@ -397,6 +397,9 @@ export interface FireWakeUpRevivalParams {
   logger: EndpointLogger;
   t: AiStreamT;
   abortSignal: AbortSignal;
+  turnStepLimitOverride?: number;
+  turnCreditLimitOverride?: number;
+  drainRevivalRunId?: string;
 }
 
 /**
@@ -458,6 +461,9 @@ export async function fireWakeUpRevival(
     sequenceIdOverride: params.sequenceIdOverride,
     subAgentDepth: params.subAgentDepth,
     parentAbortSignal: params.abortSignal,
+    turnStepLimitOverride: params.turnStepLimitOverride,
+    turnCreditLimitOverride: params.turnCreditLimitOverride,
+    drainRevivalRunId: params.drainRevivalRunId,
   });
 }
 

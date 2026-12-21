@@ -143,6 +143,7 @@ import {
 import { estimateRequestInputTokens } from "./core/request-input";
 import { releaseOwnedRun } from "./core/run-heartbeat";
 import {
+  type ClearStreamingResult,
   clearStreamingState,
   QueueRegistry,
   setStreamingStateWaiting,
@@ -151,6 +152,7 @@ import {
   type BackgroundStreamClaim,
   claimBackgroundMainStream,
   clearSettledBackgroundHeartbeat,
+  emitStreamingState,
   releaseBackgroundMainStream,
 } from "./core/streaming-state";
 import { estimateModelMessageTokens } from "./core/token-estimator";
@@ -173,6 +175,7 @@ import { runAutoQueueBranch } from "./intake/queue";
 import { type ActiveRunPhase, trackActiveRun } from "./loop/active-loops";
 import { StreamLoop } from "./loop/loop";
 import { runRelayBranch } from "./relay/caller";
+import { parkDrainHandoff } from "./revival/drain-handoff";
 import {
   emitStreamFinished,
   handleWakeUpRevivalBatch,
@@ -301,6 +304,8 @@ export interface CreateAiStreamParams {
   turnStepLimitOverride?: number;
   /** Relay receiver: the caller's per-turn credit limit (0 = no limit). */
   turnCreditLimitOverride?: number;
+  /** Streaming ownership already acquired by a drain continuation. */
+  drainRevivalRunId?: string;
   /**
    * Headless-adapter intake: inject preCalls as thread messages and derive
    * the effective operation/parent/userMessageId from thread state before
@@ -1179,6 +1184,7 @@ export class AiStreamRepository {
       maxToolCalls,
       turnStepLimitOverride,
       turnCreditLimitOverride,
+      drainRevivalRunId,
       headlessIntake,
       onThreadCreated,
       nativePolicy,
@@ -1674,7 +1680,7 @@ export class AiStreamRepository {
       headless: awaitResult,
       childFolder: effectiveHeadlessIntake?.childFolder,
       allowGuestBackgroundCreation,
-      backgroundRunId: backgroundLease.claim?.runId,
+      backgroundRunId: backgroundLease.claim?.runId ?? drainRevivalRunId,
       backgroundReplacedRunId: backgroundLease.claim?.replacedRunId,
       subAgentDepth,
       isRevival,
@@ -1956,6 +1962,13 @@ export class AiStreamRepository {
     // Set to true when prepareStep injects a queued message mid-stream.
     // Used by the interactive finally block to skip processNextQueuedMessage.
     let capturedQueueInjected = false;
+    let capturedDrainHandoff:
+      | {
+          leafMessageId: string;
+          remainingSteps: number;
+          remainingCredits: number;
+        }
+      | undefined;
     let nativeSession: NativeTurnSession | undefined;
     // Captured wakeUp payloads - queue written by the signal handler, processed in finally for deferred insertion + revival.
     // Array supports parallel wakeUp tools: each completion pushes its payload; all are processed sequentially.
@@ -2955,6 +2968,14 @@ export class AiStreamRepository {
             model: data.model,
             skill: data.skill,
             isIncognito,
+            canCheckpointForDrain:
+              !isIncognito &&
+              !!userId &&
+              !awaitResult &&
+              !nativeModel &&
+              !resolvedRelayContext &&
+              !backgroundLease.claim &&
+              !ttsHandler,
             userId,
             emittedToolResultIds,
             ttsHandler,
@@ -3009,6 +3030,12 @@ export class AiStreamRepository {
           // In a tool loop there can be multiple assistant messages; lastAssistantMessageId
           // on the writer is updated on every write so it always holds the final one.
           capturedQueueInjected = ctx.queueInjectedInStream;
+          if (ctx.drainHandoffBudget && ctx.lastParentId) {
+            capturedDrainHandoff = {
+              leafMessageId: ctx.lastParentId,
+              ...ctx.drainHandoffBudget,
+            };
+          }
           if (!ctx.dbWriter.lastAssistantMessageId && awaitResult) {
             // The pre-generated assistant ID never reached the DB. Find a
             // committed ID for callers that chain follow-up messages.
@@ -3212,12 +3239,59 @@ export class AiStreamRepository {
             await import("./core/native-chat-lifecycle/steer");
           await flushLocalNativeChatSteers(localRun.native.key, user, logger);
         }
-        const clearResult = await clearStreamingState(
-          threadResultThreadId,
-          logger,
-          user,
-          toolExecutionContext.streamRunId,
-        );
+        const ownerRunId = toolExecutionContext.streamRunId;
+        const handoffAt =
+          ownerRunId &&
+          userId &&
+          capturedDrainHandoff &&
+          !streamAbortController.signal.aborted &&
+          pendingWakeUps.length === 0
+            ? await parkDrainHandoff({
+                threadId: threadResultThreadId,
+                userId,
+                modelId: data.model,
+                skillId: data.skill,
+                favoriteId: toolExecutionContext.favoriteId,
+                leafMessageId: capturedDrainHandoff.leafMessageId,
+                drainHandoff: {
+                  runId: ownerRunId,
+                  remainingSteps: capturedDrainHandoff.remainingSteps,
+                  remainingCredits: capturedDrainHandoff.remainingCredits,
+                },
+              }).catch((error: Error) => {
+                logger.error(
+                  "[AI Stream] Could not park deploy drain continuation",
+                  {
+                    threadId: threadResultThreadId,
+                    runId: ownerRunId,
+                    error: parseError(error).message,
+                  },
+                );
+                return null;
+              })
+            : null;
+        if (handoffAt) {
+          await emitStreamingState({
+            threadId: threadResultThreadId,
+            state: ThreadStreamingState.WAITING,
+            updatedAt: handoffAt,
+            rootFolderId: data.rootFolderId,
+            logger,
+            user,
+          });
+        }
+        const clearResult: ClearStreamingResult = handoffAt
+          ? {
+              state: ThreadStreamingState.WAITING,
+              updatedAt: handoffAt,
+              superseded: false,
+            }
+          : await clearStreamingState(
+              threadResultThreadId,
+              logger,
+              user,
+              toolExecutionContext.streamRunId,
+            );
         if (backgroundLease.claim && !clearResult.superseded) {
           await clearSettledBackgroundHeartbeat(threadResultThreadId);
         }
@@ -3311,7 +3385,12 @@ export class AiStreamRepository {
         // queued messages. Skip if prepareStep already injected one
         // mid-stream (a new stream would double-process it), or if a newer
         // stream superseded this one's claim (the owner drains the queue).
-        if (!wasAborted && !capturedQueueInjected && !clearResult.superseded) {
+        if (
+          !handoffAt &&
+          !wasAborted &&
+          !capturedQueueInjected &&
+          !clearResult.superseded
+        ) {
           setPhase("queued-message");
           const { processNextQueuedMessage } = await import("./intake/queue");
           await processNextQueuedMessage(

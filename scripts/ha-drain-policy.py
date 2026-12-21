@@ -22,7 +22,8 @@ Progress signals per item (from the status files):
     AI loops  idleMs = time since the last stream part or phase change. A loop
               that awaits a dispatched tool call (pendingTools) streams
               nothing by design; it is reported as waiting on that tool and
-              is bounded only by the ceiling.
+              is bounded only by the ceiling. Where available, toolProgress
+              distinguishes the tool's phase and time since observed work.
     AI runs   judged through the loop with the same id when one is active
               (the run wraps the loop), otherwise by their own idleMs.
     HTTP      the request that went longest without progress (start or last
@@ -138,16 +139,24 @@ def _items(status, elapsed):
     for loop in loops:
         idle = _seconds(loop.get("idleMs"))
         holds = loop.get("creditHoldIds") or []
+        tool_progress = []
+        for progress in loop.get("toolProgress") or []:
+            tool_idle = _seconds(progress.get("idleMs"))
+            if tool_idle is not None:
+                tool_progress.append("%s:%s:%s" % (
+                    progress["label"], progress["phase"], fmt_age(tool_idle),
+                ))
         item = Item(
             "%s.loop=%s" % (role, loop.get("id")),
             idle if idle is not None else legacy_idle(loop),
             _seconds(loop.get("ageMs")),
             ai=True,
             tool_wait=list(loop.get("pendingTools") or []) or None,
-            extra="phase=%s%s%s"
+            extra="phase=%s%s%s%s"
             % (
                 loop.get("phase"),
                 " holds=%d" % len(holds) if holds else "",
+                " tool-progress=" + ",".join(tool_progress) if tool_progress else "",
                 owner_suffix(loop),
             ),
         )
