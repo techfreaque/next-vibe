@@ -397,24 +397,25 @@ export function readStepUpstreamCost(
   const reportedUsage = usage ?? null;
   const nanoGptRouteFailover =
     providerMetadata?.[ApiProvider.NANO_GPT]?.routeFailover;
-  const failedOver =
-    typeof nanoGptRouteFailover === "string" && nanoGptRouteFailover !== ""
+  const routeFailover =
+    providerMetadata?.[ApiProvider.OPENUNCENSORED]?.routeFailover;
+  const failedOver = {
+    ...(typeof nanoGptRouteFailover === "string" && nanoGptRouteFailover !== ""
       ? { nanoGptRouteFailover }
-      : {};
+      : {}),
+    ...(typeof routeFailover === "string" && routeFailover !== ""
+      ? { routeFailover }
+      : {}),
+  };
   if (!isJsonRecord(usage)) {
     const nanoGptCostEvidence =
       providerMetadata?.[ApiProvider.NANO_GPT]?.missingCostEvidence;
-    const routeFailover =
-      providerMetadata?.[ApiProvider.OPENUNCENSORED]?.routeFailover;
     return {
       ...gabQuota,
       costUsd: null,
       provider,
       reportedUsage,
       ...(nanoGptCostEvidence === undefined ? {} : { nanoGptCostEvidence }),
-      ...(typeof routeFailover === "string" && routeFailover !== ""
-        ? { routeFailover }
-        : {}),
       ...failedOver,
     };
   }
@@ -582,15 +583,18 @@ export class TokenAccumulator {
     ) {
       return undefined;
     }
-    if (usesInvoice && upstream.nanoGptRouteFailover !== undefined) {
-      // The next route delivered this step. NanoGPT's attempt receipt, even
-      // if it reported usage before the cut, settles as absorbed cost.
+    const routeFailover =
+      upstream.nanoGptRouteFailover ?? upstream.routeFailover;
+    if (usesInvoice && routeFailover !== undefined) {
+      // The replacement is metered separately from its wire receipt. Pricing
+      // the SDK step on the original route counted both prices toward the
+      // limit even though the OpenUncensored attempts returned only HTTP 429.
       ctx.upstreamCostSteps += 1;
       logger.info(OperationalOutcome.ROUTE_FAILOVER_STEP_BILLED_ON_WIRE, {
         model: modelConfig.id,
         apiProvider: modelConfig.apiProvider,
         providerModel: modelConfig.providerModel,
-        routeFailover: upstream.nanoGptRouteFailover,
+        routeFailover,
         failedAttemptCostUsd: upstream.costUsd,
         nanoGptCostEvidence: upstream.nanoGptCostEvidence,
         ...step,
@@ -758,17 +762,7 @@ export class TokenAccumulator {
       usage.finishReason === "error" &&
       usage.providerEndedWithError === true &&
       hostPriceStatus === "found";
-    if (upstream.routeFailover !== undefined) {
-      // Prod 2026-12-11 (78daac61): OpenUncensored answered 3x 429, the
-      // request failed over to NanoGPT and the step finished there. The turn
-      // is billed from the wire (OpenUncensored attempts + the failover
-      // request as its own NanoGPT row); this estimate only feeds the live
-      // usage figure. The vendor failure is the provider's own error row.
-      logger.info(OperationalOutcome.ROUTE_FAILOVER_STEP_BILLED_ON_WIRE, {
-        ...billingEvidence,
-        routeFailover: upstream.routeFailover,
-      });
-    } else if (billedFromReportedUsage) {
+    if (billedFromReportedUsage) {
       logger.info(
         OperationalOutcome.UPSTREAM_COST_FROM_REPORTED_USAGE,
         billingEvidence,

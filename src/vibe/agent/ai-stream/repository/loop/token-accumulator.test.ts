@@ -359,7 +359,7 @@ describe("upstreamCostToCredits", () => {
   it("applies markup at ledger precision without a minimum charge", () => {
     expect(upstreamCostToCredits(0.01)).toBe(expectedReceiptCredits(0.01));
     expect(upstreamCostToCredits(0.0123)).toBe(expectedReceiptCredits(0.0123));
-    expect(upstreamCostToCredits(0.000001)).toBe(0.00016);
+    expect(upstreamCostToCredits(0.000001)).toBe(expectedReceiptCredits(0.000001));
     expect(upstreamCostToCredits(0.00000000001)).toBe(0);
     expect(upstreamCostToCredits(1)).toBe(expectedReceiptCredits(1));
   });
@@ -574,10 +574,26 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     }
   });
 
-  it("counts a step an OpenUncensored route failover served instead of warning", () => {
-    // Prod 2026-12-11 (78daac61): 3x 429 key_lookup_throttled, the request
-    // went to NanoGPT and is billed there as its own charge row.
-    const model = getChatModelById(ChatModelId.GLM_5_3_UNCENSORED);
+  it("counts NanoGPT replacement receipts once in the OpenUncensored turn meter", () => {
+    // Two OpenUncensored requests returned 429 on all attempts. NanoGPT
+    // finished both steps and its wire receipts supplied the separate debits.
+    const model = chatModelOptionsPool.find(
+      (option) =>
+        option.id === ChatModelId.GLM_5_3_FLASH_UNCENSORED &&
+        option.apiProvider === ApiProvider.OPENUNCENSORED,
+    );
+    expect(model).toBeDefined();
+    if (!model) {
+      return;
+    }
+    const ctx = freshCounters();
+    const paidUsd = 0.22804225;
+    TokenAccumulator.accumulate(ctx, FIRST_STEP);
+    TokenAccumulator.recordUpstreamCost(ctx, model, FIRST_STEP, {
+      costUsd: paidUsd,
+      provider: "openuncensored",
+      reportedUsage: { cost: paidUsd },
+    }, logger);
     const upstream = readStepUpstreamCost({
       [ApiProvider.OPENUNCENSORED]: {
         requestId: null,
@@ -588,13 +604,21 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     const warn = spyOn(logger, "warn");
     const info = spyOn(logger, "info");
     try {
-      TokenAccumulator.recordUpstreamCost(
-        freshCounters(),
-        model,
-        FIRST_STEP,
-        upstream,
-        logger,
+      const replacementSteps = [
+        { inputTokens: 48_392, outputTokens: 27, cachedInputTokens: 0, cacheWriteTokens: 0 },
+        { inputTokens: 49_460, outputTokens: 841, cachedInputTokens: 46_080, cacheWriteTokens: 0 },
+      ];
+      const replacementCredits = expectedReceiptCredits(0.0097, ApiProvider.NANO_GPT) +
+        expectedReceiptCredits(0.0045744, ApiProvider.NANO_GPT);
+      for (const step of replacementSteps) {
+        TokenAccumulator.accumulate(ctx, step);
+        TokenAccumulator.recordUpstreamCost(ctx, model, step, upstream, logger);
+      }
+      expect(TokenAccumulator.spentCredits(ctx, model) + replacementCredits).toBeCloseTo(
+        expectedReceiptCredits(paidUsd, ApiProvider.OPENUNCENSORED) + replacementCredits,
+        6,
       );
+      expect(ctx.upstreamCostMissingSteps).toBe(0);
       expect(warn).not.toHaveBeenCalled();
       expect(info).toHaveBeenCalledWith(
         OperationalOutcome.ROUTE_FAILOVER_STEP_BILLED_ON_WIRE,
