@@ -542,16 +542,21 @@ class ReadinessProbeShellTest(unittest.TestCase):
         drain = (HERE / "ha-node-drain.sh").read_text().replace("/etc/ha-failover/ha.env", "/dev/null")
         watchdog = (HERE.parent / "ha/failover/ha-failover.sh").read_text()
         watchdog = watchdog.split('case "${1:-status}" in')[0].replace(
-            "CONF=/etc/ha-failover/ha.env", "CONF=/dev/null"
+            'CONF="${HA_NODE_ENV:-/etc/ha-failover/ha.env}"', "CONF=/dev/null"
         ) + "\napp_probe\n"
         curl = r'''curl() {
-    [ "$1" = -fs ] && [ "$2" = --max-time ] && [ "$3" = 6 ] || return 90
+    local options=-fs writeout='%{http_code}'
+    if [ "$EXPECT_WATCHDOG" = yes ]; then
+        options=-s
+        writeout='\n%{http_code}|%{time_connect}|%header{x-ha-readiness}|%header{x-ha-readiness-detail}'
+    fi
+    [ "$1" = "$options" ] && [ "$2" = --max-time ] && [ "$3" = 6 ] || return 90
     shift 3
     [ "$1" = --noproxy ] && [ "$2" = '*' ] || return 90
     shift 2
     [ "$1" = -A ] && [ "$2" = unbottled-ha-probe/1 ] || return 90
     shift 2
-    [ "$1" = -w ] && [ "$2" = '%{http_code}' ] || return 90
+    [ "$1" = -w ] && [ "$2" = "$writeout" ] || return 90
     shift 2
     if [ "$EXPECT_PUBLIC" = yes ]; then
         [ "$1" = --resolve ] && [ "$2" = example.com:443:192.0.2.1 ] || return 90
@@ -560,7 +565,11 @@ class ReadinessProbeShellTest(unittest.TestCase):
     else
         [ "$#" = 1 ] && [ "$1" = http://127.0.0.1:3100/_ha/ready ] || return 90
     fi
-    printf '%s\n%s' "$BODY" "$STATUS"
+    if [ "$EXPECT_WATCHDOG" = yes ]; then
+        printf '%s\n\n%s|0.001000|v1-ready|renderer-http-200' "$BODY" "$STATUS"
+    else
+        printf '%s\n%s' "$BODY" "$STATUS"
+    fi
     return "$CURL_EXIT"
 }
 '''
@@ -589,6 +598,7 @@ class ReadinessProbeShellTest(unittest.TestCase):
                             ["bash", "-c", curl + script, "fixture", *args],
                             env={
                                 **env, "EXPECT_PUBLIC": public, "BODY": body,
+                                "EXPECT_WATCHDOG": "yes" if not args else "no",
                                 "STATUS": status, "CURL_EXIT": curl_exit,
                             },
                             capture_output=True, text=True, timeout=5,
