@@ -204,14 +204,19 @@ export class CortexEditRepository {
       if (startLine > lineCount || endLine > lineCount) {
         return {
           ok: false,
-          failure: fail({
-            message: t("patch.errors.lineRangeOutOfBounds", {
-              startLine,
-              endLine,
-              lineCount,
+          failure: withRouteFailureSource(
+            fail({
+              message: t("patch.errors.lineRangeOutOfBounds", {
+                startLine,
+                endLine,
+                lineCount,
+              }),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
             }),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          }),
+            "handler-result",
+            "cortex-edit-range-out-of-bounds",
+            { startLine, endLine, lineCount },
+          ),
         };
       }
       return {

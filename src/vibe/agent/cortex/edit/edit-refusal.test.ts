@@ -194,6 +194,28 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
       expect(wholeFile.message).toContain("newContent");
       expect(wholeFile.message).toContain(CORTEX_WRITE_ALIAS);
     }
+    const outOfBounds = await CortexEditRepository.editFile({
+      user,
+      userId: user.id,
+      path,
+      startLine: 1,
+      endLine: 2,
+      newContent: "replacement fixture",
+      locale: defaultLocale,
+      logger,
+      t,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    });
+    expect(outOfBounds).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      message: t("patch.errors.lineRangeOutOfBounds", { startLine: 1, endLine: 2, lineCount: 1 }),
+    });
+    expect(httpFailureSource(outOfBounds)).toEqual({
+      stage: "handler-result",
+      denialCode: "cortex-edit-range-out-of-bounds",
+      evidence: { startLine: 1, endLine: 2, lineCount: 1 },
+    });
   } finally {
     getNode.mockRestore();
     byName.mockRestore();
