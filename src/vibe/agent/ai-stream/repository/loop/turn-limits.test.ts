@@ -2010,7 +2010,13 @@ it("reports malformed wire JSON separately from a missing wrapper target", async
 });
 
 it("keeps the malformed argument shape when the provider supplied no wire receipt", async () => {
-  spyOn(toolCallWire, "takeToolCallWireEvidence").mockReturnValue(undefined);
+  const takeWireEvidence = toolCallWire.takeToolCallWireEvidence;
+  spyOn(toolCallWire, "takeToolCallWireEvidence").mockImplementation((id) => {
+    // The following replay reuses fixture tool-call IDs. Consume this one's
+    // wire evidence even though this test makes it unavailable to the loop.
+    takeWireEvidence(id);
+    return undefined;
+  });
   const args = '{"toolName": "private marker ✨';
   const { loop, dispatch, warnings } = makeRenameReplay(
     [{ answer: "Hello!", args }, { args: rename }],
@@ -3163,7 +3169,7 @@ it("finishes normally when the last allowed step is a final answer", async () =>
 
 it.each([
   [ChatModelId.GROK_4_7, 6, 1],
-  [ChatModelId.UNCENSORED_LM_V1_2, 7, 6.5],
+  [ChatModelId.UNCENSORED_LM_V1_2, 10, 6.5],
 ] as const)(
   "settles completed usage before an unaffordable round on %s",
   async (model, creditBalance, modelCost) => {
@@ -3318,9 +3324,11 @@ it("refuses an unaffordable prepared first request before calling inference", as
 });
 
 it("stops before dispatch when preparing the next step spends its budget", async () => {
+  const creditBalance = 30;
+  const compactionCredits = 17;
   const { loop, replay, notice, deduction, settled } = makeToolLoop({
     model: ChatModelId.KIMI_K3,
-    creditBalance: 25,
+    creditBalance,
     finalAnswerAfter: 2,
   });
   loop.p.midStreamCompactingThreshold = 1;
@@ -3328,7 +3336,7 @@ it("stops before dispatch when preparing the next step spends its budget", async
     MidStreamCompactingHandler,
     "compact",
   ).mockImplementation(async ({ ctx, stepMessages }) => {
-    ctx.dbWriter.totalCreditsDeducted += 17;
+    ctx.dbWriter.totalCreditsDeducted += compactionCredits;
     return { messages: stepMessages, compactingMessageId: crypto.randomUUID() };
   });
 
@@ -3356,7 +3364,9 @@ it("stops before dispatch when preparing the next step spends its budget", async
     }),
   );
   expect(deduction).toHaveBeenCalledTimes(1);
-  expect(deduction.mock.calls[0][0].amount).toBeLessThanOrEqual(8);
+  expect(deduction.mock.calls[0][0].amount).toBeLessThanOrEqual(
+    creditBalance - compactionCredits,
+  );
   expect(settled).toHaveBeenCalledTimes(1);
 });
 
