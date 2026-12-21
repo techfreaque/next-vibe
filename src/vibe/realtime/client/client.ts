@@ -2740,8 +2740,10 @@ function connect(logger: EndpointLogger): void {
 
   clearReconnectTimer();
   clearVisibilityResumeTimer();
-  if (upgradeTicketMode && wsTicketProvider !== null) {
-    // Tickets are single-use: every upgrade asks for its own.
+  if (upgradeTicketMode && wsTicketProvider !== null && !usesEventStream()) {
+    // Tickets are single-use: every WebSocket upgrade asks for its own.
+    // The HTTP event stream already carries same-origin cookies and must not
+    // stall behind a ticket fetch (prod 8YJqDpD3i5wDO2Mv 12-21).
     ticketFetchInFlight = true;
     ticketFetchStartedAt = Date.now();
     lastLogger = logger;
@@ -2965,6 +2967,7 @@ function openSocket(
         : closedAt - lastApplicationEventAt;
     lastApplicationEventAt = null;
     if (
+      transport === "websocket" &&
       socketOpenedAt === null &&
       event.code === WS_ABNORMAL_CLOSE_CODE &&
       onlineAtClose &&
