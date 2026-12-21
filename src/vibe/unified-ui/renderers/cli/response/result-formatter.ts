@@ -16,7 +16,7 @@ import { getFullPath } from "../../../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
 import type { ContentBlock } from "../../../../core/route/response.schema";
-import type { WidgetData } from "../../../../core/utils/json";
+import { type WidgetData, WidgetDataSchema } from "../../../../core/utils/json";
 import { parseError } from "../../../../core/utils/parse-error";
 import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
 import type { JwtPayloadType } from "../../../../identity/auth/types";
@@ -277,12 +277,23 @@ export class CliResultFormatter {
       // Save ContentResponse images to .tmp/screenshots/ for CLI
       const processedData = saveContentResponseImages(data);
 
+      // Apply local response schema defaults when rendering payloads from older
+      // remote instances; fall back to the raw payload if validation fails so
+      // schema-tolerant widgets can still render partial responses.
+      const parsedResponse = endpoint.responseSchema?.safeParse(processedData);
+      const parsedWidgetData = parsedResponse?.success
+        ? WidgetDataSchema.safeParse(parsedResponse.data)
+        : undefined;
+      const renderData = parsedWidgetData?.success
+        ? parsedWidgetData.data
+        : processedData;
+
       // Create component
       const createStart = performance.now();
       const component = React.createElement(CliRenderTree, {
         endpoint,
         locale,
-        data: processedData,
+        data: renderData,
         logger,
         user,
         platform,

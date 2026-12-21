@@ -43,9 +43,9 @@ const paymentSchema = z.object({
   status: z.enum(PaymentStatusDB),
   createdAt: z.iso.datetime(),
   latestFailureCode: failureCodeSchema.nullable(),
-  declinedBeforePayment: z.boolean(),
+  declinedBeforePayment: z.boolean().default(false),
   assessment: assessmentSchema.nullable(),
-  network: networkSchema,
+  network: networkSchema.optional(),
   providerAttempts: z.array(providerAttemptSchema),
   refunds: z.array(z.object({ id: z.uuid(), status: z.enum(RefundStatusDB) })),
 });
@@ -85,7 +85,7 @@ const { GET } = createEndpoint({
       signupNetwork: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "userId",
-        schema: networkSchema,
+        schema: networkSchema.optional(),
       }),
       targetUserId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

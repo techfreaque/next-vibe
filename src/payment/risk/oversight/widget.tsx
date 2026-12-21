@@ -134,12 +134,16 @@ export function PaymentRiskOversightWidget(): JSX.Element {
     navigation.push(review.GET, { data: { paymentTransactionId } });
   };
 
+  const payments = data?.payments ?? [];
+  const disputes = data?.disputes ?? [];
+  const idAppeals = data?.idAppeals ?? [];
+  const refundAppeals = data?.refundAppeals ?? [];
   const empty =
     data &&
-    data.payments.length +
-      data.disputes.length +
-      data.idAppeals.length +
-      data.refundAppeals.length ===
+    payments.length +
+      disputes.length +
+      idAppeals.length +
+      refundAppeals.length ===
       0;
   return (
     <WidgetShell className="gap-4">
@@ -202,7 +206,7 @@ export function PaymentRiskOversightWidget(): JSX.Element {
       <FormAlertWidget field={{}} />
       {!data && response?.success !== false && <LoadingBlock />}
       {empty && <EmptyBlock title={t("empty")} />}
-      {data?.payments.map((payment) => {
+      {payments.map((payment) => {
         const scoreLabel = t("score", { score: number.format(payment.score) });
         return (
           <SectionGroup
@@ -295,11 +299,11 @@ export function PaymentRiskOversightWidget(): JSX.Element {
                 </Button>
               </Div>
             )}
-            {payment.signals.length === 0 ? (
+            {(payment.signals ?? []).length === 0 ? (
               <EmptyBlock title={t("noSignals")} />
             ) : (
               <Div className="mt-3 flex flex-col divide-y divide-border">
-                {payment.signals.map((signal) => (
+                {(payment.signals ?? []).map((signal) => (
                   <Div key={signal.code} className="min-w-0 py-2">
                     <ListItem
                       title={signal.label}
@@ -307,9 +311,9 @@ export function PaymentRiskOversightWidget(): JSX.Element {
                         points: points.format(signal.points),
                       })}
                     />
-                    {signal.evidence.length > 0 && (
+                    {(signal.evidence ?? []).length > 0 && (
                       <DetailGrid columns={3} className="px-3 pb-2">
-                        {signal.evidence.map((entry) => (
+                        {(signal.evidence ?? []).map((entry) => (
                           <DetailField
                             key={entry.key}
                             label={entry.label}
@@ -337,7 +341,7 @@ export function PaymentRiskOversightWidget(): JSX.Element {
           </SectionGroup>
         );
       })}
-      {data?.disputes.map((dispute) => {
+      {disputes.map((dispute) => {
         const provider = paymentT(dispute.provider);
         const statusLabel = dispute.status
           ? paymentT(dispute.status)
@@ -403,7 +407,7 @@ export function PaymentRiskOversightWidget(): JSX.Element {
           </SectionGroup>
         );
       })}
-      {data?.idAppeals.map((appeal) => (
+      {idAppeals.map((appeal) => (
         <SectionGroup
           key={appeal.id}
           title={idAppealT(appeal.status)}
@@ -436,7 +440,7 @@ export function PaymentRiskOversightWidget(): JSX.Element {
           )}
         </SectionGroup>
       ))}
-      {data?.refundAppeals.map((appeal) => (
+      {refundAppeals.map((appeal) => (
         <SectionGroup
           key={appeal.id}
           title={refundAppealT(appeal.status)}

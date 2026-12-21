@@ -269,3 +269,55 @@ it("reports completed pre-payment declines and excludes an authorization already
     },
   });
 });
+
+it("renders an older remote payload without network or declinedBeforePayment fields", async () => {
+  const { default: definition } = await import("./definition");
+  const { CliResultFormatter } =
+    await import("next-vibe/unified-ui/renderers/cli/response/result-formatter");
+
+  const legacyRemotePayload = {
+    targetUserId: target,
+    currentPage: 1,
+    hasMore: false,
+    block: null,
+    relatedUserIds: [],
+    payments: [
+      {
+        id: whopPayment,
+        provider: PaymentProvider.WHOP,
+        status: PaymentStatus.SUCCEEDED,
+        createdAt: "2026-12-20T17:23:36.904Z",
+        latestFailureCode: null,
+        assessment: null,
+        providerAttempts: [
+          {
+            id: crypto.randomUUID(),
+            attemptedAt: "2026-12-20T17:24:16.324Z",
+            recordedAt: "2026-12-20T17:24:22.397Z",
+            status: "paid",
+            reason: null,
+            streetAvs: "pass",
+            zipAvs: "fail",
+            threeDs: "not_verified",
+            providerRiskScore: 23,
+            providerRiskLevel: null,
+          },
+        ],
+        refunds: [],
+      },
+    ],
+  };
+
+  const rendered = await CliResultFormatter.renderWithEndpoint(
+    legacyRemotePayload,
+    definition.GET,
+    defaultLocale,
+    logger,
+    actor,
+    Platform.CLI,
+  );
+  expect(rendered).toContain("Payment attempt dossier");
+  expect(rendered).toContain(target);
+  expect(rendered).toContain(whopPayment);
+  expect(rendered).not.toContain('"targetUserId"');
+});

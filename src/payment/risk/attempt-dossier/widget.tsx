@@ -74,13 +74,15 @@ export function PaymentAttemptDossierWidget({
         <>
           <DetailGrid>
             <DetailField label={t("userId")} value={data.targetUserId} mono />
-            <DetailField
-              label={geoT("network.signup")}
-              value={formatIpNetwork(
-                data.signupNetwork,
-                geoT(`network.${data.signupNetwork.kind}`),
-              )}
-            />
+            {data.signupNetwork && (
+              <DetailField
+                label={geoT("network.signup")}
+                value={formatIpNetwork(
+                  data.signupNetwork,
+                  geoT(`network.${data.signupNetwork.kind}`),
+                )}
+              />
+            )}
             <DetailField label={t("page")} value={String(data.currentPage)} />
             <DetailField
               label={t("block")}
@@ -105,24 +107,35 @@ export function PaymentAttemptDossierWidget({
             )}
             <DetailField
               label={t("related")}
-              value={data.relatedUserIds.join(", ") || t("noneRelated")}
+              value={(data.relatedUserIds ?? []).join(", ") || t("noneRelated")}
               mono
             />
           </DetailGrid>
-          <ExternalLink href="https://db-ip.com">
-            {geoT("network.attribution")}
-          </ExternalLink>
-          {!data.payments.length && <EmptyBlock title={t("empty")} />}
-          {data.payments.map((payment) => (
+          {(data.signupNetwork ||
+            (data.payments ?? []).some(
+              (payment) =>
+                payment.network ||
+                (payment.providerAttempts ?? []).some(
+                  (attempt) => attempt.network,
+                ),
+            )) && (
+            <ExternalLink href="https://db-ip.com">
+              {geoT("network.attribution")}
+            </ExternalLink>
+          )}
+          {!(data.payments ?? []).length && <EmptyBlock title={t("empty")} />}
+          {(data.payments ?? []).map((payment) => (
             <SectionGroup key={payment.id} title={payment.id}>
               <DetailGrid>
-                <DetailField
-                  label={geoT("network.payment")}
-                  value={formatIpNetwork(
-                    payment.network,
-                    geoT(`network.${payment.network.kind}`),
-                  )}
-                />
+                {payment.network && (
+                  <DetailField
+                    label={geoT("network.payment")}
+                    value={formatIpNetwork(
+                      payment.network,
+                      geoT(`network.${payment.network.kind}`),
+                    )}
+                  />
+                )}
                 <DetailField
                   label={t("payments")}
                   value={paymentT(payment.provider)}
@@ -147,7 +160,7 @@ export function PaymentAttemptDossierWidget({
                 <DetailField
                   label={t("refunds")}
                   value={
-                    payment.refunds
+                    (payment.refunds ?? [])
                       .map(
                         (refund) => `${paymentT(refund.status)} (${refund.id})`,
                       )
@@ -176,7 +189,7 @@ export function PaymentAttemptDossierWidget({
                         new Date(payment.assessment.assessedAt),
                       )}
                     />
-                    {payment.assessment.reasons.map((reason) => (
+                    {(payment.assessment.reasons ?? []).map((reason) => (
                       <DetailField
                         key={reason.code}
                         label={riskT(reason.code)}
@@ -189,10 +202,10 @@ export function PaymentAttemptDossierWidget({
                 )}
               </SectionGroup>
               <SectionGroup title={t("providerAttempts")}>
-                {!payment.providerAttempts.length && (
+                {!(payment.providerAttempts ?? []).length && (
                   <EmptyBlock title={t("noAttempts")} />
                 )}
-                {payment.providerAttempts.map((attempt) => (
+                {(payment.providerAttempts ?? []).map((attempt) => (
                   <SectionGroup
                     key={attempt.id}
                     title={t(`state.${attempt.status}`)}
