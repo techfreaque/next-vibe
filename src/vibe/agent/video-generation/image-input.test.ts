@@ -79,6 +79,18 @@ describe("video model inputs", () => {
     ]);
   });
 
+  test("Seedance 2.0 accepts guiding video and audio as well as text", () => {
+    expect(getVideoGenModelById(VideoGenModelId.SEEDANCE_2)?.inputs).toEqual([
+      "text", "image", "video", "audio",
+    ]);
+    expect(videoGenModelCapabilities(VideoGenModelId.SEEDANCE_2)).toMatchObject({
+      acceptsText: true,
+      requiresImage: false,
+      editsVideo: true,
+      acceptsAudio: true,
+    });
+  });
+
   test("UNBOTTLED routes never count as provider evidence", () => {
     for (const def of Object.values(videoGenModelDefinitions)) {
       for (const p of def.providers) {

@@ -1531,13 +1531,14 @@ export const videoGenModelDefinitions: Record<
     parameterCount: undefined,
     contextWindow: 0,
     icon: "video",
-    inputs: ["text", "image"], // updated: 2026-11-13 from video-gen-provider-routes
+    inputs: ["text", "image", "video", "audio"],
     outputs: ["video"], // updated: 2026-07-10 from video-gen-deterministic
     providers: [
       {
         id: VideoGenModelId.SEEDANCE_2,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "bytedance/seedance-2.0",
+        sourceMedia: ["video", "audio"], // OpenRouter input_references
         creditCostPerSecond: 15.12, // updated: 2026-11-08 from openrouter.ai video_tokens (24fps, 720p)
         pricingByResolution: {
           "480p": 6.7252,
