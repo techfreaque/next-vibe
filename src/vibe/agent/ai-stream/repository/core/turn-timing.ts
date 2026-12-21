@@ -989,6 +989,7 @@ export class TurnTiming {
           this.providerTextHolds.set(attempt, {
             reason: hold.reason,
             heldChars: hold.heldChars,
+            ...(hold.markupKind && { markupKind: hold.markupKind }),
           });
         }
       },

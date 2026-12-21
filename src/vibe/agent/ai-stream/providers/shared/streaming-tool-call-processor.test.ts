@@ -24,6 +24,7 @@ import {
   maskedMarkupShape,
   maskedMarkupTailShape,
   stripEchoedToolResults,
+  type ToolCallHoldKind,
 } from "./prompt-tool-call-parser";
 import {
   forwardableEnd,
@@ -559,6 +560,7 @@ describe("forwardableEnd", () => {
     expect(forwardableEnd("Hello <to", 0)).toEqual({
       end: 6,
       confirmed: false,
+      markupKind: "partial-opener",
     });
   });
 
@@ -599,6 +601,25 @@ describe("forwardableEnd", () => {
       '```json\n{"action": "lookup", "input": {',
     ]) {
       expect(forwardableEnd(call, 0, tools).end).toBe(0);
+    }
+  });
+
+  it("reports the blocking format without returning any streamed text", () => {
+    const tools = indexPromptTools([{ function: { name: "lookup" } }]);
+    const prefix = "A visible answer\n";
+    const cases: ReadonlyArray<readonly [string, ToolCallHoldKind]> = [
+      ['```json\n{"name":"lookup","arguments":{"value":"secret', "fence"],
+      ['{"name":"lookup","arguments":{"value":"secret', "object"],
+      ['[{"name":"lookup","arguments":{"value":"secret', "bracketed"],
+      ["<function_call>undecided", "tag"],
+      ['Tool Call:\n{"name":"lookup","arguments":{"value":"secret', "header"],
+    ];
+    for (const [markup, markupKind] of cases) {
+      expect(forwardableEnd(prefix + markup, 0, tools)).toEqual({
+        end: prefix.length,
+        confirmed: false,
+        markupKind,
+      });
     }
   });
 });

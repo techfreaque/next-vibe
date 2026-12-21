@@ -30,6 +30,7 @@ import {
   type PromptToolIndex,
   scanToolCalls,
   stripEchoedToolResults,
+  type ToolCallHoldKind,
 } from "./prompt-tool-call-parser";
 import { markProviderRequestFailureLogged } from "./provider-failure-receipt";
 import { sseEventData, SseEventDecoder } from "./sse-events";
@@ -307,13 +308,15 @@ export function forwardableEnd(
   content: string,
   from: number,
   tools: PromptToolIndex | null = null,
-): { end: number; confirmed: boolean } {
+): { end: number; confirmed: boolean; markupKind?: ToolCallHoldKind } {
   const scan = scanToolCalls(content, from, tools, false, null);
   const block = scan.blocks[0];
   if (block) {
     return { end: block.start, confirmed: true };
   }
-  return { end: scan.holdFrom ?? content.length, confirmed: false };
+  return scan.holdFrom === null
+    ? { end: content.length, confirmed: false }
+    : { end: scan.holdFrom, confirmed: false, markupKind: scan.holdKind };
 }
 
 /**
@@ -626,6 +629,8 @@ export async function processStreamingResponseWithToolCalls(
   let runawayCutOff = false;
   /** Content length at the last scan (bounds rescans of a long held block). */
   let lastScanLength = 0;
+  // Keep the scanner's category for chunks that cannot resolve its candidate.
+  let markupKind: ToolCallHoldKind | undefined;
   /** Echoed "[Tool Result for ...]" blocks dropped from the visible text. */
   let echoedToolResults = 0;
   /**
@@ -1221,6 +1226,7 @@ export async function processStreamingResponseWithToolCalls(
         hasDetectedToolCalls = false;
         toolMarkupStart = 0;
         lastScanLength = 0;
+        markupKind = undefined;
         return true;
       };
 
@@ -1443,11 +1449,13 @@ export async function processStreamingResponseWithToolCalls(
                   accumulatedContent.length - lastScanLength < 2_000;
                 if (!hasDetectedToolCalls && !skipRescan) {
                   lastScanLength = accumulatedContent.length;
-                  const { end, confirmed } = forwardableEnd(
+                  const scan = forwardableEnd(
                     accumulatedContent,
                     forwardedUpTo,
                     toolIndex,
                   );
+                  const { end, confirmed } = scan;
+                  markupKind = scan.markupKind;
                   visibleEnd =
                     echoHoldFrom === null || confirmed
                       ? end
@@ -1538,12 +1546,14 @@ export async function processStreamingResponseWithToolCalls(
                 forwardedUpTo = Math.max(forwardedUpTo, visibleEnd);
                 const heldChars = accumulatedContent.length - forwardedUpTo;
                 if (heldChars > 0 && !hasDetectedToolCalls && wireBody) {
+                  const echoHeld =
+                    echoHoldFrom !== null && echoHoldFrom <= visibleEnd;
                   reportWireTextHold(wireBody, {
-                    reason:
-                      echoHoldFrom !== null && echoHoldFrom <= visibleEnd
-                        ? "echoed-tool-result"
-                        : "tool-markup-candidate",
+                    reason: echoHeld
+                      ? "echoed-tool-result"
+                      : "tool-markup-candidate",
                     heldChars,
+                    ...(!echoHeld && markupKind && { markupKind }),
                   });
                 }
               } else if (
@@ -1739,6 +1749,7 @@ export async function processStreamingResponseWithToolCalls(
                   forwardedReasoningChars = 0;
                   toolMarkupStart = 0;
                   lastScanLength = 0;
+                  markupKind = undefined;
                   echoedToolResults = 0;
                   activeResponse = retryResponse;
                   reader.releaseLock();

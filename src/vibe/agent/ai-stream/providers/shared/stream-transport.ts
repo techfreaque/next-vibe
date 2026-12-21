@@ -14,6 +14,7 @@ import {
 } from "../../repository/core/constants";
 import { wireToolValidationReceipts } from "../../repository/core/tool-validation-delivery";
 import type { TurnTiming } from "../../repository/core/turn-timing";
+import type { ToolCallHoldKind } from "./prompt-tool-call-parser";
 
 const streamingRequest = z.looseObject({
   stream: z.literal(true),
@@ -198,6 +199,7 @@ const wireOutputObservers = new WeakMap<
 export type WireTextHold = {
   reason: "tool-markup-candidate" | "echoed-tool-result";
   heldChars: number;
+  markupKind?: ToolCallHoldKind;
 };
 
 export function reportWireTextHold(

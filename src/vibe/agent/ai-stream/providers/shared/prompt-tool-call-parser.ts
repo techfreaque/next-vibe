@@ -777,10 +777,34 @@ export interface ToolCallBlock {
   canonical: boolean;
 }
 
-export interface ToolCallScan {
+export type ToolCallHoldKind =
+  | "partial-opener"
+  | "tag"
+  | "fence"
+  | "object"
+  | "bracketed"
+  | "header";
+
+type ToolCallScan = {
   blocks: ToolCallBlock[];
+} &
   /** Streaming only: undecided markup starts here and must be held back. */
-  holdFrom: number | null;
+  ({ holdFrom: number; holdKind: ToolCallHoldKind } | { holdFrom: null });
+
+function pendingMarkupKind(first: string): ToolCallHoldKind {
+  switch (first) {
+    case "<":
+      return "tag";
+    case "`":
+    case "~":
+      return "fence";
+    case "{":
+      return "object";
+    case "[":
+      return "bracketed";
+    default:
+      return "header";
+  }
 }
 
 type Classified =
@@ -888,7 +912,11 @@ export function scanToolCalls(
         content.length - start <= MAX_PENDING_TOOL_CALL_CHARS &&
         blocks.length === 0
       ) {
-        return { blocks, holdFrom: start };
+        return {
+          blocks,
+          holdFrom: start,
+          holdKind: pendingMarkupKind(content[start]),
+        };
       }
       pos = start + 1;
       continue;
@@ -908,7 +936,7 @@ export function scanToolCalls(
   if (!final && blocks.length === 0) {
     const tail = partialTail(ctx, from);
     if (tail !== null) {
-      return { blocks, holdFrom: tail };
+      return { blocks, holdFrom: tail, holdKind: "partial-opener" };
     }
   }
   return { blocks, holdFrom: null };

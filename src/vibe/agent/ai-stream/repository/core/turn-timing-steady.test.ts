@@ -2482,7 +2482,11 @@ it("names why the text was held in the held-output warning", () => {
     attempt?.observeRead(512, now, "chunk");
     attempt?.wireOutput("text");
     attempt?.textHold({ reason: "tool-markup-candidate", heldChars: 120 });
-    attempt?.textHold({ reason: "tool-markup-candidate", heldChars: 980 });
+    attempt?.textHold({
+      reason: "tool-markup-candidate",
+      heldChars: 980,
+      markupKind: "fence",
+    });
     attempt?.textHold({ reason: "echoed-tool-result", heldChars: 40 });
     now = 40_893;
     attempt?.observeRead(0, now, "eof");
@@ -2514,7 +2518,11 @@ it("names why the text was held in the held-output warning", () => {
         slowTurnTiming: expect.objectContaining({
           providerAttempts: [
             expect.objectContaining({
-              textHold: { reason: "tool-markup-candidate", heldChars: 980 },
+              textHold: {
+                reason: "tool-markup-candidate",
+                heldChars: 980,
+                markupKind: "fence",
+              },
             }),
           ],
         }),
