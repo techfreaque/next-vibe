@@ -161,7 +161,6 @@ export const translations: typeof enTranslations = {
         "समीक्षा ज़रूरी। सिर्फ़ सोर्स रिकॉर्ड से घरेलू करेंसी में सेटलमेंट या टैक्स तय नहीं हो सकता।",
     },
   },
-  dailyReconciliationGap: "{{day}} (UTC) के लिए {{provider}} की बिलिंग में अंतर",
   openRouterReconciliation: {
     window: "{{from}} – {{to}} UTC",
     modelDay: "{{day}} · {{model}}",

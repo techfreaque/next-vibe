@@ -179,8 +179,6 @@ export const translations: typeof enTranslations = {
         "Contrôle requis. La source seule ne justifie ni le règlement dans la devise de la société ni la taxe.",
     },
   },
-  dailyReconciliationGap:
-    "Écarts de facturation de {{provider}} le {{day}} (UTC)",
   openRouterReconciliation: {
     window: "{{from}} – {{to}} UTC",
     modelDay: "{{day}} · {{model}}",

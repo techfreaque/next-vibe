@@ -171,7 +171,6 @@ export const translations = {
         "Needs review. A source record alone cannot establish domestic-currency settlement or tax.",
     },
   },
-  dailyReconciliationGap: "{{provider}} billing discrepancies for {{day}} UTC",
   openRouterReconciliation: {
     window: "{{from}} – {{to}} UTC",
     modelDay: "{{day}} · {{model}}",

@@ -180,8 +180,6 @@ export const translations: typeof enTranslations = {
         "Prüfung erforderlich. Ein Quelldatensatz allein belegt weder den Ausgleich in Unternehmenswährung noch die Steuer.",
     },
   },
-  dailyReconciliationGap:
-    "Abrechnungsabweichungen bei {{provider}} am {{day}} (UTC)",
   openRouterReconciliation: {
     window: "{{from}} – {{to}} UTC",
     modelDay: "{{day}} · {{model}}",

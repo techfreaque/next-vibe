@@ -179,8 +179,6 @@ export const translations: typeof enTranslations = {
         "Precisa de revisão. Só o documento de origem não comprova a liquidação em moeda nacional nem o tributo.",
     },
   },
-  dailyReconciliationGap:
-    "Divergências de cobrança da {{provider}} em {{day}} (UTC)",
   openRouterReconciliation: {
     window: "{{from}} – {{to}} UTC",
     modelDay: "{{day}} · {{model}}",

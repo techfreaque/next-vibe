@@ -181,8 +181,6 @@ export const translations: typeof enTranslations = {
         "Verifica necessaria. La fonte da sola non documenta il regolamento nella valuta della società né l’imposta.",
     },
   },
-  dailyReconciliationGap:
-    "Differenze di fatturazione di {{provider}} del {{day}} (UTC)",
   openRouterReconciliation: {
     window: "{{from}} – {{to}} UTC",
     modelDay: "{{day}} · {{model}}",

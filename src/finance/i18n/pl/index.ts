@@ -173,8 +173,6 @@ export const translations: typeof enTranslations = {
         "Wymaga sprawdzenia. Zapis źródłowy nie wystarcza do potwierdzenia rozliczenia w walucie firmy ani podatku.",
     },
   },
-  dailyReconciliationGap:
-    "Rozbieżności w rozliczeniach {{provider}} z dnia {{day}} (UTC)",
   openRouterReconciliation: {
     window: "{{from}} – {{to}} UTC",
     modelDay: "{{day}} · {{model}}",
