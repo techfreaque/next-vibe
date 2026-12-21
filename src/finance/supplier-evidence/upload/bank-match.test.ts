@@ -258,3 +258,28 @@ describe("supplier invoice PDF reading", () => {
     ).toBe(false);
   });
 });
+
+it("requires the printed issue date before a localized paid invoice can match early", () => {
+  const receipt = {
+    text: [
+      "Facture acquittée",
+      "INV-2026-104 / Émise le 20 octobre 2026",
+      "Virement reçu le 2 octobre 2026 119,00 €",
+      "RESTE À PAYER 0,00 €",
+      "Règlement intégral reçu.",
+    ].join("\n"),
+    incomplete: false,
+  };
+  const facts = {
+    ...invoice,
+    date: "2026-10-20",
+    reference: "INV-2026-104",
+  };
+  expect(confirmsPaidReceipt(receipt, facts)).toBe(true);
+  expect(
+    confirmsPaidReceipt(receipt, { ...facts, date: "2026-10-02" }),
+  ).toBe(false);
+  expect(
+    confirmsPaidReceipt({ ...receipt, text: `${receipt.text}\nUnpaid` }, facts),
+  ).toBe(false);
+});

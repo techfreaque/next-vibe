@@ -1,4 +1,7 @@
-import { extractSupplierDocument } from "@/messenger/system-mailbox/bills/parser";
+import {
+  extractSupplierDocument,
+  isFullPaymentStatus,
+} from "@/messenger/system-mailbox/bills/parser";
 
 import { parseEvidenceAmount } from "../rules";
 import type { InvoiceFacts } from "./bank-match";
@@ -43,7 +46,5 @@ export function confirmsPaidReceipt(
   }
   // Labels alone (including "Receipt" and "Amount paid") can also occur on
   // unpaid or partially paid documents. Require an explicit paid status.
-  return lines.some((line) =>
-    /^(?:(?:payment\s+)?status\s*[:-]?\s*)?(?:paid|paid in full)$/i.test(line),
-  );
+  return extraction.paidInFull === true || lines.some(isFullPaymentStatus);
 }

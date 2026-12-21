@@ -8,7 +8,7 @@ export interface SupplierDocument {
 
 export type SupplierReceipt = Omit<SupplierDocument, "taxAmount">;
 
-export type Extraction =
+export type Extraction = { paidInFull?: true } & (
   | { document: SupplierDocument; issue: null }
   | {
       document: null;
@@ -22,7 +22,8 @@ export type Extraction =
        * which the caller decides.
        */
       noTaxShown?: boolean;
-    };
+    }
+);
 
 const months = [
   "january",
@@ -40,7 +41,7 @@ const months = [
 ];
 
 function fieldValues(lines: readonly string[], names: string): string[] {
-  const pattern = new RegExp(`^(?:${names})(?:\\s*[:#]\\s*|\\s+|$)(.*)$`, "i");
+  const pattern = new RegExp(`^(?:${names})(?:\\s*[:#]\\s*|\\s+|$)(.*)$`, "iu");
   return lines.flatMap((line, index) => {
     const match = pattern.exec(line);
     const value = match && (match[1]?.trim() || lines[index + 1]);
@@ -52,24 +53,48 @@ function field(lines: readonly string[], names: string): string | undefined {
   return fieldValues(lines, names)[0];
 }
 
+const frenchMonths = [
+  "janvier",
+  "février",
+  "mars",
+  "avril",
+  "mai",
+  "juin",
+  "juillet",
+  "août",
+  "septembre",
+  "octobre",
+  "novembre",
+  "décembre",
+];
+
 function documentDay(input: string): string | undefined {
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input);
+  const slash = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(input);
   let year = Number(iso?.[1]);
   let month = Number(iso?.[2]);
   let day = Number(iso?.[3]);
-  if (!iso) {
+  if (slash) {
+    const first = Number(slash[1]);
+    const second = Number(slash[2]);
+    // The PDF carries no locale for a slash date. Only accept one clear day.
+    if (first !== second && first <= 12 && second <= 12) {
+      return undefined;
+    }
+    year = Number(slash[3]);
+    month = first > 12 ? second : first;
+    day = first > 12 ? first : second;
+  } else if (!iso) {
     const american = /^([a-z]+) (\d{1,2}),? (\d{4})$/i.exec(input);
-    const international = /^(\d{1,2}) ([a-z]+) (\d{4})$/i.exec(input);
-    const label = american?.[1] ?? international?.[2];
+    const international = /^(\d{1,2}) (\p{L}+) (\d{4})$/iu.exec(input);
+    const label = (american?.[1] ?? international?.[2])?.toLowerCase();
     if (!label) {
       return undefined;
     }
-    month =
-      months.findIndex(
-        (value) =>
-          value === label.toLowerCase() ||
-          value.slice(0, 3) === label.toLowerCase(),
-      ) + 1;
+    const english = months.findIndex(
+      (value) => value === label || value.slice(0, 3) === label,
+    );
+    month = (english >= 0 ? english : frenchMonths.indexOf(label)) + 1;
     day = Number(american?.[2] ?? international?.[1]);
     year = Number(american?.[3] ?? international?.[3]);
   }
@@ -145,6 +170,116 @@ function money(
   return amount ? { currency, amount } : undefined;
 }
 
+export function isFullPaymentStatus(line: string): boolean {
+  return (
+    /^(?:(?:payment\s+)?status\s*[:-]?\s*)?(?:paid|paid in full)$/i.test(
+      line,
+    ) || /^paid in full by bank transfer(?:\.\s*(?:thank you\.)?)?$/i.test(line)
+  );
+}
+
+function settledPaymentTotal(
+  lines: readonly string[],
+  nativeCurrency?: string,
+): ReturnType<typeof money> {
+  const [payment, otherPayment] = fieldValues(
+    lines,
+    "Payment(?=\\s*[:#]|\\s+(?:[A-Z]{3}\\s|[$£€¥0-9])|$)",
+  );
+  const [balance, otherBalance] = fieldValues(lines, "Balance due");
+  if (
+    !payment ||
+    !balance ||
+    otherPayment ||
+    otherBalance ||
+    !lines.some(isFullPaymentStatus)
+  ) {
+    return undefined;
+  }
+  const due = money(balance, nativeCurrency);
+  if (due?.amount !== "0.0000") {
+    return undefined;
+  }
+  const gross = money(payment, due.currency);
+  return gross?.currency === due.currency ? gross : undefined;
+}
+
+function frenchPaidInvoice(
+  lines: readonly string[],
+  nativeCurrency?: string,
+): { receipt: SupplierReceipt; taxAmount?: string } | undefined {
+  if (!lines.some((line) => /(?:^|\s)facture acquittée$/iu.test(line))) {
+    return undefined;
+  }
+  const [issue, otherIssue] = lines
+    .map((line) =>
+      /^([a-z0-9][a-z0-9_/-]{1,79})\s*[/•]\s*émise? le (.+)$/iu.exec(line),
+    )
+    .filter(Boolean);
+  const reference = issue?.[1];
+  const rawDate = issue?.[2];
+  const date = rawDate && documentDay(rawDate);
+  if (!reference || !date || otherIssue) {
+    return undefined;
+  }
+  const [transfer, otherTransfer] = fieldValues(
+    lines,
+    "Virement reçu le \\d{1,2} \\p{L}+ \\d{4}",
+  );
+  const embeddedBalances = lines.flatMap((line) => {
+    const match = /\breste à payer (.+?)\.?$/iu.exec(line);
+    return match?.[1] ? [match[1]] : [];
+  });
+  const [balance, otherBalance] = embeddedBalances;
+  if (!balance || otherBalance || otherTransfer) {
+    return undefined;
+  }
+  const due = money(balance, nativeCurrency);
+  const [total, otherTotal] = fieldValues(lines, "Total");
+  // A transfer is the invoice total only when the document confirms it
+  // received the full payment and explicitly shows a zero balance.
+  const fullTransfer = lines.some((line) =>
+    /^règlement intégral reçu(?:\.|$)/iu.test(line),
+  );
+  const rawGross = total ?? (fullTransfer ? transfer : undefined);
+  const gross = rawGross && money(rawGross, nativeCurrency);
+  const transferred = transfer && money(transfer, nativeCurrency);
+  if (
+    !gross ||
+    (transfer &&
+      (!transferred ||
+        transferred.currency !== gross.currency ||
+        transferred.amount !== gross.amount)) ||
+    otherTotal ||
+    due?.amount !== "0.0000" ||
+    due.currency !== gross.currency ||
+    (nativeCurrency && gross.currency !== nativeCurrency) ||
+    toUnits(gross.amount) <= BigInt(0)
+  ) {
+    return undefined;
+  }
+  const taxValues = lines.flatMap((line) => {
+    const match = /\bTVA facturée (.+)$/iu.exec(line);
+    return match?.[1] ? [match[1]] : [];
+  });
+  const [rawTax, otherTax] = taxValues;
+  const tax = rawTax && money(rawTax, gross.currency);
+  return {
+    receipt: {
+      reference,
+      date,
+      currency: gross.currency,
+      grossAmount: gross.amount,
+    },
+    ...(!otherTax &&
+    tax &&
+    tax.currency === gross.currency &&
+    toUnits(tax.amount) <= toUnits(gross.amount)
+      ? { taxAmount: tax.amount }
+      : {}),
+  };
+}
+
 function invoiceReceipt(
   lines: readonly string[],
   nativeCurrency?: string,
@@ -160,7 +295,9 @@ function invoiceReceipt(
   const total =
     field(lines, "Grand total|Invoice total|Total paid|Amount paid") ??
     field(lines, "Total");
-  const parsedGross = total && money(total, nativeCurrency);
+  const parsedGross = total
+    ? money(total, nativeCurrency)
+    : settledPaymentTotal(lines, nativeCurrency);
   if (
     !reference ||
     !/^[A-Za-z0-9][A-Za-z0-9_/-]{1,79}$/.test(reference) ||
@@ -378,6 +515,7 @@ export function extractSupplierDocument(
   ];
   let ambiguous = false;
   let hasOpenRouterReceipt = false;
+  let paidInFull = false;
   let taxDisclosed = false;
   let noTaxShown = false;
   const receipts: SupplierReceipt[] = [];
@@ -408,10 +546,15 @@ export function extractSupplierDocument(
       openRouter ??
       invoiceReceipt(lines, nativeCurrency) ??
       openRouterReceipt(lines, nativeCurrency);
-    const notice = invoice
+    const frenchInvoice = invoice
       ? undefined
-      : chargeNotice(lines, nativeCurrency, mailDate);
-    const receipt = invoice ?? notice;
+      : frenchPaidInvoice(lines, nativeCurrency);
+    const notice =
+      invoice || frenchInvoice
+        ? undefined
+        : chargeNotice(lines, nativeCurrency, mailDate);
+    const receipt = invoice ?? frenchInvoice?.receipt ?? notice;
+    paidInFull ||= Boolean(frenchInvoice);
     hasOpenRouterReceipt ||= Boolean(openRouter);
     const textDisclosesTax = lines.some((line) =>
       /^(?:total tax|sales tax|tax amount|tax|vat amount|vat|(?:incl\.?|including|plus|\+)\s+(?:vat|tax))(?!\s+(?:id|number|registration)\b)(?:\s|:|#|$)/i.test(
@@ -427,7 +570,12 @@ export function extractSupplierDocument(
           subtotalIsTotal(lines, receipt) ||
           singleSummaryItemIsTotal(lines, receipt));
     }
-    const extracted = receipt && documentWithTax(lines, receipt);
+    const extracted = frenchInvoice
+      ? frenchInvoice.taxAmount && {
+          ...frenchInvoice.receipt,
+          taxAmount: frenchInvoice.taxAmount,
+        }
+      : receipt && documentWithTax(lines, receipt);
     return extracted ? [extracted] : [];
   });
   const [first] = candidates;
@@ -452,12 +600,16 @@ export function extractSupplierDocument(
   ) {
     return { document: null, issue: "conflictingDocuments" };
   }
+  const paymentStatus: Pick<Extraction, "paidInFull"> = paidInFull
+    ? { paidInFull: true }
+    : {};
   return first
-    ? { document: first, issue: null }
+    ? { document: first, issue: null, ...paymentStatus }
     : {
         document: null,
         issue: "missingFields",
         receipt,
+        ...paymentStatus,
         ...(hasOpenRouterReceipt && !taxDisclosed
           ? { taxUndisclosed: true }
           : {}),

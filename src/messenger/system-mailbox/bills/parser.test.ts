@@ -484,3 +484,88 @@ test("builds a stable identity for a renewal mail without an invoice number", ()
   );
   expect(otherCurrency.document === null && otherCurrency.receipt).toBeFalsy();
 });
+
+test("uses a French paid invoice's issue day and keeps its transfer day separate", () => {
+  const receipt = [
+    "Example SARL FACTURE ACQUITTÉE",
+    "INV-2026-072 / Émise le 20 octobre 2026",
+    "TVA facturée 0,00 €",
+    "Virement reçu le 2 octobre 2026 72,50 €",
+    "RESTE À PAYER 0,00 €",
+    "Règlement intégral reçu. Aucun nouveau paiement à effectuer.",
+  ].join("\n");
+  expect(extractSupplierDocument([receipt])).toEqual({
+    document: {
+      reference: "INV-2026-072",
+      date: "2026-10-20",
+      currency: "EUR",
+      grossAmount: "72.5000",
+      taxAmount: "0.0000",
+    },
+    issue: null,
+    paidInFull: true,
+  });
+  for (const invalid of [
+    receipt.replace("RESTE À PAYER 0,00", "RESTE À PAYER 5,00"),
+    receipt.replace("20 octobre", "31 novembre"),
+    receipt.replace("Règlement intégral reçu.", ""),
+    `${receipt}\nTotal 30,00 €`,
+    `${receipt}\nINV-2026-026 / Émise le 21 octobre 2026`,
+  ]) {
+    expect(extractSupplierDocument([invalid]).document).toBeNull();
+    expect(extractSupplierDocument([invalid]).paidInFull).toBeUndefined();
+  }
+});
+
+test("reads a French paid invoice with a printed total and keeps unprinted tax for review", () => {
+  const receipt = [
+    "Facture acquittée",
+    "INV-2026-087 • Émis le 26 novembre 2026",
+    "Prestation réalisée le 16 novembre 2026.",
+    "Total 87,00 €",
+    "87,00 € réglés via Stripe le 12 novembre 2026. Reste à payer 0,00 €.",
+  ].join("\n");
+  expect(extractSupplierDocument([receipt])).toEqual({
+    document: null,
+    issue: "missingFields",
+    receipt: {
+      reference: "INV-2026-087",
+      date: "2026-11-26",
+      currency: "EUR",
+      grossAmount: "87.0000",
+    },
+    paidInFull: true,
+  });
+});
+
+test("uses the invoice day and reads a fully settled payment total with explicit currency", () => {
+  const receipt = [
+    "INVOICE NO. 1000",
+    "DATE 11/11/2026",
+    "DUE DATE 11/11/2026",
+    "Paid in full by bank transfer. Thank you.",
+    "PAYMENT 91.42",
+    "BALANCE DUE GBP 0.00",
+  ].join("\n");
+  expect(extractSupplierDocument([receipt])).toEqual({
+    document: null,
+    issue: "missingFields",
+    receipt: {
+      reference: "1000",
+      date: "2026-11-11",
+      currency: "GBP",
+      grossAmount: "91.4200",
+    },
+  });
+  for (const invalid of [
+    receipt.replace("DATE 11/11/2026", "DATE 11/10/2026"),
+    receipt.replace("GBP 0.00", "GBP 10.00"),
+    receipt.replace("GBP 0.00", "0.00"),
+    receipt.replace("Paid in full by bank transfer.", "Paid by bank transfer."),
+  ]) {
+    expect(extractSupplierDocument([invalid])).toEqual({
+      document: null,
+      issue: "missingFields",
+    });
+  }
+});
