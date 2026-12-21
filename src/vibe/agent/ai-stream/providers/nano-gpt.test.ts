@@ -903,6 +903,43 @@ describe("NanoGPT upstream errors", () => {
     expect(loggedFailure).toHaveProperty("gatewayEvidence.attemptElapsedMs", expect.any(Number));
   });
 
+  it("keeps the request role order for a messages rejection without logging text", async () => {
+    const reporter = createEndpointLogger(false, "en-US");
+    const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+    const fetchImpl = Object.assign(
+      async () =>
+        Response.json(
+          {
+            error: {
+              message: "Invalid messages",
+              type: "invalid_request_error",
+              code: "invalid_request_error",
+              param: "messages",
+            },
+          },
+          { status: 400 },
+        ),
+      { preconnect: fetch.preconnect },
+    );
+    const model = createNanoGPT(reporter, fetchImpl).chat("meta/muse-ember-1.1");
+
+    await expect(generateText({
+      model,
+      system: "Private fixture system message",
+      messages: [
+        { role: "user", content: "Private fixture question" },
+        { role: "assistant", content: "Private fixture answer" },
+        { role: "user", content: "Private fixture follow-up" },
+      ],
+      maxRetries: 0,
+    })).rejects.toMatchObject({ statusCode: 400 });
+    expect(error.mock.calls[0]?.[1]).toMatchObject({
+      requestShape: { messages: 4, messageRolesTail: "system,user,assistant,user" },
+      providerStepEvidence: { upstreamErrorParam: "messages" },
+    });
+    expect(JSON.stringify(error.mock.calls)).not.toContain("Private fixture");
+  });
+
   it.each([502, 503])("honors a long gateway retry hint and labels an empty HTTP %s", async (status) => {
     const reporter = createEndpointLogger(false, "en-US");
     const error = spyOn(reporter, "error").mockImplementation(() => undefined);

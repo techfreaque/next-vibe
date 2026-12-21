@@ -464,6 +464,15 @@ function heldRefusalResponse(
   });
 }
 
+const nanoGptMessageRole = z.enum([
+  "system",
+  "developer",
+  "user",
+  "assistant",
+  "tool",
+  "function",
+]);
+
 const nanoGptRequestSchema = z.object({
   model: z.string(),
   messages: z.array(
@@ -650,6 +659,12 @@ async function describeRequestShape(
       chars: body.length,
       parsed: true,
       messages: request.messages.length,
+      // Muse Ember rejected the messages field on a plain-text request.
+      // Keep the recent role order without recording the messages themselves.
+      messageRolesTail: request.messages
+        .slice(-8)
+        .map(({ role }) => nanoGptMessageRole.safeParse(role).data ?? "other")
+        .join(","),
       tools: request.tools?.length ?? 0,
       toolMessages: request.messages.filter(({ role }) => role === "tool")
         .length,
