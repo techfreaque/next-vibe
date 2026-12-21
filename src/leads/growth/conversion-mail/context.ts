@@ -33,6 +33,7 @@ import { loadPaymentAttemptActivity } from "@/payment/risk/activity";
 import {
   isCardTesting,
   paymentAttemptActivitySchema,
+  paymentAttemptAmountSchema,
 } from "@/payment/risk/attempt-activity";
 import { loadRelatedAccountIds } from "@/payment/risk/facts";
 import { paymentEvidenceDate } from "@/payment/risk/provider-evidence";
@@ -617,9 +618,14 @@ export async function loadConversionContext(
                 return loadPaymentAttemptActivity({
                   userId: input.userId,
                   relatedUserIds: related.userIds,
+                  deviceUserIds: related.deviceUserIds,
                   provider: PaymentProvider.WHOP,
                   observedAt: paidAt,
                   currentEvidence: evidence,
+                  currentPaidPrice: paymentAttemptAmountSchema.safeParse({
+                    amountMinor: input.amountMinor,
+                    currency: input.currency?.toUpperCase(),
+                  }).data,
                   includeCardholderAttempts,
                 });
               },
@@ -674,7 +680,8 @@ export async function loadConversionContext(
     paymentRisk?.avsFailed ||
     paymentRisk?.avsStreetFailed ||
     (attemptActivity &&
-      (attemptActivity.recentCardCount >= 2 ||
+      (attemptActivity.rapidCardCount ||
+        attemptActivity.recentCardCount >= 2 ||
         attemptActivity.recentWhopAccountCount >= 2 ||
         attemptActivity.differentCardholderNames ||
         attemptActivity.differentWhopAccountNames ||

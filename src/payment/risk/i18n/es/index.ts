@@ -42,6 +42,11 @@ export const translations: typeof enTranslations = {
     refundFailed: "Falló el reembolso preventivo",
   },
   signal: {
+    sameAmountAfterInsufficientFunds:
+      "Se pagó el mismo importe tras un rechazo por fondos insuficientes: reduce el riesgo",
+    lowerAfterInsufficientFunds:
+      "Importe menor tras un rechazo por fondos insuficientes: aumenta el riesgo",
+    rapidCards: "Se usaron varias tarjetas distintas en poco tiempo",
     purchaseCluster:
       "Varios titulares de tarjeta en intentos seguidos de pagar suscripciones de importe elevado",
     processor: "Riesgo según el procesador",

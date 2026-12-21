@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 
 import {
   detectPurchaseCluster,
+  findLowerAmountAfterInsufficientFunds,
   findRecoveredCardDeclines,
   isCardTesting,
   type PaymentAttemptObservation,
@@ -309,7 +310,8 @@ describe("cross-script name evidence", () => {
 });
 
 describe("same-card decline recovery", () => {
-  const identity = { cardIdentity: "card-a", providerAccount: "profile-a" };
+  const price = { currency: "EUR", amountMinor: 1875 };
+  const identity = { cardIdentity: "card-a", providerAccount: "profile-a", price };
   const paid = attempt(0, null, identity);
   const retry = attempt(3, "insufficient_funds", identity);
 
@@ -328,7 +330,8 @@ describe("same-card decline recovery", () => {
     const recovered = findRecoveredCardDeclines(failures, paid);
     expect(recovered.size).toBe(3);
     expect(summarizePaymentAttempts([...failures, paid], now, recovered)).toMatchObject({
-      sameCardRecovered: 3,
+      sameCardRecovered: 2,
+      sameAmountAfterInsufficientFunds: 1,
       failedAttempts24h: 5,
       hardFraudDeclines: 1,
       softDeclines: 3,
@@ -349,6 +352,37 @@ describe("same-card decline recovery", () => {
       });
     },
   );
+
+  it("requires exact same-currency amounts for insufficient-funds recovery", () => {
+    expect(findRecoveredCardDeclines([retry], paid).size).toBe(1);
+    expect(findRecoveredCardDeclines([retry], { ...paid, price: undefined }).size).toBe(0);
+    expect(findRecoveredCardDeclines([retry], {
+      ...paid, price: { ...price, currency: "USD" },
+    }).size).toBe(0);
+    expect(findRecoveredCardDeclines([retry], {
+      ...paid, price: { ...price, amountMinor: price.amountMinor - 1 },
+    }).size).toBe(0);
+  });
+
+  it("counts comparable higher amounts and distinct cards in the same decline window", () => {
+    const lower = { currency: "EUR", amountMinor: 747 };
+    const repeated = attempt(2, "insufficient_funds", {
+      ...identity, cardIdentity: "card-b",
+    });
+    const higher = attempt(4, "insufficient_funds", {
+      ...identity, price: { ...price, amountMinor: 9900 },
+    });
+    const noise = [
+      attempt(3, "bank_declined", identity),
+      attempt(16, "insufficient_funds", identity),
+      attempt(-1, "insufficient_funds", identity),
+      attempt(2, "insufficient_funds", { ...identity, relatedAccount: true }),
+      attempt(2, "insufficient_funds", { ...identity, price: { ...price, currency: "USD" } }),
+    ];
+    expect(findLowerAmountAfterInsufficientFunds(noise, lower, now)).toBeUndefined();
+    expect(findLowerAmountAfterInsufficientFunds([retry, repeated, higher, ...noise], lower, now))
+      .toEqual({ higherAmounts: 2, cards: 2 });
+  });
 
   it("requires a completed payment and rejects distinct comparable cardholder names", () => {
     expect(findRecoveredCardDeclines([retry], { ...paid, open: true }).size).toBe(0);
@@ -399,4 +433,19 @@ describe("rapid high-value subscription attempts", () => {
     const peer = purchase("outside", "outside", "Carol Lane", 5, "192.0.2.2");
     expect(detectPurchaseCluster([current, sharedIp, peer], current, now)).toBeUndefined();
   });
+});
+
+
+it("counts limited card evidence locally without duplicating stronger evidence or crediting recovery", () => {
+  const full = attempt(1, null, { cardIdentity: "number-a", cardDisplayKey: "visa-a" });
+  const partial = attempt(2, "insufficient_funds", { cardDisplayKey: "visa-a" });
+  const second = attempt(3, "bank_declined", { cardDisplayKey: "amex-b" });
+  const third = attempt(4, "insufficient_funds", { cardDisplayKey: "discover-c" });
+  expect(summarizePaymentAttempts([full, partial, second, third], now)).toMatchObject({
+    rapidCardCount: 3,
+    recentCardCount: 3,
+  });
+  expect(summarizePaymentAttempts([full, partial, second, { ...third, relatedAccount: true }], now))
+    .toMatchObject({ recentCardCount: 2 });
+  expect(findRecoveredCardDeclines([partial], full).size).toBe(0);
 });

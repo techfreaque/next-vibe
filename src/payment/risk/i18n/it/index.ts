@@ -42,6 +42,11 @@ export const translations: typeof enTranslations = {
     refundFailed: "Rimborso precauzionale non riuscito",
   },
   signal: {
+    sameAmountAfterInsufficientFunds:
+      "Stesso importo pagato dopo un rifiuto per fondi insufficienti: il rischio diminuisce",
+    lowerAfterInsufficientFunds:
+      "Importo inferiore dopo un rifiuto per fondi insufficienti: il rischio aumenta",
+    rapidCards: "Più carte diverse utilizzate in poco tempo",
     purchaseCluster:
       "Più titolari di carte in tentativi ravvicinati di pagare abbonamenti costosi",
     processor: "Rischio secondo il gestore dei pagamenti",

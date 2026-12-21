@@ -41,6 +41,11 @@ export const translations: typeof enTranslations = {
     refundFailed: "Pengembalian dana pencegahan gagal",
   },
   signal: {
+    sameAmountAfterInsufficientFunds:
+      "Nominal yang sama berhasil dibayar setelah ditolak karena saldo kurang: risiko menurun",
+    lowerAfterInsufficientFunds:
+      "Nominal lebih rendah setelah ditolak karena saldo kurang: risiko meningkat",
+    rapidCards: "Beberapa kartu berbeda digunakan dalam waktu singkat",
     purchaseCluster:
       "Beberapa pemegang kartu pada percobaan pembayaran langganan bernilai tinggi dalam waktu singkat",
     processor: "Risiko menurut penyedia pembayaran",

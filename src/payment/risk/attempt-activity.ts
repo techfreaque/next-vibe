@@ -6,6 +6,7 @@
 import { z } from "zod";
 
 export const ATTEMPT_REVIEW_WINDOW_MINUTES = 15;
+export const RAPID_CARD_MIN_CARDS = 3;
 export const CARD_IDENTITY_WINDOW_DAYS = 30;
 /** Card testing: failed attempts under unrelated cardholder names on one account. */
 export const CARD_TESTING_WINDOW_HOURS = 24;
@@ -18,6 +19,17 @@ export const purchaseClusterSchema = z.object({
 });
 export type PurchaseCluster = z.infer<typeof purchaseClusterSchema>;
 
+export const paymentAttemptAmountSchema = z.object({
+  amountMinor: z.number().int().positive(),
+  currency: z.string().regex(/^[A-Z]{3}$/u),
+});
+export type PaymentAttemptAmount = z.infer<typeof paymentAttemptAmountSchema>;
+
+export const lowerAfterInsufficientFundsSchema = z.object({
+  higherAmounts: z.number().int().positive(),
+  cards: z.number().int().nonnegative(),
+});
+
 export const paymentAttemptActivitySchema = z.object({
   purchaseCluster: purchaseClusterSchema.optional(),
   observedAt: z.number().int().nonnegative().optional(),
@@ -25,8 +37,11 @@ export const paymentAttemptActivitySchema = z.object({
   hardFraudDeclines: z.number().int().nonnegative(),
   softDeclines: z.number().int().nonnegative(),
   cardProblemDeclines: z.number().int().nonnegative(),
+  sameAmountAfterInsufficientFunds: z.number().int().positive().optional(),
+  lowerAfterInsufficientFunds: lowerAfterInsufficientFundsSchema.optional(),
   sameCardRecovered: z.number().int().positive().optional(),
   otherDeclines: z.number().int().nonnegative(),
+  rapidCardCount: z.number().int().min(RAPID_CARD_MIN_CARDS).optional(),
   recentCardCount: z.number().int().nonnegative(),
   recentWhopAccountCount: z.number().int().nonnegative(),
   differentCardholderNames: z.boolean(),

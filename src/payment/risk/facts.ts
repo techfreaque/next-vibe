@@ -40,6 +40,7 @@ import {
 import { decimalToMinor } from "../money";
 import type { WebhookEvent } from "../providers/types";
 import { attemptActivityDate, loadPaymentAttemptActivity } from "./activity";
+import type { PaymentAttemptAmount } from "./attempt-activity";
 import { paymentAttemptActivitySchema } from "./attempt-activity";
 import {
   ATTEMPT_REVIEW_WINDOW_MINUTES,
@@ -145,7 +146,12 @@ export async function loadRelatedAccountIds(
   provider: (typeof paymentTransactions.$inferSelect)["provider"],
   evidence: CardPaymentEvidence | undefined,
   logger: EndpointLogger,
-): Promise<{ count: number; userIds: string[]; deletedUserRefs: string[] }> {
+): Promise<{
+  count: number;
+  userIds: string[];
+  deletedUserRefs: string[];
+  deviceUserIds?: string[];
+}> {
   const at = observedAt.toISOString();
   const cardKeys = evidence
     ? provider === PaymentProvider.WHOP
@@ -199,6 +205,7 @@ export async function loadRelatedAccountIds(
   return {
     count: userIds.length + related.deletedUserRefs.length,
     deletedUserRefs: related.deletedUserRefs,
+    deviceUserIds: related.deviceUserIds,
     userIds,
   };
 }
@@ -272,6 +279,7 @@ interface ScoringOptions {
   observedAt?: Date;
   historical?: boolean;
   authorizedPaymentId?: string;
+  authorizationPrice?: PaymentAttemptAmount;
 }
 
 interface CollectedPaymentRiskFacts {
@@ -404,11 +412,13 @@ export async function collectPaymentRiskFacts(
   const activity = await loadPaymentAttemptActivity({
     userId,
     relatedUserIds: related.userIds,
+    deviceUserIds: related.deviceUserIds,
     provider: payment.provider,
     observedAt,
     currentEvidence: evidence,
     currentPaymentId: payment.id,
     authorizedPaymentId: options.authorizedPaymentId,
+    authorizationPrice: options.authorizationPrice,
     earlyWindow: { signedUpAt: user.createdAt, currentPaidAt: paidAt },
   });
   const parsedActivity = paymentAttemptActivitySchema.safeParse(activity);
@@ -460,6 +470,7 @@ async function assessPayment(
   logger: EndpointLogger,
   reassessedAt?: Date,
   authorizedPaymentId?: string,
+  authorizationPrice?: PaymentAttemptAmount,
 ): Promise<PaymentRiskAssessment | null> {
   const userId = payment.userId;
   if (!userId) {
@@ -481,6 +492,7 @@ async function assessPayment(
   const collected = await collectPaymentRiskFacts(payment, evidence, logger, {
     observedAt,
     authorizedPaymentId,
+    authorizationPrice,
   });
   if (!collected?.accountKnown) {
     return null;
@@ -584,6 +596,7 @@ export function assessHeldCardPayment(
   heldAt: Date,
   logger: EndpointLogger,
   authorizedPaymentId: string,
+  authorizationPrice?: PaymentAttemptAmount,
 ): Promise<PaymentRiskAssessment | null> {
   return assessPayment(
     payment,
@@ -591,6 +604,7 @@ export function assessHeldCardPayment(
     logger,
     heldAt,
     authorizedPaymentId,
+    authorizationPrice,
   );
 }
 

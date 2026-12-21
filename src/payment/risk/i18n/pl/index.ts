@@ -43,6 +43,11 @@ export const translations: typeof enTranslations = {
     refundFailed: "Nie udało się wykonać zwrotu zapobiegawczego",
   },
   signal: {
+    sameAmountAfterInsufficientFunds:
+      "Po odmowie z powodu braku środków zapłacono tę samą kwotę: obniża ryzyko",
+    lowerAfterInsufficientFunds:
+      "Niższa kwota po odmowie z powodu braku środków: podnosi ryzyko",
+    rapidCards: "Użyto kilku różnych kart w krótkim czasie",
     purchaseCluster:
       "Różni posiadacze kart przy próbach opłacenia drogich subskrypcji w krótkim czasie",
     processor: "Ocena operatora płatności",

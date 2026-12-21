@@ -42,6 +42,11 @@ export const translations: typeof enTranslations = {
     refundFailed: "Preventívne vrátenie platby sa nepodarilo",
   },
   signal: {
+    sameAmountAfterInsufficientFunds:
+      "Po zamietnutí pre nedostatok prostriedkov bola zaplatená rovnaká suma: znižuje riziko",
+    lowerAfterInsufficientFunds:
+      "Nižšia suma po zamietnutí pre nedostatok prostriedkov: zvyšuje riziko",
+    rapidCards: "Použitie viacerých rôznych kariet v krátkom čase",
     purchaseCluster:
       "Viacerí držitelia kariet pri pokusoch o platbu drahého predplatného v krátkom čase",
     processor: "Riziko podľa spracovateľa platby",

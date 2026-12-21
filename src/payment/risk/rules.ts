@@ -4,7 +4,9 @@ import { z } from "zod";
 import {
   ATTEMPT_REVIEW_WINDOW_MINUTES,
   isCardTesting,
+  lowerAfterInsufficientFundsSchema,
   purchaseClusterSchema,
+  RAPID_CARD_MIN_CARDS,
 } from "./attempt-activity";
 import {
   PaymentRiskAction,
@@ -66,6 +68,9 @@ export const paymentRiskFactsSchema = z.object({
       cityState: z.string().nullable(),
     })
     .optional(),
+  sameAmountAfterInsufficientFunds: z.number().int().positive().optional(),
+  lowerAfterInsufficientFunds: lowerAfterInsufficientFundsSchema.optional(),
+  rapidCardCount: z.number().int().min(RAPID_CARD_MIN_CARDS).optional(),
   sameCardRecovered: z.number().int().positive().optional(),
   earlyRisingAttempts: z.number(),
   earlyPaidPurchases: z.number().int().nonnegative().optional(),
@@ -136,7 +141,7 @@ export const EARLY_UPSELL_WINDOW_MINUTES = 24 * 60;
 export const UNUSED_SUBSCRIPTION_USAGE_RATIO = 0.1;
 export const UNUSED_SUBSCRIPTION_CHECK_DELAY_MS = 24 * 3_600_000;
 export const UNUSED_PLAN_PACK_PROCESSOR_RISK = 30;
-export const PAYMENT_RISK_RULES_VERSION = 14;
+export const PAYMENT_RISK_RULES_VERSION = 15;
 
 export const unusedPlanPackFactors = [
   "noThreeDs",
@@ -449,12 +454,41 @@ export function scorePaymentRisk(
       },
     });
   }
-  if (facts.sameCardRecovered) {
+  if (facts.sameAmountAfterInsufficientFunds) {
+    signals.push({
+      code: PaymentRiskSignalCode.SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS,
+      points: -18,
+      evidence: {
+        count: facts.sameAmountAfterInsufficientFunds,
+        minutes: ATTEMPT_REVIEW_WINDOW_MINUTES,
+      },
+    });
+  } else if (facts.sameCardRecovered) {
     signals.push({
       code: PaymentRiskSignalCode.SAME_CARD_RECOVERED,
       points: -10,
       evidence: {
         count: facts.sameCardRecovered,
+        minutes: ATTEMPT_REVIEW_WINDOW_MINUTES,
+      },
+    });
+  }
+  const lower = facts.lowerAfterInsufficientFunds;
+  if (lower) {
+    signals.push({
+      code: PaymentRiskSignalCode.LOWER_AFTER_INSUFFICIENT_FUNDS,
+      points:
+        16 +
+        Math.min(18, 6 * (Math.max(1, lower.cards) + lower.higherAmounts - 2)),
+      evidence: lower,
+    });
+  }
+  if (facts.rapidCardCount) {
+    signals.push({
+      code: PaymentRiskSignalCode.RAPID_CARDS,
+      points: 18,
+      evidence: {
+        count: facts.rapidCardCount,
         minutes: ATTEMPT_REVIEW_WINDOW_MINUTES,
       },
     });
@@ -655,19 +689,24 @@ export function scorePaymentRisk(
       signals.reduce((total, signal) => total + signal.points, 0),
     ),
   );
-  // Address evidence still contributes to review. It can contribute to CLEAR
-  // only when the processor explicitly failed both checks on this payment.
-  const scoreForClear = bothAvsChecksFailed
-    ? score
-    : signals.reduce(
-        (total, { code, points }) =>
-          code === PaymentRiskSignalCode.ADDRESS ||
+  // The new retry signals guide review. CLEAR still requires the existing
+  // corroboration without the review-only increases or stronger retry discount.
+  const scoreForClear = signals.reduce((total, { code, points }) => {
+    if (code === PaymentRiskSignalCode.SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS) {
+      return total - 10;
+    }
+    if (
+      code === PaymentRiskSignalCode.LOWER_AFTER_INSUFFICIENT_FUNDS ||
+      code === PaymentRiskSignalCode.RAPID_CARDS ||
+      (!bothAvsChecksFailed &&
+        (code === PaymentRiskSignalCode.ADDRESS ||
           code === PaymentRiskSignalCode.ADDRESS_STREET ||
-          code === PaymentRiskSignalCode.EARLY_UPSELL
-            ? total
-            : total + points,
-        0,
-      );
+          code === PaymentRiskSignalCode.EARLY_UPSELL))
+    ) {
+      return total;
+    }
+    return total + points;
+  }, 0);
   const immediateEscalation =
     (processorScore ?? 0) >= 65 &&
     threeDsVerified === false &&

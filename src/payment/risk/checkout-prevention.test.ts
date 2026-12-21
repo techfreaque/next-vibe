@@ -386,3 +386,34 @@ it("excludes the held checkout from velocity and retains a prior unclear assessm
   );
   expect(await atAuthorization()).toBe("velocity");
 });
+
+
+it("checks cheaper Whop quotes and recent distinct cards before creating a checkout", async () => {
+  const userId = crypto.randomUUID();
+  const at = date("00:09:00");
+  const failedAt = date("00:08:00");
+  const price = { currency: "EUR", amountMinor: 1875 };
+  const offer = { userId, interval: "one_time", productId: null, price };
+  const decline = (code: string, cardDisplayKey: string): Promise<void> =>
+    db.insert(paymentTransactions).values({
+      userId,
+      provider: PaymentProvider.WHOP,
+      providerPaymentIntentId: crypto.randomUUID(),
+      mode: CheckoutMode.PAYMENT,
+      status: PaymentStatus.FAILED,
+      amount: "18.75",
+      currency: "EUR",
+      failureCode: code,
+      metadata: { whopAttempt: { attemptedAt: failedAt.toISOString(), cardDisplayKey, price } },
+      createdAt: failedAt,
+      updatedAt: failedAt,
+    }).then(() => undefined);
+  await decline("insufficient_funds", "card-one");
+  expect(await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, at)).toBeNull();
+  expect(await risk.loadCheckoutRisk({
+    ...offer, price: { ...price, amountMinor: 750 },
+  }, PaymentProvider.WHOP, logger, at)).toBe("lowerAfterInsufficientFunds");
+  await decline("bank_declined", "card-two");
+  await decline("bank_declined", "card-three");
+  expect(await risk.loadCheckoutRisk(offer, PaymentProvider.WHOP, logger, at)).toBe("rapidCards");
+});

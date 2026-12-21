@@ -92,14 +92,24 @@ export function describePaymentAttemptActivity(
           label: t(`attemptActivity.${key}`),
           value: number.format(activity[key]),
         })),
-        ...(activity.sameCardRecovered
-          ? [
-              {
-                label: t("signal.sameCardRecovered"),
-                value: number.format(activity.sameCardRecovered),
-              },
-            ]
-          : []),
+        ...(
+          [
+            ["sameCardRecovered", activity.sameCardRecovered],
+            [
+              "sameAmountAfterInsufficientFunds",
+              activity.sameAmountAfterInsufficientFunds,
+            ],
+            [
+              "lowerAfterInsufficientFunds",
+              activity.lowerAfterInsufficientFunds?.higherAmounts,
+            ],
+            ["rapidCards", activity.rapidCardCount],
+          ] as const
+        ).flatMap(([key, count]) =>
+          count
+            ? [{ label: t(`signal.${key}`), value: number.format(count) }]
+            : [],
+        ),
       ],
     },
     {

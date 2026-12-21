@@ -148,7 +148,7 @@ function merchantMinor(
   return whopMoneyToMinor(amount);
 }
 
-function paymentSubtotalMinor(payment: WhopPayment): number | null {
+export function paymentSubtotalMinor(payment: WhopPayment): number | null {
   const { currency, subtotal, total, tax_amount: tax, surcharge } = payment;
   if (subtotal !== null && subtotal !== undefined) {
     return merchantMinor(subtotal, currency);
@@ -203,18 +203,24 @@ export function whopFailureData(
   if (!failed) {
     return null;
   }
+  const amountMinor = paymentSubtotalMinor(payment);
+  const currency = payment.currency?.toUpperCase();
+  const price = currency && amountMinor ? { currency, amountMinor } : undefined;
   return {
     id: payment.id,
     checkoutSessionId: payment.checkout_configuration_id ?? undefined,
     subscription: payment.membership_id ?? undefined,
     billing_reason: payment.billing_reason ?? undefined,
-    amount_total: paymentSubtotalMinor(payment),
+    amount_total: amountMinor,
     currency: payment.currency ?? undefined,
     metadata: stringMetadata(payment.metadata),
     failureCode: declineCode ?? (highRisk ? "high_risk" : undefined),
     whopFailureCodeInferred: !declineCode && highRisk ? true : undefined,
     failureMessage,
-    whopAttempt: whopAttemptEvidence(payment, signedEvent?.occurredAt),
+    whopAttempt: {
+      ...whopAttemptEvidence(payment, signedEvent?.occurredAt),
+      price,
+    },
   };
 }
 

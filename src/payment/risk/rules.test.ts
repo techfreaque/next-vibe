@@ -836,3 +836,29 @@ it("classifies a corroborated multi-name purchase cluster as clear without proce
     }],
   });
 });
+
+
+it("weights same-amount recovery, lower amounts and rapid card changes independently", () => {
+  const facts = { ...missingEvidence, processorScore: 60 };
+  const same = scorePaymentRisk({ ...facts, sameAmountAfterInsufficientFunds: 1 });
+  const lower = scorePaymentRisk({
+    ...facts, lowerAfterInsufficientFunds: { higherAmounts: 1, cards: 1 },
+  });
+  const reinforced = scorePaymentRisk({
+    ...facts, lowerAfterInsufficientFunds: { higherAmounts: 2, cards: 2 },
+    rapidCardCount: 3,
+  });
+  expect(same.signals).toContainEqual(expect.objectContaining({
+    code: PaymentRiskSignalCode.SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS, points: -18,
+  }));
+  expect(lower.signals).toContainEqual(expect.objectContaining({
+    code: PaymentRiskSignalCode.LOWER_AFTER_INSUFFICIENT_FUNDS, points: 16,
+  }));
+  expect(reinforced.signals).toContainEqual(expect.objectContaining({
+    code: PaymentRiskSignalCode.LOWER_AFTER_INSUFFICIENT_FUNDS, points: 28,
+  }));
+  expect(reinforced.signals).toContainEqual(expect.objectContaining({
+    code: PaymentRiskSignalCode.RAPID_CARDS, points: 18,
+  }));
+  expect(reinforced.level).toBe(PaymentRiskLevel.HIGH_UNCLEAR);
+});

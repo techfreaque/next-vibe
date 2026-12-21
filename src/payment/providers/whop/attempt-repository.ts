@@ -214,6 +214,8 @@ export async function recordWhopFailure(
       !priorAttempt || data.whopAttempt.attemptedAt > priorAttempt.attemptedAt;
     const whopAttempt = sameAttempt
       ? {
+          cardDisplayKey:
+            data.whopAttempt.cardDisplayKey ?? priorAttempt?.cardDisplayKey,
           cardFingerprint:
             data.whopAttempt.cardFingerprint ?? priorAttempt?.cardFingerprint,
           cardNumberKey:
@@ -226,6 +228,7 @@ export async function recordWhopFailure(
           cardholderKey:
             data.whopAttempt.cardholderKey ?? priorAttempt?.cardholderKey,
           attemptedAt: data.whopAttempt.attemptedAt,
+          price: data.whopAttempt.price ?? priorAttempt?.price,
         }
       : newerAttempt
         ? data.whopAttempt
@@ -275,11 +278,14 @@ export async function recordWhopFailure(
             stored?.subscriptionId === subscriptionId)) &&
         priorAttempt?.attemptedAt === whopAttempt.attemptedAt &&
         priorAttempt?.cardFingerprint === whopAttempt.cardFingerprint &&
+        priorAttempt?.cardDisplayKey === whopAttempt.cardDisplayKey &&
         priorAttempt?.cardNumberKey === whopAttempt.cardNumberKey &&
         JSON.stringify(priorAttempt?.cardholderTokens) ===
           JSON.stringify(whopAttempt.cardholderTokens) &&
         priorAttempt?.providerAccount === whopAttempt.providerAccount &&
-        priorAttempt?.cardholderKey === whopAttempt.cardholderKey
+        priorAttempt?.cardholderKey === whopAttempt.cardholderKey &&
+        priorAttempt?.price?.amountMinor === whopAttempt.price?.amountMinor &&
+        priorAttempt?.price?.currency === whopAttempt.price?.currency
       ) {
         return settled ? "settled" : "unchanged";
       }

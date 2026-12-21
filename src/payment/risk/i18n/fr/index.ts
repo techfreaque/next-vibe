@@ -42,6 +42,11 @@ export const translations: typeof enTranslations = {
     refundFailed: "Échec du remboursement préventif",
   },
   signal: {
+    sameAmountAfterInsufficientFunds:
+      "Même montant payé après un refus pour fonds insuffisants : le risque diminue",
+    lowerAfterInsufficientFunds:
+      "Montant inférieur après un refus pour fonds insuffisants : le risque augmente",
+    rapidCards: "Plusieurs cartes différentes utilisées en peu de temps",
     purchaseCluster:
       "Plusieurs titulaires de carte lors de tentatives rapprochées de paiement d’abonnements coûteux",
     processor: "Risque selon le prestataire",

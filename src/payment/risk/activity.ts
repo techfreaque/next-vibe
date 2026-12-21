@@ -9,9 +9,14 @@ import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
 import { decimalToMinor } from "../money";
 import { whopAttemptEvidenceSchema } from "../providers/whop/attempt-evidence";
 import {
+  type PaymentAttemptAmount,
+  paymentAttemptAmountSchema,
+} from "./attempt-activity";
+import {
   ATTEMPT_REVIEW_WINDOW_MINUTES,
   CARD_IDENTITY_WINDOW_DAYS,
   detectPurchaseCluster,
+  findLowerAmountAfterInsufficientFunds,
   findRecoveredCardDeclines,
   type PaymentAttemptActivity,
   type PaymentAttemptObservation,
@@ -66,21 +71,29 @@ interface CardholderAttempt {
 export async function loadPaymentAttemptActivity({
   userId,
   relatedUserIds = [],
+  deviceUserIds = [],
   provider,
   observedAt,
   currentEvidence,
   currentPaymentId,
   authorizedPaymentId,
+  authorizationPrice,
+  checkoutPrice,
+  currentPaidPrice,
   earlyWindow,
   includeCardholderAttempts,
 }: {
   userId: string;
   relatedUserIds?: readonly string[];
+  deviceUserIds?: readonly string[];
   provider: typeof PaymentProvider.WHOP | typeof PaymentProvider.STRIPE;
   observedAt: Date;
   currentEvidence?: CardPaymentEvidence;
   currentPaymentId?: string;
   authorizedPaymentId?: string;
+  authorizationPrice?: PaymentAttemptAmount;
+  checkoutPrice?: PaymentAttemptAmount;
+  currentPaidPrice?: PaymentAttemptAmount;
   earlyWindow?: { signedUpAt: Date; currentPaidAt: Date };
   includeCardholderAttempts?: boolean;
 }): Promise<
@@ -95,7 +108,8 @@ export async function loadPaymentAttemptActivity({
     observedAt.getTime() - CARD_IDENTITY_WINDOW_DAYS * 86_400_000,
   );
   const recent = observedAt.getTime() - ATTEMPT_REVIEW_WINDOW_MINUTES * 60_000;
-  const accountIds = [...new Set([userId, ...relatedUserIds])];
+  const deviceUsers = new Set(deviceUserIds);
+  const accountIds = [...new Set([userId, ...relatedUserIds, ...deviceUsers])];
   const rows = await db
     .select({
       id: paymentTransactions.id,
@@ -245,6 +259,8 @@ export async function loadPaymentAttemptActivity({
     const isSubjectProvider =
       row.userId === userId && row.provider === provider;
     const relatedAccount = !isSubjectProvider;
+    const sameDevice =
+      row.provider === provider && !!row.userId && deviceUsers.has(row.userId);
     const isPaidStatus =
       row.status === PaymentStatus.SUCCEEDED ||
       row.status === PaymentStatus.REFUNDED;
@@ -272,6 +288,10 @@ export async function loadPaymentAttemptActivity({
       row.id === currentPaymentId
         ? (authorizedPaymentId ?? row.intent)
         : row.intent;
+    const ledgerPrice = paymentAttemptAmountSchema.safeParse({
+      amountMinor: decimalToMinor(row.amount),
+      currency: row.currency.toUpperCase(),
+    }).data;
     const highValueSubscription =
       row.userId &&
       subscriptionPaymentId &&
@@ -284,12 +304,16 @@ export async function loadPaymentAttemptActivity({
 
     if (whop) {
       const obs: PaymentAttemptObservation = {
+        price:
+          whop.price ??
+          (!isPaidStatus && !isOpenStatus ? ledgerPrice : undefined),
         // Creation snapshots recover names, but do not prove which card was declined.
         cardIdentity:
           whop.cardNumberKey ??
           (isOpenStatus && !row.failureCode
             ? whopSource?.attemptCardIdentity
             : undefined),
+        cardDisplayKey: whop.cardDisplayKey,
         cardholderName:
           whop.cardholderKey &&
           whopSource?.cardholderKey &&
@@ -310,6 +334,7 @@ export async function loadPaymentAttemptActivity({
         failed: (!isOpenStatus && !isPaidStatus) || Boolean(row.failureCode),
         open: isOpenStatus && !row.failureCode,
         relatedAccount,
+        sameDevice,
       };
       if (obs.failed || obs.open) {
         recordCardholderAttempt(dedupKey, obs, whopSource);
@@ -344,6 +369,7 @@ export async function loadPaymentAttemptActivity({
         failureCode: row.failureCode,
         failed: true,
         relatedAccount,
+        sameDevice,
       };
       failures.set(dedupKey, obs);
       failureIds.set(obs, row.id);
@@ -352,6 +378,7 @@ export async function loadPaymentAttemptActivity({
       const obs: PaymentAttemptObservation = {
         attemptedAt: paymentEvidenceDate(source.paidAt) ?? row.updatedAt,
         cardIdentity: source.attemptCardIdentity,
+        cardDisplayKey: source.cardDisplayKey,
         providerAccount: source.providerAccount,
         cardholderName: source.cardholderName,
         cardholderTokens: source.cardholderTokens,
@@ -360,6 +387,7 @@ export async function loadPaymentAttemptActivity({
         failed: false,
         open: true,
         relatedAccount,
+        sameDevice,
       };
       openAttempts.set(dedupKey, obs);
       recordCardholderAttempt(dedupKey, obs, source);
@@ -385,7 +413,11 @@ export async function loadPaymentAttemptActivity({
             ...highValueSubscription,
             checkoutIp: source.checkoutIp,
           },
+          price: isCurrentAuthorization
+            ? (authorizationPrice ?? ledgerPrice)
+            : ledgerPrice,
           cardIdentity: source.attemptCardIdentity,
+          cardDisplayKey: source.cardDisplayKey,
           providerAccount: source.providerAccount,
           cardholderName: source.cardholderName,
           cardholderKey: source.cardholderKey,
@@ -394,6 +426,7 @@ export async function loadPaymentAttemptActivity({
           failureCode: null,
           failed: false,
           relatedAccount,
+          sameDevice,
         };
         if (isCurrentAuthorization) {
           currentAuthorization = paidObs;
@@ -423,6 +456,8 @@ export async function loadPaymentAttemptActivity({
   ) {
     const currentObs: PaymentAttemptObservation = {
       cardIdentity: currentEvidence.attemptCardIdentity,
+      cardDisplayKey: currentEvidence.cardDisplayKey,
+      price: currentPaidPrice,
       providerAccount: currentEvidence.providerAccount,
       cardholderName: currentEvidence.cardholderName,
       cardholderKey: currentEvidence.cardholderKey,
@@ -435,6 +470,7 @@ export async function loadPaymentAttemptActivity({
       ([, obs]) =>
         obs.attemptedAt.getTime() === currentObs.attemptedAt.getTime() &&
         obs.cardIdentity === currentObs.cardIdentity &&
+        obs.cardDisplayKey === currentObs.cardDisplayKey &&
         obs.providerAccount === currentObs.providerAccount &&
         obs.cardholderKey === currentObs.cardholderKey,
     );
@@ -455,9 +491,18 @@ export async function loadPaymentAttemptActivity({
     clusterSubject,
     observedAt,
   );
-  const recovered = findRecoveredCardDeclines(failures.values(), currentPaid);
+  const recovered = findRecoveredCardDeclines(
+    failures.values(),
+    clusterSubject,
+  );
+  const lowerAfterInsufficientFunds = findLowerAmountAfterInsufficientFunds(
+    failures.values(),
+    clusterSubject?.price ?? checkoutPrice,
+    clusterSubject?.attemptedAt ?? observedAt,
+  );
   return {
     purchaseCluster,
+    lowerAfterInsufficientFunds,
     recoveredAttemptIds: [...recovered].flatMap((attempt) => {
       const id = failureIds.get(attempt);
       return id ? [id] : [];
@@ -475,7 +520,12 @@ export async function loadPaymentAttemptActivity({
       ),
     }),
     ...summarizePaymentAttempts(
-      [...failures.values(), ...openAttempts.values(), ...paid.values()],
+      [
+        ...failures.values(),
+        ...openAttempts.values(),
+        ...paid.values(),
+        ...(currentAuthorization ? [currentAuthorization] : []),
+      ],
       observedAt,
       recovered,
     ),

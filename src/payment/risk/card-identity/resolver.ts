@@ -32,7 +32,11 @@ export async function resolveRelatedCardPaymentAnchors(
   logger: EndpointLogger,
   presentedKeys: readonly string[] = [],
   observedAt = new Date(),
-): Promise<{ userIds: string[]; deletedUserRefs: string[] }> {
+): Promise<{
+  userIds: string[];
+  deletedUserRefs: string[];
+  deviceUserIds: string[];
+}> {
   const member = `user:${userId}`;
   const peer = alias(freePoolClaims, "related_peer");
   const matchingIdentities = alias(paymentCardIdentities, "known_identity");
@@ -51,6 +55,7 @@ export async function resolveRelatedCardPaymentAnchors(
         lte(paymentTransactions.createdAt, observedAt),
       ),
     );
+  const devicePeers = new Set<string>();
   const [persisted, identityMatches, networkMatches] = await Promise.all([
     db
       .selectDistinct({ anchor: freePoolClaims.subnet, member: peer.poolKey })
@@ -97,7 +102,7 @@ export async function resolveRelatedCardPaymentAnchors(
           ),
         ),
       ),
-    loadPaymentNetworkAnchors(userId, logger, observedAt),
+    loadPaymentNetworkAnchors(userId, logger, observedAt, devicePeers),
   ]);
   const userIds = new Set(networkMatches);
   const deletedUserRefs = new Set<string>();
@@ -123,7 +128,11 @@ export async function resolveRelatedCardPaymentAnchors(
       retainedAccounts: deletedUserRefs.size,
     });
   }
-  return { userIds: [...userIds], deletedUserRefs: [...deletedUserRefs] };
+  return {
+    userIds: [...userIds],
+    deletedUserRefs: [...deletedUserRefs],
+    deviceUserIds: [...devicePeers],
+  };
 }
 
 async function signedEvidence(

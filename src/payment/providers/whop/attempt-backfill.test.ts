@@ -9,7 +9,7 @@ import { subscriptionRenewalSessionKey } from "../../../subscription/renewal-key
 import { paymentTransactions, paymentWebhooks } from "../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
 import { cardholderTokenKeys } from "../../risk/card-identity/name-tokens";
-import { whopCardFingerprint, whopCardNumberKey } from "../../risk/card-identity/whop";
+import { whopCardDisplayKey, whopCardFingerprint, whopCardNumberKey } from "../../risk/card-identity/whop";
 import { backfillWhopAttempts } from "./attempt-backfill";
 import { cardholderComparisonKey } from "./attempt-evidence";
 import {
@@ -160,6 +160,7 @@ it("keeps a verified earlier decline on a settled payment and ignores failures a
         type: "credit_pack",
         whopAttempt: {
           attemptedAt: beforePay,
+          cardDisplayKey: whopCardDisplayKey({ brand: "visa", last4: "4444" }),
           cardFingerprint: whopCardFingerprint({
             brand: "visa",
             issuer_identification_number: "42424200",
@@ -487,6 +488,8 @@ it("scopes Whop backfill by account, follows cursors, and defaults to dry-run", 
           checkoutSessionId: blocked.checkout_configuration_id,
           whopAttempt: {
             attemptedAt,
+            cardDisplayKey: whopCardDisplayKey({ brand: "visa", last4: "3456" }),
+            price: { amountMinor: 1200, currency: "USD" },
             cardFingerprint: whopCardFingerprint({
               brand: "visa",
               issuer_identification_number: "42424299",

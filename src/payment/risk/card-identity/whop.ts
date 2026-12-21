@@ -40,6 +40,27 @@ interface WhopCardNumber {
   year: number | null | undefined;
 }
 
+function normalizedWhopBrand(
+  brand: string | null | undefined,
+): string | undefined {
+  return brand
+    ?.trim()
+    .toLowerCase()
+    .replace(/[-_\s]/gu, "");
+}
+
+/** A conservative count on one account. Never use this key to link accounts
+ * or to verify that a retry used the same card. */
+export function whopCardDisplayKey(
+  card: z.input<typeof whopFingerprintCardSchema> | null | undefined,
+): string | undefined {
+  const brand = normalizedWhopBrand(card?.brand);
+  const last4 = card?.last4;
+  return brand && last4 && /^\d{4}$/u.test(last4)
+    ? cardIdentityKey("whop-card-display", JSON.stringify([brand, last4]))
+    : undefined;
+}
+
 function whopCardNumber(
   card: z.input<typeof whopFingerprintCardSchema> | null | undefined,
 ): WhopCardNumber | undefined {
@@ -48,10 +69,7 @@ function whopCardNumber(
     return undefined;
   }
   const { issuer_identification_number: bin, last4 } = parsed.data;
-  const brand = parsed.data.brand
-    ?.trim()
-    .toLowerCase()
-    .replace(/[-_\s]/gu, "");
+  const brand = normalizedWhopBrand(parsed.data.brand);
   if (
     !brand ||
     !bin ||

@@ -39,6 +39,11 @@ export const translations = {
     refundFailed: "Protective refund failed",
   },
   signal: {
+    sameAmountAfterInsufficientFunds:
+      "Paid same amount after insufficient funds: lowers risk",
+    lowerAfterInsufficientFunds:
+      "Lower amount after insufficient funds: raises risk",
+    rapidCards: "Several different cards used in a short time",
     purchaseCluster:
       "Multiple cardholder names in rapid high-value subscription attempts",
     processor: "Processor risk",

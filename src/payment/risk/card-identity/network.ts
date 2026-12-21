@@ -119,6 +119,7 @@ export async function loadPaymentNetworkAnchors(
   userId: string,
   logger: EndpointLogger,
   observedAt: Date = new Date(),
+  devicePeers?: Set<string>,
 ): Promise<string[]> {
   if (!uuid.safeParse(userId).success) {
     return [];
@@ -259,6 +260,7 @@ export async function loadPaymentNetworkAnchors(
   let subnetMatches = 0;
   let hostingDeviceMatches = 0;
   for (const peer of sharedLeadPeers) {
+    devicePeers?.add(peer.id);
     if (!matched.has(peer.id)) {
       matched.add(peer.id);
       sharedSignupLeadMatches += 1;
@@ -273,6 +275,9 @@ export async function loadPaymentNetworkAnchors(
         peer,
         activeHostingLookup,
       );
+      if (kind === "hosting_device") {
+        devicePeers?.add(peer.id);
+      }
       if (kind !== null && !matched.has(peer.id)) {
         matched.add(peer.id);
         if (kind === "ipv4_subnet") {

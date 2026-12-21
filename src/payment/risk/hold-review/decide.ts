@@ -41,14 +41,18 @@ import {
   type WhopPayment,
   whopPaymentSchema,
 } from "../../providers/whop/api";
-import { whopEnvelopeSchema } from "../../providers/whop/events";
+import {
+  paymentSubtotalMinor,
+  whopEnvelopeSchema,
+} from "../../providers/whop/events";
+import { paymentAttemptAmountSchema } from "../attempt-activity";
 import { cardPaymentBlockReasons } from "../card-block/db";
 import { checkCardCheckout, setCardPaymentsBlock } from "../card-block/state";
 import {
   checkoutRiskOfferMetadata,
   loadCheckoutRisk,
 } from "../checkout-prevention";
-import { PaymentRiskLevel } from "../enum";
+import { PaymentRiskLevel, PaymentRiskSignalCode } from "../enum";
 import { assessHeldCardPayment, loadRelatedAccountIds } from "../facts";
 import type { RefundMailAmount } from "../protective-refund/email";
 import {
@@ -271,6 +275,7 @@ async function scoreHold(
           error: parseError(error),
         });
       }
+      const payment = whopPaymentSchema.safeParse(signed).data;
       let assessment: PaymentRiskAssessment | null = null;
       try {
         assessment = await assessHeldCardPayment(
@@ -279,6 +284,10 @@ async function scoreHold(
           observedAt,
           logger,
           event.paymentId,
+          paymentAttemptAmountSchema.safeParse({
+            amountMinor: payment ? paymentSubtotalMinor(payment) : undefined,
+            currency: payment?.currency?.toUpperCase(),
+          }).data,
         );
       } catch (error) {
         logger.error("Held Whop payment scoring failed", {
@@ -299,7 +308,19 @@ async function scoreHold(
         };
       }
       if (assessment) {
-        return { assessment, decision: scored, reason: HoldReason.SCORE };
+        const needsReview = assessment.signals.some(
+          ({ code }) =>
+            code === PaymentRiskSignalCode.LOWER_AFTER_INSUFFICIENT_FUNDS ||
+            code === PaymentRiskSignalCode.RAPID_CARDS,
+        );
+        return {
+          assessment,
+          decision:
+            needsReview && scored === HoldDecision.CAPTURE
+              ? HoldDecision.REVIEW
+              : scored,
+          reason: HoldReason.SCORE,
+        };
       }
     }
   }

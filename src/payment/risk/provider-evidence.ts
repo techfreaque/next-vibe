@@ -13,6 +13,7 @@ import {
 import { billingNameIssueSchema, classifyBillingName } from "./billing-name";
 import { cardholderTokenKeys } from "./card-identity/name-tokens";
 import {
+  whopCardDisplayKey,
   whopCardFingerprint,
   whopCardNumberKey,
   whopFingerprintCardSchema,
@@ -61,6 +62,7 @@ const cardEvidenceSchema = z.object({
   cardIdentity: textField,
   /** Same card across attempts: Whop card number key, Stripe fingerprint. */
   attemptCardIdentity: textField,
+  cardDisplayKey: textField,
   /** In-memory only for spelling/prefix name comparison; never persisted. */
   cardholderName: textField,
   cardholderTokens: z.array(z.string()).optional(),
@@ -228,6 +230,7 @@ function whopEvidenceFromRow(
     ...cardEvidence,
     cardIdentity: whopCardFingerprint(cardEvidence.whopCard),
     attemptCardIdentity: whopCardNumberKey(cardEvidence.whopCard),
+    cardDisplayKey: whopCardDisplayKey(cardEvidence.whopCard),
     cardholderName,
     cardholderTokens: cardholderTokenKeys(cardholderName),
     cardholderKey: cardholderComparisonKey(cardholderName),

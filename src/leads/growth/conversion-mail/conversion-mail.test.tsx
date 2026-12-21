@@ -485,3 +485,26 @@ it("puts the purchase cluster counts in the conversion alert subject", () => {
     },
   }, t)).toStartWith("[risk] Possible fraud cluster: 4 payments, 3 names");
 });
+
+
+it("renders the retry amount and rapid card signals in the conversion alert", async () => {
+  const body = await html({
+    ...conversionMailExample,
+    attemptActivity: {
+      processorBlockedAttempts: 0,
+      hardFraudDeclines: 0,
+      softDeclines: 0,
+      cardProblemDeclines: 1,
+      otherDeclines: 0,
+      recentCardCount: 3,
+      recentWhopAccountCount: 1,
+      differentCardholderNames: false,
+      sameAmountAfterInsufficientFunds: 1,
+      lowerAfterInsufficientFunds: { higherAmounts: 1, cards: 1 },
+      rapidCardCount: 3,
+    },
+  });
+  expect(body).toContain("Paid same amount after insufficient funds: lowers risk");
+  expect(body).toContain("Lower amount after insufficient funds: raises risk");
+  expect(body).toContain("Several different cards used in a short time");
+});

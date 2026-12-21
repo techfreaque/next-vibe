@@ -174,15 +174,6 @@ export class WhopProvider implements PaymentProvider {
       });
     }
     try {
-      const denied = await checkHostedCardCheckout(
-        params,
-        PaymentProviderEnum.WHOP,
-        locale,
-        logger,
-      );
-      if (denied) {
-        return denied;
-      }
       const product = productsRepository.getProduct(
         params.productId,
         params.locale,
@@ -201,6 +192,15 @@ export class WhopProvider implements PaymentProvider {
           message: t("errors.productNotFound"),
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
+      }
+      const denied = await checkHostedCardCheckout(
+        { ...params, price: { amountMinor: totalMinor, currency } },
+        PaymentProviderEnum.WHOP,
+        locale,
+        logger,
+      );
+      if (denied) {
+        return denied;
       }
       const variant = await ensureWhopVariant(
         whopVariantSpec({

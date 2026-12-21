@@ -43,6 +43,11 @@ export const translations: typeof enTranslations = {
     refundFailed: "Vorsorgliche Rückerstattung fehlgeschlagen",
   },
   signal: {
+    sameAmountAfterInsufficientFunds:
+      "Gleicher Betrag nach Ablehnung wegen fehlender Deckung bezahlt: senkt das Risiko",
+    lowerAfterInsufficientFunds:
+      "Niedrigerer Betrag nach Ablehnung wegen fehlender Deckung: erhöht das Risiko",
+    rapidCards: "Mehrere verschiedene Karten in kurzer Zeit verwendet",
     purchaseCluster:
       "Mehrere Karteninhabernamen bei teuren Abo-Zahlungsversuchen in kurzer Zeit",
     processor: "Risikobewertung des Zahlungsdienstes",

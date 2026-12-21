@@ -3,7 +3,9 @@ import {
   CARD_IDENTITY_WINDOW_DAYS,
   CARD_TESTING_WINDOW_HOURS,
   type PaymentAttemptActivity,
+  type PaymentAttemptAmount,
   type PurchaseCluster,
+  RAPID_CARD_MIN_CARDS,
 } from "./attempt-activity";
 import {
   areSamePersonNames,
@@ -78,8 +80,10 @@ interface HighValueSubscriptionAttempt {
 
 export interface PaymentAttemptObservation {
   attemptedAt: Date;
+  price?: PaymentAttemptAmount;
   highValueSubscription?: HighValueSubscriptionAttempt;
   cardIdentity: string | null | undefined;
+  cardDisplayKey?: string | null;
   providerAccount: string | null | undefined;
   cardholderKey: string | null | undefined;
   cardholderTokens?: readonly string[];
@@ -91,6 +95,7 @@ export interface PaymentAttemptObservation {
   open?: boolean;
   /** True when observed on a related account rather than the subject account itself. */
   relatedAccount?: boolean;
+  sameDevice?: boolean;
 }
 
 function attemptNameEvidence(
@@ -155,6 +160,71 @@ export function detectPurchaseCluster(
     : undefined;
 }
 
+function isInsufficientFunds(attempt: PaymentAttemptObservation): boolean {
+  return attempt.failureCode?.toLowerCase() === "insufficient_funds";
+}
+
+function isRecentOwnDecline(
+  attempt: PaymentAttemptObservation,
+  comparedAt: Date,
+): boolean {
+  const elapsed = comparedAt.getTime() - attempt.attemptedAt.getTime();
+  return (
+    attempt.failed &&
+    !attempt.relatedAccount &&
+    elapsed > 0 &&
+    elapsed <= ATTEMPT_REVIEW_WINDOW_MINUTES * 60_000
+  );
+}
+
+function countAttemptCards(
+  attempts: readonly PaymentAttemptObservation[],
+): number {
+  const identities = new Set<string>();
+  const aliases = new Set<string>();
+  const partial = new Set<string>();
+  for (const { cardIdentity, cardDisplayKey } of attempts) {
+    if (cardIdentity) {
+      identities.add(cardIdentity);
+      if (cardDisplayKey) {
+        aliases.add(cardDisplayKey);
+      }
+    } else if (cardDisplayKey) {
+      partial.add(cardDisplayKey);
+    }
+  }
+  return (
+    identities.size + [...partial].filter((key) => !aliases.has(key)).length
+  );
+}
+
+/** A quote can show a step down before there is any card authorization. */
+export function findLowerAmountAfterInsufficientFunds(
+  failures: Iterable<PaymentAttemptObservation>,
+  price: PaymentAttemptAmount | undefined,
+  comparedAt: Date,
+): PaymentAttemptActivity["lowerAfterInsufficientFunds"] {
+  if (!price) {
+    return undefined;
+  }
+  const amounts = new Set<number>();
+  const higher: PaymentAttemptObservation[] = [];
+  for (const attempt of failures) {
+    if (
+      isRecentOwnDecline(attempt, comparedAt) &&
+      isInsufficientFunds(attempt) &&
+      attempt.price?.currency === price.currency &&
+      attempt.price.amountMinor > price.amountMinor
+    ) {
+      amounts.add(attempt.price.amountMinor);
+      higher.push(attempt);
+    }
+  }
+  return amounts.size
+    ? { higherAmounts: amounts.size, cards: countAttemptCards(higher) }
+    : undefined;
+}
+
 /** A paid card and its provider account must both be verified before crediting recovery. */
 export function findRecoveredCardDeclines(
   failures: Iterable<PaymentAttemptObservation>,
@@ -170,14 +240,9 @@ export function findRecoveredCardDeclines(
   ) {
     return recovered;
   }
-  const paidAt = paid.attemptedAt.getTime();
   for (const attempt of failures) {
-    const elapsed = paidAt - attempt.attemptedAt.getTime();
     if (
-      !attempt.failed ||
-      attempt.relatedAccount ||
-      elapsed <= 0 ||
-      elapsed > ATTEMPT_REVIEW_WINDOW_MINUTES * 60_000 ||
+      !isRecentOwnDecline(attempt, paid.attemptedAt) ||
       attempt.cardIdentity !== paid.cardIdentity ||
       attempt.providerAccount !== paid.providerAccount
     ) {
@@ -188,7 +253,11 @@ export function findRecoveredCardDeclines(
       return new Set();
     }
     if (
-      (code === "insufficient_funds" || softDeclineCodes.has(code)) &&
+      (softDeclineCodes.has(code) ||
+        (isInsufficientFunds(attempt) &&
+          paid.price &&
+          attempt.price?.currency === paid.price.currency &&
+          attempt.price.amountMinor === paid.price.amountMinor)) &&
       areSamePersonNames(
         attemptNameEvidence(attempt),
         attemptNameEvidence(paid),
@@ -211,7 +280,8 @@ export function summarizePaymentAttempts(
   const testing = end - CARD_TESTING_WINDOW_HOURS * 3_600_000;
   const testingNames: CardholderNameEvidence[] = [];
   let failedAttempts24h = 0;
-  const cards = new Set<string>();
+  const ownAttempts: PaymentAttemptObservation[] = [];
+  const rapidAttempts: PaymentAttemptObservation[] = [];
   const profiles = new Set<string>();
   const allNames: CardholderNameEvidence[] = [];
   const profilesWithNames: {
@@ -236,6 +306,13 @@ export function summarizePaymentAttempts(
     }
     const nameEvidence = attemptNameEvidence(attempt);
     allNames.push(nameEvidence);
+    if (
+      at >= recent &&
+      !attempt.open &&
+      (!attempt.relatedAccount || attempt.sameDevice)
+    ) {
+      rapidAttempts.push(attempt);
+    }
     if (attempt.relatedAccount) {
       continue;
     }
@@ -245,9 +322,7 @@ export function summarizePaymentAttempts(
         failedAttempts24h++;
       }
     }
-    if (attempt.cardIdentity) {
-      cards.add(attempt.cardIdentity);
-    }
+    ownAttempts.push(attempt);
     if (attempt.providerAccount) {
       profiles.add(attempt.providerAccount);
       if (
@@ -287,10 +362,20 @@ export function summarizePaymentAttempts(
   }
   counts.failedAttempts24h = failedAttempts24h;
   if (recovered?.size) {
-    counts.sameCardRecovered = recovered.size;
+    const insufficientFunds = [...recovered].filter(isInsufficientFunds).length;
+    if (insufficientFunds) {
+      counts.sameAmountAfterInsufficientFunds = insufficientFunds;
+    }
+    if (recovered.size > insufficientFunds) {
+      counts.sameCardRecovered = recovered.size - insufficientFunds;
+    }
   }
   counts.cardholderNames24h = countDistinctCardholders(testingNames);
-  counts.recentCardCount = cards.size;
+  const rapidCards = countAttemptCards(rapidAttempts);
+  if (rapidCards >= RAPID_CARD_MIN_CARDS) {
+    counts.rapidCardCount = rapidCards;
+  }
+  counts.recentCardCount = countAttemptCards(ownAttempts);
   counts.recentWhopAccountCount = profiles.size;
   counts.differentCardholderNames =
     hasMultipleUnrelatedCardholderNames(allNames);

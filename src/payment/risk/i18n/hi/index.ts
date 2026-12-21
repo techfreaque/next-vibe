@@ -40,6 +40,11 @@ export const translations: typeof enTranslations = {
     refundFailed: "सावधानी वाला रिफ़ंड विफल",
   },
   signal: {
+    sameAmountAfterInsufficientFunds:
+      "अपर्याप्त राशि के कारण अस्वीकृति के बाद उतनी ही राशि का भुगतान हुआ: जोखिम घटता है",
+    lowerAfterInsufficientFunds:
+      "अपर्याप्त राशि के कारण अस्वीकृति के बाद कम राशि: जोखिम बढ़ता है",
+    rapidCards: "कम समय में कई अलग-अलग कार्ड इस्तेमाल किए गए",
     purchaseCluster:
       "कम समय में महँगे सब्सक्रिप्शन के भुगतान प्रयासों में अलग-अलग कार्डधारकों के नाम",
     processor: "भुगतान सेवा का जोखिम आकलन",

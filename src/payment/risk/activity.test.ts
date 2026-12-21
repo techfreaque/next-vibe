@@ -284,8 +284,8 @@ it("loads signed decline details for ops and identifies the ledger row to exclud
     };
     await pg.query(
       `INSERT INTO payment_transactions
-        (id, user_id, provider, provider_payment_intent_id, status, created_at, updated_at, metadata, failure_code)
-        VALUES ($1,$2,$3,$4,$5,$6,$6,$7,$8)`,
+        (id, user_id, provider, provider_payment_intent_id, status, created_at, updated_at, metadata, failure_code, amount)
+        VALUES ($1,$2,$3,$4,$5,$6,$6,$7,$8,18.75)`,
       [
         id,
         userId,
@@ -342,7 +342,7 @@ it("loads signed decline details for ops and identifies the ledger row to exclud
   expect(metrics).toEqual(scoring);
   expect(metrics).toMatchObject({
     recoveredAttemptIds: [failedId],
-    sameCardRecovered: 1,
+    sameAmountAfterInsufficientFunds: 1,
     softDeclines: 1,
     failedAttempts24h: 1,
     cardholderNames24h: 1,

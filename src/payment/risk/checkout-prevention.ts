@@ -25,7 +25,11 @@ import {
 } from "../enum";
 import { decimalToMinor } from "../money";
 import type { CheckoutSessionParams } from "../providers/types";
-import { CARD_IDENTITY_WINDOW_DAYS } from "./attempt-activity";
+import { loadPaymentAttemptActivity } from "./activity";
+import {
+  CARD_IDENTITY_WINDOW_DAYS,
+  type PaymentAttemptAmount,
+} from "./attempt-activity";
 import {
   PURCHASE_CLUSTER_MIN_EUR_MINOR,
   PURCHASE_CLUSTER_WINDOW_MS,
@@ -49,6 +53,7 @@ type CheckoutAnchors = Awaited<ReturnType<typeof loadRelatedAccountIds>>;
 type CheckoutOffer = {
   userId: string;
   interval: string;
+  price?: PaymentAttemptAmount;
   productId: CheckoutSessionParams["productId"] | null;
   metadata?: Readonly<Record<string, string>>;
 };
@@ -79,7 +84,14 @@ export async function loadCheckoutRisk(
   matchedAccounts?: CheckoutAnchors,
   currentPaymentId?: string,
 ): Promise<
-  "priorRisk" | "priorUnclear" | "refundOrDispute" | "velocity" | "names" | null
+  | "priorRisk"
+  | "priorUnclear"
+  | "refundOrDispute"
+  | "velocity"
+  | "names"
+  | "lowerAfterInsufficientFunds"
+  | "rapidCards"
+  | null
 > {
   const anchors =
     matchedAccounts ??
@@ -266,6 +278,21 @@ export async function loadCheckoutRisk(
     )
   ) {
     return "velocity";
+  }
+  if (provider === PaymentProvider.WHOP && offer.price) {
+    const activity = await loadPaymentAttemptActivity({
+      userId: offer.userId,
+      deviceUserIds: anchors.deviceUserIds,
+      provider,
+      observedAt,
+      checkoutPrice: offer.price,
+    });
+    if (activity.lowerAfterInsufficientFunds) {
+      return "lowerAfterInsufficientFunds";
+    }
+    if (activity.rapidCardCount) {
+      return "rapidCards";
+    }
   }
   return hasMultipleUnrelatedCardholderNames(
     evidence.flatMap((item) =>
