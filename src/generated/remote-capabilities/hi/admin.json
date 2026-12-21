@@ -520080,21 +520080,28 @@
                                   "type": "enum",
                                   "entries": {
                                     "decision.capture": "decision.capture",
-                                    "decision.void": "decision.void"
+                                    "decision.void": "decision.void",
+                                    "decision.review": "decision.review"
                                   }
                                 },
                                 "type": "enum",
                                 "enum": {
                                   "decision.capture": "decision.capture",
-                                  "decision.void": "decision.void"
+                                  "decision.void": "decision.void",
+                                  "decision.review": "decision.review"
                                 },
-                                "options": ["decision.capture", "decision.void"]
+                                "options": [
+                                  "decision.capture",
+                                  "decision.void",
+                                  "decision.review"
+                                ]
                               },
                               "reason": {
                                 "def": {
                                   "type": "enum",
                                   "entries": {
                                     "reason.score": "reason.score",
+                                    "reason.checkoutPolicy": "reason.checkoutPolicy",
                                     "reason.scoringFailed": "reason.scoringFailed",
                                     "reason.noCheckout": "reason.noCheckout"
                                   }
@@ -520102,11 +520109,13 @@
                                 "type": "enum",
                                 "enum": {
                                   "reason.score": "reason.score",
+                                  "reason.checkoutPolicy": "reason.checkoutPolicy",
                                   "reason.scoringFailed": "reason.scoringFailed",
                                   "reason.noCheckout": "reason.noCheckout"
                                 },
                                 "options": [
                                   "reason.score",
+                                  "reason.checkoutPolicy",
                                   "reason.scoringFailed",
                                   "reason.noCheckout"
                                 ]
@@ -520116,6 +520125,7 @@
                                   "type": "enum",
                                   "entries": {
                                     "outcome.pending": "outcome.pending",
+                                    "outcome.held": "outcome.held",
                                     "outcome.captured": "outcome.captured",
                                     "outcome.voided": "outcome.voided",
                                     "outcome.capturedBeforeVoid": "outcome.capturedBeforeVoid",
@@ -520125,6 +520135,7 @@
                                 "type": "enum",
                                 "enum": {
                                   "outcome.pending": "outcome.pending",
+                                  "outcome.held": "outcome.held",
                                   "outcome.captured": "outcome.captured",
                                   "outcome.voided": "outcome.voided",
                                   "outcome.capturedBeforeVoid": "outcome.capturedBeforeVoid",
@@ -520132,6 +520143,7 @@
                                 },
                                 "options": [
                                   "outcome.pending",
+                                  "outcome.held",
                                   "outcome.captured",
                                   "outcome.voided",
                                   "outcome.capturedBeforeVoid",
@@ -521442,21 +521454,28 @@
                                 "type": "enum",
                                 "entries": {
                                   "decision.capture": "decision.capture",
-                                  "decision.void": "decision.void"
+                                  "decision.void": "decision.void",
+                                  "decision.review": "decision.review"
                                 }
                               },
                               "type": "enum",
                               "enum": {
                                 "decision.capture": "decision.capture",
-                                "decision.void": "decision.void"
+                                "decision.void": "decision.void",
+                                "decision.review": "decision.review"
                               },
-                              "options": ["decision.capture", "decision.void"]
+                              "options": [
+                                "decision.capture",
+                                "decision.void",
+                                "decision.review"
+                              ]
                             },
                             "reason": {
                               "def": {
                                 "type": "enum",
                                 "entries": {
                                   "reason.score": "reason.score",
+                                  "reason.checkoutPolicy": "reason.checkoutPolicy",
                                   "reason.scoringFailed": "reason.scoringFailed",
                                   "reason.noCheckout": "reason.noCheckout"
                                 }
@@ -521464,11 +521483,13 @@
                               "type": "enum",
                               "enum": {
                                 "reason.score": "reason.score",
+                                "reason.checkoutPolicy": "reason.checkoutPolicy",
                                 "reason.scoringFailed": "reason.scoringFailed",
                                 "reason.noCheckout": "reason.noCheckout"
                               },
                               "options": [
                                 "reason.score",
+                                "reason.checkoutPolicy",
                                 "reason.scoringFailed",
                                 "reason.noCheckout"
                               ]
@@ -521478,6 +521499,7 @@
                                 "type": "enum",
                                 "entries": {
                                   "outcome.pending": "outcome.pending",
+                                  "outcome.held": "outcome.held",
                                   "outcome.captured": "outcome.captured",
                                   "outcome.voided": "outcome.voided",
                                   "outcome.capturedBeforeVoid": "outcome.capturedBeforeVoid",
@@ -521487,6 +521509,7 @@
                               "type": "enum",
                               "enum": {
                                 "outcome.pending": "outcome.pending",
+                                "outcome.held": "outcome.held",
                                 "outcome.captured": "outcome.captured",
                                 "outcome.voided": "outcome.voided",
                                 "outcome.capturedBeforeVoid": "outcome.capturedBeforeVoid",
@@ -521494,6 +521517,7 @@
                               },
                               "options": [
                                 "outcome.pending",
+                                "outcome.held",
                                 "outcome.captured",
                                 "outcome.voided",
                                 "outcome.capturedBeforeVoid",
