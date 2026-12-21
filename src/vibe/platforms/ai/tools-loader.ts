@@ -35,6 +35,7 @@ import {
   FOLDER_BLOCKED_CALLBACK_MODES,
 } from "../../agent/chat/config";
 import { withMediaMarkdownLink } from "../../agent/chat/storage/storage-url";
+import { THREAD_EXPORT_ALIAS } from "../../agent/chat/threads/[threadId]/export/constants";
 import { THREAD_MESSAGES_ALIAS } from "../../agent/chat/threads/[threadId]/messages/constants";
 import { scopedTranslation as threadMessagesTranslation } from "../../agent/chat/threads/[threadId]/messages/i18n";
 import { THREAD_MEDIA_LIST_ALIAS } from "../../agent/chat/threads/media/constants";
@@ -328,10 +329,20 @@ export function createToolFromEndpoint(
           ctx.addIssue({ code: "custom", path: [field], message });
         }
       }
-      if (endpoint.aliases?.includes(THREAD_MESSAGES_ALIAS)) {
-        const message = incognitoMessageListIssue(raw, context);
+      const historyTool = endpoint.aliases?.find(
+        (alias) =>
+          alias === THREAD_MESSAGES_ALIAS || alias === THREAD_EXPORT_ALIAS,
+      );
+      if (historyTool) {
+        const message = incognitoThreadHistoryIssue(historyTool, raw, context);
         if (message) {
-          ctx.addIssue({ code: "custom", path: ["rootFolderId"], message });
+          ctx.addIssue({
+            code: "custom",
+            path: [
+              historyTool === THREAD_EXPORT_ALIAS ? "threadId" : "rootFolderId",
+            ],
+            message,
+          });
         }
       }
       if (endpoint.aliases?.includes(THREAD_RENAME_ALIAS)) {
@@ -1262,7 +1273,8 @@ function videoModelIssues(
   return issues;
 }
 
-function incognitoMessageListIssue(
+function incognitoThreadHistoryIssue(
+  toolName: typeof THREAD_MESSAGES_ALIAS | typeof THREAD_EXPORT_ALIAS,
   input: WidgetData,
   context?: Pick<ServerDefaultContext, "locale" | "toolExecutionContext">,
 ): string | undefined {
@@ -1272,10 +1284,16 @@ function incognitoMessageListIssue(
       threadId: z.string().optional(),
     })
     .safeParse(input).data;
+  const activeThread = context?.toolExecutionContext;
+  const targetsCurrentHistory =
+    !target?.threadId ||
+    (toolName === THREAD_MESSAGES_ALIAS
+      ? !target.rootFolderId
+      : target.threadId === activeThread?.threadId);
   if (
     target?.rootFolderId === DefaultFolderId.INCOGNITO ||
-    (context?.toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO &&
-      (!target?.rootFolderId || !target.threadId))
+    (activeThread?.rootFolderId === DefaultFolderId.INCOGNITO &&
+      targetsCurrentHistory)
   ) {
     return threadMessagesTranslation
       .scopedT(context?.locale ?? defaultLocale)
@@ -1341,8 +1359,15 @@ export async function modelTargetIssues(
       ),
     );
   }
-  if (source === "model" && endpoint.aliases?.includes(THREAD_MESSAGES_ALIAS)) {
-    const message = incognitoMessageListIssue(modelInput, trusted);
+  const historyTool = endpoint.aliases?.find(
+    (alias) => alias === THREAD_MESSAGES_ALIAS || alias === THREAD_EXPORT_ALIAS,
+  );
+  if (source === "model" && historyTool) {
+    const message = incognitoThreadHistoryIssue(
+      historyTool,
+      modelInput,
+      trusted,
+    );
     if (message) {
       return [message];
     }
@@ -1765,6 +1790,10 @@ function buildToolCatalog(
     } else if (e.preferredName === THREAD_MESSAGES_ALIAS) {
       lines.push(
         "Read messages only from a saved chat you can access. Send its exact threadId and rootFolderId in the same call. Incognito history is stored on the device where the chat started.",
+      );
+    } else if (e.preferredName === THREAD_EXPORT_ALIAS) {
+      lines.push(
+        "Export a saved chat you can access using its exact threadId. To export an incognito chat, open it on the device and in the app or browser where it started.",
       );
     } else if (e.preferredName === THREAD_MEDIA_LIST_ALIAS) {
       lines.push(

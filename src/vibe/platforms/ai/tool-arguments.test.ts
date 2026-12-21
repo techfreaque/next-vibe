@@ -565,6 +565,8 @@ describe("model tool arguments", () => {
     };
     const toolExecutionContext = rootlessToolExecutionContext();
     toolExecutionContext.rootFolderId = DefaultFolderId.INCOGNITO;
+    const activeThreadId = crypto.randomUUID();
+    toolExecutionContext.threadId = activeThreadId;
     const options = {
       requestedTools: [
         "rename-thread",
@@ -586,6 +588,7 @@ describe("model tool arguments", () => {
         "await-task",
         "skill-create",
         "thread-media-list",
+        "thread-export",
       ],
       locale: defaultLocale,
       logger: createEndpointLogger(false, defaultLocale),
@@ -607,7 +610,7 @@ describe("model tool arguments", () => {
           rootFolderId: DefaultFolderId.PRIVATE,
         },
       }),
-      loadTools({ ...options, user: account, nativeToolAliases: ["generate_video", "cortex-edit"] }),
+      loadTools({ ...options, user: account, nativeToolAliases: ["generate_video", "cortex-edit", "thread-export"] }),
       loadTools({
         ...options,
         user: account,
@@ -664,7 +667,23 @@ describe("model tool arguments", () => {
         ...request,
         input: { ...request.input, rootFolderId: DefaultFolderId.PRIVATE, threadId },
       })).toMatchObject({ success: true });
+
+      const exportRequest = { toolName: "thread-export", input: { threadId: activeThreadId } };
+      const localExport = await schema.validate?.(exportRequest);
+      expect(localExport).toMatchObject({ success: false });
+      if (localExport && !localExport.success) {
+        expect(localExport.error.message).toContain("Incognito history is stored locally.");
+      }
+      expect(await schema.validate?.({
+        ...exportRequest,
+        input: { threadId },
+      })).toMatchObject({ success: true });
     }
+    const nativeExport = nativeVideoTools.tools?.["thread-export"];
+    expect(nativeExport).toBeDefined();
+    expect(await (nativeExport && asSchema(nativeExport.inputSchema).validate?.({
+      threadId: activeThreadId,
+    }))).toMatchObject({ success: false });
     expect(privateTools.systemPrompt).toContain(
       "Put the exact taskId returned by a detach call in input.taskId.",
     );
