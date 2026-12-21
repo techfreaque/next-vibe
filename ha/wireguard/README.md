@@ -58,9 +58,9 @@ inter-node UDP loss. On 2026-12-21, paired captures showed primary-to-replica
 UDP loss. The reported 278 MB was WireGuard UDP payload received at 12:08:45
 to 12:08:49 UTC during a later recovery attempt. At the original onset, the
 primary's checkpoint redo positions advanced by 20.1 MiB from 11:13:24 to
-11:18:23 UTC and by 279.7 MiB through 11:58:23 UTC. The 12:08 receiver resumed
-at segment `2C/48000000`. Even the primary's 12:13 checkpoint was only about
-76 MiB past that segment start. The UDP capture includes other traffic and
+11:18:23 UTC and by 279.7 MiB through 11:58:23 UTC. The primary's 12:13
+checkpoint was about 76 MiB past the segment where the receiver resumed.
+The UDP capture includes other traffic and
 potential retransmits. The original trigger remains unverified. Keepalives
 were configured and the watchdog switched both address families during
 repeated outages.
