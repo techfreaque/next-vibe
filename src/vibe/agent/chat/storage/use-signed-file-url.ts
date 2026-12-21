@@ -17,6 +17,7 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { pageLifecycle } from "next-vibe/logger/page-lifecycle";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import {
   useWidgetLocale,
@@ -103,6 +104,7 @@ async function flush(): Promise<void> {
   }
   for (let start = 0; start < batch.length; start += SIGNED_URLS_MAX_PATHS) {
     const chunk = batch.slice(start, start + SIGNED_URLS_MAX_PATHS);
+    const startedAt = Date.now();
     const response = await apiClient.mutate(
       definitions.POST,
       context.logger,
@@ -133,6 +135,12 @@ async function flush(): Promise<void> {
             ? { missingReasons: response.data.missingReasons }
             : {}),
         },
+        ...(!response.success
+          ? pageLifecycle().lifecycleEvidence({
+              startedAt,
+              failedAt: Date.now(),
+            })
+          : {}),
       });
     }
     for (const [key, path] of chunk) {

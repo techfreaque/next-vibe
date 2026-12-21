@@ -7,6 +7,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { pageLifecycle } from "next-vibe/logger/page-lifecycle";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import * as realStoreModule from "next-vibe/unified-ui/hooks/store";
@@ -21,6 +22,7 @@ interface SignedUrlsAnswer {
   ok: boolean;
   signedPaths: string[];
   missingReasons?: Record<string, number>;
+  onRequest?: () => void;
 }
 
 let answer: SignedUrlsAnswer = { ok: true, signedPaths: [] };
@@ -39,6 +41,7 @@ void mock.module("next-vibe/unified-ui/hooks/store", () => ({
       data: { paths: string[] },
     ) => {
       requestedPaths.push(data.paths);
+      answer.onRequest?.();
       if (!answer.ok) {
         return fail({
           message: scopedTranslation
@@ -241,5 +244,60 @@ describe("signing requests", () => {
       ],
     ]);
     expect(currentChatFileLink(user, path)).toBe(`${path}?via=fallback`);
+  });
+
+  it("attaches page lifecycle evidence when a signing request fails in a browser", async () => {
+    const fakeWindow = new EventTarget();
+    const fakeDocument = Object.assign(new EventTarget(), {
+      visibilityState: "visible",
+    });
+    const originalWindow = globalThis.window;
+    const originalDocument = globalThis.document;
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: fakeWindow,
+    });
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: fakeDocument,
+    });
+    try {
+      pageLifecycle();
+      const { chatFileLinkKey, requestSignedLink } = await hook();
+      const user = viewer();
+      const { logger, warn } = capturingLogger();
+      const path = filePath();
+      answer = {
+        ok: false,
+        signedPaths: [],
+        onRequest: () => {
+          fakeWindow.dispatchEvent(new Event("pagehide"));
+        },
+      };
+      requestSignedLink(
+        { user, logger, locale: defaultLocale },
+        chatFileLinkKey(user, path),
+        path,
+      );
+      await settle();
+      expect(warn.mock.calls).toHaveLength(1);
+      const metadata = warn.mock.calls[0]?.[1];
+      expect(metadata).toMatchObject({
+        signingFailure: "request-failed",
+        errorKey: ErrorResponseTypes.HTTP_ERROR.errorKey,
+        lifecycle: {
+          reason: "teardown",
+        },
+      });
+    } finally {
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: originalWindow,
+      });
+      Object.defineProperty(globalThis, "document", {
+        configurable: true,
+        value: originalDocument,
+      });
+    }
   });
 });
