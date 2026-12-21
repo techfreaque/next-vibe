@@ -46,6 +46,7 @@ it("keeps the original and recovery receipts on a grouped NanoGPT busy frame", a
         model: "fixture-model",
         providerRequestId: "req-busy-fixture",
         replacementRequestId: "req-recovery-fixture",
+        replacementFinish: "stop",
         recovered: true,
       },
     }),
