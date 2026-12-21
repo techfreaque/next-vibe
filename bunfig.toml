@@ -3,4 +3,6 @@
 root = "./src"
 # Load and validate the test environment before importing tests, and install
 # the request guard before application code can capture fetch.
+# Bun looks for this file in its working directory. From a subdirectory use
+# bun --cwd=<project-root> test, with test paths relative to the project root.
 preload = ["./src/vibe/agent/ai-stream/testing/setup-tests.ts"]

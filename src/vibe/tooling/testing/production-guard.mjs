@@ -13,17 +13,52 @@ const targetVariables = [
 ];
 
 let testPreloadInstalled = false;
+/** @type {boolean | undefined} */
+let bunTestRuntime;
 
-export function markTestPreloadInstalled() {
+/** @param {() => void} installRequestGuard */
+export function installTestPreload(installRequestGuard) {
+  validateTestEnvironment(process.env);
+  installRequestGuard();
   testPreloadInstalled = true;
 }
 
-export function requireTestPreload() {
-  if (process.env["NODE_ENV"] === "test" && !testPreloadInstalled) {
-    abortTest(
-      "Bun test preload is missing. Run bun test from the project root.",
+function isBunTest() {
+  if (!process.versions.bun) {
+    return false;
+  }
+  if (bunTestRuntime !== undefined) {
+    return bunTestRuntime;
+  }
+  const runner = process.getBuiltinModule("bun:test");
+  if (!runner || !("test" in runner) || typeof runner.test !== "function") {
+    return false;
+  }
+  try {
+    // Bun exposes bun:test to scripts too. Calling test without arguments
+    // checks the runner before validating the arguments or registering a test.
+    Reflect.apply(runner.test, undefined, []);
+    bunTestRuntime = true;
+  } catch (error) {
+    bunTestRuntime = !(
+      error instanceof Error &&
+      error.message.startsWith("Cannot use test outside of the test runner.")
     );
   }
+  return bunTestRuntime;
+}
+
+/** Reject unguarded tests and report whether this process installed the preload. */
+export function requireTestPreload() {
+  if (testPreloadInstalled) {
+    return true;
+  }
+  if (process.env["NODE_ENV"] === "test" || isBunTest()) {
+    abortTest(
+      "Bun test preload is missing. Run bun test from the project root, or set Bun's --cwd to the project root.",
+    );
+  }
+  return false;
 }
 
 /**
@@ -194,8 +229,8 @@ function decodeDatabaseName(url) {
   }
 }
 
-/** @param {Record<string, string | undefined>} [env] */
-export function assertTestEnvironment(env = process.env) {
+/** @param {Record<string, string | undefined>} env */
+function validateTestEnvironment(env) {
   if (
     env["NODE_ENV"] === "production" &&
     env["VIBE_TEST_ALLOW_PRODUCTION"] !== "1"
@@ -212,6 +247,14 @@ export function assertTestEnvironment(env = process.env) {
       assertTestTarget(target, setting, false, env);
     }
   }
+}
+
+/** @param {Record<string, string | undefined>} [env] */
+export function assertTestEnvironment(env = process.env) {
+  if (!testPreloadInstalled && isBunTest()) {
+    requireTestPreload();
+  }
+  validateTestEnvironment(env);
 }
 
 function productionHostPatterns() {

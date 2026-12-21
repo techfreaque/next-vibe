@@ -17,6 +17,10 @@ import { processManagesShutdown } from "../core/utils/process-shutdown";
 import { createLogger } from "../logger/create-logger";
 import { serverFileLog } from "../logger/file";
 import type { LoggerMetadata } from "../logger/types";
+import {
+  assertTestDatabase,
+  requireTestPreload,
+} from "../tooling/testing/production-guard.mjs";
 import { resolveEffectiveDatabaseUrl } from "./effective-url";
 import { databaseEnv } from "./env";
 import {
@@ -94,6 +98,11 @@ import {
 const DATABASE_URL = resolveEffectiveDatabaseUrl(
   process.env["DATABASE_URL"] ?? databaseEnv.DATABASE_URL,
 );
+
+if (requireTestPreload()) {
+  // The client re-reads the environment and resolves the effective target.
+  assertTestDatabase(DATABASE_URL, "DATABASE_URL");
+}
 
 export const isPglite = DATABASE_URL.startsWith("file:");
 

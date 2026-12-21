@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 
 import { assertTestEnvironment } from "./production-guard.mjs";
@@ -9,6 +9,33 @@ import {
 
 const fixtureHosts = "production.example,203.0.113.10 198.51.100.20,192.0.2.2";
 const fixtureDatabases = "fixture_deployment";
+const projectRoot = fileURLToPath(new URL("../../../../", import.meta.url));
+const nestedDirectory = fileURLToPath(new URL(".", import.meta.url));
+const testFile = fileURLToPath(import.meta.url);
+
+function runChild(
+  name: string | null,
+  cwd: string,
+  env: Record<string, string>,
+  fromProjectRoot = false,
+  entry = testFile,
+): Bun.SyncSubprocess<"pipe", "pipe"> {
+  return Bun.spawnSync({
+    cmd: [
+      process.execPath,
+      ...(fromProjectRoot ? [`--cwd=${projectRoot}`] : []),
+      "test",
+      "--no-env-file",
+      "--isolate",
+      entry,
+      ...(name === null ? [] : ["-t", name]),
+    ],
+    cwd,
+    env: { ...env, TEST_GUARD_CHILD: "1" },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+}
 
 describe("test production guard", () => {
   const originalHosts = process.env["PRODUCTION_GUARD_HOSTS"];
@@ -98,61 +125,146 @@ describe("test production guard", () => {
     ).not.toThrow();
   });
 
-  test("Bun reads the preload before running a test and redacts the database URL", () => {
-    const run = Bun.spawnSync({
-      cmd: [
-        process.execPath,
-        "test",
-        "--isolate",
-        fileURLToPath(import.meta.url),
-        "-t",
-        "preload child marker",
-      ],
-      env: {
-        DATABASE_URL: "postgres://test:guard-fixture-password@db.example.invalid/atlas",
-        NODE_ENV: "test",
-      },
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    const output = run.stderr.toString();
-    expect(run.exitCode).not.toBe(0);
-    expect(output).toContain("[test production guard] DATABASE_URL");
-    expect(output).not.toContain("guard-fixture-password");
-    expect(output).not.toContain("(pass)");
-  });
+  describe("Bun launch", () => {
+    const childTest = test.skipIf(process.env["TEST_GUARD_CHILD"] !== "1");
 
-  test("preload child marker", () => {
-    expect(() => assertTestEnvironment()).not.toThrow();
-  });
-
-  test("a test launched from a subdirectory cannot load database settings without the preload", () => {
-    const run = Bun.spawnSync({
-      cmd: [
-        process.execPath,
-        "test",
-        "--isolate",
-        fileURLToPath(import.meta.url),
-        "-t",
-        "database environment child probe",
-      ],
-      cwd: fileURLToPath(new URL(".", import.meta.url)),
-      env: {
-        DATABASE_URL: "file:./test-guard-fixture.db",
-        NODE_ENV: "test",
+    test.each([projectRoot, nestedDirectory])(
+      "validates the database before running tests from %s with the project config",
+      (cwd) => {
+        const run = runChild(
+          "startup child probe",
+          cwd,
+          {
+            DATABASE_URL:
+              "postgres://test:guard-fixture-password@db.example.invalid/atlas",
+            NODE_ENV: "test",
+          },
+          cwd === nestedDirectory,
+        );
+        const output = run.stderr.toString();
+        expect(run.exitCode).not.toBe(0);
+        expect(output).toContain("[test production guard] DATABASE_URL");
+        expect(output).not.toContain("guard-fixture-password");
+        expect(output).not.toContain("(pass)");
       },
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    expect(run.exitCode).not.toBe(0);
-    expect(run.stderr.toString()).toContain(
-      "[test production guard] Bun test preload is missing.",
     );
-  });
 
-  test("database environment child probe", async () => {
-    const { databaseEnv } = await import("../../database/env");
-    expect(databaseEnv.DATABASE_URL).toBeString();
+    test.each(["test", "development", "production"])(
+      "blocks test transport, database and inference startup without the preload in %s mode",
+      (nodeEnv) => {
+        const run = runChild("startup child probe", nestedDirectory, {
+          DATABASE_URL: "file:./test-guard-fixture.db",
+          NODE_ENV: nodeEnv,
+          VIBE_TEST_ALLOW_PRODUCTION: "1",
+          VIBE_FIXTURE_REPLAY_ONLY: "1",
+        });
+        const output = run.stderr.toString();
+        expect(run.exitCode).not.toBe(0);
+        expect(output).toContain("[test production guard] Bun test preload is missing.");
+        expect(output).toContain("(fail) test production guard > Bun launch > transport startup child probe");
+        expect(output).toContain("(fail) test production guard > Bun launch > database startup child probe");
+        expect(output).toContain("(fail) test production guard > Bun launch > inference startup child probe");
+      },
+    );
+
+    test("installs all guards and anchors the database for a nested launch with --cwd", () => {
+      const database = runChild(
+        "database startup child probe",
+        nestedDirectory,
+        {
+          DATABASE_URL: "file:./test-guard-fixture.db",
+          EXPECTED_TEST_DATABASE_URL: new URL(
+            "../../../../test-guard-fixture.db",
+            import.meta.url,
+          ).href,
+          NODE_ENV: "test",
+        },
+        true,
+      );
+      expect(database.stderr.toString()).toContain("1 pass");
+      expect(database.exitCode).toBe(0);
+
+      const transport = runChild(
+        "transport startup child probe|inference startup child probe",
+        nestedDirectory,
+        {
+          DATABASE_URL: "postgres://localhost:1/atlas",
+          NODE_ENV: "test",
+          TEST_REPLAY_GUARD_PROBE: "1",
+          VIBE_FIXTURE_REPLAY_ONLY: "1",
+        },
+        true,
+      );
+      expect(transport.stderr.toString()).toContain("2 pass");
+      expect(transport.exitCode).toBe(0);
+    });
+
+    test("guards a source file passed explicitly to Bun test without a test suffix", () => {
+      const run = runChild(
+        null,
+        nestedDirectory,
+        { DATABASE_URL: "file:./test-guard-fixture.db", NODE_ENV: "production" },
+        false,
+        fileURLToPath(new URL("../../database/env.ts", import.meta.url)),
+      );
+      expect(run.exitCode).not.toBe(0);
+      expect(run.stderr.toString()).toContain(
+        "[test production guard] Bun test preload is missing.",
+      );
+    });
+
+    childTest("transport startup child probe", () => {
+      assertTestEnvironment();
+    });
+
+    childTest("database startup child probe", async () => {
+      const { databaseEnv } = await import("../../database/env");
+      const expectedUrl = process.env["EXPECTED_TEST_DATABASE_URL"];
+      if (expectedUrl) {
+        expect(databaseEnv.DATABASE_URL).toBe(expectedUrl);
+      }
+    });
+
+    test("checks the effective database again before initializing the client", () => {
+      const run = runChild("client target child probe", projectRoot, {
+        DATABASE_URL: "file:./test-guard-fixture.db",
+        TEST_CLIENT_DATABASE_URL: "postgres://localhost/postgres",
+        NODE_ENV: "test",
+      });
+      expect(run.exitCode).not.toBe(0);
+      expect(run.stderr.toString()).toContain(
+        "[test production guard] DATABASE_URL must explicitly name a dedicated test database.",
+      );
+    });
+
+    childTest("client target child probe", async () => {
+      const override = process.env["TEST_CLIENT_DATABASE_URL"];
+      if (override) {
+        await import("../../database/env");
+        process.env["DATABASE_URL"] = override;
+        await import("../../database/client");
+      }
+    });
+
+    childTest("inference startup child probe", async () => {
+      const { createFixtureFetch } = await import("../../agent/ai-stream/testing/fetch-cache");
+      if (process.env["TEST_REPLAY_GUARD_PROBE"] !== "1") {
+        createFixtureFetch(undefined);
+        return;
+      }
+      const open = () => new WebSocket("ftp://production.example");
+      expect(open).toThrow(/production guard.*targets production/);
+      const liveFetch = spyOn(globalThis, "fetch").mockResolvedValue(new Response());
+      try {
+        const inference = createFixtureFetch(undefined);
+        await expect(inference("https://inference.example.invalid/v1/chat/completions")).rejects.toThrow(
+          /FetchCache STRICT.*live fetch blocked/,
+        );
+        expect(liveFetch).not.toHaveBeenCalled();
+      } finally {
+        liveFetch.mockRestore();
+      }
+    });
   });
 
   test("blocks production WebSocket upgrades before connecting", () => {

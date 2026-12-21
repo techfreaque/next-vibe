@@ -59,6 +59,7 @@ import type { WidgetData } from "next-vibe/core/utils/json";
 import { Environment } from "next-vibe/env/env-util";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { requireTestPreload } from "next-vibe/tooling/testing/production-guard.mjs";
 import { z } from "zod";
 
 import type { ToolExecutionContext } from "../../../core/execution-context";
@@ -1234,6 +1235,8 @@ export function createFixtureFetch(
   toolExecutionContext: ToolExecutionContext | undefined,
   logger: EndpointLogger = createEndpointLogger(false, defaultLocale),
 ): typeof globalThis.fetch {
+  // Unscoped calls can return live fetch before entering the fixture engine.
+  requireTestPreload();
   // An explicit E2E fixture scope wins over the thread (browser requests to
   // standalone tools have no thread; streams inside an E2E run share its scope).
   const fixtureScopeId = toolExecutionContext?.fixtureScopeId;
