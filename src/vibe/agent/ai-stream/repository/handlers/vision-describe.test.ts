@@ -158,7 +158,7 @@ describe("describeWithVisionFallback", () => {
       logTag: "[DescribeAudio]",
     });
 
-    expect(outcome).toMatchObject({ ok: false });
+    expect(outcome).toMatchObject({ ok: false, payloadTooLarge: true });
     expect(warn).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledWith(

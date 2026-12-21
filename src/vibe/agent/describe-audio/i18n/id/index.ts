@@ -70,6 +70,8 @@ export const translations: typeof enTranslations = {
         description: "Permintaan lain mengubah ini pada saat yang sama",
       },
       noVisionModel: "Belum ada model audio yang disiapkan untuk akun ini",
+      audioPayloadTooLarge:
+        "Ukuran file audio melebihi batas untuk {{model}}. Unggah file yang lebih kecil atau gunakan cuplikan yang lebih pendek.",
       descriptionFailed: "Audio tidak bisa dideskripsikan: {{error}}",
       contentRefused:
         "{{model}} menolak mendeskripsikan audio ini. Model berikut bisa mendeskripsikannya: {{models}}. Minta pengguna memilih salah satunya sebagai model audio, lalu coba lagi.",

@@ -7,7 +7,7 @@
  * the model id and a billed credit cost.
  */
 
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, mock, spyOn } from "bun:test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -24,6 +24,11 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { z } from "zod";
 
+import { CreditRepository } from "@/credits/repository";
+
+import { createNanoGPT } from "../ai-stream/providers/nano-gpt";
+import { ProviderFactory } from "../ai-stream/repository/core/infra";
+import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
 import {
   createE2ECreditUser,
   type E2ECreditUser,
@@ -31,7 +36,10 @@ import {
 import { seedFixtureThread } from "../ai-stream/testing/fixture-seed";
 import { fixtures } from "../ai-stream/testing/fixtures.db";
 import { getStorageAdapter } from "../chat/storage/index";
-import { audioVisionModelOptions } from "../ai-stream/vision-models";
+import {
+  AudioVisionModelId,
+  audioVisionModelOptions,
+} from "../ai-stream/vision-models";
 import { DESCRIBE_AUDIO_ALIAS } from "./constants";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -126,5 +134,62 @@ describe("describe_audio (AI tool path, fixture replay)", () => {
       toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
     });
     expect(result).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
+  });
+
+  it("explains an upstream audio size rejection without retrying or charging", async () => {
+    const model = audioVisionModelOptions.find(
+      (option) => option.id === AudioVisionModelId.MIMO_V2_6_FLASH,
+    );
+    if (!owner || !model) {
+      expect.unreachable("audio fixture not available");
+    }
+    const rejected = mock(async () =>
+      Response.json(
+        { error: { message: "Payload Too Large", code: 413 } },
+        { status: 413, headers: { "x-generation-id": "gen-audio-size-fixture" } },
+      ),
+    );
+    const error = mock<typeof logger.error>();
+    const resolveModel = spyOn(ModalityResolver, "resolveAudioVisionModel")
+      .mockReturnValue(model);
+    const resolveFallback = spyOn(ModalityResolver, "nextSameModelRoute")
+      .mockReturnValue(null);
+    const provider = spyOn(ProviderFactory, "getProviderForModel").mockReturnValue(
+      createNanoGPT(logger, Object.assign(rejected, { preconnect: fetch.preconnect })),
+    );
+    const deduct = spyOn(CreditRepository, "deductCreditsForModelUsage");
+    try {
+      const handler = await getRouteHandler(DESCRIBE_AUDIO_ALIAS);
+      const result = await handler?.({
+        data: { fileUrl: audioUrl },
+        urlPathParams: {},
+        user: owner.user,
+        platform: Platform.AI,
+        locale: defaultLocale,
+        logger: { ...logger, error },
+        toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+      });
+
+      expect(result).toMatchObject({
+        success: false,
+        message: expect.stringContaining(
+          "Upload a smaller file or use a shorter clip.",
+        ),
+      });
+      expect(rejected).toHaveBeenCalledTimes(1);
+      expect(deduct).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledWith(
+        "[DescribeAudio] Vision model failed",
+        expect.objectContaining({
+          inlineAudioBytes: VOICE.byteLength,
+          visionAttempt: expect.objectContaining({ upstreamStatus: 413 }),
+        }),
+      );
+    } finally {
+      deduct.mockRestore();
+      provider.mockRestore();
+      resolveFallback.mockRestore();
+      resolveModel.mockRestore();
+    }
   });
 });

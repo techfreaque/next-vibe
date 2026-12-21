@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
         description: "Iná požiadavka to zmenila v rovnakom čase",
       },
       noVisionModel: "Pre tento účet nie je nastavený žiadny zvukový model",
+      audioPayloadTooLarge:
+        "Zvukový súbor je pre model {{model}} príliš veľký. Nahraj menší súbor alebo použi kratšiu ukážku.",
       descriptionFailed: "Zvuk sa nepodarilo popísať: {{error}}",
       contentRefused:
         "{{model}} odmietol opísať túto zvukovú nahrávku. Tieto modely ju dokážu opísať: {{models}}. Požiadaj používateľa, aby jeden z nich nastavil ako model pre zvuk, a skús to znova.",

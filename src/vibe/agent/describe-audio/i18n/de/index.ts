@@ -72,6 +72,8 @@ export const translations: typeof enTranslations = {
         description: "Eine andere Anfrage hat das gleichzeitig geändert",
       },
       noVisionModel: "Für dieses Konto ist kein Audiomodell eingerichtet",
+      audioPayloadTooLarge:
+        "Die Audiodatei ist für {{model}} zu groß. Lade eine kleinere Datei hoch oder verwende einen kürzeren Ausschnitt.",
       descriptionFailed: "Das Audio ließ sich nicht beschreiben: {{error}}",
       contentRefused:
         "{{model}} hat die Beschreibung dieser Audiodatei verweigert. Diese Modelle können sie beschreiben: {{models}}. Bitte den Nutzer, eines davon als Audiomodell festzulegen, und versuche es dann erneut.",

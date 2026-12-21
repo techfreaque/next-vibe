@@ -259,6 +259,10 @@ export class DescribeAudioRepository {
             : "storage-file"
           : "remote-url",
         mediaContext: {
+          inlineAudioBytes:
+            typeof mediaData === "string"
+              ? Buffer.byteLength(mediaData, "base64")
+              : mediaData.byteLength,
           remoteHost: remoteUrl?.hostname,
           urlExt: remoteUrl
             ? (/\.([a-z0-9]{2,6})$/i
@@ -393,6 +397,14 @@ export class DescribeAudioRepository {
                 user,
                 availability,
               ),
+            }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
+        if (outcome.payloadTooLarge) {
+          return fail({
+            message: t("post.errors.audioPayloadTooLarge", {
+              model: visionModel.name,
             }),
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });

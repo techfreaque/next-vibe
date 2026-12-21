@@ -68,6 +68,8 @@ export const translations = {
         description: "Another request changed this at the same time",
       },
       noVisionModel: "No audio model is set up for this account",
+      audioPayloadTooLarge:
+        "The audio exceeds the size limit for {{model}}. Upload a smaller file or use a shorter clip.",
       descriptionFailed: "The audio could not be described: {{error}}",
       contentRefused:
         "{{model}} refused to describe this audio. Models that can describe it: {{models}}. Ask the user to pick one as their audio model, then try again.",

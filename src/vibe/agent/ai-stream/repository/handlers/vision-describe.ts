@@ -91,6 +91,7 @@ export type VisionDescribeOutcome<TOption extends ModelOptionTokenBased> =
       reason: string;
       creditRefusal?: ErrorResponseType;
       cancelledByUser?: true;
+      payloadTooLarge?: true;
       /**
        * Every attempt was refused under a provider's content policy (no
        * provider error): the caller names the model and the models that can
@@ -136,6 +137,7 @@ export async function describeWithVisionFallback<
     remoteHost?: string;
     urlExt?: string | null;
     mimeType?: string;
+    inlineAudioBytes?: number;
     inlineVideo?: {
       inputBytes: number;
       submittedBytes: number;
@@ -461,6 +463,11 @@ export async function describeWithVisionFallback<
   }
 
   const reason = reasons.join("; ");
+  const payloadTooLarge =
+    failedAttempts.length > 0 &&
+    failedAttempts.every((attempt) => attempt.upstreamStatus === 413)
+      ? true
+      : undefined;
   if (
     !params.continuesWith &&
     failedAttempts.length === 1 &&
@@ -472,7 +479,7 @@ export async function describeWithVisionFallback<
       ...pendingPrimary.metadata,
       terminal: true,
     });
-    return { ok: false, reason };
+    return { ok: false, reason, payloadTooLarge };
   }
   // When the primary was the only failed attempt, put the next step on its
   // supplier receipt. Another warning would count the same failure twice.
@@ -514,5 +521,10 @@ export async function describeWithVisionFallback<
   } else {
     logger.error(`${logTag} No vision model produced a description`, exhausted);
   }
-  return { ok: false, reason, ...(contentRefused && { contentRefused }) };
+  return {
+    ok: false,
+    reason,
+    ...(contentRefused && { contentRefused }),
+    ...(payloadTooLarge && { payloadTooLarge }),
+  };
 }
