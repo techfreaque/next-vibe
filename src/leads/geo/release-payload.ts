@@ -7,6 +7,9 @@ import { z } from "zod";
 
 import { getSrcDir } from "@/env/paths";
 
+import type { NetworkRanges } from "./asn/network";
+import type { NetworkFeedSource } from "./asn/network-feeds";
+
 const payloadSchema = z.object({
   data: z.string(),
   v4Ranges: z.number(),
@@ -32,9 +35,29 @@ const asnTable = rangeStarts.extend({
   organizations: z.instanceof(Map<number, string>).optional(),
 });
 
+const networkPayload = z.object({
+  rows: z.number(),
+  snapshot: payloadSchema.extend({ version: z.string() }).nullable(),
+});
+
+const networkFeed = z.object({
+  kind: z.enum(["hosting", "vpn", "proxy", "tor", "relay"]),
+  operator: z.string().nullable(),
+  // The worker has already parsed and validated the stored range pairs.
+  ranges: z.object({
+    v4: z.custom<NetworkRanges["v4"]>(Array.isArray),
+    v6: z.custom<NetworkRanges["v6"]>(Array.isArray),
+  }),
+});
+
 type ReleaseRequest =
   | { kind: "country" | "hosting-asn" | "full-asn"; csvGz: Buffer }
-  | { kind: "decode-country" | "decode-asn"; data: string };
+  | { kind: "decode-country" | "decode-asn"; data: string }
+  | {
+      kind: "prepare-network" | "decode-network";
+      source: NetworkFeedSource["id"];
+      data: string;
+    };
 
 export function prepareGeoRelease(
   kind: "country" | "hosting-asn" | "full-asn",
@@ -56,6 +79,26 @@ export function readAsnRelease(
   data: string,
 ): Promise<z.infer<typeof asnTable> | null> {
   return runReleaseWorker({ kind: "decode-asn", data }, asnTable.nullable());
+}
+
+export function prepareNetworkFeed(
+  source: NetworkFeedSource["id"],
+  data: string,
+): Promise<z.infer<typeof networkPayload>> {
+  return runReleaseWorker(
+    { kind: "prepare-network", source, data },
+    networkPayload,
+  );
+}
+
+export function readNetworkFeed(
+  source: NetworkFeedSource["id"],
+  data: string,
+): Promise<z.infer<typeof networkFeed> | null> {
+  return runReleaseWorker(
+    { kind: "decode-network", source, data },
+    networkFeed.nullable(),
+  );
 }
 
 function runReleaseWorker<T>(

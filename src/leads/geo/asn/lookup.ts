@@ -1,8 +1,5 @@
 import "server-only";
 
-import { promisify } from "node:util";
-import { gunzip } from "node:zlib";
-
 import { eq, inArray } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
@@ -10,21 +7,16 @@ import { ipSubnetKey } from "next-vibe/identity/lead/ip-key";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { geoIpDatabases } from "../db";
-import { readAsnRelease } from "../release-payload";
+import { readAsnRelease, readNetworkFeed } from "../release-payload";
 import { type AsnTable, lookupHostingSubnetAsn } from "./compact";
 import { classifyIpNetwork, type NetworkFeed } from "./network";
-import {
-  decodeNetworkFeed,
-  networkFeedId,
-  networkFeedSources,
-} from "./network-feeds";
+import { networkFeedId, networkFeedSources } from "./network-feeds";
 import type { IpNetwork } from "./network-type";
 
 export const ASN_SOURCE_ID = "dbip-asn-lite";
 export const NETWORK_ASN_SOURCE_ID = "dbip-asn-network";
 
 const RECHECK_MS = 10 * 60 * 1000;
-const inflate = promisify(gunzip);
 
 interface NetworkCache {
   table: AsnTable | null;
@@ -100,8 +92,7 @@ async function refresh(
           (feed) => networkFeedId(feed) === id,
         );
         if (source) {
-          const bytes = await inflate(Buffer.from(row.data, "base64"));
-          const feed = decodeNetworkFeed(source, bytes.toString("utf8"));
+          const feed = await readNetworkFeed(source.id, row.data);
           if (!feed) {
             logger.error("Stored IP network feed is unreadable", {
               source: id,

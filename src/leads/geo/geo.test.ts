@@ -43,7 +43,8 @@ import {
   invalidateGeoCache,
 } from "./lookup";
 import { backfillLeadCountries, storeGeoRelease } from "./update/repository";
-import { prepareGeoRelease, readAsnRelease } from "./release-payload";
+import { prepareGeoRelease, prepareNetworkFeed, readAsnRelease, readNetworkFeed } from "./release-payload";
+import { encodeNetworkRanges, makeNetworkFeed, networkFeedSources } from "./asn/network-feeds";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -107,6 +108,24 @@ it("rejects an incomplete ASN snapshot before it can replace the stored version"
   const csv = '198.18.0.0,198.18.0.0,1,"Example, Inc."';
   await expect(prepareGeoRelease("full-asn", gzipSync(csv)))
     .rejects.toThrow("Incomplete ASN organization catalog");
+});
+
+it("compiles, validates and reloads network feed snapshots in the release worker", async () => {
+  const source = networkFeedSources[0];
+  const prefixes = Array.from({ length: source.min }, (_, i) =>
+    `2001:db8:${i.toString(16)}::/48`,
+  );
+  const expected = makeNetworkFeed(source, prefixes);
+  const { rows, snapshot } = await prepareNetworkFeed(source.id, prefixes.join("\n"));
+  expect(rows).toBe(source.min);
+  expect(snapshot).not.toBeNull();
+  expect(expected).not.toBeNull();
+  if (!snapshot || !expected) {
+    return;
+  }
+  expect(snapshot.data).toBe(gzipSync(encodeNetworkRanges(expected)).toString("base64"));
+  expect(await readNetworkFeed(source.id, snapshot.data)).toEqual(expected);
+  expect(await prepareNetworkFeed(source.id, prefixes[0] ?? "")).toEqual({ rows: 1, snapshot: null });
 });
 
 describe("compact geo table", () => {

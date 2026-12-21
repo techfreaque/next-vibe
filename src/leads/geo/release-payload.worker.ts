@@ -1,9 +1,18 @@
+import { createHash } from "node:crypto";
 import { parentPort, workerData } from "node:worker_threads";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 import { z } from "zod";
 
 import { buildAsnTable, decodeAsnTable, encodeAsnTable } from "./asn/compact";
+import {
+  decodeNetworkFeed,
+  encodeNetworkRanges,
+  makeNetworkFeed,
+  networkFeedPrefixes,
+  type NetworkFeedSource,
+  networkFeedSources,
+} from "./asn/network-feeds";
 import { buildGeoTable, decodeGeoTable, encodeGeoTable } from "./compact";
 
 const requestSchema = z.discriminatedUnion("kind", [
@@ -13,6 +22,11 @@ const requestSchema = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("decode-country"), data: z.string() }),
   z.object({ kind: z.literal("decode-asn"), data: z.string() }),
+  z.object({
+    kind: z.enum(["prepare-network", "decode-network"]),
+    source: z.string(),
+    data: z.string(),
+  }),
 ]);
 
 async function prepare(
@@ -49,11 +63,42 @@ async function prepare(
   };
 }
 
+function compileNetworkFeed(
+  source: NetworkFeedSource,
+  raw: string,
+): {
+  rows: number;
+  snapshot: {
+    version: string;
+    data: string;
+    v4Ranges: number;
+    v6Ranges: number;
+  } | null;
+} {
+  const prefixes = networkFeedPrefixes(source, raw);
+  const feed = makeNetworkFeed(source, prefixes);
+  if (!feed) {
+    return { rows: prefixes.length, snapshot: null };
+  }
+  const data = gzipSync(encodeNetworkRanges(feed)).toString("base64");
+  return {
+    rows: prefixes.length,
+    snapshot: {
+      data,
+      version: createHash("sha256").update(data).digest("hex"),
+      v4Ranges: feed.ranges.v4.length,
+      v6Ranges: feed.ranges.v6.length,
+    },
+  };
+}
+
 function send(
   result:
     | Awaited<ReturnType<typeof prepare>>
     | ReturnType<typeof decodeGeoTable>
-    | ReturnType<typeof decodeAsnTable>,
+    | ReturnType<typeof decodeAsnTable>
+    | ReturnType<typeof decodeNetworkFeed>
+    | ReturnType<typeof compileNetworkFeed>,
   transfer: ArrayBuffer[] = [],
 ): void {
   // oxlint-disable-next-line unicorn/require-post-message-target-origin -- This is a node:worker_threads MessagePort.
@@ -65,6 +110,22 @@ async function sendPayload(): Promise<void> {
     const request = requestSchema.parse(workerData);
     if ("csvGz" in request) {
       send(await prepare(request.kind, request.csvGz));
+      return;
+    }
+    if ("source" in request) {
+      const source = networkFeedSources.find(({ id }) => id === request.source);
+      if (!source) {
+        send("Unknown IP network feed");
+        return;
+      }
+      send(
+        request.kind === "prepare-network"
+          ? compileNetworkFeed(source, request.data)
+          : decodeNetworkFeed(
+              source,
+              gunzipSync(Buffer.from(request.data, "base64")).toString("utf8"),
+            ),
+      );
       return;
     }
     // Uint8Array slices in the country decoder own their buffers, so all

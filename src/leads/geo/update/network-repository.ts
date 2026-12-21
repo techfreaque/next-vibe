@@ -1,26 +1,20 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
-import { promisify } from "node:util";
-import { gzip } from "node:zlib";
-
 import { inArray, lt } from "drizzle-orm";
+import { mapWithConcurrency } from "next-vibe/core/utils/concurrency";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { invalidateAsnCache } from "../asn/lookup";
-import {
-  encodeNetworkRanges,
-  makeNetworkFeed,
-  networkFeedId,
-  networkFeedPrefixes,
-  networkFeedSources,
-} from "../asn/network-feeds";
+import { networkFeedId, networkFeedSources } from "../asn/network-feeds";
 import { geoIpDatabases } from "../db";
+import { prepareNetworkFeed } from "../release-payload";
 
-const compress = promisify(gzip);
 const MAX_FEED_BYTES = 24 * 1024 * 1024;
+// Keep refreshes from replacing a blocked serving loop with one CPU worker
+// per downloaded feed on the same host.
+const NETWORK_FEED_CONCURRENCY = 2;
 const DAY_MS = 86_400_000;
 
 export async function updateNetworkFeeds(
@@ -28,7 +22,7 @@ export async function updateNetworkFeeds(
   logger: EndpointLogger,
 ): Promise<void> {
   try {
-    const rows = await db
+    const storedRows = await db
       .select({
         id: geoIpDatabases.id,
         version: geoIpDatabases.version,
@@ -36,9 +30,11 @@ export async function updateNetworkFeeds(
       })
       .from(geoIpDatabases)
       .where(inArray(geoIpDatabases.id, networkFeedSources.map(networkFeedId)));
-    const stored = new Map(rows.map((row) => [row.id, row]));
-    await Promise.all(
-      networkFeedSources.map(async (source) => {
+    const stored = new Map(storedRows.map((row) => [row.id, row]));
+    await mapWithConcurrency(
+      networkFeedSources,
+      NETWORK_FEED_CONCURRENCY,
+      async (source) => {
         const id = networkFeedId(source);
         const old = stored.get(id);
         const updatedAt = new Date();
@@ -66,29 +62,22 @@ export async function updateNetworkFeeds(
             return;
           }
           const content = await response.text();
-          const prefixes =
+          const { rows, snapshot } =
             content.length <= MAX_FEED_BYTES
-              ? networkFeedPrefixes(source, content)
-              : [];
-          const feed = makeNetworkFeed(source, prefixes);
+              ? await prepareNetworkFeed(source.id, content)
+              : { rows: 0, snapshot: null };
           // Keep the last complete snapshot when a download was truncated.
-          if (!feed) {
+          if (!snapshot) {
             logger.error("IP network feed was invalid", {
               source: id,
-              rows: prefixes.length,
+              rows,
             });
             return;
           }
-          const data = (await compress(encodeNetworkRanges(feed))).toString(
-            "base64",
-          );
-          const version = createHash("sha256").update(data).digest("hex");
+          const { version } = snapshot;
           const values = {
-            version,
-            data,
+            ...snapshot,
             updatedAt,
-            v4Ranges: feed.ranges.v4.length,
-            v6Ranges: feed.ranges.v6.length,
           };
           await db
             .insert(geoIpDatabases)
@@ -107,7 +96,7 @@ export async function updateNetworkFeeds(
             { source: id, errorName: parseError(error).name },
           );
         }
-      }),
+      },
     );
   } catch (error) {
     logger.error("IP network feed refresh could not read stored versions", {
