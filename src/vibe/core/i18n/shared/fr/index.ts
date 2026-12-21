@@ -97,6 +97,8 @@ export const translations: typeof enTranslations = {
       "Envoi trop lourd : {{size}} Mo. Un message accepte jusqu'à {{limit}} Mo de photos et de documents. Retirez ou réduisez un fichier, puis renvoyez.",
     mediaUploadTooLargeDetail:
       "Ce fichier pèse {{size}} Mo. Chaque vidéo ou audio peut peser jusqu'à {{limit}} Mo.",
+    mediaUploadCountLimitDetail:
+      "Vous avez sélectionné {{count}} fichiers multimédias volumineux. Un message peut en inclure jusqu'à {{limit}}.",
     streamBodyTooLargeDetail:
       "Cette requête pèse {{size}} Mo. La limite est de {{limit}} Mo. Raccourcissez votre message, retirez une pièce jointe ou démarrez une nouvelle conversation.",
     internalDetail: "Erreur interne : {{error}}",

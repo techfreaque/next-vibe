@@ -36,6 +36,7 @@ import {
   hasPublicThreadCategory,
   publicThreadPlacementErrorMap,
 } from "../../chat/threads/public-placement";
+import { CHAT_LARGE_UPLOAD_MAX_FILES } from "../../chat/uploads/constants";
 import { imageGenModelSelectionSchema } from "../../image-generation/models";
 import { translations as modelTranslations } from "../../models/i18n/en";
 import { musicGenModelSelectionSchema } from "../../music-generation/models";
@@ -430,7 +431,7 @@ const { POST: postEndpoint } = createEndpoint({
         columns: 12,
         schema: z
           .array(z.object({ url: z.string().min(1).max(500) }))
-          .max(10)
+          .max(CHAT_LARGE_UPLOAD_MAX_FILES)
           .nullable()
           .optional(),
       }),

@@ -96,6 +96,8 @@ export const translations = {
       "Upload too big: {{size}} MB. One message can carry up to {{limit}} MB of photos and documents. Remove or shrink a file and send again.",
     mediaUploadTooLargeDetail:
       "This file is {{size}} MB. Video and audio files can be up to {{limit}} MB each.",
+    mediaUploadCountLimitDetail:
+      "You selected {{count}} large media files. One message can include up to {{limit}}.",
     streamBodyTooLargeDetail:
       "This chat request is {{size}} MB. The limit is {{limit}} MB. Shorten your message, remove an attachment, or start a new chat.",
     internalDetail: "Internal error: {{error}}",

@@ -11,6 +11,9 @@ const MEGABYTE = 1024 * 1024;
 /** Largest video or audio file one large upload stores. */
 export const CHAT_LARGE_UPLOAD_MAX_BYTES = 500 * MEGABYTE;
 
+/** Maximum number of large stored attachments allowed on one message. */
+export const CHAT_LARGE_UPLOAD_MAX_FILES = 10;
+
 /**
  * Video and audio files from this size on take the parted upload; smaller
  * ones stay in the message request. Well under the request limit, so a

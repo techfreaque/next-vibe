@@ -96,6 +96,8 @@ export const translations: typeof enTranslations = {
       "Súbory majú spolu {{size}} MB. Na jednu správu môžeš poslať fotky a dokumenty do {{limit}} MB. Odstráň alebo zmenši prílohu a odošli správu znova.",
     mediaUploadTooLargeDetail:
       "Tento súbor má {{size}} MB. Každé video alebo audio môže mať najviac {{limit}} MB.",
+    mediaUploadCountLimitDetail:
+      "Vybrali ste {{count}} veľkých mediálnych súborov. Jedna správa môže obsahovať najviac {{limit}}.",
     streamBodyTooLargeDetail:
       "Táto požiadavka má {{size}} MB. Limit je {{limit}} MB. Skráť správu, odstráň prílohu alebo začni nový chat.",
     internalDetail: "Interná chyba: {{error}}",

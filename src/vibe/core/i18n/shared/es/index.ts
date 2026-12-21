@@ -100,6 +100,8 @@ export const translations: typeof enTranslations = {
       "Archivos demasiado grandes: {{size}} MB. Un mensaje admite hasta {{limit}} MB de fotos y documentos. Quita o reduce un archivo y vuelve a enviarlo.",
     mediaUploadTooLargeDetail:
       "Este archivo pesa {{size}} MB. Cada vídeo o audio puede pesar hasta {{limit}} MB.",
+    mediaUploadCountLimitDetail:
+      "Has seleccionado {{count}} archivos multimedia grandes. Un mensaje puede incluir hasta {{limit}}.",
     streamBodyTooLargeDetail:
       "Esta solicitud ocupa {{size}} MB. El límite es de {{limit}} MB. Acorta el mensaje, elimina un archivo adjunto o inicia un chat nuevo.",
     internalDetail: "Error interno: {{error}}",

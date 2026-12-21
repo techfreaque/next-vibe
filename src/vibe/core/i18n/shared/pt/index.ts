@@ -101,6 +101,8 @@ export const translations: typeof enTranslations = {
       "Anexos acima do limite: {{size}} MB. Cada mensagem aceita até {{limit}} MB em fotos e documentos. Remova um arquivo ou reduza o tamanho e tente enviar de novo.",
     mediaUploadTooLargeDetail:
       "Este arquivo tem {{size}} MB. Cada vídeo ou áudio pode ter até {{limit}} MB.",
+    mediaUploadCountLimitDetail:
+      "Você selecionou {{count}} arquivos de mídia grandes. Uma mensagem pode incluir até {{limit}}.",
     streamBodyTooLargeDetail:
       "Sua solicitação tem {{size}} MB. O limite é de {{limit}} MB. Encurte a mensagem, remova um anexo ou abra uma nova conversa.",
     internalDetail: "Erro interno: {{error}}",

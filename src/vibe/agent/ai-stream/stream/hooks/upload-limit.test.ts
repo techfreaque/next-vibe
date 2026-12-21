@@ -8,7 +8,10 @@ import {
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { ChatModelId } from "../../models";
-import { CHAT_LARGE_UPLOAD_MAX_BYTES } from "../../../chat/uploads/constants";
+import {
+  CHAT_LARGE_UPLOAD_MAX_BYTES,
+  CHAT_LARGE_UPLOAD_MAX_FILES,
+} from "../../../chat/uploads/constants";
 import {
   fitIncognitoMessageHistoryToBodyLimit,
   getChatAttachmentRefusal,
@@ -512,5 +515,37 @@ describe("composer attachment refusal", () => {
     ]);
     expect(refusal?.kind).toBe("inline");
     expect(refusal?.limitBytes).toBe(MAX_UPLOAD_BYTES);
+  });
+
+  it("refuses more than CHAT_LARGE_UPLOAD_MAX_FILES large media attachments before upload", () => {
+    const tenVideos = Array.from({ length: CHAT_LARGE_UPLOAD_MAX_FILES }, () => ({
+      size: 20 * MB,
+      type: "video/mp4",
+    }));
+    expect(getChatAttachmentRefusal(tenVideos)).toBeNull();
+
+    const elevenVideos = [...tenVideos, { size: 20 * MB, type: "video/mp4" }];
+    const refusal = getChatAttachmentRefusal(elevenVideos);
+    expect(refusal?.kind).toBe("count");
+    expect(refusal?.fileCount).toBe(CHAT_LARGE_UPLOAD_MAX_FILES + 1);
+    expect(refusal?.limitFiles).toBe(CHAT_LARGE_UPLOAD_MAX_FILES);
+    if (refusal) {
+      expect(getChatAttachmentRefusalMessage(refusal, "en-GLOBAL")).toBe(
+        `You selected ${CHAT_LARGE_UPLOAD_MAX_FILES + 1} large media files. One message can include up to ${CHAT_LARGE_UPLOAD_MAX_FILES}.`,
+      );
+    }
+
+    const sendFailure = getStreamBodyLimitFailure(
+      {
+        storedAttachments: Array.from(
+          { length: CHAT_LARGE_UPLOAD_MAX_FILES + 1 },
+          (_, i) => ({ url: `/files/${i}.mp4` }),
+        ),
+      },
+      "en-GLOBAL",
+    );
+    expect(sendFailure?.message).toBe(
+      `You selected ${CHAT_LARGE_UPLOAD_MAX_FILES + 1} large media files. One message can include up to ${CHAT_LARGE_UPLOAD_MAX_FILES}.`,
+    );
   });
 });

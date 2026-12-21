@@ -21,11 +21,13 @@ import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import {
   CHAT_LARGE_UPLOAD_MAX_BYTES,
+  CHAT_LARGE_UPLOAD_MAX_FILES,
   usesLargeUpload,
 } from "../../../chat/uploads/constants";
 
 interface UploadSizeInput {
   attachments?: ReadonlyArray<{ size: number }> | null;
+  storedAttachments?: ReadonlyArray<{ url: string }> | null;
   audioInput?: { file?: { size: number } | null } | null;
   messageHistory?: readonly ChatMessage[] | null;
   content?: string | null;
@@ -284,23 +286,39 @@ export function getUploadTooLargeMessage(
 
 /** Why a composer selection was refused, and the limit it broke. */
 export interface ChatAttachmentRefusal {
-  /** "media": one video/audio file over the large-upload cap. */
-  kind: "inline" | "media";
+  /**
+   * "media": one video/audio file over the large-upload cap.
+   * "count": more large video/audio files than one message can carry.
+   */
+  kind: "inline" | "media" | "count";
   uploadBytes: number;
   limitBytes: number;
+  fileCount?: number;
+  limitFiles?: number;
 }
 
 /**
  * Check a composer selection. Large video and audio files go to storage in
  * parts before the send (chat/uploads), so each only has to fit the
- * large-upload cap; every other file travels inside the message request and
- * counts against MAX_UPLOAD_BYTES together.
+ * large-upload cap and the message cap (CHAT_LARGE_UPLOAD_MAX_FILES); every
+ * other file travels inside the message request and counts against
+ * MAX_UPLOAD_BYTES together.
  */
 export function getChatAttachmentRefusal(
   files: ReadonlyArray<{ size: number; type: string }>,
 ): ChatAttachmentRefusal | null {
-  const tooLargeMedia = files.find(
-    (file) => usesLargeUpload(file) && file.size > CHAT_LARGE_UPLOAD_MAX_BYTES,
+  const largeUploads = files.filter((file) => usesLargeUpload(file));
+  if (largeUploads.length > CHAT_LARGE_UPLOAD_MAX_FILES) {
+    return {
+      kind: "count",
+      uploadBytes: largeUploads.reduce((total, file) => total + file.size, 0),
+      limitBytes: CHAT_LARGE_UPLOAD_MAX_BYTES,
+      fileCount: largeUploads.length,
+      limitFiles: CHAT_LARGE_UPLOAD_MAX_FILES,
+    };
+  }
+  const tooLargeMedia = largeUploads.find(
+    (file) => file.size > CHAT_LARGE_UPLOAD_MAX_BYTES,
   );
   if (tooLargeMedia) {
     return {
@@ -330,6 +348,12 @@ export function getChatAttachmentRefusalMessage(
     return getUploadTooLargeMessage(refusal.uploadBytes, locale);
   }
   const { t } = sharedScopedTranslation.scopedT(locale);
+  if (refusal.kind === "count") {
+    return t("errors.mediaUploadCountLimitDetail", {
+      count: refusal.fileCount ?? CHAT_LARGE_UPLOAD_MAX_FILES + 1,
+      limit: refusal.limitFiles ?? CHAT_LARGE_UPLOAD_MAX_FILES,
+    });
+  }
   const bytesPerMegabyte = 1024 * 1024;
   const formatMegabytes = new Intl.NumberFormat(toIntlLocale(locale), {
     maximumFractionDigits: 1,
@@ -358,6 +382,21 @@ export function getStreamBodyLimitFailure(
     inlineAttachmentCount: number;
   };
 } | null {
+  if (
+    data.storedAttachments &&
+    data.storedAttachments.length > CHAT_LARGE_UPLOAD_MAX_FILES
+  ) {
+    const { t } = sharedScopedTranslation.scopedT(locale);
+    return {
+      message: t("errors.mediaUploadCountLimitDetail", {
+        count: data.storedAttachments.length,
+        limit: CHAT_LARGE_UPLOAD_MAX_FILES,
+      }),
+      uploadBytes: 0,
+      historyBytes: 0,
+      contentBytes: 0,
+    };
+  }
   const files = [...(data.attachments ?? []), data.audioInput?.file];
   const oversizedUpload = getOversizedUploadBytes(files);
   if (oversizedUpload !== null) {

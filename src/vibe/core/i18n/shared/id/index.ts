@@ -100,6 +100,8 @@ export const translations: typeof enTranslations = {
       "Ukuran unggahan {{size}} MB melebihi batas. Satu pesan dapat memuat foto dan dokumen hingga total {{limit}} MB. Hapus atau perkecil salah satu file, lalu kirim lagi.",
     mediaUploadTooLargeDetail:
       "File ini berukuran {{size}} MB. Setiap file video atau audio boleh hingga {{limit}} MB.",
+    mediaUploadCountLimitDetail:
+      "Anda memilih {{count}} file media besar. Satu pesan dapat menyertakan hingga {{limit}}.",
     streamBodyTooLargeDetail:
       "Ukuran permintaan chat ini {{size}} MB. Batasnya {{limit}} MB. Persingkat pesan, hapus lampiran, atau mulai chat baru.",
     internalDetail: "Kesalahan internal: {{error}}",
