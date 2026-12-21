@@ -1,6 +1,6 @@
 /**
  * A title the user chose stays: UI renames and model renames the user asked
- * for (userRequested) mark it, the per-turn rename prompt disappears, the
+ * for (userRequested) mark it, the prompt honors user-directed renames, the
  * model's own retitles are refused with a CONFLICT, and relayed copies keep
  * the flag (prod 2026-12-18: a user-named thread was renamed 13 times).
  *
@@ -19,6 +19,10 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
+import { ChatModelId } from "../../../ai-stream/models";
+import { buildSystemPrompt } from "../../../ai-stream/system-prompt/builder";
+import { cortexNodes } from "../../../cortex/db";
+import { CortexNodeType } from "../../../cortex/enum";
 import { chatThreads } from "../../db";
 import {
   createE2EUser,
@@ -102,7 +106,8 @@ it("keeps a user-chosen title against model renames, on every path", async () =>
     });
     expect(await prompt()).toStartWith("[RENAME IF STALE]");
 
-    // The user asked for this title: marked, no rename prompt any more.
+    // The user asked for this title. Keep it protected and tell later turns
+    // how to apply another rename the user has already requested.
     const asked = await modelRename({
       title: "HHv2DIV build log",
       userRequested: true,
@@ -112,7 +117,53 @@ it("keeps a user-chosen title against model renames, on every path", async () =>
       title: "HHv2DIV build log",
       titleSetByUser: true,
     });
-    expect(await prompt()).toBeNull();
+    const protectedPrompt = await prompt();
+    expect(protectedPrompt).toContain("standing rename instruction");
+    expect(protectedPrompt).toContain('"userRequested":true');
+    expect(protectedPrompt).not.toContain("[RENAME IF STALE]");
+    expect(protectedPrompt).not.toContain("[MANDATORY THIS TURN");
+
+    const releaseRule = "After every firmware release, name this chat Firmware release <version>.";
+    await db.insert(cortexNodes).values({
+      userId: owner.user.id,
+      path: "/memories/context/preferences.md",
+      nodeType: CortexNodeType.FILE,
+      content: releaseRule,
+      frontmatter: { pinned: true },
+    });
+    const originalModel = ChatModelId.GLM_5_3_FLASH_UNCENSORED;
+    for (const defaultModel of [
+      originalModel,
+      ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+      originalModel,
+    ]) {
+      const selected = await sendTestRequest({
+        endpoint: threadByIdDefinitions.PATCH,
+        toolExecutionContext,
+        user: owner.user,
+        urlPathParams: { threadId },
+        data: { rootFolderId, defaultModel },
+      });
+      expect(selected.success, JSON.stringify(selected)).toBe(true);
+      const [thread] = await db.select({ defaultModel: chatThreads.defaultModel })
+        .from(chatThreads).where(eq(chatThreads.id, threadId));
+      expect(thread?.defaultModel).toBe(defaultModel);
+
+      const prompt = await buildSystemPrompt({
+        user: owner.user,
+        toolExecutionContext,
+        logger,
+        locale: defaultLocale,
+        rootFolderId,
+        subFolderId: null,
+        threadId,
+        skillId: null,
+        callMode: false,
+        subAgentDepth: 0,
+      });
+      expect(prompt.trailingSystemMessage).toContain(releaseRule);
+      expect(prompt.trailingSystemMessage).toContain("standing rename instruction");
+    }
 
     // An update with nothing to change is a no-op that names the kept title.
     const noop = await modelRename({});
@@ -154,6 +205,17 @@ it("keeps a user-chosen title against model renames, on every path", async () =>
     });
     expect(bypass.success).toBe(false);
 
+    // At the next release the model can apply the saved rule to its tool call.
+    const releaseRename = await modelRename({
+      title: "Firmware release 21",
+      userRequested: true,
+    });
+    expect(releaseRename.success, JSON.stringify(releaseRename)).toBe(true);
+    expect(await stored(threadId)).toEqual({
+      title: "Firmware release 21",
+      titleSetByUser: true,
+    });
+
     // A relayed copy of our own thread may not clear the flag.
     const relayBase = {
       urlPathParams: { threadId },
@@ -169,7 +231,7 @@ it("keeps a user-chosen title against model renames, on every path", async () =>
     await ThreadByIdRepository.applyRemoteThreadUpdate({
       ...relayBase,
       requestData: {
-        title: "HHv2DIV build log",
+        title: "Firmware release 21",
         rootFolderId,
         titleSetByUser: false,
       },

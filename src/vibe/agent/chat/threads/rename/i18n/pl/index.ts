@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
     userRequested: {
       label: "Tytuł na prośbę użytkownika",
       description:
-        "Ustaw true tylko wtedy, gdy użytkownik wprost poprosił w tym czacie o ten tytuł albo sam nazwał wątek. Tytuł zostaje, dopóki użytkownik nie poprosi o inny. Pomiń przy tytułach wybranych przez ciebie.",
+        "Ustaw true, jeśli użytkownik poprosił o ten tytuł lub podał stałą regułę, która ma teraz zastosowanie. Pomiń to pole, jeśli tytuł wybierasz samodzielnie.",
     },
     response: {
       threadId: {
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
         title: "Konflikt",
         description: "Wątek został zmodyfikowany przez kogoś innego",
         titleSetByUser:
-          "Ten tytuł wybrał użytkownik. Zostaw go. Zmień go tylko, gdy użytkownik poprosi o nowy tytuł, i ustaw wtedy userRequested na true.",
+          "Ten tytuł wybrał użytkownik. Zmień go tylko na jego prośbę lub zgodnie z jego stałą regułą. Wtedy ustaw userRequested na true.",
       },
     },
     unchanged: {

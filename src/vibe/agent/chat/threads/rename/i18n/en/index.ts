@@ -28,7 +28,7 @@ export const translations = {
     userRequested: {
       label: "User asked for this title",
       description:
-        "Set true only when the user explicitly asked for this title or named the thread in this chat. The title then stays until the user asks again. Leave it out for titles you choose yourself.",
+        "Set true when the user requested the title or gave a standing naming rule that applies now. Leave it out for titles you choose yourself.",
     },
     response: {
       threadId: {
@@ -90,7 +90,7 @@ export const translations = {
         title: "Conflict",
         description: "The thread was modified by someone else",
         titleSetByUser:
-          "The user chose this title. Keep it. Rename only when the user asks for a new title, then set userRequested to true.",
+          "The user chose this title. Keep it unless a new request or a standing naming rule applies. For a rename under either, set userRequested to true.",
       },
     },
     unchanged: {

@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
     userRequested: {
       label: "Titolo richiesto dall'utente",
       description:
-        "Imposta true solo se l'utente ha chiesto esplicitamente questo titolo o ha dato lui il nome al thread in questa chat. Il titolo resta finché l'utente non ne chiede un altro. Omettilo per i titoli scelti da te.",
+        "Imposta true se l'utente ha chiesto questo titolo o ha dato una regola per i titoli che si applica in questo caso. Ometti il campo se scegli tu il titolo.",
     },
     response: {
       threadId: {
@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
         title: "Conflitto",
         description: "Il filo è stato modificato da qualcun altro",
         titleSetByUser:
-          "Questo titolo l'ha scelto l'utente. Lascialo così. Rinomina solo se l'utente chiede un nuovo titolo, e in quel caso imposta userRequested a true.",
+          "Il titolo è stato scelto dall'utente. Cambialo solo su sua richiesta o se si applica una regola che ha dato. In entrambi i casi, imposta userRequested a true.",
       },
     },
     unchanged: {

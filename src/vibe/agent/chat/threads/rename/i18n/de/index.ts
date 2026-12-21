@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
     userRequested: {
       label: "Titel vom Nutzer gewünscht",
       description:
-        "Nur auf true setzen, wenn der Nutzer in diesem Chat ausdrücklich diesen Titel verlangt oder den Thread so benannt hat. Der Titel bleibt dann, bis der Nutzer etwas anderes sagt. Bei selbst gewählten Titeln weglassen.",
+        "Setze den Wert auf true, wenn der Nutzer diesen Titel gewünscht hat oder eine dauerhafte Namensregel dafür gilt. Lass das Feld bei selbst gewählten Titeln leer.",
     },
     response: {
       threadId: {
@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
         title: "Konflikt",
         description: "Der Thread wurde von jemand anderem geändert",
         titleSetByUser:
-          "Diesen Titel hat der Nutzer festgelegt. Behalte ihn. Umbenennen nur, wenn der Nutzer einen neuen Titel verlangt, dann userRequested auf true setzen.",
+          "Der Nutzer hat diesen Titel gewählt. Ändere ihn nur auf Wunsch des Nutzers oder wenn seine Namensregel greift. Setze dabei userRequested auf true.",
       },
     },
     unchanged: {

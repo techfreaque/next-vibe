@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
     userRequested: {
       label: "Título pedido pelo usuário",
       description:
-        "Use true só quando o usuário pediu explicitamente este título ou deu nome à conversa neste chat. O título fica assim até o usuário pedir outro. Deixe de fora nos títulos que você mesmo escolher.",
+        "Use true se o usuário pediu este título ou definiu uma regra de nomenclatura que se aplica aqui. Deixe o campo de fora se você escolher o título por conta própria.",
     },
     response: {
       threadId: {
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
         title: "Conflito",
         description: "Outra pessoa alterou a conversa",
         titleSetByUser:
-          "Este título foi escolhido pelo usuário. Mantenha. Renomeie só quando o usuário pedir um título novo, e aí defina userRequested como true.",
+          "O usuário escolheu este título. Mude-o apenas a pedido dele ou quando a regra de nomenclatura dele se aplicar. Em ambos os casos, defina userRequested como true.",
       },
     },
     unchanged: {

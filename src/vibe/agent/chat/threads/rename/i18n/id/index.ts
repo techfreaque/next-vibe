@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
     userRequested: {
       label: "Judul permintaan pengguna",
       description:
-        "Isi true hanya jika pengguna secara tegas meminta judul ini atau menamai percakapan ini sendiri di chat ini. Judul lalu tetap sampai pengguna meminta lagi. Kosongkan untuk judul yang kamu pilih sendiri.",
+        "Isi true jika pengguna meminta judul ini atau pernah menetapkan aturan penamaan yang berlaku di sini. Kosongkan kolom ini jika kamu memilih judul sendiri.",
     },
     response: {
       threadId: {
@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
         title: "Konflik",
         description: "Orang lain sudah mengubah percakapan ini",
         titleSetByUser:
-          "Judul ini dipilih pengguna. Biarkan. Ganti nama hanya jika pengguna meminta judul baru, lalu isi userRequested dengan true.",
+          "Judul ini dipilih pengguna. Ubah hanya jika pengguna memintanya atau jika aturan penamaan dari pengguna berlaku. Dalam kedua kasus, isi userRequested dengan true.",
       },
     },
     unchanged: {

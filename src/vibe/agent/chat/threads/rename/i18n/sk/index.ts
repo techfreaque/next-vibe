@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
     userRequested: {
       label: "Názov na želanie používateľa",
       description:
-        "Nastav true, len ak používateľ v tomto chate výslovne požiadal o tento názov alebo vlákno sám pomenoval. Názov potom ostáva, kým používateľ nepovie inak. Pri názvoch, ktoré vyberáš sám, ho vynechaj.",
+        "Nastav true, ak používateľ požiadal o tento názov alebo ak sa naň vzťahuje jeho trvalé pravidlo pomenovania. Ak názov vyberáš sám, pole vynechaj.",
     },
     response: {
       threadId: {
@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
         title: "Konflikt",
         description: "Konverzáciu medzitým upravil niekto iný",
         titleSetByUser:
-          "Tento názov zvolil používateľ. Nechaj ho. Premenuj len vtedy, keď používateľ požiada o nový názov, a nastav userRequested na true.",
+          "Tento názov vybral používateľ. Zmeň ho len na jeho žiadosť alebo podľa jeho trvalého pravidla. V oboch prípadoch nastav userRequested na true.",
       },
     },
     unchanged: {

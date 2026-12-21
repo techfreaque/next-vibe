@@ -107,11 +107,6 @@ export const threadRenameFragment: SystemPromptFragment = {
     if (!row?.title) {
       return null;
     }
-    // The user chose this title (UI rename or an explicit request): no rename
-    // prompt at all, the rename tool refuses model retitles anyway.
-    if (row.titleSetByUser) {
-      return null;
-    }
     const isNew = !row.description;
     const desc = row.description ? ` / "${row.description}"` : "";
     // Relay RECEIVER: this thread is OWNED by the caller — the rename must
@@ -124,6 +119,7 @@ export const threadRenameFragment: SystemPromptFragment = {
       title: "Weekend plans",
       description:
         "The user is planning a weekend trip and comparing train routes.",
+      ...(row.titleSetByUser ? { userRequested: true } : {}),
     };
     // Folders that deny execute-tool must call rename-thread
     // DIRECTLY - routing it through execute-tool there was always rejected
@@ -138,7 +134,14 @@ export const threadRenameFragment: SystemPromptFragment = {
       : `execute-tool with arguments ${JSON.stringify({ toolName: renameToolName, input: renameInput, ...(params.user.isPublic ? {} : { callbackMode: "endLoop" }) })}${params.user.isPublic ? " (include only toolName and input)" : ""}`;
     const timing =
       "Finish the user's request first. Once all work is complete, write the visible answer and silently call the rename tool in the same response. If you already answered this turn, send only the rename. Never end the turn with work pending.";
-    const fields = `Example: ${callShape}. Use title and description for an automatic rename. Set userRequested only when the user explicitly asked for the title. Omit threadId and threadTitleChanged. This tool uses the current thread. Replace the example title and description with a title of up to eight words and a one-sentence summary of this conversation (under 300 characters).`;
+    const userTitle =
+      "Apply the user's latest rename request, including a standing rename instruction from this conversation or saved preferences when its condition is met. Set userRequested to true for that rename. The user does not need to repeat the request.";
+
+    if (row.titleSetByUser) {
+      return `[USER-CHOSEN TITLE] Current title "${row.title}". Keep it unless a user request applies. ${userTitle} ${timing} Example: ${callShape}. Use the requested title or naming format. The tool uses the current thread.`;
+    }
+
+    const fields = `Example: ${callShape}. ${userTitle} Omit userRequested for automatic renames, and use title and description. Omit threadId and threadTitleChanged. This tool uses the current thread. For automatic renames, replace the example title and description with a title of up to eight words and a one-sentence summary of this conversation (under 300 characters).`;
 
     if (isNew) {
       return `[MANDATORY THIS TURN, ALONGSIDE YOUR ANSWER] This thread still has a placeholder title. Give it a title even if the conversation is just starting. ${timing} ${fields}`;
@@ -148,11 +151,6 @@ export const threadRenameFragment: SystemPromptFragment = {
       params.isIncognito && params.relayCallerInstanceId
         ? "If only the summary changed, send the description and repeat the current title."
         : "If only the summary changed, send the description and omit the title.";
-    // A title the user named in this chat is theirs (prod 2026-12-18: a user
-    // asked for a title, and later turns renamed it again on every version
-    // bump because this fragment called each new step a topic shift).
-    const userTitle =
-      "If the user asked for this title or named it, keep it and change it only when the user asks again.";
-    return `[RENAME IF STALE] Current title "${row.title}"${desc}. ${userTitle} Otherwise rename only if the topic has shifted or the summary no longer fits. ${timing} ${fields} ${previewOnly}`;
+    return `[RENAME IF STALE] Current title "${row.title}"${desc}. When no user rename request applies, rename only if the topic has shifted or the summary no longer fits. ${timing} ${fields} ${previewOnly}`;
   },
 };
