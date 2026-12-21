@@ -102,29 +102,48 @@ async function drainChanges(): Promise<number> {
   });
 }
 
-async function findSeed(): Promise<string | undefined> {
-  const { rows } = await db.execute<{ lead_id: string | null }>(sql`
-    SELECT coalesce(
-      (
-        SELECT member.lead_id FROM ${guestPools} pool
-        CROSS JOIN LATERAL (
-          SELECT lead_id FROM ${guestPoolMembers}
-          WHERE pool_id = pool.pool_id AND guest_pool_is_guest(lead_id) LIMIT 1
-        ) member
-        WHERE pool.dirty_since IS NOT NULL
-        ORDER BY pool.dirty_since LIMIT 1
-      ),
-      (
-        SELECT CASE WHEN NOT state.backfill_complete THEN (
-          SELECT l.id FROM ${leads} l
-          WHERE NOT l.is_bot AND l.converted_user_id IS NULL
-            AND NOT EXISTS (SELECT 1 FROM ${guestPoolMembers} m WHERE m.lead_id = l.id)
-            AND NOT EXISTS (SELECT 1 FROM ${userLeadLinks} ull WHERE ull.lead_id = l.id)
-          ORDER BY l.id LIMIT 1
-        ) END FROM ${guestPoolMaintenance} state WHERE state.id
-      )
-    ) AS lead_id
+async function isBackfillComplete(): Promise<boolean> {
+  const { rows } = await db.execute<{ backfill_complete: boolean }>(sql`
+    SELECT backfill_complete FROM ${guestPoolMaintenance} WHERE id
   `);
+  return rows[0]?.backfill_complete ?? false;
+}
+
+async function findSeed(includeBackfill: boolean): Promise<string | undefined> {
+  const { rows } = await db.execute<{ lead_id: string | null }>(
+    includeBackfill
+      ? sql`
+          SELECT coalesce(
+            (
+              SELECT member.lead_id FROM ${guestPools} pool
+              CROSS JOIN LATERAL (
+                SELECT lead_id FROM ${guestPoolMembers}
+                WHERE pool_id = pool.pool_id AND guest_pool_is_guest(lead_id) LIMIT 1
+              ) member
+              WHERE pool.dirty_since IS NOT NULL
+              ORDER BY pool.dirty_since LIMIT 1
+            ),
+            (
+              SELECT CASE WHEN NOT state.backfill_complete THEN (
+                SELECT l.id FROM ${leads} l
+                WHERE NOT l.is_bot AND l.converted_user_id IS NULL
+                  AND NOT EXISTS (SELECT 1 FROM ${guestPoolMembers} m WHERE m.lead_id = l.id)
+                  AND NOT EXISTS (SELECT 1 FROM ${userLeadLinks} ull WHERE ull.lead_id = l.id)
+                ORDER BY l.id LIMIT 1
+              ) END FROM ${guestPoolMaintenance} state WHERE state.id
+            )
+          ) AS lead_id
+        `
+      : sql`
+          SELECT member.lead_id FROM ${guestPools} pool
+          CROSS JOIN LATERAL (
+            SELECT lead_id FROM ${guestPoolMembers}
+            WHERE pool_id = pool.pool_id AND guest_pool_is_guest(lead_id) LIMIT 1
+          ) member
+          WHERE pool.dirty_since IS NOT NULL
+          ORDER BY pool.dirty_since LIMIT 1
+        `,
+  );
   return rows[0]?.lead_id ?? undefined;
 }
 
@@ -271,6 +290,15 @@ async function verifyBackfillComplete(): Promise<void> {
     // Take the completion snapshot after any competing worker finishes draining.
     // A restoration after this snapshot still has a durable change to drain.
     await tx.execute(sql`SELECT guest_pool_graph_lock()`);
+    // Guard before the UPDATE: PostgreSQL hoists the uncorrelated NOT EXISTS
+    // subquery into a top-level One-Time Filter InitPlan that scans the entire
+    // leads table before checking NOT state.backfill_complete.
+    const { rows } = await tx.execute<{ backfill_complete: boolean }>(sql`
+      SELECT backfill_complete FROM ${guestPoolMaintenance} WHERE id
+    `);
+    if (rows[0]?.backfill_complete) {
+      return;
+    }
     await tx.execute(sql`
       UPDATE ${guestPoolMaintenance} state SET backfill_complete = true
       WHERE state.id AND NOT state.backfill_complete AND NOT EXISTS (
@@ -343,7 +371,8 @@ export async function maintainGuestPools(
     if (drained === BATCH_SIZE) {
       await setTimeout(BATCH_PAUSE_MS);
     }
-    if (scanSingletons) {
+    const backfillComplete = await isBackfillComplete();
+    if (!backfillComplete && scanSingletons) {
       const singletons = await planSingletons(afterLeadId);
       scanSingletons = singletons?.lead_ids.length === BATCH_SIZE;
       if (singletons && singletons.lead_ids.length > 0) {
@@ -362,9 +391,11 @@ export async function maintainGuestPools(
       }
     }
 
-    const seed = await findSeed();
+    const seed = await findSeed(!backfillComplete);
     if (!seed && drained < BATCH_SIZE) {
-      await verifyBackfillComplete();
+      if (!backfillComplete) {
+        await verifyBackfillComplete();
+      }
       break;
     }
     if (!seed) {

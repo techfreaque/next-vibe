@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, expect, it, mock } from "bun:test";
+import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { fillPlaceholders, type SQL, sql } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/pglite";
@@ -285,4 +285,30 @@ it("plans singleton backfill with explicit lead_lead_links anti-joins instead of
   expect(lines).toContain("Anti Join");
   expect(lines).toContain("credit_pool_fixture_lead1");
   expect(lines).toContain("credit_pool_fixture_lead2");
+});
+
+it("skips leads backfill scans on steady-state maintenance ticks once backfill_complete is true", async () => {
+  const { maintainGuestPools } = await import("./guest-pool/repository");
+  await maintainGuestPools();
+  const state = await pg.query<{ backfill_complete: boolean }>(
+    `SELECT backfill_complete FROM guest_pool_maintenance WHERE id`,
+  );
+  expect(state.rows[0]?.backfill_complete).toBe(true);
+
+  const queries: string[] = [];
+  const origQuery = pg.query.bind(pg);
+  const querySpy = spyOn(pg, "query").mockImplementation((query, params, options) => {
+    queries.push(query);
+    return origQuery(query, params, options);
+  });
+  try {
+    expect(await maintainGuestPools()).toBe(0);
+  } finally {
+    querySpy.mockRestore();
+  }
+
+  expect(
+    queries.some((q) => q.includes('UPDATE "guest_pool_maintenance"')),
+  ).toBe(false);
+  expect(queries.some((q) => q.includes('FROM "leads"'))).toBe(false);
 });
