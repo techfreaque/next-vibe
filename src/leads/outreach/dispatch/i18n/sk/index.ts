@@ -38,7 +38,9 @@ export const translations: typeof enTranslations = {
     execute: "Odoslať skontrolovaný rad",
     skip: "Identifikátory na preskočenie oddelené medzerami alebo čiarkami",
     scheduled: "Spustiť iba v deň radu podľa UTC",
-    stopFile: "Cesta k súboru na zastavenie v priečinku oslovovania",
+    strictWindow: "Použiť užšie časové okno na pripomenutie",
+    stopFile:
+      "Cesty k súborom na zastavenie v priečinku oslovovania, oddelené čiarkami",
     overdueFirstTouch: "Dodatočný povolený dátum prvého kontaktu (UTC)",
     verificationCache:
       "Cesta k vyrovnávacej pamäti overení v priečinku oslovovania",
@@ -62,7 +64,7 @@ export const translations: typeof enTranslations = {
     ready: "Spôsobilé v náhľade",
     skipped: "Preskočené",
     sent: "Odoslané",
-    held: "Pozastavené pre poskytovateľa pošty",
+    held: "Pozastavené pre overenie alebo pravidlá poskytovateľa",
     deferred: "Odložené",
     sentCopyFailures: "Kópie chýbajú v odoslanej pošte",
     crmFailures: "Kontakty chýbajú v histórii CRM",

@@ -1,6 +1,13 @@
 import "server-only";
 
-import { open, readdir, readFile, realpath, rename } from "node:fs/promises";
+import {
+  lstat,
+  open,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+} from "node:fs/promises";
 import {
   basename,
   dirname,
@@ -36,6 +43,7 @@ export interface QueueItem {
   source: string;
   file: string;
   deferred: boolean;
+  stopFiles?: string[];
 }
 
 export interface Draft {
@@ -48,6 +56,8 @@ export interface Draft {
   campaign: string;
   note: string;
   requiresLiveEvidence: boolean;
+  emailUrl: string;
+  hookUrl: string;
 }
 
 export function configuredPaths(): OutreachPaths | null {
@@ -133,25 +143,57 @@ async function scopedPath(
   }
 }
 
+export function controlPath(root: string, name: string): string | null {
+  const relativeName = isAbsolute(name) ? relative(resolve(root), name) : name;
+  return relativeName
+    .split("/")
+    .every((segment) => /^[a-z0-9][a-z0-9._-]{0,199}$/i.test(segment))
+    ? relativeName
+    : null;
+}
+
+export function stopFilePaths(
+  root: string,
+  names: string | undefined,
+): string[] | null {
+  const paths = (names ?? "")
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .map((name) => controlPath(root, name));
+  return paths.some((path) => path === null)
+    ? null
+    : paths.filter((path) => path !== null);
+}
+
 export function optionalControlFile(
   root: string,
   name: string | undefined,
 ): Promise<string | null> {
-  const segments = name?.split("/");
-  if (
-    !segments ||
-    !segments.every((segment) => /^[a-z0-9][a-z0-9._-]{0,199}$/i.test(segment))
-  ) {
-    return Promise.resolve(null);
+  const path = name && controlPath(root, name);
+  return path ? scopedPath(root, path) : Promise.resolve(null);
+}
+
+export async function stopFileExists(
+  root: string,
+  name: string,
+): Promise<boolean> {
+  const path = controlPath(root, name);
+  if (!path) {
+    return true;
   }
-  return scopedPath(root, ...segments);
+  return await lstat(join(root, path)).then(
+    () => true,
+    (error: NodeJS.ErrnoException) =>
+      error.code === "ENOENT" ? false : Promise.reject(error),
+  );
 }
 
 export async function readQueue(
   root: string,
   kind: WaveKind,
   source: string,
-): Promise<QueueItem[] | null> {
+): Promise<{ items: QueueItem[]; timer: boolean } | null> {
   if (!sourceDate(kind, source)) {
     return null;
   }
@@ -159,22 +201,50 @@ export async function readQueue(
   if (!path) {
     return null;
   }
-  const contents = kind === "cold" ? await readFile(path, "utf8") : null;
-  // Timer manifests also carry source and stop-file columns. A batch list
-  // cannot enforce those controls, so reject the entire manifest.
-  if (contents?.includes("\t")) {
-    return null;
+  if (kind === "followup") {
+    const files = (await readdir(path))
+      .filter((name) => name.endsWith(".txt"))
+      .toSorted(compareFileNames);
+    return {
+      items: files.map((file) => ({ source, file, deferred: false })),
+      timer: false,
+    };
   }
-  const files =
-    contents === null
-      ? (await readdir(path))
-          .filter((name) => name.endsWith(".txt"))
-          .toSorted(compareFileNames)
-      : contents
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .filter(Boolean);
-  return files.map((file) => ({ source, file, deferred: false }));
+  const lines = (await readFile(path, "utf8"))
+    .split(/\r?\n/)
+    .filter((line) => line.trim());
+  const timer = lines.some((line) => line.includes("\t"));
+  if (!timer) {
+    return {
+      items: lines.map((line) => ({
+        source,
+        file: line.trim(),
+        deferred: false,
+      })),
+      timer,
+    };
+  }
+  const items: QueueItem[] = [];
+  for (const line of lines) {
+    const [batch, file, ...stops] = line.split("\t");
+    const stopFiles = stops.map((stop) => controlPath(root, stop));
+    if (
+      !batch ||
+      !sourceDate("cold", batch) ||
+      !file ||
+      !validDraftFile(file) ||
+      stopFiles.some((stop) => stop === null)
+    ) {
+      return null;
+    }
+    items.push({
+      source: batch,
+      file,
+      stopFiles: stopFiles.filter((stop) => stop !== null),
+      deferred: false,
+    });
+  }
+  return { items, timer };
 }
 
 export async function readDraft(
@@ -248,6 +318,8 @@ export async function readDraft(
     slug,
     campaign,
     note,
+    emailUrl: headers.get("email-url") ?? "",
+    hookUrl: headers.get("hook-url") ?? "",
     requiresLiveEvidence:
       kind === "cold" &&
       headers.get("verify-evidence")?.toLowerCase() === "live",
@@ -267,7 +339,7 @@ function deferredName(kind: WaveKind, day: string): string {
 export async function readDeferred(
   paths: OutreachPaths,
   kind: WaveKind,
-  day: string,
+  day?: string,
 ): Promise<DeferredFile[]> {
   const prefix = kind === "followup" ? "followups-" : "";
   const names = await readdir(paths.deferred).catch(
@@ -281,7 +353,7 @@ export async function readDeferred(
       !name.startsWith(prefix) ||
       !name.endsWith(".txt") ||
       !Number.isFinite(dayNumber(date)) ||
-      date >= day
+      (day && date >= day)
     ) {
       continue;
     }

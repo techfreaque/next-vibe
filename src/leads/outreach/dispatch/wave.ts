@@ -2,14 +2,20 @@ import "server-only";
 
 import { randomInt, randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
+import type { verifyPublicEvidence } from "./evidence";
 import { type PacingLimits, utcDay, type WaveKind } from "./ledger";
 import {
   finalDispatch,
   type tryOutreachSendLock,
   type withOutreachLock,
 } from "./protocol";
+import {
+  noteScheduledAttempt,
+  scheduledMarker,
+  scheduledSendTime,
+} from "./schedule";
 import {
   appendDurable,
   archiveDeferred,
@@ -25,6 +31,8 @@ import {
   readQueue,
   readState,
   sourceDate,
+  stopFileExists,
+  stopFilePaths,
 } from "./state";
 import {
   localVerification,
@@ -33,12 +41,14 @@ import {
 } from "./verification";
 
 const hour = 3_600_000;
+const followupMinAge = 72 * hour;
 
 export interface WaveInput {
   source: string;
   skip?: string | undefined;
   execute: boolean;
   scheduled?: boolean | undefined;
+  strictWindow?: boolean | undefined;
   stopFile?: string | undefined;
   overdueFirstTouch?: string | undefined;
   verificationCache?: string | undefined;
@@ -76,6 +86,7 @@ export interface WaveDeps {
   signal?: AbortSignal | undefined;
   sender: string | null;
   verify: typeof verifyAddress;
+  verifyEvidence: typeof verifyPublicEvidence;
   originalTimes: (
     drafts: { address: string; parent: string }[],
   ) => Promise<Map<string, number> | null>;
@@ -132,11 +143,27 @@ export async function runWave(
     return null;
   }
 
-  const scheduled = kind === "followup" && input.scheduled === true;
+  const scheduled =
+    ownQueue.timer || (kind === "followup" && input.scheduled === true);
+  const strictWindow =
+    kind === "followup" && scheduled && input.strictWindow === true;
+  const maxAge = (strictWindow ? 96 : 120) * hour;
+  const marker = scheduled ? scheduledMarker(paths) : null;
+  const stopFiles = stopFilePaths(paths.root, input.stopFile);
+  if (!stopFiles) {
+    return null;
+  }
+  if (scheduled) {
+    stopFiles.push("runners/stop-outreach");
+  }
+  const stopped = async (files: string[]): Promise<boolean> =>
+    (
+      await Promise.all(files.map((file) => stopFileExists(paths.root, file)))
+    ).some(Boolean);
   const active = async (): Promise<boolean> =>
     !deps.signal?.aborted &&
     (!input.execute || !scheduled || utcDay(now()) === sourceDay) &&
-    !(await optionalControlFile(paths.root, input.stopFile));
+    !(await stopped(stopFiles));
   const result = emptyWave();
   if (!(await active())) {
     result.result = "stopped";
@@ -145,12 +172,13 @@ export async function runWave(
 
   const initialDay = utcDay(now());
   const deferred = scheduled ? [] : await readDeferred(paths, kind, initialDay);
-  const queue = [...deferred.flatMap((file) => file.items), ...ownQueue].map(
-    (item) => ({
-      item,
-      due: 0,
-    }),
-  );
+  const queue = [
+    ...deferred.flatMap((file) => file.items),
+    ...ownQueue.items,
+  ].map((item) => ({
+    item,
+    due: 0,
+  }));
   const skipped = new Set((input.skip ?? "").toLowerCase().split(/[\s,]+/));
   const seenItems = new Set<string>();
   const seenAddresses = new Set<string>();
@@ -198,7 +226,7 @@ export async function runWave(
     }
     for (const { address, parent, entry } of drafts) {
       const time = times.get(`${address}\n${parent}`);
-      entry.due = time === undefined ? 0 : time + 72 * hour;
+      entry.due = time === undefined ? 0 : time + followupMinAge;
     }
     queue.sort(
       (a, b) =>
@@ -218,6 +246,24 @@ export async function runWave(
     return await active();
   };
 
+  const holdCold = async (item: QueueItem, reason: string): Promise<void> => {
+    if (!input.execute || !ownQueue.timer || !marker) {
+      return;
+    }
+    const holdPath = join(dirname(marker), "cold-holds.tsv");
+    await deps.withLock(paths.deferred, async () => {
+      await mkdir(dirname(holdPath), { recursive: true, mode: 0o700 });
+      const prefix = `${item.source}\t${item.file}\t`;
+      if (
+        !(await readOptional(holdPath))
+          ?.split(/\r?\n/)
+          .some((line) => line.startsWith(prefix))
+      ) {
+        await appendDurable(holdPath, prefix + reason);
+      }
+    });
+  };
+
   let index = 0;
   for (; index < queue.length; index++) {
     const entry = queue[index];
@@ -229,6 +275,18 @@ export async function runWave(
       break;
     }
     const { item, due } = entry;
+    const rowStops = item.stopFiles ?? [];
+    if (
+      (await stopped(rowStops)) ||
+      (input.execute &&
+        strictWindow &&
+        (!due ||
+          now().getTime() < due ||
+          now().getTime() >= due + maxAge - followupMinAge))
+    ) {
+      result.skipped++;
+      continue;
+    }
     const key = `${item.source}\t${item.file}`;
     if (
       seenItems.has(key) ||
@@ -266,11 +324,19 @@ export async function runWave(
       continue;
     }
 
-    // Address verification alone cannot recheck the published contact and hook.
-    // Leave the queue intact until the runner can enforce the draft's policy.
-    if (draft.requiresLiveEvidence) {
+    const requireEvidence = ownQueue.timer || draft.requiresLiveEvidence;
+    if (
+      requireEvidence &&
+      (!input.execute ||
+        !(await deps.verifyEvidence(
+          draft.emailUrl,
+          draft.hookUrl,
+          draft.address,
+        )))
+    ) {
       result.held++;
-      if (input.execute) {
+      await holdCold(item, "public evidence unavailable");
+      if (input.execute && item.deferred) {
         result.result = "stopped";
         break;
       }
@@ -287,6 +353,7 @@ export async function runWave(
       cachePath,
       sender: input.execute ? deps.sender : null,
       holdMicrosoft,
+      fresh: requireEvidence || strictWindow,
     });
     if (input.execute && !input.verificationCache) {
       await deps.withLock(paths.deferred, () =>
@@ -312,6 +379,9 @@ export async function runWave(
         }
       } else {
         result.skipped++;
+        if (requireEvidence) {
+          await holdCold(item, "address fail");
+        }
       }
       continue;
     }
@@ -319,6 +389,19 @@ export async function runWave(
     if (input.execute && verification.reason === "dnsUnavailable") {
       result.result = "mailboxUnavailable";
       break;
+    }
+    if (
+      input.execute &&
+      requireEvidence &&
+      verification.status !== "verified"
+    ) {
+      result.held++;
+      await holdCold(item, "address unverified");
+      if (item.deferred) {
+        result.result = "stopped";
+        break;
+      }
+      continue;
     }
     if (input.execute && kind === "followup") {
       if (!due) {
@@ -334,6 +417,19 @@ export async function runWave(
     const step = async (): Promise<Step> => {
       if (!(await active())) {
         return { outcome: "stop", reason: "stopped" };
+      }
+      if (await stopped(rowStops)) {
+        return { outcome: "skipped" };
+      }
+      if (
+        input.execute &&
+        marker &&
+        !(await waitUntil(await scheduledSendTime(marker)))
+      ) {
+        return { outcome: "stop", reason: "stopped" };
+      }
+      if (await stopped(rowStops)) {
+        return { outcome: "skipped" };
       }
       const sendDay = input.execute ? utcDay(now()) : readDay;
       const snapshot = input.execute ? await readState(paths) : state;
@@ -393,6 +489,7 @@ export async function runWave(
       }
 
       let references: string[] = [];
+      let expiresAt = Number.POSITIVE_INFINITY;
       if (kind === "followup") {
         const match = await deps.inspect(draft);
         if (match.status === "unavailable") {
@@ -402,10 +499,13 @@ export async function runWave(
           return { outcome: "skipped" };
         }
         const age = now().getTime() - match.sentAt;
-        if (age < 72 * hour || (scheduled && age >= 120 * hour)) {
+        if (age < followupMinAge || (scheduled && age >= maxAge)) {
           return { outcome: "skipped" };
         }
         references = match.references;
+        if (scheduled) {
+          expiresAt = match.sentAt + maxAge;
+        }
       }
 
       const mail = await deps.prepare(kind, draft, references);
@@ -442,8 +542,18 @@ export async function runWave(
         deferred: item.deferred,
         overdue: scheduled ? input.overdueFirstTouch : undefined,
       });
-      if (shared !== "open") {
+      if (!(await active()) || sendDay !== utcDay(now())) {
+        return { outcome: "stop", reason: "stopped" };
+      }
+      if (
+        shared !== "open" ||
+        (await stopped(rowStops)) ||
+        now().getTime() >= expiresAt
+      ) {
         return { outcome: "skipped" };
+      }
+      if (marker) {
+        await noteScheduledAttempt(marker, now());
       }
       const id = randomUUID();
       const verifiedCold = kind === "cold" && verified;
@@ -452,19 +562,28 @@ export async function runWave(
         paths.sentLog,
         ledgerLine(sendDay, draft, id, pending, verifiedCold, mail.id),
       );
-      if (!(await mail.accept())) {
-        return { outcome: "stop", reason: "deliveryUncertain" };
+      let attemptedAt: Date | undefined;
+      try {
+        const accepted = await mail.accept();
+        attemptedAt = now();
+        if (!accepted) {
+          return { outcome: "stop", reason: "deliveryUncertain" };
+        }
+        const sent = kind === "cold" ? "SENT" : "SENT-FOLLOWUP";
+        const recorded = await appendDurable(
+          paths.sentLog,
+          ledgerLine(sendDay, draft, id, sent, verifiedCold),
+        ).then(
+          () => true,
+          () => false,
+        );
+        await mail.account();
+        return { outcome: "sent", mail, recorded };
+      } finally {
+        if (marker) {
+          await noteScheduledAttempt(marker, attemptedAt ?? now());
+        }
       }
-      const sent = kind === "cold" ? "SENT" : "SENT-FOLLOWUP";
-      const recorded = await appendDurable(
-        paths.sentLog,
-        ledgerLine(sendDay, draft, id, sent, verifiedCold),
-      ).then(
-        () => true,
-        () => false,
-      );
-      await mail.account();
-      return { outcome: "sent", mail, recorded };
     };
 
     const attempted = input.execute
@@ -490,9 +609,11 @@ export async function runWave(
         break;
       }
       if (
+        !marker &&
         index + 1 < queue.length &&
         !(await waitUntil(
-          now().getTime() + randomInt(30, kind === "cold" ? 91 : 61) * 1000,
+          now().getTime() +
+            randomInt(30, kind === "cold" && !requireEvidence ? 91 : 61) * 1000,
         ))
       ) {
         result.result = "stopped";

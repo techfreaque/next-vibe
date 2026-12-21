@@ -38,7 +38,9 @@ export const translations: typeof enTranslations = {
     execute: "Enviar la cola revisada",
     skip: "Identificadores que omitir, separados por espacios o comas",
     scheduled: "Ejecutar solo en la fecha UTC de la cola",
-    stopFile: "Ruta del archivo de parada en el directorio de contacto",
+    strictWindow: "Aplicar el plazo estricto de seguimiento",
+    stopFile:
+      "Rutas de los archivos de detención dentro de la carpeta de contacto, separadas por comas",
     overdueFirstTouch: "Fecha adicional de primer contacto admitida (UTC)",
     verificationCache:
       "Ruta de la caché de verificación en el directorio de contacto",
@@ -62,7 +64,7 @@ export const translations: typeof enTranslations = {
     ready: "Admitidas en la vista previa",
     skipped: "Omitidas",
     sent: "Enviadas",
-    held: "Retenidas por proveedor de correo",
+    held: "En espera por verificación o por restricciones del proveedor",
     deferred: "Aplazadas",
     sentCopyFailures: "Copias que faltan en Enviados",
     crmFailures: "Contactos que faltan en el historial del CRM",

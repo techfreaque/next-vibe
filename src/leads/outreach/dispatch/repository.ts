@@ -21,7 +21,12 @@ import { dayNumber, type PacingLimits, utcDay, type WaveKind } from "./ledger";
 import type { PacingResponse } from "./pacing/definition";
 import { tryOutreachSendLock, withOutreachLock } from "./protocol";
 import type { SendBatchResponse } from "./send-batch/definition";
-import { configuredPaths, readOptional, readState } from "./state";
+import {
+  configuredPaths,
+  readOptional,
+  readState,
+  stopFilePaths,
+} from "./state";
 import { verifyAddress, writeVerificationCache } from "./verification";
 import type {
   VerifyRequest,
@@ -96,6 +101,7 @@ export class OutreachDispatchRepository {
         cachePath,
         sender,
         holdMicrosoft: utcDay(now) < (holdDate?.trim() ?? ""),
+        fresh: data.live,
       });
       if (data.live) {
         await mkdir(paths.deferred, { recursive: true, mode: 0o700 });
@@ -135,10 +141,8 @@ export class OutreachDispatchRepository {
       });
     }
     if (
-      (data.stopFile &&
-        !/^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/i.test(
-          data.stopFile,
-        )) ||
+      !stopFilePaths(paths.root, data.stopFile) ||
+      (data.strictWindow && !data.scheduled) ||
       (data.overdueFirstTouch &&
         (!data.scheduled ||
           !Number.isFinite(dayNumber(data.overdueFirstTouch))))
@@ -159,6 +163,7 @@ export class OutreachDispatchRepository {
         withLock: withOutreachLock,
         trySendLock: tryOutreachSendLock,
         verify: verifyAddress,
+        verifyEvidence: () => Promise.resolve(false),
         originalTimes: () => Promise.resolve(null),
         inspect: () => Promise.resolve({ status: "unavailable" }),
         prepare: () => Promise.resolve("mailboxUnavailable"),

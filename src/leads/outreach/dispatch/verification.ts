@@ -30,6 +30,7 @@ const cacheEntry = z.object({
 const ttl = { fail: 14, verified: 3, unverified: 1 };
 
 export interface VerificationResult {
+  domainFailure?: boolean;
   status: z.infer<typeof verificationStatus>;
   reason:
     | "syntax"
@@ -101,9 +102,11 @@ export async function verifyAddress(options: {
   cachePath: string;
   sender: string | null;
   holdMicrosoft: boolean;
+  fresh?: boolean | undefined;
 }): Promise<VerificationResult> {
-  const { address, now, ledger, optOuts, cachePath, sender, holdMicrosoft } =
+  const { now, ledger, optOuts, cachePath, sender, holdMicrosoft, fresh } =
     options;
+  const address = options.address.trim().toLowerCase();
   const rejected = localVerification(address, optOuts, ledger);
   if (rejected) {
     return rejected;
@@ -118,15 +121,25 @@ export async function verifyAddress(options: {
   const cache = z
     .record(z.string(), cacheEntry)
     .safeParse(raw ? JSON.parse(raw) : {});
-  const entry =
-    cache.success && Object.hasOwn(cache.data, address)
-      ? cache.data[address]
+  const currentEntry = (
+    key: string,
+  ): z.infer<typeof cacheEntry> | undefined => {
+    const entry =
+      cache.success && Object.hasOwn(cache.data, key)
+        ? cache.data[key]
+        : undefined;
+    const ageDays = entry ? (now.getTime() / 1000 - entry.ts) / 86_400 : -1;
+    return entry && ageDays >= 0 && ageDays < ttl[entry.status]
+      ? entry
       : undefined;
-  const ageDays = entry ? (now.getTime() / 1000 - entry.ts) / 86_400 : -1;
-  const cached =
-    entry && ageDays >= 0 && ageDays < ttl[entry.status] ? entry : undefined;
+  };
+  const cached = currentEntry(address);
+  const domainCache = currentEntry(`dom:${domain}`);
+  if (domainCache?.status === "fail") {
+    return { status: "fail", reason: "cache" };
+  }
 
-  if (cached && (!sender || cached.status === "fail")) {
+  if (cached && (!sender || (!fresh && cached.status === "fail"))) {
     return { status: cached.status, reason: "cache" };
   }
   if (!sender) {
@@ -142,10 +155,10 @@ export async function verifyAddress(options: {
   }
   if (hosts.length === 0) {
     // A-only, null-MX and DNS-negative destinations all fail the outreach gate.
-    return { status: "fail", reason: "noMx" };
+    return { status: "fail", reason: "noMx", domainFailure: true };
   }
   if (hosts.some((host) => parkedMx.test(host))) {
-    return { status: "fail", reason: "parked" };
+    return { status: "fail", reason: "parked", domainFailure: true };
   }
   let publicHost = false;
   const control = `zz${randomBytes(8).toString("hex")}@${domain}`;
@@ -158,7 +171,7 @@ export async function verifyAddress(options: {
     if (!publicIp) {
       continue;
     }
-    if (cached) {
+    if (cached && !fresh) {
       return { status: cached.status, reason: "cache" };
     }
     publicHost = true;
@@ -237,12 +250,24 @@ export async function writeVerificationCache(
     );
   }
   const ts = checkedAt.getTime() / 1000;
-  if (Object.hasOwn(old.data, address) && (old.data[address]?.ts ?? 0) > ts) {
+  const keys = [address];
+  if (result.domainFailure) {
+    keys.push(`dom:${address.slice(address.lastIndexOf("@") + 1)}`);
+  }
+  const freshKeys = keys.filter(
+    (key) => !Object.hasOwn(old.data, key) || (old.data[key]?.ts ?? 0) <= ts,
+  );
+  if (!freshKeys.length) {
     return undefined;
   }
   const updated = {
     ...old.data,
-    [address]: { ts, status: result.status, reason: result.reason },
+    ...Object.fromEntries(
+      freshKeys.map((key) => [
+        key,
+        { ts, status: result.status, reason: result.reason },
+      ]),
+    ),
   };
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   const pending = `${path}.${randomUUID()}`;

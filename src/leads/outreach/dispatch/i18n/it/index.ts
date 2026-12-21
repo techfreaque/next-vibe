@@ -38,7 +38,9 @@ export const translations: typeof enTranslations = {
     execute: "Invia la coda approvata",
     skip: "Identificativi da saltare, separati da spazi o virgole",
     scheduled: "Esegui solo nella data UTC della coda",
-    stopFile: "Percorso del file di arresto nella cartella dei contatti",
+    strictWindow: "Usa la finestra più stretta per i solleciti",
+    stopFile:
+      "Percorsi dei file di arresto nella cartella dei contatti, separati da virgole",
     overdueFirstTouch: "Data aggiuntiva ammessa per il primo contatto (UTC)",
     verificationCache:
       "Percorso della cache di verifica nella cartella dei contatti",
@@ -62,7 +64,7 @@ export const translations: typeof enTranslations = {
     ready: "Idonei in anteprima",
     skipped: "Saltati",
     sent: "Inviati",
-    held: "Sospesi per il fornitore di posta",
+    held: "In sospeso per verifica o per restrizioni del fornitore",
     deferred: "Rimandati",
     sentCopyFailures: "Copie assenti dalla posta inviata",
     crmFailures: "Contatti assenti dalla cronologia CRM",

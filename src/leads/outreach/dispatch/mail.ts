@@ -20,6 +20,7 @@ import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
 import { OutreachContactRepository } from "../contact/repository";
 import { OutreachContactStatus, OutreachDirection } from "../enum";
 import { scopedTranslation as outreachTranslation } from "../i18n";
+import { verifyPublicEvidence } from "./evidence";
 import type { PacingLimits } from "./ledger";
 import {
   inspectFollowup,
@@ -71,6 +72,7 @@ export async function makeWaveDeps(
     withLock: withOutreachLock,
     trySendLock: tryOutreachSendLock,
     verify: verifyAddress,
+    verifyEvidence: verifyPublicEvidence,
     originalTimes: (drafts) => originalSentTimes(config.imap, drafts),
     inspect: (draft) =>
       inspectFollowup(config.imap, draft.address, draft.parent),

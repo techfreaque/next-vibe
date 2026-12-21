@@ -35,6 +35,7 @@ const { POST } = createEndpoint({
     children: {
       ...waveFields,
       scheduled: previewToggle("fields.scheduled"),
+      strictWindow: previewToggle("fields.strictWindow"),
       stopFile: optionalText("fields.stopFile"),
       overdueFirstTouch: optionalText("fields.overdueFirstTouch"),
       verificationCache: optionalText("fields.verificationCache"),
@@ -48,6 +49,7 @@ const { POST } = createEndpoint({
         source: "followups-2026-01-01",
         execute: false,
         scheduled: false,
+        strictWindow: false,
       },
     },
     responses: { default: waveExample },

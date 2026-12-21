@@ -36,6 +36,10 @@ export default function SendFollowupsWidget({
             fieldName="scheduled"
             field={children.scheduled}
           />
+          <BooleanFieldWidget
+            fieldName="strictWindow"
+            field={children.strictWindow}
+          />
           <TextFieldWidget fieldName="stopFile" field={children.stopFile} />
           <TextFieldWidget
             fieldName="overdueFirstTouch"

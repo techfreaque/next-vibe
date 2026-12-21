@@ -5,9 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable, Writable } from "node:stream";
 
+import { verifyPublicEvidence } from "./evidence";
 import { OutreachLedger, type PacingLimits } from "./ledger";
 import pacingDefinition from "./pacing/definition";
 import { finalDispatch, tryOutreachSendLock, withOutreachLock } from "./protocol";
+import { scanColdRecipients } from "./scan";
+import { scheduledMarker } from "./schedule";
 import batchDefinition from "./send-batch/definition";
 import followupsDefinition from "./send-followups/definition";
 import type { OutreachPaths } from "./state";
@@ -97,6 +100,7 @@ function fixtureDeps(paths: OutreachPaths): WaveDeps {
     },
     sender: addr("sender"),
     verify: (data) => verifyAddress({ ...data, sender: null }),
+    verifyEvidence: () => Promise.resolve(false),
     originalTimes: (drafts) =>
       Promise.resolve(
         new Map(drafts.map(({ address, parent }) => [`${address}\n${parent}`, time - 73 * hour])),
@@ -314,6 +318,14 @@ describe("outreach sent log", () => {
       status: "unverified",
       reason: "offline",
     });
+    await writeVerificationCache(cachePath, clean, new Date(time + 1_000), {
+      status: "fail",
+      reason: "noMx",
+      domainFailure: true,
+    });
+    const sameDomain = addr("another", "different.test");
+    expect(await verify(sameDomain, time + 1_000)).toEqual({ status: "fail", reason: "cache" });
+    expect(await verify(sameDomain, time + 1_000 + 14 * 24 * hour)).toEqual({ status: "unverified", reason: "offline" });
     expect(await verify(addr("bad", "outlook.test"), time)).toEqual({
       status: "unverified",
       reason: "offline",
@@ -337,6 +349,203 @@ describe("offline outreach waves", () => {
     }
     expect(await readFile(paths.sentLog, "utf8")).toBe("");
     expect(await readdir(paths.deferred)).toEqual([]);
+  });
+
+  it("validates the public recipient and hook with offline pages", async () => {
+    const source = "https://source.test/contact";
+    const hook = "https://source.test/hook";
+    const target = addr("creator");
+    const pages = new Map([
+      [source, '<a href="mailto:creator%40outreach.test">Contact</a>'],
+      [hook, "<title>Editorial coverage</title>"],
+    ]);
+    const page = (url: string): Promise<string | null> => Promise.resolve(pages.get(url) ?? null);
+    expect(await verifyPublicEvidence(source, hook, target, page)).toBe(true);
+    expect(await verifyPublicEvidence(source, hook, addr("other"), page)).toBe(false);
+    expect(await verifyPublicEvidence(source, source, target, page)).toBe(true);
+    pages.set(hook, "<title>404 not found</title>");
+    expect(await verifyPublicEvidence(source, hook, target, page)).toBe(false);
+    expect(await verifyPublicEvidence(source, "file:///private", target, page)).toBe(false);
+    expect(await verifyPublicEvidence(source, "http://127.0.0.1/private", target, page)).toBe(false);
+    pages.set(source, "mailto:creator@outreach.test.evil.test");
+    expect(await verifyPublicEvidence(source, source, target, page)).toBe(false);
+  });
+
+  it("uses render-only evidence for the legacy public YouTube URL shapes", async () => {
+    const source = "https://www.youtube.com/@creator/about";
+    const hook = "https://www.youtube.com/watch?v=abcdefghijk";
+    const target = addr("creator");
+    const calls: string[][] = [];
+    const readPage = () => Promise.resolve(null);
+    const render = (url: string, address: string): Promise<boolean> => {
+      calls.push([url, address]);
+      return Promise.resolve(true);
+    };
+    expect(await verifyPublicEvidence(source, hook, target, readPage, render)).toBe(true);
+    expect(calls).toEqual([[source, target], [hook, ""]]);
+    expect(await verifyPublicEvidence("https://www.youtube.com/redirect", hook, target, readPage, render)).toBe(false);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("runs a timer manifest with row stops, source attribution and fresh proof", async () => {
+    const history = addr("already");
+    const paths = await fixture("", "suppressed.test", history);
+    const original = `queue-${day}-batch-7.txt`;
+    await Promise.all([
+      writeFile(join(paths.root, "stop-stopped"), ""),
+      ...["stopped", "already", "blocked", "unverified", "winner", "duplicate"].map((name) =>
+        draft(paths, name, name === "blocked" ? addr(name, "sub.suppressed.test") : name === "duplicate" ? addr("winner") : addr(name)),
+      ),
+    ]);
+    const names = ["stopped", "already", "blocked", "unverified", "winner", "duplicate"];
+    await writeFile(join(paths.root, coldSource), names.map((name) =>
+      `${original}\t${name}.txt\t${join(paths.root, name === "stopped" ? "stop-stopped" : "stop-running")}\n`,
+    ).join(""));
+    const deps = fixtureDeps(paths);
+    deps.verifyEvidence = () => Promise.resolve(true);
+    deps.verify = ({ address, fresh }) => {
+      expect(fresh).toBe(true);
+      return Promise.resolve(address === addr("unverified")
+        ? { status: "unverified", reason: "catchAll" }
+        : { status: "verified", reason: "confirmed" });
+    };
+    const prepare = spyOn(deps, "prepare");
+    expect(await runWave("cold", { source: coldSource, execute: false }, deps)).toMatchObject({
+      queued: 6, held: 3, skipped: 3, sent: 0,
+    });
+    expect(await runWave("cold", { source: coldSource, execute: true }, deps)).toMatchObject({
+      queued: 6, held: 1, skipped: 4, sent: 1,
+    });
+    expect(await readFile(paths.sentLog, "utf8")).toContain(`utm_campaign=queue-${day}-b7`);
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(await runWave("cold", { source: coldSource, execute: true }, deps)).toMatchObject({ sent: 0 });
+    expect(await readFile(join(paths.root, "runners", ".wave-state", "cold-holds.tsv"), "utf8"))
+      .toBe(`${original}\tunverified.txt\taddress unverified\n`);
+  });
+
+  it("shares the legacy attempt marker between cold and follow-up waves", async () => {
+    const paths = await fixture(row("2026-01-04", addr("followup")));
+    await draft(paths, "cold", addr("cold"));
+    await draft(paths, "followup", addr("followup"), `<${addr("parent")}>`);
+    await writeFile(join(paths.root, coldSource), `${coldSource}\tcold.txt\tstop-cold\n`);
+    const deps = fixtureDeps(paths);
+    deps.verifyEvidence = () => Promise.resolve(true);
+    deps.verify = () => Promise.resolve({ status: "verified", reason: "confirmed" });
+    expect(await runWave("cold", { source: coldSource, execute: true }, deps)).toMatchObject({ sent: 1 });
+    const target = Number(await readFile(scheduledMarker(paths), "utf8")) * 1000;
+    expect(target).toBeGreaterThanOrEqual(time + 30_000);
+    expect(target).toBeLessThanOrEqual(time + 60_000);
+
+    const prepare = deps.prepare;
+    deps.prepare = (...args) => {
+      expect(deps.now().getTime()).toBe(target);
+      return prepare(...args);
+    };
+    expect(await runWave("followup", { source: followupSource, execute: true, scheduled: true, strictWindow: true }, deps)).toMatchObject({ sent: 1 });
+    expect(Number(await readFile(scheduledMarker(paths), "utf8")) * 1000).toBeGreaterThanOrEqual(target + 30_000);
+  });
+
+  it("honors any stop file and skips too-early or expired strict follow-ups", async () => {
+    const paths = await fixture(["early", "expired", "ready"].map((name) =>
+      row("2026-01-04", addr(name)),
+    ).join("\n"));
+    const parent = `<${addr("parent")}>`;
+    await Promise.all(["early", "expired", "ready"].map((name) => draft(paths, name, addr(name), parent)));
+    await writeFile(join(paths.root, "stop-two"), "");
+    const deps = fixtureDeps(paths);
+    deps.originalTimes = () => Promise.resolve(new Map([
+      [`${addr("early")}\n${parent}`, time - 72 * hour + 1],
+      [`${addr("expired")}\n${parent}`, time - 96 * hour],
+      [`${addr("ready")}\n${parent}`, time - 72 * hour],
+    ]));
+    deps.inspect = () => Promise.resolve({ status: "clear", references: [], sentAt: time - 72 * hour });
+    deps.verify = ({ fresh }) => {
+      expect(fresh).toBe(true);
+      return Promise.resolve({ status: "verified", reason: "confirmed" });
+    };
+    const verify = spyOn(deps, "verify");
+    const input = { source: followupSource, execute: true, scheduled: true, strictWindow: true };
+    expect(await runWave("followup", { ...input, stopFile: "stop-one, stop-two" }, deps)).toMatchObject({ result: "stopped", sent: 0 });
+    expect(verify).not.toHaveBeenCalled();
+    expect(await runWave("followup", input, deps)).toMatchObject({ sent: 1, skipped: 2 });
+    expect(verify).toHaveBeenCalledTimes(1);
+    expect(deps.now().getTime()).toBe(time);
+  });
+
+  it("stops a scheduled follow-up when a stop file arrives during pacing", async () => {
+    const paths = await fixture(row("2026-01-04", addr("ready")));
+    await draft(paths, "ready", addr("ready"), `<${addr("parent")}>`);
+    const marker = scheduledMarker(paths);
+    await mkdir(join(paths.root, "runners", ".wave-state"), { recursive: true });
+    const recorded = String((time + 30_000) / 1000);
+    await writeFile(marker, recorded);
+    const deps = fixtureDeps(paths);
+    deps.verify = () => Promise.resolve({ status: "verified", reason: "confirmed" });
+    const sleep = deps.sleep;
+    deps.sleep = async (ms) => {
+      await sleep(ms);
+      await writeFile(join(paths.root, "stop-two"), "");
+    };
+    const prepare = spyOn(deps, "prepare");
+    expect(await runWave("followup", {
+      source: followupSource, execute: true, scheduled: true, stopFile: "stop-one,stop-two",
+    }, deps)).toMatchObject({ result: "stopped", sent: 0 });
+    expect(prepare).not.toHaveBeenCalled();
+    expect(await readFile(marker, "utf8")).toBe(recorded);
+  });
+
+  it("rechecks the strict expiry after message preparation", async () => {
+    const paths = await fixture(row("2026-01-04", addr("ready")));
+    const parent = `<${addr("parent")}>`;
+    await draft(paths, "ready", addr("ready"), parent);
+    const deps = fixtureDeps(paths);
+    const sentAt = time - 96 * hour + 1;
+    deps.inspect = () => Promise.resolve({ status: "clear", references: [], sentAt });
+    deps.verify = () => Promise.resolve({ status: "verified", reason: "confirmed" });
+    const prepare = deps.prepare;
+    deps.prepare = async (...args) => {
+      await deps.sleep(1);
+      return prepare(...args);
+    };
+    expect(await runWave("followup", { source: followupSource, execute: true, scheduled: true, strictWindow: true }, deps)).toMatchObject({ sent: 0, skipped: 1 });
+    expect(await readFile(paths.sentLog, "utf8")).toBe(row("2026-01-04", addr("ready")));
+  });
+
+  it("keeps a timer manifest intact when the UTC cap has already been reached", async () => {
+    const paths = await fixture(row(day, addr("past")));
+    await draft(paths, "fresh", addr("fresh"));
+    const manifest = `${coldSource}\tfresh.txt\tstop-cold\n`;
+    await writeFile(join(paths.root, coldSource), manifest);
+    const deps = fixtureDeps(paths);
+    deps.limits = { ...limits, coldCap: 1 };
+    deps.verifyEvidence = () => Promise.resolve(true);
+    deps.verify = () => Promise.resolve({ status: "verified", reason: "confirmed" });
+    expect(await runWave("cold", { source: coldSource, execute: true }, deps)).toMatchObject({ result: "coldCap", sent: 0, deferred: 0 });
+    expect(await readFile(join(paths.root, coldSource), "utf8")).toBe(manifest);
+    expect((await readdir(paths.deferred)).sort()).toEqual([".lock", "claimed"]);
+  });
+
+  it("scans queue and deferred recipients offline with legacy cache and suppression", async () => {
+    const paths = await fixture("", "blocked.test");
+    const dead = addr("contact", "dead.test");
+    await draft(paths, "dead", dead);
+    await draft(paths, "blocked", addr("creator", "sub.blocked.test"));
+    await draft(paths, "clean", addr("clean"));
+    await writeFile(join(paths.root, coldSource), "dead.txt\nblocked.txt\nclean.txt\n");
+    await writeFile(join(paths.deferred, "2026-01-07.txt"), `${coldSource}\tdead.txt\n`);
+    await writeFile(join(paths.root, "verifier", "cache.json"), JSON.stringify({
+      "dom:dead.test": { status: "fail", ts: time / 1000, reason: "null-mx" },
+      [dead]: { status: "verified", ts: time / 1000, reason: "legacy" },
+    }));
+    expect(await scanColdRecipients(paths, day, day, new Date(time))).toEqual({
+      queued: 3,
+      addresses: 3,
+      rejected: [
+        `${day}\t${coldSource}\tdead\t${dead}\tcache`,
+        `${day}\t${coldSource}\tblocked\t${addr("creator", "sub.blocked.test")}\toptOut`,
+      ],
+      skips: new Map([[day, new Set(["dead", "blocked"])]]),
+    });
   });
 
   it("holds evidence-marked drafts without probing or losing deferred work", async () => {

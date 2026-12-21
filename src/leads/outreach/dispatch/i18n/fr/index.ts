@@ -38,7 +38,9 @@ export const translations: typeof enTranslations = {
     execute: "Envoyer la file relue",
     skip: "Identifiants à ignorer, séparés par des espaces ou des virgules",
     scheduled: "Exécuter uniquement à la date UTC de la file",
-    stopFile: "Chemin du fichier d’arrêt dans le dossier de prise de contact",
+    strictWindow: "Appliquer le délai strict de relance",
+    stopFile:
+      "Chemins des fichiers d’arrêt dans le dossier de prise de contact, séparés par des virgules",
     overdueFirstTouch: "Date supplémentaire de premier contact autorisée (UTC)",
     verificationCache:
       "Chemin du cache de vérification dans le dossier de prise de contact",
@@ -62,7 +64,7 @@ export const translations: typeof enTranslations = {
     ready: "Admissibles dans l’aperçu",
     skipped: "Ignorées",
     sent: "Envoyées",
-    held: "Suspendues pour ce fournisseur",
+    held: "En attente de vérification ou bloquées par le fournisseur",
     deferred: "Reportées",
     sentCopyFailures: "Copies absentes des messages envoyés",
     crmFailures: "Interactions absentes du CRM",
