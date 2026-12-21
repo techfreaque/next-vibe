@@ -1963,7 +1963,9 @@ def journal_diagnostic_receipt(entry, app_container):
         for key in ("dbProbeStartedAt", "rendererProbeStartedAt"):
             if PROBE_STARTED.fullmatch(kv.get(key, "")):
                 probe_fields[key] = kv[key]
-        for key in ("previousSampleAgeMs", "probeSampleMs", "staleProbeResponses"):
+        for key in (
+            "previousSampleAgeMs", "probeSampleMs", "staleProbeResponses", "rendererMainThreadCpuPct",
+        ):
             if re.fullmatch(r"\d{1,9}", kv.get(key, "")):
                 probe_fields[key] = kv[key]
         if kv.get("rendererProbeBoundary") in ("acquiring-socket", "connect", "response-headers", "http-response"):

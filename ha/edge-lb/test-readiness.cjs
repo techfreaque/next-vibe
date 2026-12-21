@@ -26,6 +26,7 @@ async function run() {
   let totalTicks = 1000;
   let stealTicks = 0;
   let rendererTicks = 0;
+  let rendererMainThreadTicks = 0;
   const diagnostics = [];
   const renderer = http.createServer((...[, res]) => {
     if (rendererReady) {
@@ -61,9 +62,12 @@ async function run() {
           return "bun\0--bun\0/app/node_modules/next/dist/bin/next\0start\0--port\x003100\x00";
         }
         if (path === "/proc/55/stat") {
-          // A busy renderer: 9 ticks (90 ms CPU) per read.
-          rendererTicks += 9;
+          rendererTicks += 150;
           return `55 (bun next) R 1 55 55 0 -1 4194560 0 0 0 0 ${rendererTicks} 0 0 0 20 0 30 0\n`;
+        }
+        if (path === "/proc/55/task/55/stat") {
+          rendererMainThreadTicks += 9;
+          return `55 (bun next) R 1 55 55 0 -1 4194560 0 0 0 0 ${rendererMainThreadTicks} 0 0 0 20 0 30 0\n`;
         }
         assert.equal(path, "/proc/stat");
         totalTicks += 100;
@@ -162,14 +166,15 @@ async function run() {
         line.includes("evidence=hypervisor-cpu-steal-during-renderer-probe"),
     ),
   );
-  // A renderer miss names the renderer's own CPU share during the probe.
+  // A renderer miss independently reports process and main-thread CPU.
   assert.ok(
     diagnostics.some(
       (line) =>
         line.includes("rendererProbe=deadline") &&
         line.includes("rendererProbeBoundary=response-headers") &&
         /rendererProbeStartedAt=\S+/.test(line) &&
-        /rendererCpuPct=[0-9]+$/.test(line.replace(/ evidence=\S+$/, "")),
+        /rendererCpuPct=[1-9][0-9]{2,}\b/.test(line) &&
+        /rendererMainThreadCpuPct=[1-9][0-9]?\b/.test(line),
     ),
     diagnostics.join("\n"),
   );

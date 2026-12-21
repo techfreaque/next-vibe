@@ -62,10 +62,16 @@ function hostCpuStealPct(before, after) {
     : undefined;
 }
 
-// A renderer miss without host CPU steal needs the renderer's own CPU time:
-// near one full core means it was busy rendering (event-loop work under the
-// stall monitor's 1 s record floor), near zero means it waited on something.
+// The process-wide counter includes workers, so retain the main thread
+// separately when attributing a response-header deadline.
 let rendererPid;
+function statCpuTicks(stat) {
+  // Fields after "(comm) ": index 11 is utime, 12 is stime (clock ticks).
+  const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+  const ticks = Number(fields[11]) + Number(fields[12]);
+  return Number.isSafeInteger(ticks) && ticks >= 0 ? ticks : undefined;
+}
+
 async function readRendererCpuTicks() {
   try {
     if (rendererPid === undefined) {
@@ -85,15 +91,29 @@ async function readRendererCpuTicks() {
     if (rendererPid === undefined) {
       return undefined;
     }
-    const stat = await readFile(`/proc/${rendererPid}/stat`, "utf8");
-    // Fields after "(comm) ": index 11 is utime, 12 is stime (clock ticks).
-    const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
-    const ticks = Number(fields[11]) + Number(fields[12]);
-    return Number.isSafeInteger(ticks) && ticks >= 0 ? ticks : undefined;
+    const root = `/proc/${rendererPid}`;
+    const [processStat, mainThreadStat] = await Promise.all([
+      readFile(`${root}/stat`, "utf8"),
+      readFile(`${root}/task/${rendererPid}/stat`, "utf8").catch(() => ""),
+    ]);
+    return {
+      process: statCpuTicks(processStat),
+      mainThread: statCpuTicks(mainThreadStat),
+    };
   } catch {
     rendererPid = undefined;
     return undefined;
   }
+}
+
+function rendererCpuPercent(before, after, durationMs) {
+  // Linux USER_HZ is 100 on every supported kernel: 1 tick = 10 ms.
+  return before !== undefined &&
+    after !== undefined &&
+    after >= before &&
+    durationMs > 0
+    ? Math.round(((after - before) * 1000) / durationMs)
+    : undefined;
 }
 
 function localAppAnswers() {
@@ -209,13 +229,16 @@ async function sample() {
     app.state === "unavailable" && rendererBefore !== undefined
       ? await readRendererCpuTicks()
       : undefined;
-  // Linux USER_HZ is 100 on every supported kernel: 1 tick = 10 ms.
-  const rendererCpuPct =
-    rendererAfter !== undefined &&
-    rendererAfter >= rendererBefore &&
-    probeMs > 0
-      ? Math.round(((rendererAfter - rendererBefore) * 1000) / probeMs)
-      : undefined;
+  const rendererCpuPct = rendererCpuPercent(
+    rendererBefore?.process,
+    rendererAfter?.process,
+    probeMs,
+  );
+  const rendererMainThreadCpuPct = rendererCpuPercent(
+    rendererBefore?.mainThread,
+    rendererAfter?.mainThread,
+    probeMs,
+  );
   const cpuStealPct = hostCpuStealPct(before, after);
   const dbProbe = await database;
   const db = dbProbe.reason === "ready";
@@ -275,6 +298,7 @@ async function sample() {
         ? [
             `rendererProbeBoundary=${app.boundary}`,
             `rendererCpuPct=${rendererCpuPct ?? "unmeasured"}`,
+            `rendererMainThreadCpuPct=${rendererMainThreadCpuPct ?? "unmeasured"}`,
           ]
         : []),
       ...(cpuStealDuringProbe
