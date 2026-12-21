@@ -73,6 +73,8 @@ export const translations: typeof enTranslations = {
         description: "Berkas tidak ada",
         noSuchName:
           "Tidak ada file bernama {{name}} di {{roots}}. Untuk membuatnya, panggil {{writeTool}} dengan path {{path}}. Untuk mencari file yang sudah ada, panggil {{listTool}}.",
+        existingFiles:
+          "File berikut sudah ada di folder ini. Untuk mengedit salah satunya, salin jalurnya secara lengkap.\n{{files}}",
         findPath:
           "Berkas tidak ditemukan. Cari dengan {{listTool}}, lalu coba lagi dengan jalur lengkap.",
         candidates:

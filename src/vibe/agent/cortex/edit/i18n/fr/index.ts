@@ -73,6 +73,8 @@ export const translations: typeof enTranslations = {
         description: "Le fichier n'existe pas",
         noSuchName:
           "Aucun fichier nommé {{name}} dans {{roots}}. Pour le créer, appelle {{writeTool}} avec le chemin {{path}}. Pour trouver un fichier existant, appelle {{listTool}}.",
+        existingFiles:
+          "Les fichiers ci-dessous existent déjà dans ce dossier. Pour modifier l’un d’eux, copie son chemin exact.\n{{files}}",
         findPath:
           "Fichier introuvable. Cherche-le avec {{listTool}}, puis réessaie avec le chemin complet.",
         candidates:

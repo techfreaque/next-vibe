@@ -72,6 +72,8 @@ export const translations: typeof enTranslations = {
         description: "Plik nie istnieje",
         noSuchName:
           "W {{roots}} nie ma pliku o nazwie {{name}}. Żeby go utworzyć, wywołaj {{writeTool}} ze ścieżką {{path}}. Żeby znaleźć istniejący plik, wywołaj {{listTool}}.",
+        existingFiles:
+          "W tym folderze są między innymi poniższe pliki. Aby edytować jeden z nich, skopiuj jego dokładną ścieżkę.\n{{files}}",
         findPath:
           "Nie znaleziono pliku. Znajdź go za pomocą {{listTool}} i spróbuj ponownie z pełną ścieżką.",
         candidates:

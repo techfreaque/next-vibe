@@ -73,6 +73,8 @@ export const translations: typeof enTranslations = {
         description: "Súbor neexistuje",
         noSuchName:
           "V {{roots}} nie je žiadny súbor s názvom {{name}}. Ak ho chceš vytvoriť, zavolaj {{writeTool}} s cestou {{path}}. Existujúci súbor nájdeš cez {{listTool}}.",
+        existingFiles:
+          "V tomto priečinku sú okrem iného súbory uvedené nižšie. Ak chceš niektorý upraviť, skopíruj jeho presnú cestu.\n{{files}}",
         findPath:
           "Súbor sa nenašiel. Vyhľadaj ho pomocou {{listTool}} a skús to znova s celou cestou.",
         candidates:

@@ -65,6 +65,8 @@ export const translations = {
         description: "File doesn't exist",
         noSuchName:
           "There is no file named {{name}} in {{roots}}. To create it, call {{writeTool}} with path {{path}}. To find an existing file, call {{listTool}}.",
+        existingFiles:
+          "Files already in this folder include the paths below. To edit an existing file, copy its exact path.\n{{files}}",
         findPath:
           "File not found. Use {{listTool}} to locate it, then retry with the full path.",
         candidates:

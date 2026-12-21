@@ -2,6 +2,7 @@ import { expect, it, spyOn } from "bun:test";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { ExecuteToolGuards } from "next-vibe/execute-tool/repository/guards";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import {
@@ -9,15 +10,72 @@ import {
   setHttpSecurityContext,
 } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { CORTEX_LIST_ALIAS, CORTEX_WRITE_ALIAS } from "../constants";
-import { CortexNodeType } from "../enum";
+import { CortexNodeType, CortexProtectionMode } from "../enum";
 import * as cortexRepository from "../repository";
 import definition from "./definition";
 import { resolveEditReplacement } from "./edit-params";
 import { scopedTranslation } from "./i18n";
 import { CortexEditRepository } from "./repository";
+
+it("shows existing sibling files only when the AI may list the folder", async () => {
+  const user: JwtPrivatePayloadType = {
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    isPublic: false,
+    roles: [UserPermissionRole.CUSTOMER],
+  };
+  const folder = "/documents/notes";
+  const existingFile = `${folder}/existing.md`;
+  const getNode = spyOn(cortexRepository, "getNode").mockResolvedValue(null);
+  const templates = spyOn(cortexRepository, "getVirtualTemplateEntries").mockResolvedValue([]);
+  const byName = spyOn(cortexRepository, "findFilesByName").mockResolvedValue([]);
+  const listFiles = spyOn(cortexRepository, "listChildFilePaths").mockResolvedValue([existingFile]);
+  const mayList = spyOn(ExecuteToolGuards, "isToolCallable")
+    .mockResolvedValueOnce(true)
+    .mockResolvedValueOnce(false);
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const edit = {
+    user,
+    userId: user.id,
+    locale: defaultLocale,
+    path: `${folder}/missing.md`,
+    find: "Before",
+    replace: "After",
+    logger,
+    t,
+    toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    platform: Platform.AI,
+  };
+  try {
+    const allowed = await CortexEditRepository.editFile(edit);
+    expect(allowed).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
+    if (!allowed.success) {
+      expect(allowed.message).toContain(existingFile);
+      expect(httpFailureSource(allowed)).toEqual({
+        stage: "handler-result",
+        denialCode: "cortex-edit-target-not-found",
+      });
+    }
+    expect(listFiles).toHaveBeenCalledWith(user.id, folder, 12);
+    const denied = await CortexEditRepository.editFile(edit);
+    expect(denied).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
+    if (!denied.success) {
+      expect(denied.message).not.toContain(existingFile);
+    }
+    expect(listFiles).toHaveBeenCalledTimes(1);
+  } finally {
+    getNode.mockRestore();
+    templates.mockRestore();
+    byName.mockRestore();
+    listFiles.mockRestore();
+    mayList.mockRestore();
+  }
+});
 
 it("uses the supplied replacement text when unused edit fields arrive as null", () => {
   const parsed = definition.PATCH.requestSchema.parse({
@@ -69,6 +127,7 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
       contentHash: null,
       syncPolicy: null,
       syncId: null,
+      protectionMode: CortexProtectionMode.NONE,
       isDeleted: false,
       createdAt: timestamp,
       updatedAt: timestamp,

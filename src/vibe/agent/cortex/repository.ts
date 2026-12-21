@@ -431,6 +431,31 @@ export async function listChildren(
   return rows;
 }
 
+/** A bounded path-only listing for a missing edit target in a known folder. */
+export async function listChildFilePaths(
+  userId: string,
+  dirPath: string,
+  limit: number,
+): Promise<string[]> {
+  const prefix = dirPath === "/" ? "/" : `${dirPath}/`;
+  const targetDepth = pathDepth(dirPath) + 1;
+  const rows = await db
+    .select({ path: cortexNodes.path })
+    .from(cortexNodes)
+    .where(
+      and(
+        eq(cortexNodes.userId, userId),
+        eq(cortexNodes.isDeleted, false),
+        eq(cortexNodes.nodeType, CortexNodeType.FILE),
+        sql`${cortexNodes.path} LIKE ${`${escapeLikePattern(prefix)}%`} ESCAPE ${"\\"}`,
+        sql`(LENGTH(${cortexNodes.path}) - LENGTH(REPLACE(${cortexNodes.path}, '/', ''))) = ${targetDepth}`,
+      ),
+    )
+    .orderBy(cortexNodes.sortOrder, cortexNodes.path)
+    .limit(limit);
+  return rows.map(({ path }) => path);
+}
+
 /**
  * Ensure all parent directories exist for a path, creating them if needed.
  * Accepts canonical English paths only (normalize before calling).

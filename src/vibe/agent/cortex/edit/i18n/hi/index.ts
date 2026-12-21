@@ -70,6 +70,8 @@ export const translations: typeof enTranslations = {
         description: "फ़ाइल मौजूद नहीं है",
         noSuchName:
           "{{roots}} में {{name}} नाम की कोई फ़ाइल नहीं है। इसे बनाने के लिए {{writeTool}} को पाथ {{path}} के साथ कॉल करें। मौजूदा फ़ाइल ढूँढने के लिए {{listTool}} कॉल करें।",
+        existingFiles:
+          "इस फ़ोल्डर में नीचे दी गई फ़ाइलें पहले से मौजूद हैं। इनमें से किसी फ़ाइल को बदलने के लिए उसका पूरा पथ कॉपी करें।\n{{files}}",
         findPath:
           "फ़ाइल नहीं मिली। इसे {{listTool}} से ढूँढें और पूरे पाथ के साथ फिर से कोशिश करें।",
         candidates:

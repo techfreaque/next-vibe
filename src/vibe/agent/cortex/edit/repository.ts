@@ -13,7 +13,10 @@ import {
   type CountryLanguage,
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
-import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
+import {
+  toTranslatedKey,
+  type TranslatedKeyType,
+} from "next-vibe/core/i18n/core/scoped-translation";
 import type { RemoteEventHandlerProps } from "next-vibe/core/route/handler-realtime";
 import {
   type ErrorResponseType,
@@ -28,7 +31,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { Platform } from "next-vibe/platforms/platforms";
+import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import type { CortexDiff } from "../_shared/content-diff";
@@ -51,6 +54,7 @@ import {
   isValidPath,
   isVirtualWritable,
   isWritablePath,
+  listChildFilePaths,
   materializeTemplateEntries,
   MEMORIES_PREFIX,
   normalizePath,
@@ -286,6 +290,9 @@ export class CortexEditRepository {
         t,
         locale,
         userId,
+        user,
+        toolExecutionContext,
+        platform,
         retry: (resolvedPath) =>
           CortexEditRepository.editFile({
             userId,
@@ -527,6 +534,9 @@ export class CortexEditRepository {
     mountPrefix,
     logger,
     t,
+    user,
+    toolExecutionContext,
+    platform,
     retry,
   }: {
     userId: string;
@@ -535,6 +545,9 @@ export class CortexEditRepository {
     mountPrefix: string | null;
     logger: EndpointLogger;
     t: CortexEditT;
+    user: JwtPrivatePayloadType;
+    toolExecutionContext: ToolExecutionContext;
+    platform?: Platform;
     retry: (resolvedPath: string) => Promise<ResponseType<CortexEditResult>>;
   }): Promise<ResponseType<CortexEditResult>> {
     const roots =
@@ -571,7 +584,7 @@ export class CortexEditRepository {
       // No file of that name in the searched roots: the model edits a file it
       // never created (prod 2026-12-19 AYqnfXUT, glm-5.3: four edits on
       // missing paths, each answered "use cortex-list"). Name both ways on.
-      return CortexEditRepository.notFound(
+      const message =
         roots.length > 0
           ? t("patch.errors.notFound.noSuchName", {
               name,
@@ -582,7 +595,44 @@ export class CortexEditRepository {
             })
           : t("patch.errors.notFound.findPath", {
               listTool: CORTEX_LIST_ALIAS,
-            }),
+            });
+      let existingFiles: string[] = [];
+      if (platform === Platform.AI && !byName && roots.length > 0) {
+        try {
+          const { ExecuteToolGuards } =
+            await import("next-vibe/execute-tool/repository/guards");
+          if (
+            await ExecuteToolGuards.isToolCallable({
+              toolName: CORTEX_LIST_ALIAS,
+              toolExecutionContext,
+              user,
+              logger,
+            })
+          ) {
+            existingFiles = await listChildFilePaths(
+              userId,
+              parentPath(path),
+              12,
+            );
+          }
+        } catch (error) {
+          logger.warn(
+            "Cortex edit parent folder lookup failed",
+            parseError(error),
+            {
+              endpoint: "cortex-edit",
+            },
+          );
+        }
+      }
+      return CortexEditRepository.notFound(
+        existingFiles.length > 0
+          ? toTranslatedKey(
+              `${message}\n\n${t("patch.errors.notFound.existingFiles", {
+                files: existingFiles.join("\n"),
+              })}`,
+            )
+          : message,
         "cortex-edit-target-not-found",
       );
     }
