@@ -135,7 +135,12 @@ const { POST } = createEndpoint({
         description: "post.background.description",
         placeholder: "post.background.placeholder",
         columns: 6,
-        schema: z.string().regex(IMAGE_BACKGROUND_PATTERN).optional(),
+        schema: z
+          .string()
+          .regex(IMAGE_BACKGROUND_PATTERN, {
+            message: "post.background.description",
+          })
+          .optional(),
       }),
       format: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

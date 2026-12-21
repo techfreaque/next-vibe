@@ -481,11 +481,12 @@ describe("concat_image (repository + storage + sharp)", () => {
       definition.POST.requestSchema.safeParse({ imageUrls: [urls.red] })
         .success,
     ).toBe(false);
-    expect(
-      definition.POST.requestSchema.safeParse({
-        imageUrls: [urls.red, urls.blue],
-        background: "red",
-      }).success,
-    ).toBe(false);
+    expect(definition.POST.requestSchema.safeParse({
+      imageUrls: [urls.red, urls.blue],
+      background: "red",
+    })).toMatchObject({
+      success: false,
+      error: { issues: [{ path: ["background"], message: "post.background.description" }] },
+    });
   });
 });

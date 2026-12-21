@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     background: {
       label: "Fond",
       description:
-        "Couleur des espacements et des cases vides : #rrggbb, #rrggbbaa ou transparent.",
+        "Choisissez #rgb, #rrggbb, #rrggbbaa ou transparent pour les espacements et les cases vides.",
       placeholder: "#000000",
     },
     format: {

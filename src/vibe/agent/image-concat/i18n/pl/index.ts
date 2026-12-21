@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     background: {
       label: "Tło",
       description:
-        "Kolor odstępów i pustych pól siatki: #rrggbb, #rrggbbaa lub transparent.",
+        "Dla odstępów i pustych pól siatki użyj #rgb, #rrggbb, #rrggbbaa lub transparent.",
       placeholder: "#000000",
     },
     format: {

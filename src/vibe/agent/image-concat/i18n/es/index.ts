@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     background: {
       label: "Fondo",
       description:
-        "Color de las separaciones y de las celdas vacías: #rrggbb, #rrggbbaa o transparent.",
+        "Usa #rgb, #rrggbb, #rrggbbaa o transparent para las separaciones y las celdas vacías.",
       placeholder: "#000000",
     },
     format: {

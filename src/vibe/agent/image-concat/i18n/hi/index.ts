@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     background: {
       label: "बैकग्राउंड",
       description:
-        "गैप और खाली ग्रिड सेल का रंग: #rrggbb, #rrggbbaa या transparent.",
+        "गैप और ग्रिड की खाली जगहों के लिए #rgb, #rrggbb, #rrggbbaa या transparent का इस्तेमाल करें।",
       placeholder: "#000000",
     },
     format: {

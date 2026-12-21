@@ -38,7 +38,7 @@ export const translations = {
     background: {
       label: "Background",
       description:
-        "Colour of the gaps and empty grid cells: #rrggbb, #rrggbbaa or transparent.",
+        "Use #rgb, #rrggbb, #rrggbbaa or transparent for gaps and empty grid cells.",
       placeholder: "#000000",
     },
     format: {

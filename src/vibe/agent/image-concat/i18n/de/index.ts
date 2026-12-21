@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     background: {
       label: "Hintergrund",
       description:
-        "Farbe der Abstände und leeren Rasterfelder: #rrggbb, #rrggbbaa oder transparent.",
+        "Verwende für Abstände und leere Rasterfelder #rgb, #rrggbb, #rrggbbaa oder transparent.",
       placeholder: "#000000",
     },
     format: {

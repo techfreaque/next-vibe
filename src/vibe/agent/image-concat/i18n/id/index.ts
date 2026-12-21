@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     background: {
       label: "Latar",
       description:
-        "Warna jarak dan sel grid kosong: #rrggbb, #rrggbbaa, atau transparent.",
+        "Gunakan #rgb, #rrggbb, #rrggbbaa, atau transparent untuk celah dan sel kisi yang kosong.",
       placeholder: "#000000",
     },
     format: {

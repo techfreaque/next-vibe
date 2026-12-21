@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     background: {
       label: "Pozadie",
       description:
-        "Farba medzier a prázdnych políčok mriežky: #rrggbb, #rrggbbaa alebo transparent.",
+        "Pre medzery a prázdne políčka mriežky použi #rgb, #rrggbb, #rrggbbaa alebo transparent.",
       placeholder: "#000000",
     },
     format: {
