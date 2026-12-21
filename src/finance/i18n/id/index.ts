@@ -176,6 +176,7 @@ export const translations: typeof enTranslations = {
         "Perlu ditinjau. Catatan sumber saja belum cukup untuk memastikan penyelesaian pembayaran dalam mata uang domestik atau pajaknya.",
     },
   },
+  dailyReconciliationGap: "Selisih tagihan {{provider}} pada {{day}} (UTC)",
   openRouterReconciliation: {
     window: "{{from}} – {{to}} UTC",
     modelDay: "{{day}} · {{model}}",

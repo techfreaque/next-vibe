@@ -180,6 +180,8 @@ export const translations: typeof enTranslations = {
         "Requiere revisión. El registro de origen por sí solo no acredita la liquidación en la divisa de la empresa ni el impuesto.",
     },
   },
+  dailyReconciliationGap:
+    "Diferencias de facturación de {{provider}} del {{day}} (UTC)",
   openRouterReconciliation: {
     window: "{{from}} – {{to}} UTC",
     modelDay: "{{day}} · {{model}}",

@@ -90,7 +90,7 @@ import {
   ThresholdKey,
 } from "./enum";
 import { financeEnv, isFinanceProductionInstance } from "./env";
-import type { FinanceT } from "./i18n";
+import { type FinanceT, scopedTranslation } from "./i18n";
 import type { FinanceIngestResponseOutput } from "./ingest/definition";
 import {
   type AlertCandidate,
@@ -854,7 +854,7 @@ export class FinanceRepository {
         candidates.push({
           type: FinanceAlertType.BILLING_GAP,
           severity: AlertSeverity.WARNING,
-          subject: `OpenRouter ${row.model}`,
+          subject: FinanceSource.OPENROUTER,
           dedupKey: `${FinanceAlertType.BILLING_GAP}:openrouter:${row.day}:${row.model}`,
           message: t("openRouterReconciliation.gap", {
             day: row.day,
@@ -863,7 +863,11 @@ export class FinanceRepository {
             ledger: row.ledgerUsd.toFixed(4),
             delta: row.deltaUsd.toFixed(4),
           }),
-          metadata: { ...row, provider: FinanceSource.OPENROUTER },
+          metadata: {
+            ...row,
+            provider: FinanceSource.OPENROUTER,
+            reconciliationDay: row.day,
+          },
         });
       }
     }
@@ -1804,7 +1808,7 @@ export class FinanceRepository {
           subject: provider,
           dedupKey: `${FinanceAlertType.BILLING_GAP}:${provider}:${day}`,
           message,
-          metadata,
+          metadata: { ...metadata, provider, reconciliationDay: day },
         });
       }
       logger.info(logMessage, { ...metadata, status: result.status });
@@ -2900,7 +2904,7 @@ export class FinanceRepository {
         ? "skipped: no recipient (alertRecipients is empty)"
         : "skipped: no recipient (non-production instance)";
     } else {
-      const subject = `[finance] ${c.severity === AlertSeverity.CRITICAL ? "CRITICAL" : "WARNING"}: ${c.message.slice(0, 120)}`;
+      const subject = `[finance] ${c.severity === AlertSeverity.CRITICAL ? "CRITICAL" : "WARNING"}: ${c.message.split("\n", 1)[0]?.slice(0, 120) ?? ""}`;
       const text = `${c.message}\n\n${JSON.stringify(c.metadata, null, 2)}\n\nOpen Finance in the admin to review balances and thresholds.`;
       const failures: string[] = [];
       for (const [index, to] of recipients.entries()) {
@@ -3017,8 +3021,7 @@ export class FinanceRepository {
             ? { marginFacts: c.metadata }
             : {}),
           ...(c.type === FinanceAlertType.BILLING_GAP &&
-          (c.subject === FinanceSource.OPEN_UNCENSORED ||
-            c.metadata.provider === FinanceSource.OPENROUTER)
+          c.metadata.reconciliationDay !== undefined
             ? { reconciliation: c.metadata }
             : {}),
         },
@@ -3041,22 +3044,21 @@ export class FinanceRepository {
     locale: CountryLanguage,
   ): Promise<AlertReport[]> {
     const out: AlertReport[] = [];
+    const daily = new Map<string, AlertCandidate[]>();
     for (const c of candidates) {
+      const { provider, reconciliationDay } = c.metadata;
       if (
         c.type === FinanceAlertType.BILLING_GAP &&
-        (c.subject === FinanceSource.OPEN_UNCENSORED ||
-          c.metadata.provider === FinanceSource.OPENROUTER)
+        typeof provider === "string" &&
+        typeof reconciliationDay === "string"
       ) {
-        out.push(
-          await FinanceRepository.raiseDailyReconciliationAlert(
-            c,
-            dryRun,
-            now,
-            userId,
-            logger,
-            locale,
-          ),
-        );
+        const key = `${FinanceAlertType.BILLING_GAP}:${provider}:${reconciliationDay}`;
+        const group = daily.get(key);
+        if (group) {
+          group.push(c);
+        } else {
+          daily.set(key, [c]);
+        }
         continue;
       }
       const [last] = await db
@@ -3112,6 +3114,55 @@ export class FinanceRepository {
         createdAt: now,
       });
       out.push(FinanceRepository.alertReport(c, delivery));
+    }
+    const { t } = scopedTranslation.scopedT(locale);
+    for (const [key, [first, ...others]] of daily) {
+      if (!first) {
+        continue;
+      }
+      const { provider, reconciliationDay } = first.metadata;
+      const source = ProviderSources.find(
+        (candidate) => candidate === provider,
+      );
+      const label = source ? providerLabel(source) : first.subject;
+      const group = [first, ...others];
+      const candidate: AlertCandidate = {
+        ...first,
+        dedupKey: key,
+        subject: source ?? first.subject,
+        severity: group.some(
+          ({ severity }) => severity === AlertSeverity.CRITICAL,
+        )
+          ? AlertSeverity.CRITICAL
+          : AlertSeverity.WARNING,
+        message: [
+          t("dailyReconciliationGap", {
+            provider: label,
+            day: String(reconciliationDay),
+          }),
+          ...group.map(({ message }) => message),
+        ].join("\n\n"),
+        metadata:
+          others.length === 0
+            ? first.metadata
+            : {
+                provider: first.metadata.provider ?? null,
+                reconciliationDay: first.metadata.reconciliationDay ?? null,
+                comparisons: JSON.stringify(
+                  group.map(({ metadata }) => metadata),
+                ),
+              },
+      };
+      out.push(
+        await FinanceRepository.raiseDailyReconciliationAlert(
+          candidate,
+          dryRun,
+          now,
+          userId,
+          logger,
+          locale,
+        ),
+      );
     }
     return out;
   }

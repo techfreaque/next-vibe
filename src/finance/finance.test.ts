@@ -1747,6 +1747,7 @@ describe("finance ingest (mocked externals)", () => {
   it("reconciles daily OpenRouter activity through the finance alerts and skips a missing key", async () => {
     const day = "2031-03-03";
     const model = "deepseek/deepseek-v4.1-flash";
+    const secondModel = "qwen/qwen4-max";
     const walletId = crypto.randomUUID();
     await db.insert(creditWallets).values({ id: walletId });
     try {
@@ -1785,41 +1786,51 @@ describe("finance ingest (mocked externals)", () => {
             status: 200,
             json: {
               data: hasActivity
-                ? openRouterActivity.data.map((item) => ({
-                    ...item,
-                    date: day,
-                    model,
-                    model_permaslug: "deepseek/deepseek-v4.1-flash-1017",
-                  }))
+                ? openRouterActivity.data.flatMap((item) => [
+                    {
+                      ...item,
+                      date: day,
+                      model,
+                      model_permaslug: "deepseek/deepseek-v4.1-flash-1017",
+                    },
+                    { ...item, date: day, model: secondModel, model_permaslug: null },
+                  ])
                 : [],
             },
           };
         },
       };
-      const findGap = (result: FinanceIngestResponseOutput) =>
-        result.alerts.find(({ subject }) => subject === `OpenRouter ${model}`);
+      const gaps = (result: FinanceIngestResponseOutput) =>
+        result.alerts.filter(
+          ({ subject, type }) =>
+            subject === FinanceSource.OPENROUTER && type === FinanceAlertType.BILLING_GAP,
+        );
       const emptyActivity = await ingest(IngestScope.ALL, true);
       expect(emptyActivity.openRouterActivity).toEqual({
         status: "failed",
         httpStatus: null,
       });
-      expect(findGap(emptyActivity)).toBeUndefined();
+      expect(gaps(emptyActivity)).toEqual([]);
 
       hasActivity = true;
       const dryRun = await ingest(IngestScope.ALL, true);
       expect(dryRun.openRouterActivity).toMatchObject({
         status: "ok",
-        rows: [{ day, model, providerUsd: 0.015, ledgerUsd: 0.1, outsideTolerance: true }],
+        rows: [
+          { day, model, providerUsd: 0.015, ledgerUsd: 0.1, outsideTolerance: true },
+          { day, model: secondModel, providerUsd: 0.015, ledgerUsd: 0, outsideTolerance: true },
+        ],
       });
-      expect(findGap(dryRun)?.delivery).toBe("dry-run");
+      expect(gaps(dryRun).map(({ delivery }) => delivery)).toEqual(["dry-run"]);
       expect(mails).toHaveLength(0);
 
       const first = await ingest(IngestScope.ALL);
-      expect(findGap(first)).toMatchObject({ severity: AlertSeverity.WARNING, delivery: "sent" });
-      expect(findGap(await ingest(IngestScope.ALL))?.delivery).toBe("suppressed");
+      expect(gaps(first)).toMatchObject([{ severity: AlertSeverity.WARNING, delivery: "sent" }]);
+      expect(gaps(await ingest(IngestScope.ALL)).map(({ delivery }) => delivery)).toEqual(["suppressed"]);
       const reconciliationMail = mails.filter(({ text }) => text.includes(`for ${model} on ${day}`));
       expect(reconciliationMail).toHaveLength(1);
       expect(reconciliationMail[0]?.text).toContain("-0.0850");
+      expect(reconciliationMail[0]?.text).toContain(`for ${secondModel} on ${day}`);
     } finally {
       await db.delete(creditTransactions).where(eq(creditTransactions.walletId, walletId));
       await db.delete(creditWallets).where(eq(creditWallets.id, walletId));

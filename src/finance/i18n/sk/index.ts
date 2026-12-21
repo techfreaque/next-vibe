@@ -177,6 +177,8 @@ export const translations: typeof enTranslations = {
         "Vyžaduje sa kontrola. Samotný zdrojový záznam nedokladá vyrovnanie v mene spoločnosti ani daň.",
     },
   },
+  dailyReconciliationGap:
+    "Rozdiely vo fakturácii služby {{provider}} za {{day}} (UTC)",
   openRouterReconciliation: {
     window: "{{from}} – {{to}} UTC",
     modelDay: "{{day}} · {{model}}",
