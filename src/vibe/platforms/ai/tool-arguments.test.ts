@@ -124,6 +124,24 @@ describe("model tool arguments", () => {
       .toEqual([]);
   });
 
+  it("explains both edit forms when Cortex Edit wraps itself", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const path = "/documents/notes/plan.md";
+    expect(await modelTargetIssues("cortex-edit", {
+      toolName: "cortex-edit",
+      input: { path, findText: "Draft" },
+    }, user)).toContainEqual(expect.stringContaining(
+      "Use path, find, and replace for a text edit, or path, startLine, endLine, and newContent for a line edit.",
+    ));
+    expect(await modelTargetIssues("cortex-edit", { path, find: "Draft", replace: "Final" }, user)).toEqual([]);
+    expect(await modelTargetIssues("cortex-edit", { path, startLine: 1, endLine: 2, newContent: "Final" }, user)).toEqual([]);
+  });
+
   it("keeps the exception and tool alias when a definition fails to load", async () => {
     const logger = createEndpointLogger(false, defaultLocale);
     const error = new TypeError("Invalid tool definition");

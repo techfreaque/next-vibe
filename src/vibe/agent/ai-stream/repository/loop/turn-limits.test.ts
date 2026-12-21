@@ -2089,7 +2089,7 @@ it("explains a missing wrapper target before the model retries", async () => {
     .object({ messages: z.array(z.json()) })
     .parse(JSON.parse(requestBodies[1] ?? "{}"));
   expect(JSON.stringify(followup.messages)).toContain(
-    "Set toolName to the exact target name from the tool catalog.",
+    EXECUTE_TOOL_ENVELOPE_HINT,
   );
   const warning = warnings.mock.calls.find(
     ([message]) => message === "[AI Stream] Invalid model tool arguments",
@@ -2150,7 +2150,7 @@ it("shows the correct envelope for a recursive execute-tool call", async () => {
     EXECUTE_TOOL_ENVELOPE_HINT,
   );
   expect(requestBodies[1]).toContain(
-    "Set toolName to the exact target name from the tool catalog.",
+    EXECUTE_TOOL_ENVELOPE_HINT,
   );
   const warning = warnings.mock.calls.find(
     ([message]) => message === "[AI Stream] Invalid model tool arguments",

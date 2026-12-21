@@ -1347,6 +1347,22 @@ export async function modelTargetIssues(
       return [message];
     }
   }
+  if (
+    source === "model" &&
+    endpoint.aliases?.includes(CORTEX_EDIT_ALIAS) &&
+    z
+      .object({
+        toolName: z.literal(CORTEX_EDIT_ALIAS),
+        input: z.object({ path: z.string() }),
+      })
+      .safeParse(modelInput).success
+  ) {
+    // The target selected itself again and hid the destination in the inner
+    // envelope. Keep the edit unexecuted and ask for one complete form.
+    return [
+      'Put the text edit or line edit directly in the outer input and remove the nested toolName and input. Use path, find, and replace for a text edit, or path, startLine, endLine, and newContent for a line edit. For example, send {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}.',
+    ];
+  }
   const offeredSchema = toolInputToJsonSchema(schema);
   const issues = unknownToolFields(offeredSchema, modelInput, "input");
   if (source === "model" && endpoint.aliases?.includes(TOOL_HELP_ALIAS)) {
