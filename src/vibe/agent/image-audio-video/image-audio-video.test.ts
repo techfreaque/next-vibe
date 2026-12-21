@@ -14,6 +14,8 @@ import path from "node:path";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -42,6 +44,48 @@ import { ImageAudioVideoRepository } from "./repository";
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const work = mkdtempSync(path.join(tmpdir(), "image-audio-video-test-"));
+
+it.each(["image", "audio"])("preserves the unavailable %s source receipt", async (missing) => {
+  const server = servePublicMedia({
+    "/cover.png": { bytes: Buffer.from("fixture image"), contentType: "image/png" },
+  });
+  try {
+    const imagePath = missing === "image" ? "/missing.png" : "/cover.png";
+    const result = await ImageAudioVideoRepository.create(
+      definition.POST.requestSchema.parse({
+        imageUrl: server.url(imagePath),
+        audioUrl: server.url("/missing.mp3"),
+      }),
+      {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      defaultLocale,
+      logger,
+      t,
+      makeHeadlessContext(undefined, undefined, "UTC"),
+    );
+    expect(server.requested).toContain(
+      missing === "image" ? "/missing.png" : "/missing.mp3",
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    expect(result.success ? null : httpFailureSource(result)).toEqual({
+      stage: "handler-result",
+      denialCode: `image-audio-video-${missing}-unavailable`,
+      evidence: {
+        referenceFailure: "public-url-http-status",
+        storedFilesShown: 0,
+        publicHttpStatus: 404,
+      },
+    });
+  } finally {
+    server.stop();
+  }
+});
 
 function ffmpegMake(name: string, args: string[]): Buffer {
   const file = path.join(work, name);

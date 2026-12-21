@@ -101,13 +101,16 @@ export class ImageAudioVideoRepository {
       onFailure: imageMissing.onFailure,
     });
     if (!image) {
-      return fail({
-        message: imageMissing.withHint(
-          t("post.errors.imageUnavailable"),
-          locale,
-        ),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return imageMissing.refusal(
+        fail({
+          message: imageMissing.withHint(
+            t("post.errors.imageUnavailable"),
+            locale,
+          ),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "image-audio-video-image-unavailable",
+      );
     }
     if (image.bytes.length > IMAGE_AUDIO_VIDEO_MAX_IMAGE_BYTES) {
       return fail({
@@ -132,13 +135,16 @@ export class ImageAudioVideoRepository {
       onFailure: audioMissing.onFailure,
     });
     if (!audio) {
-      return fail({
-        message: audioMissing.withHint(
-          t("post.errors.audioUnavailable"),
-          locale,
-        ),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return audioMissing.refusal(
+        fail({
+          message: audioMissing.withHint(
+            t("post.errors.audioUnavailable"),
+            locale,
+          ),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "image-audio-video-audio-unavailable",
+      );
     }
     if (audio.bytes.length > IMAGE_AUDIO_VIDEO_MAX_AUDIO_BYTES) {
       return fail({
