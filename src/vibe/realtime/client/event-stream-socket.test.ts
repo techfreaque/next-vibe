@@ -128,4 +128,46 @@ describe("event stream mode", () => {
       globalThis.fetch = original;
     }
   });
+
+  it("handles reader.closed rejection when closing an active stream (prod CWKeaCnfMOKlJ9_o)", async () => {
+    const original = globalThis.fetch;
+    let closedRejected = false;
+    const unhandled: Error[] = [];
+    const onUnhandled = (reason: Error): void => {
+      unhandled.push(reason);
+    };
+    process.on("unhandledRejection", onUnhandled);
+    const streamFetch: typeof fetch = Object.assign(
+      async (
+        _input: RequestInfo | URL,
+        init?: RequestInit,
+      ): Promise<Response> => {
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            init?.signal?.addEventListener("abort", () => {
+              closedRejected = true;
+              controller.error(init.signal?.reason ?? new Error("aborted"));
+            });
+          },
+        });
+        return new Response(body, {
+          status: 200,
+          headers: { "content-type": "text/event-stream" },
+        });
+      },
+      { preconnect: original.preconnect },
+    );
+    globalThis.fetch = streamFetch;
+    try {
+      const socket = createEventStreamSocket(URL_BASE);
+      await flush();
+      socket.close(1000, "pagehide");
+      await flush();
+      expect(closedRejected).toBe(true);
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+      globalThis.fetch = original;
+    }
+  });
 });

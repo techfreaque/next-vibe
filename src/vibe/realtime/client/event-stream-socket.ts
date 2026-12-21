@@ -228,6 +228,10 @@ export class EventStreamSocket implements RealtimeSocket {
       return;
     }
     const reader = response.body.getReader();
+    // Chromium rejects reader.closed with the AbortSignal reason when close()
+    // aborts the stream, even though the read() loop catches it (prod
+    // CWKeaCnfMOKlJ9_o, MkrV_qfEfLYeskfN 12-21).
+    void reader.closed.catch(() => undefined);
     const decoder = new TextDecoder();
     const parse = createEventStreamParser();
     let closeFrame: { code: number; reason: string } | null = null;
