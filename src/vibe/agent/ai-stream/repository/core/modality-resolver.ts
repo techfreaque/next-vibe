@@ -16,6 +16,7 @@ import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i1
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -379,10 +380,14 @@ export async function resolveModelSkill(params: {
       );
       if (!resolved) {
         if (!skill) {
-          return fail({
-            message: t("headless.errors.favoriteNotFound"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
+          return withRouteFailureSource(
+            fail({
+              message: t("headless.errors.favoriteNotFound"),
+              errorType: ErrorResponseTypes.NOT_FOUND,
+            }),
+            "handler-result",
+            "model-source-favorite-not-found",
+          );
         }
         // Scheduled pulse tasks (e.g. Dreaming) may hold a deleted favorite or
         // legacy skill slug in favoriteId alongside an explicit skill; fall
@@ -465,10 +470,15 @@ export async function resolveModelSkill(params: {
           resolution: "skill-variant-lookup",
         },
       });
-      return fail({
-        message: t("run.post.skillNotFound", { skill }),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("run.post.skillNotFound", { skill }),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "handler-result",
+        "model-source-skill-not-found",
+        { requestedVariant: parseSkillId(skill).variantId !== null },
+      );
     }
     const resolvedModel = resolveChatModelId(
       undefined,

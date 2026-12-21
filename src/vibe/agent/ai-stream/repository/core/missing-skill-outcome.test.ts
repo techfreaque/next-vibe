@@ -4,6 +4,7 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import * as accountAccess from "next-vibe/identity/auth/account-access";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import * as favoritesRepo from "../../../skills/favorites/repository";
@@ -44,6 +45,11 @@ it("counts a model's invented skill as a model outcome and keeps other callers a
         success: false,
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
+      expect(httpFailureSource(result)).toEqual({
+        stage: "handler-result",
+        denialCode: "model-source-skill-not-found",
+        evidence: { requestedVariant: false },
+      });
       if (modelCaller) {
         expect(warn).not.toHaveBeenCalled();
         expect(info).toHaveBeenCalledWith(
@@ -62,6 +68,41 @@ it("counts a model's invented skill as a model outcome and keeps other callers a
     }
   } finally {
     lookup.mockRestore();
+  }
+});
+
+it("identifies a missing favorite without adding its identifier to the receipt", async () => {
+  const suspension = spyOn(accountAccess, "isAgentAccessSuspended")
+    .mockResolvedValue(false);
+  const favorite = spyOn(skillResolver, "resolveFavorite").mockResolvedValue(null);
+  try {
+    const result = await resolveModelSkill({
+      model: undefined,
+      skill: undefined,
+      favoriteId: crypto.randomUUID(),
+      favoriteConfig: null,
+      user: {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      t,
+      modelCaller: true,
+    });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    expect(httpFailureSource(result)).toEqual({
+      stage: "handler-result",
+      denialCode: "model-source-favorite-not-found",
+    });
+  } finally {
+    favorite.mockRestore();
+    suspension.mockRestore();
   }
 });
 
