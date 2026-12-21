@@ -200,6 +200,31 @@ describe("logToolCallFailure", () => {
     });
   });
 
+  it("attributes an empty file download to the target response", () => {
+    const { logger, error } = recordingLogger();
+    logToolCallFailure({
+      ...base,
+      toolName: "execute-tool",
+      targetToolName: "fetch-url",
+      logger,
+      toolCallId: `call-${crypto.randomUUID()}`,
+      error: withRouteFailureSource(
+        fail({
+          message: t("errors.toolExecutionError"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        }),
+        "handler-result",
+        "fetch-save-empty",
+        { status: 200, bodyBytes: 0 },
+      ),
+    });
+    expect(error.mock.calls[0]?.[1]).toMatchObject({
+      failureClass: "provider",
+      denialCode: "fetch-save-empty",
+      denialEvidence: { status: 200, bodyBytes: 0 },
+    });
+  });
+
   it("skips a call whose own error row was written in its scope", () => {
     const { logger, error } = recordingLogger();
     const toolCallId = `call-${crypto.randomUUID()}`;

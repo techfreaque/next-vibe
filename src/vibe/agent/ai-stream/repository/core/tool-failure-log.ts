@@ -110,10 +110,12 @@ const PROVIDER_KEYS: ReadonlySet<string> = new Set([
   ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
   ErrorResponseTypes.TOO_MANY_REQUESTS.errorKey,
 ]);
-const PROVIDER_CONTENT_DENIALS: ReadonlySet<string> = new Set([
+const PROVIDER_FAILURE_DENIALS: ReadonlySet<string> = new Set([
   "image-provider-content-rejected",
   "sound-effect-provider-content-rejected",
   "video-provider-content-rejected",
+  // The target returned an empty body after a valid download request.
+  "fetch-save-empty",
 ]);
 
 export function toolFailureClass(errorKey: string): ToolFailureClass {
@@ -218,9 +220,8 @@ export function logToolCallFailure(params: {
   }
   const errorKey = error.errorType.errorKey;
   const source = httpFailureSource(error);
-  const providerContentDenial = source?.denialCode;
   const failureClass =
-    providerContentDenial && PROVIDER_CONTENT_DENIALS.has(providerContentDenial)
+    source?.denialCode && PROVIDER_FAILURE_DENIALS.has(source.denialCode)
       ? "provider"
       : toolFailureClass(errorKey);
   const denialCode =
