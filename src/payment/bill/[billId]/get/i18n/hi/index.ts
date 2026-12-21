@@ -59,6 +59,8 @@ export const translations: typeof enTranslations = {
       lineDescription: "विवरण",
       quantity: "मात्रा",
       unitPrice: "यूनिट कीमत",
+      expectedVendorTierUnitPrice:
+        "आपूर्तिकर्ता की मौजूदा मात्रा श्रेणी की प्रति इकाई कीमत",
       taxRate: "टैक्स दर",
       lineTaxAmount: "टैक्स",
       lineTotal: "कुल",
@@ -89,6 +91,8 @@ export const translations: typeof enTranslations = {
         "कई दर्ज भुगतान मेल खाते हैं, सबसे नज़दीकी {{date}} ({{amount}})। मंज़ूरी देते समय सही भुगतान चुनें।",
       journal: "एंट्री: {{numbers}}",
     },
+    vendorTierDifference:
+      "बिल की प्रति इकाई कीमत {{bill}}, आपूर्तिकर्ता की मौजूदा मात्रा श्रेणी की कीमत {{tier}} से अलग है।",
     lineReviewRequired:
       "लाइन कुल दर्ज बिल कुल से अलग हैं। एडिट या मंज़ूर करने से पहले मूल सप्लायर दस्तावेज़ देखें।",
     removeAction: "हटाएँ",

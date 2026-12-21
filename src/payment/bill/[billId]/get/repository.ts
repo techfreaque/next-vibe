@@ -38,6 +38,8 @@ import {
 } from "@/finance/document-company-scope";
 import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
 import { BillStatus } from "@/payment/enum";
+import { purchaseOrderLines, purchaseOrders } from "@/purchasing/db";
+import { reviewVendorTierPrices } from "@/purchasing/vendor-price/shared";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 import { CompanyTaxRegime } from "@/tax/regime/enum";
 import { getCompanyTaxRegime } from "@/tax/regime/policy";
@@ -136,6 +138,62 @@ export class BillGetRepository {
           })),
         }
       : null;
+  }
+
+  private static async reviewTierPrices(
+    bill: typeof paymentBills.$inferSelect,
+    lines: (typeof paymentBillLines.$inferSelect)[],
+    vendorId: string,
+  ): Promise<Map<string, number>> {
+    const linkedIds = lines.flatMap(({ purchaseOrderLineId }) =>
+      purchaseOrderLineId ? [purchaseOrderLineId] : [],
+    );
+    const orderLines =
+      bill.purchaseOrderId && linkedIds.length > 0
+        ? await db
+            .select({
+              id: purchaseOrderLines.id,
+              productId: purchaseOrderLines.productId,
+              quantity: purchaseOrderLines.quantity,
+            })
+            .from(purchaseOrderLines)
+            .innerJoin(
+              purchaseOrders,
+              eq(purchaseOrders.id, purchaseOrderLines.poId),
+            )
+            .where(
+              and(
+                inArray(purchaseOrderLines.id, linkedIds),
+                eq(purchaseOrders.id, bill.purchaseOrderId),
+                eq(purchaseOrders.companyId, bill.companyId),
+                eq(purchaseOrders.vendorId, vendorId),
+                eq(purchaseOrders.currency, bill.currency),
+              ),
+            )
+        : [];
+    const orderByLine = new Map(orderLines.map((line) => [line.id, line]));
+
+    return await reviewVendorTierPrices(
+      db,
+      { companyId: bill.companyId, vendorId, currency: bill.currency },
+      lines.flatMap((line) => {
+        if (!line.purchaseOrderLineId) {
+          return [line];
+        }
+        // A partial bill inherits the tier of the original ordered quantity.
+        const orderLine = orderByLine.get(line.purchaseOrderLineId);
+        return orderLine &&
+          (!line.productId || line.productId === orderLine.productId)
+          ? [
+              {
+                ...line,
+                productId: orderLine.productId,
+                quantity: orderLine.quantity,
+              },
+            ]
+          : [];
+      }),
+    );
   }
 
   static async getBill(
@@ -355,6 +413,11 @@ export class BillGetRepository {
           ? "linkedAfterPosting"
           : undefined;
       const vendor = z.object({ vendorId: z.uuid() }).safeParse(bill.metadata);
+      const tierVendorId =
+        bill.vendorId ?? (vendor.success ? vendor.data.vendorId : undefined);
+      const tierDifferences = tierVendorId
+        ? await BillGetRepository.reviewTierPrices(bill, lines, tierVendorId)
+        : undefined;
       const possibleBankDuplicate =
         canManage &&
         bill.status === BillStatus.RECEIVED &&
@@ -467,6 +530,7 @@ export class BillGetRepository {
           description: l.description,
           quantity: l.quantity,
           unitPrice: l.unitPrice,
+          expectedVendorTierUnitPrice: tierDifferences?.get(l.id),
           taxRate: l.taxRate,
           taxAmount: l.taxAmount,
           lineTotal: l.lineTotal,

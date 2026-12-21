@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
       lineDescription: "Beschreibung",
       quantity: "Menge",
       unitPrice: "Einzelpreis",
+      expectedVendorTierUnitPrice:
+        "Aktueller Lieferantenstaffelpreis pro Einheit",
       taxRate: "MwSt-Satz",
       lineTaxAmount: "MwSt",
       lineTotal: "Gesamt",
@@ -98,6 +100,8 @@ export const translations: typeof enTranslations = {
         "Mehrere gebuchte Bankzahlungen passen, die nächste am {{date}} ({{amount}}). Die richtige wählst du bei der Freigabe.",
       journal: "Buchung: {{numbers}}",
     },
+    vendorTierDifference:
+      "Der Einzelpreis auf der Rechnung ({{bill}}) weicht vom aktuellen Lieferantenstaffelpreis ({{tier}}) ab.",
     lineReviewRequired:
       "Die Positionssummen weichen vom erfassten Rechnungsbetrag ab. Prüfen Sie vor der Bearbeitung oder Freigabe den Originalbeleg.",
     removeAction: "Entfernen",

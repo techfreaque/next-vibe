@@ -16,6 +16,7 @@ import type { JSX, ReactNode } from "react";
 interface DocumentLineItem {
   id: string;
   description: string;
+  note?: string;
   quantity: number;
   unitPrice: number;
   taxAmount: number;
@@ -68,7 +69,14 @@ export function DocumentLineItems({
           return {
             id: line.id,
             cells: {
-              description,
+              description: line.note ? (
+                <Div className="flex min-w-0 flex-col gap-0.5">
+                  {description}
+                  <Span className="text-xs text-warning">{line.note}</Span>
+                </Div>
+              ) : (
+                description
+              ),
               quantity: formatQuantity(line.quantity, locale),
               unitPrice: money(line.unitPrice),
               tax: money(line.taxAmount),
@@ -87,6 +95,9 @@ export function DocumentLineItems({
                 <P className="text-sm font-medium [overflow-wrap:anywhere]">
                   {line.description}
                 </P>
+                {line.note && (
+                  <P className="text-xs text-warning">{line.note}</P>
+                )}
                 <DetailGrid className="grid-cols-2">
                   <DetailField
                     label={labels.quantity}

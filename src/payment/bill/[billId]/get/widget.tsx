@@ -15,6 +15,7 @@ import {
   formatDocDate,
   formatMoney,
   formatPercent,
+  formatQuantity,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetIsInteractive,
@@ -779,7 +780,16 @@ export function BillGetWidget({
         {data.lines.length > 0 && (
           <DocumentLineItems
             title={t("widget.lineItems")}
-            lines={data.lines}
+            lines={data.lines.map((line) => ({
+              ...line,
+              note:
+                line.expectedVendorTierUnitPrice === undefined
+                  ? undefined
+                  : t("widget.vendorTierDifference", {
+                      bill: `${formatQuantity(line.unitPrice, locale)} ${data.currency}`,
+                      tier: `${formatQuantity(line.expectedVendorTierUnitPrice, locale)} ${data.currency}`,
+                    }),
+            }))}
             labels={{
               quantity: t("widget.qty"),
               unitPrice: t("widget.unitPrice"),

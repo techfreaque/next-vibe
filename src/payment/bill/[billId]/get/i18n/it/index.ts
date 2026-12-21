@@ -79,6 +79,8 @@ export const translations: typeof enTranslations = {
       lineDescription: "Designazione",
       quantity: "Qty",
       unitPrice: "Prezzo unitario",
+      expectedVendorTierUnitPrice:
+        "Prezzo unitario della fascia fornitore in vigore",
       taxRate: "Tasso d'imposta",
       lineTaxAmount: "Imposte",
       lineTotal: "Totale",
@@ -109,6 +111,8 @@ export const translations: typeof enTranslations = {
         "Corrispondono più pagamenti registrati, il più vicino il {{date}} ({{amount}}). Scegli quello giusto in fase di approvazione.",
       journal: "Registrazione: {{numbers}}",
     },
+    vendorTierDifference:
+      "Il prezzo unitario in fattura ({{bill}}) differisce dal prezzo della fascia fornitore in vigore ({{tier}}).",
     lineReviewRequired:
       "Il totale delle righe non coincide con l’importo registrato. Verifica la fattura originale prima di modificarla o approvarla.",
     removeAction: "Rimuovi",

@@ -380,6 +380,11 @@ const { GET } = createEndpoint({
               label: "get.response.unitPrice" as const,
               schema: z.number(),
             }),
+            expectedVendorTierUnitPrice: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.response.expectedVendorTierUnitPrice",
+              schema: z.number().optional(),
+            }),
             taxRate: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.taxRate" as const,

@@ -60,7 +60,10 @@ beforeAll(async () => {
     CREATE TABLE purchase_receipt_lines (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), receipt_id uuid NOT NULL, po_line_id uuid NOT NULL, quantity_received numeric(12,4) NOT NULL, unit_cost numeric(12,4));
     CREATE TABLE payment_bills (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, supplier_name text, supplier_vat_number text, vendor_id uuid, purchase_order_id uuid, bill_number text, bill_date timestamp, due_date timestamp, currency text, status text DEFAULT 'enums.billStatus.DRAFT', subtotal numeric(12,4) DEFAULT 0, tax_amount numeric(12,4) DEFAULT 0, total numeric(12,4) DEFAULT 0, notes text, journal_entry_id uuid, paid_at timestamp, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now());
     CREATE TABLE accounting_import_applications (company_id uuid, bill_id uuid);
-    CREATE TABLE bill_mailbox_review (company_id uuid, bill_id uuid);
+    CREATE TABLE bill_mailbox_review (
+      namespace text, uid_validity text, uid text, issue text, evidence text,
+      company_id uuid, vendor_id uuid, bill_id uuid, status text
+    );
     CREATE TABLE payment_bill_lines (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bill_id uuid, description text, product_id uuid, purchase_order_line_id uuid, expense_account_id uuid, quantity numeric(12,4) DEFAULT 1, unit_price numeric(12,4) DEFAULT 0, tax_rate numeric(12,4) DEFAULT 0, tax_amount numeric(12,4) DEFAULT 0, line_total numeric(12,4) DEFAULT 0, sort_order int DEFAULT 0, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(), dimension_id uuid);
     ${LEDGER_TEST_TABLES_SQL}
   `);

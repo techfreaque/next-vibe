@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
       lineDescription: "Descrição",
       quantity: "Qtd.",
       unitPrice: "Preço unitário",
+      expectedVendorTierUnitPrice:
+        "Preço unitário vigente na faixa de quantidade do fornecedor",
       taxRate: "Alíquota",
       lineTaxAmount: "Imposto",
       lineTotal: "Total",
@@ -101,6 +103,8 @@ export const translations: typeof enTranslations = {
         "Vários pagamentos lançados batem, o mais próximo em {{date}} ({{amount}}). Você escolhe o certo ao aprovar.",
       journal: "Lançamento: {{numbers}}",
     },
+    vendorTierDifference:
+      "O preço unitário da fatura ({{bill}}) é diferente do preço vigente na faixa de quantidade do fornecedor ({{tier}}).",
     lineReviewRequired:
       "A soma dos itens difere do total registrado. Confira o documento original do fornecedor antes de editar ou aprovar.",
     removeAction: "Remover",

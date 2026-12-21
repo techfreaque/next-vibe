@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
       lineDescription: "Opis",
       quantity: "Ilość",
       unitPrice: "Cena jedn.",
+      expectedVendorTierUnitPrice:
+        "Aktualna cena jednostkowa dostawcy dla progu ilościowego",
       taxRate: "Stawka VAT",
       lineTaxAmount: "VAT",
       lineTotal: "Razem",
@@ -98,6 +100,8 @@ export const translations: typeof enTranslations = {
         "Pasuje kilka zaksięgowanych płatności, najbliższa {{date}} ({{amount}}). Właściwą wybierzesz przy zatwierdzaniu.",
       journal: "Księgowanie: {{numbers}}",
     },
+    vendorTierDifference:
+      "Cena jednostkowa na fakturze ({{bill}}) różni się od aktualnej ceny dostawcy dla tego progu ilościowego ({{tier}}).",
     lineReviewRequired:
       "Suma pozycji różni się od zapisanej kwoty. Sprawdź oryginalną fakturę dostawcy przed edycją lub zatwierdzeniem.",
     removeAction: "Usuń",

@@ -57,6 +57,7 @@ export const translations = {
       lineDescription: "Description",
       quantity: "Qty",
       unitPrice: "Unit price",
+      expectedVendorTierUnitPrice: "Current vendor tier unit price",
       taxRate: "Tax rate",
       lineTaxAmount: "Tax",
       lineTotal: "Total",
@@ -87,6 +88,8 @@ export const translations = {
         "Several booked bank payments fit this invoice, the closest on {{date}} ({{amount}}). You pick the right one when you approve.",
       journal: "Booking: {{numbers}}",
     },
+    vendorTierDifference:
+      "Bill unit price {{bill}} differs from the current vendor tier {{tier}}.",
     lineReviewRequired:
       "Line totals differ from the recorded bill total. Review the original supplier document before editing or approving.",
     removeAction: "Remove",

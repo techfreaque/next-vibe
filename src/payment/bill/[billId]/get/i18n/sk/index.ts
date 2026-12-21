@@ -74,6 +74,8 @@ export const translations: typeof enTranslations = {
       lineDescription: "Opis",
       quantity: "Množstvo",
       unitPrice: "Jednotková cena",
+      expectedVendorTierUnitPrice:
+        "Aktuálna jednotková cena dodávateľa pre množstevné pásmo",
       taxRate: "Sadzba DPH",
       lineTaxAmount: "DPH",
       lineTotal: "Spolu",
@@ -104,6 +106,8 @@ export const translations: typeof enTranslations = {
         "Sedí viac zaúčtovaných platieb, najbližšia {{date}} ({{amount}}). Správnu vyberiete pri schvaľovaní.",
       journal: "Zápis: {{numbers}}",
     },
+    vendorTierDifference:
+      "Jednotková cena na faktúre ({{bill}}) sa líši od aktuálnej ceny dodávateľa pre toto množstevné pásmo ({{tier}}).",
     lineReviewRequired:
       "Súčet položiek sa líši od evidovanej sumy. Pred úpravou alebo schválením skontrolujte pôvodnú dodávateľskú faktúru.",
     removeAction: "Odstrániť",

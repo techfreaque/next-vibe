@@ -74,6 +74,8 @@ export const translations: typeof enTranslations = {
       lineDescription: "Deskripsi",
       quantity: "Jml.",
       unitPrice: "Harga satuan",
+      expectedVendorTierUnitPrice:
+        "Harga satuan pada tingkat kuantitas pemasok saat ini",
       taxRate: "Tarif pajak",
       lineTaxAmount: "Pajak",
       lineTotal: "Total",
@@ -104,6 +106,8 @@ export const translations: typeof enTranslations = {
         "Beberapa pembayaran tercatat cocok, yang terdekat {{date}} ({{amount}}). Pilih yang benar saat menyetujui.",
       journal: "Jurnal: {{numbers}}",
     },
+    vendorTierDifference:
+      "Harga satuan pada tagihan ({{bill}}) berbeda dari harga pada tingkat kuantitas pemasok saat ini ({{tier}}).",
     lineReviewRequired:
       "Jumlah semua item berbeda dari total tagihan yang tercatat. Periksa dokumen asli pemasok sebelum mengedit atau menyetujui tagihan.",
     removeAction: "Hapus",

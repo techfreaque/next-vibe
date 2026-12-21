@@ -28,7 +28,11 @@ import { catalogProducts } from "@/products/db";
 
 import { purchasingVendorPrices } from "../db";
 import { scopedTranslation } from "./i18n";
-import type { VendorPriceCandidate } from "./pick";
+import {
+  calendarDay,
+  tierForQuantity,
+  type VendorPriceCandidate,
+} from "./pick";
 
 export type PurchasingTransaction = Parameters<
   Parameters<typeof db.transaction>[0]
@@ -251,6 +255,48 @@ export async function loadPriceCandidates(
         vendorId ? eq(purchasingVendorPrices.vendorId, vendorId) : undefined,
       ),
     );
+}
+
+/** Current tier prices that differ from the document's line prices. */
+export async function reviewVendorTierPrices(
+  client: SelectClient,
+  scope: { companyId: string; vendorId: string; currency: string },
+  lines: readonly {
+    id: string;
+    productId: string | null;
+    quantity: number;
+    unitPrice: number;
+  }[],
+): Promise<Map<string, number>> {
+  const productIds = [
+    ...new Set(
+      lines.flatMap(({ productId }) => (productId ? [productId] : [])),
+    ),
+  ];
+  const candidates = await loadPriceCandidates(
+    client,
+    scope.companyId,
+    productIds,
+    scope.vendorId,
+  );
+  const tiersByProduct = Map.groupBy(
+    candidates.filter(({ currency }) => currency === scope.currency),
+    ({ productId }) => productId,
+  );
+  const today = calendarDay(new Date());
+  const differences = new Map<string, number>();
+  for (const line of lines) {
+    const tiers = line.productId
+      ? tiersByProduct.get(line.productId)
+      : undefined;
+    const tier = tiers
+      ? tierForQuantity(tiers, line.quantity, today)
+      : undefined;
+    if (tier && tier.price !== line.unitPrice) {
+      differences.set(line.id, tier.price);
+    }
+  }
+  return differences;
 }
 
 /** Validity window check for requests: the end is not before the start. */

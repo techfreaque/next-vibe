@@ -78,6 +78,8 @@ export const translations: typeof enTranslations = {
       lineDescription: "Désignation",
       quantity: "Qté",
       unitPrice: "Prix unitaire",
+      expectedVendorTierUnitPrice:
+        "Prix unitaire du palier fournisseur en vigueur",
       taxRate: "Taux de TVA",
       lineTaxAmount: "TVA",
       lineTotal: "Total",
@@ -108,6 +110,8 @@ export const translations: typeof enTranslations = {
         "Plusieurs paiements comptabilisés correspondent, le plus proche le {{date}} ({{amount}}). Vous choisirez le bon à la validation.",
       journal: "Écriture : {{numbers}}",
     },
+    vendorTierDifference:
+      "Le prix unitaire facturé ({{bill}}) diffère du prix du palier fournisseur en vigueur ({{tier}}).",
     lineReviewRequired:
       "Le total des lignes diffère du montant enregistré. Vérifiez la facture fournisseur d’origine avant de la modifier ou de l’approuver.",
     removeAction: "Supprimer",
