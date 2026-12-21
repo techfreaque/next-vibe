@@ -223,7 +223,10 @@ export async function issueSignupChallenge(
             SignupBounceReason.OTHER,
           { email: input.email },
         ),
-        errorType: ErrorResponseTypes.EMAIL_ERROR,
+        // Previously bounced recipient address: return 400 validation refusal so
+        // the form shows the address message without triggering 500 proxy/client errors.
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        expected: true,
       });
       markHttpRefusalReported(refusal);
       return refusal;

@@ -1554,6 +1554,7 @@ it("learns a still-retrying signup delivery from its delay report without an out
   expect(denied).toMatchObject({
     success: false,
     message: t("confirmation.bounce", { email }),
+    errorType: { errorCode: 400, errorKey: "errorTypes.validation_error" },
   });
   expect(sendCode).toHaveBeenCalledTimes(1);
 
