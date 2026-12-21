@@ -12,10 +12,10 @@ export const CREDIT_VALUE_USD = 0.01;
 export const PAID_NET_CASH_PER_CREDIT_USD = 0.008909;
 
 /** Markup on funded provider cost. Targets a 30% contribution margin after payment and provider fees on the 30-day mix ending 2026-12-04. */
-export const STANDARD_MARKUP_PERCENTAGE = 0.603523265;
+export const STANDARD_MARKUP_PERCENTAGE = 0.667664;
 
 /** Markup on funded OpenRouter cost, targeting 32% net on the same payment mix. */
-export const OPENROUTER_MARKUP_PERCENTAGE = 0.650677108;
+export const OPENROUTER_MARKUP_PERCENTAGE = 0.716704;
 
 /**
  * Markups free credits are charged at. The free tier is exempt from the price
