@@ -9,6 +9,7 @@ import {
   agentPublicFlags,
   getUncensoredAiApiKeyEnvName,
   getWalletProviderApiKeyEnvName,
+  resolveWalletProviderApiKey,
 } from "./env";
 import type { HeldRoute } from "./route-availability";
 
@@ -33,6 +34,7 @@ export interface AgentEnvAvailability {
   veniceAI: boolean;
   veniceApiKeyEnvName?: string;
   nanoGPT: boolean;
+  nanoGptApiKeyEnvName?: string;
   /**
    * OpenUncensored (optional route provider). Optional so hand-built
    * availability objects (tests, fixtures) default to "not configured".
@@ -98,6 +100,7 @@ const envAvailability: AgentEnvAvailability = (() => {
     veniceAI: agentPublicFlags.NEXT_PUBLIC_AGENT_VENICE_AI,
     veniceApiKeyEnvName: getWalletProviderApiKeyEnvName("veniceAI"),
     nanoGPT: agentPublicFlags.NEXT_PUBLIC_AGENT_NANO_GPT,
+    nanoGptApiKeyEnvName: getWalletProviderApiKeyEnvName("nanoGPT"),
     openUncensored: agentPublicFlags.NEXT_PUBLIC_AGENT_OPENUNCENSORED,
     computeCheap: agentPublicFlags.NEXT_PUBLIC_AGENT_COMPUTE_CHEAP,
     scrappey: agentPublicFlags.NEXT_PUBLIC_AGENT_SCRAPPEY,
@@ -253,12 +256,27 @@ export const PROVIDER_SETUP_INSTRUCTIONS = {
   },
 } as const;
 
+export function getNanoGptSetup(): {
+  apiKey: string | undefined;
+  envKey: string;
+  label: string;
+  url: string;
+} {
+  return {
+    ...PROVIDER_SETUP_INSTRUCTIONS.nanoGPT,
+    envKey: getWalletProviderApiKeyEnvName("nanoGPT"),
+    apiKey: resolveWalletProviderApiKey("nanoGPT"),
+  };
+}
+
 export function buildMissingKeyMessage(
   provider: keyof typeof PROVIDER_SETUP_INSTRUCTIONS,
 ): string {
   const info = PROVIDER_SETUP_INSTRUCTIONS[provider];
   const envKey =
-    provider === "veniceAI" || provider === "modelsLab"
+    provider === "veniceAI" ||
+    provider === "modelsLab" ||
+    provider === "nanoGPT"
       ? getWalletProviderApiKeyEnvName(provider)
       : provider === "uncensoredAI"
         ? getUncensoredAiApiKeyEnvName()

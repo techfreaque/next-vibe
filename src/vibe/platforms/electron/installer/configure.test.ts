@@ -35,6 +35,7 @@ describe("writeConfiguration provider keys", () => {
         OPENROUTER_API_KEY: " sk-or-v1-abc ",
         VENICE_AI_API_KEY: "venice-key",
         MODELSLAB_API_KEY: "modelslab-key",
+        NANO_GPT_API_KEY: "nano-gpt-key",
         DEEPGRAM_API_KEY: "",
         JWT_SECRET_KEY: "injected",
         DATABASE_URL: "postgres://evil",
@@ -45,8 +46,10 @@ describe("writeConfiguration provider keys", () => {
     expect(readEnvValue(env, "OPENROUTER_API_KEY")).toBe("sk-or-v1-abc");
     expect(readEnvValue(env, "VENICE_AI_DEV_API_KEY")).toBe("venice-key");
     expect(readEnvValue(env, "MODELSLAB_DEV_API_KEY")).toBe("modelslab-key");
+    expect(readEnvValue(env, "NANO_GPT_DEV_API_KEY")).toBe("nano-gpt-key");
     expect(readEnvValue(env, "VENICE_AI_API_KEY")).toBeNull();
     expect(readEnvValue(env, "MODELSLAB_API_KEY")).toBeNull();
+    expect(readEnvValue(env, "NANO_GPT_API_KEY")).toBeNull();
     expect(readEnvValue(env, "DEEPGRAM_API_KEY")).toBeNull();
     expect(readEnvValue(env, "DATABASE_URL")).toBeNull();
     expect(readEnvValue(env, "JWT_SECRET_KEY")).not.toBe("injected");

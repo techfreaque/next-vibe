@@ -24,7 +24,7 @@ import { agentEnv } from "../env";
 import * as providers from "../env-availability";
 import * as ffmpeg from "../shared/ffmpeg";
 import { EDEN_AI_URLS } from "../models/eden-ai";
-import { ApiProvider } from "../models/models";
+import { ApiProvider, upstreamCostToCredits } from "../models/models";
 import sttEndpoints, {
   type SpeechToTextPostResponseOutput,
 } from "./definition";
@@ -35,7 +35,7 @@ import { SpeechToTextRepository } from "./repository";
 const locale = "en-US";
 const { t } = scopedTranslation.scopedT(locale);
 const nanoUrl = "https://api.nano-gpt.com/api/v1/audio/transcriptions";
-const nanoKey = agentEnv.NANO_GPT_API_KEY;
+const nanoKey = agentEnv.NANO_GPT_DEV_API_KEY;
 const user: JWTPublicPayloadType = {
   isPublic: true,
   leadId: "stt-fixture",
@@ -126,7 +126,7 @@ function setup(
     () => limited(),
   { sameModelAlternate = true }: { sameModelAlternate?: boolean } = {},
 ): SttFixture {
-  agentEnv.NANO_GPT_API_KEY = "fixture-only";
+  agentEnv.NANO_GPT_DEV_API_KEY = "fixture-only";
   if (sameModelAlternate) {
     addSameModelEdenRoute();
   }
@@ -250,7 +250,7 @@ function setup(
 describe("STT provider audio rejection", () => {
   afterEach(() => {
     mock.restore();
-    agentEnv.NANO_GPT_API_KEY = nanoKey;
+    agentEnv.NANO_GPT_DEV_API_KEY = nanoKey;
   });
 
   it("logs what the rejected file really is", async () => {
@@ -285,7 +285,7 @@ describe("STT provider audio rejection", () => {
 describe("STT provider audio rejection failover", () => {
   afterEach(() => {
     mock.restore();
-    agentEnv.NANO_GPT_API_KEY = nanoKey;
+    agentEnv.NANO_GPT_DEV_API_KEY = nanoKey;
   });
 
   const audioValidationFailed = (): Response =>
@@ -383,7 +383,7 @@ describe("STT provider audio rejection failover", () => {
   });
 
   it("answers a validation error with a localized message when every route rejects the audio", async () => {
-    agentEnv.NANO_GPT_API_KEY = "fixture-only";
+    agentEnv.NANO_GPT_DEV_API_KEY = "fixture-only";
     const { submit } = setup(audioValidationFailed);
     spyOn(providers, "getEnvAvailability").mockResolvedValue({
       ...availability,
@@ -413,7 +413,7 @@ describe("STT provider audio rejection failover", () => {
 describe("STT upstream availability", () => {
   afterEach(() => {
     mock.restore();
-    agentEnv.NANO_GPT_API_KEY = nanoKey;
+    agentEnv.NANO_GPT_DEV_API_KEY = nanoKey;
   });
 
   it("keeps the failed supplier receipt on the error and fallback records", async () => {
@@ -473,7 +473,7 @@ describe("STT upstream availability", () => {
 describe("STT recording shorter than the provider minimum", () => {
   afterEach(() => {
     mock.restore();
-    agentEnv.NANO_GPT_API_KEY = nanoKey;
+    agentEnv.NANO_GPT_DEV_API_KEY = nanoKey;
   });
 
   it("refuses a 75 ms Ogg Opus tap above the byte minimum without a provider call", async () => {
@@ -505,10 +505,11 @@ describe("STT recording shorter than the provider minimum", () => {
 describe("STT NanoGPT rate limit", () => {
   afterEach(() => {
     mock.restore();
-    agentEnv.NANO_GPT_API_KEY = nanoKey;
+    agentEnv.NANO_GPT_DEV_API_KEY = nanoKey;
   });
 
   it("avoids a confirmed daily key limit until midnight and bills each serving provider", async () => {
+    const edenCharge = upstreamCostToCredits(0.003, ApiProvider.EDEN_AI_STT);
     let now = Date.UTC(2001, 0, 1, 18);
     spyOn(Date, "now").mockImplementation(() => now);
     const {
@@ -530,7 +531,7 @@ describe("STT NanoGPT rate limit", () => {
     expect(result).toMatchObject({
       success: true,
       data: {
-        creditCost: 0.5,
+        creditCost: edenCharge,
         response: {
           text: "English test transcript.",
           provider: ApiProvider.EDEN_AI_STT,
@@ -542,7 +543,7 @@ describe("STT NanoGPT rate limit", () => {
       SttModelId.WHISPER_LARGE_V3,
     ]);
     expect(deduction).toHaveBeenCalledTimes(1);
-    expect(deduction.mock.calls[0]?.[1]).toBeCloseTo(0.5);
+    expect(deduction.mock.calls[0]?.[1]).toBe(edenCharge);
     expect(deduction.mock.calls[0]?.[5]).toMatchObject({
       apiProvider: ApiProvider.EDEN_AI_STT,
       modelId: SttModelId.WHISPER_LARGE_V3,
@@ -924,10 +925,11 @@ describe("STT network failure diagnostics and failover", () => {
 describe("STT request cost", () => {
   afterEach(() => {
     mock.restore();
-    agentEnv.NANO_GPT_API_KEY = nanoKey;
+    agentEnv.NANO_GPT_DEV_API_KEY = nanoKey;
   });
 
   it("records the provider cost behind a Whisper overage and stays within the hold", async () => {
+    const floorCharge = upstreamCostToCredits(0.001, ApiProvider.NANO_GPT);
     const fixture = setup(() =>
       Response.json({
         text: "Fixture transcript.",
@@ -938,13 +940,13 @@ describe("STT request cost", () => {
 
     expect(await fixture.submit()).toMatchObject({
       success: true,
-      data: { creditCost: 0.2 },
+      data: { creditCost: floorCharge },
     });
-    expect(fixture.deduction.mock.calls[0]?.[1]).toBe(0.2);
+    expect(fixture.deduction.mock.calls[0]?.[1]).toBe(floorCharge);
     expect(fixture.error).toHaveBeenCalledWith(
       "[Speech] Provider cost exceeded the reserved catalog price",
       expect.objectContaining({
-        reservedCredits: 0.2,
+        reservedCredits: floorCharge,
         speechChargeEvidence: {
           apiProvider: ApiProvider.NANO_GPT,
           providerModel: "Whisper-Large-V3",
@@ -961,6 +963,7 @@ describe("STT request cost", () => {
 
   it("holds NanoGPT's $0.001 request floor, so a short clip settles at its real cost", async () => {
     // Prod 2026-12-18: 15.4 s reserved 0.1 credits, NanoGPT billed $0.001.
+    const floorCharge = upstreamCostToCredits(0.001, ApiProvider.NANO_GPT);
     const fixture = setup(() =>
       Response.json({
         text: "Fixture transcript.",
@@ -971,9 +974,9 @@ describe("STT request cost", () => {
 
     expect(await fixture.submit()).toMatchObject({
       success: true,
-      data: { creditCost: 0.2 },
+      data: { creditCost: floorCharge },
     });
-    expect(fixture.deduction.mock.calls[0]?.[1]).toBe(0.2);
+    expect(fixture.deduction.mock.calls[0]?.[1]).toBe(floorCharge);
     expect(fixture.error).not.toHaveBeenCalledWith(
       "[Speech] Provider cost exceeded the reserved catalog price",
       expect.anything(),

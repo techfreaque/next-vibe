@@ -122,21 +122,21 @@ function run(
 
 describe("shared TTS synthesis: same-voice failover", () => {
   const original = {
-    nano: agentEnv.NANO_GPT_API_KEY,
+    nano: agentEnv.NANO_GPT_DEV_API_KEY,
     openAi: agentEnv.OPENAI_API_KEY,
     openRouter: agentEnv.OPENROUTER_API_KEY,
     eden: agentEnv.EDEN_AI_API_KEY,
   };
 
   beforeEach(() => {
-    agentEnv.NANO_GPT_API_KEY = "fixture-only";
+    agentEnv.NANO_GPT_DEV_API_KEY = "fixture-only";
     agentEnv.OPENAI_API_KEY = "fixture-only";
     agentEnv.OPENROUTER_API_KEY = "fixture-only";
     agentEnv.EDEN_AI_API_KEY = "fixture-only";
   });
 
   afterEach(() => {
-    agentEnv.NANO_GPT_API_KEY = original.nano;
+    agentEnv.NANO_GPT_DEV_API_KEY = original.nano;
     agentEnv.OPENAI_API_KEY = original.openAi;
     agentEnv.OPENROUTER_API_KEY = original.openRouter;
     agentEnv.EDEN_AI_API_KEY = original.eden;

@@ -21,7 +21,7 @@ import { coreEnv } from "next-vibe/core/env";
 import { Environment } from "next-vibe/env/env-util";
 import { z } from "zod";
 
-import { agentEnv } from "../../env";
+import { resolveWalletProviderApiKey } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { chatModelDefinitions } from "../models-definitions";
 
@@ -60,7 +60,7 @@ export async function fetchNanoGptDayUsage(
   if (!options && coreEnv.NODE_ENV !== Environment.PRODUCTION) {
     return { kind: "disabled" };
   }
-  const apiKey = options?.apiKey ?? agentEnv.NANO_GPT_API_KEY;
+  const apiKey = options?.apiKey ?? resolveWalletProviderApiKey("nanoGPT");
   if (!apiKey) {
     return { kind: "failed", reason: "no-api-key" };
   }

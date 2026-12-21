@@ -210,6 +210,14 @@ const baseFields = {
       },
     },
   },
+  NANO_GPT_DEV_API_KEY: {
+    schema: z.string().optional(),
+    example: "your-nano-gpt-dev-key",
+    comment:
+      "Separate NanoGPT API key for local, development, test and preview instances.",
+    commented: true,
+    sensitive: true,
+  },
   OPENUNCENSORED_API_KEY: {
     schema: z.string().optional(),
     example: "ou-your-openuncensored-key",
@@ -626,6 +634,7 @@ export function getUncensoredAiApiKeyEnvName(
 }
 
 const walletProviderApiKeyNames = {
+  nanoGPT: { production: "NANO_GPT_API_KEY", local: "NANO_GPT_DEV_API_KEY" },
   veniceAI: { production: "VENICE_AI_API_KEY", local: "VENICE_AI_DEV_API_KEY" },
   modelsLab: {
     production: "MODELSLAB_API_KEY",
@@ -671,7 +680,7 @@ export const agentPublicFlags = {
   NEXT_PUBLIC_AGENT_GAB_PLAN_ROUTES:
     Boolean(agentEnv.GAB_AI_API_KEY) && agentEnv.GAB_PLAN_ROUTES_ENABLED,
   NEXT_PUBLIC_AGENT_VENICE_AI: Boolean(resolveWalletProviderApiKey("veniceAI")),
-  NEXT_PUBLIC_AGENT_NANO_GPT: Boolean(agentEnv.NANO_GPT_API_KEY),
+  NEXT_PUBLIC_AGENT_NANO_GPT: Boolean(resolveWalletProviderApiKey("nanoGPT")),
   NEXT_PUBLIC_AGENT_OPENUNCENSORED: Boolean(agentEnv.OPENUNCENSORED_API_KEY),
   NEXT_PUBLIC_AGENT_COMPUTE_CHEAP: Boolean(agentEnv.COMPUTE_CHEAP_API_KEY),
   NEXT_PUBLIC_AGENT_SCRAPPEY: Boolean(agentEnv.SCRAPPEY_API_KEY),

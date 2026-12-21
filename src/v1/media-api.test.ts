@@ -405,7 +405,7 @@ describe("OpenAI-compatible media API", () => {
   let restoreProviders: (() => void) | undefined;
   const originalOpenRouterKey = agentEnv.OPENROUTER_API_KEY;
   const originalEdenKey = agentEnv.EDEN_AI_API_KEY;
-  const originalNanoKey = agentEnv.NANO_GPT_API_KEY;
+  const originalNanoKey = agentEnv.NANO_GPT_DEV_API_KEY;
   const originalReplayOnly = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
 
   async function fixtureContext(prefix: string): Promise<ToolExecutionContext> {
@@ -422,7 +422,7 @@ describe("OpenAI-compatible media API", () => {
     process.env["VIBE_FIXTURE_REPLAY_ONLY"] = "1";
     agentEnv.OPENROUTER_API_KEY = "fixture-only";
     agentEnv.EDEN_AI_API_KEY = "fixture-only";
-    agentEnv.NANO_GPT_API_KEY = "fixture-only";
+    agentEnv.NANO_GPT_DEV_API_KEY = "fixture-only";
     restoreProviders = mockV1Providers({
       voice: true,
       uncensoredAI: true,
@@ -465,7 +465,7 @@ describe("OpenAI-compatible media API", () => {
       restoreProviders?.();
       agentEnv.OPENROUTER_API_KEY = originalOpenRouterKey;
       agentEnv.EDEN_AI_API_KEY = originalEdenKey;
-      agentEnv.NANO_GPT_API_KEY = originalNanoKey;
+      agentEnv.NANO_GPT_DEV_API_KEY = originalNanoKey;
       if (originalReplayOnly === undefined) {
         delete process.env["VIBE_FIXTURE_REPLAY_ONLY"];
       } else {

@@ -140,7 +140,7 @@ export function getMissingProviderKeyMessage(
         ? null
         : buildMissingKeyMessage("veniceAI");
     case ApiProvider.NANO_GPT:
-      return agentEnv.NANO_GPT_API_KEY
+      return resolveWalletProviderApiKey("nanoGPT")
         ? null
         : buildMissingKeyMessage("nanoGPT");
     case ApiProvider.OPENUNCENSORED:

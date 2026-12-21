@@ -48,6 +48,7 @@ import {
   getProviderFundingFactor,
 } from "@/vibe/agent/models/models";
 import { musicGenModelDefinitions } from "@/vibe/agent/music-generation/models";
+import { agentUsageLedger } from "@/vibe/agent/usage-meter/db";
 import { videoGenModelDefinitions } from "@/vibe/agent/video-generation/models";
 
 import { FINANCE_CONFIG } from "../config";
@@ -245,37 +246,74 @@ export class FinanceMarginGuardRepository {
     );
   }
 
-  /** Wallet counters see a charge when the provider completes the attempt. */
-  private static async walletAttemptCosts(
+  /** Match settled attempts and owner receipts to actual wallet captures. */
+  private static async walletCosts(
     coverage: readonly WalletCoverage[],
   ): Promise<Map<string, { absorbed: number; reported: number }>> {
     const attempts = providerGenerationAttempts;
-    const rows = await db
-      .select({
-        provider: attempts.apiProvider,
-        absorbed:
-          sql`coalesce(sum(${attempts.providerCostUsd}) filter (where ${attempts.ledgered} = false), 0)`.mapWith(
+    const ownerProvider = sql<string>`substr(${agentUsageLedger.source}, length('api-key:') + 1)`;
+    const ownerCoverage = coverage.map(({ apiProviders, periods }) => ({
+      apiProviders: apiProviders.map((provider) => `api-key:${provider}`),
+      periods,
+    }));
+    const [rows, ownerRows] = await Promise.all([
+      db
+        .select({
+          provider: attempts.apiProvider,
+          absorbed:
+            sql`coalesce(sum(${attempts.providerCostUsd}) filter (where ${attempts.ledgered} = false), 0)`.mapWith(
+              Number,
+            ),
+          reported:
+            sql`coalesce(sum(${attempts.providerCostUsd}) filter (where ${attempts.costSource} in ('stream-usage', 'generation-lookup')), 0)`.mapWith(
+              Number,
+            ),
+        })
+        .from(attempts)
+        .where(
+          and(
+            isNotNull(attempts.ledgered),
+            isNotNull(attempts.providerCostUsd),
+            this.walletWindowCondition(
+              sql`${attempts.apiProvider}`,
+              sql`coalesce(${attempts.endedAt}, ${attempts.startedAt})`,
+              coverage,
+            ),
+          ),
+        )
+        .groupBy(attempts.apiProvider),
+      // The attempt reconciler marks these receipts ledgered against the owner
+      // meter. They still debit our provider wallet and collect no credits.
+      db
+        .select({
+          provider: ownerProvider,
+          absorbed: sql`sum(${agentUsageLedger.reportedCostUsd})`.mapWith(
             Number,
           ),
-        reported:
-          sql`coalesce(sum(${attempts.providerCostUsd}) filter (where ${attempts.costSource} in ('stream-usage', 'generation-lookup')), 0)`.mapWith(
-            Number,
+        })
+        .from(agentUsageLedger)
+        .where(
+          and(
+            isNotNull(agentUsageLedger.reportedCostUsd),
+            this.walletWindowCondition(
+              sql`${agentUsageLedger.source}`,
+              sql`${agentUsageLedger.createdAt}`,
+              ownerCoverage,
+            ),
           ),
-      })
-      .from(attempts)
-      .where(
-        and(
-          isNotNull(attempts.ledgered),
-          isNotNull(attempts.providerCostUsd),
-          this.walletWindowCondition(
-            sql`${attempts.apiProvider}`,
-            sql`coalesce(${attempts.endedAt}, ${attempts.startedAt})`,
-            coverage,
-          ),
-        ),
-      )
-      .groupBy(attempts.apiProvider);
-    return new Map(rows.map((row) => [row.provider, row]));
+        )
+        .groupBy(ownerProvider),
+    ]);
+    const totals = new Map(rows.map((row) => [row.provider, row]));
+    for (const row of ownerRows) {
+      const current = totals.get(row.provider);
+      totals.set(row.provider, {
+        provider: row.provider,
+        absorbed: (current?.absorbed ?? 0) + row.absorbed,
+        reported: current?.reported ?? 0,
+      });
+    }
+    return totals;
   }
 
   /**
@@ -421,7 +459,7 @@ export class FinanceMarginGuardRepository {
         this.ledgerGroups(from, to),
         this.absorbedGroups(from, to),
         this.ledgerGroups(from, to, coverage),
-        this.walletAttemptCosts(coverage),
+        this.walletCosts(coverage),
       ]);
 
       const providers: ProviderWindowTotals[] = [];

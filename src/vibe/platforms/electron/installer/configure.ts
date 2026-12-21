@@ -129,7 +129,9 @@ export function writeConfiguration(request: ConfigureRequest): ActionResult {
             ? "VENICE_AI_DEV_API_KEY"
             : provider.envKey === "MODELSLAB_API_KEY"
               ? "MODELSLAB_DEV_API_KEY"
-              : provider.envKey;
+              : provider.envKey === "NANO_GPT_API_KEY"
+                ? "NANO_GPT_DEV_API_KEY"
+                : provider.envKey;
         updates.push([envKey, value]);
       }
     }

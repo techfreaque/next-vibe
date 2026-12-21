@@ -6,10 +6,100 @@
  */
 
 import { describe, expect, it } from "bun:test";
+import { eq } from "drizzle-orm";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { db } from "next-vibe/database";
+import { pgliteReady } from "next-vibe/database/client";
+import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
+import { ApiProvider } from "@/vibe/agent/models/models";
+import { agentUsageLedger } from "@/vibe/agent/usage-meter/db";
+
+import { financeProviderSnapshots } from "../db";
+import { FinanceSource } from "../enum";
+import { scopedTranslation } from "../i18n";
 import { FinanceMarginGuardRepository } from "./repository";
 
 describe("margin guard repository", () => {
+  it("reconciles owner receipts only within measured wallet intervals", async () => {
+    await pgliteReady;
+    const snapshotId = crypto.randomUUID();
+    const attemptId = crypto.randomUUID();
+    const runId = crypto.randomUUID();
+    const actorId = crypto.randomUUID();
+    const capturedAt = new Date("2031-04-04T02:13:00Z");
+    const chargedAt = new Date("2031-04-04T01:14:00Z");
+    const providerRequestId = "fixture-wallet-owner";
+    try {
+      await db.insert(financeProviderSnapshots).values({
+        id: snapshotId,
+        provider: FinanceSource.NANO_GPT,
+        bucketAt: new Date("2031-04-04T02:00:00Z"),
+        capturedAt,
+        elapsedHours: 1,
+        spendUsd: 3,
+        spendEvidence: "balance-delta",
+      });
+      await db.insert(providerGenerationAttempts).values({
+        id: attemptId,
+        apiProvider: ApiProvider.NANO_GPT,
+        generationId: providerRequestId,
+        startedAt: chargedAt,
+        providerCostUsd: 3,
+        costSource: "generation-lookup",
+        ledgered: true,
+        lookupState: "settled",
+      });
+      await db.insert(agentUsageLedger).values(
+        [chargedAt, new Date("2031-04-04T01:12:00Z"), capturedAt].map((createdAt): typeof agentUsageLedger.$inferInsert => {
+          const id = crypto.randomUUID();
+          return {
+            id,
+            runId,
+            chargeKey: id,
+            actorId,
+            feature: "fixture",
+            source: `api-key:${ApiProvider.NANO_GPT}`,
+            reportedCostUsd: 3,
+            createdAt,
+            entry: {
+              id,
+              source: { kind: "api-key", provider: ApiProvider.NANO_GPT },
+              cashCost: { basis: "reported", usd: 3 },
+              listValue: { basis: "unavailable" },
+              settlement: "completed-turn",
+              evidence: {
+                provider: ApiProvider.NANO_GPT,
+                providerModel: null,
+                upstreamProvider: null,
+                requestCount: 1,
+                providerRequestIds: [providerRequestId],
+                attempts: [],
+                nativeReportedUsd: null,
+                quotaShare: null,
+              },
+            },
+          };
+        }),
+      );
+      const { t } = scopedTranslation.scopedT(defaultLocale);
+      const result = await FinanceMarginGuardRepository.check(
+        { dryRun: true },
+        createEndpointLogger(false, defaultLocale),
+        t,
+        new Date("2031-04-05T00:00:00Z"),
+      );
+      expect(result.success ? result.data.reconcile : result.message).toContain(
+        "Reconcile NanoGPT (1 wallet hours): wallet $3.00 = ledger $0.00 + absorbed $3.00 + unexplained $0.00",
+      );
+    } finally {
+      await db.delete(agentUsageLedger).where(eq(agentUsageLedger.runId, runId));
+      await db.delete(providerGenerationAttempts).where(eq(providerGenerationAttempts.id, attemptId));
+      await db.delete(financeProviderSnapshots).where(eq(financeProviderSnapshots.id, snapshotId));
+    }
+  });
+
   it("uses the last closed UTC day as its window", () => {
     expect(
       FinanceMarginGuardRepository.window(

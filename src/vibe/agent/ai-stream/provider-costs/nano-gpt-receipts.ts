@@ -9,7 +9,7 @@ import { Environment } from "next-vibe/env/env-util";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { agentEnv } from "../../env";
+import { resolveWalletProviderApiKey } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { mediaResponseReceipt } from "../../shared/media-tool-timing";
 import { sseEventData, SseEventDecoder } from "../providers/shared/sse-events";
@@ -379,7 +379,7 @@ export async function lookupNanoGptReceipt(
   if (!options && coreEnv.NODE_ENV !== Environment.PRODUCTION) {
     return { kind: "disabled" };
   }
-  const apiKey = options?.apiKey ?? agentEnv.NANO_GPT_API_KEY;
+  const apiKey = options?.apiKey ?? resolveWalletProviderApiKey("nanoGPT");
   if (!apiKey || !readNanoGptRequestId(id)) {
     return {
       kind: "failed",

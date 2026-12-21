@@ -898,7 +898,7 @@ function getSetupRequiredMessage(
     case ApiProvider.NANO_GPT:
       return availability.nanoGPT
         ? null
-        : `${t("selector.addEnvKey")}: NANO_GPT_API_KEY → nano-gpt.com/api`;
+        : `${t("selector.addEnvKey")}: ${availability.nanoGptApiKeyEnvName ?? "NANO_GPT_API_KEY"} → nano-gpt.com/api`;
     case ApiProvider.OPENUNCENSORED:
       return availability.openUncensored === true
         ? null

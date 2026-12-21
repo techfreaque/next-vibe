@@ -29,7 +29,7 @@ import { z } from "zod";
 
 import type { UsageRequestType } from "@/credits/db";
 
-import { agentEnv } from "../../env";
+import { resolveWalletProviderApiKey } from "../../env";
 import { ApiProvider, type ModelOptionBase } from "../../models/models";
 import { readProviderResponseDate } from "../../shared/provider-job-id";
 import {
@@ -770,7 +770,7 @@ function nanoGptHeaders(): Record<string, string> {
   return {
     "Content-Type": "application/json",
     // eslint-disable-next-line i18next/no-literal-string
-    Authorization: `Bearer ${agentEnv.NANO_GPT_API_KEY}`,
+    Authorization: `Bearer ${resolveWalletProviderApiKey("nanoGPT")}`,
   };
 }
 

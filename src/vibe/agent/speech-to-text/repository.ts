@@ -39,6 +39,7 @@ import { readSpeechLanguagePreference } from "../chat/settings/speech-language";
 import { agentEnv } from "../env";
 import {
   buildMissingKeyMessage,
+  getNanoGptSetup,
   PROVIDER_SETUP_INSTRUCTIONS,
 } from "../env-availability";
 import { getEnvAvailability } from "../env-availability";
@@ -1240,8 +1241,11 @@ export class SpeechToTextRepository {
     target: "openAiStt" | "nanoGPT" | "openRouter",
     task: SttCallOptions["task"] = "transcribe",
   ): Promise<SttChunkResponse> {
-    const { envKey, url, label } = PROVIDER_SETUP_INSTRUCTIONS[target];
-    const apiKey = agentEnv[envKey];
+    const info = PROVIDER_SETUP_INSTRUCTIONS[target];
+    const { envKey, url, label, apiKey } =
+      target === "nanoGPT"
+        ? getNanoGptSetup()
+        : { ...info, apiKey: agentEnv[info.envKey] };
     const baseUrl = {
       nanoGPT: "https://api.nano-gpt.com/api/v1",
       openAiStt: "https://api.openai.com/v1",

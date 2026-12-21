@@ -35,6 +35,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
+import { resolveWalletProviderApiKey } from "../../env";
 import { getEnvAvailability } from "../../env-availability";
 import { ApiProvider, isModelProviderAvailable } from "../../models/models";
 import { parseBase64DataUri } from "../../shared/media-generation";
@@ -139,11 +140,15 @@ const sleep = (ms: number): Promise<void> =>
   });
 
 async function nanoBalanceUsd(): Promise<number | null> {
+  const apiKey = resolveWalletProviderApiKey("nanoGPT");
+  if (!apiKey) {
+    return null;
+  }
   // oxlint-disable-next-line restricted/no-raw-fetch -- external API
   const response = await fetch("https://nano-gpt.com/api/check-balance", {
     method: "POST",
     headers: {
-      "x-api-key": process.env["NANO_GPT_API_KEY"] ?? "",
+      "x-api-key": apiKey,
       "Content-Type": "application/json",
     },
     body: "{}",

@@ -17,6 +17,7 @@ import { concatMp3, parseMp3 } from "../audio-concat/mp3";
 import { agentEnv } from "../env";
 import {
   type AgentEnvAvailability,
+  getNanoGptSetup,
   PROVIDER_SETUP_INSTRUCTIONS,
 } from "../env-availability";
 import {
@@ -1067,8 +1068,11 @@ export class TtsSynthesis {
     /** Cloned voice: the reference clip (+ transcript) rides along. */
     reference?: Pick<VoiceForSynthesis, "referenceAudio" | "transcript">,
   ): Promise<TtsProviderResult<TtsProviderAudio>> {
-    const { envKey, url, label } = PROVIDER_SETUP_INSTRUCTIONS[target];
-    const apiKey = agentEnv[envKey];
+    const info = PROVIDER_SETUP_INSTRUCTIONS[target];
+    const { envKey, url, label, apiKey } =
+      target === "nanoGPT"
+        ? getNanoGptSetup()
+        : { ...info, apiKey: agentEnv[info.envKey] };
     if (!apiKey) {
       return fail({
         message: t("post.errors.notConfigured", { label, envKey, url }),

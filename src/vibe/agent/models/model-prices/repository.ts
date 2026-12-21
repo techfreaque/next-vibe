@@ -924,7 +924,7 @@ export class ModelPricesRepository {
         agentEnv.FREEDOMGPT_API_KEY,
         agentEnv.GAB_AI_API_KEY,
         resolveWalletProviderApiKey("veniceAI"),
-        agentEnv.NANO_GPT_API_KEY,
+        resolveWalletProviderApiKey("nanoGPT"),
       ].some((key) => key?.trim());
       if (!hasPricingProvider) {
         logger.info(

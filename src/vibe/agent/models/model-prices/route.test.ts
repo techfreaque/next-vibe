@@ -99,7 +99,7 @@ it("reports a skipped comparison on a keyless instance without contacting provid
       FREEDOMGPT_API_KEY: undefined,
       GAB_AI_API_KEY: undefined,
       VENICE_AI_DEV_API_KEY: undefined,
-      NANO_GPT_API_KEY: undefined,
+      NANO_GPT_DEV_API_KEY: undefined,
     });
     const task = tasks.find((candidate) => candidate.type === "cron");
     expect(task).toBeDefined();

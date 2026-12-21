@@ -8,8 +8,10 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import {
   agentEnv,
   getUncensoredAiApiKeyEnvName,
+  getWalletProviderApiKeyEnvName,
   isLocalUncensoredAiEnvironment,
   resolveUncensoredAiApiKey,
+  resolveWalletProviderApiKey,
 } from "../../env";
 import { ChatModelId, getChatModelById } from "../models";
 import { getMissingProviderKeyMessage } from "../repository/setup/model-credit-phase";
@@ -22,6 +24,24 @@ const originalProdKey = agentEnv.UNCENSORED_AI_API_KEY;
 const originalDevKey = agentEnv.UNCENSORED_AI_DEV_API_KEY;
 const originalReplayOnly = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
 const fixtureCleanups: Array<() => Promise<void>> = [];
+
+it("isolates the NanoGPT wallet on a local runtime", () => {
+  const productionKey = agentEnv.NANO_GPT_API_KEY;
+  const localKey = agentEnv.NANO_GPT_DEV_API_KEY;
+  try {
+    agentEnv.NANO_GPT_API_KEY = "fixture-production";
+    agentEnv.NANO_GPT_DEV_API_KEY = undefined;
+    expect(getWalletProviderApiKeyEnvName("nanoGPT")).toBe("NANO_GPT_DEV_API_KEY");
+    expect(resolveWalletProviderApiKey("nanoGPT")).toBeUndefined();
+    agentEnv.NANO_GPT_DEV_API_KEY = " fixture-production ";
+    expect(resolveWalletProviderApiKey("nanoGPT")).toBeUndefined();
+    agentEnv.NANO_GPT_DEV_API_KEY = " fixture-local ";
+    expect(resolveWalletProviderApiKey("nanoGPT")).toBe("fixture-local");
+  } finally {
+    agentEnv.NANO_GPT_API_KEY = productionKey;
+    agentEnv.NANO_GPT_DEV_API_KEY = localKey;
+  }
+});
 
 afterEach(async () => {
   agentEnv.UNCENSORED_AI_API_KEY = originalProdKey;

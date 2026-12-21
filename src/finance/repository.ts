@@ -242,7 +242,7 @@ export const defaultFinanceDeps: FinanceDeps = {
       case FinanceSource.OPENROUTER:
         return nonEmpty(agentEnv.OPENROUTER_API_KEY);
       case FinanceSource.NANO_GPT:
-        return nonEmpty(agentEnv.NANO_GPT_API_KEY);
+        return nonEmpty(resolveWalletProviderApiKey("nanoGPT"));
       case FinanceSource.VENICE:
         return nonEmpty(resolveWalletProviderApiKey("veniceAI"));
       case FinanceSource.UNCENSORED_AI:
