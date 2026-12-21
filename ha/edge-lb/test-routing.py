@@ -447,10 +447,17 @@ https://:{h2_ingress} {{
             preference = work / "prefer-peer.s1"
             preference.touch()
             own.calls.clear()
-            response, body = request("/checkout?peer-first", "POST", "signed-once", port=s1_ingress)
-            assert response.status == 200 and response.getheader("X-HA-Upstream") == "peer"
+            peer.calls.clear()
+            response, body = request("/api/en-US/checkout?peer-first", "POST", "signed-once", port=s1_ingress)
+            assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app
             assert json.loads(body)[2] == "signed-once"
-            assert not own.calls and peer.calls == [("POST", "/checkout?peer-first")]
+            assert not peer.calls and own.calls == [("POST", "/api/en-US/checkout?peer-first")]
+            own.page_status = 503
+            response, body = request("/v1/chat/completions", "POST", "signed-once")
+            own.page_status = 200
+            assert response.status == 200 and json.loads(body)[2] == "signed-once"
+            assert peer.calls == [("POST", "/v1/chat/completions")]
+            assert own.calls == [("POST", "/api/en-US/checkout?peer-first")]
             # A write the other edge admitted a moment before this drain marker
             # appeared is served, not answered with a 503 (prod 2026-12-15 01:39).
             drained_marker = work / "s1"
@@ -478,6 +485,9 @@ https://:{h2_ingress} {{
             assert json.loads(body)[2] == "local-once"
             assert own.calls == [("POST", "/checkout?peer-unavailable")] and not peer.calls
             assert own.last_lane[-1] == ("/checkout?peer-unavailable", "1"), own.last_lane
+            response, body = request("/api/en-US/checkout?writer-unavailable", "POST", "fallback-once")
+            assert response.status == 200 and json.loads(body)[2] == "fallback-once"
+            assert own.last_lane[-1] == ("/api/en-US/checkout?writer-unavailable", "1"), own.last_lane
             peer.ready = True
             # The preferred peer ran a read and failed: the replay on this
             # origin is the last attempt, so the app must not refuse it.
@@ -500,7 +510,7 @@ https://:{h2_ingress} {{
             assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app
             assert own.last_lane[-1] == ("/peer-preference-disabled", None), own.last_lane
             own.calls.clear()
-            print("PASS: optional peer preference sends the write once, falls back to the local origin, and can be removed without reload.")
+            print("PASS: both edges prefer the writer for writes, the standby falls back once if the writer refuses, and peer preference still steers reads.")
             # Soft drain: only NEW AI runs start on the peer; every other
             # request (including reads of the same path) stays local.
             ai_drain = work / "ai-drain.s1"
@@ -750,7 +760,9 @@ https://:{h2_ingress} {{
             assert response.status == 503 and json.loads(body)[2] == "do-not-repeat"
             assert len(peer.calls) == 1
             lead_failure_path = "/api/en-GLOBAL/analytics/web-vitals"
+            peer.ready = False
             response, _ = request(lead_failure_path, "POST", "do-not-repeat")
+            peer.ready = True
             assert response.status == 503
             assert response.getheader("X-HA-Lead-Failure") == "lookup:checkout"
             assert own.calls[-1] == ("POST", lead_failure_path) and len(peer.calls) == 1
@@ -801,13 +813,13 @@ https://:{h2_ingress} {{
                 raise AssertionError((response.status, body[:100]))
             assert own.incomplete_edge_id not in (None, forged_edge_id)
             with concurrent.futures.ThreadPoolExecutor() as pool:
+                peer.ready = False
                 running = pool.submit(request, "/api/en-US/open-stream", "POST", "original")
                 assert own.stream_started.wait(timeout=3)
                 (work / "s2").touch()
                 response, _ = request("/cached-dns")
                 assert response.getheader("X-HA-Upstream") == "peer"
                 own.calls.clear()
-                peer.ready = False
                 response, _ = request("/cached-dns-write", "POST", "signed-once")
                 assert response.status == 200 and response.getheader("X-HA-Upstream") == "peer"
                 assert not own.calls and peer.calls[-1] == ("POST", "/cached-dns-write")
