@@ -381859,7 +381859,7 @@
     "category": "ai",
     "tags": ["Scraping", "Web", "Contenu"],
     "aliases": ["fetch-url-content", "fetch", "fetch-url"],
-    "credits": 0.160352
+    "credits": 0.166766
   },
   {
     "toolName": "image_audio_to_video",
@@ -716058,7 +716058,7 @@
     "category": "ai",
     "tags": ["Recherche", "Web", "Internet"],
     "aliases": ["brave-search"],
-    "credits": 0.801762
+    "credits": 0.833832
   },
   {
     "toolName": "web-search",
@@ -716562,7 +716562,7 @@
     "category": "ai",
     "tags": ["Recherche", "Web", "Internet"],
     "aliases": ["web-search"],
-    "credits": 0.801762
+    "credits": 0.833832
   },
   {
     "toolName": "kagi-search",
@@ -716711,7 +716711,7 @@
     "category": "ai",
     "tags": ["Recherche", "Web", "IA"],
     "aliases": ["kagi-search"],
-    "credits": 2.405285
+    "credits": 2.501496
   },
   {
     "toolName": "mojeek-search",
@@ -716959,7 +716959,7 @@
     "category": "ai",
     "tags": ["Recherche", "Web", "Internet"],
     "aliases": ["mojeek-search"],
-    "credits": 0.641409
+    "credits": 0.667066
   },
   {
     "toolName": "yep-search",
@@ -717207,7 +717207,7 @@
     "category": "ai",
     "tags": ["Recherche", "Web", "Internet"],
     "aliases": ["yep-search"],
-    "credits": 0.320705
+    "credits": 0.333533
   },
   {
     "toolName": "await-task",
