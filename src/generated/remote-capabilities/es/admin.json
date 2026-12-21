@@ -1104429,6 +1104429,30 @@
           },
           "schemaType": "primitive"
         },
+        "NANO_GPT_DEV_API_KEY": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Separate NanoGPT API key for local, development, test and preview instances.",
+          "description": "Separate NanoGPT API key for local, development, test and preview instances.",
+          "placeholder": "your-nano-gpt-dev-key",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "OPENUNCENSORED_API_KEY": {
           "type": "form_field",
           "fieldType": "text",
