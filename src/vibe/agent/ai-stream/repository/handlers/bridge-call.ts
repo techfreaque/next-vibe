@@ -1907,7 +1907,6 @@ async function transcribeAudioAttachment(params: {
   logger: EndpointLogger;
   user: JwtPayloadType;
   locale: CountryLanguage;
-  availability: AgentEnvAvailability;
   toolExecutionContext: ToolExecutionContext;
 }): Promise<SttAttachmentOutcome> {
   const { part, fileData, logger, user, canFallBackToDescription } = params;
@@ -1946,21 +1945,12 @@ async function transcribeAudioAttachment(params: {
         params.abortSignal,
       ]),
     },
+    { recordProviderWait: addBridgeSttTime },
   );
   const elapsedMs = Math.round(performance.now() - startedAt);
   if (params.abortSignal.aborted) {
     return { kind: "aborted" };
   }
-  addBridgeSttTime(
-    result.success
-      ? result.data.provider
-      : (ModalityResolver.resolveSttModel(
-          params.bridgeContext,
-          user,
-          params.availability,
-        )?.apiProvider ?? "stt"),
-    elapsedMs,
-  );
   if (!result.success) {
     // Same levels as a failed voice-input transcription (intake/messages.ts):
     // provider and server failures (5xx) stay errors although the bridge may
@@ -2331,7 +2321,6 @@ export class BridgeCall {
       logger,
       user,
       locale: params.locale,
-      availability,
       toolExecutionContext: params.toolExecutionContext,
     });
     if (stt.kind === "aborted") {

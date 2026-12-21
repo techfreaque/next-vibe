@@ -948,6 +948,35 @@ describe("STT network failure diagnostics and failover", () => {
 });
 
 describe("STT request cost", () => {
+  it("only attributes a speech chunk to the provider after its first request, including an abort", async () => {
+    const controller = new AbortController();
+    const recordProviderWait = mock((_provider: ApiProvider, _elapsedMs: number) => undefined);
+    const fixture = setup(() => {
+      expect(recordProviderWait).not.toHaveBeenCalled();
+      controller.abort();
+      return Promise.reject(new DOMException("Test cancelled", "AbortError"));
+    });
+    spyOn(ffmpeg, "scanAudioDuration").mockImplementation(async () => {
+      expect(recordProviderWait).not.toHaveBeenCalled();
+      return 1;
+    });
+    const result = await SpeechToTextRepository.transcribe(
+      [new File([new Uint8Array(SpeechToTextRepository.MIN_AUDIO_BYTES)], "speech.webm", { type: "audio/webm" })],
+      user,
+      locale,
+      createEndpointLogger(false, locale),
+      SttModelId.WHISPER_LARGE_V3,
+      { ...rootlessToolExecutionContext(), abortSignal: controller.signal },
+      { language: "en", recordProviderWait },
+    );
+    expect(result.success).toBe(false);
+    expect(fixture.calls).toEqual([nanoUrl]);
+    expect(recordProviderWait).toHaveBeenCalledTimes(1);
+    expect(recordProviderWait.mock.calls[0]?.[0]).toBe(ApiProvider.NANO_GPT);
+    expect(recordProviderWait.mock.calls[0]?.[1]).toBeGreaterThanOrEqual(0);
+    expect(fixture.deduction).not.toHaveBeenCalled();
+  });
+
   afterEach(() => {
     mock.restore();
     agentEnv.NANO_GPT_DEV_API_KEY = nanoKey;

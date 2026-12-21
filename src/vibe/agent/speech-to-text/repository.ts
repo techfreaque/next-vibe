@@ -152,6 +152,8 @@ export interface SttCallOptions {
   language?: string;
   /** "translate" = English translation (Whisper on OpenAI only) */
   task?: "transcribe" | "translate";
+  /** Time from the first request of a chunk through its response or abort. */
+  recordProviderWait?: (provider: ApiProvider, elapsedMs: number) => void;
 }
 
 /** A finished transcription with everything a caller may render. */
@@ -858,6 +860,17 @@ export class SpeechToTextRepository {
         while (!failed && index < files.length) {
           const i = index++;
           const chunkStartedAt = performance.now();
+          let requestStartedAt: number | undefined;
+          const recordProviderWait = options.recordProviderWait;
+          const chunkFetch = recordProviderWait
+            ? Object.assign(
+                (input: RequestInfo | URL, init?: BunFetchRequestInit) => {
+                  requestStartedAt ??= performance.now();
+                  return fetchImpl(input, init);
+                },
+                { preconnect: fetchImpl.preconnect },
+              )
+            : fetchImpl;
           const result = await SpeechToTextRepository.transcribeChunk(
             files[i],
             durations[i],
@@ -865,7 +878,7 @@ export class SpeechToTextRepository {
             languageHint,
             logger,
             t,
-            fetchImpl,
+            chunkFetch,
             toolExecutionContext.abortSignal,
             options.task,
             onProviderJobId,
@@ -952,6 +965,12 @@ export class SpeechToTextRepository {
             markHttpRefusalReported(networkFailure);
             return networkFailure;
           });
+          if (requestStartedAt !== undefined) {
+            recordProviderWait?.(
+              model.apiProvider,
+              Math.round(performance.now() - requestStartedAt),
+            );
+          }
           results[i] = result;
           failed ||= !result.success;
         }
