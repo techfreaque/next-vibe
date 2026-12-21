@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
         billing: "Abrechnungs- und Zahlungsinformationen",
         payment: "Zahlungsmethode und Transaktionsdetails",
         idDocument:
-          "Foto eines Ausweisdokuments und ein Selfie mit dem Dokument (nur bei der freiwilligen Ausweisprüfung für die API; direkt nach der Entscheidung gelöscht)",
+          "Foto eines Ausweisdokuments und ein Selfie mit dem Dokument, wenn Sie eine Ausweisprüfung für die API beantragen oder nach einer Erstattung zur Betrugsprävention Einspruch gegen die Entscheidung zur Kartenzahlung einlegen. Beide Bilder löschen wir direkt nach der Entscheidung.",
       },
     },
     socialMediaData: {
@@ -369,7 +369,8 @@ export const translations: typeof enTranslations = {
         "Der Widerspruch konnte nicht gespeichert werden. Laden Sie die Seite neu und versuchen Sie es erneut.",
     },
     apiIdCheck: {
-      title: "Ausweisprüfung für die API",
+      title:
+        "Ausweisprüfung für die API und bei Einsprüchen zu Kartenzahlungen",
       details:
         "Zum Schutz vor Kartenbetrug und Rückbuchungen lassen sich per Karte bezahlte Credits eines neuen Kontos in den ersten 14 Tagen nach der ersten Kartenzahlung über die API (/v1) nur bis zu einem festen Credit-Kontingent nutzen. Dieses Kontingent gilt für die gesamten 14 Tage, nicht pro Tag. Der Chat ist davon nicht betroffen; mit Kryptowährung bezahlte oder von uns gutgeschriebene Credits lassen sich voll nutzen. Nach einer Erstattung oder Rückbuchung beginnen die 14 Tage mit Ihrer nächsten Kartenzahlung neu. Wer nicht warten möchte, kann die API über eine Ausweisprüfung auf der Seite API-Schlüssel vorzeitig freischalten. Die Ausweisprüfung ist freiwillig.",
       review:
@@ -386,6 +387,8 @@ export const translations: typeof enTranslations = {
         "Sie können Ihre Einwilligungen jederzeit mit Wirkung für die Zukunft widerrufen, per E-Mail oder durch Löschung Ihres Kontos. Ist noch nicht entschieden, löschen wir Ihre Bilder dann ungeprüft. Hat die Prüfung Ihre API bereits freigeschaltet, endet die Freischaltung und es gelten wieder die normalen Regeln: Die API wird 14 Tage nach Ihrer ersten Kartenzahlung freigeschaltet. Der Widerruf berührt nicht die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung.",
       retention:
         "Unmittelbar nach der Entscheidung, gleich ob Freigabe oder Ablehnung, löschen wir Ihre Bilder: bei der Prüfung durch Thea die E-Mail aus sämtlichen Ordnern des Prüfpostfachs, bei der Prüfung durch einen Menschen die Bilder aus unserer Datenbank. Nach einer Prüfung durch Thea löscht Anthropic die Prüfanfrage nach der in seinen gewerblichen Nutzungsbedingungen festgelegten Speicherfrist. Gespeichert bleiben nur die Entscheidung, bei einer Ablehnung deren Grund, die Art des Dokuments, ob ein Selfie beilag, die Zeitpunkte von Einreichung, Entscheidung und Löschung, Fassung und Zeitpunkt Ihrer Einwilligungen sowie ein SHA-256-Hashwert der Dokumentdatei. Aus dem Hashwert lässt sich das Bild nicht wiederherstellen; wir nutzen ihn ausschließlich, um dieselbe Dokumentdatei auf mehreren Konten zu erkennen. Diese Angaben speichern wir, solange Ihr Konto besteht, und löschen sie zusammen mit dem Konto. Rechtsgrundlage für diese Speicherung, für das Kontingent während der Wartezeit und für den Nachweis Ihrer Einwilligung (Art. 7 Abs. 1 DSGVO) ist unser berechtigtes Interesse an der Verhinderung von Zahlungsbetrug und Rückbuchungen (Art. 6 Abs. 1 lit. f DSGVO). Dagegen können Sie nach Art. 21 DSGVO Widerspruch einlegen.",
+      paymentAppeal:
+        "Wenn Sie nach einer Erstattung Ihrer Kartenzahlung zur Betrugsprävention Einspruch einlegen, bitten wir Sie zur Prüfung um ein Ausweisdokument und ein Selfie mit dem Dokument und einem von Hand geschriebenen Einmalcode, wie oben beschrieben. Die letzten vier Ziffern Ihrer Karte und das Land, in dem sie ausgestellt wurde, gleichen wir mit den bei Whop oder Stripe vorliegenden Angaben ab. Wir speichern nur das Ergebnis des Abgleichs und verwerfen Ihre Eingaben. Der Betreiber prüft den Einspruch persönlich. Wir speichern die Bilder auf unseren Servern in Deutschland und löschen sie direkt nach der Entscheidung. Wir versenden sie weder per E-Mail noch an einen KI-Anbieter. Ihre ausdrückliche Einwilligung umfasst das Hochladen, die Prüfung und den Gesichtsabgleich (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Für die Angaben zur Ausweisprüfung, einschließlich Einwilligungsnachweis und Hash der Ausweisdatei, gelten dieselben Aufbewahrungsregeln wie oben.",
     },
     guestMedia: {
       title: "Medien ohne Benutzerkonto",

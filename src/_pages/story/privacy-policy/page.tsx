@@ -416,6 +416,7 @@ export function TanstackPage({
               <LegalP>{t("sections.apiIdCheck.rights")}</LegalP>
               <LegalP>{t("sections.apiIdCheck.withdrawal")}</LegalP>
               <LegalP>{t("sections.apiIdCheck.retention")}</LegalP>
+              <LegalP>{t("sections.apiIdCheck.paymentAppeal")}</LegalP>
             </>
           ),
         },

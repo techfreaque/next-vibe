@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
         billing: "Informacje rozliczeniowe i płatnicze",
         payment: "Metoda płatności i szczegóły transakcji",
         idDocument:
-          "Zdjęcie dokumentu tożsamości i selfie z tym dokumentem (tylko jeśli wybierzesz weryfikację tożsamości dla API; usuwane zaraz po decyzji)",
+          "Zdjęcie dokumentu tożsamości i selfie z tym dokumentem, jeśli poprosisz o weryfikację tożsamości na potrzeby API lub złożysz odwołanie po zwrocie płatności kartą w celu zapobiegania oszustwom. Usuwamy oba zdjęcia zaraz po podjęciu decyzji.",
       },
     },
     socialMediaData: {
@@ -368,7 +368,8 @@ export const translations: typeof enTranslations = {
         "Nie udało się zapisać sprzeciwu. Odśwież stronę i spróbuj ponownie.",
     },
     apiIdCheck: {
-      title: "Weryfikacja tożsamości dla API",
+      title:
+        "Weryfikacja tożsamości na potrzeby API i odwołań dotyczących płatności kartą",
       details:
         "Aby chronić się przed oszustwami kartowymi i obciążeniami zwrotnymi, kredyty opłacone kartą na nowym koncie można przez pierwsze 14 dni od pierwszej płatności kartą wykorzystywać przez API (/v1) tylko do stałej puli kredytów. Ta pula obowiązuje na całe 14 dni, a nie na każdy dzień. Czatu to nie dotyczy, a kredyty opłacone kryptowalutą lub przyznane przez nas można wykorzystać w całości. Po zwrocie płatności lub obciążeniu zwrotnym 14 dni liczy się od nowa od Twojej następnej płatności kartą. Jeśli nie chcesz czekać, możesz odblokować API wcześniej, przechodząc weryfikację tożsamości na stronie kluczy API. Weryfikacja jest dobrowolna.",
       review:
@@ -385,6 +386,8 @@ export const translations: typeof enTranslations = {
         "Swoje zgody możesz w każdej chwili wycofać ze skutkiem na przyszłość, e-mailem albo usuwając konto. Jeśli decyzja jeszcze nie zapadła, usuwamy wtedy Twoje zdjęcia bez sprawdzania. Jeśli weryfikacja już odblokowała Twoje API, odblokowanie wygasa i znów obowiązują zwykłe zasady: API odblokowuje się 14 dni po Twojej pierwszej płatności kartą. Wycofanie zgody nie wpływa na zgodność z prawem przetwarzania, którego dokonano przed jej wycofaniem.",
       retention:
         "Zaraz po decyzji, pozytywnej czy negatywnej, usuwamy Twoje zdjęcia: przy weryfikacji przez Theę e-mail ze wszystkich folderów skrzynki weryfikacyjnej, przy weryfikacji przez człowieka zdjęcia z naszej bazy danych. Po weryfikacji przez Theę Anthropic usuwa zapytanie po okresie przechowywania określonym w swoich warunkach komercyjnych. Zachowujemy tylko decyzję, przy odrzuceniu jej powód, rodzaj dokumentu, informację, czy dołączono selfie, daty przesłania, decyzji i usunięcia, wersję i czas Twoich zgód oraz skrót SHA-256 pliku dokumentu. Ze skrótu nie da się odtworzyć zdjęcia; używamy go wyłącznie do wykrywania tego samego pliku dokumentu na kilku kontach. Te dane przechowujemy tak długo, jak istnieje Twoje konto, i usuwamy je razem z nim. Podstawą prawną ich przechowywania, limitu na okres oczekiwania i zachowania dowodu Twojej zgody (art. 7 ust. 1 RODO) jest nasz prawnie uzasadniony interes w zapobieganiu oszustwom płatniczym i obciążeniom zwrotnym (art. 6 ust. 1 lit. f RODO). Możesz wnieść sprzeciw na podstawie art. 21 RODO.",
+      paymentAppeal:
+        "Jeśli odwołasz się po zwrocie płatności kartą, którego dokonaliśmy, aby zapobiec oszustwu, prosimy o dokument tożsamości i selfie z tym dokumentem oraz odręcznie przepisanym kodem jednorazowym, jak opisano powyżej. Porównujemy ostatnie cztery cyfry karty i kraj jej wydania z danymi zapisanymi przez Whop lub Stripe. Zachowujemy wynik porównania, a podane przez Ciebie dane karty usuwamy. Odwołanie rozpatruje osobiście operator serwisu. Przechowujemy zdjęcia na naszych serwerach w Niemczech i usuwamy je zaraz po podjęciu decyzji. Nie wysyłamy ich pocztą elektroniczną ani do dostawcy AI. Twoja wyraźna zgoda obejmuje przesłanie zdjęć, weryfikację i porównanie twarzy (art. 6 ust. 1 lit. a oraz art. 9 ust. 2 lit. a RODO). Do danych z weryfikacji, w tym potwierdzenia zgody i skrótu kryptograficznego pliku dokumentu, stosujemy te same zasady przechowywania co powyżej.",
     },
     guestMedia: {
       title: "Media tworzone bez konta",

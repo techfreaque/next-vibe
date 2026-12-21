@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
         billing: "Fakturačné a platobné údaje",
         payment: "Spôsob platby a údaje o transakcii",
         idDocument:
-          "Fotografia dokladu totožnosti a selfie s týmto dokladom (len ak zvolíte overenie totožnosti pre API; mažú sa hneď po rozhodnutí)",
+          "Fotografia dokladu totožnosti a selfie s týmto dokladom, ak požiadate o overenie totožnosti pre API alebo sa odvoláte po vrátení platby kartou z dôvodu prevencie podvodov. Obe snímky vymažeme hneď po rozhodnutí.",
       },
     },
     socialMediaData: {
@@ -367,7 +367,8 @@ export const translations: typeof enTranslations = {
         "Námietku sa nepodarilo uložiť. Obnovte stránku a skúste to znova.",
     },
     apiIdCheck: {
-      title: "Overenie totožnosti pre API",
+      title:
+        "Overenie totožnosti pre API a pri odvolaniach týkajúcich sa platieb kartou",
       details:
         "Na ochranu pred podvodmi s kartami a spätnými zúčtovaniami možno kredity zaplatené kartou na novom účte počas prvých 14 dní po prvej platbe kartou používať cez API (/v1) len do pevne stanoveného objemu kreditov. Tento objem platí na celých 14 dní, nie na každý deň. Chatu sa to netýka a kredity zaplatené kryptomenou alebo pridelené nami môžete využiť v plnej výške. Po vrátení platby alebo spätnom zúčtovaní plynie 14 dní odznova od vašej ďalšej platby kartou. Ak nechcete čakať, môžete API odomknúť skôr overením totožnosti na stránke API kľúčov. Overenie je dobrovoľné.",
       review:
@@ -384,6 +385,8 @@ export const translations: typeof enTranslations = {
         "Svoje súhlasy môžete kedykoľvek odvolať s účinkom do budúcnosti, e-mailom alebo zrušením účtu. Ak ešte nepadlo rozhodnutie, vaše obrázky potom zmažeme bez kontroly. Ak overenie už vaše API odomklo, odomknutie skončí a opäť platia bežné pravidlá: API sa odomkne 14 dní po vašej prvej platbe kartou. Odvolanie súhlasu nemá vplyv na zákonnosť spracúvania pred jeho odvolaním.",
       retention:
         "Hneď po rozhodnutí, schválení aj zamietnutí, zmažeme vaše obrázky: pri overení cez Theu e-mail zo všetkých priečinkov kontrolnej schránky, pri overení človekom obrázky z našej databázy. Po overení cez Theu zmaže Anthropic požiadavku na overenie po lehote uchovávania stanovenej v jeho obchodných podmienkach. Uchovávame len rozhodnutie, pri zamietnutí jeho dôvod, typ dokladu, či bolo priložené selfie, dátumy odoslania, rozhodnutia a zmazania, verziu a čas vašich súhlasov a SHA-256 hash súboru dokladu. Z hashu sa obrázok nedá obnoviť; používame ho len na rozpoznanie rovnakého súboru dokladu na viacerých účtoch. Tieto údaje uchovávame, kým existuje váš účet, a mažeme ich spolu s ním. Právnym základom ich uchovávania, limitu počas čakacej lehoty a uchovania dôkazu o vašom súhlase (čl. 7 ods. 1 GDPR) je náš oprávnený záujem predchádzať platobným podvodom a spätným zúčtovaniam (čl. 6 ods. 1 písm. f) GDPR). Proti tomu môžete namietať podľa čl. 21 GDPR.",
+      paymentAppeal:
+        "Ak sa odvoláte po tom, čo sme vám vrátili platbu kartou, aby sme predišli podvodu, požiadame vás o doklad totožnosti a selfie s dokladom a ručne napísaným jednorazovým kódom podľa postupu vyššie. Posledné štyri číslice karty a krajinu jej vydania porovnáme s údajmi evidovanými spoločnosťou Whop alebo Stripe. Uchováme výsledok porovnania a zadané údaje o karte vymažeme. Odvolanie osobne posúdi prevádzkovateľ služby. Snímky uchovávame na našich serveroch v Nemecku a vymažeme ich hneď po rozhodnutí. Neposielame ich e-mailom ani poskytovateľom AI. Váš výslovný súhlas sa vzťahuje na nahratie snímok, posúdenie a porovnanie tváre (čl. 6 ods. 1 písm. a) a čl. 9 ods. 2 písm. a) GDPR). Pre údaje z overenia vrátane záznamu o súhlase a hašu súboru s dokladom platia rovnaké pravidlá uchovávania ako vyššie.",
     },
     guestMedia: {
       title: "Médiá vytvorené bez účtu",

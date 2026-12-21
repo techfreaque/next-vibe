@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
         billing: "Dati di fatturazione e pagamento",
         payment: "Metodo di pagamento e dettagli delle transazioni",
         idDocument:
-          "Foto di un documento d’identità e un selfie con il documento in mano (solo se scegli la verifica dell’identità per l’API; cancellati subito dopo la decisione)",
+          "Foto di un documento d’identità e un selfie con il documento in mano, se chiedi la verifica per l’API o presenti un ricorso dopo il rimborso di un pagamento con carta disposto per prevenire frodi. Cancelliamo entrambe le immagini subito dopo la decisione.",
       },
     },
     socialMediaData: {
@@ -369,7 +369,8 @@ export const translations: typeof enTranslations = {
         "Non siamo riusciti a registrare la tua scelta. Ricarica la pagina e riprova.",
     },
     apiIdCheck: {
-      title: "Verifica dell’identità per l’API",
+      title:
+        "Verifica dell’identità per l’API e per i ricorsi sui pagamenti con carta",
       details:
         "Per prevenire frodi con carta e chargeback, i crediti pagati con carta su un nuovo account si possono usare tramite l’API (/v1) solo fino a una quota fissa di crediti nei primi 14 giorni dopo il primo pagamento con carta. La quota vale per tutti i 14 giorni, non per ogni giorno. La chat non è interessata, e i crediti pagati in criptovaluta o assegnati da noi si possono usare per intero. Dopo un rimborso o un chargeback, i 14 giorni ripartono dal tuo pagamento con carta successivo. Se non vuoi aspettare, puoi sbloccare prima l’API con una verifica dell’identità nella pagina delle chiavi API. La verifica è facoltativa.",
       review:
@@ -386,6 +387,8 @@ export const translations: typeof enTranslations = {
         "Puoi revocare i tuoi consensi in qualsiasi momento con effetto per il futuro, via e-mail o eliminando il tuo account. Se la decisione non è ancora stata presa, cancelliamo le tue immagini senza esaminarle. Se la verifica ha già sbloccato la tua API, lo sblocco termina e tornano a valere le regole normali: l’API si sblocca 14 giorni dopo il tuo primo pagamento con carta. La revoca non pregiudica la liceità del trattamento effettuato prima.",
       retention:
         "Subito dopo la decisione, positiva o negativa, cancelliamo le tue immagini: se ha controllato Thea, l’e-mail da tutte le cartelle della casella di revisione; se ha controllato una persona, le immagini dal nostro database. Dopo un controllo di Thea, Anthropic cancella la richiesta di verifica dopo il periodo di conservazione previsto dalle sue condizioni commerciali. Conserviamo solo la decisione, il motivo in caso di rifiuto, il tipo di documento, se era allegato un selfie, le date di invio, decisione e cancellazione, la versione e l’ora dei tuoi consensi e un hash SHA-256 del file del documento. Dall’hash non si può ricostruire l’immagine; lo usiamo solo per riconoscere lo stesso file di documento su più account. Conserviamo questi dati finché esiste il tuo account e li cancelliamo insieme a esso. La base giuridica di questa conservazione, del limite durante il periodo di attesa e della prova del tuo consenso (art. 7, par. 1 GDPR) è il nostro legittimo interesse a prevenire frodi nei pagamenti e chargeback (art. 6, par. 1, lett. f GDPR). Puoi opporti ai sensi dell’art. 21 GDPR.",
+      paymentAppeal:
+        "Se presenti un ricorso dopo che abbiamo rimborsato un pagamento con carta per prevenire frodi, ti chiediamo un documento d’identità e un selfie con il documento e un codice monouso scritto a mano, come spiegato sopra. Confrontiamo le ultime quattro cifre della carta e il paese di emissione con i dati registrati da Whop o Stripe. Conserviamo l’esito del confronto ed eliminiamo i dati della carta che hai inserito. Il gestore del servizio esamina personalmente il ricorso. Conserviamo le immagini sui nostri server in Germania e le cancelliamo subito dopo la decisione. Non le inviamo per email né a fornitori di IA. Il tuo consenso esplicito copre il caricamento, la verifica e il confronto dei volti (articoli 6, paragrafo 1, lettera a, e 9, paragrafo 2, lettera a del GDPR). Per i dati della verifica, compresi la prova del consenso e l’hash del file del documento, valgono le stesse regole di conservazione indicate sopra.",
     },
     guestMedia: {
       title: "Contenuti multimediali creati senza account",

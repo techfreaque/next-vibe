@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
         billing: "Informations de facturation et de paiement",
         payment: "Moyen de paiement et détails des transactions",
         idDocument:
-          "Photo d’une pièce d’identité et selfie avec ce document (uniquement si vous choisissez la vérification d’identité pour l’API ; supprimés juste après la décision)",
+          "Photo d’une pièce d’identité et selfie avec ce document, si vous demandez une vérification d’identité pour l’API ou contestez un remboursement de paiement par carte effectué pour prévenir la fraude. Nous supprimons les deux images dès que la décision est prise.",
       },
     },
     socialMediaData: {
@@ -371,7 +371,8 @@ export const translations: typeof enTranslations = {
         "Votre opposition n’a pas pu être enregistrée. Rechargez la page et réessayez.",
     },
     apiIdCheck: {
-      title: "Vérification d’identité pour l’API",
+      title:
+        "Vérification d’identité pour l’API et pour les recours liés aux paiements par carte",
       details:
         "Pour prévenir la fraude à la carte et les rétrofacturations, les crédits payés par carte sur un nouveau compte ne peuvent être utilisés via l’API (/v1) que dans la limite d’un volume fixe de crédits pendant les 14 premiers jours suivant le premier paiement par carte. Ce volume vaut pour l’ensemble des 14 jours, et non par jour. Le chat n’est pas concerné, et les crédits payés en cryptomonnaie ou offerts par nous sont utilisables en totalité. Après un remboursement ou une rétrofacturation, les 14 jours recommencent à votre prochain paiement par carte. Si vous ne souhaitez pas attendre, vous pouvez débloquer l’API plus tôt grâce à une vérification d’identité sur la page des clés API. La vérification est facultative.",
       review:
@@ -388,6 +389,8 @@ export const translations: typeof enTranslations = {
         "Vous pouvez retirer vos consentements à tout moment pour l’avenir, par e-mail ou en supprimant votre compte. Si aucune décision n’a encore été prise, nous supprimons alors vos images sans les examiner. Si la vérification a déjà débloqué votre API, le déblocage prend fin et les règles normales s’appliquent de nouveau : l’API se débloque 14 jours après votre premier paiement par carte. Le retrait ne remet pas en cause la licéité du traitement effectué auparavant.",
       retention:
         "Juste après la décision, favorable ou non, nous supprimons vos images : pour une vérification par Thea, l’e-mail de tous les dossiers de la boîte de vérification ; pour une vérification par une personne, les images de notre base de données. Après une vérification par Thea, Anthropic supprime la demande de vérification à l’issue de la durée de conservation prévue par ses conditions commerciales. Nous ne conservons que la décision, son motif en cas de refus, le type de document, la présence ou non d’un selfie, les dates d’envoi, de décision et de suppression, la version et l’heure de vos consentements, ainsi qu’un hachage SHA-256 du fichier du document. Le hachage ne permet pas de reconstituer l’image ; nous l’utilisons uniquement pour repérer le même fichier de document sur plusieurs comptes. Nous conservons ces données tant que votre compte existe et les supprimons avec lui. La base juridique de cette conservation, de la limite pendant la période d’attente et de la preuve de votre consentement (art. 7, par. 1 du RGPD) est notre intérêt légitime à prévenir la fraude au paiement et les rétrofacturations (art. 6.1.f RGPD). Vous pouvez vous y opposer en vertu de l’article 21 du RGPD.",
+      paymentAppeal:
+        "Si vous contestez le remboursement d’un paiement par carte effectué pour prévenir la fraude, nous vous demandons une pièce d’identité et un selfie avec le document et un code à usage unique écrit à la main, comme indiqué ci-dessus. Nous comparons les quatre derniers chiffres de votre carte et son pays d’émission aux données enregistrées par Whop ou Stripe. Nous conservons le résultat de la comparaison et supprimons les données que vous avez saisies. L’exploitant du service examine lui-même votre recours. Nous conservons les images sur nos serveurs en Allemagne et les supprimons dès la décision. Nous ne les envoyons ni par e-mail ni à un fournisseur d’IA. Votre consentement explicite couvre l’envoi des images, l’examen et la comparaison des visages (articles 6, paragraphe 1, point a, et 9, paragraphe 2, point a du RGPD). Les mêmes règles de conservation s’appliquent aux données de vérification, dont la preuve du consentement et l’empreinte numérique du fichier de la pièce d’identité.",
     },
     guestMedia: {
       title: "Médias créés sans compte",

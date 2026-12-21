@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
         billing: "Informasi penagihan dan pembayaran",
         payment: "Metode pembayaran dan detail transaksi",
         idDocument:
-          "Foto dokumen identitas dan swafoto sambil memegangnya (hanya jika Anda memilih verifikasi identitas untuk API; dihapus segera setelah keputusan)",
+          "Foto dokumen identitas dan swafoto sambil memegangnya, jika Anda meminta verifikasi identitas untuk API atau mengajukan banding setelah pembayaran kartu dikembalikan untuk mencegah penipuan. Kami menghapus kedua foto segera setelah keputusan dibuat.",
       },
     },
     socialMediaData: {
@@ -367,7 +367,7 @@ export const translations: typeof enTranslations = {
         "Penolakan Anda tidak dapat disimpan. Muat ulang halaman dan coba lagi.",
     },
     apiIdCheck: {
-      title: "Verifikasi identitas untuk API",
+      title: "Verifikasi identitas untuk API dan banding atas pembayaran kartu",
       details:
         "Untuk mencegah penipuan kartu dan chargeback, kredit yang dibayar dengan kartu di akun baru hanya bisa dipakai lewat API (/v1) sampai jatah kredit tetap selama 14 hari pertama setelah pembayaran kartu pertama. Jatah itu berlaku untuk seluruh 14 hari, bukan per hari. Chat tidak terpengaruh, dan kredit yang dibayar dengan kripto atau diberikan oleh kami bisa dipakai sepenuhnya. Setelah pengembalian dana atau chargeback, hitungan 14 hari dimulai lagi dari pembayaran kartu Anda berikutnya. Jika tidak ingin menunggu, Anda dapat membuka API lebih awal dengan verifikasi identitas di halaman kunci API. Verifikasi ini bersifat sukarela.",
       review:
@@ -384,6 +384,8 @@ export const translations: typeof enTranslations = {
         "Anda dapat menarik persetujuan kapan saja dengan efek untuk ke depannya, lewat email atau dengan menghapus akun Anda. Jika belum ada keputusan, kami menghapus gambar Anda tanpa memeriksanya. Jika verifikasi sudah membuka API Anda, pembukaan itu berakhir dan aturan biasa berlaku lagi: API terbuka 14 hari setelah pembayaran kartu pertama Anda. Penarikan persetujuan tidak memengaruhi keabsahan pemrosesan sebelumnya.",
       retention:
         "Segera setelah keputusan, disetujui atau ditolak, kami menghapus gambar Anda: jika Thea yang memeriksa, email dari semua folder kotak email pemeriksaan; jika manusia yang memeriksa, gambar dari database kami. Setelah pemeriksaan oleh Thea, Anthropic menghapus permintaan pemeriksaan setelah masa simpan yang ditetapkan dalam ketentuan komersialnya. Kami hanya menyimpan keputusan, alasannya jika ditolak, jenis dokumen, apakah swafoto dilampirkan, tanggal pengiriman, keputusan dan penghapusan, versi dan waktu persetujuan Anda, serta hash SHA-256 dari file dokumen. Hash tidak dapat diubah kembali menjadi gambar; kami memakainya hanya untuk mendeteksi file dokumen yang sama di beberapa akun. Data ini kami simpan selama akun Anda ada dan kami hapus bersama akun tersebut. Dasar hukum untuk menyimpannya, untuk batas selama masa tunggu, dan untuk menyimpan bukti persetujuan Anda (Pasal 7 ayat (1) GDPR) adalah kepentingan sah kami dalam mencegah penipuan pembayaran dan chargeback (Pasal 6 ayat (1) huruf f GDPR). Anda dapat mengajukan keberatan berdasarkan Pasal 21 GDPR.",
+      paymentAppeal:
+        "Jika Anda mengajukan banding setelah kami mengembalikan pembayaran kartu untuk mencegah penipuan, kami meminta dokumen identitas dan swafoto bersama dokumen serta kode sekali pakai yang ditulis tangan, seperti dijelaskan di atas. Kami mencocokkan empat digit terakhir kartu dan negara penerbitnya dengan catatan Whop atau Stripe. Kami menyimpan hasil pencocokan dan menghapus data kartu yang Anda masukkan. Pengelola layanan memeriksa sendiri banding Anda. Kami menyimpan foto di server kami di Jerman dan menghapusnya segera setelah keputusan dibuat. Kami tidak mengirimkan foto melalui email atau kepada penyedia AI. Persetujuan eksplisit Anda mencakup pengunggahan foto, pemeriksaan, dan pencocokan wajah (Pasal 6 ayat (1) huruf a dan Pasal 9 ayat (2) huruf a GDPR). Catatan verifikasi, termasuk bukti persetujuan dan hash file dokumen, mengikuti aturan penyimpanan yang sama seperti di atas.",
     },
     guestMedia: {
       title: "Media yang Dibuat Tanpa Akun",

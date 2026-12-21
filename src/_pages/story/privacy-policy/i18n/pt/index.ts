@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
         billing: "Informações de faturamento e pagamento",
         payment: "Forma de pagamento e detalhes da transação",
         idDocument:
-          "Foto de um documento de identidade e uma selfie segurando o documento (somente se você escolher a verificação de identidade para a API; apagadas logo após a decisão)",
+          "Foto de um documento de identidade e uma selfie segurando o documento se você pedir a verificação de identidade para a API ou recorrer após um reembolso de pagamento com cartão para prevenir fraudes. Apagamos as duas imagens logo após a decisão.",
       },
     },
     socialMediaData: {
@@ -367,7 +367,8 @@ export const translations: typeof enTranslations = {
         "Não foi possível salvar sua oposição. Recarregue a página e tente de novo.",
     },
     apiIdCheck: {
-      title: "Verificação de identidade para a API",
+      title:
+        "Verificação de identidade para a API e para recursos sobre pagamentos com cartão",
       details:
         "Para evitar fraudes com cartão e chargebacks, os créditos pagos com cartão em uma conta nova só podem ser usados pela API (/v1) até uma cota fixa de créditos durante os primeiros 14 dias após o primeiro pagamento com cartão. Essa cota vale para os 14 dias inteiros, não por dia. O chat não é afetado, e créditos pagos com criptomoedas ou concedidos por nós podem ser usados integralmente. Depois de um reembolso ou chargeback, os 14 dias recomeçam no seu próximo pagamento com cartão. Se não quiser esperar, você pode liberar a API antes com uma verificação de identidade na página de chaves de API. A verificação é voluntária.",
       review:
@@ -384,6 +385,8 @@ export const translations: typeof enTranslations = {
         "Você pode revogar seus consentimentos a qualquer momento, com efeito para o futuro, por e-mail ou excluindo sua conta. Se ainda não houver decisão, apagamos suas imagens sem analisá-las. Se a verificação já tiver liberado sua API, a liberação termina e voltam a valer as regras normais: a API é liberada 14 dias após o seu primeiro pagamento com cartão. A revogação não afeta a licitude do tratamento feito antes dela.",
       retention:
         "Logo após a decisão, aprovada ou recusada, apagamos suas imagens: na análise pela Thea, o e-mail de todas as pastas da caixa de verificação; na análise por uma pessoa, as imagens do nosso banco de dados. Depois de uma análise pela Thea, a Anthropic apaga a solicitação de verificação após o prazo de retenção definido nos seus termos comerciais. Guardamos apenas a decisão, o motivo em caso de recusa, o tipo de documento, se havia selfie, as datas de envio, decisão e exclusão, a versão e o horário dos seus consentimentos e um hash SHA-256 do arquivo do documento. O hash não permite reconstruir a imagem; usamos ele apenas para detectar o mesmo arquivo de documento em várias contas. Guardamos esses dados enquanto sua conta existir e os apagamos junto com ela. A base legal para guardá-los, para o limite do período de espera e para manter a prova do seu consentimento (art. 7, n.º 1, do GDPR) é o nosso interesse legítimo em evitar fraudes de pagamento e chargebacks (art. 6, n.º 1, alínea f, do GDPR). Você pode se opor com base no art. 21 do GDPR.",
+      paymentAppeal:
+        "Se você recorrer após reembolsarmos um pagamento com cartão para prevenir fraudes, pedimos um documento de identidade e uma selfie com o documento e um código de uso único escrito à mão, conforme explicado acima. Comparamos os quatro últimos dígitos do cartão e o país de emissão com os dados registrados pela Whop ou pela Stripe. Guardamos o resultado da comparação e descartamos os dados do cartão que você informou. O operador do serviço analisa o recurso pessoalmente. Guardamos as imagens nos nossos servidores na Alemanha e as apagamos logo após a decisão. Não enviamos as imagens por e-mail nem a provedores de IA. Seu consentimento explícito abrange o envio das imagens, a análise e a comparação facial (artigos 6(1)(a) e 9(2)(a) do RGPD). Os dados da verificação, incluindo o registro do consentimento e o hash do arquivo do documento, seguem as mesmas regras de retenção descritas acima.",
     },
     guestMedia: {
       title: "Mídia Criada sem Conta",

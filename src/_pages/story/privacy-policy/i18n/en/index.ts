@@ -40,7 +40,7 @@ export const translations = {
         billing: "Billing and payment information",
         payment: "Payment method and transaction details",
         idDocument:
-          "Photo of an identity document and a selfie holding it (only if you choose the ID check for the API; deleted right after the decision)",
+          "Photo of an identity document and a selfie holding it (if you request an API ID check or appeal a card payment refund issued to prevent fraud). We delete both images right after the decision.",
       },
     },
     socialMediaData: {
@@ -366,7 +366,7 @@ export const translations = {
       error: "We couldn’t save your objection. Reload the page and try again.",
     },
     apiIdCheck: {
-      title: "ID check for the API",
+      title: "ID checks for API access and card payment appeals",
       details:
         "To prevent card fraud and chargebacks, credits paid by card on a new account can be used through the API (/v1) only up to a fixed credit allowance during the first 14 days after the first card payment. The allowance covers the whole 14 days; it is not a daily amount. Chat is not affected, and credits paid with crypto or granted by us can be used in full. After a refund or a chargeback the 14 days start again with your next card payment. If you do not want to wait, you can unlock the API early with an ID check on the API keys page. The ID check is voluntary.",
       review:
@@ -383,6 +383,8 @@ export const translations = {
         "You can withdraw your consents at any time with effect for the future, by email or by deleting your account. If no decision has been made yet, we then delete your images without a review. If the check has already unlocked your API, the unlock ends and the normal rules apply again: the API unlocks 14 days after your first card payment. The withdrawal does not affect the lawfulness of the processing before it.",
       retention:
         "Right after the decision, approved or rejected, we delete your images: for a check by Thea, the email from every folder of the review mailbox; for a check by a person, the images from our database. After a check by Thea, Anthropic deletes the review request after the retention period set in its commercial terms. We keep only the decision, its reason if rejected, the document type, whether a selfie was attached, the dates of submission, decision and deletion, the version and time of your consents, and a SHA-256 hash of the document file. The hash cannot be turned back into the image; we use it only to detect the same document file on several accounts. We keep these details as long as your account exists and delete them with your account. Legal basis for keeping them, for the limit during the waiting period and for keeping proof of your consent (Article 7(1) GDPR) is our legitimate interest in preventing payment fraud and chargebacks (Article 6(1)(f) GDPR). You can object to this under Article 21 GDPR.",
+      paymentAppeal:
+        "To verify your appeal after we refund a card payment to prevent fraud, we ask for an identity document and a selfie with the document and a handwritten one-time code, as described above. We compare the last four digits you give us and the country where your card was issued with the details recorded by Whop or Stripe. We keep the match result and discard the details you entered. The service operator reviews the appeal in person. We store the images on our servers in Germany and delete them right after the decision. We do not email the images or send them to an AI provider. Your explicit consent covers the upload, review and face comparison (Articles 6(1)(a) and 9(2)(a) GDPR). The same retention rules for the ID check record, including the consent record and document file hash, apply to the appeal.",
     },
     guestMedia: {
       title: "Media Created Without an Account",

@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
         billing: "Datos de facturación y pago",
         payment: "Método de pago y detalles de las transacciones",
         idDocument:
-          "Foto de un documento de identidad y un selfie sosteniéndolo (solo si eliges la verificación de identidad para la API; se borra justo después de la decisión)",
+          "Foto de un documento de identidad y un selfie sosteniéndolo, si solicitas una verificación de identidad para la API o presentas una reclamación tras un reembolso de un pago con tarjeta para prevenir el fraude. Borramos ambas imágenes justo después de tomar la decisión.",
       },
     },
     socialMediaData: {
@@ -370,7 +370,8 @@ export const translations: typeof enTranslations = {
         "No pudimos guardar tu solicitud. Recarga la página y vuelve a intentarlo.",
     },
     apiIdCheck: {
-      title: "Verificación de identidad para la API",
+      title:
+        "Verificación de identidad para la API y para reclamaciones sobre pagos con tarjeta",
       details:
         "Para evitar fraudes con tarjeta y contracargos, los créditos pagados con tarjeta en una cuenta nueva solo pueden usarse a través de la API (/v1) hasta una cantidad fija de créditos durante los primeros 14 días después del primer pago con tarjeta. Esa cantidad vale para los 14 días completos, no por día. El chat no se ve afectado, y los créditos pagados con criptomonedas o concedidos por nosotros pueden usarse íntegramente. Tras un reembolso o un contracargo, los 14 días vuelven a empezar con tu siguiente pago con tarjeta. Si no quieres esperar, puedes desbloquear la API antes con una verificación de identidad en la página de claves de API. La verificación es voluntaria.",
       review:
@@ -387,6 +388,8 @@ export const translations: typeof enTranslations = {
         "Puedes retirar tus consentimientos en cualquier momento con efectos para el futuro, por correo electrónico o eliminando tu cuenta. Si aún no hay decisión, borramos tus imágenes sin revisarlas. Si la verificación ya desbloqueó tu API, el desbloqueo termina y vuelven a aplicarse las reglas normales: la API se desbloquea 14 días después de tu primer pago con tarjeta. La retirada no afecta a la licitud del tratamiento anterior.",
       retention:
         "Justo después de la decisión, se apruebe o se rechace, borramos tus imágenes: si revisó Thea, el correo de todas las carpetas del buzón de revisión; si revisó una persona, las imágenes de nuestra base de datos. Tras una revisión de Thea, Anthropic borra la solicitud de revisión tras el plazo de conservación fijado en sus condiciones comerciales. Solo guardamos la decisión, su motivo si se rechaza, el tipo de documento, si se adjuntó un selfie, las fechas de envío, decisión y borrado, la versión y la hora de tus consentimientos y un hash SHA-256 del archivo del documento. El hash no permite reconstruir la imagen; lo usamos solo para detectar el mismo archivo de documento en varias cuentas. Conservamos estos datos mientras exista tu cuenta y los borramos con ella. La base jurídica para conservarlos, para el límite del periodo de espera y para guardar la prueba de tu consentimiento (art. 7.1 RGPD) es nuestro interés legítimo en prevenir fraudes de pago y contracargos (art. 6.1.f RGPD). Puedes oponerte conforme al art. 21 RGPD.",
+      paymentAppeal:
+        "Si presentas una reclamación después de que reembolsemos un pago con tarjeta para prevenir el fraude, te pedimos un documento de identidad y un selfie con el documento y un código de un solo uso escrito a mano, tal como se explica arriba. Comparamos los últimos cuatro dígitos de tu tarjeta y su país de emisión con los datos que constan en Whop o Stripe. Guardamos el resultado del cotejo y descartamos los datos que introdujiste. El operador del servicio revisa la reclamación personalmente. Guardamos las imágenes en nuestros servidores de Alemania y las borramos en cuanto se toma una decisión. No las enviamos por correo ni a ningún proveedor de IA. Tu consentimiento explícito abarca el envío de las imágenes, la revisión y la comparación facial (artículos 6.1.a y 9.2.a del RGPD). El registro de la verificación, incluido el del consentimiento y el hash del archivo del documento, se conserva según las mismas reglas indicadas arriba.",
     },
     guestMedia: {
       title: "Archivos multimedia creados sin cuenta",
