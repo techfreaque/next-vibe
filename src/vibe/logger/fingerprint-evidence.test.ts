@@ -2367,6 +2367,29 @@ it("groups run_code stops by stop kind, not by per-run measurements", () => {
   expect(fingerprintFromEvidence("error", null, message, [sample])).not.toBe(key);
 });
 
+it("keeps sandbox crashes separate from wall limits across direct and wrapped Python calls", () => {
+  const message = "[AI Tool] Tool call failed";
+  const stop = {
+    toolName: "run_code",
+    errorKey: "errorTypes.bad_request",
+    denialCode: "run-code-wall-limit",
+    denialEvidence: { kind: "wall-limit", wallMs: 300003, cpuSeconds: 0.18 },
+  };
+  const wall = fingerprintFromEvidence("error", null, message, [stop]);
+  expect(wall).toBeDefined();
+  expect(fingerprintFromEvidence("error", null, message, [{
+    ...stop,
+    toolName: "execute-tool",
+    targetToolName: "run-code",
+  }])).toBe(wall);
+  expect(fingerprintFromEvidence("error", null, message, [{
+    ...stop,
+    toolName: "python",
+    denialCode: "run-code-crashed",
+    denialEvidence: { kind: "crashed", wallMs: 200, cpuSeconds: 0.18 },
+  }])).not.toBe(wall);
+});
+
 it("groups one provider mail block across alerts with changing counts", () => {
   const message = "Email delivery blocked by outlook.com";
   const alert = (affectedRecipients: number, firstBounceAgeMs: number): string | undefined =>

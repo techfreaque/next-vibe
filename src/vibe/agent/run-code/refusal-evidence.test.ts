@@ -71,6 +71,7 @@ it("keeps the active Python limit and observed runtime on the HTTP refusal", asy
       expect(result.message).not.toContain("internal sandbox diagnostic");
       expect(httpFailureSource(result)).toMatchObject({
         stage: "handler-result",
+        denialCode: "run-code-wall-limit",
         evidence: {
           kind: "wall-limit",
           wallMs,

@@ -11,6 +11,10 @@ import {
   CORTEX_READ_ALIAS,
 } from "../agent/cortex/constants";
 import { IMAGE_GEN_ALIAS } from "../agent/image-generation/constants";
+import {
+  RUN_CODE_ALIAS,
+  RUN_CODE_KEBAB_ALIAS,
+} from "../agent/run-code/constants";
 import { EXECUTE_TOOL_ALIAS } from "../execute-tool/constants";
 import { classifyHubWsFailure } from "../realtime/core/hub-ws-failure";
 import {
@@ -1208,6 +1212,23 @@ function getEvidence(
     const target = field("targetToolName") ?? tool;
     const denial = field("denialCode");
     const detail = fields.get("denialEvidence");
+    if (
+      (target === RUN_CODE_ALIAS ||
+        target === RUN_CODE_KEBAB_ALIAS ||
+        target === "python") &&
+      isEvidenceRecord(detail)
+    ) {
+      const stop = fingerprintFields([detail]).get("kind");
+      if (typeof stop === "string" && denial === `run-code-${stop}`) {
+        return [
+          RUN_CODE_ALIAS,
+          RUN_CODE_ALIAS,
+          errorKey,
+          field("field"),
+          denial,
+        ];
+      }
+    }
     if (
       target === "[unrecognized]" &&
       denial === "image-model-does-not-accept-reference" &&

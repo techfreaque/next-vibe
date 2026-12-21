@@ -363,7 +363,7 @@ export class RunCodeRepository {
               : ErrorResponseTypes.BAD_REQUEST,
         }),
         "handler-result",
-        undefined,
+        `run-code-${outcome.kind}`,
         { ...resources, ...budgets },
       );
     }
