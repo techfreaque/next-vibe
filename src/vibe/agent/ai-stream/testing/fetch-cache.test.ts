@@ -1,6 +1,34 @@
 import { describe, expect, it } from "bun:test";
 
-import { parseFixtureRequestBody } from "./fetch-cache";
+import { buildResFile, parseFixtureRequestBody } from "./fetch-cache";
+
+describe("fixture responses", () => {
+  it("redacts OpenRouter embedding IDs and edge headers without changing vectors", () => {
+    const url = "https://openrouter.ai/api/v1/embeddings";
+    const headers = new Headers({
+      "content-type": "application/json",
+      "CF-Ray": "test-edge-id",
+      "X-Generation-Id": "test-generation-id",
+    });
+    const data = [{ index: 0, embedding: [0.1, -0.5] }];
+    const bytes = new TextEncoder().encode(JSON.stringify({ id: "test-id", data }));
+
+    expect(buildResFile(url, 200, headers, bytes)).toEqual({
+      type: "json",
+      url,
+      status: 200,
+      headers: {
+        "content-type": "application/json",
+        "cf-ray": "[redacted]",
+        "x-generation-id": "[redacted]",
+      },
+      body: { id: "[redacted]", data },
+    });
+    expect(headers.get("cf-ray")).toBe("test-edge-id");
+    expect(buildResFile("https://example.test/jobs", 200, headers, bytes))
+      .toHaveProperty("body.id", "test-id");
+  });
+});
 
 describe("fixture request bodies", () => {
   const body = JSON.stringify({ key: "test-credential", prompt: "A red ball" });

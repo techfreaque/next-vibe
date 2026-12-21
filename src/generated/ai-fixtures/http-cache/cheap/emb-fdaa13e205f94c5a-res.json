@@ -5,7 +5,7 @@
   "headers": {
     "access-control-allow-origin": "*",
     "access-control-expose-headers": "X-Generation-Id,cf-ray",
-    "cf-ray": "a18229882af8cd05-FRA",
+    "cf-ray": "[redacted]",
     "connection": "keep-alive",
     "content-encoding": "gzip",
     "content-type": "application/json",
@@ -17,7 +17,7 @@
     "x-content-type-options": "nosniff"
   },
   "body": {
-    "id": "gen-emb-1783545934-hnQAW45Z1y2E1FXzy6uj",
+    "id": "[redacted]",
     "object": "list",
     "data": [
       {

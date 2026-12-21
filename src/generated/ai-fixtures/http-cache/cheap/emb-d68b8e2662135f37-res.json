@@ -5,7 +5,7 @@
   "headers": {
     "access-control-allow-origin": "*",
     "access-control-expose-headers": "X-Generation-Id,cf-ray",
-    "cf-ray": "a181d6b989e3d2a5-FRA",
+    "cf-ray": "[redacted]",
     "connection": "keep-alive",
     "content-encoding": "gzip",
     "content-type": "application/json",
@@ -381,6 +381,6 @@
       }
     },
     "provider": "DeepInfra",
-    "id": "gen-emb-1783542542-D0CaXXeCN7cgTJmouMUC"
+    "id": "[redacted]"
   }
 }

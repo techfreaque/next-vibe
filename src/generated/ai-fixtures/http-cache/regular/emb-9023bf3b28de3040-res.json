@@ -6,7 +6,7 @@
     "access-control-allow-origin": "*",
     "access-control-expose-headers": "WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,cf-ray",
     "alt-svc": "h3=\":443\"; ma=86400",
-    "cf-ray": "a5b85d6a2e3a35f0-FRA",
+    "cf-ray": "[redacted]",
     "connection": "keep-alive",
     "content-encoding": "gzip",
     "content-type": "application/json",
@@ -16,10 +16,10 @@
     "server": "cloudflare",
     "transfer-encoding": "chunked",
     "x-content-type-options": "nosniff",
-    "set-cookie": "__cf_bm=3r3IjEfzfzD3iPPcVEtlVO8FRpgHvUWKfGSwJ9dW30o-1794851708.503421-1.0.1.1-DNn.dLg29g4gNUrDo1Gxt0qcsqxjnq78y9t1mKg6lS74PKFU7V8w_MXW8xD3UwnRsYthXJRiIACxY0jCz_W13N5A577TZzOcKQcXiVqQkUYYvwxxDLaMuNNkOv7qEvBq; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=openrouter.ai; Expires=Mon, 16 Nov 2026 18:25:09 GMT"
+    "set-cookie": "[redacted]"
   },
   "body": {
-    "id": "gen-emb-1794851708-3MEtxfP2F0UQ80g6BtiC",
+    "id": "[redacted]",
     "object": "list",
     "data": [
       {

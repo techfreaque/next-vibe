@@ -516,11 +516,10 @@ export async function readFixturePrefix(
 }
 
 /**
- * Credential-bearing header names (Authorization, X-Api-Key, Brave's
- * X-Subscription-Token). Fixtures are committed - secrets never reach disk.
+ * Credentials and provider diagnostics belong to the live exchange only.
  */
-const SECRET_HEADER =
-  /^(authorization|cookie|set-cookie|x-api-key|x-subscription-token)$/i;
+const PRIVATE_FIXTURE_HEADER =
+  /^(authorization|cookie|set-cookie|x-api-key|x-subscription-token|cf-ray|(?:x-)?request-id|x-openrouter-request-id|x-generation-id)$/i;
 /** Query params that carry API keys (Scrappey's "key", "api_key", "token"). */
 const SECRET_QUERY_PARAM = /^(key|api_?key|token|access_token)$/i;
 
@@ -539,15 +538,7 @@ function redactUrl(url: string): string {
   }
 }
 
-function headersToRecord(headers: Headers): Record<string, string> {
-  const out: Record<string, string> = {};
-  headers.forEach((v, k) => {
-    out[k] = SECRET_HEADER.test(k) ? "[redacted]" : v;
-  });
-  return out;
-}
-
-function sanitiseRequestHeaders(
+function sanitiseFixtureHeaders(
   headers: RequestInit["headers"],
 ): Record<string, string> {
   if (!headers) {
@@ -563,7 +554,7 @@ function sanitiseRequestHeaders(
         : Object.entries(headers);
   const out: Record<string, string> = {};
   for (const [k, v] of entries) {
-    out[k] = SECRET_HEADER.test(k) ? "[redacted]" : v;
+    out[k] = PRIVATE_FIXTURE_HEADER.test(k) ? "[redacted]" : v;
   }
   return out;
 }
@@ -758,13 +749,14 @@ function isBinaryContentType(contentType: string): boolean {
   );
 }
 
-function buildResFile(
+export function buildResFile(
   rawUrl: string,
   status: number,
-  headers: Record<string, string>,
+  rawHeaders: Headers,
   bytes: Uint8Array,
 ): ResFile {
   const url = redactUrl(rawUrl);
+  const headers = sanitiseFixtureHeaders(rawHeaders);
   const contentType = headers["content-type"] ?? "";
   if (contentType.includes("event-stream")) {
     const text = new TextDecoder().decode(bytes);
@@ -785,12 +777,22 @@ function buildResFile(
   try {
     const parsed = z.json().safeParse(JSON.parse(text));
     if (parsed.success) {
+      const body = parsed.data;
+      const endpoint = URL.parse(rawUrl);
+      const isOpenRouterEmbedding =
+        endpoint?.hostname === "openrouter.ai" &&
+        endpoint.pathname === "/api/v1/embeddings";
       return {
         type: "json",
         url,
         status,
         headers,
-        body: parsed.data,
+        body:
+          isOpenRouterEmbedding &&
+          isJsonRecord(body) &&
+          typeof body.id === "string"
+            ? { ...body, id: "[redacted]" }
+            : body,
       };
     }
     return { type: "text", url, status, headers, body: text };
@@ -1073,7 +1075,6 @@ async function engineFetch(
       throw liveErr;
     }
     watchdog.touchIdle(30_000);
-    const responseHeaders = headersToRecord(real.headers);
 
     mkdirSync(testCaseDir, { recursive: true });
 
@@ -1081,7 +1082,7 @@ async function engineFetch(
     const reqEntry: ReqFile = {
       url: redactUrl(url),
       method: init?.method ?? "GET",
-      headers: sanitiseRequestHeaders(init?.headers),
+      headers: sanitiseFixtureHeaders(init?.headers),
       body: parseFixtureRequestBody(bodyStr, url),
     };
     writeFileSync(
@@ -1112,12 +1113,7 @@ async function engineFetch(
           merged.set(c, offset);
           offset += c.length;
         }
-        const resEntry = buildResFile(
-          url,
-          real.status,
-          responseHeaders,
-          merged,
-        );
+        const resEntry = buildResFile(url, real.status, real.headers, merged);
         writeFileSync(rp, JSON.stringify(resEntry, null, 2), "utf-8");
       };
       // Pump the reader (first chunk already read) through to the caller,
@@ -1176,7 +1172,7 @@ async function engineFetch(
     // Non-streaming: body already buffered inside the retry loop.
     watchdog.clear();
     const bytes = bufferedBody ?? new Uint8Array(0);
-    const resEntry = buildResFile(url, real.status, responseHeaders, bytes);
+    const resEntry = buildResFile(url, real.status, real.headers, bytes);
     writeFileSync(rp, JSON.stringify(resEntry, null, 2), "utf-8");
 
     return new Response(bytesToStream(bytes), {
