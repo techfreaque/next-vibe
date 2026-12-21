@@ -10,7 +10,8 @@
  * This derives the answer from the commit instead of the tree:
  *   1. export HEAD (`git archive`) into `.tmp/gen-commit/`, secretless like the
  *      deploy gate (`.env.example` as `.env`, no API keys, no DB URLs);
- *   2. run `vibe gen --force` there (a second pass when the env index changed);
+ *   2. run `vibe gen --force` there with Git history pinned to the export SHA
+ *      (a second pass when the env index changed);
  *   3. diff the export against HEAD with a throwaway index (read-only on the repo);
  *   4. commit exactly those files with `git commit --only`. Tree files that hold
  *      other agents' uncommitted changes are restored afterwards (3-way merged
@@ -313,6 +314,32 @@ async function scanDrift(
   if (exportError) {
     return failInline({
       message: exportError,
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    });
+  }
+
+  // The model changelog reads Git history. Give the export its own detached
+  // HEAD and refs, with read access to the source repository's objects.
+  const history = await runCommand("git", ["init", "--quiet", "--template="], {
+    cwd: exportDir,
+    env: gitEnv,
+  });
+  if (history.code !== 0) {
+    return failInline({
+      message: `Could not initialize Git history in the export: ${history.error ?? history.stderr}`,
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    });
+  }
+  const objectInfo = join(exportDir, ".git", "objects", "info");
+  writeFileSync(join(objectInfo, "alternates"), `${join(gitDir, "objects")}\n`);
+  const pinned = await runCommand(
+    "git",
+    ["update-ref", "--no-deref", "HEAD", sha],
+    { cwd: exportDir, env: gitEnv },
+  );
+  if (pinned.code !== 0) {
+    return failInline({
+      message: `Could not pin Git history to ${sha}: ${pinned.error ?? pinned.stderr}`,
       errorType: ErrorResponseTypes.INTERNAL_ERROR,
     });
   }

@@ -6,6 +6,10 @@ import { describe, expect, it } from "vitest";
 import { parsePriceFactors } from "@/vibe/agent/models/model-changelog/extract";
 
 import {
+  FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE,
+  FREE_TIER_STANDARD_MARKUP_PERCENTAGE,
+} from "./constants";
+import {
   applyRampStep,
   nextRampStep,
   PRICE_RAMP,
@@ -49,16 +53,19 @@ describe("price ramp", () => {
       expect(["notDue", "atTarget", "disabled"]).toContain(
         nextRampStep(PRICE_RAMP, current, "2000-01-01").kind,
       );
-      const [first] = PRICE_RAMP.steps;
-      expect(first?.standardMarkup ?? 0).toBeGreaterThan(
-        current.standardMarkup,
-      );
-      // No single step raises the credit price by more than 4%.
-      let previous = 1 + current.standardMarkup;
-      for (const step of PRICE_RAMP.steps) {
-        expect((1 + step.standardMarkup) / previous).toBeLessThanOrEqual(1.04 + 1e-6);
-        previous = 1 + step.standardMarkup;
-      }
+    }
+    // The free tier keeps the markups from before the approved paid ramp.
+    let previousStandard = 1 + FREE_TIER_STANDARD_MARKUP_PERCENTAGE;
+    let previousOpenRouter = 1 + FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE;
+    for (const step of PRICE_RAMP.steps) {
+      const standard = 1 + step.standardMarkup;
+      const openRouter = 1 + step.openrouterMarkup;
+      expect(standard / previousStandard).toBeGreaterThan(1);
+      expect(openRouter / previousOpenRouter).toBeGreaterThan(1);
+      expect(standard / previousStandard).toBeLessThanOrEqual(1.04 + 1e-6);
+      expect(openRouter / previousOpenRouter).toBeLessThanOrEqual(1.04 + 1e-6);
+      previousStandard = standard;
+      previousOpenRouter = openRouter;
     }
   });
 
