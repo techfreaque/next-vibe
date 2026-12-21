@@ -205,7 +205,8 @@ export async function compactVideoForVision(
     const workspaceWaitMs = Math.round(performance.now() - startedAt);
     const inputPath = await workspace.writeInput("input.media", rawBytes);
     const outputPath = workspace.file("compact.mp4");
-    const scaleFilter = `scale='min(${String(plan.maxDimension)},iw)':'min(${String(plan.maxDimension)},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=${String(plan.targetFps)}`;
+    // Drop frames before scaling so only frames sent to vision are resized.
+    const videoFilter = `fps=${String(plan.targetFps)},scale='min(${String(plan.maxDimension)},iw)':'min(${String(plan.maxDimension)},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2`;
     const audioArgs = probe?.audio
       ? ["-c:a", "aac", "-b:a", "64k", "-ac", "1"]
       : ["-an"];
@@ -213,7 +214,7 @@ export async function compactVideoForVision(
       "-i",
       inputPath,
       "-vf",
-      scaleFilter,
+      videoFilter,
       "-c:v",
       "libx264",
       "-preset",

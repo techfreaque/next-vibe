@@ -199,7 +199,10 @@ describe("compactVideoForVision", () => {
         return originalWorkspace(jobLogger, (workspace) =>
           job({
             ...workspace,
-            ffmpeg: async () => ({ ok: true, stdout: "" }),
+            ffmpeg: async (args) => {
+              expect(args[args.indexOf("-vf") + 1]).toMatch(/^fps=[^,]+,scale=/);
+              return { ok: true, stdout: "" };
+            },
             readOutput: async () => oversizedOutput,
           }),
         );
