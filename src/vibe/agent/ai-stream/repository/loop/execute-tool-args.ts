@@ -74,11 +74,13 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 
 import type { ToolCall } from "../../../chat/db";
 import {
+  balancedJsonEnd,
   maskedMarkupShape,
   maskedMarkupTailShape,
 } from "../../providers/shared/prompt-tool-call-parser";
 import {
   describeJsonFailure,
+  parsesAsJson,
   repairToolArguments,
 } from "../../providers/shared/tool-args-repair";
 import { reescapeLooseJsonObject } from "./loose-json-record";
@@ -301,8 +303,15 @@ export function describeMalformedToolJson(
     return undefined;
   }
   const json = value.trim();
+  const firstValueEnd = balancedJsonEnd(json, 0);
+  const firstParsableChars =
+    firstValueEnd !== null &&
+    firstValueEnd < json.length &&
+    parsesAsJson(json.slice(0, firstValueEnd))
+      ? firstValueEnd
+      : null;
   return {
-    reason: describeJsonFailure(json, null),
+    reason: describeJsonFailure(json, firstParsableChars),
     chars: json.length,
     shape: jsonPunctuationOnly(maskedMarkupShape(json)),
     tailShape:

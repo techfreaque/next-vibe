@@ -1496,7 +1496,7 @@ function isPlainJsonAnswer(
 }
 
 /** Offset just past the JSON value starting at `start`, or null if unclosed. */
-function balancedJsonEnd(text: string, start: number): number | null {
+export function balancedJsonEnd(text: string, start: number): number | null {
   let depth = 0;
   let inString = false;
   let escaped = false;

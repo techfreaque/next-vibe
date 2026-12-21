@@ -2043,6 +2043,36 @@ it("keeps the malformed argument shape when the provider supplied no wire receip
   expect(JSON.stringify(warning)).not.toContain("✨");
 });
 
+it("asks the model to remove text after a whole argument object before retrying", async () => {
+  const takeWireEvidence = toolCallWire.takeToolCallWireEvidence;
+  spyOn(toolCallWire, "takeToolCallWireEvidence").mockImplementation((id) => {
+    takeWireEvidence(id);
+    return undefined;
+  });
+  const args = `${JSON.stringify(rename)}extra-marker`;
+  const { loop, dispatch, stored, warnings } = makeRenameReplay(
+    [{ answer: "Hello!", args }, { args: rename }],
+    false,
+    getChatModelById(ChatModelId.UNCENSORED_LM_V1_2),
+  );
+  await loop.run();
+
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+  expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
+    "Remove everything after the object's closing brace.",
+  );
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    toolValidationTurnEvidence: {
+      wire: null,
+      argumentsJson: { reason: "trailing-content", chars: args.length },
+    },
+  });
+  expect(JSON.stringify(warning)).not.toContain("extra-marker");
+});
+
 it("explains a missing wrapper target before the model retries", async () => {
   const { loop, dispatch, requestBodies, stored, warnings } = makeRenameReplay([
     { answer: "Hello!", args: { input: { title: "Weekend plans" } } },

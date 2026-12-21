@@ -377,13 +377,20 @@ async function logValidationFailure(
   // even when the SDK has no provider delta receipt for the tool call.
   const invalidWireJson = wire?.repair === "unparsable";
   const invalidJson = invalidWireJson || argumentsEncoding === "malformed-json";
+  const argumentsJson = wire
+    ? undefined
+    : describeMalformedToolJson(raw, argumentsEncoding);
+  const trailingContent =
+    (wire?.jsonFailure ?? argumentsJson?.reason) === "trailing-content";
   // The output limit cut the arguments: say so, not "invalid JSON", or the
   // model re-sends the same long call (truncated-tool-calls.ts).
   const cutAtOutputLimit = invalidWireJson && wire.streamBoundary === "length";
   const detail = cutAtOutputLimit
     ? truncatedToolCallNote(truncatedCallTarget(call.toolName, raw), null)
     : invalidJson
-      ? "Tool arguments arrived as invalid JSON. Send one complete JSON object matching the tool argument schema."
+      ? trailingContent
+        ? "Tool arguments arrived as invalid JSON. Send one complete JSON object matching the tool argument schema. Remove everything after the object's closing brace."
+        : "Tool arguments arrived as invalid JSON. Send one complete JSON object matching the tool argument schema."
       : issues;
   const target = invalidJson ? undefined : wrappedToolName;
   const input = isPlainRecord(raw) ? raw["input"] : undefined;
@@ -540,9 +547,7 @@ async function logValidationFailure(
         : {
             argumentsShape: describeToolArgShape(raw),
             argumentsEncoding,
-            argumentsJson: wire
-              ? undefined
-              : describeMalformedToolJson(raw, argumentsEncoding),
+            argumentsJson,
           }),
     },
   };
