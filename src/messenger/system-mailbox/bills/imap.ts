@@ -6,6 +6,7 @@ import type Imap from "imap";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { concatBuffersChunked } from "@/messenger/mail-parser/chunked-buffer";
 import { createImap } from "@/messenger/providers/email/imap-client/safe-imap";
 
 import type { SystemMailboxConfig } from "../config";
@@ -101,7 +102,8 @@ function search(
 function readMail(imap: Imap, uid: number): Promise<BillMailboxMessage | null> {
   return new Promise((resolve) => {
     const fetch = imap.fetch(uid, { bodies: "", markSeen: false, size: true });
-    let result: BillMailboxMessage | null = null;
+    let pending: { uid: number; parts: Buffer[]; oversized: boolean } | null =
+      null;
     fetch.on("message", (message) => {
       let total = 0;
       const parts: Buffer[] = [];
@@ -126,15 +128,30 @@ function readMail(imap: Imap, uid: number): Promise<BillMailboxMessage | null> {
       });
       message.once("end", () => {
         if (selectedUid === uid) {
-          result = {
+          pending = {
             uid,
-            raw: total > maxMessageBytes ? null : Buffer.concat(parts),
+            parts,
+            oversized: total > maxMessageBytes,
           };
         }
       });
     });
     fetch.once("error", () => resolve(null));
-    fetch.once("end", () => resolve(result));
+    fetch.once("end", () => {
+      if (!pending) {
+        resolve(null);
+        return;
+      }
+      const matched = pending;
+      if (matched.oversized) {
+        resolve({ uid: matched.uid, raw: null });
+        return;
+      }
+      void concatBuffersChunked(matched.parts).then(
+        (raw) => resolve({ uid: matched.uid, raw }),
+        () => resolve(null),
+      );
+    });
   });
 }
 

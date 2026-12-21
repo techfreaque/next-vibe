@@ -16,6 +16,7 @@ import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 
 import { getSrcDir } from "@/env/paths";
 
+import { BUFFER_COPY_SLICE_BYTES, ownBufferChunked } from "./chunked-buffer";
 import type {
   MailParseOptions,
   MailParseReply,
@@ -119,13 +120,6 @@ function send(
   });
 }
 
-/** A copy of the bytes in an ArrayBuffer of their own (transferable). */
-function ownBuffer(bytes: Uint8Array): ArrayBuffer {
-  const own = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(own).set(bytes);
-  return own;
-}
-
 /** Structured clone turns each attachment Buffer into a plain Uint8Array. */
 function rehydrate(mail: ParsedMail): ParsedMail {
   for (const attachment of mail.attachments) {
@@ -153,8 +147,19 @@ export async function parseMail(
     // Copy once into an ArrayBuffer of its own (the caller keeps its Buffer,
     // which may be a pooled slice) and transfer it: a structured clone copied
     // the whole mail again on this thread (prod [EventLoop] 5UNrcYvC 12-19
-    // 03:33: 102 ms stall in support-tickets-mail-sync on the raw copy).
-    const bytes = typeof raw === "string" ? undefined : ownBuffer(raw);
+    // 03:33: 102 ms stall in support-tickets-mail-sync on the raw copy), and
+    // a synchronous copy of a multi-MB mail faults thousands of pages in one
+    // turn (prod [EventLoop] y37fecNU 12-20 15:16: 437 ms stall).
+    const bytes =
+      typeof raw === "string"
+        ? undefined
+        : raw.byteLength <= BUFFER_COPY_SLICE_BYTES
+          ? ((): ArrayBuffer => {
+              const own = new ArrayBuffer(raw.byteLength);
+              new Uint8Array(own).set(raw);
+              return own;
+            })()
+          : await ownBufferChunked(raw);
     const reply = await send(
       {
         id: state.nextId++,

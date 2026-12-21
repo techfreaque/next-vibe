@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "bun:test";
 
+import { concatBuffersChunked, ownBufferChunked } from "./chunked-buffer";
 import {
   closeMailParserWorker,
   MailParseError,
@@ -92,5 +93,33 @@ describe("parseMail", () => {
     expect(await outcome).toBeInstanceOf(MailParseError);
     const mail = await parseMail(raw);
     expect(mail.subject).toBe("Grüße");
+  });
+
+  it("yields to the event loop when copying and concatenating multi-slice mail buffers", async () => {
+    const parts = Array.from({ length: 5 }, (_, index) =>
+      Buffer.alloc(300 * 1024, 0x41 + index),
+    );
+    let ticksDuringConcat = 0;
+    const concatPromise = concatBuffersChunked(parts);
+    const bumpConcat = (): void => {
+      ticksDuringConcat += 1;
+    };
+    setImmediate(bumpConcat);
+    const combined = await concatPromise;
+    expect(combined.byteLength).toBe(5 * 300 * 1024);
+    expect(combined[0]).toBe(0x41);
+    expect(combined[300 * 1024]).toBe(0x42);
+    expect(combined[combined.byteLength - 1]).toBe(0x45);
+    expect(ticksDuringConcat).toBeGreaterThanOrEqual(1);
+
+    let ticksDuringOwn = 0;
+    const ownPromise = ownBufferChunked(combined);
+    setImmediate(() => {
+      ticksDuringOwn += 1;
+    });
+    const owned = await ownPromise;
+    expect(owned.byteLength).toBe(combined.byteLength);
+    expect(Buffer.from(owned).equals(combined)).toBe(true);
+    expect(ticksDuringOwn).toBeGreaterThanOrEqual(1);
   });
 });

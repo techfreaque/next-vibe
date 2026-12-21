@@ -16,6 +16,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { concatBuffersChunked } from "@/messenger/mail-parser/chunked-buffer";
 import { parseMail } from "@/messenger/mail-parser/parse-mail";
 import { createImap } from "@/messenger/providers/email/imap-client/safe-imap";
 
@@ -538,9 +539,9 @@ export class ImapConnectionRepository {
                   });
 
                   msg.once("end", () => {
-                    const rawEmail = Buffer.concat(chunks);
                     void (async (): Promise<void> => {
                       try {
+                        const rawEmail = await concatBuffersChunked(chunks);
                         // textAsHtml is never read; skipping it skips
                         // linkify over the whole text part.
                         const parsed = await parseMail(rawEmail, {

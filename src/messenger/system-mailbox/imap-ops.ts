@@ -11,6 +11,7 @@ import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 import type Imap from "imap";
 import type { Attachment, ParsedMail } from "mailparser";
 
+import { concatBuffersChunked } from "@/messenger/mail-parser/chunked-buffer";
 import { parseMail } from "@/messenger/mail-parser/parse-mail";
 import { createImap } from "@/messenger/providers/email/imap-client/safe-imap";
 
@@ -465,7 +466,12 @@ function fetchRaw(
       resolve([]);
       return;
     }
-    const out: FetchedRaw[] = [];
+    const pending: Array<{
+      uid: number;
+      flags: string[];
+      chunks: Buffer[];
+      receivedAt: Date;
+    }> = [];
     const fetch = imap.fetch(uids, { bodies, markSeen: false });
     fetch.on("message", (msg) => {
       const chunks: Buffer[] = [];
@@ -481,11 +487,28 @@ function fetchRaw(
         receivedAt = attrs.date;
       });
       msg.once("end", () => {
-        out.push({ uid, flags, raw: Buffer.concat(chunks), receivedAt });
+        pending.push({ uid, flags, chunks, receivedAt });
       });
     });
     fetch.once("error", (err: Error) => reject(err));
-    fetch.once("end", () => resolve(out));
+    fetch.once("end", () => {
+      void (async (): Promise<void> => {
+        try {
+          const out: FetchedRaw[] = [];
+          for (const item of pending) {
+            out.push({
+              uid: item.uid,
+              flags: item.flags,
+              raw: await concatBuffersChunked(item.chunks),
+              receivedAt: item.receivedAt,
+            });
+          }
+          resolve(out);
+        } catch (error) {
+          reject(error);
+        }
+      })();
+    });
   });
 }
 
