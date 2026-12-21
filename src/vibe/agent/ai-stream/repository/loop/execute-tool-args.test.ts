@@ -362,6 +362,49 @@ describe("normalizeExecuteToolArgs", () => {
     expect(normalizeExecuteToolArgs(remote)).toBe(remote);
   });
 
+  it("preserves the first frame and resolution from the nested video aliases", () => {
+    const toolName = "generate_video";
+    const url = "https://example.test/first.png";
+    const input = {
+      prompt: "Animate the scene",
+      duration: 8,
+      targetResolution: "720p",
+      firstFrame: { url },
+    };
+    const expected = {
+      prompt: input.prompt,
+      duration: input.duration,
+      resolution: input.targetResolution,
+      frameReferences: [{ url, role: "first" }],
+    };
+    expect(normalizeExecuteToolArgs({ input: { toolName, input } })).toEqual({
+      toolName,
+      input: expected,
+    });
+    expect(
+      renameToolFieldAliases(toolName, Object.keys(expected), input),
+    ).toEqual(expected);
+
+    for (const otherInput of [
+      { frameReferences: [{ url, role: "last" }] },
+      { inputMediaUrl: "https://example.test/other.png" },
+      { firstFrame: { url, role: "last" } },
+    ]) {
+      const conflicting = { ...input, ...otherInput };
+      expect(
+        normalizeExecuteToolArgs({ toolName, input: conflicting }),
+      ).toMatchObject({ input: { firstFrame: conflicting.firstFrame } });
+    }
+    expect(
+      normalizeExecuteToolArgs({
+        toolName,
+        input: { ...input, resolution: "1080p" },
+      }),
+    ).toMatchObject({ input: { resolution: "1080p", targetResolution: "720p" } });
+    const remote = { toolName, input, instanceId: "remote" };
+    expect(normalizeExecuteToolArgs(remote)).toBe(remote);
+  });
+
   it("reads a media model id used as the tool name as that tool with the model picked", () => {
     expect(
       normalizeExecuteToolArgs({

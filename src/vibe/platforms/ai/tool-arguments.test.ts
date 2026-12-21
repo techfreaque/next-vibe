@@ -874,6 +874,14 @@ describe("model tool arguments", () => {
       })).toMatchObject({ success: true });
       expect(await wrappedSchema.validate?.({
         ...request,
+        input: {
+          ...request.input,
+          targetResolution: "720p",
+          firstFrame: { url: "https://example.test/frame.png" },
+        },
+      })).toMatchObject({ success: true });
+      expect(await wrappedSchema.validate?.({
+        ...request,
         input: { ...request.input, frameReferences: [{ url: "https://example.test/frame.png", role: "reference" }] },
       })).toMatchObject({ success: true });
       const requestWithResolution = {
@@ -916,6 +924,11 @@ describe("model tool arguments", () => {
       })).toMatchObject({ success: false });
       const imageModel = { ...request, model: VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED };
       expect(await videoSchema.validate?.(imageModel)).toMatchObject({ success: false });
+      expect(await videoSchema.validate?.({
+        ...imageModel,
+        targetResolution: "720p",
+        firstFrame: { url: "https://example.test/frame.png" },
+      })).toMatchObject({ success: true });
       expect(await videoSchema.validate?.({
         ...imageModel,
         frameReferences: [{ url: "https://example.test/end.png", role: "last" }],

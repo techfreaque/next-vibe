@@ -1063,6 +1063,7 @@ const TOOL_FIELD_ALIASES: Readonly<
   // 2026-12-19 yD3TDtGR); the tool's field is duration, in seconds.
   [VIDEO_GEN_ALIAS]: {
     durationSeconds: "duration",
+    targetResolution: "resolution",
     ...ASPECT_RATIO_ALIASES,
   },
   [IMAGE_GEN_ALIAS]: ASPECT_RATIO_ALIASES,
@@ -1147,23 +1148,42 @@ export function renameToolFieldAliases(
     result = without(result, "inputMediaUrl");
   }
   const mediaUrl = result["inputMediaUrl"];
+  const firstFrame = result["firstFrame"];
   if (
     toolName === VIDEO_GEN_ALIAS &&
     (schemaFields === null ||
       (schemaFields.includes("frameReferences") &&
         !schemaFields.includes("inputMediaUrl"))) &&
-    typeof mediaUrl === "string" &&
     !Object.hasOwn(result, "frameReferences")
   ) {
-    // Models carry the image tool's single-reference field into video calls.
-    // The video schema uses "reference" for a guiding asset. Explicit frame
-    // lists keep their role and conflicting fields go through validation.
-    result = {
-      ...without(result, "inputMediaUrl"),
-      frameReferences: [
-        { url: unwrapQuotedReference(mediaUrl), role: "reference" },
-      ],
-    };
+    if (
+      schemaFields?.includes("firstFrame") !== true &&
+      !Object.hasOwn(result, "inputMediaUrl") &&
+      Object.hasOwn(result, "firstFrame") &&
+      isRecord(firstFrame) &&
+      Object.keys(firstFrame).length === 1 &&
+      Object.hasOwn(firstFrame, "url") &&
+      typeof firstFrame["url"] === "string"
+    ) {
+      // The named first frame must retain its role on image-to-video routes.
+      result = {
+        ...without(result, "firstFrame"),
+        frameReferences: [
+          { url: unwrapQuotedReference(firstFrame["url"]), role: "first" },
+        ],
+      };
+    } else if (
+      typeof mediaUrl === "string" &&
+      !Object.hasOwn(result, "firstFrame")
+    ) {
+      // The image tool's single reference is a guiding asset for video.
+      result = {
+        ...without(result, "inputMediaUrl"),
+        frameReferences: [
+          { url: unwrapQuotedReference(mediaUrl), role: "reference" },
+        ],
+      };
+    }
   }
   if (
     typeof mediaUrl === "string" &&
