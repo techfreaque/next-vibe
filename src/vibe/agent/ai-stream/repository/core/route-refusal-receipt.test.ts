@@ -11,6 +11,76 @@ import {
 } from "../../providers/shared/provider-failure-receipt";
 import { logRouteRefusalOutcome } from "./route-refusal-failover";
 
+it("keeps each NanoGPT policy failure paired with its own replacement outcome", () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const routes = chatModelOptionsPool.filter(
+    (model) => model.id === ChatModelId.GLM_5_3_UNCENSORED,
+  );
+  const refused = routes.find((route) => route.apiProvider === ApiProvider.NANO_GPT);
+  const next = routes.find((route) => route.apiProvider === ApiProvider.OPENUNCENSORED);
+  if (!refused || !next) {
+    expect.unreachable("GLM routes missing");
+  }
+  const context = { logger, threadId: null, source: "chat" as const };
+  const refusal = (requestId: string): APICallError => new APICallError({
+    message: "Your request was blocked by safety filters",
+    url: "https://provider.test/completions",
+    requestBodyValues: {},
+    statusCode: 400,
+    responseHeaders: { "x-request-id": requestId },
+  });
+  try {
+    logRouteRefusalOutcome(refused, {
+      kind: "content-policy",
+      error: refusal("fixture-no-replacement"),
+      nextError: null,
+      recovered: false,
+      ending: "no-other-route",
+    }, context, undefined);
+    logRouteRefusalOutcome(refused, {
+      kind: "content-policy",
+      error: refusal("fixture-refused"),
+      nextError: null,
+      recovered: true,
+      ending: "recovered",
+      replacementStream: {
+        responseId: null,
+        requestId: "fixture-replacement",
+        finishReason: "tool-calls",
+        reasoningChars: 24,
+        textChars: 100,
+      },
+    }, context, next);
+    expect(error).toHaveBeenNthCalledWith(
+      1,
+      "[Route failover] Provider filtered an uncensored route",
+      expect.objectContaining({ occurrenceEvidence: {
+        providerRequestId: "fixture-no-replacement",
+        upstreamStatus: 400,
+        replacementRequestId: null,
+        replacementFinish: null,
+        recovered: false,
+        ending: "no-other-route",
+      } }),
+    );
+    expect(error).toHaveBeenNthCalledWith(
+      2,
+      "[Route failover] Provider filtered an uncensored route",
+      expect.objectContaining({ occurrenceEvidence: {
+        providerRequestId: "fixture-refused",
+        upstreamStatus: 400,
+        replacementRequestId: "fixture-replacement",
+        replacementFinish: "tool-calls",
+        recovered: true,
+        ending: "recovered",
+      } }),
+    );
+  } finally {
+    error.mockRestore();
+  }
+});
+
 it("keeps routing outcomes attached to the provider's recorded failure", () => {
   const logger = createEndpointLogger(false, "en-US");
   const error = spyOn(logger, "error").mockImplementation(() => undefined);

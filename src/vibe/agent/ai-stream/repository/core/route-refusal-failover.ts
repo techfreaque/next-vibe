@@ -409,9 +409,26 @@ export function logRouteRefusalOutcome(
     return;
   }
   if (refused.content === ContentLevel.UNCENSORED) {
+    const refusedAttempt = metadata.providerStepEvidence.refusedAttempt;
     context.logger.error(
       "[Route failover] Provider filtered an uncensored route",
-      metadata,
+      {
+        ...metadata,
+        ...(refused.apiProvider === ApiProvider.NANO_GPT && {
+          // A burst shares one group. Keep each refused request paired with
+          // its own ending even when the latest sample is from a later run.
+          occurrenceEvidence: {
+            providerRequestId: refusedAttempt?.providerRequestId ?? null,
+            upstreamStatus: refusedAttempt?.status ?? null,
+            replacementRequestId:
+              replacement?.requestId?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ??
+              null,
+            replacementFinish: replacement?.finishReason ?? null,
+            recovered: outcome.recovered,
+            ending: outcome.ending,
+          },
+        }),
+      },
     );
     return;
   }
