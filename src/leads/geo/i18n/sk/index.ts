@@ -1,6 +1,19 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  network: {
+    signup: "Sieť pri registrácii",
+    payment: "Sieť pri platbe",
+    attribution: "Údaje o sieti od DB-IP",
+    residential: "Domáce pripojenie",
+    mobile: "Mobilná sieť",
+    hosting: "Hosting",
+    vpn: "VPN",
+    proxy: "Proxy",
+    tor: "Tor",
+    relay: "Prenosová služba",
+    unknown: "Neznáma",
+  },
   update: {
     post: {
       title: "Aktualizovať databázu krajín návštevníkov",

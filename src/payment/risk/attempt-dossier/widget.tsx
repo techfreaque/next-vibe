@@ -5,6 +5,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { ExternalLink } from "next-vibe/ui/components/link";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -21,6 +22,9 @@ import {
 import { UuidFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/uuid-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
+
+import { formatIpNetwork } from "@/leads/geo/asn/network-type";
+import { scopedTranslation as geoTranslation } from "@/leads/geo/i18n";
 
 import { scopedTranslation as paymentTranslation } from "../../i18n";
 import { scopedTranslation as riskTranslation } from "../i18n";
@@ -40,6 +44,7 @@ export function PaymentAttemptDossierWidget({
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const { t: paymentT } = paymentTranslation.scopedT(locale);
+  const { t: geoT } = geoTranslation.scopedT(locale);
   const { t: riskT } = riskTranslation.scopedT(locale);
   const missing = t("missing");
   const dateTime = new Intl.DateTimeFormat(toIntlLocale(locale), {
@@ -67,6 +72,13 @@ export function PaymentAttemptDossierWidget({
         <>
           <DetailGrid>
             <DetailField label={t("userId")} value={data.targetUserId} mono />
+            <DetailField
+              label={geoT("network.signup")}
+              value={formatIpNetwork(
+                data.signupNetwork,
+                geoT(`network.${data.signupNetwork.kind}`),
+              )}
+            />
             <DetailField label={t("page")} value={String(data.currentPage)} />
             <DetailField
               label={t("block")}
@@ -95,10 +107,20 @@ export function PaymentAttemptDossierWidget({
               mono
             />
           </DetailGrid>
+          <ExternalLink href="https://db-ip.com">
+            {geoT("network.attribution")}
+          </ExternalLink>
           {!data.payments.length && <EmptyBlock title={t("empty")} />}
           {data.payments.map((payment) => (
             <SectionGroup key={payment.id} title={payment.id}>
               <DetailGrid>
+                <DetailField
+                  label={geoT("network.payment")}
+                  value={formatIpNetwork(
+                    payment.network,
+                    geoT(`network.${payment.network.kind}`),
+                  )}
+                />
                 <DetailField
                   label={t("payments")}
                   value={paymentT(payment.provider)}
@@ -170,6 +192,15 @@ export function PaymentAttemptDossierWidget({
                     title={t(`state.${attempt.status}`)}
                   >
                     <DetailGrid>
+                      {attempt.network && (
+                        <DetailField
+                          label={geoT("network.payment")}
+                          value={formatIpNetwork(
+                            attempt.network,
+                            geoT(`network.${attempt.network.kind}`),
+                          )}
+                        />
+                      )}
                       <DetailField
                         label={t("attemptTime")}
                         value={

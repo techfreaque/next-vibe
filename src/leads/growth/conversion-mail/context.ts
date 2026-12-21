@@ -26,6 +26,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { QueryResultRow } from "pg";
 
+import { ipNetworkLookup } from "@/leads/geo/asn/lookup";
 import { paymentTransactions } from "@/payment/db";
 import { PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { decimalToMinor } from "@/payment/money";
@@ -49,6 +50,7 @@ import {
   purchaseRiskLabels,
   strongSignalCount,
 } from "@/payment/risk/signals";
+import { loadSignupNetwork } from "@/payment/risk/signup-evidence";
 import { referralCodes, userReferrals } from "@/referral/db";
 import { isDisposableEmail } from "@/user/public/signup/email-identity";
 import { USERS_VIEW_ALIAS } from "@/users/view/constants";
@@ -535,7 +537,7 @@ export async function loadConversionContext(
       )
     : null;
 
-  const [payments, balance, topModel, sharedAccounts, hostingAsn] =
+  const [payments, balance, topModel, sharedAccounts, lookupNetwork] =
     await Promise.all([
       paid
         ? safe(
@@ -558,15 +560,7 @@ export async function loadConversionContext(
         0,
         logger,
       ),
-      safe(
-        "hosting network",
-        async () => {
-          const { hostingAsnForIp } = await import("@/leads/geo/asn/lookup");
-          return hostingAsnForIp(lead?.ipAddress, logger);
-        },
-        null,
-        logger,
-      ),
+      ipNetworkLookup(logger),
     ]);
 
   // Neither the visit nor the lead recorded a country (geo cache cold at the
@@ -698,9 +692,13 @@ export async function loadConversionContext(
   if (sharedAccounts > 0) {
     abuse.push(t("abuse.sharedNetwork", { count: sharedAccounts }));
   }
-  if (hostingAsn !== null) {
-    abuse.push(t("abuse.hosting", { asn: hostingAsn }));
-  }
+  const signupNetwork = await safe(
+    "signup network",
+    () => loadSignupNetwork(input.userId, lookupNetwork),
+    lookupNetwork(lead?.ipAddress),
+    logger,
+  );
+  const paymentNetwork = paid ? lookupNetwork(evidence?.checkoutIp) : undefined;
 
   const deviceType = journey?.firstDeviceType ?? lead?.deviceType ?? null;
   const browser = journey?.firstBrowser ?? lead?.browser ?? null;
@@ -777,6 +775,8 @@ export async function loadConversionContext(
         })
       : "",
     abuse: abuse.join("; "),
+    signupNetwork,
+    paymentNetwork,
     attemptActivity,
     cardholderAttempts: showCardholderAttempts
       ? activity?.cardholderAttempts?.map(

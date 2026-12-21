@@ -1,14 +1,11 @@
 /**
- * Compact offline IP -> hosting ASN table (pure, no I/O).
- *
- * Source: DB-IP "IP to ASN Lite" CSV (start_ip,end_ip,asn,as_organization),
- * CC BY 4.0, https://db-ip.com. Only ranges whose ASN is classified as a
- * hosting / VPN network (./hosting-asns.ts) are kept; every other range is a
- * gap (ASN 0). Adjacent ranges of one ASN merge, so the table stays small.
- * IPv6 keeps the top 64 bits of every boundary, like the country table.
+ * Offline DB-IP ASN Lite index (CC BY 4.0, https://db-ip.com).
+ * ASN1 contains hosting-only ranges for older installations. ASN2 contains
+ * all ASN ranges and a trailing UTF-8 JSON catalog of [ASN, organization] pairs.
+ * Adjacent ranges merge. ASN boundaries use IPv4 /32 and IPv6 /64 resolution.
  *
  * Binary layout (little endian), stored gzip + base64 in geo_ip_databases:
- *   "ASN1" | u32 v4Count | u32 v6Count
+ *   magic | u32 v4Count | u32 v6Count
  *   v4Count x u32 start | v4Count x u32 asn
  *   v6Count x (u32 hi, u32 lo) start | v6Count x u32 asn
  */
@@ -16,6 +13,7 @@
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 import { parseIp } from "next-vibe/identity/lead/ip-key";
+import { z } from "zod";
 
 import { type ReleaseCsv, releaseCsvLine } from "../compact";
 import { isHostingAsn, isNonHostingAsn } from "./hosting-asns";
@@ -29,6 +27,7 @@ export interface AsnTable {
   v6Hi: Uint32Array;
   v6Lo: Uint32Array;
   v6Asns: Uint32Array;
+  organizations?: ReadonlyMap<number, string>;
 }
 
 interface V6Key {
@@ -90,6 +89,7 @@ function splitCsvLine(line: string): string[] {
 export async function buildAsnTable(
   csv: ReleaseCsv,
   classify: (asn: number, org: string) => boolean = isHostingAsn,
+  includeOrganizations = false,
 ): Promise<AsnTable> {
   const v4Starts: number[] = [];
   const v4Asns: number[] = [];
@@ -125,6 +125,9 @@ export async function buildAsnTable(
   };
 
   const verdicts = new Map<number, boolean>();
+  const organizations = includeOrganizations
+    ? new Map<number, string>()
+    : undefined;
   let offset = 0;
   let rowsInSlice = 0;
   while (offset < csv.length) {
@@ -151,6 +154,9 @@ export async function buildAsnTable(
       verdicts.set(asnNumber, keep);
     }
     const asn = keep ? asnNumber >>> 0 : 0;
+    if (organizations && asn && rawOrg && !organizations.has(asn)) {
+      organizations.set(asn, rawOrg.trim());
+    }
     if (start.v === 4 && end.v === 4) {
       const from = v4Number(start.octets);
       const to = v4Number(end.octets);
@@ -189,16 +195,21 @@ export async function buildAsnTable(
     v6Hi: Uint32Array.from(v6Hi),
     v6Lo: Uint32Array.from(v6Lo),
     v6Asns: Uint32Array.from(v6Asns),
+    organizations,
   };
 }
 
 export function encodeAsnTable(table: AsnTable): Uint8Array {
   const v4 = table.v4Starts.length;
   const v6 = table.v6Hi.length;
-  const bytes = new Uint8Array(4 + 8 + v4 * 8 + v6 * 12);
+  const organizations = table.organizations
+    ? new TextEncoder().encode(JSON.stringify([...table.organizations]))
+    : null;
+  const end = 12 + v4 * 8 + v6 * 12;
+  const bytes = new Uint8Array(end + (organizations?.length ?? 0));
   const view = new DataView(bytes.buffer);
   let offset = 0;
-  for (const char of MAGIC) {
+  for (const char of organizations ? "ASN2" : MAGIC) {
     bytes[offset++] = char.charCodeAt(0);
   }
   view.setUint32(offset, v4, true);
@@ -218,22 +229,26 @@ export function encodeAsnTable(table: AsnTable): Uint8Array {
     offset += 8;
   }
   write(table.v6Asns);
+  if (organizations) {
+    bytes.set(organizations, end);
+  }
   return bytes;
 }
 
-/** Null when the bytes are not an ASN1 table. */
+const organizationSchema = z.array(z.tuple([z.number(), z.string()]));
+
+/** Decode the hosting-only legacy table or the full ASN table. */
 export function decodeAsnTable(bytes: Uint8Array): AsnTable | null {
-  if (
-    bytes.length < 12 ||
-    String.fromCharCode(...bytes.slice(0, 4)) !== MAGIC
-  ) {
+  const magic = String.fromCharCode(...bytes.slice(0, 4));
+  if (bytes.length < 12 || (magic !== MAGIC && magic !== "ASN2")) {
     return null;
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const v4 = view.getUint32(4, true);
   const v6 = view.getUint32(8, true);
   let offset = 12;
-  if (bytes.length !== offset + v4 * 8 + v6 * 12) {
+  const end = offset + v4 * 8 + v6 * 12;
+  if (magic === MAGIC ? bytes.length !== end : bytes.length <= end) {
     return null;
   }
   const read = (count: number): Uint32Array => {
@@ -254,7 +269,22 @@ export function decodeAsnTable(bytes: Uint8Array): AsnTable | null {
     offset += 8;
   }
   const v6Asns = read(v6);
-  return { v4Starts, v4Asns, v6Hi, v6Lo, v6Asns };
+  if (magic === MAGIC) {
+    return { v4Starts, v4Asns, v6Hi, v6Lo, v6Asns };
+  }
+  const catalog = organizationSchema.safeParse(
+    JSON.parse(new TextDecoder().decode(bytes.subarray(end))),
+  );
+  return catalog.success
+    ? {
+        v4Starts,
+        v4Asns,
+        v6Hi,
+        v6Lo,
+        v6Asns,
+        organizations: new Map(catalog.data),
+      }
+    : null;
 }
 
 function floorIndex(
@@ -276,9 +306,10 @@ function floorIndex(
   return found;
 }
 
-/** Hosting/VPN ASN of `ip`, or null for any other network and bad input. */
-export function lookupHostingAsn(table: AsnTable, ip: string): number | null {
-  const parsed = parseIp(ip);
+export function lookupAsn(
+  table: AsnTable,
+  parsed: ReturnType<typeof parseIp>,
+): number | null {
   if (!parsed) {
     return null;
   }
@@ -289,7 +320,7 @@ export function lookupHostingAsn(table: AsnTable, ip: string): number | null {
       (i) => (table.v4Starts[i] ?? 0) > key,
     );
     const asn = index < 0 ? 0 : (table.v4Asns[index] ?? 0);
-    return asn > 0 && !isNonHostingAsn(asn) ? asn : null;
+    return asn > 0 ? asn : null;
   }
   const key = v6Key(parsed.hextets);
   const index = floorIndex(
@@ -298,7 +329,17 @@ export function lookupHostingAsn(table: AsnTable, ip: string): number | null {
       compareV6({ hi: table.v6Hi[i] ?? 0, lo: table.v6Lo[i] ?? 0 }, key) > 0,
   );
   const asn = index < 0 ? 0 : (table.v6Asns[index] ?? 0);
-  return asn > 0 && !isNonHostingAsn(asn) ? asn : null;
+  return asn > 0 ? asn : null;
+}
+
+export function lookupHostingAsn(table: AsnTable, ip: string): number | null {
+  const asn = lookupAsn(table, parseIp(ip));
+  return asn !== null &&
+    (table.organizations
+      ? isHostingAsn(asn, table.organizations.get(asn))
+      : !isNonHostingAsn(asn))
+    ? asn
+    : null;
 }
 
 /** Fill IPv4 /24 gaps when the offline table identifies one hosting ASN in it. */

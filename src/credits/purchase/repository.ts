@@ -23,6 +23,7 @@ import { UserRepository } from "next-vibe/identity/user/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
+import { clientIpFromHeaders } from "@/leads/geo/lookup";
 import { GrowthJourneyRepository } from "@/leads/growth/repository";
 
 import { openCheckoutWithFallback } from "../../payment/checkout/open";
@@ -171,6 +172,9 @@ export class CreditPurchaseRepository {
         return provider.createCheckoutSession(
           {
             userId,
+            checkoutIp: request
+              ? clientIpFromHeaders(request.headers)
+              : undefined,
             productId: packProductId,
             interval: "one_time",
             country,

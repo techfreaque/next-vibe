@@ -4,6 +4,8 @@ import { and, desc, inArray, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { z } from "zod";
 
+import type { IpNetwork } from "@/leads/geo/asn/network-type";
+
 import { paymentWebhooks } from "../../db";
 import { WHOP_PAYMENT_PREFIX } from "../provider-evidence";
 import {
@@ -69,6 +71,7 @@ function append(
           threeDs: newer.threeDs ?? older.threeDs,
           providerRiskScore: newer.providerRiskScore ?? older.providerRiskScore,
           providerRiskLevel: newer.providerRiskLevel ?? older.providerRiskLevel,
+          network: newer.network ?? older.network,
         }
       : attempt,
   );
@@ -93,6 +96,7 @@ function ordered(
 
 export async function loadWhopAttempts(
   ids: string[],
+  lookup: (ip: string | null) => IpNetwork,
 ): Promise<Map<string, Attempt[]>> {
   if (!ids.length) {
     return new Map();
@@ -107,6 +111,7 @@ export async function loadWhopAttempts(
       kind: webhook.eventType,
       payId,
       method: sql<string | null>`${whop}->>'payment_method_type'`,
+      checkoutIp: sql<string | null>`${whop}->>'ip_address'`,
       paidAt: sql<string | null>`${whop}->>'paid_at'`,
       failedAt: sql<
         string | null
@@ -168,6 +173,7 @@ export async function loadWhopAttempts(
         providerAttemptSchema.shape.providerRiskScore.safeParse(row.riskScore)
           .data ?? null,
       providerRiskLevel: null,
+      network: row.checkoutIp ? lookup(row.checkoutIp) : undefined,
     });
   }
   return ordered(result);

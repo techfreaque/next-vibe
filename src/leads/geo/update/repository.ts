@@ -23,7 +23,11 @@ import { DatabaseError, type QueryResultRow } from "pg";
 
 import { buildAsnTable, encodeAsnTable } from "../asn/compact";
 import { HOSTING_RULES_VERSION } from "../asn/hosting-asns";
-import { ASN_SOURCE_ID, invalidateAsnCache } from "../asn/lookup";
+import {
+  ASN_SOURCE_ID,
+  invalidateAsnCache,
+  NETWORK_ASN_SOURCE_ID,
+} from "../asn/lookup";
 import { buildGeoTable, encodeGeoTable, lookupCountry } from "../compact";
 import { geoIpDatabases } from "../db";
 import { GeoUpdateStatus } from "../enum";
@@ -33,6 +37,7 @@ import type {
   GeoUpdatePostRequestOutput,
   GeoUpdatePostResponseOutput,
 } from "./definition";
+import { updateNetworkFeeds } from "./network-repository";
 
 /** Leads resolved per run (hourly): ~2 MB of WAL at most. */
 export const GEO_BACKFILL_BATCH = 2000;
@@ -140,15 +145,21 @@ export async function storeGeoRelease(
 }
 
 /**
- * Store an ASN release from the gzipped DB-IP ASN CSV. Only hosting / VPN
- * ranges are kept (see ../asn/hosting-asns.ts). Exported for tests.
+ * Store the gzipped DB-IP ASN CSV. Keep the legacy hosting-only snapshot
+ * readable during a rolling deploy. Exported for tests.
  */
 export async function storeAsnRelease(
   version: string,
   csvGz: Buffer,
+  full = false,
 ): Promise<StoredRelease> {
   const csv = await inflateRelease(csvGz);
-  const table = await buildAsnTable(csv);
+  const table = full
+    ? await buildAsnTable(csv, () => true, true)
+    : await buildAsnTable(csv);
+  if (full && (table.organizations?.size ?? 0) < 10_000) {
+    return Promise.reject(new Error("Incomplete ASN organization catalog"));
+  }
   const data = (
     await compressRelease(encodeAsnTable(table), { level: 9 })
   ).toString("base64");
@@ -161,7 +172,7 @@ export async function storeAsnRelease(
   };
   await db
     .insert(geoIpDatabases)
-    .values({ id: ASN_SOURCE_ID, ...values })
+    .values({ id: full ? NETWORK_ASN_SOURCE_ID : ASN_SOURCE_ID, ...values })
     .onConflictDoUpdate({ target: geoIpDatabases.id, set: values });
   invalidateAsnCache();
   return {
@@ -172,39 +183,40 @@ export async function storeAsnRelease(
 }
 
 /**
- * Keep the hosting ASN table current: one download per month, like the
- * country table. A failure never fails the run (the anti-farming ASN budget
- * just falls back to the per-subnet budget); returns the stored version.
+ * Refresh the offline ASN catalog monthly and keep the last validated version.
  */
 async function updateAsnRelease(
   force: boolean,
   logger: EndpointLogger,
 ): Promise<string | null> {
+  let stored: StoredRelease | null = null;
   try {
-    const stored = await storedRelease(ASN_SOURCE_ID);
+    stored = await storedRelease(NETWORK_ASN_SOURCE_ID);
     const candidates = geoReleaseCandidates(new Date());
     for (const version of candidates) {
       // The stored version names the DB-IP release AND the hosting rules it
       // was classified with, so a rules change rebuilds the table (prod
       // 2026-12-18: Oracle Cloud and six more farm networks added).
-      const tableVersion = `${version}+rules-${HOSTING_RULES_VERSION}`;
+      const tableVersion = `${version}+full+rules-${HOSTING_RULES_VERSION}`;
       if (!force && stored?.version === tableVersion) {
         return stored.version;
       }
       const file = await download(version, logger, asnReleaseUrl);
       if (file) {
-        const release = await storeAsnRelease(tableVersion, file);
+        const release = await storeAsnRelease(tableVersion, file, true);
         logger.info("ASN table updated", { ...release });
         return release.version;
       }
     }
-    logger.warn("ASN release not available", {
+    logger.error("ASN release not available", {
       candidates: candidates.join(","),
     });
     return stored?.version ?? null;
   } catch (error) {
-    logger.error("ASN table update failed", parseError(error));
-    return null;
+    logger.error("ASN table update failed", {
+      errorName: parseError(error).name,
+    });
+    return stored?.version ?? null;
   }
 }
 
@@ -366,14 +378,16 @@ export class GeoUpdateRepository {
           }
         }
       }
+      stage = "updateNetworkFeeds";
+      await updateNetworkFeeds(data.force, logger);
+      stage = "updateAsnRelease";
+      const asnVersion = await updateAsnRelease(data.force, logger);
       if (!release) {
         return fail({
           message: t("update.post.errors.network.description"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
       }
-      stage = "updateAsnRelease";
-      const asnVersion = await updateAsnRelease(data.force, logger);
       stage = "backfillLeadCountries";
       const backfill = await backfillLeadCountries(logger);
       return success({

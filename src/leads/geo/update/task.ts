@@ -1,8 +1,6 @@
 /**
- * Geo IP update cron task.
- * Hourly: downloads the DB-IP country release once per month (the repository
- * skips while the stored release is current) and resolves the country of up
- * to GEO_BACKFILL_BATCH leads per run that have an IP but no country yet.
+ * Hourly geo refresh, including monthly ASN releases, current network feeds
+ * and a bounded country backfill. The repository retains last-good snapshots.
  */
 import "server-only";
 

@@ -26,6 +26,7 @@ import type Stripe from "stripe";
 
 import { creditGrantPayment } from "@/credits/grant-payment";
 import { configScopedTranslation } from "@/env/i18n";
+import { clientIpFromHeaders } from "@/leads/geo/lookup";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getPlanForTierProduct,
@@ -823,6 +824,7 @@ export class SubscriptionRepository {
         data.pendingPaymentId,
         locale,
         logger,
+        request ? clientIpFromHeaders(request.headers) : undefined,
       );
       return result.success
         ? success({

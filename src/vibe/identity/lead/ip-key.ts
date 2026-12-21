@@ -80,7 +80,15 @@ export function parseIp(raw: string | null | undefined): ParsedIp | null {
     return { v: 4, octets: v4 };
   }
   const v6 = parseIpv6(ip);
-  return v6 ? { v: 6, hextets: v6 } : null;
+  if (!v6) {
+    return null;
+  }
+  if (v6[5] === 0xffff && v6.slice(0, 5).every((part) => part === 0)) {
+    const high = v6[6] ?? 0;
+    const low = v6[7] ?? 0;
+    return { v: 4, octets: [high >>> 8, high & 0xff, low >>> 8, low & 0xff] };
+  }
+  return { v: 6, hextets: v6 };
 }
 
 function prefixKey(ip: ParsedIp, prefix: { v4: number; v6: number }): string {

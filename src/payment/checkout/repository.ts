@@ -20,6 +20,7 @@ import { UserRepository } from "next-vibe/identity/user/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
+import { clientIpFromHeaders } from "@/leads/geo/lookup";
 import { GrowthJourneyRepository } from "@/leads/growth/repository";
 
 import {
@@ -200,6 +201,9 @@ export class SubscriptionCheckoutRepository {
         return provider.createCheckoutSession(
           {
             userId: user.id,
+            checkoutIp: request
+              ? clientIpFromHeaders(request.headers)
+              : undefined,
             productId: tierProductId,
             interval,
             country,

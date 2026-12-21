@@ -24,6 +24,8 @@ import {
 } from "react";
 import { z } from "zod";
 
+import { formatIpNetwork, networkSchema } from "@/leads/geo/asn/network-type";
+import { scopedTranslation as geoTranslation } from "@/leads/geo/i18n";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import type { TrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { paymentAttemptActivitySchema } from "@/payment/risk/attempt-activity";
@@ -100,6 +102,8 @@ export const conversionMailPropsSchema = z.object({
   topModel: z.string(),
   /** Abuse signals joined with "; " ("" = none) */
   abuse: z.string(),
+  signupNetwork: networkSchema.optional(),
+  paymentNetwork: networkSchema.optional(),
   attemptActivity: paymentAttemptActivitySchema.optional(),
   highPaymentRisk: z.boolean().optional(),
   cardholderAttempts: z
@@ -192,6 +196,7 @@ export function ConversionAdminMail({
   recipientEmail: string;
   tracking: TrackingContext;
 }): ReactElement {
+  const { t: geoT } = geoTranslation.scopedT(locale);
   const unknown = t("value.unknown");
   const none = t("value.none");
   const referrerHost = hostOf(props.referrerUrl);
@@ -327,6 +332,27 @@ export function ConversionAdminMail({
             <Row label={t("row.topModel")}>{text(props.topModel, none)}</Row>
 
             <Heading label={t("section.risk")} />
+            {props.signupNetwork && (
+              <Row label={geoT("network.signup")}>
+                {formatIpNetwork(
+                  props.signupNetwork,
+                  geoT(`network.${props.signupNetwork.kind}`),
+                )}
+              </Row>
+            )}
+            {paid && props.paymentNetwork && (
+              <Row label={geoT("network.payment")}>
+                {formatIpNetwork(
+                  props.paymentNetwork,
+                  geoT(`network.${props.paymentNetwork.kind}`),
+                )}
+              </Row>
+            )}
+            {(props.signupNetwork || props.paymentNetwork) && (
+              <Row label={geoT("network.attribution")}>
+                {link("https://db-ip.com", "DB-IP")}
+              </Row>
+            )}
             <Row label={t("row.abuse")}>
               {props.abuse ? (
                 <span style={warnStyle}>{props.abuse}</span>

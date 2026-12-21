@@ -1,4 +1,17 @@
 export const translations = {
+  network: {
+    signup: "Signup network",
+    payment: "Payment network",
+    attribution: "Network data by DB-IP",
+    residential: "Residential",
+    mobile: "Mobile",
+    hosting: "Hosting",
+    vpn: "VPN",
+    proxy: "Proxy",
+    tor: "Tor",
+    relay: "Relay",
+    unknown: "Unknown",
+  },
   update: {
     post: {
       title: "Update visitor country database",

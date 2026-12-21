@@ -36,6 +36,7 @@ import { UserRepository } from "next-vibe/identity/user/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
+import { clientIpFromHeaders } from "@/leads/geo/lookup";
 import { GrowthJourneyRepository } from "@/leads/growth/repository";
 import { readNowPaymentsPeriodCredits } from "@/payment/providers/nowpayments/payment-record";
 
@@ -461,6 +462,7 @@ export class ProviderSwitchRepository {
     const session = await paymentProvider.createCheckoutSession(
       {
         userId: userId,
+        checkoutIp: request ? clientIpFromHeaders(request.headers) : undefined,
         productId: tierProductId,
         interval,
         country: getCountryFromLocale(locale),

@@ -14,6 +14,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { networkSchema } from "@/leads/geo/asn/network-type";
+
 import { PaymentProvider, PaymentStatusDB, RefundStatusDB } from "../../enum";
 import {
   assessmentSchema,
@@ -42,6 +44,7 @@ const paymentSchema = z.object({
   createdAt: z.iso.datetime(),
   latestFailureCode: failureCodeSchema.nullable(),
   assessment: assessmentSchema.nullable(),
+  network: networkSchema,
   providerAttempts: z.array(providerAttemptSchema),
   refunds: z.array(z.object({ id: z.uuid(), status: z.enum(RefundStatusDB) })),
 });
@@ -77,6 +80,11 @@ const { GET } = createEndpoint({
         label: "page",
         includeInCacheKey: true,
         schema: z.coerce.number().int().min(1).max(1_000_000).default(1),
+      }),
+      signupNetwork: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "userId",
+        schema: networkSchema,
       }),
       targetUserId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -163,6 +171,12 @@ const { GET } = createEndpoint({
       default: {
         targetUserId: "00000000-0000-4000-8000-000000000001",
         currentPage: 1,
+        signupNetwork: {
+          kind: "unknown",
+          operator: null,
+          asn: null,
+          hosting: false,
+        },
         hasMore: false,
         block: null,
         relatedUserIds: [],

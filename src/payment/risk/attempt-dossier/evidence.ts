@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { networkSchema } from "@/leads/geo/asn/network-type";
+
 import { cardPaymentBlockReasons } from "../card-block/db";
 import { PaymentRiskActionDB, PaymentRiskLevelDB } from "../enum";
 import { paymentRiskSignalSchema } from "../rules";
@@ -83,6 +85,7 @@ export const providerAttemptSchema = z.object({
   threeDs: threeDsSchema.nullable(),
   providerRiskScore: z.number().min(0).max(100).nullable(),
   providerRiskLevel: providerRiskLevelSchema.nullable(),
+  network: networkSchema.optional(),
 });
 
 export const assessmentSchema = z.object({

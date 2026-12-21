@@ -1,18 +1,9 @@
 import "server-only";
 
-/**
- * Hosting / VPN ASN of a client IP, resolved offline (no per-request API call).
- *
- * Same storage and cache rules as the country table (../lookup.ts): one row in
- * geo_ip_databases (id ASN_SOURCE_ID), read once per process, re-checked
- * against the stored version every few hours. Only hosting/VPN ranges are in
- * the table, so a residential IP always resolves to null.
- * Data: DB-IP "IP to ASN Lite", CC BY 4.0, https://db-ip.com.
- */
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
 
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { ipSubnetKey } from "next-vibe/identity/lead/ip-key";
@@ -22,153 +13,242 @@ import { geoIpDatabases } from "../db";
 import {
   type AsnTable,
   decodeAsnTable,
-  lookupHostingAsn,
   lookupHostingSubnetAsn,
 } from "./compact";
+import { classifyIpNetwork, type NetworkFeed } from "./network";
+import {
+  decodeNetworkFeed,
+  networkFeedId,
+  networkFeedSources,
+} from "./network-feeds";
+import type { IpNetwork } from "./network-type";
 
 export const ASN_SOURCE_ID = "dbip-asn-lite";
+export const NETWORK_ASN_SOURCE_ID = "dbip-asn-network";
 
-const RECHECK_MS = 6 * 60 * 60 * 1000;
-const MISSING_RECHECK_MS = 10 * 60 * 1000;
+const RECHECK_MS = 10 * 60 * 1000;
 const inflate = promisify(gunzip);
 
-interface AsnCache {
+interface NetworkCache {
   table: AsnTable | null;
-  version: string | null;
+  feeds: Map<string, NetworkFeed>;
+  orderedFeeds: NetworkFeed[];
+  versions: Map<string, string>;
   checkedAt: number;
-  loading: Promise<AsnTable | null> | null;
+  loading: Promise<void> | null;
 }
 
 declare global {
-  var __vibeAsnCache: AsnCache | undefined;
+  var __vibeIpNetworkCache: NetworkCache | undefined;
 }
 
-function cache(): AsnCache {
-  globalThis.__vibeAsnCache ??= {
+function cache(): NetworkCache {
+  globalThis.__vibeIpNetworkCache ??= {
     table: null,
-    version: null,
+    feeds: new Map(),
+    orderedFeeds: [],
+    versions: new Map(),
     checkedAt: 0,
     loading: null,
   };
-  return globalThis.__vibeAsnCache;
+  return globalThis.__vibeIpNetworkCache;
 }
 
-async function refresh(logger: EndpointLogger): Promise<AsnTable | null> {
-  const state = cache();
+async function refresh(
+  state: NetworkCache,
+  logger: EndpointLogger,
+): Promise<void> {
+  const ids = [
+    NETWORK_ASN_SOURCE_ID,
+    ASN_SOURCE_ID,
+    ...networkFeedSources.map(networkFeedId),
+  ];
   try {
-    const [head] = await db
-      .select({ version: geoIpDatabases.version })
-      .from(geoIpDatabases)
-      .where(eq(geoIpDatabases.id, ASN_SOURCE_ID))
-      .limit(1);
-    if (!head) {
+    const versions = new Map(
+      (
+        await db
+          .select({ id: geoIpDatabases.id, version: geoIpDatabases.version })
+          .from(geoIpDatabases)
+          .where(inArray(geoIpDatabases.id, ids))
+      ).map(({ id, version }) => [id, version]),
+    );
+    const asnId = versions.has(NETWORK_ASN_SOURCE_ID)
+      ? NETWORK_ASN_SOURCE_ID
+      : ASN_SOURCE_ID;
+    const pending = [asnId, ...networkFeedSources.map(networkFeedId)].filter(
+      (id) => versions.has(id) && versions.get(id) !== state.versions.get(id),
+    );
+    // Keep an installed legacy snapshot available until its replacement validates.
+    if (
+      !state.table &&
+      asnId !== ASN_SOURCE_ID &&
+      versions.has(ASN_SOURCE_ID)
+    ) {
+      pending.unshift(ASN_SOURCE_ID);
+    }
+    for (const id of pending) {
+      try {
+        const [row] = await db
+          .select({
+            data: geoIpDatabases.data,
+            version: geoIpDatabases.version,
+          })
+          .from(geoIpDatabases)
+          .where(eq(geoIpDatabases.id, id))
+          .limit(1);
+        if (!row) {
+          continue;
+        }
+        const bytes = await inflate(Buffer.from(row.data, "base64"));
+        const source = networkFeedSources.find(
+          (feed) => networkFeedId(feed) === id,
+        );
+        if (source) {
+          const feed = decodeNetworkFeed(source, bytes.toString("utf8"));
+          if (!feed) {
+            logger.error("Stored IP network feed is unreadable", {
+              source: id,
+              version: row.version,
+            });
+            continue;
+          }
+          state.feeds.set(id, feed);
+        } else {
+          const table = decodeAsnTable(bytes);
+          if (!table) {
+            logger.error("Stored ASN table is unreadable", {
+              source: id,
+              version: row.version,
+            });
+            continue;
+          }
+          state.table = table;
+          state.versions.delete(
+            id === ASN_SOURCE_ID ? NETWORK_ASN_SOURCE_ID : ASN_SOURCE_ID,
+          );
+        }
+        state.versions.set(id, row.version);
+      } catch (error) {
+        logger.error("Failed to load stored IP network data", {
+          source: id,
+          errorName: parseError(error).name,
+        });
+      }
+    }
+    if (!versions.has(asnId)) {
       state.table = null;
-      state.version = null;
-      state.checkedAt = Date.now() - RECHECK_MS + MISSING_RECHECK_MS;
-      return null;
+      state.versions.delete(ASN_SOURCE_ID);
+      state.versions.delete(NETWORK_ASN_SOURCE_ID);
     }
-    if (state.table && state.version === head.version) {
-      state.checkedAt = Date.now();
-      return state.table;
+    for (const id of state.feeds.keys()) {
+      if (!versions.has(id)) {
+        state.feeds.delete(id);
+        state.versions.delete(id);
+      }
     }
-    const [row] = await db
-      .select({ version: geoIpDatabases.version, data: geoIpDatabases.data })
-      .from(geoIpDatabases)
-      .where(eq(geoIpDatabases.id, ASN_SOURCE_ID))
-      .limit(1);
-    const table = row
-      ? decodeAsnTable(await inflate(Buffer.from(row.data, "base64")))
-      : null;
-    if (!table) {
-      logger.error("ASN table in the database is unreadable", {
-        version: row?.version ?? null,
-      });
-    }
-    state.table = table ?? state.table;
-    state.version = table ? (row?.version ?? null) : state.version;
-    state.checkedAt = Date.now();
-    return state.table;
+    state.orderedFeeds = networkFeedSources.flatMap((source) => {
+      const feed = state.feeds.get(networkFeedId(source));
+      return feed ? [feed] : [];
+    });
   } catch (error) {
-    logger.error("Failed to load the ASN table", parseError(error));
-    state.checkedAt = Date.now() - RECHECK_MS + MISSING_RECHECK_MS;
-    return state.table;
+    logger.error("Failed to read IP network database versions", {
+      errorName: parseError(error).name,
+    });
   }
 }
 
-async function asnTableNow(logger: EndpointLogger): Promise<AsnTable | null> {
-  const state = cache();
-  if (Date.now() - state.checkedAt < RECHECK_MS) {
-    return state.table;
+function refreshIfNeeded(
+  state: NetworkCache,
+  logger: EndpointLogger,
+): Promise<void> | null {
+  if (state.loading) {
+    return state.loading;
   }
-  state.loading ??= refresh(logger).finally(() => {
+  if (Date.now() - state.checkedAt < RECHECK_MS) {
+    return null;
+  }
+  state.checkedAt = Date.now();
+  state.loading = refresh(state, logger).finally(() => {
     state.loading = null;
   });
   return state.loading;
 }
 
-/**
- * Hosting/VPN ASN from the table already in memory, never waiting on the
- * database: the caller is a path that runs while the database is congested
- * (the anonymous render gate). A stale or missing table starts a background
- * refresh; until it lands the address reads as not hosting (the conservative
- * answer: the caller keeps treating it as a real visitor).
- */
+/** Refresh from the shared database, with a stale snapshot on read failure. */
+export async function ipNetworkLookup(
+  logger: EndpointLogger,
+): Promise<(ip: string | null | undefined) => IpNetwork> {
+  const state = cache();
+  await refreshIfNeeded(state, logger);
+  const { table, orderedFeeds } = state;
+  return (ip) => classifyIpNetwork(table, orderedFeeds, ip);
+}
+
+/** A DNS-free, offline lookup. Raw client addresses are never sent to feeds. */
+export async function ipNetworkForIp(
+  ip: string | null | undefined,
+  logger: EndpointLogger,
+): Promise<IpNetwork> {
+  return ip
+    ? (await ipNetworkLookup(logger))(ip)
+    : classifyIpNetwork(null, [], ip);
+}
+
+/** Keep ASN pooling off VPN, privacy relay, proxy and Tor shared egress. */
+function hostingPoolAsn(network: IpNetwork): number | null {
+  return network.kind === "hosting" ? network.asn : null;
+}
+
+/** Used during congestion, never waits for a database connection. */
 export function hostingAsnFromCache(
   ip: string | null | undefined,
   logger: EndpointLogger,
 ): number | null {
   const state = cache();
-  if (Date.now() - state.checkedAt >= RECHECK_MS) {
-    void asnTableNow(logger);
-  }
-  return ip && state.table ? lookupHostingAsn(state.table, ip) : null;
+  void refreshIfNeeded(state, logger);
+  return hostingPoolAsn(classifyIpNetwork(state.table, state.orderedFeeds, ip));
 }
 
-/** Force the next lookup to re-read the stored version (after an update). */
+/** Force a version recheck on this process following a database update. */
 export function invalidateAsnCache(): void {
-  globalThis.__vibeAsnCache = { ...cache(), checkedAt: 0, loading: null };
+  cache().checkedAt = 0;
 }
 
-/**
- * ASN of the IP when it belongs to a hosting / VPN network, else null
- * (residential, mobile, unknown, no table loaded yet, no IP).
- */
 export async function hostingAsnForIp(
   ip: string | null | undefined,
   logger: EndpointLogger,
 ): Promise<number | null> {
-  if (!ip) {
-    return null;
-  }
-  const table = await asnTableNow(logger);
-  return table ? lookupHostingAsn(table, ip) : null;
+  return hostingPoolAsn(await ipNetworkForIp(ip, logger));
 }
 
-/**
- * Take one ASN cache snapshot for the current address and any historical
- * addresses it will be counted against. The incident prefixes are recognized
- * until the stored DB-IP table has been rebuilt with the G-Core entry.
- */
+/** Take one snapshot for the current address and any historical addresses. */
 export async function hostingIdentityLookup(
   logger: EndpointLogger,
   allowStale: boolean,
 ): Promise<(ip: string | null | undefined) => number | null> {
-  const pendingTable = asnTableNow(logger);
-  const table = allowStale ? cache().table : await pendingTable;
+  const state = cache();
+  const pending = refreshIfNeeded(state, logger);
+  if (!allowStale) {
+    await pending;
+  }
+  const { table, orderedFeeds } = state;
   return (ip) => {
     if (!ip) {
       return null;
     }
-    const asn = table ? lookupHostingAsn(table, ip) : null;
-    if (asn !== null) {
-      return asn;
+    const network = classifyIpNetwork(table, orderedFeeds, ip);
+    if (network.kind !== "unknown" || network.asn !== null) {
+      return hostingPoolAsn(network);
     }
+    // Preserve the established historical gap handling for the legacy table.
     switch (ipSubnetKey(ip)) {
       case "92.223.71.0/24":
       case "95.85.94.0/24":
         return 199524;
       default:
-        return table ? lookupHostingSubnetAsn(table, ip) : null;
+        return table && !table.organizations
+          ? lookupHostingSubnetAsn(table, ip)
+          : null;
     }
   };
 }

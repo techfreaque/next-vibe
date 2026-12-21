@@ -60,6 +60,7 @@ export async function switchDelayedWhopCheckout(
   paymentId: string,
   locale: CountryLanguage,
   logger: EndpointLogger,
+  checkoutIp?: string,
 ): Promise<ResponseType<CheckoutSessionResult>> {
   const { t } = scopedTranslation.scopedT(locale);
   const delayed = await findDelayedWhopCheckout({ userId, paymentId });
@@ -119,6 +120,7 @@ export async function switchDelayedWhopCheckout(
   const opened = await new WhopProvider().createCheckoutSession(
     {
       userId,
+      checkoutIp,
       productId,
       interval,
       country: getCountryFromLocale(locale),

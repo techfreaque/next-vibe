@@ -54,6 +54,7 @@ type CheckoutProvider = typeof PaymentProviderValue;
 type CheckoutAnchors = Awaited<ReturnType<typeof loadRelatedAccountIds>>;
 type CheckoutOffer = {
   userId: string;
+  checkoutIp?: string;
   interval: string;
   price?: PaymentAttemptAmount;
   productId: CheckoutSessionParams["productId"] | null;
@@ -300,7 +301,11 @@ export async function loadCheckoutRisk(
       activity.whopRiskScore24h &&
       isScriptCardAbuse({
         ...activity,
-        scriptSignup: await loadScriptSignup(offer.userId, logger),
+        scriptSignup: await loadScriptSignup(
+          offer.userId,
+          logger,
+          offer.checkoutIp,
+        ),
         processorScore: activity.whopRiskScore24h,
         threeDsVerified: null,
       })

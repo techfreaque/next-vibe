@@ -7,17 +7,38 @@ import { DeviceType } from "next-vibe/identity/lead/enum";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { hostingAsnForIp } from "@/leads/geo/asn/lookup";
+import { ipNetworkLookup } from "@/leads/geo/asn/lookup";
+import type { IpNetwork } from "@/leads/geo/asn/network-type";
 import { growthJourneys, growthVisits } from "@/leads/growth/db";
+
+const signupIp = sql<
+  string | null
+>`coalesce(nullif(${leads.metadata}->>'signupIp', ''), nullif(${leads.ipAddress}, ''), nullif(${leads.metadata}->>'ipAddress', ''))`;
+
+export async function loadSignupNetwork(
+  userId: string,
+  lookup: (ip: string | null | undefined) => IpNetwork,
+): Promise<IpNetwork> {
+  const [signup] = await db
+    .select({ ip: signupIp })
+    .from(userLeadLinks)
+    .innerJoin(leads, eq(leads.id, userLeadLinks.leadId))
+    .where(
+      and(
+        eq(userLeadLinks.userId, userId),
+        eq(userLeadLinks.linkReason, "signup"),
+      ),
+    )
+    .orderBy(asc(userLeadLinks.linkedAt), asc(leads.id))
+    .limit(1);
+  return lookup(signup?.ip);
+}
 
 export async function loadScriptSignup(
   userId: string,
   logger: EndpointLogger,
   checkoutIp?: string | null,
 ): Promise<{ hostingNetwork: boolean } | undefined> {
-  const signupIp = sql<
-    string | null
-  >`coalesce(nullif(${leads.metadata}->>'signupIp', ''), nullif(${leads.ipAddress}, ''), nullif(${leads.metadata}->>'ipAddress', ''))`;
   const [signup] = await db
     .select({
       ip: signupIp,
@@ -66,10 +87,8 @@ export async function loadScriptSignup(
   if (!automationAgent && (signup.agent?.trim() || signup.browser)) {
     return undefined;
   }
-  const signupAsn = signup.ip ? await hostingAsnForIp(signup.ip, logger) : null;
-  const checkoutAsn =
-    signupAsn === null && checkoutIp
-      ? await hostingAsnForIp(checkoutIp, logger)
-      : null;
-  return { hostingNetwork: signupAsn !== null || checkoutAsn !== null };
+  const lookup = await ipNetworkLookup(logger);
+  return {
+    hostingNetwork: lookup(signup.ip).hosting || lookup(checkoutIp).hosting,
+  };
 }

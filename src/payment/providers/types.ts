@@ -20,6 +20,8 @@ export type PaymentInterval = "month" | "year" | "one_time";
 
 export interface CheckoutSessionParams {
   userId: string;
+  /** Local risk evidence only. Keep out of provider metadata. */
+  checkoutIp?: string;
   productId: ProductIds;
   interval: PaymentInterval;
   country: Countries;

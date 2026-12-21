@@ -102,8 +102,10 @@ const HOSTING_ASN_LIST: readonly number[] = [
   394330, 394380, 395089, 395111, 395978, 398779,
 ];
 
-/** Farming networks missing from the list above (evidence per entry) */
+/** Verified hosting networks missing from the list above. */
 const CURATED_HOSTING_ASNS: readonly number[] = [
+  // OMC Cloud / Kamatera infrastructure, https://omc.cloud/
+  44709,
   // PE Fedinyak Sergey Vyacheslavovich, KZ: proxy exit of the 2026-11-27 farm
   203087,
   // Global Connectivity Solutions LLP: proxy exit of the 2026-11-27 farm
@@ -136,7 +138,7 @@ const CURATED_HOSTING_ASNS: readonly number[] = [
  * rebuilt on the next geo update run (update/repository.ts) instead of
  * waiting for the next monthly DB-IP release.
  */
-export const HOSTING_RULES_VERSION = "2026-12-18";
+export const HOSTING_RULES_VERSION = "2026-12-21";
 
 /** iCloud Private Relay and WARP egress: shared by ordinary consumers */
 const CONSUMER_RELAY_ASNS: ReadonlySet<number> = new Set([

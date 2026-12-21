@@ -12,11 +12,14 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { ipNetworkLookup } from "@/leads/geo/asn/lookup";
+
 import { paymentRefunds, paymentTransactions } from "../../db";
 import { PaymentProvider } from "../../enum";
 import { cardPaymentBlockDecisions } from "../card-block/db";
 import { resolveRelatedCardPaymentAnchors } from "../card-identity/resolver";
 import { paymentRiskAssessments } from "../db";
+import { loadSignupNetwork } from "../signup-evidence";
 import {
   dossierPageSize,
   dossierProviders,
@@ -53,7 +56,7 @@ export class PaymentAttemptDossierRepository {
       const risk = paymentRiskAssessments;
       const block = cardPaymentBlockDecisions;
       const other = alias(payment, "other_payment");
-      const [rows, [blockRow], related] = await Promise.all([
+      const [rows, [blockRow], related, lookup] = await Promise.all([
         db
           .select({
             id: payment.id,
@@ -115,6 +118,7 @@ export class PaymentAttemptDossierRepository {
           .orderBy(desc(block.decidedAt), desc(block.blocked), desc(block.id))
           .limit(1),
         resolveRelatedCardPaymentAnchors(user.id, logger),
+        ipNetworkLookup(logger),
       ]);
 
       const selected = rows.slice(0, dossierPageSize);
@@ -128,39 +132,42 @@ export class PaymentAttemptDossierRepository {
         ),
       ];
       const refund = paymentRefunds;
-      const [whop, stripe, refunds, relatedUsers] = await Promise.all([
-        loadWhopAttempts(intents(PaymentProvider.WHOP)),
-        loadStripeAttempts(intents(PaymentProvider.STRIPE)),
-        selected.length
-          ? db
-              .select({
-                id: refund.id,
-                transactionId: refund.transactionId,
-                status: refund.status,
-              })
-              .from(refund)
-              .where(
-                and(
-                  eq(refund.userId, user.id),
-                  inArray(
-                    refund.transactionId,
-                    selected.map(({ id }) => id),
+      const [whop, stripe, refunds, relatedUsers, signupNetwork] =
+        await Promise.all([
+          loadWhopAttempts(intents(PaymentProvider.WHOP), lookup),
+          loadStripeAttempts(intents(PaymentProvider.STRIPE)),
+          selected.length
+            ? db
+                .select({
+                  id: refund.id,
+                  transactionId: refund.transactionId,
+                  status: refund.status,
+                })
+                .from(refund)
+                .where(
+                  and(
+                    eq(refund.userId, user.id),
+                    inArray(
+                      refund.transactionId,
+                      selected.map(({ id }) => id),
+                    ),
                   ),
-                ),
-              )
-              .orderBy(desc(refund.createdAt), desc(refund.id))
-          : [],
-        related.userIds.length
-          ? db
-              .select({ id: users.id })
-              .from(users)
-              .where(inArray(users.id, related.userIds))
-              .orderBy(users.id)
-          : [],
-      ]);
+                )
+                .orderBy(desc(refund.createdAt), desc(refund.id))
+            : [],
+          related.userIds.length
+            ? db
+                .select({ id: users.id })
+                .from(users)
+                .where(inArray(users.id, related.userIds))
+                .orderBy(users.id)
+            : [],
+          loadSignupNetwork(user.id, lookup),
+        ]);
 
       return success({
         targetUserId: user.id,
+        signupNetwork,
         currentPage: page,
         hasMore: rows.length > dossierPageSize,
         relatedUserIds: relatedUsers.map(({ id }) => id),
@@ -171,37 +178,44 @@ export class PaymentAttemptDossierRepository {
               decidedAt: blockRow.decidedAt.toISOString(),
             }
           : null,
-        payments: selected.map((row) => ({
-          id: row.id,
-          provider: row.provider,
-          status: row.status,
-          createdAt: row.createdAt.toISOString(),
-          latestFailureCode:
-            failureCodeSchema.safeParse(row.latestFailureCode).data ?? null,
-          assessment: row.assessment?.assessedAt
-            ? {
-                score: row.assessment.score,
-                level: row.assessment.level,
-                action: row.assessment.action,
-                assessedAt: row.assessment.assessedAt.toISOString(),
-                reasons:
-                  assessmentSchema.shape.reasons.element
-                    .optional()
-                    .catch(undefined)
-                    .array()
-                    .safeParse(row.assessment.reasons)
-                    .data?.filter((reason) => reason !== undefined) ?? [],
-              }
-            : null,
-          providerAttempts: row.intent
+        payments: selected.map((row) => {
+          const providerAttempts = row.intent
             ? ((row.provider === PaymentProvider.WHOP ? whop : stripe).get(
                 row.intent,
               ) ?? [])
-            : [],
-          refunds: refunds
-            .filter(({ transactionId }) => transactionId === row.id)
-            .map(({ id, status }) => ({ id, status })),
-        })),
+            : [];
+          const paid = providerAttempts.find(
+            (attempt) => attempt.status === "paid",
+          );
+          return {
+            id: row.id,
+            provider: row.provider,
+            status: row.status,
+            createdAt: row.createdAt.toISOString(),
+            network: (paid ?? providerAttempts[0])?.network ?? lookup(null),
+            latestFailureCode:
+              failureCodeSchema.safeParse(row.latestFailureCode).data ?? null,
+            assessment: row.assessment?.assessedAt
+              ? {
+                  score: row.assessment.score,
+                  level: row.assessment.level,
+                  action: row.assessment.action,
+                  assessedAt: row.assessment.assessedAt.toISOString(),
+                  reasons:
+                    assessmentSchema.shape.reasons.element
+                      .optional()
+                      .catch(undefined)
+                      .array()
+                      .safeParse(row.assessment.reasons)
+                      .data?.filter((reason) => reason !== undefined) ?? [],
+                }
+              : null,
+            providerAttempts,
+            refunds: refunds
+              .filter(({ transactionId }) => transactionId === row.id)
+              .map(({ id, status }) => ({ id, status })),
+          };
+        }),
       });
     } catch (error) {
       // Driver errors can include query parameters. Keep only the error class.
