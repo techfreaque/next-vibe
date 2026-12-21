@@ -8,6 +8,7 @@ import {
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { creditTransactions, creditWallets } from "@/credits/db";
+import { spendableCryptoCredits } from "@/credits/funding";
 import { paymentInvoices, paymentTransactions } from "@/payment/db";
 import {
   CheckoutMode,
@@ -96,7 +97,18 @@ e2e.it(
         .delete(paymentInvoices)
         .where(eq(paymentInvoices.providerInvoiceId, invoiceId));
     });
+    fixtures.cleanup(async () => {
+      await db
+        .delete(subscriptions)
+        .where(
+          and(
+            eq(subscriptions.userId, user.id),
+            eq(subscriptions.providerSubscriptionId, invoiceId),
+          ),
+        );
+    });
     await recordNowPaymentsPayment({ ...metadata, invoiceId, paymentId });
+    expect(await spendableCryptoCredits(db, user.id, periodStart)).toBe(0);
 
     await fixtures.loginAs(user);
     await fixtures.gotoReady(
@@ -160,6 +172,9 @@ e2e.it(
         ),
       );
     expect(ledger).toEqual([{ amount: 727.272727 }]);
+    expect(await spendableCryptoCredits(db, user.id, periodStart)).toBe(
+      727.272727,
+    );
     const [active] = await db
       .select()
       .from(subscriptions)
@@ -282,6 +297,9 @@ e2e.it(
         ),
       );
     expect(packLedger).toEqual([{ amount: 250 }]);
+    expect(await spendableCryptoCredits(db, user.id, periodStart)).toBe(
+      977.272727,
+    );
     const [afterPack] = await db
       .select()
       .from(subscriptions)
