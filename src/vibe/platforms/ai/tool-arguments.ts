@@ -334,6 +334,22 @@ export function unknownToolFields(
     ];
   }
   if (
+    path === "input" &&
+    innerTarget === CORTEX_EDIT_ALIAS &&
+    typeof innerInput === "string" &&
+    typeof value["find"] === "string" &&
+    typeof value["replace"] === "string" &&
+    !Object.hasOwn(value, "path") &&
+    properties &&
+    ["path", "find", "replace"].every((field) =>
+      Object.hasOwn(properties, field),
+    )
+  ) {
+    return [
+      'Put the complete file path, find text and replacement together in input. Remove the nested toolName and input. For example {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}.',
+    ];
+  }
+  if (
     properties &&
     ["path", "find", "replace", "startLine", "endLine", "newContent"].every(
       (field) => Object.hasOwn(properties, field),

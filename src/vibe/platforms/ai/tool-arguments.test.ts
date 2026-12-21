@@ -63,6 +63,25 @@ const rename = z.object({
 });
 
 describe("model tool arguments", () => {
+  it("names the complete Cortex Edit form when a wrapped edit nests its path", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const edit = { find: "Draft", replace: "Final" };
+    const path = "/documents/notes/plan.md";
+    expect(await modelTargetIssues("cortex-edit", {
+      ...edit,
+      toolName: "cortex-edit",
+      input: path,
+    }, user)).toContainEqual(expect.stringContaining(
+      "Put the complete file path, find text and replacement together in input",
+    ));
+    expect(await modelTargetIssues("cortex-edit", { path, ...edit }, user)).toEqual([]);
+  });
+
   it("explains the complete file form when Cortex Write receives newContent", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
