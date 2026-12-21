@@ -517990,6 +517990,9 @@
                                               "EARLY_UPSELL": "signal.earlyUpsell",
                                               "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                                               "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                              "SCRIPT_SIGNUP": "signal.scriptSignup",
+                                              "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                                              "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                                               "RAPID_CARDS": "signal.rapidCards",
                                               "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                               "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -518024,6 +518027,9 @@
                                             "EARLY_UPSELL": "signal.earlyUpsell",
                                             "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                                             "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                            "SCRIPT_SIGNUP": "signal.scriptSignup",
+                                            "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                                            "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                                             "RAPID_CARDS": "signal.rapidCards",
                                             "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                             "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -518056,6 +518062,9 @@
                                             "signal.earlyUpsell",
                                             "signal.sameAmountAfterInsufficientFunds",
                                             "signal.lowerAfterInsufficientFunds",
+                                            "signal.scriptSignup",
+                                            "signal.scriptCardAbuse",
+                                            "signal.cardholderNameMismatch",
                                             "signal.rapidCards",
                                             "signal.sameCardRecovered",
                                             "signal.repeatedPayments",
@@ -518111,6 +518120,9 @@
                                             "EARLY_UPSELL": "signal.earlyUpsell",
                                             "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                                             "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                            "SCRIPT_SIGNUP": "signal.scriptSignup",
+                                            "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                                            "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                                             "RAPID_CARDS": "signal.rapidCards",
                                             "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                             "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -518145,6 +518157,9 @@
                                           "EARLY_UPSELL": "signal.earlyUpsell",
                                           "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                                           "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                          "SCRIPT_SIGNUP": "signal.scriptSignup",
+                                          "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                                          "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                                           "RAPID_CARDS": "signal.rapidCards",
                                           "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                           "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -518177,6 +518192,9 @@
                                           "signal.earlyUpsell",
                                           "signal.sameAmountAfterInsufficientFunds",
                                           "signal.lowerAfterInsufficientFunds",
+                                          "signal.scriptSignup",
+                                          "signal.scriptCardAbuse",
+                                          "signal.cardholderNameMismatch",
                                           "signal.rapidCards",
                                           "signal.sameCardRecovered",
                                           "signal.repeatedPayments",
@@ -519293,6 +519311,9 @@
                                             "EARLY_UPSELL": "signal.earlyUpsell",
                                             "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                                             "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                            "SCRIPT_SIGNUP": "signal.scriptSignup",
+                                            "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                                            "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                                             "RAPID_CARDS": "signal.rapidCards",
                                             "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                             "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -519327,6 +519348,9 @@
                                           "EARLY_UPSELL": "signal.earlyUpsell",
                                           "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                                           "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                          "SCRIPT_SIGNUP": "signal.scriptSignup",
+                                          "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                                          "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                                           "RAPID_CARDS": "signal.rapidCards",
                                           "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                           "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -519359,6 +519383,9 @@
                                           "signal.earlyUpsell",
                                           "signal.sameAmountAfterInsufficientFunds",
                                           "signal.lowerAfterInsufficientFunds",
+                                          "signal.scriptSignup",
+                                          "signal.scriptCardAbuse",
+                                          "signal.cardholderNameMismatch",
                                           "signal.rapidCards",
                                           "signal.sameCardRecovered",
                                           "signal.repeatedPayments",
@@ -519414,6 +519441,9 @@
                                           "EARLY_UPSELL": "signal.earlyUpsell",
                                           "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                                           "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                          "SCRIPT_SIGNUP": "signal.scriptSignup",
+                                          "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                                          "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                                           "RAPID_CARDS": "signal.rapidCards",
                                           "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                           "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -519448,6 +519478,9 @@
                                         "EARLY_UPSELL": "signal.earlyUpsell",
                                         "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                                         "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                        "SCRIPT_SIGNUP": "signal.scriptSignup",
+                                        "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                                        "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                                         "RAPID_CARDS": "signal.rapidCards",
                                         "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                         "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -519480,6 +519513,9 @@
                                         "signal.earlyUpsell",
                                         "signal.sameAmountAfterInsufficientFunds",
                                         "signal.lowerAfterInsufficientFunds",
+                                        "signal.scriptSignup",
+                                        "signal.scriptCardAbuse",
+                                        "signal.cardholderNameMismatch",
                                         "signal.rapidCards",
                                         "signal.sameCardRecovered",
                                         "signal.repeatedPayments",
@@ -521393,6 +521429,9 @@
                                     "EARLY_UPSELL": "signal.earlyUpsell",
                                     "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                                     "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                    "SCRIPT_SIGNUP": "signal.scriptSignup",
+                                    "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                                    "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                                     "RAPID_CARDS": "signal.rapidCards",
                                     "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                     "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -521427,6 +521466,9 @@
                                   "EARLY_UPSELL": "signal.earlyUpsell",
                                   "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                                   "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                  "SCRIPT_SIGNUP": "signal.scriptSignup",
+                                  "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                                  "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                                   "RAPID_CARDS": "signal.rapidCards",
                                   "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -521459,6 +521501,9 @@
                                   "signal.earlyUpsell",
                                   "signal.sameAmountAfterInsufficientFunds",
                                   "signal.lowerAfterInsufficientFunds",
+                                  "signal.scriptSignup",
+                                  "signal.scriptCardAbuse",
+                                  "signal.cardholderNameMismatch",
                                   "signal.rapidCards",
                                   "signal.sameCardRecovered",
                                   "signal.repeatedPayments",
@@ -521678,6 +521723,9 @@
                                   "EARLY_UPSELL": "signal.earlyUpsell",
                                   "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                                   "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                  "SCRIPT_SIGNUP": "signal.scriptSignup",
+                                  "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                                  "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                                   "RAPID_CARDS": "signal.rapidCards",
                                   "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -521712,6 +521760,9 @@
                                 "EARLY_UPSELL": "signal.earlyUpsell",
                                 "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                                 "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                "SCRIPT_SIGNUP": "signal.scriptSignup",
+                                "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                                "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                                 "RAPID_CARDS": "signal.rapidCards",
                                 "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -521744,6 +521795,9 @@
                                 "signal.earlyUpsell",
                                 "signal.sameAmountAfterInsufficientFunds",
                                 "signal.lowerAfterInsufficientFunds",
+                                "signal.scriptSignup",
+                                "signal.scriptCardAbuse",
+                                "signal.cardholderNameMismatch",
                                 "signal.rapidCards",
                                 "signal.sameCardRecovered",
                                 "signal.repeatedPayments",
@@ -522342,6 +522396,46 @@
                                 },
                                 "type": "optional"
                               },
+                              "distinctCards24h": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "optional"
+                              },
+                              "whopRiskScore24h": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [{}]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "failedAttempts24h": {
                                 "def": {
                                   "type": "optional",
@@ -522891,6 +522985,9 @@
                                   "EARLY_UPSELL": "signal.earlyUpsell",
                                   "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                                   "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                  "SCRIPT_SIGNUP": "signal.scriptSignup",
+                                  "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                                  "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                                   "RAPID_CARDS": "signal.rapidCards",
                                   "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -522925,6 +523022,9 @@
                                 "EARLY_UPSELL": "signal.earlyUpsell",
                                 "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                                 "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                "SCRIPT_SIGNUP": "signal.scriptSignup",
+                                "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                                "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                                 "RAPID_CARDS": "signal.rapidCards",
                                 "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -522957,6 +523057,9 @@
                                 "signal.earlyUpsell",
                                 "signal.sameAmountAfterInsufficientFunds",
                                 "signal.lowerAfterInsufficientFunds",
+                                "signal.scriptSignup",
+                                "signal.scriptCardAbuse",
+                                "signal.cardholderNameMismatch",
                                 "signal.rapidCards",
                                 "signal.sameCardRecovered",
                                 "signal.repeatedPayments",
@@ -523176,6 +523279,9 @@
                                 "EARLY_UPSELL": "signal.earlyUpsell",
                                 "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                                 "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                                "SCRIPT_SIGNUP": "signal.scriptSignup",
+                                "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                                "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                                 "RAPID_CARDS": "signal.rapidCards",
                                 "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -523210,6 +523316,9 @@
                               "EARLY_UPSELL": "signal.earlyUpsell",
                               "SAME_AMOUNT_AFTER_INSUFFICIENT_FUNDS": "signal.sameAmountAfterInsufficientFunds",
                               "LOWER_AFTER_INSUFFICIENT_FUNDS": "signal.lowerAfterInsufficientFunds",
+                              "SCRIPT_SIGNUP": "signal.scriptSignup",
+                              "SCRIPT_CARD_ABUSE": "signal.scriptCardAbuse",
+                              "CARDHOLDER_NAME_MISMATCH": "signal.cardholderNameMismatch",
                               "RAPID_CARDS": "signal.rapidCards",
                               "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                               "REPEATED_PAYMENTS": "signal.repeatedPayments",
@@ -523242,6 +523351,9 @@
                               "signal.earlyUpsell",
                               "signal.sameAmountAfterInsufficientFunds",
                               "signal.lowerAfterInsufficientFunds",
+                              "signal.scriptSignup",
+                              "signal.scriptCardAbuse",
+                              "signal.cardholderNameMismatch",
                               "signal.rapidCards",
                               "signal.sameCardRecovered",
                               "signal.repeatedPayments",
@@ -523833,6 +523945,46 @@
                                       },
                                       {}
                                     ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "distinctCards24h": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "whopRiskScore24h": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [{}]
                                   },
                                   "type": "number",
                                   "isFinite": true
