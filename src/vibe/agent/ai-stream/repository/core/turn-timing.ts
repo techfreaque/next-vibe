@@ -64,6 +64,12 @@ type AccessStage =
   | "queueAdmission"
   | "remoteEventContext"
   | "incognitoHistoryAccess";
+type ThreadPreparationTiming = {
+  operationMs: number;
+  ensureThreadMs: number;
+  userMessageMs: number;
+  voiceTranscribed: boolean;
+};
 type Step = TurnTimingMetadata["steps"][number];
 type Attempt = Step["attempts"][number];
 type PreparationPhase = keyof NonNullable<Step["preparationBreakdown"]>;
@@ -774,6 +780,7 @@ export class TurnTiming {
   >();
   private initialCompactionProvider?: CompactionProviderTiming;
   private historyPreparation?: HistoryPreparationTiming;
+  private threadPreparation?: ThreadPreparationTiming;
   /** Longest time per stage inside the turn's system prompt build. */
   private readonly systemPromptStages = new Map<string, number>();
   private readonly attachmentBridgeCalls: AttachmentBridgeCall[] = [];
@@ -1259,6 +1266,10 @@ export class TurnTiming {
 
   recordHistoryPreparation(preparation: HistoryPreparationTiming): void {
     this.historyPreparation = preparation;
+  }
+
+  recordThreadPreparation(preparation: ThreadPreparationTiming): void {
+    this.threadPreparation = preparation;
   }
 
   emittedText(): void {
@@ -2645,6 +2656,10 @@ export class TurnTiming {
         slowStepIndex,
         slowAttemptIndex,
         accessStages: slowPhase === "access" ? this.accessStages : undefined,
+        threadPreparation:
+          slowPhase === "threadAndUserMessage"
+            ? this.threadPreparation
+            : undefined,
         historyPreparation:
           slowPhase === "history" ? this.historyPreparation : undefined,
         providerAttempts: providerAttempts?.length

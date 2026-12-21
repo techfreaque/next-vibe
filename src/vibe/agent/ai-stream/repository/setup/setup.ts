@@ -1178,6 +1178,7 @@ async function prepareAiStream(
 
   // Process operation and handle audio transcription
   const endThreadAndUserMessage = timing.phase("threadAndUserMessage");
+  const operationStartedAt = performance.now();
   const operationResult = await processOperation({
     operation: data.operation,
     data,
@@ -1187,6 +1188,7 @@ async function prepareAiStream(
     sttModelSelection: resolvedSttSelection,
     toolExecutionContext: threadFixtureContext,
   });
+  const operationMs = Math.round(performance.now() - operationStartedAt);
 
   if (!operationResult.success) {
     return operationResult;
@@ -1199,6 +1201,7 @@ async function prepareAiStream(
     role: effectiveRole,
     voiceTranscription,
   } = operationResult.data;
+  const threadStartedAt = performance.now();
   const threadResult = await ThreadsRepository.ensureThread({
     threadId: effectiveThreadId,
     rootFolderId: data.rootFolderId,
@@ -1221,6 +1224,7 @@ async function prepareAiStream(
     syncEligible: params.syncEligible ?? true,
     parentThreadId: params.parentThreadId ?? null,
   });
+  const ensureThreadMs = Math.round(performance.now() - threadStartedAt);
 
   if (!threadResult.success) {
     // FORBIDDEN / NOT_FOUND are caller-state outcomes (bad thread id, no
@@ -1278,6 +1282,7 @@ async function prepareAiStream(
   // prompt warning even when one completed during message intake.
   const userEmbedStages = new Map<string, number>();
   // Create user message with attachments (if applicable)
+  const userMessageStartedAt = performance.now();
   const userMessageResult = await createUserMessageWithAttachments({
     userMessageId,
     operation: data.operation,
@@ -1300,6 +1305,12 @@ async function prepareAiStream(
     reportPromptStage: (stage, elapsedMs): void => {
       userEmbedStages.set(stage, elapsedMs);
     },
+  });
+  timing.recordThreadPreparation({
+    operationMs,
+    ensureThreadMs,
+    userMessageMs: Math.round(performance.now() - userMessageStartedAt),
+    voiceTranscribed: voiceTranscription?.wasTranscribed === true,
   });
 
   endThreadAndUserMessage();

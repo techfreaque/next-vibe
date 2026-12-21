@@ -2606,6 +2606,45 @@ it("includes the provider and local stages of a slow wrapped Web Search", () => 
   }
 });
 
+it("reports which thread preparation stage delayed the turn", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    const endThreadPreparation = timing.phase("threadAndUserMessage");
+    const threadPreparation = {
+      operationMs: 180,
+      ensureThreadMs: 680,
+      userMessageMs: 86_389,
+      voiceTranscribed: false,
+    };
+    now = 87_249;
+    timing.recordThreadPreparation(threadPreparation);
+    endThreadPreparation();
+
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.DEEPSEEK_V4_1_FLASH,
+      "nano-gpt",
+      "run-fixture",
+    );
+    expect(timing.snapshot()).not.toHaveProperty("threadPreparation");
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({
+        slowPhase: "threadAndUserMessage",
+        slowTurnTiming: expect.objectContaining({
+          slowPhaseMs: 87_249,
+          threadPreparation,
+        }),
+      }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it("names why the text was held in the held-output warning", () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
