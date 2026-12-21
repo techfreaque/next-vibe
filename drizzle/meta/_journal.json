@@ -2592,6 +2592,13 @@
       "when": 1797797633801,
       "tag": "20261220201353_past_silvermane",
       "breakpoints": true
+    },
+    {
+      "idx": 370,
+      "version": "7",
+      "when": 1797859844771,
+      "tag": "20261221133044_skinny_ozymandias",
+      "breakpoints": true
     }
   ]
 }

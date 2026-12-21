@@ -1,6 +1,10 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, expect, it, mock } from "bun:test";
 import { eq } from "drizzle-orm";
+import { CONTACT_NOTIFICATION_RECIPIENTS } from "../../constants";
+import { MessageStatus } from "@/messenger/messages/enum";
+import { classifySmtpSubmissionError } from "@/messenger/providers/email/smtp-client/submission";
+import { PLATFORM_SENDER } from "@/messenger/system-mailbox/platform-send";
 import { drizzle } from "drizzle-orm/pglite";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -18,12 +22,15 @@ import { contactTicketMessages } from "../db";
 import { TicketAuthorType, TicketCategory } from "../enum";
 import type { TicketAnswerCall } from "../feedback-credits";
 import { scopedTranslation } from "../i18n";
+import { staffNotificationEvents, staffNotifications } from "../staff-notifications/db";
 
 const pg = new PGlite();
 const db = drizzle(pg);
 const database = { ...databaseModule };
 mock.module("next-vibe/database", () => ({ ...database, db, isPglite: true }));
 let SupportTicketMailSyncRepository: typeof import("./repository").SupportTicketMailSyncRepository;
+let intake: typeof import("../mail-intake/repository");
+let outbox: typeof import("../staff-notifications/repository");
 
 const customer = "customer@example.com";
 const otherCustomer = "other@example.com";
@@ -47,8 +54,10 @@ const call: TicketAnswerCall = {
 
 beforeAll(async () => {
   ({ SupportTicketMailSyncRepository } = await import("./repository"));
+  intake = await import("../mail-intake/repository");
+  outbox = await import("../staff-notifications/repository");
   await pg.exec(`
-    CREATE TABLE users (id uuid PRIMARY KEY, email text);
+    CREATE TABLE users (id uuid PRIMARY KEY, email text, email_verified boolean);
     CREATE TABLE contact (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), ticket_number serial UNIQUE,
       name text, email text, company text, subject text, message text, priority text,
@@ -65,10 +74,16 @@ beforeAll(async () => {
       email_delivered boolean, source_message_id text UNIQUE, source_mailbox text,
       created_at timestamp DEFAULT now()
     );
+    CREATE TABLE emails (
+      message_id text, recipient_email text, sender_email text, uid int,
+      sent_at timestamp, status text, metadata json
+    );
   `);
+  const migration = new URL("../../../../drizzle/20261221133044_skinny_ozymandias.sql", import.meta.url);
+  await pg.exec(await Bun.file(migration).text());
 });
 beforeEach(() =>
-  pg.exec("TRUNCATE contact_ticket_messages, contact, users RESTART IDENTITY"),
+  pg.exec("TRUNCATE contact, users, emails RESTART IDENTITY CASCADE"),
 );
 afterAll(() => pg.close());
 
@@ -140,6 +155,7 @@ async function sync(
   sent: MailFixture[],
   inbox: MailFixture[] = [],
   reviewedMatches?: string,
+  options: { now?: Date; acceptsNewTickets?: boolean; dryRun?: boolean } = {},
 ) {
   const imap = {
     host: "imap.example.com",
@@ -151,10 +167,10 @@ async function sync(
   const downloaded: string[] = [];
   SupportTicketMailSyncRepository.deps = {
     loadMailboxes: async () => [
-      { address: support, imap },
+      { address: support, imap, acceptsNewTickets: options.acceptsNewTickets },
       { address: internal, imap: { ...imap, username: internal } },
     ],
-    now: () => now,
+    now: () => options.now ?? now,
     visit: async (config, options, pick, visit) => {
       const mails =
         config.username === support
@@ -171,6 +187,7 @@ async function sync(
           ),
         )
       ).filter((header) =>
+        options.match === "all" ||
         (options.match === "recipient"
           ? header.recipientAddresses
           : header.fromAddresses
@@ -188,7 +205,7 @@ async function sync(
     },
   };
   const result = await SupportTicketMailSyncRepository.run(
-    { dryRun: false, days: 2, reviewedMatches },
+    { dryRun: options.dryRun ?? false, days: 2, reviewedMatches },
     call,
     logger,
     t,
@@ -395,4 +412,241 @@ it("keeps the existing sent-date and closed-ticket grace rules when deciding whe
   ]);
   expect(data?.ticketRefs).toEqual([formatTicketRef(open.ticketNumber)]);
   expect(await filedOn("eligible-at-send-time")).toBe(open.id);
+});
+
+const recent = { now: new Date(mailDate.getTime() + 60_000) };
+
+async function taggedIntake(mail: MailFixture, dryRun = false) {
+  const connection = { host: "localhost", port: 1, secure: false, username: support, password: "fixture" };
+  const seen: boolean[] = [];
+  intake.SupportTicketMailIntakeRepository.deps = {
+    loadConfig: async () => ({
+      accountId: null, address: support, fromName: "Fixture",
+      smtp: connection, imap: connection, rateLimitPerHour: 1, reportTo: null,
+    }),
+    visit: async (_config, _options, visit) => {
+      seen.push((await visit(rawMail(mail))).markSeen);
+      return 1;
+    },
+  };
+  try {
+    return {
+      result: await intake.SupportTicketMailIntakeRepository.run(
+        { dryRun, limit: 1 }, call.user, logger, t,
+      ),
+      seen,
+    };
+  } finally {
+    intake.SupportTicketMailIntakeRepository.deps = intake.defaultMailIntakeDeps;
+  }
+}
+
+it.each(["tagged intake", "existing-ticket sync", "first-contact sync"])(
+  "queues each recipient once across duplicate replays after %s",
+  async (path) => {
+    const firstContact = path === "first-contact sync";
+    const issue = firstContact ? undefined : await ticket("Delivery disposition fixture");
+    const mail = {
+      id: "disposition",
+      subject: issue ? formatTicketSubjectTag(issue.ticketNumber) : "Opening request",
+      from: customer,
+      to: support,
+    };
+    const syncOptions = { ...recent, acceptsNewTickets: firstContact };
+    if (path === "tagged intake") {
+      expect((await taggedIntake(mail, true)).seen).toEqual([false]);
+      expect(await db.select().from(staffNotifications)).toHaveLength(0);
+      expect((await taggedIntake(mail)).seen).toEqual([true]);
+    } else {
+      expect((await sync([], [mail], undefined, { ...syncOptions, dryRun: true })).data?.answersFiled).toBe(1);
+      expect(await db.select().from(staffNotifications)).toHaveLength(0);
+      expect((await sync([], [mail], undefined, syncOptions)).data?.answersFiled).toBe(1);
+    }
+    const filedTicket = await filedOn(mail.id);
+    expect(typeof filedTicket).toBe("string");
+    if (issue) {
+      expect(filedTicket).toBe(issue.id);
+      expect((await taggedIntake(mail)).seen).toEqual([true]);
+    }
+    expect((await sync([], [mail], undefined, syncOptions)).downloaded).toEqual([]);
+    const notifications = await db.select().from(staffNotifications);
+    expect(notifications.map(({ recipient }) => recipient).sort()).toEqual([...CONTACT_NOTIFICATION_RECIPIENTS].sort());
+    expect(new Set(notifications.map(({ messageId: id }) => id)).size).toBe(notifications.length);
+    expect(notifications.every(({ state }) => state === "queued")).toBe(true);
+  },
+);
+
+it("rolls filing and ticket status back when enqueue fails and leaves IMAP unread", async () => {
+  const issue = await ticket("Rollback fixture");
+  await db.update(contacts).set({ status: ContactStatus.WAITING_FOR_USER }).where(eq(contacts.id, issue.id));
+  const mail = {
+    id: "queue-rollback",
+    subject: formatTicketSubjectTag(issue.ticketNumber),
+    from: customer,
+    to: support,
+  };
+  await pg.exec("ALTER TABLE contact_staff_notifications ADD CONSTRAINT fixture_refusal CHECK (false)");
+  try {
+    const { result, seen } = await taggedIntake(mail);
+    expect(result.success).toBe(false);
+    expect(seen).toEqual([false]);
+    expect(await filedOn(mail.id)).toBeUndefined();
+    const [current] = await db.select().from(contacts).where(eq(contacts.id, issue.id));
+    expect(current?.status).toBe(ContactStatus.WAITING_FOR_USER);
+    expect(current?.lastActivityAt).toEqual(issue.lastActivityAt);
+    expect(await db.select().from(staffNotifications)).toHaveLength(0);
+  } finally {
+    await pg.exec("ALTER TABLE contact_staff_notifications DROP CONSTRAINT fixture_refusal");
+  }
+  expect((await taggedIntake(mail)).seen).toEqual([true]);
+  expect(await filedOn(mail.id)).toBe(issue.id);
+});
+
+async function queueFixture() {
+  const issue = await ticket("Worker fixture");
+  await taggedIntake({
+    id: "worker",
+    subject: formatTicketSubjectTag(issue.ticketNumber),
+    from: customer,
+    to: support,
+  });
+  return issue;
+}
+
+it("runs concurrent workers once per recipient and retries only a definite deferral", async () => {
+  await queueFixture();
+  const calls: string[] = [];
+  const signal = new AbortController().signal;
+  const [acceptedRecipient] = CONTACT_NOTIFICATION_RECIPIENTS;
+  const worker = () => outbox.processStaffNotifications(
+    call.user, logger, signal, async (claim) => {
+      calls.push(claim.recipient);
+      return claim.recipient === acceptedRecipient
+        ? { kind: "accepted", phase: "smtp", response: "250 fixture", messageId: claim.messageId }
+        : { kind: "definite", phase: "pre-submit", retryable: true, retryAfterMs: 1_800_000 };
+    },
+  );
+  await Promise.all([worker(), worker()]);
+  expect(calls.sort()).toEqual([...CONTACT_NOTIFICATION_RECIPIENTS].sort());
+  const jobs = await db.select().from(staffNotifications);
+  expect(jobs.map(({ state }) => state).sort()).toEqual(["accepted", "deferred"]);
+  const deferred = jobs.find(({ state }) => state === "deferred");
+  expect(deferred?.nextAttemptAt.getTime()).toBeGreaterThan(Date.now() + 1_700_000);
+  expect(await outbox.claimStaffNotification(new Date())).toBeUndefined();
+  const retry = await outbox.claimStaffNotification(new Date(Date.now() + 1_900_000));
+  expect(retry?.id).toBe(deferred?.id);
+  expect(retry?.messageId).toBe(deferred?.messageId);
+  expect(retry?.attemptToken).not.toBe(deferred?.attemptToken);
+  if (!retry || !deferred?.attemptToken) {
+    return;
+  }
+  const success = { kind: "accepted", phase: "smtp", response: "250 fixture", messageId: retry.messageId } as const;
+  expect(await outbox.settleStaffNotification({ ...deferred, attemptToken: deferred.attemptToken }, success, new Date())).toBe(false);
+  expect(await outbox.settleStaffNotification(retry, success, new Date())).toBe(true);
+  expect(await db.select().from(staffNotificationEvents)).toHaveLength(6);
+});
+
+it("holds an interrupted claim and a lost final reply without resending either", async () => {
+  await queueFixture();
+  const crashed = await outbox.claimStaffNotification(new Date());
+  expect(crashed).toBeDefined();
+  if (!crashed) {
+    return;
+  }
+  const future = new Date(Date.now() + 3_600_000);
+  expect(await outbox.exposeExpiredStaffClaims(future)).toEqual([crashed.id]);
+  const attempt = await outbox.claimStaffNotification(future);
+  expect(attempt).toBeDefined();
+  if (!attempt) {
+    return;
+  }
+  const lostReply = classifySmtpSubmissionError(Object.assign(new Error("Connection closed"), {
+    command: "CONN", code: "ECONNECTION", responseCode: 451, response: "451 truncated",
+  }));
+  expect(lostReply.kind).toBe("unknown");
+  expect(await outbox.settleStaffNotification(attempt, lostReply, future)).toBe(true);
+  expect(await outbox.claimStaffNotification(future)).toBeUndefined();
+  expect((await db.select().from(staffNotifications)).map(({ state }) => state).sort()).toEqual(["unknown", "unknown"]);
+  expect(await outbox.settleStaffNotification(crashed, {
+    kind: "accepted", phase: "smtp", response: "250 late", messageId: crashed.messageId,
+  }, future)).toBe(true);
+  expect(await outbox.claimStaffNotification(future)).toBeUndefined();
+});
+
+it("recovers relay acceptance from the ledger and keeps downstream failure separate", async () => {
+  const issue = await queueFixture();
+  const claim = await outbox.claimStaffNotification(new Date());
+  expect(claim).toBeDefined();
+  if (!claim) {
+    return;
+  }
+  // SMTP accepted, but the outbox could not commit the append-only event.
+  await pg.exec("ALTER TABLE contact_staff_notification_events ADD CONSTRAINT fixture_refusal CHECK (state <> 'accepted')");
+  try {
+    await expect(outbox.settleStaffNotification(claim, {
+      kind: "accepted", phase: "smtp", response: "250 fixture", messageId: claim.messageId,
+    }, new Date())).rejects.toThrow();
+    const [persisted] = await db.select().from(staffNotifications).where(eq(staffNotifications.id, claim.id));
+    expect(persisted?.state).toBe("claimed");
+  } finally {
+    await pg.exec("ALTER TABLE contact_staff_notification_events DROP CONSTRAINT fixture_refusal");
+  }
+  await pg.query(
+    "INSERT INTO emails (message_id, recipient_email, sender_email, sent_at, status, metadata) VALUES ($1, $2, $3, $4, $5, $6)",
+    [claim.messageId, claim.recipient, PLATFORM_SENDER, new Date(), MessageStatus.BOUNCED, JSON.stringify({ smtpEnvelopeId: crypto.randomUUID() })],
+  );
+  await outbox.exposeExpiredStaffClaims(new Date(Date.now() + 3_600_000));
+  const stopped = new AbortController();
+  stopped.abort();
+  await outbox.processStaffNotifications(call.user, logger, stopped.signal);
+  let notices = await outbox.listStaffNotificationDispositions(issue.id);
+  expect(notices.find(({ messageId: id }) => id === claim.messageId)).toMatchObject({
+    state: "unknown", downstreamFailure: false,
+  });
+  await pg.query("UPDATE emails SET metadata = $1 WHERE message_id = $2", [
+    JSON.stringify({ smtpEnvelopeId: claim.attemptToken }), claim.messageId,
+  ]);
+  await outbox.processStaffNotifications(call.user, logger, stopped.signal);
+  notices = await outbox.listStaffNotificationDispositions(issue.id);
+  expect(notices.find(({ messageId: id }) => id === claim.messageId)).toMatchObject({
+    state: "accepted", downstreamFailure: true, downstreamDelay: false,
+  });
+  expect(notices.find(({ messageId: id }) => id !== claim.messageId)?.state).toBe("queued");
+});
+
+it("rolls back a first-contact ticket with its opening message when enqueue fails", async () => {
+  const { SupportTicketRepository } = await import("../repository");
+  const mail = {
+    from: customer, subject: "First-contact fixture", direction: "inbound",
+    messageId: messageId("opening-rollback"), mailbox: support, sentAt: mailDate,
+    body: "Synthetic opening mail", authorName: "Synthetic requester",
+  } as const;
+  await pg.exec("ALTER TABLE contact_staff_notifications ADD CONSTRAINT fixture_refusal CHECK (false)");
+  try {
+    await expect(SupportTicketRepository.openFromMailbox(mail, true, call.user, logger)).rejects.toThrow();
+    expect(await db.select().from(contacts)).toHaveLength(0);
+    expect(await db.select().from(contactTicketMessages)).toHaveLength(0);
+    expect(await db.select().from(staffNotifications)).toHaveLength(0);
+  } finally {
+    await pg.exec("ALTER TABLE contact_staff_notifications DROP CONSTRAINT fixture_refusal");
+  }
+  expect((await SupportTicketRepository.openFromMailbox(mail, true, call.user, logger))?.created).toBe(true);
+});
+
+it("distinguishes legacy and intentional backfill skips from queued work", async () => {
+  const issue = await ticket("Legacy fixture");
+  await db.insert(contactTicketMessages).values({
+    contactId: issue.id, body: "Older answer", authorType: TicketAuthorType.USER,
+    sourceMessageId: messageId("legacy"),
+  });
+  const result = await sync([], [{
+    id: "historical", subject: formatTicketSubjectTag(issue.ticketNumber),
+    from: customer, to: support,
+  }], undefined, { now: new Date(mailDate.getTime() + 47 * 3_600_000) });
+  expect(result.data?.answersFiled).toBe(1);
+  const dispositions = await outbox.listStaffNotificationDispositions(issue.id);
+  expect(dispositions).toHaveLength(2);
+  expect(dispositions.map(({ intake: disposition }) => disposition)).toContain("skipped");
+  expect(dispositions.map(({ intake: disposition }) => disposition)).toContain(null);
+  expect(await db.select().from(staffNotifications)).toHaveLength(0);
 });

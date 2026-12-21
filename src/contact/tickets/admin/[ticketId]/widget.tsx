@@ -12,7 +12,10 @@ import { threadExportMarkdownLabels } from "next-vibe/agent/chat/threads/[thread
 import { renderThreadExportMarkdown } from "next-vibe/agent/chat/threads/[threadId]/export/format";
 import { scopedTranslation as threadExportTranslation } from "next-vibe/agent/chat/threads/[threadId]/export/i18n";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
+import {
+  formatSimpleDate,
+  formatTimestamp,
+} from "next-vibe/core/i18n/core/localization-utils";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -225,34 +228,78 @@ export function SupportTicketAdminWidget(): JSX.Element {
   };
 
   /** Under a message: where its mail came from, or whether it was mailed. */
-  const messageNote = (message: {
-    authorType: (typeof TicketAuthorType)[keyof typeof TicketAuthorType];
-    emailDelivered: boolean | null;
-    sourceMailbox: string | null;
-  }): JSX.Element | null => {
-    if (message.sourceMailbox) {
-      return (
-        <Span className="text-xs text-muted-foreground">
-          {message.authorType === TicketAuthorType.USER
-            ? t("widget.receivedByMail", { mailbox: message.sourceMailbox })
-            : t("widget.sentByMail", { mailbox: message.sourceMailbox })}
-        </Span>
-      );
-    }
-    if (message.emailDelivered === null) {
+  const messageNote = (
+    message: SupportTicketAdminResponseOutput["messages"][number],
+  ): JSX.Element | null => {
+    const mailbox = message.sourceMailbox
+      ? message.authorType === TicketAuthorType.USER
+        ? t("widget.receivedByMail", { mailbox: message.sourceMailbox })
+        : t("widget.sentByMail", { mailbox: message.sourceMailbox })
+      : null;
+    const notifications = message.staffNotifications ?? [];
+    if (
+      !mailbox &&
+      message.emailDelivered === null &&
+      notifications.length === 0
+    ) {
       return null;
     }
     return (
-      <Span
-        className={cn(
-          "text-xs",
-          message.emailDelivered ? "text-muted-foreground" : "text-destructive",
+      <Div className="flex flex-col gap-1">
+        {mailbox && (
+          <Span className="text-xs text-muted-foreground">{mailbox}</Span>
         )}
-      >
-        {message.emailDelivered
-          ? t("widget.mailDelivered")
-          : t("widget.mailFailed")}
-      </Span>
+        {!mailbox && message.emailDelivered !== null && (
+          <Span
+            className={cn(
+              "text-xs",
+              message.emailDelivered
+                ? "text-muted-foreground"
+                : "text-destructive",
+            )}
+          >
+            {message.emailDelivered
+              ? t("widget.mailDelivered")
+              : t("widget.mailFailed")}
+          </Span>
+        )}
+        {notifications.length > 0 && (
+          <Div className="flex flex-col gap-1 text-xs">
+            <Span className="font-medium">{t("staffNotifications.title")}</Span>
+            {notifications.map((notice) => (
+              <Div
+                key={notice.messageId ?? message.id}
+                className="flex flex-col gap-1"
+              >
+                <Span>
+                  {notice.recipient && `${notice.recipient} · `}
+                  {t(
+                    `staffNotifications.${notice.state ?? (notice.intake === "queued" ? "unknown" : (notice.intake ?? "legacy"))}`,
+                  )}
+                  {notice.downstreamFailure &&
+                    ` · ${t("staffNotifications.downstreamFailure")}`}
+                  {!notice.downstreamFailure &&
+                    notice.downstreamDelay &&
+                    ` · ${t("staffNotifications.downstreamDelay")}`}
+                  {notice.state === "deferred" &&
+                    notice.nextAttemptAt &&
+                    ` · ${formatTimestamp(notice.nextAttemptAt, locale)}`}
+                </Span>
+                {notice.messageId && (
+                  <Span className="break-all text-muted-foreground">
+                    {notice.messageId}
+                  </Span>
+                )}
+                {notice.state === "unknown" && notice.attemptToken && (
+                  <Span className="break-all text-muted-foreground">
+                    {notice.attemptToken}
+                  </Span>
+                )}
+              </Div>
+            ))}
+          </Div>
+        )}
+      </Div>
     );
   };
 

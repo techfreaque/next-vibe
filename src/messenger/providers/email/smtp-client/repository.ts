@@ -57,6 +57,13 @@ import type { SmtpClientT } from "./i18n";
 import { prepareSmtpEmailLogo } from "./inline-logo";
 import { resolvePlainText } from "./plain-text";
 import { awaitSendSlot } from "./send-pace";
+import {
+  classifySmtpSubmissionError,
+  observeSmtpAcceptance,
+  type SmtpSubmission,
+} from "./submission";
+
+type SubmissionObserver = (outcome: SmtpSubmission) => void;
 
 export interface SmtpSelectionCriteria {
   campaignType: typeof CampaignTypeValue;
@@ -90,6 +97,7 @@ export interface SmtpSendParams {
   singleAttempt?: { fromEmail: string; captureSentCopy?: boolean };
   /** A pre-recorded Message-ID for delivery feedback on a single recipient. */
   deliveryReportMessageId?: string;
+  deliveryReportEnvelopeId?: string;
   leadId?: string;
   campaignId?: string;
   attachments?: SmtpAttachment[];
@@ -209,6 +217,46 @@ export class SmtpRepository {
     };
   }
 
+  /** Uses normal pacing and bookkeeping with exactly one envelope recipient and one SMTP attempt. */
+  static async submitTrackedRecipient(
+    data: Omit<
+      SmtpSendParams,
+      "ccEmail" | "accountOverride" | "singleAttempt"
+    > & {
+      fromEmail: string;
+      deliveryReportMessageId: string;
+      deliveryReportEnvelopeId: string;
+    },
+    user: JwtPayloadType,
+    t: SmtpClientT,
+    logger: EndpointLogger,
+  ): Promise<SmtpSubmission> {
+    let submission: SmtpSubmission | undefined;
+    const result = await this.sendEmail(
+      {
+        ...data,
+        ccEmail: undefined,
+        accountOverride: undefined,
+        skipRateLimitCheck: false,
+        singleAttempt: { fromEmail: data.fromEmail },
+      },
+      user,
+      t,
+      logger,
+      (outcome) => {
+        submission = outcome;
+      },
+    );
+    return (
+      submission ?? {
+        kind: "definite",
+        phase: "pre-submit",
+        retryable: true,
+        ...(!result.success && { response: result.message.slice(0, 1000) }),
+      }
+    );
+  }
+
   /**
    * Send email using database-configured SMTP account with retry and fallback support
    */
@@ -217,6 +265,7 @@ export class SmtpRepository {
     user: JwtPayloadType,
     t: SmtpClientT,
     logger: EndpointLogger,
+    observe?: SubmissionObserver,
   ): Promise<ResponseType<SmtpSendResult>> {
     try {
       logger.info("Sending email via SMTP service", {
@@ -228,6 +277,12 @@ export class SmtpRepository {
       if (!isMailSinkActive()) {
         const pace = await awaitSendSlot(data.to);
         if (!pace.allowed) {
+          observe?.({
+            kind: "definite",
+            phase: "pre-submit",
+            retryable: true,
+            retryAfterMs: pace.retryAfterMs,
+          });
           logger.info(OperationalOutcome.MAIL_SEND_PACED, {
             group: pace.group.key,
             retryAfterSeconds: Math.ceil(pace.retryAfterMs / 1_000),
@@ -264,11 +319,20 @@ export class SmtpRepository {
         ) {
           // A local preview can keep the requested From header without
           // provisioning a real SMTP account for that address.
+          observe?.({ kind: "unknown", phase: "smtp" });
           const result = await createMailSinkTransport(logger).sendMail(
             SmtpRepository.buildMailOptions(data, {
               fromEmail: data.singleAttempt.fromEmail,
               fromName: null,
             }),
+          );
+          observe?.(
+            observeSmtpAcceptance(
+              data.to,
+              result.accepted,
+              result.response,
+              result.messageId,
+            ),
           );
           return success({
             messageId: result.messageId,
@@ -277,6 +341,12 @@ export class SmtpRepository {
             accepted: result.accepted,
             rejected: result.rejected,
             response: result.response,
+          });
+        }
+        if (observe) {
+          logger.error("No SMTP account matched tracked submission", {
+            messageId: data.deliveryReportMessageId,
+            campaignType: data.selectionCriteria.campaignType,
           });
         }
         const isLeadCampaign =
@@ -310,6 +380,7 @@ export class SmtpRepository {
           primaryAccount,
           logger,
           t,
+          observe,
         );
       }
 
@@ -1035,7 +1106,9 @@ export class SmtpRepository {
         messageId: deliveryReportMessageId,
         dsn: {
           ret: "HDRS",
-          envid: deliveryReportMessageId.slice(1, -1),
+          envid:
+            params.deliveryReportEnvelopeId ??
+            deliveryReportMessageId.slice(1, -1),
           notify: ["FAILURE", "DELAY"],
         },
       }),
@@ -1146,6 +1219,7 @@ export class SmtpRepository {
     account: SmtpAccountShape,
     logger: EndpointLogger,
     t: SmtpClientT,
+    observe?: SubmissionObserver,
   ): Promise<ResponseType<SmtpSendResult>> {
     let stage:
       | "rate-limit"
@@ -1222,8 +1296,17 @@ export class SmtpRepository {
             }
           : undefined;
       stage = "smtp-send";
+      observe?.({ kind: "unknown", phase: "smtp" });
       const result = await transport.sendMail(rawOptions ?? mailOptions);
       stage = "post-send";
+      observe?.(
+        observeSmtpAcceptance(
+          params.to,
+          result.accepted ?? [],
+          result.response,
+          result.messageId,
+        ),
+      );
 
       if (result.rejected && result.rejected.length > 0) {
         const rejectedReason =
@@ -1273,6 +1356,7 @@ export class SmtpRepository {
             senderName: resolvedSenderName,
             accountId: account.id,
             messageId: result.messageId,
+            envelopeId: params.deliveryReportEnvelopeId,
             campaignType: params.selectionCriteria?.campaignType,
             emailJourneyVariant: params.selectionCriteria?.emailJourneyVariant,
             emailCampaignStage: params.selectionCriteria?.emailCampaignStage,
@@ -1308,6 +1392,9 @@ export class SmtpRepository {
         ...(rawOptions && { sentCopy: rawOptions.raw }),
       });
     } catch (error) {
+      if (stage === "smtp-send" && error instanceof Error) {
+        observe?.(classifySmtpSubmissionError(error));
+      }
       if (
         stage === "smtp-send" &&
         !params.ccEmail &&
@@ -1489,6 +1576,7 @@ export class SmtpRepository {
       senderName: string;
       accountId: string;
       messageId: string;
+      envelopeId?: string;
       campaignType: (typeof CampaignType)[keyof typeof CampaignType] | null;
       emailJourneyVariant: string | null;
       emailCampaignStage: string | null;
@@ -1518,6 +1606,7 @@ export class SmtpRepository {
         leadId: emailData.leadId,
         metadata: {
           campaignType: emailData.campaignType?.toString(),
+          smtpEnvelopeId: emailData.envelopeId,
           emailJourneyVariant: emailData.emailJourneyVariant?.toString(),
           emailCampaignStage: emailData.emailCampaignStage?.toString(),
           campaignId: emailData.campaignId,

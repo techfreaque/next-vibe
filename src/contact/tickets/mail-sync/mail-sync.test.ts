@@ -60,6 +60,7 @@ import { scopedTranslation as contactScopedTranslation } from "../../i18n";
 import { ContactRepository } from "../../repository";
 import { formatTicketRef } from "../constants";
 import { contactTicketMessages } from "../db";
+import { staffNotifications } from "../staff-notifications/db";
 import { TicketAuthorType, TicketReplyKind } from "../enum";
 import type { TicketAnswerCall } from "../feedback-credits";
 import { scopedTranslation } from "../i18n";
@@ -394,6 +395,7 @@ describe("support ticket mail sync", () => {
     const { id, ref } = await openTicket(`Mail sync question. ${stamp}`);
     expect(await statusOf(id)).toBe(ContactStatus.NEW);
 
+    const sentBeforeIntake = smtp.mock.calls.length;
     const replyId = `<reply-${stamp}@example.com>`;
     const answerId = `<answer-${stamp}@example.com>`;
     const reply = rawMail({
@@ -481,10 +483,12 @@ describe("support ticket mail sync", () => {
     expect(messages[2]?.sourceMailbox).toBe("support@example.com");
     // The answer is newest: the ticket is open for support again.
     expect(await statusOf(id)).toBe(ContactStatus.NEW);
-    // Support got the usual notice for the customer's answer.
-    expect(
-      smtp.mock.calls.some(([params]) => params.subject.includes(`[#${ref}]`)),
-    ).toBe(true);
+    const notices = await db.select({ state: staffNotifications.state }).from(staffNotifications)
+      .innerJoin(contactTicketMessages, eq(contactTicketMessages.id, staffNotifications.ticketMessageId))
+      .where(eq(contactTicketMessages.contactId, id));
+    expect(notices).toHaveLength(2);
+    expect(notices.every(({ state }) => state === "queued")).toBe(true);
+    expect(smtp.mock.calls).toHaveLength(sentBeforeIntake);
 
     const again = await SupportTicketMailSyncRepository.run(
       { dryRun: false, days: 2 },

@@ -121,6 +121,8 @@ import {
   sendTicketReplyMail,
   sendTicketUserMessageMail,
 } from "./notifications";
+import { enqueueStaffNotifications } from "./staff-notifications/enqueue";
+import { listStaffNotificationDispositions } from "./staff-notifications/repository";
 import { ticketTitle, truncate } from "./title";
 
 type TicketStatus = (typeof ContactStatus)[keyof typeof ContactStatus];
@@ -902,26 +904,33 @@ export class SupportTicketRepository {
       if (!contact) {
         return notFound(t, urlPathParams.ticketId);
       }
-      const [messages, stats, supportAgents, details, attachment] =
-        await Promise.all([
-          db
-            .select({
-              id: contactTicketMessages.id,
-              authorType: contactTicketMessages.authorType,
-              authorName: contactTicketMessages.authorName,
-              body: contactTicketMessages.body,
-              emailDelivered: contactTicketMessages.emailDelivered,
-              sourceMailbox: contactTicketMessages.sourceMailbox,
-              createdAt: contactTicketMessages.createdAt,
-            })
-            .from(contactTicketMessages)
-            .where(eq(contactTicketMessages.contactId, contact.id))
-            .orderBy(contactTicketMessages.createdAt),
-          messageStats([contact.id]),
-          listSupportAgents(),
-          feedbackDetails([contact]),
-          ContactThreadAttachmentRepository.findSnapshot(contact.id),
-        ]);
+      const [
+        messages,
+        stats,
+        supportAgents,
+        details,
+        attachment,
+        notifications,
+      ] = await Promise.all([
+        db
+          .select({
+            id: contactTicketMessages.id,
+            authorType: contactTicketMessages.authorType,
+            authorName: contactTicketMessages.authorName,
+            body: contactTicketMessages.body,
+            emailDelivered: contactTicketMessages.emailDelivered,
+            sourceMailbox: contactTicketMessages.sourceMailbox,
+            createdAt: contactTicketMessages.createdAt,
+          })
+          .from(contactTicketMessages)
+          .where(eq(contactTicketMessages.contactId, contact.id))
+          .orderBy(contactTicketMessages.createdAt),
+        messageStats([contact.id]),
+        listSupportAgents(),
+        feedbackDetails([contact]),
+        ContactThreadAttachmentRepository.findSnapshot(contact.id),
+        listStaffNotificationDispositions(contact.id),
+      ]);
       if (attachment && !attachment.parsed.success) {
         return dbFailure(
           t,
@@ -959,7 +968,12 @@ export class SupportTicketRepository {
           page: contact.page,
           isGuest: contact.userId === null,
         },
-        messages,
+        messages: messages.map((message) => ({
+          ...message,
+          staffNotifications: notifications.filter(
+            (row) => row.ticketMessageId === message.id,
+          ),
+        })),
       });
     } catch (error) {
       return dbFailure(t, logger, "get admin", parseError(error));
@@ -1240,6 +1254,9 @@ export class SupportTicketRepository {
   /** Creates an email ticket and its opening message in the same transaction. */
   static async openFromMailbox(
     mail: SyncedTicketMail & { from: string; subject: string },
+    recent: boolean,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
   ): Promise<{ contact: Contact; created: boolean } | null> {
     return await db.transaction(async (tx) => {
       // Serialize first messages for the same sender across manual and cron runs.
@@ -1306,6 +1323,7 @@ export class SupportTicketRepository {
           body: mail.body,
           sourceMessageId: mail.messageId,
           sourceMailbox: mail.mailbox,
+          staffNotificationIntake: recent ? "queued" : "skipped",
           createdAt: mail.sentAt,
         })
         .onConflictDoNothing({ target: contactTicketMessages.sourceMessageId })
@@ -1313,6 +1331,16 @@ export class SupportTicketRepository {
       if (!opening) {
         await tx.delete(contacts).where(eq(contacts.id, contact.id));
         return null;
+      }
+      if (recent) {
+        await enqueueStaffNotifications(
+          tx,
+          opening.id,
+          contact,
+          mail.body,
+          user,
+          logger,
+        );
       }
       return { contact, created: true };
     });
@@ -1331,7 +1359,6 @@ export class SupportTicketRepository {
     options: { dryRun: boolean },
     user: JwtPayloadType,
     logger: EndpointLogger,
-    t: SupportTicketsT,
   ): Promise<MailboxCustomerAnswerOutcome> {
     const ticketRef = formatTicketRef(mail.ticketNumber);
     const [contact] = await db
@@ -1375,6 +1402,7 @@ export class SupportTicketRepository {
           body: mail.body,
           sourceMessageId: mail.messageId,
           sourceMailbox: mail.mailbox ?? null,
+          staffNotificationIntake: "queued",
           createdAt: now,
         })
         .onConflictDoNothing({ target: contactTicketMessages.sourceMessageId })
@@ -1386,6 +1414,14 @@ export class SupportTicketRepository {
         .update(contacts)
         .set({ status: nextStatus, lastActivityAt: now, updatedAt: now })
         .where(eq(contacts.id, contact.id));
+      await enqueueStaffNotifications(
+        tx,
+        inserted.id,
+        contact,
+        mail.body,
+        user,
+        logger,
+      );
       return true;
     });
     if (!filed) {
@@ -1395,21 +1431,6 @@ export class SupportTicketRepository {
       ticketRef,
       reopened: nextStatus !== contact.status,
     });
-    const locale = contact.locale ?? defaultLocale;
-    await sendTicketUserMessageMail(
-      {
-        ticketNumber: contact.ticketNumber,
-        title: ticketTitle(contact, t),
-        name: contact.name,
-        email: contact.email,
-        body: mail.body,
-        linkLocale: locale,
-        leadId: contact.leadId,
-      },
-      user,
-      locale,
-      logger,
-    );
     return "filed";
   }
 
@@ -1540,7 +1561,6 @@ export class SupportTicketRepository {
     options: { dryRun: boolean; recent: boolean },
     user: JwtPayloadType,
     logger: EndpointLogger,
-    t: SupportTicketsT,
   ): Promise<SyncedTicketMailOutcome> {
     const ticketRef = formatTicketRef(contact.ticketNumber);
     const [existing] = await db
@@ -1591,7 +1611,10 @@ export class SupportTicketRepository {
       if (!options.dryRun) {
         await db
           .update(contactTicketMessages)
-          .set({ sourceMessageId: mail.messageId })
+          .set({
+            sourceMessageId: mail.messageId,
+            staffNotificationIntake: outbound ? null : "skipped",
+          })
           .where(
             and(
               eq(contactTicketMessages.id, sameMessage.id),
@@ -1630,6 +1653,11 @@ export class SupportTicketRepository {
           emailDelivered: outbound ? true : null,
           sourceMessageId: mail.messageId,
           sourceMailbox: mail.mailbox,
+          staffNotificationIntake: outbound
+            ? null
+            : options.recent
+              ? "queued"
+              : "skipped",
           createdAt: mail.sentAt,
         })
         .onConflictDoNothing({ target: contactTicketMessages.sourceMessageId })
@@ -1653,6 +1681,16 @@ export class SupportTicketRepository {
         })
         .where(eq(contacts.id, contact.id))
         .returning({ status: contacts.status });
+      if (!outbound && options.recent) {
+        await enqueueStaffNotifications(
+          tx,
+          inserted.id,
+          contact,
+          mail.body,
+          user,
+          logger,
+        );
+      }
       return updated?.status ?? contact.status;
     });
     if (filed === null) {
@@ -1663,23 +1701,6 @@ export class SupportTicketRepository {
       direction: mail.direction,
       status: filed,
     });
-    if (!outbound && options.recent) {
-      const locale = contact.locale ?? defaultLocale;
-      await sendTicketUserMessageMail(
-        {
-          ticketNumber: contact.ticketNumber,
-          title: ticketTitle(contact, t),
-          name: contact.name,
-          email: contact.email,
-          body: mail.body,
-          linkLocale: locale,
-          leadId: contact.leadId,
-        },
-        user,
-        locale,
-        logger,
-      );
-    }
     return "filed";
   }
 }

@@ -419,6 +419,19 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  staffNotifications: {
+    title: "Notifications à l’équipe d’assistance",
+    queued: "En file d’attente",
+    claimed: "En cours de transmission",
+    accepted: "Acceptée par le relais de messagerie",
+    deferred: "Nouvelle tentative prévue",
+    unknown: "Acceptation SMTP inconnue · en attente de vérification",
+    failed: "Refusée par SMTP",
+    skipped: "Notification ignorée",
+    legacy: "Aucune trace de notification antérieure",
+    downstreamFailure: "Échec de la remise en aval",
+    downstreamDelay: "Remise en aval retardée",
+  },
   widget: {
     attachedChat: "Conversation jointe (partagée par l’utilisateur)",
     attachedChatFiles: "Pièces jointes",

@@ -18,6 +18,7 @@ import type { z } from "zod";
 
 import { contacts } from "../db";
 import { TicketAuthorTypeDB } from "./enum";
+import { staffNotificationIntakeStates } from "./staff-notifications/states";
 
 export const contactTicketMessages = pgTable(
   "contact_ticket_messages",
@@ -46,6 +47,10 @@ export const contactTicketMessages = pgTable(
      * answer). Null for messages written in the app.
      */
     sourceMailbox: text("source_mailbox"),
+    /** Null for messages filed before the staff notification outbox. */
+    staffNotificationIntake: text("staff_notification_intake", {
+      enum: staffNotificationIntakeStates,
+    }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [

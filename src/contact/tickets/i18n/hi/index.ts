@@ -404,6 +404,19 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  staffNotifications: {
+    title: "सहायता टीम के लिए सूचनाएँ",
+    queued: "कतार में",
+    claimed: "भेजी जा रही है",
+    accepted: "मेल सर्वर ने स्वीकार किया",
+    deferred: "दोबारा भेजने का प्रयास तय है",
+    unknown: "SMTP की स्वीकृति अज्ञात है · समीक्षा बाकी है",
+    failed: "SMTP ने अस्वीकार किया",
+    skipped: "सूचना छोड़ी गई",
+    legacy: "पुरानी सूचना का कोई रिकॉर्ड नहीं है",
+    downstreamFailure: "आगे की डिलीवरी विफल रही",
+    downstreamDelay: "आगे की डिलीवरी में देरी हुई",
+  },
   widget: {
     attachedChat: "संलग्न चैट (यूज़र ने साझा की)",
     attachedChatFiles: "संलग्न फ़ाइलें",

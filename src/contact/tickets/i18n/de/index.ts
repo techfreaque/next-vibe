@@ -416,6 +416,19 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  staffNotifications: {
+    title: "Benachrichtigungen an den Support",
+    queued: "In der Warteschlange",
+    claimed: "Wird übermittelt",
+    accepted: "Vom Mailserver angenommen",
+    deferred: "Erneuter Versuch geplant",
+    unknown: "SMTP-Annahme unklar · Prüfung ausstehend",
+    failed: "Von SMTP abgelehnt",
+    skipped: "Benachrichtigung übersprungen",
+    legacy: "Kein früherer Benachrichtigungseintrag",
+    downstreamFailure: "Nachgelagerte Zustellung fehlgeschlagen",
+    downstreamDelay: "Nachgelagerte Zustellung verzögert",
+  },
   widget: {
     attachedChat: "Angehängter Chat (vom Nutzer freigegeben)",
     attachedChatFiles: "Anhänge",

@@ -416,6 +416,19 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  staffNotifications: {
+    title: "Notificaciones al equipo de soporte",
+    queued: "En cola",
+    claimed: "Enviando",
+    accepted: "Aceptada por el servidor de correo",
+    deferred: "Pendiente de reintento",
+    unknown: "Aceptación SMTP desconocida · pendiente de revisión",
+    failed: "Rechazada por SMTP",
+    skipped: "Notificación omitida",
+    legacy: "Sin registro histórico de notificación",
+    downstreamFailure: "Falló la entrega posterior",
+    downstreamDelay: "Entrega posterior retrasada",
+  },
   widget: {
     attachedChat: "Conversación adjunta (compartida por el usuario)",
     attachedChatFiles: "Archivos adjuntos",

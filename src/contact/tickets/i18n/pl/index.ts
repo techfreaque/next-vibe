@@ -413,6 +413,19 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  staffNotifications: {
+    title: "Powiadomienia dla zespołu wsparcia",
+    queued: "W kolejce",
+    claimed: "Wysyłanie",
+    accepted: "Przyjęte przez serwer pocztowy",
+    deferred: "Ponowna próba zaplanowana",
+    unknown: "Nieznany wynik SMTP · oczekuje na sprawdzenie",
+    failed: "Odrzucone przez SMTP",
+    skipped: "Powiadomienie pominięte",
+    legacy: "Brak zapisu wcześniejszego powiadomienia",
+    downstreamFailure: "Dalsze dostarczenie nie powiodło się",
+    downstreamDelay: "Dalsze dostarczenie opóźnione",
+  },
   widget: {
     attachedChat: "Załączona rozmowa (udostępniona przez użytkownika)",
     attachedChatFiles: "Załączniki",

@@ -55,6 +55,10 @@ import {
   ticketSummaryFields,
 } from "../../fields";
 import { scopedTranslation } from "../../i18n";
+import {
+  staffNotificationIntakeStates,
+  staffNotificationStates,
+} from "../../staff-notifications/states";
 
 const SupportTicketAdminWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SupportTicketAdminWidget })),
@@ -242,6 +246,24 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "fields.emailDelivered",
               schema: z.boolean().nullable(),
+            }),
+            staffNotifications: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "staffNotifications.title",
+              schema: z
+                .array(
+                  z.object({
+                    intake: z.enum(staffNotificationIntakeStates).nullable(),
+                    recipient: z.string().nullable(),
+                    messageId: z.string().nullable(),
+                    state: z.enum(staffNotificationStates).nullable(),
+                    attemptToken: z.uuid().nullable(),
+                    nextAttemptAt: dateSchema.nullable(),
+                    downstreamFailure: z.boolean(),
+                    downstreamDelay: z.boolean(),
+                  }),
+                )
+                .optional(),
             }),
             sourceMailbox: responseField(scopedTranslation, {
               type: WidgetType.TEXT,

@@ -410,6 +410,19 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  staffNotifications: {
+    title: "Oznámenia pre tím podpory",
+    queued: "Vo fronte",
+    claimed: "Odosiela sa",
+    accepted: "Prijaté poštovým serverom",
+    deferred: "Naplánovaný ďalší pokus",
+    unknown: "Prijatie cez SMTP je neznáme · čaká na preverenie",
+    failed: "Zamietnuté cez SMTP",
+    skipped: "Oznámenie bolo vynechané",
+    legacy: "Chýba záznam o staršom oznámení",
+    downstreamFailure: "Následné doručenie zlyhalo",
+    downstreamDelay: "Následné doručenie sa oneskorilo",
+  },
   widget: {
     attachedChat: "Priložená konverzácia (zdieľaná používateľom)",
     attachedChatFiles: "Prílohy",

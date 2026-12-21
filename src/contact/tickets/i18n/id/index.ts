@@ -416,6 +416,19 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  staffNotifications: {
+    title: "Notifikasi untuk tim dukungan",
+    queued: "Dalam antrean",
+    claimed: "Sedang dikirim",
+    accepted: "Diterima oleh server email",
+    deferred: "Menunggu percobaan ulang",
+    unknown: "Penerimaan SMTP belum diketahui · menunggu peninjauan",
+    failed: "Ditolak oleh SMTP",
+    skipped: "Notifikasi dilewati",
+    legacy: "Tidak ada riwayat notifikasi",
+    downstreamFailure: "Pengiriman lanjutan gagal",
+    downstreamDelay: "Pengiriman lanjutan tertunda",
+  },
   widget: {
     attachedChat: "Percakapan terlampir (dibagikan oleh pengguna)",
     attachedChatFiles: "Lampiran",

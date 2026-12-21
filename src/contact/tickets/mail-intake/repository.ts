@@ -112,7 +112,6 @@ export class SupportTicketMailIntakeRepository {
             { dryRun: data.dryRun },
             user,
             logger,
-            t,
           );
         switch (outcome) {
           case "filed":

@@ -66,6 +66,7 @@ import { ContactRepository } from "../repository";
 import { generateTicketAccessToken } from "./access-token";
 import { formatTicketRef, TICKET_AUTO_RESOLVE_DAYS } from "./constants";
 import { contactTicketMessages } from "./db";
+import { staffNotifications } from "./staff-notifications/db";
 import {
   type TicketAnswerCall,
   ticketFeedbackGrantKey,
@@ -611,10 +612,12 @@ describe("support ticket automation", () => {
       .from(contacts)
       .where(eq(contacts.id, id));
     expect(ticket?.status).toBe(ContactStatus.NEW);
-    // Support gets the usual "new message" notice.
-    expect(
-      smtp.mock.calls.some(([params]) => params.subject.includes(`[#${ref}]`)),
-    ).toBe(true);
+    const notices = await db.select({ state: staffNotifications.state }).from(staffNotifications)
+      .innerJoin(contactTicketMessages, eq(contactTicketMessages.id, staffNotifications.ticketMessageId))
+      .where(eq(contactTicketMessages.contactId, id));
+    expect(notices).toHaveLength(2);
+    expect(notices.every(({ state }) => state === "queued")).toBe(true);
+    expect(smtp).not.toHaveBeenCalled();
 
     // The same mail again (its read flag was lost): marked read, not filed twice.
     mailbox.seen[0] = false;

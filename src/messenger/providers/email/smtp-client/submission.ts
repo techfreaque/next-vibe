@@ -1,0 +1,77 @@
+/** Submission evidence from one SMTP attempt to one envelope recipient. */
+export type SmtpSubmission =
+  | { kind: "accepted"; phase: "smtp"; response: string; messageId: string }
+  | {
+      kind: "definite";
+      phase: "pre-submit" | "smtp";
+      retryable: boolean;
+      retryAfterMs?: number;
+      command?: string;
+      status?: number;
+      response?: string;
+    }
+  | { kind: "unknown"; phase: "smtp"; command?: string };
+
+function finalReplyCode(response: string): string | undefined {
+  const finalLine = response.trimEnd().split(/\r?\n/u).at(-1) ?? "";
+  return /^(\d{3})(?: |$)/u.exec(finalLine)?.[1];
+}
+
+export function classifySmtpSubmissionError(error: Error): SmtpSubmission {
+  const command =
+    "command" in error && typeof error.command === "string"
+      ? error.command
+      : undefined;
+  const status =
+    "responseCode" in error && typeof error.responseCode === "number"
+      ? error.responseCode
+      : undefined;
+  const response =
+    "response" in error && typeof error.response === "string"
+      ? error.response
+      : undefined;
+
+  // A local timeout/disconnect has no SMTP reply. Even a DATA command on the
+  // error does not tell us whether the final reply was lost.
+  if (
+    status !== undefined &&
+    /^[45]\d{2}$/u.test(String(status)) &&
+    response &&
+    finalReplyCode(response) === String(status) &&
+    "code" in error &&
+    error.code !== "ECONNECTION" &&
+    error.code !== "ESOCKET" &&
+    error.code !== "ETIMEDOUT" &&
+    command &&
+    /^(?:EHLO|HELO|STARTTLS|AUTH(?: [\w-]+)?|MAIL FROM|RCPT TO|DATA)$/u.test(
+      command,
+    )
+  ) {
+    return {
+      kind: "definite",
+      phase: "smtp",
+      retryable: status < 500,
+      command,
+      status,
+      response: response.slice(0, 1000),
+    };
+  }
+  return { kind: "unknown", phase: "smtp", ...(command && { command }) };
+}
+
+export function observeSmtpAcceptance(
+  recipient: string,
+  accepted: readonly string[],
+  response: string,
+  messageId: string,
+): SmtpSubmission {
+  return /^2\d{2}$/u.test(finalReplyCode(response) ?? "") &&
+    accepted.some((address) => address.trim().toLowerCase() === recipient)
+    ? {
+        kind: "accepted",
+        phase: "smtp",
+        response: response.slice(0, 1000),
+        messageId,
+      }
+    : { kind: "unknown", phase: "smtp" };
+}

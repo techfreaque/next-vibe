@@ -3,7 +3,6 @@
 import "server-only";
 
 import { and, eq, gte, inArray, isNotNull, or } from "drizzle-orm";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -41,9 +40,7 @@ import { contactTicketMessages } from "../db";
 import type { TicketAnswerCall } from "../feedback-credits";
 import type { SupportTicketsT } from "../i18n";
 import { customerMail } from "../mail-intake/parse";
-import { sendTicketUserMessageMail } from "../notifications";
 import { OPEN_TICKET_STATUSES, SupportTicketRepository } from "../repository";
-import { ticketTitle } from "../title";
 import type {
   SupportTicketsMailSyncRequestOutput,
   SupportTicketsMailSyncResponseOutput,
@@ -570,11 +567,16 @@ export class SupportTicketMailSyncRepository {
             counts.answersFiled++;
             return;
           }
-          const opened = await SupportTicketRepository.openFromMailbox({
-            ...synced,
-            from: mail.fromAddress,
-            subject: header.subject,
-          });
+          const opened = await SupportTicketRepository.openFromMailbox(
+            {
+              ...synced,
+              from: mail.fromAddress,
+              subject: header.subject,
+            },
+            recent,
+            call.user,
+            logger,
+          );
           if (!opened) {
             return;
           }
@@ -584,23 +586,6 @@ export class SupportTicketMailSyncRepository {
           if (opened.created) {
             counts.answersFiled++;
             ticketRefs.add(formatTicketRef(contact.ticketNumber));
-            if (recent) {
-              const locale = contact.locale ?? defaultLocale;
-              await sendTicketUserMessageMail(
-                {
-                  ticketNumber: contact.ticketNumber,
-                  title: ticketTitle(contact, t),
-                  name: contact.name,
-                  email: contact.email,
-                  body: mail.body,
-                  linkLocale: locale,
-                  leadId: contact.leadId,
-                },
-                call.user,
-                locale,
-                logger,
-              );
-            }
             return;
           }
         }
@@ -610,7 +595,6 @@ export class SupportTicketMailSyncRepository {
           { dryRun: data.dryRun, recent },
           call.user,
           logger,
-          t,
         );
         if (data.dryRun) {
           seenInDryRun.add(messageId);

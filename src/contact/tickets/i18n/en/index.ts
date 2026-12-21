@@ -405,6 +405,19 @@ export const translations = {
     },
   },
 
+  staffNotifications: {
+    title: "Staff notifications",
+    queued: "Queued",
+    claimed: "Submitting",
+    accepted: "Accepted by the mail relay",
+    deferred: "Deferred for retry",
+    unknown: "SMTP acceptance unknown · held for review",
+    failed: "Rejected by SMTP",
+    skipped: "Notification skipped",
+    legacy: "No historical notification record",
+    downstreamFailure: "Downstream delivery failed",
+    downstreamDelay: "Downstream delivery delayed",
+  },
   widget: {
     attachedChat: "Attached chat (shared by the user)",
     attachedChatFiles: "Attachments",

@@ -417,6 +417,19 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  staffNotifications: {
+    title: "Notifiche al team di assistenza",
+    queued: "In coda",
+    claimed: "Invio in corso",
+    accepted: "Accettata dal server di posta",
+    deferred: "Nuovo tentativo programmato",
+    unknown: "Accettazione SMTP sconosciuta · in attesa di verifica",
+    failed: "Rifiutata da SMTP",
+    skipped: "Notifica saltata",
+    legacy: "Nessun dato storico sulla notifica",
+    downstreamFailure: "Recapito successivo non riuscito",
+    downstreamDelay: "Recapito successivo in ritardo",
+  },
   widget: {
     attachedChat: "Conversazione allegata (condivisa dall’utente)",
     attachedChatFiles: "Allegati",
