@@ -52,9 +52,13 @@ On the live boxes this is done by `../scripts/ha-host-fw.sh` (systemd unit
 Transport is **plain WireGuard over UDP, direct between the public IPs**. Never
 wrap it in a TCP/WebSocket tunnel (wstunnel, chisel, frp, udp2raw, ...):
 Hostinger's in-VM scanner treats those processes as malware and hard-stops the
-VPS (S1, 2026-11-12, "Process: wstunnel"). Direct UDP between the two Hostinger
-boxes was tested at ~520 Mbit/s with 0% loss; the "UDP anti-DDoS" concern that
-led to wstunnel never materialised.
+VPS (S1, 2026-11-12, "Process: wstunnel"). The initial direct UDP test reached
+about 520 Mbit/s with no loss. Subsequent bursts triggered inter-node UDP loss.
+On 2026-12-21, paired captures showed primary-to-replica UDP loss after a 278 MB
+replication burst. Replication caught up after primary WireGuard egress was
+limited to 40 Mbit/s. The primary template installs that cap with `PostUp` so
+reprovisioning or recreating the interface preserves it. See
+[`ha/README.md`](../README.md) for bulk transfer guidance.
 
 > Both boxes verified `modprobe wireguard` succeeds, so the kernel module is
 > present; only `wireguard-tools` (the `wg`/`wg-quick` userspace) needs

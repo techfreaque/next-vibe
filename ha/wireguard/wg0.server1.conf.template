@@ -9,6 +9,9 @@ ListenPort = 51820
 MTU = 1280
 PrivateKey = __SRV1_PRIVATE_KEY__
 # No DNS / no default-route changes: this tunnel carries ONLY @@HA_WG_SUBNET@@.
+# Pace primary replication bursts before they reach the provider's UDP path.
+PostUp = /usr/sbin/tc qdisc replace dev %i root handle 1: tbf rate 40mbit burst 64kb latency 60ms
+PostUp = /usr/sbin/tc qdisc replace dev %i parent 1:1 handle 10: fq_codel limit 256
 
 [Peer]
 # Server 2
