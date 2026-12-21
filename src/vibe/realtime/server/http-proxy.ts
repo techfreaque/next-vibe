@@ -355,6 +355,35 @@ const UNKNOWN_API_SPEC_PATH =
   /^\/(?:[a-z]{2}(?:-[a-z]{2,6})?\/)?v[0-9]+\/(?:api\.(?:json|ya?ml)|(?:oas|openapi|spec|swagger)(?:\.(?:json|ya?ml))?|api-docs)\/?$/i;
 
 const PREALLOCATED_BODY_MAX_BYTES = 128 * 1024 * 1024;
+// Above this size, Bun's native fetch() synchronously clones a Uint8Array body
+// on the main thread before returning its Promise (prod [EventLoop] 5UNrcYvC
+// 2026-12-20 22:08: 17.86 MB POST stalled the proxy event loop for 149-164 ms
+// inside fetchUpstream). Streaming 256 KB zero-copy subarrays avoids the
+// synchronous multi-MB clone while preserving the explicit Content-Length header.
+const FETCH_BODY_STREAM_CHUNK_BYTES = 256 * 1024;
+
+function fetchRequestBody(
+  body: Uint8Array<ArrayBuffer>,
+): Uint8Array<ArrayBuffer> | ReadableStream<Uint8Array> {
+  if (body.byteLength <= FETCH_BODY_STREAM_CHUNK_BYTES) {
+    return body;
+  }
+  let offset = 0;
+  return new ReadableStream<Uint8Array>({
+    pull(controller): void {
+      if (offset >= body.byteLength) {
+        controller.close();
+        return;
+      }
+      const end = Math.min(
+        offset + FETCH_BODY_STREAM_CHUNK_BYTES,
+        body.byteLength,
+      );
+      controller.enqueue(body.subarray(offset, end));
+      offset = end;
+    },
+  });
+}
 
 /**
  * Collect a request body. With a trustworthy Content-Length the chunks are
@@ -406,9 +435,17 @@ async function readBodyIntoBuffer(
   }
   const result = new Uint8Array(filled);
   let offset = 0;
+  let copiedSinceYield = 0;
   for (const chunk of chunks) {
     result.set(chunk, offset);
     offset += chunk.byteLength;
+    copiedSinceYield += chunk.byteLength;
+    if (copiedSinceYield >= FETCH_BODY_STREAM_CHUNK_BYTES) {
+      copiedSinceYield = 0;
+      await new Promise<void>((resolve) => {
+        setImmediate(resolve);
+      });
+    }
   }
   return result;
 }
@@ -1105,7 +1142,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
       {
         method: req.method,
         headers,
-        ...(a.body !== null ? { body: a.body } : {}),
+        ...(a.body !== null ? { body: fetchRequestBody(a.body) } : {}),
         redirect: "manual",
         decompress: false,
         // Fresh connection per request: same stale keep-alive reasoning as the

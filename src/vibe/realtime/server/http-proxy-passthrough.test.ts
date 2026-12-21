@@ -580,6 +580,52 @@ describe("error cases", () => {
       }),
     );
   });
+  it("streams multi-MB buffered POST bodies in chunks while preserving Content-Length", async () => {
+    const payload = JSON.stringify({
+      blob: "x".repeat(2 * 1024 * 1024),
+    });
+    const expectedBytes = Buffer.byteLength(payload);
+    const received: {
+      contentLength: string | null;
+      transferEncoding: string | null;
+      bytes: number;
+    } = {
+      contentLength: null,
+      transferEncoding: null,
+      bytes: 0,
+    };
+    const uploadUpstream = Bun.serve({
+      port: 0,
+      fetch: async (req) => {
+        received.contentLength = req.headers.get("content-length");
+        received.transferEncoding = req.headers.get("transfer-encoding");
+        const buf = new Uint8Array(await req.arrayBuffer());
+        received.bytes = buf.byteLength;
+        return Response.json({ ok: true, bytes: received.bytes });
+      },
+    });
+    try {
+      const res = await proxy(
+        "/api/en-US/vibe/agent/ai-stream/stream",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "content-length": String(expectedBytes),
+          },
+          body: payload,
+        },
+        { nextPort: uploadUpstream.port ?? 0 },
+      );
+      expect(res.status).toBe(200);
+      expect(received.contentLength).toBe(String(expectedBytes));
+      expect(received.transferEncoding).toBeNull();
+      expect(received.bytes).toBe(expectedBytes);
+      expect(await res.json()).toEqual({ ok: true, bytes: expectedBytes });
+    } finally {
+      await uploadUpstream.stop(true);
+    }
+  });
 });
 
 describe("HTML documents", () => {
