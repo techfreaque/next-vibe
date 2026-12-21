@@ -22,10 +22,7 @@ import {
   type ContentLevelValue,
 } from "next-vibe/agent/skills/enum";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import {
-  getLanguageFromLocale,
-  toIntlLocale,
-} from "next-vibe/core/i18n/core/language-utils";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
 import {
   MODEL_CHANGELOG_EVENTS,
@@ -120,22 +117,52 @@ function parseDay(date: string): Date {
   return new Date(`${date}T00:00:00Z`);
 }
 
+interface ChangelogFormats {
+  day: Intl.DateTimeFormat;
+  month: Intl.DateTimeFormat;
+  percent: Intl.NumberFormat;
+  fractionalPercent: Intl.NumberFormat;
+}
+
+const changelogFormats = new Map<string, ChangelogFormats>();
+
+function formatsFor(locale: CountryLanguage): ChangelogFormats {
+  const intlLocale = toIntlLocale(locale);
+  let formats = changelogFormats.get(intlLocale);
+  if (!formats) {
+    formats = {
+      day: new Intl.DateTimeFormat(intlLocale, {
+        dateStyle: "medium",
+        timeZone: "UTC",
+      }),
+      month: new Intl.DateTimeFormat(intlLocale, {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      }),
+      percent: new Intl.NumberFormat(intlLocale, {
+        style: "percent",
+        maximumFractionDigits: 0,
+      }),
+      fractionalPercent: new Intl.NumberFormat(intlLocale, {
+        style: "percent",
+        maximumFractionDigits: 1,
+      }),
+    };
+    changelogFormats.set(intlLocale, formats);
+  }
+  return formats;
+}
+
 export function formatChangelogDate(
   date: string,
   locale: CountryLanguage,
 ): string {
-  return new Intl.DateTimeFormat(getLanguageFromLocale(locale), {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  }).format(parseDay(date));
+  return formatsFor(locale).day.format(parseDay(date));
 }
 
 function formatMonth(date: string, locale: CountryLanguage): string {
-  return new Intl.DateTimeFormat(getLanguageFromLocale(locale), {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(parseDay(date));
+  return formatsFor(locale).month.format(parseDay(date));
 }
 
 function formatPercent(
@@ -144,10 +171,8 @@ function formatPercent(
 ): string {
   const ratio =
     change.from === 0 ? 1 : Math.abs(change.to - change.from) / change.from;
-  return new Intl.NumberFormat(toIntlLocale(locale), {
-    style: "percent",
-    maximumFractionDigits: ratio < 0.1 ? 1 : 0,
-  }).format(ratio);
+  const { percent, fractionalPercent } = formatsFor(locale);
+  return (ratio < 0.1 ? fractionalPercent : percent).format(ratio);
 }
 
 let slugIndexSnapshot:
