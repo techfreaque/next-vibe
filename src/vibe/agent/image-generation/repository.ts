@@ -767,7 +767,7 @@ export class ImageGenerationRepository {
               width: String(dimensions.width),
               height: String(dimensions.height),
             };
-            return fail({
+            const rejected = fail({
               message:
                 violation.kind === "aspectRatio"
                   ? t("post.errors.referenceAspectRatio", {
@@ -790,6 +790,11 @@ export class ImageGenerationRepository {
               errorType: ErrorResponseTypes.VALIDATION_ERROR,
               expected: true,
             });
+            return withRouteFailureSource(
+              rejected,
+              "handler-result",
+              `image-reference-dimensions:${violation.kind}`,
+            );
           }
           startRoute = accepting;
           startAspectRatio =

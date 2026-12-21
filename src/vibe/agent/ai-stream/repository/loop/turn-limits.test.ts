@@ -49,6 +49,7 @@ import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import settingsDefinition from "../../../chat/settings/definition";
 import { scopedTranslation as settingsTranslation } from "../../../chat/settings/i18n";
 import { getEnvAvailability } from "../../../env-availability";
+import { scopedTranslation as imageGenTranslation } from "../../../image-generation/i18n";
 import {
   ApiProvider,
   calculateCreditCost,
@@ -2648,6 +2649,46 @@ it("reports a rejected image reference's format without logging its value", asyn
     toolValidationTurnEvidence: { mediaReferenceFormat: "markdown-link" },
   });
   expect(JSON.stringify(warning)).not.toContain("storage.example");
+});
+
+it("keeps the typed cause of a localized image dimension refusal", async () => {
+  const { loop, warnings, dispatch } = makeRenameReplay([
+    {
+      args: {
+        toolName: "generate_image",
+        input: {
+          prompt: "Edit the reference",
+          inputMediaUrl: "https://example.test/reference.png",
+        },
+      },
+    },
+    { args: rename },
+  ]);
+  dispatch.mockResolvedValueOnce(
+    withRouteFailureSource(
+      fail({
+        message: imageGenTranslation.scopedT(locale).t("post.errors.referenceTooLarge", {
+          width: "5000",
+          height: "5000",
+          model: "Fixture",
+          maxMegapixels: "16",
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        expected: true,
+      }),
+      "handler-result",
+      "image-reference-dimensions:tooLarge",
+    ),
+  );
+  await loop.run();
+
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    targetToolName: "generate_image",
+    validationCause: "handler:image-reference-dimensions:tooLarge",
+  });
 });
 
 it.each([

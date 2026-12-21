@@ -430,7 +430,17 @@ async function logValidationFailure(
     : localSelfTarget
       ? "wrapper-target-self"
       : validationIssueKind(call.toolName, raw);
-  const validationCause = toolValidationCause(issueKind, targetFields, detail);
+  const fieldCause = toolValidationCause(issueKind, targetFields, detail);
+  const routeFailure =
+    evidence.response && httpFailureSource(evidence.response);
+  // A handler can identify a failure that its translated reply describes
+  // without a field path. Keep its code instead of mixing these as refusals.
+  const validationCause =
+    fieldCause === "refused" &&
+    routeFailure?.stage === "handler-result" &&
+    routeFailure.denialCode
+      ? `handler:${routeFailure.denialCode}`
+      : fieldCause;
   const wrapperInputEncoding = isExecuteWrapper
     ? describeExecuteToolInputEncoding(input)
     : undefined;
