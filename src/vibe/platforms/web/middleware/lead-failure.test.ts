@@ -793,6 +793,24 @@ it("keeps the rate-limit warning when a browser shared the refused address", asy
   );
 });
 
+it("allows newsletter confirm and unsubscribe POSTs without a lead cookie", async () => {
+  for (const endpoint of ["newsletter/confirm", "newsletter/unsubscribe"]) {
+    const req = new NextRequest(
+      `http://localhost:3000/api/${defaultLocale}/${endpoint}`,
+      {
+        method: "POST",
+        headers: {
+          "sec-fetch-site": "same-origin",
+          "sec-fetch-mode": "cors",
+          "sec-fetch-dest": "empty",
+        },
+      },
+    );
+    const res = await middleware(req, options);
+    expect(res.status).toBe(200);
+  }
+});
+
 it("returns not found when a browser navigates to the unregistered thread files list", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const info = mock<EndpointLogger["info"]>();

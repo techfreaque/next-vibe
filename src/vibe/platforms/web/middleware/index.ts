@@ -821,6 +821,22 @@ export async function middleware(
         return oneClickResp;
       }
 
+      // Newsletter confirm and unsubscribe pages live under /story/newsletter
+      // (a public document path that does not mint a lead_id cookie on SSR).
+      // Email link clicks from mail apps or fresh browsers POST here without a
+      // lead cookie; pass through so the route's CSRF + token/email validation
+      // handles the request (prod mF9d3f6MQZO7cs2D).
+      if (
+        request.method === "POST" &&
+        (path === `/api/${locale}/newsletter/confirm` ||
+          path === `/api/${locale}/newsletter/unsubscribe`)
+      ) {
+        const newsletterResp = NextResponseClass.next();
+        stampCsrfCookie(request, newsletterResp);
+        addCorsHeaders(request, newsletterResp, path);
+        return newsletterResp;
+      }
+
       // Signed chat file link (threads/files/signed-urls): the signature in
       // the query is the credential for that one file, so fetchers without
       // our cookies (Android media player and download manager, proxy
