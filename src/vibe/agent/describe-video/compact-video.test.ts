@@ -207,12 +207,13 @@ describe("compactVideoForVision", () => {
     expect(phases.slice(3).filter((phase) => phase === "video-encode").length).toBeGreaterThan(0);
   });
 
-  it("reports an oversized encoded output instead of treating compaction as proof it fits", async () => {
+  it.each(["during-encode", "after-encode"])("flags an output that exceeded the inline budget %s", async (stage) => {
     const clip = ffmpegBytes(
       ["-f", "lavfi", "-i", "testsrc=size=64x64:rate=5", "-t", "1"],
       "clip.mov",
     );
     const oversizedOutput = Buffer.alloc(DESCRIBE_VIDEO_MAX_RAW_BYTES + 1);
+    let readOutput = false;
     const originalWorkspace = ffmpeg.withFfmpegWorkspace;
     const workspaceMock = spyOn(ffmpeg, "withFfmpegWorkspace").mockImplementation(
       function <T>(
@@ -224,9 +225,14 @@ describe("compactVideoForVision", () => {
             ...workspace,
             ffmpeg: async (args) => {
               expect(args[args.indexOf("-vf") + 1]).toMatch(/^fps=[^,]+,scale=/);
-              return { ok: true, stdout: "" };
+              return stage === "during-encode"
+                ? { ok: false, reason: "output-limit", exitCode: 255, stderrTail: "", outputBytes: oversizedOutput.length }
+                : { ok: true, stdout: "" };
             },
-            readOutput: async () => oversizedOutput,
+            readOutput: async () => {
+              readOutput = true;
+              return oversizedOutput;
+            },
           }),
         );
       },
@@ -234,6 +240,7 @@ describe("compactVideoForVision", () => {
     try {
       const result = await compactVideoForVision(clip, "video/quicktime", logger);
       expect(result.inlineLimitExceeded).toBe(true);
+      expect(readOutput).toBe(stage === "after-encode");
     } finally {
       workspaceMock.mockRestore();
     }
@@ -267,6 +274,17 @@ describe("compactVideoForVision", () => {
 });
 
 describe("Describe Video encoder cancellation", () => {
+  it("stops the actual encoder when its written output crosses the inline budget", async () => {
+    const result = await ffmpeg.withFfmpegWorkspace(logger, (workspace) =>
+      workspace.ffmpeg([
+        "-f", "lavfi", "-i", "testsrc=size=320x240:rate=30", "-t", "8",
+        "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "ultrafast",
+        workspace.file("capture.mp4"),
+      ], { outputByteLimit: 4096 }),
+    );
+    expect(result).toMatchObject({ ok: false, reason: "output-limit" });
+  });
+
   it("removes a stopped job from the queue while both encoders are still busy", async () => {
     const release = Promise.withResolvers<void>();
     const busy = Array.from({ length: ffmpeg.FFMPEG_MAX_PARALLEL }, () =>

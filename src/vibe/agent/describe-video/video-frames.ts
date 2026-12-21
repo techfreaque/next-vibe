@@ -104,7 +104,9 @@ export function extractVideoFrames(
             "4",
             workspace.file(name),
           ],
-          onProgress && ((): void => onProgress("video-frame-extraction")),
+          onProgress && {
+            onProgress: (): void => onProgress("video-frame-extraction"),
+          },
         );
         if (signal?.aborted) {
           return cancelled;

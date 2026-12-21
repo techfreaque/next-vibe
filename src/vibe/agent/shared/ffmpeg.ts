@@ -40,17 +40,29 @@ export type FfmpegRunResult =
   | { ok: true; stdout: string }
   | {
       ok: false;
-      reason: "missing-binary" | "timeout" | "failed" | "cancelled";
+      reason:
+        | "missing-binary"
+        | "timeout"
+        | "failed"
+        | "cancelled"
+        | "output-limit";
       exitCode: number | null;
       stderrTail: string;
+      outputBytes?: number;
     };
+
+interface FfmpegProgressOptions {
+  onProgress?: () => void;
+  /** Stop once the muxer reports more bytes than the caller can accept. */
+  outputByteLimit?: number;
+}
 
 function runBinary(
   binary: "ffmpeg" | "ffprobe",
   args: readonly string[],
   timeoutMs: number | undefined,
   signal?: AbortSignal,
-  onProgress?: () => void,
+  progressOptions?: FfmpegProgressOptions,
 ): Promise<FfmpegRunResult> {
   if (signal?.aborted) {
     return Promise.resolve({
@@ -65,7 +77,9 @@ function runBinary(
     let stderr = "";
     let progressTail = "";
     const progress = { frame: 0, out_time_us: 0 };
+    const byteLimit = progressOptions?.outputByteLimit;
     let timedOut = false;
+    let outputLimitBytes: number | undefined;
     const child = spawn(binary, [...args], {
       stdio: ["ignore", "pipe", "pipe"],
       signal,
@@ -78,7 +92,7 @@ function runBinary(
             child.kill("SIGKILL");
           }, timeoutMs);
     child.stdout.on("data", (chunk: Buffer) => {
-      if (!onProgress) {
+      if (!progressOptions) {
         stdout += chunk.toString("utf8");
         return;
       }
@@ -87,17 +101,27 @@ function runBinary(
       let advanced = false;
       for (const line of lines) {
         const [key, value] = line.split("=", 2);
+        const next = Number(value);
+        if (
+          key === "total_size" &&
+          byteLimit !== undefined &&
+          Number.isFinite(next) &&
+          next > byteLimit &&
+          outputLimitBytes === undefined
+        ) {
+          outputLimitBytes = next;
+          child.kill();
+        }
         if (key !== "frame" && key !== "out_time_us") {
           continue;
         }
-        const next = Number(value);
         if (Number.isFinite(next) && next > progress[key]) {
           progress[key] = next;
           advanced = true;
         }
       }
       if (advanced) {
-        onProgress();
+        progressOptions.onProgress?.();
       }
     });
     child.stderr.on("data", (chunk: Buffer) => {
@@ -119,15 +143,27 @@ function runBinary(
     });
     child.on("close", (code) => {
       clearTimeout(timer);
-      if (code === 0 && !timedOut && !signal?.aborted) {
+      if (
+        code === 0 &&
+        !timedOut &&
+        !signal?.aborted &&
+        outputLimitBytes === undefined
+      ) {
         resolve({ ok: true, stdout });
         return;
       }
       resolve({
         ok: false,
-        reason: signal?.aborted ? "cancelled" : timedOut ? "timeout" : "failed",
+        reason: signal?.aborted
+          ? "cancelled"
+          : outputLimitBytes !== undefined
+            ? "output-limit"
+            : timedOut
+              ? "timeout"
+              : "failed",
         exitCode: code,
         stderrTail: stderr.slice(-STDERR_TAIL_CHARS),
+        outputBytes: outputLimitBytes,
       });
     });
   });
@@ -525,7 +561,7 @@ export interface FfmpegWorkspace {
   /** Progress uses stdout for FFmpeg's counters. Use it with file outputs. */
   ffmpeg: (
     args: readonly string[],
-    onProgress?: () => void,
+    progressOptions?: FfmpegProgressOptions,
   ) => Promise<FfmpegRunResult>;
   readOutput: (name: string) => Promise<Buffer>;
 }
@@ -549,21 +585,21 @@ export function withFfmpegWorkspace<T>(
         await writeFile(target, bytes);
         return target;
       },
-      ffmpeg: (args, onProgress) =>
+      ffmpeg: (args, progressOptions) =>
         runBinary(
           "ffmpeg",
           [
             "-hide_banner",
             "-nostdin",
             "-y",
-            ...(onProgress ? ["-nostats", "-progress", "pipe:1"] : []),
+            ...(progressOptions ? ["-nostats", "-progress", "pipe:1"] : []),
             "-threads",
             String(FFMPEG_THREADS),
             ...args,
           ],
           FFMPEG_JOB_TIMEOUT_MS,
           cancellation?.signal,
-          onProgress,
+          progressOptions,
         ),
       readOutput: (name) => readFile(path.join(dir, name)),
     };

@@ -248,7 +248,10 @@ export async function compactVideoForVision(
           "+faststart",
           outputPath,
         ],
-        onProgress && ((): void => onProgress("video-encode")),
+        {
+          onProgress: (): void => onProgress?.("video-encode"),
+          outputByteLimit: DESCRIBE_VIDEO_MAX_RAW_BYTES,
+        },
       );
       const transcodeMs = Math.round(performance.now() - startedAt);
       if (signal?.aborted) {
@@ -258,6 +261,25 @@ export async function compactVideoForVision(
         plan.reason === "decoded-rgb-limit" ||
         plan.reason === "payload-size-limit";
       if (!run.ok) {
+        if (run.reason === "output-limit") {
+          logger.info(
+            "[DescribeVideo] Encoder reached inline video byte limit",
+            {
+              originalBytes: rawBytes.byteLength,
+              outputBytes: run.outputBytes,
+              byteLimit: DESCRIBE_VIDEO_MAX_RAW_BYTES,
+              transcodeMs,
+              workspaceWaitMs,
+            },
+          );
+          return {
+            ...unchanged,
+            transcodeMs,
+            videoProbeMs,
+            workspaceWaitMs,
+            inlineLimitExceeded: true,
+          };
+        }
         logger.warn("[DescribeVideo] Could not downscale oversized video", {
           reason: run.reason,
           exitCode: run.exitCode,
