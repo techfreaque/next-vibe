@@ -32,7 +32,11 @@ import { defaultLocale } from "../../../core/i18n/core/config";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../../logger/server";
 import type { AnyEndpointEventEnvelope } from "../../core/structured-events";
-import { recordWsRedisDelivery, recordWsRedisFrame } from "../activity";
+import {
+  recordWsRedisDelivery,
+  recordWsRedisFrame,
+  recordWsRedisPublish,
+} from "../activity";
 import {
   DEFAULT_REPLAY_LIMITS,
   type ReplayBufferLimits,
@@ -390,7 +394,9 @@ export class RedisPubSubAdapter implements PubSubAdapter {
     }
     // `{"event":…,"data":…}` minus the leading "{": the script prepends the
     // seq it assigns, so the stored and the published message are one string.
+    const serializeStartedAt = performance.now();
     const body = JSON.stringify({ event, data }).slice(1);
+    const enqueueStartedAt = performance.now();
     // Rejected only while Redis is unreachable; the watch() line reports it.
     runReplayScript(this.publisher, PUBLISH, 3, [
       SEQ_KEY,
@@ -402,6 +408,11 @@ export class RedisPubSubAdapter implements PubSubAdapter {
       this.replayLimits.maxEvents,
       this.replayLimits.stateTtlMs,
     ]).catch(() => undefined); // never rejects; a failure is Redis unreachable
+    recordWsRedisPublish(
+      body.length,
+      enqueueStartedAt - serializeStartedAt,
+      performance.now() - enqueueStartedAt,
+    );
   }
 
   subscribe(channel: string, handler: PubSubMessageHandler): void {

@@ -28,6 +28,11 @@ interface WsActivityWindow {
   redisDeliveries: number;
   redisDeliveryMs: number;
   redisSlowestDeliveryMs: number;
+  redisPublishes: number;
+  redisMaxPublishChars: number;
+  redisPublishSerializeMs: number;
+  redisPublishEnqueueMs: number;
+  redisSlowestEnqueueMs: number;
 }
 
 function emptyWindow(): WsActivityWindow {
@@ -48,6 +53,11 @@ function emptyWindow(): WsActivityWindow {
     redisDeliveries: 0,
     redisDeliveryMs: 0,
     redisSlowestDeliveryMs: 0,
+    redisPublishes: 0,
+    redisMaxPublishChars: 0,
+    redisPublishSerializeMs: 0,
+    redisPublishEnqueueMs: 0,
+    redisSlowestEnqueueMs: 0,
   };
 }
 
@@ -126,6 +136,20 @@ export function recordWsRedisDelivery(elapsedMs: number): void {
   w.redisSlowestDeliveryMs = Math.max(w.redisSlowestDeliveryMs, elapsedMs);
 }
 
+/** Time spent on the publishing thread before Redis handles the command. */
+export function recordWsRedisPublish(
+  chars: number,
+  serializeMs: number,
+  enqueueMs: number,
+): void {
+  const w = current();
+  w.redisPublishes++;
+  w.redisMaxPublishChars = Math.max(w.redisMaxPublishChars, chars);
+  w.redisPublishSerializeMs += serializeMs;
+  w.redisPublishEnqueueMs += enqueueMs;
+  w.redisSlowestEnqueueMs = Math.max(w.redisSlowestEnqueueMs, enqueueMs);
+}
+
 /**
  * Compact summary of the window, then reset it. Undefined when the hub was
  * idle, so idle rows stay short.
@@ -138,7 +162,8 @@ export function takeWsActivitySummary(): string | undefined {
     w.opens === 0 &&
     w.subscribes === 0 &&
     w.broadcastPosts === 0 &&
-    w.redisFrames === 0
+    w.redisFrames === 0 &&
+    w.redisPublishes === 0
   ) {
     return undefined;
   }
@@ -158,6 +183,9 @@ export function takeWsActivitySummary(): string | undefined {
       : "",
     w.redisDeliveries > 0
       ? `${String(w.redisDeliveries)} Redis deliveries, ${String(Math.round(w.redisDeliveryMs))}ms handling, slowest ${String(Math.round(w.redisSlowestDeliveryMs))}ms`
+      : "",
+    w.redisPublishes > 0
+      ? `${String(w.redisPublishes)} Redis publishes, max ${String(w.redisMaxPublishChars)} chars, ${String(Math.round(w.redisPublishSerializeMs))}ms serializing, ${String(Math.round(w.redisPublishEnqueueMs))}ms enqueuing, slowest enqueue ${String(Math.round(w.redisSlowestEnqueueMs))}ms`
       : "",
   ];
   return parts.filter(Boolean).join(", ");

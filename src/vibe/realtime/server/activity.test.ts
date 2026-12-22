@@ -4,6 +4,7 @@ import {
   recordWsBroadcast,
   recordWsRedisDelivery,
   recordWsRedisFrame,
+  recordWsRedisPublish,
   takeWsActivitySummary,
 } from "./activity";
 
@@ -21,5 +22,15 @@ it("reports Redis parsing and delivery separately and omits channel bindings", (
   expect(summary).toContain("1ms parsing");
   expect(summary).toContain("1 Redis deliveries, 21ms handling, slowest 21ms");
   expect(summary).not.toContain("fixture");
+  expect(takeWsActivitySummary()).toBeUndefined();
+});
+
+it("keeps publisher-only work visible and distinguishes encoding from enqueueing", () => {
+  takeWsActivitySummary();
+  recordWsRedisPublish(400, 5, 6);
+  recordWsRedisPublish(900, 2, 1);
+  expect(takeWsActivitySummary()).toContain(
+    "2 Redis publishes, max 900 chars, 7ms serializing, 7ms enqueuing, slowest enqueue 6ms",
+  );
   expect(takeWsActivitySummary()).toBeUndefined();
 });
