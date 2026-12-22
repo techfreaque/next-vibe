@@ -19,9 +19,12 @@ case "${HA_NODE:?}" in
 esac
 read -r -a files <<< "${HA_COMPOSE_FILES:-$default_files}"
 compose() { docker compose "${project[@]}" --env-file .env "${files[@]}" "$@"; }
+drain() { bash scripts/ha-node-drain.sh "$@"; }
 
 active=$(compose config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"]["app"]["image"])')
 running=$(docker inspect -f '{{.Image}}' "${HA_APP_CONTAINER:?}")
+old_container=$(docker inspect -f '{{.Id}}' "$HA_APP_CONTAINER")
+state=$(docker inspect -f '{{.State.Status}}' "$HA_APP_CONTAINER")
 case "$HA_NODE:$active" in
   s1:*:latest) fallback="${active%:*}:rollback" ;;
   s2:*:latest|s1:*) echo "Unexpected app image for $HA_NODE: $active" >&2; exit 1 ;;
@@ -37,7 +40,7 @@ if [ "$#" -ne 0 ]; then
   fallback="$3"
 fi
 previous=$(docker image inspect -f '{{.Id}}' "$fallback")
-if [ "$running" = "$previous" ] && [ "$(docker inspect -f '{{.State.Running}}' "$HA_APP_CONTAINER")" = true ]; then
+if [ "$running" = "$previous" ] && [ "$state" = running ]; then
   echo "$HA_NODE already runs $previous"
 else
   for image in "$active" "$previous"; do
@@ -47,9 +50,40 @@ else
       exit 1
     fi
   done
+
+  # A live app needs the same handoff as a forward roll. In particular, a
+  # browser failure on the sole origin is no reason to sever all its streams.
+  owned_drain=0
+  if [ "$state" != exited ] && [ "$state" != dead ]; then
+    drain require-serving-peer
+    drain stage-assets "$previous"
+    if ! drain edge-drained; then
+      owned_drain=1
+    fi
+    drain replacement-drain
+  fi
+
+  receipt="${LOG_ARCHIVE_DIR:-$PWD/logs}/.app-replacement"
+  mkdir -p "$(dirname "$receipt")"
+  (umask 077; touch "$receipt")
+  exec 9>>"$receipt"
+  flock -x 9
+  if [ "$(docker inspect -f '{{.Id}}' "$HA_APP_CONTAINER")" != "$old_container" ]; then
+    echo "App changed while preparing rollback; rollback refused" >&2
+    exit 1
+  fi
   docker tag "$previous" "$active"
   compose up -d --no-deps --force-recreate --pull never --no-build app
 fi
 bash scripts/ha-edge-canary.sh --wait
-bash scripts/ha-node-drain.sh stage-running-assets
+drain stage-running-assets
+if [ "${owned_drain:-0}" = 1 ]; then
+  drain edge-off "$HA_NODE"
+fi
+if [ -n "${receipt:-}" ]; then
+  new_container=$(docker inspect -f '{{.Id}}' "$HA_APP_CONTAINER")
+  if [ "$new_container" != "$old_container" ]; then
+    printf '%s\t%s\n' "$old_container" "$new_container" > "$receipt"
+  fi
+fi
 echo "$HA_NODE rollback verified on $previous"

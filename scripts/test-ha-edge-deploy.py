@@ -44,12 +44,14 @@ esac
 live=$(cat running)
 echo "$live" >> canaries
 case "$OUTCOME:$live" in
-  baseline:prior|reject:candidate|stopped-*:prior|stopped-reject:candidate) exit 1 ;;
+  baseline:prior|reject:candidate|independent-reject:candidate|stopped-*:prior|stopped-reject:candidate) exit 1 ;;
 esac
 """)
         write(root / "scripts/ha-node-drain.sh", '''
 echo "$1" >> drain-calls
-[ "$OUTCOME:$1" != "stage-failed:stage-assets" ]
+case "$OUTCOME:$1" in
+  stage-failed:stage-assets|sole-origin:require-serving-peer|independent*:edge-drained) exit 1 ;;
+esac
 ''')
         env = {
             **os.environ, "PATH": str(root / "bin") + ":" + os.environ["PATH"],
@@ -61,14 +63,27 @@ echo "$1" >> drain-calls
             "HA_NEW_IMAGE_REF": "fixture/app:candidate",
             "LOG_ARCHIVE_DIR": str(root / "logs"), "OUTCOME": outcome,
         }
+        if outcome == "sole-origin" or outcome.startswith("independent"):
+            env["HA_NODE"] = "s2"
         proc = subprocess.run(["bash", SCRIPTS / driver], cwd=root, env=env, timeout=10,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         rolls = (root / "rolls").read_text().splitlines() if (root / "rolls").exists() else []
-        healthy = outcome in ("success", "same", "stopped-success")
+        healthy = outcome in ("success", "same", "stopped-success", "independent")
         expected = {"baseline": [], "shared-tag": [], "stage-failed": [], "success": ["candidate"], "reject": ["candidate", "prior"],
                     "same": ["candidate"], "stopped-success": ["candidate"], "stopped-reject": ["candidate"],
-                    "stopped-old-tag": []}[outcome]
+                    "stopped-old-tag": [], "sole-origin": [], "independent": ["candidate"],
+                    "independent-reject": ["candidate", "prior"]}[outcome]
         assert rolls == expected and (proc.returncode == 0) == healthy, (driver, outcome, proc.stdout)
+        if outcome == "sole-origin":
+            assert (root / "drain-calls").read_text().splitlines() == ["require-serving-peer"]
+            assert (root / "rollback").read_text() == "older"
+            return
+        if outcome.startswith("independent"):
+            actions = ["require-serving-peer", "stage-assets", "edge-drained", "replacement-drain"]
+            actions.append("stage-running-assets" if healthy else "edge-off")
+            assert (root / "drain-calls").read_text().splitlines() == actions, proc.stdout
+            assert (root / "running").read_text() == ("candidate" if healthy else "prior")
+            return
         if outcome == "stopped-old-tag":
             assert "requires the transferred candidate image" in proc.stdout
             return
@@ -183,7 +198,37 @@ n=$(( $(cat canaries 2>/dev/null || echo 0) + 1 )); echo $n > canaries
             assert (count("probes"), count("canaries")) == (probes, canaries), (scenario, p.stdout)
 
 
-def verify_manual_rollback(node):
+def verify_required_peer():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        write(root / "sleep", ":\n")
+        write(root / "curl", '''
+case "$*" in
+  *'/_ha/ready') printf 'ready\\n200' ;;
+  *'/robots.txt') printf 'X-HA-Upstream: %s\\r\\n' "$UPSTREAM" ;;
+  *) exit 5 ;;
+esac
+''')
+        env = {
+            **os.environ, "PATH": str(root) + ":" + os.environ["PATH"],
+            "HA_NODE_ENV": "/nonexistent", "HA_NODE": "s2", "HA_PEER": "s1",
+            "HA_SELF_PUBLIC": "192.0.2.2", "HA_PEER_PUBLIC": "192.0.2.1",
+            "HA_APP_CONTAINER": "fixture-local", "HA_DRAIN_SKIP_PEER_CHECK": "1",
+        }
+        for upstream, allowed in (("fixture-peer:3000", True), ("fixture-local:3000", False), ("", False)):
+            proc = subprocess.run(
+                ["bash", SCRIPTS / "ha-node-drain.sh", "require-serving-peer"],
+                env={**env, "UPSTREAM": upstream}, cwd=root, capture_output=True, text=True, timeout=5,
+            )
+            assert (proc.returncode == 0) == allowed, proc.stdout
+        proc = subprocess.run(
+            ["bash", SCRIPTS / "ha-node-drain.sh", "replacement-drain"],
+            env={**env, "UPSTREAM": "fixture-local:3000"}, cwd=root, capture_output=True, text=True, timeout=5,
+        )
+        assert proc.returncode != 0 and "keeping s2 running" in proc.stdout, proc.stdout
+
+
+def verify_manual_rollback(node, scenario):
     """Run the operator command from another cwd, with no exported HA settings."""
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -194,6 +239,7 @@ def verify_manual_rollback(node):
 HA_APP_DIR={root}
 HA_APP_CONTAINER=fixture-app
 HA_COMPOSE_PROJECT=fixture-project
+HA_CADDY_DRAIN_DIR={root}/drain
 HA_S1_WG=192.0.2.1
 HA_S2_WG=192.0.2.2
 """)
@@ -201,7 +247,9 @@ HA_S2_WG=192.0.2.2
 [[ "$HA_S1_WG/$HA_S2_WG" = 192.0.2.1/192.0.2.2 ]]
 case "$*" in
   'compose '*config*) printf '{"services":{"app":{"image":"fixture/app:%s"}}}\n' "$TAG";;
-  'inspect '*fixture-app) echo current ;;
+  'inspect '*State.Status*) echo running ;;
+  'inspect '*'{{.Id}}'*) if [ -f recreated ]; then echo container-previous; else echo container-current; fi ;;
+  'inspect '*'{{.Image}}'*) echo current ;;
   'image inspect '*"{{.Id}}"*"$FALLBACK") echo previous ;;
   'image inspect '*Config.Env*) echo NODE_ENV=production ;;
   'tag previous '*) echo "$3" > retagged ;;
@@ -209,38 +257,74 @@ case "$*" in
   *) exit 5 ;;
 esac
 """)
-        write(root / "scripts/ha-edge-canary.sh", 'echo "$1" > verified\n')
-        write(root / "scripts/ha-node-drain.sh", 'echo "$1" > staged\n')
+        write(root / "scripts/ha-edge-canary.sh", '''
+echo "$1" > verified
+[ "$SCENARIO" != failed-canary ]
+''')
+        write(root / "scripts/ha-node-drain.sh", '''
+echo "$*" >> drain-calls
+case "$1:$SCENARIO" in
+  require-serving-peer:missing-peer|replacement-drain:failed-drain) exit 1 ;;
+  edge-drained:*) test -f "${HA_CADDY_DRAIN_DIR}/$HA_NODE" ;;
+esac
+''')
+        if scenario == "existing-drain":
+            (root / "drain").mkdir()
+            (root / "drain" / node).touch()
         env = {
             "PATH": str(root) + ":" + os.environ["PATH"], "HA_NODE_ENV": str(conf), "TAG": tag,
             "FALLBACK": "fixture/app:rollback" if node == "s1" else "fixture/app:standby-rollback",
+            "SCENARIO": scenario,
         }
         proc = subprocess.run(
             ["bash", SCRIPTS / "ha-node-drain.sh", "rollback"], env=env, cwd=SCRIPTS,
             capture_output=True, text=True, timeout=10,
         )
-        assert proc.returncode == 0, proc.stderr
+        calls = (root / "drain-calls").read_text().splitlines()
+        assert (proc.returncode == 0) == (scenario in ("success", "existing-drain")), proc.stderr
+        receipt = root / "logs/.app-replacement"
+        assert (receipt.read_text().split() if receipt.exists() else []) == (
+            ["container-current", "container-previous"] if proc.returncode == 0 else []
+        )
+        if scenario == "missing-peer":
+            assert calls == ["require-serving-peer"]
+            assert not (root / "retagged").exists()
+            assert not (root / "recreated").exists()
+            return
+        assert calls[:4] == ["require-serving-peer", "stage-assets previous", "edge-drained", "replacement-drain"]
+        if scenario == "failed-drain":
+            assert len(calls) == 4
+            assert not (root / "retagged").exists()
+            assert not (root / "recreated").exists()
+            return
         assert (root / "retagged").read_text().strip() == f"fixture/app:{tag}"
         compose = (root / "recreated").read_text()
         assert compose.endswith("--no-deps --force-recreate --pull never --no-build app\n"), compose
         assert ("-p fixture-project" in compose) == (node == "s2"), compose
         assert ("-f docker-compose.s2-ha.yml" in compose) == (node == "s2"), compose
         assert (root / "verified").read_text().strip() == "--wait"
-        assert (root / "staged").read_text().strip() == "stage-running-assets"
+        assert calls[4:] == {
+            "success": ["stage-running-assets", f"edge-off {node}"],
+            "existing-drain": ["stage-running-assets"],
+            "failed-canary": [],
+        }[scenario]
 
 
 verify_preflight_settles()
+verify_required_peer()
 verify_swap_steal_window()
 verify_canary()
 for driver in ("install-docker.sh", "deploy-ha-node.sh"):
     for outcome in ("baseline", "success", "reject", "same", "stage-failed"):
         verify(driver, outcome)
-verify("deploy-ha-node.sh", "shared-tag")
+for outcome in ("shared-tag", "sole-origin", "independent", "independent-reject"):
+    verify("deploy-ha-node.sh", outcome)
 verify("install-docker.sh", "stopped-success")
 verify("install-docker.sh", "stopped-reject")
 verify("install-docker.sh", "stopped-old-tag")
 print("PASS release drivers: healthy roll, rollback, redeploy and rejection of unsafe starting states")
 
 for node in ("s1", "s2"):
-    verify_manual_rollback(node)
-print("PASS one-command HA rollback on both nodes using the installed environment")
+    for scenario in ("success", "existing-drain", "missing-peer", "failed-drain", "failed-canary"):
+        verify_manual_rollback(node, scenario)
+print("PASS HA rollback handoff, drain ownership and canary receipts on both nodes")

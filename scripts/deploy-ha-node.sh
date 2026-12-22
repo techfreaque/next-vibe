@@ -45,6 +45,16 @@ edge_canary() {
   bash scripts/ha-edge-canary.sh "$@"
 }
 previous_image=$(docker inspect -f '{{.Image}}' "$APP" 2>/dev/null || true)
+independent_drain=0
+owned_drain=0
+if [ "${HA_NODE:-}" = s2 ] && [ -n "${HA_NEW_IMAGE_REF:-}" ] &&
+   [ "${HA_DRAIN_WAIT:-0}" != 1 ] && [ -n "$previous_image" ]; then
+  state=$(docker inspect -f '{{.State.Status}}' "$APP")
+  if [ "$state" != exited ] && [ "$state" != dead ]; then
+    bash scripts/ha-node-drain.sh require-serving-peer
+    independent_drain=1
+  fi
+fi
 if [ -n "$previous_image" ]; then
   edge_canary || { log "current edge failed preflight; stopping before recreate"; exit 1; }
 fi
@@ -93,6 +103,12 @@ if [ -n "${HA_NEW_IMAGE_REF:-}" ]; then
   # serves this exact release from our cache over its existing asset relay.
   if [ -n "$previous_image" ] && [ "${HA_DRAIN_WAIT:-0}" != 1 ]; then
     bash scripts/ha-node-drain.sh stage-assets "$HA_NEW_IMAGE_REF"
+  fi
+  if [ "$independent_drain" = 1 ]; then
+    if ! bash scripts/ha-node-drain.sh edge-drained; then
+      owned_drain=1
+    fi
+    bash scripts/ha-node-drain.sh replacement-drain
   fi
   if [ -n "$previous_image" ] && [ "$previous_image" != "$next_image" ]; then
     docker tag "$previous_image" "${IMAGE_NAME}:${ROLLBACK_TAG}"
@@ -170,6 +186,13 @@ rollback_ref=${previous_image:-${IMAGE_NAME}:${ROLLBACK_TAG}}
 if docker image inspect "$rollback_ref" >/dev/null 2>&1; then
   docker tag "$rollback_ref" "${IMAGE_NAME}:${IMAGE_TAG}"
   compose up -d --no-deps --force-recreate app
-  health_wait && log "rolled back, $APP healthy on previous image" || log "ROLLBACK ALSO UNHEALTHY: Server 1 is carrying all traffic"
+  if health_wait; then
+    log "rolled back, $APP healthy on previous image"
+    if [ "$owned_drain" = 1 ]; then
+      bash scripts/ha-node-drain.sh edge-off "$HA_NODE"
+    fi
+  else
+    log "ROLLBACK ALSO UNHEALTHY: Server 1 is carrying all traffic"
+  fi
 fi
 exit 1

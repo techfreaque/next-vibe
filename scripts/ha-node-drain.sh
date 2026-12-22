@@ -217,7 +217,7 @@ warm_up() {
 # each other. HA_DRAIN_SKIP_PEER_CHECK=1 overrides it for a dead peer only.
 peer_edge_serves_own() {
   local headers upstream
-  if [ "${HA_DRAIN_SKIP_PEER_CHECK:-0}" = "1" ]; then
+  if [ "${1:-}" != --required ] && [ "${HA_DRAIN_SKIP_PEER_CHECK:-0}" = "1" ]; then
     log "WARN: peer check skipped (HA_DRAIN_SKIP_PEER_CHECK=1)"
     return 0
   fi
@@ -240,7 +240,7 @@ peer_edge_serves_own() {
 peer_edge_serves_own_retry() {
   local attempt
   for attempt in 1 2 3; do
-    peer_edge_serves_own && return 0
+    peer_edge_serves_own "$@" && return 0
     [ "$attempt" = 3 ] || sleep 2
   done
   return 1
@@ -738,6 +738,25 @@ cmd_app_undrain() {
   log "app: drain request removed"
 }
 
+cmd_replacement_drain() {
+  local was_drained=0
+  [ ! -f "$CADDY_DRAIN_DIR/$NODE" ] || was_drained=1
+  # A replacement needs the peer even if another operation allows overriding
+  # its peer check. Run the drain steps in a subshell so their failures can
+  # restore the original admission state before returning to the caller.
+  peer_edge_serves_own_retry --required || die "$PEER is not serving its own traffic; keeping $NODE running"
+  if (
+    cmd_soft_drain && cmd_edge_on "$NODE" && cmd_app_wait &&
+    peer_edge_serves_own_retry --required || die "$PEER stopped serving during the drain; keeping $NODE running"
+  ); then
+    return 0
+  fi
+  if [ "$was_drained" = 0 ] && { [ -f "$CADDY_DRAIN_DIR/$NODE" ] || [ -f "$AI_DRAIN_MARKER" ]; }; then
+    (cmd_edge_off "$NODE") && cmd_app_undrain || true
+  fi
+  die "replacement drain failed before $NODE was recreated"
+}
+
 verb="${1:-status}"; shift || true
 # Asset staging reads and compares every release chunk (~40% of a vCPU for
 # minutes) next to the live app: run it at CPU weight 1 so the app's event
@@ -758,6 +777,9 @@ stage_running_assets() {
 case "$verb" in
 status) cmd_status ;;
 preflight) cmd_preflight "${1:?node}" ;;
+require-serving-peer) peer_edge_serves_own_retry --required || die "$PEER is not serving its own traffic; keeping $NODE running" ;;
+edge-drained) test -f "$CADDY_DRAIN_DIR/$NODE" ;;
+replacement-drain) cmd_replacement_drain ;;
 stage-assets) low_priority python3 scripts/ha-stage-next-assets.py "$APP" "${1:?release image}" "$(dirname "$CADDY_DRAIN_DIR")" ;;
 stage-running-assets) stage_running_assets ;;
 edge-on) cmd_edge_on "${1:?node}" ;;
@@ -773,5 +795,5 @@ app-wait) cmd_app_wait ;;
 app-undrain) cmd_app_undrain ;;
 probe) if probe "${1:?node}"; then echo ok; else echo fail; exit 1; fi ;;
 revision) docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP" ;;
-*) die "usage: $0 status|preflight <node>|stage-assets <image>|stage-running-assets|rollback|soft-drain|soft-undrain|ai-drain-supported|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|soft-swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
+*) die "usage: $0 status|preflight <node>|require-serving-peer|edge-drained|replacement-drain|stage-assets <image>|stage-running-assets|rollback|soft-drain|soft-undrain|ai-drain-supported|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|soft-swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
 esac
