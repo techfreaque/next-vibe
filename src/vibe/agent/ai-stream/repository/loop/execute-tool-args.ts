@@ -190,6 +190,59 @@ function parseWrappedInput(value: WidgetData): ArgsRecord | null {
   return isRecord(input) ? input : null;
 }
 
+function endsWithUnescapedQuote(text: string): boolean {
+  if (!text.endsWith('"')) {
+    return false;
+  }
+  let backslashes = 0;
+  for (let i = text.length - 2; i >= 0 && text[i] === "\\"; i -= 1) {
+    backslashes += 1;
+  }
+  return backslashes % 2 === 0;
+}
+
+/**
+ * A stringified JSON object whose value string closed cleanly with an
+ * unescaped quote, missing only the final `}` (prod 2026-12-22 8iUbp1fJMVnULXlb:
+ * glm-5.3-uncensored calling run_code with a 10 KB `{"code": "..."}` string
+ * missing the closing brace). Strict JSON guarantees every internal quote was
+ * escaped; for run_code, loose re-escaping is also accepted when the decoded
+ * object holds only `code` (and optional `files`).
+ */
+function parseObjectStringMissingClosingBrace(
+  value: string,
+  allowLooseForRunCode: boolean,
+): ArgsRecord | null {
+  const trimmed = value.trim();
+  if (
+    !trimmed.startsWith("{") ||
+    trimmed.endsWith("}") ||
+    !endsWithUnescapedQuote(trimmed)
+  ) {
+    return null;
+  }
+  const closed = `${trimmed}}`;
+  try {
+    const parsed = WidgetDataSchema.safeParse(JSON.parse(closed)).data;
+    if (isRecord(parsed) && Object.keys(parsed).length > 0) {
+      return parsed;
+    }
+  } catch {
+    if (!allowLooseForRunCode) {
+      return null;
+    }
+    const decoded = parseRecordString(closed);
+    if (
+      decoded &&
+      typeof decoded["code"] === "string" &&
+      Object.keys(decoded).every((key) => key === "code" || key === "files")
+    ) {
+      return decoded;
+    }
+  }
+  return null;
+}
+
 function parseRenameInputWithExtraBrace(value: string): ArgsRecord | null {
   const text = value.trim();
   if (!/}\s*}$/.test(text)) {
@@ -502,6 +555,12 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   if (typeof encodedInput === "string" || Array.isArray(encodedInput)) {
     const decoded =
       parseWrappedInput(encodedInput) ??
+      (typeof encodedInput === "string"
+        ? parseObjectStringMissingClosingBrace(
+            encodedInput,
+            isRunCodeTarget(out["toolName"]),
+          )
+        : null) ??
       (out["toolName"] === THREAD_RENAME_ALIAS &&
       out["instanceId"] === undefined &&
       typeof encodedInput === "string"

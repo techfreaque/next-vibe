@@ -2064,6 +2064,28 @@ describe("model tool arguments", () => {
     expect(validator.safeParse(input).success).toBe(true);
   });
 
+  it("guides image generation callers to omit unknown maxLength", () => {
+    const schema = z.object({
+      prompt: z.string(),
+      model: z.string().optional(),
+      aspectRatio: z.string().optional(),
+      inputMediaUrl: z.string().optional(),
+    });
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
+    const input = {
+      prompt: "A lantern in the rain",
+      aspectRatio: "16:9",
+    };
+    const invalid = validator.safeParse({ ...input, maxLength: 2000 });
+    expect(invalid.error?.issues[0]?.message).toContain(
+      "Omit maxLength. Image generation takes prompt and optional model, aspectRatio, and inputMediaUrl",
+    );
+    expect(validator.safeParse(input).success).toBe(true);
+  });
+
   it("checks nested objects and arrays while allowing free-form record keys", () => {
     const schema = toolInputToJsonSchema(
       z.object({
@@ -2253,6 +2275,39 @@ describe("model tool arguments", () => {
       },
     );
     expect(privateIssues).toEqual([]);
+  });
+
+  it("decodes a stringified object missing only its final closing brace (prod 8iUbp1fJMVnULXlb)", () => {
+    const strictRunCode = {
+      toolName: "run_code",
+      input: '{"code": "import math\\nprint(math.pi, \'ok\')"',
+    };
+    expect(normalizeExecuteToolArgs(strictRunCode)).toEqual({
+      toolName: "run_code",
+      input: { code: "import math\nprint(math.pi, 'ok')" },
+    });
+
+    const looseRunCode = {
+      toolName: "run_code",
+      input: '{"code": "import re\nprint(re.findall(r\'\\d+\', \'a1\'))"',
+    };
+    expect(normalizeExecuteToolArgs(looseRunCode)).toEqual({
+      toolName: "run_code",
+      input: { code: "import re\nprint(re.findall(r'\\d+', 'a1'))" },
+    });
+
+    // Truncated string or trailing escaped quote must NOT be repaired.
+    const truncated = {
+      toolName: "run_code",
+      input: '{"code": "print(\'unfinished',
+    };
+    expect(normalizeExecuteToolArgs(truncated)).toEqual(truncated);
+
+    const escapedQuote = {
+      toolName: "run_code",
+      input: '{"code": "x = \\"',
+    };
+    expect(normalizeExecuteToolArgs(escapedQuote)).toEqual(escapedQuote);
   });
 });
 
