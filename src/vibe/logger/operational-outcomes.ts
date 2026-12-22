@@ -329,6 +329,8 @@ export const OperationalOutcome = {
     "[AI Stream] Model received tool argument validation result",
   TOOL_OUT_OF_CREDITS_REFUSED:
     "[AI Tool] Refused for insufficient credits before dispatch",
+  TOOL_CONSENT_REFUSED:
+    "[AI Tool] Refused until user confirms required consent",
   MODEL_TOOL_CREDIT_REFUSAL_DELIVERED:
     "[AI Stream] Model received a tool credit refusal",
   MODEL_TOOL_VALIDATION_SENT_USER_ENDED:

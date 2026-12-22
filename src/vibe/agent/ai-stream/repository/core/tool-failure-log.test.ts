@@ -125,6 +125,31 @@ describe("logToolCallFailure", () => {
     expect(error.mock.calls[0]?.[0]).toBe(TOOL_CALL_FAILED);
   });
 
+  it("counts expected consent refusals as an operational outcome instead of an error", () => {
+    const { logger, info, error } = recordingLogger();
+    logToolCallFailure({
+      toolName: "execute-tool",
+      targetToolName: "generate_image",
+      model: "gpt-6.1-terra",
+      logger,
+      toolCallId: "consent-gate",
+      error: fail({
+        message: t("errors.toolExecutionError"),
+        errorType: ErrorResponseTypes.CONSENT_REQUIRED,
+        expected: true,
+      }),
+    });
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(info.mock.calls[0]?.[0]).toBe(OperationalOutcome.TOOL_CONSENT_REFUSED);
+    expect(info.mock.calls[0]?.[1]).toMatchObject({
+      toolName: "execute-tool",
+      targetToolName: "generate_image",
+      errorKey: ErrorResponseTypes.CONSENT_REQUIRED.errorKey,
+      failureClass: "access",
+    });
+    expect(error).not.toHaveBeenCalled();
+  });
+
   it("writes one error row per call with the grouping fields", () => {
     const { logger, error } = recordingLogger();
     const toolCallId = `call-${crypto.randomUUID()}`;

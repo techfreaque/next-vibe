@@ -200,6 +200,20 @@ export function isToolCreditRefusal(error: ErrorResponseType): boolean {
   );
 }
 
+/** Expected 403 consent gates show an interactive consent card in the chat UI. */
+export function isToolConsentRefusal(error: ErrorResponseType): boolean {
+  return (
+    (error.errorType.errorKey ===
+      ErrorResponseTypes.CONSENT_REQUIRED.errorKey &&
+      error.errorType.errorCode ===
+        ErrorResponseTypes.CONSENT_REQUIRED.errorCode) ||
+    (error.errorType.errorKey ===
+      ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey &&
+      error.errorType.errorCode ===
+        ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorCode)
+  );
+}
+
 export function logToolCallFailure(params: {
   logger: EndpointLogger;
   toolCallId: string;
@@ -258,6 +272,8 @@ export function logToolCallFailure(params: {
   };
   if (isToolCreditRefusal(error)) {
     logger.info(OperationalOutcome.TOOL_OUT_OF_CREDITS_REFUSED, evidence);
+  } else if (isToolConsentRefusal(error)) {
+    logger.info(OperationalOutcome.TOOL_CONSENT_REFUSED, evidence);
   } else {
     // The row's metadata is replaced on every hit. Retain the deciding stage
     // and refusal digest for individual calls in the existing evidence ring.
