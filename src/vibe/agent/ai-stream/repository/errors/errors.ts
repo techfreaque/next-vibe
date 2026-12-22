@@ -1071,6 +1071,10 @@ export class AbortErrorHandler {
               feature: `model:${model}`,
               type: "model",
               model,
+              assistantMessageId:
+                ctx.turnHasAnswerText || cutOffImageCount > 0
+                  ? chargeMessageId
+                  : null,
               apiProvider: modelConfig.apiProvider,
               // The interrupted turn's debit carries its request timing like
               // a finished turn's (finalize.ts withTurnTiming): prod 12-19

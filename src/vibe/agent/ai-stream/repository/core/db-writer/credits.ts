@@ -48,6 +48,8 @@ export type DeductAndEmitCreditsParams = (
       tokenUsage?: UsageCacheTokens;
       /** Complete token usage for the list tariff when settling outside the step tracker. */
       meterTokens?: UsageTokens;
+      /** The delivered assistant message that receives the turn's usage. */
+      assistantMessageId?: string | null;
       apiProvider?: UsageAttribution["apiProvider"];
       turnBudget?: {
         startingCredits: number;
@@ -329,6 +331,11 @@ export async function deductAndEmitCredits(
           nativeRun,
           undefined,
           executionLoad,
+          !w.deps.isIncognito &&
+            params.assistantMessageId &&
+            w.runMessages.get(params.assistantMessageId)?.landed !== false
+            ? params.assistantMessageId
+            : undefined,
         )
       : CreditRepository.deductCreditsForFeature(
           params.user,

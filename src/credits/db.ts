@@ -524,6 +524,9 @@ export const creditTransactions = pgTable(
     modelId: text("model_id").$type<UsageAttribution["modelId"]>(),
     feature: text("feature"),
     messageId: uuid("message_id"),
+    // Chat reply ID, separate from the ledger's charge ID. A relayed reply
+    // can arrive after settlement, and deleting a chat must preserve the ledger.
+    assistantMessageId: uuid("assistant_message_id"),
     // Provider request/job/generation ID (OpenRouter gen-*, ModelsLab id, Venice queue_id, fal request_id, etc.)
     providerJobId: text("provider_job_id"),
 
@@ -560,6 +563,9 @@ export const creditTransactions = pgTable(
     index("idx_transactions_type").on(table.type, table.createdAt),
     // FK lookups when a pack is deleted (ON DELETE SET NULL)
     index("idx_transactions_pack").on(table.packId),
+    index("idx_transactions_assistant_message_id")
+      .on(table.assistantMessageId)
+      .where(sql`${table.assistantMessageId} IS NOT NULL`),
     // Match provider dashboard charges back to our ledger rows
     index("idx_transactions_provider_job_id")
       .on(table.providerJobId)

@@ -1,0 +1,2 @@
+ALTER TABLE "credit_transactions" ADD COLUMN "assistant_message_id" uuid;--> statement-breakpoint
+CREATE INDEX "idx_transactions_assistant_message_id" ON "credit_transactions" USING btree ("assistant_message_id") WHERE "credit_transactions"."assistant_message_id" IS NOT NULL;

@@ -196,6 +196,7 @@ type RouteChargeRow = Pick<
 async function deductRouteFailoverCharges(
   state: StreamLoopState,
   charges: readonly RouteChargeRow[],
+  assistantMessageId: string | null,
 ): Promise<void> {
   const { ctx, model, user } = state.p;
   for (const [index, charge] of charges.entries()) {
@@ -205,6 +206,7 @@ async function deductRouteFailoverCharges(
       feature: model,
       type: "model",
       model,
+      assistantMessageId,
       tokenUsage: charge.tokenUsage,
       upstreamCost: charge.upstreamCost,
       apiProvider: charge.apiProvider,
@@ -411,6 +413,11 @@ export async function billCompletedSteps(
     nativeMeter: Boolean(state.p.nativeMeter),
   });
   ctx.tokensBilled = true;
+  const messageId = ctx.lastAssistantMessageId ?? ctx.currentAssistantMessageId;
+  const assistantMessageId =
+    ctx.turnHasAnswerText || ctx.dbWriter.lastGeneratedMediaUrl
+      ? messageId
+      : null;
   const deduct = (): Promise<void> =>
     ctx.dbWriter.deductAndEmitCredits({
       user,
@@ -418,6 +425,7 @@ export async function billCompletedSteps(
       feature: model,
       type: "model",
       model,
+      assistantMessageId,
       tokenUsage:
         wireCharge?.tokenUsage ??
         (servedSplit && !metered
@@ -441,12 +449,15 @@ export async function billCompletedSteps(
     });
   if (wireCharge) {
     await deduct();
-    await deductRouteFailoverCharges(state, failoverCharges);
+    await deductRouteFailoverCharges(
+      state,
+      failoverCharges,
+      assistantMessageId,
+    );
   }
   const turnCreditCost = ctx.dbWriter.toolExecutionContext.ownerUsageRun
     ? 0
     : toLedgerCredits(creditCost + failoverCredits);
-  const messageId = ctx.lastAssistantMessageId ?? ctx.currentAssistantMessageId;
   if (messageId) {
     // A native tool result can flush the answer before the user stops the run.
     // That message still carries the settled usage and the interrupted finish.
@@ -481,7 +492,11 @@ export async function billCompletedSteps(
   }
   if (!wireCharge) {
     await deduct();
-    await deductRouteFailoverCharges(state, failoverCharges);
+    await deductRouteFailoverCharges(
+      state,
+      failoverCharges,
+      assistantMessageId,
+    );
   }
   return { messageId, creditCost: turnCreditCost };
 }
@@ -1699,6 +1714,8 @@ export async function complete(
   // Deduct credits AFTER successful completion (not optimistically).
   // DB write happens before the SSE event so the client never sees
   // a CREDITS_DEDUCTED event for something that wasn't actually deducted.
+  const assistantMessageId =
+    ctx.turnHasAnswerText || producedMedia ? messageIdForTokens : null;
   state.p.ctx.tokensBilled = true;
   await ctx.dbWriter.deductAndEmitCredits({
     user,
@@ -1706,6 +1723,7 @@ export async function complete(
     feature: model,
     type: "model",
     model,
+    assistantMessageId,
     tokenUsage: wireCharge?.tokenUsage ?? {
       cachedInputTokens:
         servedSplit?.remainder.tokenCachedInput ?? finalCachedInputTokens,
@@ -1728,7 +1746,7 @@ export async function complete(
       wireCharge?.providerJob ??
       mergeProviderJobIds(servedSplit?.providerJobIds ?? ctx.providerJobIds),
   });
-  await deductRouteFailoverCharges(state, routeCharges);
+  await deductRouteFailoverCharges(state, routeCharges, assistantMessageId);
 
   // Flush ALL pending throttled writes BEFORE signaling idle. Anyone who
   // reads the thread the moment streamingState flips (queued turns, tests,

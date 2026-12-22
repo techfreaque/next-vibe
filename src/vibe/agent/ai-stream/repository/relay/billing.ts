@@ -23,6 +23,7 @@ export async function settleInferenceRelay(params: {
   listedCost: number;
   /** The remote run returned answer text or media and did not fail. */
   deliveredOutput: boolean;
+  assistantMessageId?: string;
   instanceId: string;
   logger: EndpointLogger;
   locale: CountryLanguage;
@@ -94,6 +95,7 @@ export async function settleInferenceRelay(params: {
       undefined,
       undefined,
       params.executionLoad,
+      params.assistantMessageId,
     );
     if (result.success) {
       return result.data.deducted ?? charge;

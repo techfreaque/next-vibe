@@ -39,6 +39,7 @@ import { chatMessages, chatThreads } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
 import { createMessagesEmitter } from "../../../../chat/threads/[threadId]/messages/emitter";
 import { ApiProvider } from "../../../../models/models";
+import { stripThinkTags } from "../../../../text-to-speech/content-processing";
 import { isOwnerMetered } from "../../../../usage-meter/policy";
 import { AgentUsageMeterRepository } from "../../../../usage-meter/repository";
 import { OwnerUsageRun } from "../../../../usage-meter/stream-meter";
@@ -284,6 +285,19 @@ async function finishNativeChat(params: {
   const needsWalletReconciliation =
     reading.requestCount > 0 && !ownerMetered && !app.walletReceipts;
   if (!ownerMetered && app.walletReceipts) {
+    const [reply] = await db
+      .select({ content: chatMessages.content })
+      .from(chatMessages)
+      .where(
+        and(
+          eq(chatMessages.id, projection.assistantId),
+          eq(chatMessages.threadId, thread.id),
+          eq(chatMessages.role, ChatMessageRole.ASSISTANT),
+        ),
+      );
+    const assistantMessageId = stripThinkTags(reply?.content ?? "").trim()
+      ? projection.assistantId
+      : undefined;
     const debit = await runWithChatCreditUsage(
       thread.rootFolderId,
       thread.id,
@@ -312,6 +326,9 @@ async function finishNativeChat(params: {
           undefined,
           undefined,
           { runId: fence.runId, threadId: fence.threadId },
+          undefined,
+          undefined,
+          assistantMessageId,
         ),
     );
     if (!debit.success) {

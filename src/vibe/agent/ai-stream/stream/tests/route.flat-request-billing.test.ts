@@ -19,7 +19,7 @@ import { sumGroupCreditCost } from "../../../chat/threads/[threadId]/messages/wi
 import { NO_SKILL_ID } from "../../../skills/constants";
 import { ChatModelId } from "../../models";
 import { AiStreamRepository } from "../../repository";
-import { createE2ECreditUser, drainCredits } from "../../testing/e2e-credit-user";
+import { createE2ECreditUser } from "../../testing/e2e-credit-user";
 import { isFixtureReplayOnly } from "../../testing/fetch-cache";
 import { seedFixtureThread } from "../../testing/fixture-seed";
 import { fixtures } from "../../testing/fixtures.db";
@@ -34,7 +34,7 @@ afterEach(async () => {
 });
 
 async function runTurn(
-  balance: number,
+  funding: readonly number[],
   rootFolderId: DefaultFolderId = DefaultFolderId.PRIVATE,
 ): Promise<{
   debits: number[];
@@ -47,6 +47,14 @@ async function runTurn(
   groupCost: number | null;
   finalAnswer: string | null | undefined;
   stoppedForCredits: boolean;
+  replyId: string | undefined;
+  attribution: Array<{
+    chargeId: string | null;
+    metadataChargeId: string | undefined;
+    assistantMessageId: string | null;
+    linkedReplyId: string | null;
+    linkedReplyContent: string | null;
+  }>;
 }> {
   expect(isFixtureReplayOnly(undefined)).toBe(true);
   const logger = createEndpointLogger(false, defaultLocale);
@@ -54,15 +62,27 @@ async function runTurn(
   const { t: creditsT } = creditsTranslation.scopedT(defaultLocale);
   const buyer = await createE2ECreditUser("flat-request-billing", 0);
   cleanups.push(buyer.remove);
-  await drainCredits(buyer.user);
-  const funded = await CreditRepository.addUserCredits(
-    buyer.user.id,
-    balance,
-    "permanent",
+  const balance = await CreditRepository.getCreditBalanceForUser(
+    buyer.user,
+    defaultLocale,
     logger,
     creditsT,
   );
-  expect(funded.success).toBe(true);
+  expect(balance.success).toBe(true);
+  await db
+    .update(creditWallets)
+    .set({ freeCreditsRemaining: 0 })
+    .where(eq(creditWallets.leadId, buyer.user.leadId));
+  for (const credits of funding) {
+    const funded = await CreditRepository.addUserCredits(
+      buyer.user.id,
+      credits,
+      "permanent",
+      logger,
+      creditsT,
+    );
+    expect(funded.success).toBe(true);
+  }
 
   const threadId = crypto.randomUUID();
   cleanups.push(async () => {
@@ -117,9 +137,21 @@ async function runTurn(
       .select({
         amount: creditTransactions.amount,
         metadata: creditTransactions.metadata,
+        chargeId: creditTransactions.messageId,
+        assistantMessageId: creditTransactions.assistantMessageId,
+        linkedReplyId: chatMessages.id,
+        linkedReplyContent: chatMessages.content,
       })
       .from(creditTransactions)
       .innerJoin(creditWallets, eq(creditTransactions.walletId, creditWallets.id))
+      .leftJoin(
+        chatMessages,
+        and(
+          eq(chatMessages.id, creditTransactions.assistantMessageId),
+          eq(chatMessages.threadId, threadId),
+          eq(chatMessages.role, ChatMessageRole.ASSISTANT),
+        ),
+      )
       .where(
         and(
           eq(creditWallets.userId, buyer.user.id),
@@ -136,6 +168,7 @@ async function runTurn(
       channel: CreditUsageChannel.INCOGNITO,
       threadId,
     });
+    expect(ledger[0]?.assistantMessageId).toBeNull();
     expect(messages).toHaveLength(0);
     expect(await readIncognitoUsage(buyer.user.id)).toMatchObject({
       threads: 1,
@@ -161,11 +194,21 @@ async function runTurn(
     stoppedForCredits: messages.some(
       ({ metadata }) => metadata?.streamError?.status === 402,
     ),
+    replyId: result.success ? result.data.lastAiMessageId : undefined,
+    attribution: ledger.map(
+      ({ chargeId, metadata, assistantMessageId, linkedReplyId, linkedReplyContent }) => ({
+        chargeId,
+        metadataChargeId: "messageId" in metadata ? metadata.messageId : undefined,
+        assistantMessageId,
+        linkedReplyId,
+        linkedReplyContent,
+      }),
+    ),
   };
 }
 
 it("settles two uncensored.ai requests for 16.4 credits in the ledger and footer", async () => {
-  const turn = await runTurn(17);
+  const turn = await runTurn([17]);
   expect(turn.requests).toBe(2);
   expect(turn.debits).toEqual([-16.4]);
   expect(turn.upstreamCosts).toEqual([
@@ -181,7 +224,7 @@ it("settles two uncensored.ai requests for 16.4 credits in the ledger and footer
 }, 30_000);
 
 it("stops before a second request when the wallet can only pay for one", async () => {
-  const turn = await runTurn(9);
+  const turn = await runTurn([9]);
   expect(turn.requests).toBe(1);
   expect(turn.debits).toEqual([-8.2]);
   expect(turn.upstreamCosts).toEqual([
@@ -195,9 +238,35 @@ it("stops before a second request when the wallet can only pay for one", async (
   expect(turn.stoppedForCredits).toBe(true);
 }, 30_000);
 
+it("joins every funding row of a chat debit to the saved delivered reply", async () => {
+  const turn = await runTurn([12, 12]);
+  expect(turn.finalAnswer).toContain("The lookup is complete.");
+  expect(turn.attribution).toHaveLength(2);
+  expect(turn.debits.reduce((total, debit) => total - debit, 0)).toBeCloseTo(
+    turn.groupCost ?? 0,
+    6,
+  );
+  const chargeId = turn.attribution[0]?.chargeId;
+  expect(chargeId).toBeString();
+  expect(turn.replyId).toBeString();
+  expect(chargeId).not.toBe(turn.replyId);
+  for (const row of turn.attribution) {
+    expect(row.chargeId).toBe(chargeId ?? null);
+    expect(row.metadataChargeId).toBe(chargeId ?? undefined);
+    expect(row.assistantMessageId).toBe(turn.replyId ?? null);
+    expect(row.linkedReplyId).toBe(turn.replyId ?? null);
+    expect(row.linkedReplyContent).toBe(turn.finalAnswer ?? null);
+  }
+}, 30_000);
+
+it("keeps the assistant link empty for an incognito debit", async () => {
+  const turn = await runTurn([24], DefaultFolderId.INCOGNITO);
+  expect(turn.finalAnswer).toContain("The lookup is complete.");
+  expect(turn.attribution[0]?.assistantMessageId).toBeNull();
+}, 30_000);
 
 it("records the signed-in incognito run in the ledger without a stored chat", async () => {
-  const turn = await runTurn(17, DefaultFolderId.INCOGNITO);
+  const turn = await runTurn([17], DefaultFolderId.INCOGNITO);
   expect(turn.requests).toBe(2);
   expect(turn.debits).toEqual([-16.4]);
 }, 30_000);

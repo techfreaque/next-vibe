@@ -4133,6 +4133,7 @@ export class CreditRepository {
     nativeScope?: NativeWalletSettlementScope,
     publicCapReservationId?: string | null,
     executionLoad?: UsageExecutionLoad,
+    assistantMessageId?: string,
   ): Promise<ResponseType<DeductCreditsResult>> {
     // Round amount to 6 decimal places to avoid floating point precision artifacts
     const roundedAmount = toLedgerCredits(amount);
@@ -4562,6 +4563,7 @@ export class CreditRepository {
         ): Promise<void> => {
           const insert = tx.insert(creditTransactions).values({
             ...row,
+            assistantMessageId,
             providerJobId: row.providerJobId ?? primaryProviderJobId,
             metadata: {
               ...row.metadata,
@@ -6844,6 +6846,7 @@ export class CreditRepository {
     nativeRun?: NativeWalletRunKey,
     publicCapReservationId?: string | null,
     executionLoad?: UsageExecutionLoad,
+    assistantMessageId?: string,
   ): Promise<ResponseType<DeductForModelResult>> {
     if (cost <= 0 && !nativeRun && !isOwnerMetered(user, executionLoad)) {
       logger.debug("Skipping credit deduction - zero or negative cost", {
@@ -6918,6 +6921,7 @@ export class CreditRepository {
         nativeScope,
         publicCapReservationId,
         executionLoad,
+        assistantMessageId,
       );
 
       if (!result.success) {

@@ -42,6 +42,7 @@ import { ThreadsRepository } from "../../../chat/threads/repository";
 import type { SyncedFolderRow } from "../../../chat/threads/sync-provider";
 import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
+import { stripThinkTags } from "../../../text-to-speech/content-processing";
 import { isOwnerMetered } from "../../../usage-meter/policy";
 import { recordOwnerRemoteUsage } from "../../../usage-meter/remote";
 import { getChatModelForUser } from "../../models";
@@ -772,6 +773,15 @@ export async function runRelayBranch(
 
   // A remote-folder run bills its own instance. An inference relay bills the
   // caller's wallet at this hop's markup on the provider's whole run.
+  const relayAssistantId = z.uuid().safeParse(relayResult.data.messageId);
+  const assistantMessageId =
+    !isIncognito &&
+    !skipLocalWrites &&
+    relayAssistantId.success &&
+    (stripThinkTags(relayResult.data.lastAiMessageContent ?? "").trim() ||
+      relayResult.data.lastGeneratedMediaUrl)
+      ? relayAssistantId.data
+      : undefined;
   const billedCredits = ownerOutbound
     ? 0
     : isRemoteFolderRelay || originatorModelCost === null
@@ -788,6 +798,7 @@ export async function runRelayBranch(
               relayResult.data.lastAiMessageContent?.trim() ||
               relayResult.data.lastGeneratedMediaUrl,
             ),
+          assistantMessageId,
           instanceId: remoteTarget.instanceId,
           logger,
           locale,
