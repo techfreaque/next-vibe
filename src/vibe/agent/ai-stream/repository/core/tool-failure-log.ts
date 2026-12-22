@@ -274,6 +274,9 @@ export function logToolCallFailure(params: {
     logger.info(OperationalOutcome.TOOL_OUT_OF_CREDITS_REFUSED, evidence);
   } else if (isToolConsentRefusal(error)) {
     logger.info(OperationalOutcome.TOOL_CONSENT_REFUSED, evidence);
+  } else if (denialCode === "fetch-save-robots-disallowed") {
+    // Same site robots.txt policy read-mode fetch-url counts as operational.
+    logger.info(OperationalOutcome.FETCH_ROBOTS_DISALLOWED, evidence);
   } else {
     // The row's metadata is replaced on every hit. Retain the deciding stage
     // and refusal digest for individual calls in the existing evidence ring.

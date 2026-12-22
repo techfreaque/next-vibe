@@ -150,6 +150,37 @@ describe("logToolCallFailure", () => {
     expect(error).not.toHaveBeenCalled();
   });
 
+  it("counts saveTo robots.txt refusals as operational outcomes (prod 2AJewBlt)", () => {
+    const { logger, error, info } = recordingLogger();
+    const refusal = withRouteFailureSource(
+      fail({
+        message: t("errors.toolExecutionError"),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      }),
+      "handler-result",
+      "fetch-save-robots-disallowed",
+      { status: null, bodyBytes: null },
+    );
+    logToolCallFailure({
+      ...base,
+      toolName: "execute-tool",
+      targetToolName: "fetch-url-content",
+      logger,
+      toolCallId: `call-${crypto.randomUUID()}`,
+      error: refusal,
+    });
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(info.mock.calls[0]?.[0]).toBe(
+      OperationalOutcome.FETCH_ROBOTS_DISALLOWED,
+    );
+    expect(info.mock.calls[0]?.[1]).toMatchObject({
+      toolName: "execute-tool",
+      targetToolName: "fetch-url-content",
+      denialCode: "fetch-save-robots-disallowed",
+    });
+    expect(error).not.toHaveBeenCalled();
+  });
+
   it("writes one error row per call with the grouping fields", () => {
     const { logger, error } = recordingLogger();
     const toolCallId = `call-${crypto.randomUUID()}`;
