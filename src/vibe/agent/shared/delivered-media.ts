@@ -5,6 +5,8 @@
  * real bytes the user can open.
  */
 
+import { readBoundedRequestBody } from "next-vibe/core/route/body-limit";
+
 /** Result of reading a finished generation from its provider URL. */
 export type MediaDownload =
   | { delivered: true; buffer: Buffer }
@@ -20,10 +22,20 @@ export async function readDeliveredMedia(
   if (!response.ok) {
     return { delivered: false, reason: "httpStatus", status: response.status };
   }
-  const buffer = Buffer.from(new Uint8Array(await response.arrayBuffer()));
-  if (buffer.byteLength === 0) {
+  // Use the existing chunked reader so finishing a large video does not
+  // trigger Bun's whole-body materialization on the renderer thread.
+  const body = await readBoundedRequestBody(
+    response.body,
+    Number.POSITIVE_INFINITY,
+  );
+  if (body.tooLarge || body.bytes.byteLength === 0) {
     return { delivered: false, reason: "empty", status: response.status };
   }
+  const buffer = Buffer.from(
+    body.bytes.buffer,
+    body.bytes.byteOffset,
+    body.bytes.byteLength,
+  );
   return { delivered: true, buffer };
 }
 

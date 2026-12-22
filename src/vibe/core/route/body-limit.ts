@@ -129,11 +129,18 @@ export async function readBoundedRequestBody(
   let offset = 0;
   const copyBudget = bodyWorkBudget();
   for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-    const pause = copyBudget(chunk.byteLength);
-    if (pause) {
-      await pause;
+    for (
+      let start = 0;
+      start < chunk.byteLength;
+      start += BODY_BYTES_PER_TURN
+    ) {
+      const piece = chunk.subarray(start, start + BODY_BYTES_PER_TURN);
+      bytes.set(piece, offset);
+      offset += piece.byteLength;
+      const pause = copyBudget(piece.byteLength);
+      if (pause) {
+        await pause;
+      }
     }
   }
   return { tooLarge: false, bytes };

@@ -32,6 +32,34 @@ describe("readDeliveredMedia", () => {
       status: 404,
     });
   });
+
+  it("delivers an intact media stream across copy boundaries", async () => {
+    const first = new Uint8Array(5 * 1024 * 1024).fill(17);
+    const last = new Uint8Array([33, 65]);
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(first);
+        controller.enqueue(last);
+        controller.close();
+      },
+    });
+    const download = await readDeliveredMedia(new Response(stream));
+    expect(download.delivered && download.buffer.length).toBe(first.length + last.length);
+    if (download.delivered) {
+      expect(download.buffer.subarray(0, first.length).equals(first)).toBe(true);
+      expect([...download.buffer.subarray(first.length)]).toEqual([...last]);
+    }
+  });
+
+  it("propagates a stream failure before billing any partial bytes", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([17]));
+        controller.error(new Error("interrupted media body"));
+      },
+    });
+    await expect(readDeliveredMedia(new Response(stream))).rejects.toThrow("interrupted media body");
+  });
 });
 
 describe("dataUriPayloadBytes", () => {
