@@ -1722,16 +1722,13 @@ export class AiStreamRepository {
           ErrorResponseTypes.PAYMENT_REQUIRED.errorKey;
       const isCreditRefusal =
         errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;
-      // Direct ai-run renders HTTP 402 in its alert UI, and sub-agent runs
-      // return the 402 error as the parent tool result with zero provider
-      // calls and zero credits debited. Keep revival, relay-receiver,
-      // non-402 failures and 5xx errors at warn/error.
+      // Direct ai-run renders HTTP 402 in its alert UI, sub-agent runs return
+      // the 402 error as the parent tool result, and wakeup-resume (revival)
+      // broadcasts the 402 credit message into the thread via emitSetupError
+      // with zero provider calls and zero credits debited (prod -tkYBevjvUdm37jN).
+      // Keep relay-receiver, non-402 failures and 5xx errors at warn/error.
       const isHeadlessCreditRefusal =
-        isCreditRefusal &&
-        awaitResult &&
-        !cronTaskId &&
-        !relayReceiver &&
-        !isRevival;
+        isCreditRefusal && awaitResult && !cronTaskId && !relayReceiver;
       const logLevel =
         errorCode >= 500
           ? "error"

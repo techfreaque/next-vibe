@@ -412,7 +412,7 @@ it("keeps the continuation ID without returning an older assistant answer", asyn
   });
 });
 
-it("counts non-cron headless credit setup refusals at info while keeping non-402 and revival refusals at warn", async () => {
+it("counts non-cron headless credit setup refusals (including revival) at info while keeping non-402 and relay refusals at warn", async () => {
   const { success } = await import("next-vibe/core/route/response.schema");
   const { ChatMessageRole } = await import("../../chat/enum");
   const { ChatModelId } = await import("../models");
@@ -526,6 +526,7 @@ it("counts non-cron headless credit setup refusals at info while keeping non-402
       }),
     );
 
+    info.mockClear();
     warn.mockClear();
     setupSpy.mockResolvedValueOnce(
       fail({
@@ -546,6 +547,37 @@ it("counts non-cron headless credit setup refusals at info while keeping non-402
       skipUncensoredConsentGate: true,
     });
     expect(revivalRefused).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    });
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.AI_STREAM_HEADLESS_CREDIT_REFUSED,
+      expect.objectContaining({
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED.errorCode,
+      }),
+    );
+    expect(warn).not.toHaveBeenCalled();
+
+    warn.mockClear();
+    setupSpy.mockResolvedValueOnce(
+      fail({
+        message: t("errors.insufficientCredits"),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      }),
+    );
+    const relayRefused = await AiStreamRepository.createAiStream({
+      data: { ...baseData, userMessageId: crypto.randomUUID() },
+      locale: "en-US",
+      logger: runLogger,
+      user: publicUser,
+      request: undefined,
+      t,
+      awaitResult: true,
+      subAgentDepth: 0,
+      relayReceiver: true,
+      skipUncensoredConsentGate: true,
+    });
+    expect(relayRefused).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
     });
