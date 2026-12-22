@@ -2045,7 +2045,7 @@ it("reports malformed wire JSON separately from a missing wrapper target", async
 
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
   expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
-    "Tool arguments arrived as invalid JSON.",
+    "Close every string with a double quote",
   );
   const warning = warnings.mock.calls.find(
     ([message]) => message === "[AI Stream] Invalid model tool arguments",
@@ -2072,7 +2072,7 @@ it("keeps the malformed argument shape when the provider supplied no wire receip
     return undefined;
   });
   const args = '{"toolName": "private marker ✨';
-  const { loop, dispatch, warnings } = makeRenameReplay(
+  const { loop, dispatch, stored, warnings } = makeRenameReplay(
     [{ answer: "Hello!", args }, { args: rename }],
     false,
     getChatModelById(ChatModelId.UNCENSORED_LM_V1_2),
@@ -2080,6 +2080,9 @@ it("keeps the malformed argument shape when the provider supplied no wire receip
   await loop.run();
 
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+  expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
+    "Close every string with a double quote",
+  );
   const warning = warnings.mock.calls.find(
     ([message]) => message === "[AI Stream] Invalid model tool arguments",
   );

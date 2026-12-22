@@ -381,17 +381,20 @@ async function logValidationFailure(
   const argumentsJson = wire
     ? undefined
     : describeMalformedToolJson(raw, argumentsEncoding);
-  const trailingContent =
-    (wire?.jsonFailure ?? argumentsJson?.reason) === "trailing-content";
+  const jsonFailure = wire?.jsonFailure ?? argumentsJson?.reason;
+  const jsonCorrection =
+    jsonFailure === "trailing-content"
+      ? " Remove everything after the object's closing brace."
+      : jsonFailure === "unterminated-string"
+        ? " Close every string with a double quote. Escape embedded double quotes and line breaks in string values."
+        : "";
   // The output limit cut the arguments: say so, not "invalid JSON", or the
   // model re-sends the same long call (truncated-tool-calls.ts).
   const cutAtOutputLimit = invalidWireJson && wire.streamBoundary === "length";
   const detail = cutAtOutputLimit
     ? truncatedToolCallNote(truncatedCallTarget(call.toolName, raw), null)
     : invalidJson
-      ? trailingContent
-        ? "Tool arguments arrived as invalid JSON. Send one complete JSON object matching the tool argument schema. Remove everything after the object's closing brace."
-        : "Tool arguments arrived as invalid JSON. Send one complete JSON object matching the tool argument schema."
+      ? `Tool arguments arrived as invalid JSON. Send one complete JSON object matching the tool argument schema.${jsonCorrection}`
       : issues;
   const target = invalidJson ? undefined : wrappedToolName;
   const input = isPlainRecord(raw) ? raw["input"] : undefined;
