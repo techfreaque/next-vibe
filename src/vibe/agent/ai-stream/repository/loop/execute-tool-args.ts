@@ -847,6 +847,33 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     out = { ...out, toolName: RUN_CODE_ALIAS };
   }
 
+  // GLM-5.3 sometimes nests `execute-tool` around a media generation call
+  // whose `input` names a catalog media model and prompt (prod 2026-12-22
+  // rNimmhmGSzMmRUAk, 25 occ: `{ toolName: "execute-tool", input: { toolName:
+  // "execute-tool", callbackMode: "wait", input: { model, prompt, inputMediaUrl } } }`).
+  // When a local self-targeted envelope carries a non-empty `prompt` and a
+  // `model` id belonging to exactly one media generation tool, route it to
+  // that tool so normal field aliasing and schema/role validation still run.
+  if (
+    out["toolName"] === EXECUTE_TOOL_ALIAS &&
+    out["instanceId"] === undefined &&
+    isRecord(out["input"]) &&
+    !Object.hasOwn(out["input"], "toolName") &&
+    typeof out["input"]["model"] === "string" &&
+    typeof out["input"]["prompt"] === "string" &&
+    out["input"]["prompt"].trim().length > 0
+  ) {
+    const requestedMediaModel = out["input"]["model"];
+    const matchingMediaTools = MEDIA_MODEL_TOOLS.filter(({ ids }) =>
+      ids.has(requestedMediaModel),
+    );
+    const uniqueMediaTool =
+      matchingMediaTools.length === 1 ? matchingMediaTools[0] : undefined;
+    if (uniqueMediaTool) {
+      out = { ...out, toolName: uniqueMediaTool.tool };
+    }
+  }
+
   // When the outer envelope already names a non-wrapper target tool, strip a
   // redundant `input.toolName` that matches the outer `toolName` (kimi-k3,
   // prod 2026-11-29).

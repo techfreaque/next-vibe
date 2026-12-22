@@ -1,4 +1,7 @@
 import { describe, expect, it } from "bun:test";
+import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
+import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
+import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
 
 import {
   describeExecuteToolInputEncoding,
@@ -1827,5 +1830,99 @@ describe("normalizeExecuteToolArgs: targetless fetch-url with saveTo (prod 2026-
         saveTo: "/documents/data/",
       },
     });
+  });
+});
+
+describe("normalizeExecuteToolArgs: self-targeted media generation (prod 2026-12-22 rNimmhmGSzMmRUAk)", () => {
+  it("routes nested self-targeted execute-tool calls with a catalog media model and prompt", () => {
+    const imageModel = Object.values(ImageGenModelId)[0];
+    const videoModel = Object.values(VideoGenModelId)[0];
+    const musicModel = Object.values(MusicGenModelId)[0];
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "execute-tool",
+        input: {
+          toolName: "execute-tool",
+          callbackMode: "wait",
+          input: {
+            model: imageModel,
+            prompt: "Replace the background with a mountain sunset",
+            inputMediaUrl: "/gens/seed.png",
+          },
+        },
+      }),
+    ).toEqual({
+      toolName: "generate_image",
+      callbackMode: "wait",
+      input: {
+        model: imageModel,
+        prompt: "Replace the background with a mountain sunset",
+        inputMediaUrl: "/gens/seed.png",
+      },
+    });
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "execute-tool",
+        input: {
+          model: videoModel,
+          prompt: "Slow pan over a misty lake",
+          durationSeconds: 5,
+        },
+      }),
+    ).toEqual({
+      toolName: "generate_video",
+      input: {
+        model: videoModel,
+        prompt: "Slow pan over a misty lake",
+        duration: 5,
+      },
+    });
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "execute-tool",
+        input: {
+          model: musicModel,
+          prompt: "Ambient lo-fi synth loop",
+        },
+      }),
+    ).toEqual({
+      toolName: "generate_music",
+      input: {
+        model: musicModel,
+        prompt: "Ambient lo-fi synth loop",
+      },
+    });
+  });
+
+  it("leaves unknown models, blank prompts, and remote self-targeted envelopes untouched", () => {
+    const imageModel = Object.values(ImageGenModelId)[0];
+    const unknownModel = {
+      toolName: "execute-tool",
+      input: {
+        model: "not-a-catalog-model",
+        prompt: "Edit this image",
+        inputMediaUrl: "/gens/seed.png",
+      },
+    };
+    expect(normalizeExecuteToolArgs(unknownModel)).toEqual(unknownModel);
+
+    const blankPrompt = {
+      toolName: "execute-tool",
+      input: {
+        model: imageModel,
+        prompt: "   ",
+      },
+    };
+    expect(normalizeExecuteToolArgs(blankPrompt)).toEqual(blankPrompt);
+
+    const remoteCall = {
+      toolName: "execute-tool",
+      instanceId: "thea",
+      input: {
+        model: imageModel,
+        prompt: "A red barn",
+      },
+    };
+    expect(normalizeExecuteToolArgs(remoteCall)).toEqual(remoteCall);
   });
 });
