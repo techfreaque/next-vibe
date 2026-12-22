@@ -770,6 +770,26 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     }
   }
 
+  // GLM-5.3 sometimes sends `{ toolName: "execute-tool", input: { code } }`
+  // (prod 2026-12-22 rNimmhmGSzMmRUAk, 24 occ) confusing the dispatcher name
+  // with `run_code`. When a local self-targeted envelope carries only
+  // `run_code`'s schema keys (`code` string + optional `files` array), route
+  // it to `run_code` so valid calls execute and role/schema checks still run.
+  if (
+    out["toolName"] === EXECUTE_TOOL_ALIAS &&
+    out["instanceId"] === undefined &&
+    isRecord(out["input"]) &&
+    typeof out["input"]["code"] === "string" &&
+    out["input"]["code"].trim().length > 0 &&
+    Object.keys(out["input"]).every(
+      (key) => key === "code" || key === "files",
+    ) &&
+    (out["input"]["files"] === undefined ||
+      Array.isArray(out["input"]["files"]))
+  ) {
+    out = { ...out, toolName: RUN_CODE_ALIAS };
+  }
+
   // When the outer envelope already names a non-wrapper target tool, strip a
   // redundant `input.toolName` that matches the outer `toolName` (kimi-k3,
   // prod 2026-11-29).

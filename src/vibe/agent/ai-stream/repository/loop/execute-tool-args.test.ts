@@ -1588,3 +1588,49 @@ describe("renameToolFieldAliases: tool-help nested collision (prod 2026-12-22 63
     });
   });
 });
+
+describe("normalizeExecuteToolArgs: self-targeted run_code (prod 2026-12-22 rNimmhmGSzMmRUAk)", () => {
+  it("routes local self-targeted execute-tool calls with code-only input to run_code", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "execute-tool",
+        input: { code: "print(1 + 1)" },
+      }),
+    ).toEqual({
+      toolName: "run_code",
+      input: { code: "print(1 + 1)" },
+    });
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "execute-tool",
+        input: { code: "import pandas", files: ["/documents/data.csv"] },
+      }),
+    ).toEqual({
+      toolName: "run_code",
+      input: { code: "import pandas", files: ["/documents/data.csv"] },
+    });
+  });
+
+  it("leaves self-targeted envelopes with extra or non-run_code fields ambiguous", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "execute-tool",
+        input: { code: "print(1)", path: "/documents/a.md" },
+      }),
+    ).toEqual({
+      toolName: "execute-tool",
+      input: { code: "print(1)", path: "/documents/a.md" },
+    });
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "execute-tool",
+        instanceId: "thea",
+        input: { code: "print(1)" },
+      }),
+    ).toEqual({
+      toolName: "execute-tool",
+      instanceId: "thea",
+      input: { code: "print(1)" },
+    });
+  });
+});
