@@ -755,6 +755,10 @@ describe("model tool arguments", () => {
 
     expect(guestTools.systemPrompt).toContain("Omit callbackMode.");
     expect(guestTools.systemPrompt).not.toContain("callbackMode?");
+    expect(privateTools.systemPrompt).not.toContain(
+      "wait (wait for a remote result)",
+    );
+    expect(privateTools.systemPrompt).toContain("Choose from detach (");
     expect(guestTools.systemPrompt).toContain(EXECUTE_TOOL_ENVELOPE_HINT);
     expect(guestTools.systemPrompt).toContain(
       '{"toolName":"tool-help","input":{"toolName":"catalog-name"}}',
@@ -791,6 +795,24 @@ describe("model tool arguments", () => {
       }
       expect(await nativeSchema.validate?.({ ...supportInput, shareThread: false }))
         .toMatchObject({ success: true });
+      expect(
+        await nativeSchema.validate?.({
+          ...supportInput,
+          shareThread: false,
+          callbackMode: "wait",
+        }),
+      ).toMatchObject({ success: true });
+      const invalidNativeCallback = await nativeSchema.validate?.({
+        ...supportInput,
+        shareThread: false,
+        callbackMode: "bogus",
+      });
+      expect(invalidNativeCallback).toMatchObject({ success: false });
+      if (invalidNativeCallback && !invalidNativeCallback.success) {
+        expect(invalidNativeCallback.error.message).toContain(
+          "Choose a supported callback mode",
+        );
+      }
       expect(await asSchema(privateExecute.inputSchema).validate?.({
         toolName: "contact-form", input: supportInput,
       })).toMatchObject({ success: true });

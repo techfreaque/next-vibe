@@ -309,19 +309,35 @@ export function createToolFromEndpoint(
   // Wrap JSON Schema in AI SDK's jsonSchema() function
   // This creates a FlexibleSchema that the AI SDK can use
   const ownFields = Object.keys(schemaObj.properties ?? {});
+  const offersNativeCallbackMode =
+    toolName !== EXECUTE_TOOL_ALIAS &&
+    schemaObj.properties?.callbackMode !== undefined;
   const normalizeArgs = (
     args: Record<string, WidgetData>,
-  ): Record<string, WidgetData> =>
-    toolName === EXECUTE_TOOL_ALIAS
-      ? normalizeExecuteToolArgs(args)
-      : matchEnumKeyValues(
-          schemaObj.properties,
-          renameToolFieldAliases(
-            toolName,
-            ownFields,
-            unwrapSelfToolEnvelope(toolName, ownFields, args),
-          ),
-        );
+  ): Record<string, WidgetData> => {
+    if (toolName === EXECUTE_TOOL_ALIAS) {
+      return normalizeExecuteToolArgs(args);
+    }
+    const unwrapped = matchEnumKeyValues(
+      schemaObj.properties,
+      renameToolFieldAliases(
+        toolName,
+        ownFields,
+        unwrapSelfToolEnvelope(toolName, ownFields, args),
+      ),
+    );
+    // Native local tools run synchronously when callbackMode is omitted;
+    // accept explicit callbackMode="wait" as the same synchronous default.
+    if (
+      offersNativeCallbackMode &&
+      unwrapped["callbackMode"] === CallbackMode.WAIT
+    ) {
+      return Object.fromEntries(
+        Object.entries(unwrapped).filter(([key]) => key !== "callbackMode"),
+      );
+    }
+    return unwrapped;
+  };
   const argumentSchema = rawToolArgumentSchema(
     schemaObj,
     zodSchemaWithTransforms,
@@ -1714,7 +1730,11 @@ function buildToolCatalog(
     [CallbackMode.END_LOOP]: "stop the turn after this final action",
     [CallbackMode.APPROVE]: "request confirmation before execution",
   };
-  const supportsCallbacks = callbackModes.length > 0;
+  const catalogCallbackModes =
+    remoteEntries.length > 0
+      ? callbackModes
+      : callbackModes.filter((mode) => mode !== CallbackMode.WAIT);
+  const supportsCallbacks = catalogCallbackModes.length > 0;
   const hasNativeTools = localEntries.some((entry) => entry.native);
   const lines: string[] = [
     "<tool-catalog>",
@@ -1730,7 +1750,7 @@ function buildToolCatalog(
       ? "Omit instanceId for local tools. For remote tools, use the full name shown with its instance prefix."
       : LOCAL_EXECUTE_TOOL_HINT,
     supportsCallbacks
-      ? `Omit callbackMode for a synchronous result. When needed, put it at the top level alongside toolName and input. Use async modes for long tasks whose result can arrive later. Choose from ${callbackModes.map((mode) => `${mode} (${modeDescriptions[mode]})`).join(", ")}.`
+      ? `Omit callbackMode for a synchronous result. When needed, put it at the top level alongside toolName and input. Use async modes for long tasks whose result can arrive later. Choose from ${catalogCallbackModes.map((mode) => `${mode} (${modeDescriptions[mode]})`).join(", ")}.`
       : "Tool calls run synchronously in this conversation. Omit callbackMode.",
     "",
   ];
