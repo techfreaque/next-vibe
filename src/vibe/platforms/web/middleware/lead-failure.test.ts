@@ -1292,6 +1292,46 @@ it("counts cookie-less Android Dalvik attachment fetches instead of warning", as
   ).toEqual([]);
 });
 
+it("counts cookie-less Google iOS app attachment fetches instead of warning", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  const googleMobile = request(
+    `/api/${defaultLocale}/vibe/agent/chat/threads/files/example-token/example-file.webp`,
+  );
+  googleMobile.headers.delete("cookie");
+  googleMobile.headers.set(
+    "user-agent",
+    "com.google.GoogleMobile/340.0.0 iPhone/18.1 hw/iPhone16_2",
+  );
+  googleMobile.headers.set("accept-language", "en-US,en;q=0.9");
+  googleMobile.headers.set("x-forwarded-for", "192.0.2.72");
+  const refused = await middleware(googleMobile, options);
+  expect(refused.status).toBe(401);
+  expect(refused.headers.get("cache-control")).toBe("private, no-store");
+  expect(
+    info.mock.calls.filter(
+      ([message]) =>
+        message === OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED,
+    ),
+  ).toEqual([
+    [
+      OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED,
+      expect.objectContaining({ method: "GET", fetcher: "ios-google-app" }),
+    ],
+  ]);
+  expect(
+    warn.mock.calls.filter(
+      ([message]) => message === "API identity rejected in middleware",
+    ),
+  ).toEqual([]);
+});
+
 it("lets a cookie-less player through to the file route with a signed link", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();

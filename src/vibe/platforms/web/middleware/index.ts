@@ -1642,6 +1642,23 @@ export async function middleware(
       }
       if (
         attachment &&
+        userAgentProduct(userAgent) === "com.google.GoogleMobile" &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.headers.has("cookie") &&
+        referer === null &&
+        origin === null &&
+        fetchSite === null &&
+        fetchMode === null &&
+        fetchDestination === null
+      ) {
+        // The Google iOS app's native CFNetwork/URLSession fetcher cannot hold
+        // web session or lead cookies and sends no browser fetch metadata (prod
+        // j0n461orP0hAqWSU: cookieless GETs to private thread files).
+        return refuseExternalAttachmentFetcher("ios-google-app");
+      }
+      if (
+        attachment &&
         (request.method === "GET" || request.method === "HEAD") &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
