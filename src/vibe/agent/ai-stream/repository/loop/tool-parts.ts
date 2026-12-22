@@ -257,6 +257,9 @@ function mediaReferenceFormat(
   if (trimmed.startsWith("/")) {
     return "relative-path";
   }
+  if (/^[^/\\\s]+\.[a-z0-9]{2,5}$/i.test(trimmed)) {
+    return "bare-filename";
+  }
   return URL.canParse(trimmed) ? "absolute-url" : "other-text";
 }
 

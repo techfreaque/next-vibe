@@ -945,17 +945,18 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     };
   }
 
-  // Models sometimes send explicit `null` for optional `inputMediaUrl` when
-  // generating from text only (uncensored-lm-v1.2, prod 2026-12-14
-  // T3WgBpmNrUKzS7oA, 4 occ: { prompt, inputMediaUrl: null }). Strip the null
-  // so optional mediaUrlSchema succeeds without a wasted validation round-trip.
+  // Models sometimes send explicit `null` or an empty sentinel ("", "none",
+  // "null", "N/A", "undefined") for optional `inputMediaUrl` when generating
+  // from text only (uncensored-lm-v1.2, prod T3WgBpmNrUKzS7oA / 0XaqUIPLnedGMyjA).
+  // Strip them so optional mediaUrlSchema succeeds without a wasted round-trip.
   const mediaTarget = out["toolName"];
   const mediaInput = out["input"];
   if (
     typeof mediaTarget === "string" &&
     isOptionalInputMediaTool(mediaTarget) &&
     isRecord(mediaInput) &&
-    mediaInput["inputMediaUrl"] === null
+    Object.hasOwn(mediaInput, "inputMediaUrl") &&
+    isEmptyOptionalMediaValue(mediaInput["inputMediaUrl"])
   ) {
     out = {
       ...out,
@@ -1176,6 +1177,16 @@ const TOOL_FIELD_ALIASES: Readonly<
 };
 const ROOT_FOLDER_IDS = new Set<string>(Object.values(DefaultFolderId));
 
+const EMPTY_MEDIA_SENTINELS = new Set(["", "null", "none", "n/a", "undefined"]);
+
+function isEmptyOptionalMediaValue(value: WidgetData): boolean {
+  return (
+    value === null ||
+    (typeof value === "string" &&
+      EMPTY_MEDIA_SENTINELS.has(value.trim().toLowerCase()))
+  );
+}
+
 function isOptionalInputMediaTool(toolName: string): boolean {
   return (
     toolName === IMAGE_GEN_ALIAS ||
@@ -1240,7 +1251,8 @@ export function renameToolFieldAliases(
   if (
     isOptionalInputMediaTool(toolName) &&
     (schemaFields === null || schemaFields.includes("inputMediaUrl")) &&
-    result["inputMediaUrl"] === null
+    Object.hasOwn(result, "inputMediaUrl") &&
+    isEmptyOptionalMediaValue(result["inputMediaUrl"])
   ) {
     result = without(result, "inputMediaUrl");
   }

@@ -1410,22 +1410,26 @@ describe("normalizeExecuteToolArgs: inputtoolName and null inputMediaUrl (prod 2
     });
   });
 
-  it("strips explicit null inputMediaUrl inside execute-tool generate_image input (prod T3WgBpmNrUKzS7oA)", () => {
-    expect(
-      normalizeExecuteToolArgs({
+  it("strips explicit null and empty-sentinel inputMediaUrl inside execute-tool generate_image input (prod T3WgBpmNrUKzS7oA / 0XaqUIPLnedGMyjA)", () => {
+    for (const empty of [null, "", "  ", "none", "None", "null", "N/A", "undefined"]) {
+      expect(
+        normalizeExecuteToolArgs({
+          toolName: "generate_image",
+          input: { prompt: "night skyline", inputMediaUrl: empty },
+        }),
+      ).toEqual({
         toolName: "generate_image",
-        input: { prompt: "night skyline", inputMediaUrl: null },
-      }),
-    ).toEqual({
-      toolName: "generate_image",
-      input: { prompt: "night skyline" },
-    });
-    // Preserves non-null values (including invalid ones for validation).
-    const invalid = {
-      toolName: "generate_image",
-      input: { prompt: "night skyline", inputMediaUrl: "not-a-url" },
-    };
-    expect(normalizeExecuteToolArgs(invalid)).toEqual(invalid);
+        input: { prompt: "night skyline" },
+      });
+    }
+    // Preserves non-empty values (including invalid ones for validation).
+    for (const invalidValue of ["not-a-url", "photo.png"]) {
+      const invalid = {
+        toolName: "generate_image",
+        input: { prompt: "night skyline", inputMediaUrl: invalidValue },
+      };
+      expect(normalizeExecuteToolArgs(invalid)).toEqual(invalid);
+    }
   });
 });
 
