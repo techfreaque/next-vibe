@@ -844,7 +844,8 @@ function isHiddenTabWriteRequestWithoutTransaction(
 ): boolean {
   return (
     failure.stage === "write-request" &&
-    failure.transaction?.pageVisibility === "hidden" &&
+    (failure.transaction?.pageVisibility === "hidden" ||
+      failure.transaction?.startVisibility === "hidden") &&
     !failure.transaction.requestSucceeded &&
     isInactiveIndexedDbTransaction(failure.error)
   );
@@ -1149,14 +1150,22 @@ export function createIndexedDbBackend(options?: {
         });
         // A request error bubbles to the transaction before tx.error is set.
         // Preserve the actual DOMException instead of reporting UnknownError.
-        request.addEventListener("error", () =>
+        request.addEventListener("error", () => {
+          const error = domError(
+            request.error,
+            "indexedDB write request failed",
+          );
+          const evidence = transactionEvidence();
+          if (isInactiveIndexedDbTransaction(error)) {
+            discardConnection(db.value);
+          }
           resolve({
             ok: false,
-            error: domError(request.error, "indexedDB write request failed"),
+            error,
             stage: "write-request",
-            transaction: transactionEvidence(),
-          }),
-        );
+            transaction: evidence,
+          });
+        });
         // Resolve on commit: QuotaExceededError surfaces as a transaction abort
         tx.addEventListener("complete", () =>
           resolve({ ok: true, value: true }),
@@ -2033,6 +2042,19 @@ export function createLargeStorage(
               logger,
             );
           }
+        } else if (
+          !removed.ok &&
+          writeVersions.get(key) !== version &&
+          removed.stage === "transaction-abort" &&
+          typeof removed.error !== "string" &&
+          removed.error.name === "UnknownError" &&
+          /transaction aborted/i.test(removed.error.message) &&
+          (removed.transaction?.pageVisibility === "hidden" ||
+            removed.transaction?.startVisibility === "hidden")
+        ) {
+          // A newer setItem/removeItem already superseded this hidden-tab
+          // delete before WebKit aborted its transaction (prod zQ4g6C_WSbDu5V5A).
+          // The newer mutation owns the key; do not retry or report the stale abort.
         } else if (
           !removed.ok &&
           writeVersions.get(key) === version &&

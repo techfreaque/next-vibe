@@ -2503,4 +2503,117 @@ describe("hidden-tab IndexedDB open AbortError recovery (prod Sm4R8jqe_DSwzOl4)"
     expect(outcomes).toEqual([OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED]);
     expect(calls).toEqual([]);
   });
+
+  it("retries a write-request that started hidden and lost its transaction after returning to visible (prod M0R6EE2tiQE0zur0)", async () => {
+    installLocalStorage(new FakeLocalStorage());
+    const docTarget = new EventTarget();
+    let visibilityState: DocumentVisibilityState = "hidden";
+    Object.defineProperty(docTarget, "visibilityState", {
+      get: () => visibilityState,
+      configurable: true,
+    });
+    const originalDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
+    Object.defineProperty(globalThis, "document", {
+      value: docTarget,
+      configurable: true,
+    });
+    try {
+      const { backend, data } = createMemoryBackend();
+      const originalPut = backend.put;
+      let attempts = 0;
+      backend.put = async (key, value) => {
+        attempts += 1;
+        if (attempts === 1) {
+          visibilityState = "visible";
+          return {
+            ok: false,
+            stage: "write-request",
+            error: new DOMException(
+              "Attempt to delete range from database without an in-progress transaction",
+              "UnknownError",
+            ),
+            transaction: {
+              requestSucceeded: false,
+              startVisibility: "hidden",
+              pageVisibility: "visible",
+              elapsedMs: 159,
+              durability: "default",
+              connectionAgeMs: 42_547,
+              connectionState: "open",
+              databaseVersion: 1,
+            },
+          };
+        }
+        return originalPut(key, value);
+      };
+      const captured: LoggedCall[] = [];
+      const infoLogger = createCapturingLogger(captured, true);
+      const store = createLargeStorage(() => backend);
+
+      await store.setItem("chat-draft:t1-attachments", "[img]", infoLogger);
+      for (let tick = 0; tick < 10; tick++) {
+        await Promise.resolve();
+      }
+      expect(attempts).toBe(2);
+      expect(data.get("chat-draft:t1-attachments")).toBe("[img]");
+      expect(captured).toEqual([
+        {
+          level: "info",
+          message: OperationalOutcome.INDEXED_DB_HIDDEN_WRITE_RECOVERED,
+          context: {
+            key: "chat-draft:t1-attachments",
+            valueLength: 5,
+            lostWhileVisible: true,
+          },
+        },
+      ]);
+    } finally {
+      if (originalDoc) {
+        Object.defineProperty(globalThis, "document", originalDoc);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+    }
+  });
+
+  it("ignores a superseded hidden-tab removeItem transaction-abort (prod zQ4g6C_WSbDu5V5A)", async () => {
+    installLocalStorage(new FakeLocalStorage());
+    const { backend, data } = createMemoryBackend();
+    const resolvers: Array<(result: LargeStoreResult<true>) => void> = [];
+    let deleteCalls = 0;
+    backend.delete = (): ReturnType<LargeStoreBackend["delete"]> => {
+      deleteCalls += 1;
+      return new Promise((resolve) => {
+        resolvers.push(resolve);
+      });
+    };
+    const captured: LoggedCall[] = [];
+    const testLogger = createCapturingLogger(captured);
+    const store = createLargeStorage(() => backend);
+
+    const firstRemove = store.removeItem("chat-draft:t1", testLogger);
+    await store.setItem("chat-draft:t1", "new draft", testLogger);
+    resolvers[0]?.({
+      ok: false,
+      stage: "transaction-abort",
+      error: new DOMException("transaction aborted", "UnknownError"),
+      transaction: {
+        requestSucceeded: true,
+        requestSucceededAfterMs: 140,
+        requestSucceededVisibility: "hidden",
+        startVisibility: "hidden",
+        pageVisibility: "visible",
+        elapsedMs: 160,
+        durability: "default",
+        connectionAgeMs: 42_546,
+        connectionState: "open",
+        databaseVersion: 1,
+      },
+    });
+    await firstRemove;
+
+    expect(deleteCalls).toBe(1);
+    expect(data.get("chat-draft:t1")).toBe("new draft");
+    expect(captured).toEqual([]);
+  });
 });
