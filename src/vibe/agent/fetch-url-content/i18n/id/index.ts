@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       query: {
         title: "Filter halaman (opsional)",
         description:
-          "Filter regex setelah konten diambil. Hanya paragraf yang cocok dengan pola yang dikembalikan, diurutkan menurut jumlah kecocokan hingga batas karakter. Kosongkan untuk mengambil seluruh halaman (bagian tengah dipotong jika terlalu panjang). Gunakan sintaks regex JavaScript apa pun, misalnya 'authentication', '(login|signup)', atau 'class\\s+\\w+'. Jika regex tidak valid, pencarian mencocokkan teks apa adanya.",
+          "Filter regex setelah url diambil (wajib menyertakan url; untuk mencari di web tanpa URL, gunakan web-search). Hanya paragraf yang cocok dengan pola yang dikembalikan, diurutkan menurut jumlah kecocokan hingga batas karakter. Kosongkan untuk mengambil seluruh halaman (bagian tengah dipotong jika terlalu panjang). Gunakan sintaks regex JavaScript apa pun, misalnya 'authentication', '(login|signup)', atau 'class\\s+\\w+'. Jika regex tidak valid, pencarian mencocokkan teks apa adanya.",
         placeholder: "authentication",
       },
       saveTo: {

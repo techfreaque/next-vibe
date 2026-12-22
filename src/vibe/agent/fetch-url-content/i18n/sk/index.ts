@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       query: {
         title: "Filter obsahu stránky (nepovinný)",
         description:
-          "Po načítaní použije regulárny výraz. Vráti iba odseky, ktoré mu zodpovedajú, zoradené podľa počtu zhôd až po limit znakov. Ak filter vynecháš, dostaneš celú stránku. Pri dlhých stránkach sa vynechá stred. Použiť môžeš ľubovoľný regulárny výraz v syntaxi JavaScriptu, napríklad 'authentication', '(login|signup)' alebo 'class\\s+\\w+'. Neplatný výraz sa použije ako doslovný text.",
+          "Po načítaní url použije regulárny výraz (vyžaduje url; na vyhľadávanie na webe bez URL použi web-search). Vráti iba odseky, ktoré mu zodpovedajú, zoradené podľa počtu zhôd až po limit znakov. Ak filter vynecháš, dostaneš celú stránku. Pri dlhých stránkach sa vynechá stred. Použiť môžeš ľubovoľný regulárny výraz v syntaxi JavaScriptu, napríklad 'authentication', '(login|signup)' alebo 'class\\s+\\w+'. Neplatný výraz sa použije ako doslovný text.",
         placeholder: "authentication",
       },
       saveTo: {

@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       query: {
         title: "Filtr treści strony (opcjonalny)",
         description:
-          "Filtr regex stosowany po pobraniu. Zwracane są tylko akapity pasujące do wzorca, posortowane według liczby dopasowań, do limitu znaków. Pominięcie zwraca pełną stronę (obciętą środkowo przy dużych stronach). Składnia: regex JS - 'uwierzytelnianie', '(login|rejestracja)', 'class\\s+\\w+'. Nieprawidłowy regex wraca do dopasowania dosłownego.",
+          "Filtr regex stosowany po pobraniu url (wymaga url; do wyszukiwania w sieci bez adresu URL użyj web-search). Zwracane są tylko akapity pasujące do wzorca, posortowane według liczby dopasowań, do limitu znaków. Pominięcie zwraca pełną stronę (obciętą środkowo przy dużych stronach). Składnia: regex JS - 'uwierzytelnianie', '(login|rejestracja)', 'class\\s+\\w+'. Nieprawidłowy regex wraca do dopasowania dosłownego.",
         placeholder: "uwierzytelnianie",
       },
       saveTo: {

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       query: {
         title: "Filtro de la página (opcional)",
         description:
-          "Filtro Regex aplicado después de la captura. Sólo los párrafos que coinciden con el patrón son devueltos, clasificados por cuenta de partido, hasta el límite de caracteres. Omitir para obtener la página completa (trincado medio si grande). Sintaxis: cualquier regex JS - 'authentication', '(login impersignup)', 'clase\\s+\\w+'. Invalid regex vuelve a la coincidencia literal.",
+          "Filtro regex aplicado tras obtener url (requiere url; para buscar en la web sin una URL, usa web-search). Devuelve solo los párrafos que coinciden con el patrón, ordenados por número de coincidencias hasta el límite de caracteres. Déjalo vacío para recibir la página completa (recortada por el centro si es larga). Sintaxis: cualquier regex JS - 'authentication', '(login|signup)', 'class\\s+\\w+'. Si el regex no es válido, se busca el texto literal.",
         placeholder: "autenticación",
       },
       saveTo: {

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       query: {
         title: "Filtro da página (opcional)",
         description:
-          "Aplica uma expressão regular depois de buscar a página. Retorna só os parágrafos que correspondem ao padrão, em ordem de número de ocorrências, até o limite de caracteres. Deixe em branco para obter a página inteira. Se ela for grande, a ferramenta corta o trecho do meio. Aceita qualquer regex de JavaScript, como 'authentication', '(login|signup)' e 'class\\s+\\w+'. Se a expressão for inválida, a ferramenta busca o texto literal.",
+          "Aplica uma expressão regular depois de buscar url (exige url; para pesquisar na web sem um URL, use web-search). Retorna só os parágrafos que correspondem ao padrão, em ordem de número de ocorrências, até o limite de caracteres. Deixe em branco para obter a página inteira. Se ela for grande, a ferramenta corta o trecho do meio. Aceita qualquer regex de JavaScript, como 'authentication', '(login|signup)' e 'class\\s+\\w+'. Se a expressão for inválida, a ferramenta busca o texto literal.",
         placeholder: "authentication",
       },
       saveTo: {
