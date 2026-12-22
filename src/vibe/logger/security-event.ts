@@ -82,8 +82,6 @@ const httpRejectionContext = new WeakMap<
     identityResolved?: boolean;
   }
 >();
-const reportedRefusals = new WeakSet<ErrorResponseType>();
-
 interface HttpFailureSource {
   stage:
     | "authentication"
@@ -100,6 +98,7 @@ interface HttpFailureSource {
 
 declare global {
   var __vibeHttpFailureSources: WeakMap<WeakKey, HttpFailureSource> | undefined;
+  var __vibeReportedHttpRefusals: WeakSet<WeakKey> | undefined;
 }
 
 // Endpoint handlers and the AI loop can load different bundles in the same
@@ -108,6 +107,8 @@ const httpFailureSources = (globalThis.__vibeHttpFailureSources ??= new WeakMap<
   WeakKey,
   HttpFailureSource
 >());
+const reportedRefusals = (globalThis.__vibeReportedHttpRefusals ??=
+  new WeakSet());
 
 /** Preserve private failure evidence for an HTTP or in-process tool call. */
 export function withRouteFailureSource(
@@ -142,6 +143,9 @@ export function httpFailureSource(
 /** Preserve route evidence when an in-process validator copies the result. */
 export function copyHttpFailureSource(from: WeakKey, to: WeakKey): void {
   copyToolRefusalEvidence(from, to);
+  if (reportedRefusals.has(from)) {
+    reportedRefusals.add(to);
+  }
   const source = httpFailureSources.get(from);
   if (source && !httpFailureSources.has(to)) {
     httpFailureSources.set(to, source);

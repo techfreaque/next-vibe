@@ -24,6 +24,7 @@ import { TOOL_CALL_FAILED } from "next-vibe/logger/fingerprint-evidence";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   copyHttpFailureSource,
+  hasReportedHttpRefusal,
   httpFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -215,6 +216,13 @@ export function logToolCallFailure(params: {
   }
   const errorKey = error.errorType.errorKey;
   const source = httpFailureSource(error);
+  // Structured video policy decisions already have a provider-owned outcome.
+  if (
+    source?.denialCode === "video-provider-content-rejected" &&
+    hasReportedHttpRefusal(error)
+  ) {
+    return;
+  }
   const dispatchStage = getToolRefusalEvidence(error)?.dispatch;
   const failureClass =
     source?.denialCode && PROVIDER_FAILURE_DENIALS.has(source.denialCode)

@@ -7,7 +7,10 @@ import {
 } from "next-vibe/logger/error-scope";
 import { fingerprintFromEvidence } from "next-vibe/logger/fingerprint-evidence";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { withRouteFailureSource } from "next-vibe/logger/security-event";
+import {
+  markHttpRefusalReported,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
@@ -239,6 +242,41 @@ describe("logToolCallFailure", () => {
       denialEvidence: { apiProvider: "venice-ai" },
     });
   });
+
+  it.each([true, false])(
+    "keeps one video provider refusal report through tool result parsing (reported: %s)",
+    (reported) => {
+      const { logger, error } = recordingLogger();
+      const refusal = withRouteFailureSource(
+        fail({
+          message: t("errors.toolExecutionError"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        }),
+        "handler-result",
+        "video-provider-content-rejected",
+      );
+      if (reported) {
+        markHttpRefusalReported(refusal);
+      }
+      const output = parseToolResultOutput(refusal);
+      const parsed = output && typeof output === "object"
+        ? parseToolFailureOutput(output)
+        : undefined;
+      if (!parsed) {
+        expect.unreachable("fixture error must parse");
+        return;
+      }
+      logToolCallFailure({
+        ...base,
+        logger,
+        toolName: "execute-tool",
+        targetToolName: "generate_video",
+        toolCallId: `call-${crypto.randomUUID()}`,
+        error: parsed,
+      });
+      expect(error).toHaveBeenCalledTimes(reported ? 0 : 1);
+    },
+  );
 
   it("attributes an empty file download to the target response", () => {
     const { logger, error } = recordingLogger();
