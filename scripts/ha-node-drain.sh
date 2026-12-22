@@ -72,6 +72,11 @@
 # ============================================================================
 set -uo pipefail
 
+if [ "${1:-}" = rollback ]; then
+  shift
+  exec bash "$(dirname "${BASH_SOURCE[0]}")/ha-rollback-app.sh" "$@"
+fi
+
 node_env="${HA_NODE_ENV:-/etc/ha-failover/ha.env}"
 [ -f "$node_env" ] && . "$node_env"
 
@@ -754,6 +759,7 @@ case "$verb" in
 status) cmd_status ;;
 preflight) cmd_preflight "${1:?node}" ;;
 stage-assets) low_priority python3 scripts/ha-stage-next-assets.py "$APP" "${1:?release image}" "$(dirname "$CADDY_DRAIN_DIR")" ;;
+stage-running-assets) stage_running_assets ;;
 edge-on) cmd_edge_on "${1:?node}" ;;
 edge-off) cmd_edge_off "${1:?node}" "${2:-}" ;;
 swap) cmd_swap "${1:?from node}" "${2:?to node}" ;;
@@ -767,5 +773,5 @@ app-wait) cmd_app_wait ;;
 app-undrain) cmd_app_undrain ;;
 probe) if probe "${1:?node}"; then echo ok; else echo fail; exit 1; fi ;;
 revision) docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP" ;;
-*) die "usage: $0 status|preflight <node>|stage-assets <image>|soft-drain|soft-undrain|ai-drain-supported|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|soft-swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
+*) die "usage: $0 status|preflight <node>|stage-assets <image>|stage-running-assets|rollback|soft-drain|soft-undrain|ai-drain-supported|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|soft-swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
 esac

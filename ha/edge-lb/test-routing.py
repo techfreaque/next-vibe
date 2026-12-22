@@ -3,6 +3,7 @@
 Usage: python3 ha/edge-lb/test-routing.py /path/to/caddy
 """
 import concurrent.futures
+import collections
 import gzip
 import http.client
 import json
@@ -944,6 +945,11 @@ https://:{h2_ingress} {{
                         else:
                             assert body.startswith(b"\x28\xb5\x2f\xfd")
             old_release, new_release, unknown_release = ("a" * 40, "b" * 40, "c" * 40)
+            # Reproduce an S2-only roll: both edges miss until only S2's
+            # local cache is published. S1 then serves S2's exact bytes by relay.
+            for port in (ingress, s1_ingress):
+                response, _ = request(f"{asset_path}?dpl={new_release}", port=port)
+                assert response.status == 404
             for edge, release, content in (
                 ("public", old_release, b"old runtime bytes"),
                 ("peer-public", new_release, b"new runtime bytes"),
@@ -953,8 +959,9 @@ https://:{h2_ingress} {{
                 released.write_bytes(content)
             response, body = request(f"{asset_path}?dpl={old_release}")
             assert response.status == 200 and body == b"old runtime bytes"
-            response, body = request(f"{asset_path}?dpl={new_release}")
-            assert response.status == 200 and body == b"new runtime bytes"
+            for port in (ingress, s1_ingress):
+                response, body = request(f"{asset_path}?dpl={new_release}", port=port)
+                assert response.status == 200 and body == b"new runtime bytes"
             response, _ = request(f"{asset_path}?dpl={unknown_release}")
             assert response.status == 404
             response, _ = request(f"{asset_path}?dpl=..%2fprivate")
@@ -1191,10 +1198,13 @@ https://:{h2_ingress} {{
             peer_asset_receipts = [
                 event for event in access
                 if event.get("request", {}).get("uri") == f"{asset_path}?dpl={new_release}"
-                and "edge_ingress_request_id" in event
+                and event["status"] == 200 and "edge_ingress_request_id" in event
             ]
-            assert len(peer_asset_receipts) == 2, peer_asset_receipts
-            assert len({event["edge_ingress_request_id"] for event in peer_asset_receipts}) == 1, peer_asset_receipts
+            receipts_by_request = collections.Counter(
+                event["edge_ingress_request_id"] for event in peer_asset_receipts
+            )
+            # One local cache hit and one relayed hit with a shared receipt ID.
+            assert sorted(receipts_by_request.values()) == [1, 2], peer_asset_receipts
             websocket_access = {
                 event["ws_request_id"]: event
                 for event in access

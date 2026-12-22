@@ -2,9 +2,9 @@
 # OVERLAY (Server 2): the unbottled app as a full active-active peer of prod.
 # Replaces the older shared-prod / caddy-public / shared-backends stack.
 #
-#   cd /opt/next-vibe && docker compose -p unbottled --env-file .env \
-#     -f docker-compose.prod.yml -f docker-compose.standalone.yml \
-#     -f docker-compose.s2-ha.yml up -d --no-deps --force-recreate app
+#   Deploy with scripts/deploy-ha-node.sh. For emergency rollback, run
+#   bash scripts/ha-node-drain.sh rollback in the app checkout.
+#   Both commands load the installed HA environment for Compose interpolation.
 #
 # Data layer = Server 1's prod backends over WireGuard (one shared primary each):
 #   Postgres  HA_DATABASE_URL (role s2app @ 192.0.2.1:5432), set in .env

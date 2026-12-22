@@ -1,0 +1,55 @@
+#!/bin/bash
+# Restore only this node's Compose app. With arguments, the caller supplies
+# the candidate revision, running candidate ID and exact pre-roll image ID.
+set -euo pipefail
+
+node_env="${HA_NODE_ENV:-/etc/ha-failover/ha.env}"
+set -a
+. "$node_env"
+set +a
+cd "${HA_APP_DIR:?HA_APP_DIR must point to the application checkout}"
+
+case "${HA_NODE:?}" in
+  s1) project=(); default_files='-f docker-compose.prod.yml' ;;
+  s2)
+    project=(-p "${HA_COMPOSE_PROJECT:?HA_COMPOSE_PROJECT must select the S2 app}")
+    default_files='-f docker-compose.prod.yml -f docker-compose.standalone.yml -f docker-compose.s2-ha.yml'
+    ;;
+  *) echo "Unknown HA node: $HA_NODE" >&2; exit 1 ;;
+esac
+read -r -a files <<< "${HA_COMPOSE_FILES:-$default_files}"
+compose() { docker compose "${project[@]}" --env-file .env "${files[@]}" "$@"; }
+
+active=$(compose config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"]["app"]["image"])')
+running=$(docker inspect -f '{{.Image}}' "${HA_APP_CONTAINER:?}")
+case "$HA_NODE:$active" in
+  s1:*:latest) fallback="${active%:*}:rollback" ;;
+  s2:*:latest|s1:*) echo "Unexpected app image for $HA_NODE: $active" >&2; exit 1 ;;
+  s2:*:*) fallback="$active-rollback" ;;
+  *) echo "Missing app image tag" >&2; exit 1 ;;
+esac
+if [ "$#" -ne 0 ]; then
+  [ "$#" -eq 3 ] || exit 2
+  revision=$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$HA_APP_CONTAINER")
+  [ "$revision" = "$1" ] && [ "$running" = "$2" ] ||
+    { echo "App changed since smoke started; rollback refused" >&2; exit 1; }
+  [[ $3 =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "No previous running app image available" >&2; exit 1; }
+  fallback="$3"
+fi
+previous=$(docker image inspect -f '{{.Id}}' "$fallback")
+if [ "$running" = "$previous" ] && [ "$(docker inspect -f '{{.State.Running}}' "$HA_APP_CONTAINER")" = true ]; then
+  echo "$HA_NODE already runs $previous"
+else
+  for image in "$active" "$previous"; do
+    image_env=$(docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$image")
+    if grep -q '^PGDATA=' <<< "$image_env"; then
+      echo "Refusing to retag a PostgreSQL image" >&2
+      exit 1
+    fi
+  done
+  docker tag "$previous" "$active"
+  compose up -d --no-deps --force-recreate --pull never --no-build app
+fi
+bash scripts/ha-edge-canary.sh --wait
+bash scripts/ha-node-drain.sh stage-running-assets
+echo "$HA_NODE rollback verified on $previous"

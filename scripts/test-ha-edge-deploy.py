@@ -35,7 +35,7 @@ case "$*" in
   'compose '*'config --format json') printf '{"services":{"app":{"image":"fixture/app:%s"}}}\n' "$TAG" ;;
   'compose '*'up -d --no-deps --force-recreate app') cp tag running; cat running >> rolls; echo >> rolls ;;
   'inspect '*|'image inspect '*|'logs '*|'compose '*'pull app'|'compose '*' pg_isready '*|\
-  'compose '*'run --rm --no-deps app '*|'compose '*'logs --tail=60 app') : ;;
+  'compose '*'run --rm --no-deps'*|'compose '*'logs --tail=60 app') : ;;
   *) echo "unexpected fixture Docker call" >&2; exit 5 ;;
 esac
 """)
@@ -47,7 +47,10 @@ case "$OUTCOME:$live" in
   baseline:prior|reject:candidate|stopped-*:prior|stopped-reject:candidate) exit 1 ;;
 esac
 """)
-        write(root / "scripts/ha-node-drain.sh", 'echo "$1" >> drain-calls\n')
+        write(root / "scripts/ha-node-drain.sh", '''
+echo "$1" >> drain-calls
+[ "$OUTCOME:$1" != "stage-failed:stage-assets" ]
+''')
         env = {
             **os.environ, "PATH": str(root / "bin") + ":" + os.environ["PATH"],
             "NO_GIT_RESET": "1", "HA_DRAIN_WAIT": "1" if outcome.startswith("stopped-") else "0",
@@ -62,7 +65,7 @@ esac
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         rolls = (root / "rolls").read_text().splitlines() if (root / "rolls").exists() else []
         healthy = outcome in ("success", "same", "stopped-success")
-        expected = {"baseline": [], "shared-tag": [], "success": ["candidate"], "reject": ["candidate", "prior"],
+        expected = {"baseline": [], "shared-tag": [], "stage-failed": [], "success": ["candidate"], "reject": ["candidate", "prior"],
                     "same": ["candidate"], "stopped-success": ["candidate"], "stopped-reject": ["candidate"],
                     "stopped-old-tag": []}[outcome]
         assert rolls == expected and (proc.returncode == 0) == healthy, (driver, outcome, proc.stdout)
@@ -71,11 +74,14 @@ esac
             return
         if outcome.startswith("stopped-"):
             assert (root / "canaries").read_text().splitlines() == ["candidate"]
-            assert (root / "drain-calls").read_text().splitlines() == ["app-wait"]
+            assert (root / "drain-calls").read_text().splitlines() == (["app-wait", "stage-running-assets"] if healthy else ["app-wait"])
             return
         assert (root / "canaries").read_text().splitlines() == [running, *expected]
+        if outcome in ("success", "stage-failed"):
+            stages = ["stage-assets", "stage-running-assets"] if healthy else ["stage-assets"]
+            assert (root / "drain-calls").read_text().splitlines() == stages
         assert (root / "running").read_text() == ("candidate" if healthy else "prior")
-        assert (root / "rollback").read_text() == ("older" if outcome in ("baseline", "same", "shared-tag") else "prior")
+        assert (root / "rollback").read_text() == ("older" if outcome in ("baseline", "same", "shared-tag", "stage-failed") else "prior")
         receipt = root / "logs" / ".app-replacement"
         assert (receipt.read_text().split() if receipt.exists() else []) == (
             ["container-prior", "container-candidate"] if outcome == "success" else []
@@ -177,14 +183,64 @@ n=$(( $(cat canaries 2>/dev/null || echo 0) + 1 )); echo $n > canaries
             assert (count("probes"), count("canaries")) == (probes, canaries), (scenario, p.stdout)
 
 
+def verify_manual_rollback(node):
+    """Run the operator command from another cwd, with no exported HA settings."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "scripts").mkdir()
+        tag = "latest" if node == "s1" else "standby"
+        conf = root / "node.env"
+        conf.write_text(f"""HA_NODE={node}
+HA_APP_DIR={root}
+HA_APP_CONTAINER=fixture-app
+HA_COMPOSE_PROJECT=fixture-project
+HA_S1_WG=192.0.2.1
+HA_S2_WG=192.0.2.2
+""")
+        write(root / "docker", """
+[[ "$HA_S1_WG/$HA_S2_WG" = 192.0.2.1/192.0.2.2 ]]
+case "$*" in
+  'compose '*config*) printf '{"services":{"app":{"image":"fixture/app:%s"}}}\n' "$TAG";;
+  'inspect '*fixture-app) echo current ;;
+  'image inspect '*"{{.Id}}"*"$FALLBACK") echo previous ;;
+  'image inspect '*Config.Env*) echo NODE_ENV=production ;;
+  'tag previous '*) echo "$3" > retagged ;;
+  'compose '*up*) echo "$*" > recreated ;;
+  *) exit 5 ;;
+esac
+""")
+        write(root / "scripts/ha-edge-canary.sh", 'echo "$1" > verified\n')
+        write(root / "scripts/ha-node-drain.sh", 'echo "$1" > staged\n')
+        env = {
+            "PATH": str(root) + ":" + os.environ["PATH"], "HA_NODE_ENV": str(conf), "TAG": tag,
+            "FALLBACK": "fixture/app:rollback" if node == "s1" else "fixture/app:standby-rollback",
+        }
+        proc = subprocess.run(
+            ["bash", SCRIPTS / "ha-node-drain.sh", "rollback"], env=env, cwd=SCRIPTS,
+            capture_output=True, text=True, timeout=10,
+        )
+        assert proc.returncode == 0, proc.stderr
+        assert (root / "retagged").read_text().strip() == f"fixture/app:{tag}"
+        compose = (root / "recreated").read_text()
+        assert compose.endswith("--no-deps --force-recreate --pull never --no-build app\n"), compose
+        assert ("-p fixture-project" in compose) == (node == "s2"), compose
+        assert ("-f docker-compose.s2-ha.yml" in compose) == (node == "s2"), compose
+        assert (root / "verified").read_text().strip() == "--wait"
+        assert (root / "staged").read_text().strip() == "stage-running-assets"
+
+
 verify_preflight_settles()
 verify_swap_steal_window()
 verify_canary()
 for driver in ("install-docker.sh", "deploy-ha-node.sh"):
-    for outcome in ("baseline", "success", "reject", "same"):
+    for outcome in ("baseline", "success", "reject", "same", "stage-failed"):
         verify(driver, outcome)
 verify("deploy-ha-node.sh", "shared-tag")
 verify("install-docker.sh", "stopped-success")
 verify("install-docker.sh", "stopped-reject")
 verify("install-docker.sh", "stopped-old-tag")
 print("PASS release drivers: healthy roll, rollback, redeploy and rejection of unsafe starting states")
+
+for node in ("s1", "s2"):
+    verify_manual_rollback(node)
+print("PASS one-command HA rollback on both nodes using the installed environment")

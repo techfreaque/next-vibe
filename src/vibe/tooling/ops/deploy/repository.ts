@@ -27,6 +27,7 @@ import type { Platform } from "next-vibe/platforms/platforms";
 import { healthRevisionSchema } from "next-vibe/platforms/web/health/constants";
 import { z } from "zod";
 
+import { smokeEdge } from "../../image-push/browser-smoke";
 import imagePush from "../../image-push/definition";
 import { imagePushEnv } from "../../image-push/env";
 import { loadHaDeployConfig } from "../../image-push/ha-config";
@@ -35,11 +36,7 @@ import { tools as imagePushTools } from "../../image-push/route";
 import { scopedTranslation } from "../i18n";
 import { execOpsCommand } from "../source-reader";
 import type { ReleaseRequest, ReleaseResponse } from "./definition";
-import {
-  edgeReportSchema,
-  releaseJournalSchema,
-  smokeResultSchema,
-} from "./schema";
+import { edgeReportSchema, releaseJournalSchema } from "./schema";
 
 type ReleaseContext = {
   user: JwtPrivatePayloadType;
@@ -76,52 +73,6 @@ async function readJournal(path: string): Promise<Journal | null> {
     return Promise.reject(error);
   });
   return raw === null ? null : releaseJournalSchema.parse(JSON.parse(raw));
-}
-
-async function smokeEdge(
-  executable: string,
-  directory: string,
-  edge: "s1" | "s2",
-  revision: string,
-  signal: AbortSignal,
-  logger: EndpointLogger,
-): Promise<number> {
-  const output = join(directory, `${edge}.json`);
-  try {
-    await execOpsCommand(
-      executable,
-      [
-        "--edge",
-        edge,
-        "--out",
-        join(directory, edge),
-        "--json",
-        output,
-        "--quiet",
-      ],
-      { signal, env: { ...process.env, VIBE_OPS_SMOKE_REVISION: revision } },
-    );
-    const parsed = smokeResultSchema.parse(
-      JSON.parse(await readFile(output, "utf8")),
-    );
-    const locales = new Set(
-      parsed.results.map(({ path }) => path.split("/")[1]),
-    );
-    if (
-      parsed.ok &&
-      parsed.results.every(({ ok }) => ok) &&
-      locales.size >= 2
-    ) {
-      return parsed.results.length;
-    }
-  } catch {
-    // The smoke runner saves page diagnostics and screenshots to the run directory.
-    logger.warn("Release browser verification failed", {
-      edge,
-      report: output,
-    });
-  }
-  return 0;
 }
 
 export async function runRelease(
@@ -293,8 +244,8 @@ export async function runRelease(
       const directory = join(stateDir, revision, new Date().toISOString());
       await mkdir(directory, { recursive: true, mode: 0o700 });
       const [s1, s2] = await Promise.all([
-        smokeEdge(smoke, directory, "s1", revision, abortSignal, logger),
-        smokeEdge(smoke, directory, "s2", revision, abortSignal, logger),
+        smokeEdge(smoke, directory, "s1", revision, logger, abortSignal),
+        smokeEdge(smoke, directory, "s2", revision, logger, abortSignal),
       ]);
       const browser = { s1, s2 };
       if (s1 === 0 || s2 === 0) {

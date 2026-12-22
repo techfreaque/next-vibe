@@ -29,8 +29,11 @@ if [ "${NO_GIT_RESET:-0}" != "1" ]; then
   git reset --hard origin/$(git rev-parse --abbrev-ref HEAD)
 fi
 
+ha_edge_enabled() {
+  [ "${HA_EDGE_CANARY_REQUIRED:-0}" = 1 ] || [ -f /etc/ha-failover/ha.env ]
+}
 edge_canary() {
-  if [ "${HA_EDGE_CANARY_REQUIRED:-0}" = 1 ] || [ -f /etc/ha-failover/ha.env ]; then
+  if ha_edge_enabled; then
     bash scripts/ha-edge-canary.sh "$@"
   fi
 }
@@ -157,6 +160,10 @@ fi
 
 archive_app_logs
 
+if ha_edge_enabled && [ -n "$previous_image" ] && [ -n "${HA_NEW_IMAGE_REF:-}" ] && [ "${HA_DRAIN_WAIT:-0}" != 1 ]; then
+  bash scripts/ha-node-drain.sh stage-assets "$HA_NEW_IMAGE_REF"
+fi
+
 # Give the host collector the exact replacement pair once the canary passes.
 replacement_receipt="$LOG_ARCHIVE_DIR/.app-replacement"
 replaced_container=""
@@ -185,7 +192,6 @@ if [ -n "$previous_image" ] && [ -n "$IMAGE_REF" ]; then
     docker tag "$previous_image" "${IMAGE_REF%:*}:rollback"
   fi
 fi
-$COMPOSE up -d --no-deps --force-recreate app
 
 # Wait for the new container to be healthy (up to 180s)
 # Check from the host via the mapped port - not inside the container.
@@ -210,7 +216,8 @@ wait_app_healthy() {
   done
   edge_canary --wait
 }
-if ! wait_app_healthy; then
+if ! { $COMPOSE up -d --no-deps --force-recreate app && wait_app_healthy &&
+  { ! ha_edge_enabled || [ -z "${HA_NEW_IMAGE_REF:-}" ] || bash scripts/ha-node-drain.sh stage-running-assets; }; }; then
   docker logs --tail=50 "$APP_CONTAINER" 2>&1 || true
   # Roll back to the image that ran before this deploy (image-push points
   # :rollback at the previous :latest before loading the new one).

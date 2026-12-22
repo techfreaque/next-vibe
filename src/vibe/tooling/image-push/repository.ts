@@ -11,6 +11,8 @@ import "server-only";
 
 import { spawn, spawnSync } from "node:child_process";
 import {
+  accessSync,
+  constants,
   createReadStream,
   existsSync,
   mkdirSync,
@@ -36,6 +38,7 @@ import { parseError } from "../../core/utils/parse-error";
 import { getRawEnv } from "../../env/env-source";
 import type { EndpointLogger } from "../../logger/types";
 import { ServerFramework } from "../../platforms/web/enum";
+import { smokeEdge, verifyBrowserRoll } from "./browser-smoke";
 import { dockerBuildArgs, productionImageTags } from "./build-args";
 import { ImagePushCleanup } from "./cleanup";
 import type { RemoteNode } from "./cleanup-selection";
@@ -82,8 +85,17 @@ import {
 const DRAIN_SCRIPT = "scripts/ha-node-drain.sh";
 const STAGE_ASSETS_SCRIPT = "scripts/ha-stage-next-assets.py";
 const EDGE_CANARY_SCRIPT = "scripts/ha-edge-canary.sh";
+const ROLLBACK_SCRIPT = "scripts/ha-rollback-app.sh";
 /** Decision helper app-wait pipes the app's drain status through. */
 const DRAIN_POLICY_SCRIPT = "scripts/ha-drain-policy.py";
+const HA_RELEASE_SCRIPTS = [
+  STAGE_ASSETS_SCRIPT,
+  EDGE_CANARY_SCRIPT,
+  DRAIN_POLICY_SCRIPT,
+  DRAIN_SCRIPT,
+  ROLLBACK_SCRIPT,
+].map((path) => ({ from: path, to: path }));
+
 /** Read-only check that prod-postgres and its compose image are real postgres. */
 const PG_GUARD_SCRIPT = "scripts/pg-image-guard.sh";
 
@@ -111,6 +123,95 @@ interface DrainPlan {
 }
 
 export class ImagePushRepository {
+  private static async snapshotApp(box: DrainBox): Promise<string> {
+    const result = await ImagePushRepository.runRemote(
+      box.target,
+      haScriptCommand(
+        box.node,
+        box.settings,
+        `docker inspect -f '{{if .State.Running}}{{.Image}}{{end}}' "$HA_APP_CONTAINER"`,
+      ),
+      undefined,
+      box.password,
+      true,
+    );
+    return result.exitCode === 0 ? result.stdout.trim() : "";
+  }
+
+  private static async verifyHaBrowsers(
+    revision: string,
+    prior: { box: DrainBox; image: string }[],
+    edges: ("s1" | "s2")[],
+    logger: EndpointLogger,
+    t: ImagePushT,
+  ): Promise<ResponseType<void>> {
+    const executable = imagePushEnv.VIBE_OPS_DEPLOY_SMOKE;
+    const root = join(
+      ImagePushRepository.buildPaths().repoRoot,
+      ".tmp",
+      "ops-deploy",
+      revision,
+      new Date().toISOString(),
+    );
+    let writeReports = false;
+    try {
+      mkdirSync(root, { recursive: true, mode: 0o700 });
+      writeReports = true;
+    } catch {
+      logger.error("Could not save post-deploy browser evidence", { root });
+    }
+    const current = await Promise.all(
+      prior.map(async ({ box, image }) => ({
+        box,
+        image,
+        candidate: await ImagePushRepository.snapshotApp(box),
+      })),
+    );
+    const outcome = await verifyBrowserRoll(
+      edges.map(
+        (edge): (() => Promise<number>) =>
+          (): Promise<number> =>
+            executable && writeReports
+              ? smokeEdge(executable, root, edge, revision, logger)
+              : Promise.resolve(0),
+      ),
+      current
+        .filter(({ image, candidate }) => !image || image !== candidate)
+        .map(({ box, image, candidate }) => async (): Promise<boolean> => {
+          const restored = await ImagePushRepository.drainStep(
+            box,
+            `rollback ${shellQuote(revision)} ${shellQuote(candidate)} ${shellQuote(image)}`,
+            t,
+          );
+          if (!restored.success) {
+            logger.error("Post-deploy browser failure rollback failed", {
+              node: box.node,
+            });
+          }
+          return restored.success;
+        }),
+    );
+    if (outcome === "passed") {
+      logger.info("Post-deploy browser verification passed", {
+        revision,
+        edges,
+        report: root,
+      });
+      return success(undefined);
+    }
+    return fail({
+      message: t("post.repository.messages.drainStepFailed", {
+        step: "browser smoke",
+        target: edges.join(", "),
+        error:
+          outcome === "rolledBack"
+            ? "Previous app images restored"
+            : "App rollback failed",
+      }),
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    });
+  }
+
   static async readRunningNode(
     node: "s1" | "s2",
     settings: string,
@@ -311,6 +412,24 @@ export class ImagePushRepository {
         tags,
         duration: Date.now() - startTime,
       });
+    }
+
+    if (ha) {
+      try {
+        accessSync(imagePushEnv.VIBE_OPS_DEPLOY_SMOKE ?? "", constants.X_OK);
+        for (const { from } of HA_RELEASE_SCRIPTS) {
+          accessSync(join(contextDir, from), constants.R_OK);
+        }
+      } catch {
+        return fail({
+          message: t("post.repository.messages.drainPreflightFailed", {
+            target: "HA",
+            error:
+              "The deploy commit needs the HA release scripts and VIBE_OPS_DEPLOY_SMOKE needs an executable",
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
     }
 
     // Older release archives also contain the old deploy drivers. Installing
@@ -599,6 +718,38 @@ export class ImagePushRepository {
       }
       const drainPlan = drain.data;
 
+      const prior: { box: DrainBox; image: string }[] = [];
+      if (ha) {
+        const lanes: DrainBox[] = [
+          {
+            node: "s1",
+            settings: ha.s1,
+            target: transferTarget,
+            password: imagePushEnv.SSH_SERVER_PWD,
+            projectDir: ImagePushRepository.projectDirOf(
+              imagePushEnv.SSH_DEPLOY_SCRIPT,
+            ),
+          },
+        ];
+        if (secondaryTarget && imagePushEnv.SSH_SERVER2_DEPLOY_SCRIPT) {
+          lanes.push({
+            node: "s2",
+            settings: ha.s2,
+            target: secondaryTarget,
+            password: imagePushEnv.SSH_SERVER2_PWD,
+            projectDir: ImagePushRepository.projectDirOf(
+              imagePushEnv.SSH_SERVER2_DEPLOY_SCRIPT,
+            ),
+          });
+        }
+        for (const box of lanes) {
+          prior.push({
+            box,
+            image: await ImagePushRepository.snapshotApp(box),
+          });
+        }
+      }
+
       const deployResult = await ImagePushRepository.runDeployScript(
         transferTarget,
         contextDir,
@@ -633,9 +784,9 @@ export class ImagePushRepository {
             )
           : deployResult;
       }
-      // Server 1 now runs this commit: record it before the secondary roll so
-      // a failing Server 2 never leaves the marker pointing at the old sha.
-      if (imagePushEnv.SSH_DEPLOY_SCRIPT) {
+      // A standalone box records readiness here. HA records the revision
+      // after its browser checks and any required rejoin.
+      if (imagePushEnv.SSH_DEPLOY_SCRIPT && !ha) {
         ImagePushRepository.recordDeployedSha(sha, shortSha, logger, t);
       }
       // Server 1 is healthy on the new image (install-docker.sh health-checked
@@ -668,10 +819,23 @@ export class ImagePushRepository {
           ha?.s2,
           drainPlan,
         );
-        await retainS1();
         if (!secondaryResult.success) {
           return secondaryResult;
         }
+        if (prior.length > 0) {
+          const verified = await ImagePushRepository.verifyHaBrowsers(
+            sha,
+            prior,
+            prior.map(({ box }) => box.node),
+            logger,
+            t,
+          );
+          if (!verified.success) {
+            return verified;
+          }
+          ImagePushRepository.recordDeployedSha(sha, shortSha, logger, t);
+        }
+        await retainS1();
         // Server 2 deployed + health-checked (deploy-ha-node.sh exit 0).
         if (
           s2Box &&
@@ -701,6 +865,19 @@ export class ImagePushRepository {
         });
       }
 
+      if (prior.length > 0) {
+        const verified = await ImagePushRepository.verifyHaBrowsers(
+          sha,
+          prior,
+          ["s1"],
+          logger,
+          t,
+        );
+        if (!verified.success) {
+          return verified;
+        }
+        ImagePushRepository.recordDeployedSha(sha, shortSha, logger, t);
+      }
       await retainS1();
       return success({
         success: true,
@@ -1226,6 +1403,16 @@ export class ImagePushRepository {
       imagePushEnv.SSH_SERVER2_PWD,
       "secondary",
     );
+    const box: DrainBox = {
+      node: "s2",
+      settings: build.ha?.s2,
+      target: secondaryTarget,
+      password: imagePushEnv.SSH_SERVER2_PWD,
+      projectDir: ImagePushRepository.projectDirOf(
+        imagePushEnv.SSH_SERVER2_DEPLOY_SCRIPT,
+      ),
+    };
+    const previous = build.ha ? await ImagePushRepository.snapshotApp(box) : "";
     const rolled = await ImagePushRepository.rollSecondary(
       undefined,
       secondaryTarget,
@@ -1240,7 +1427,6 @@ export class ImagePushRepository {
     if (!rolled.success) {
       return rolled;
     }
-    ImagePushRepository.recordDeployedSha(build.sha, build.shortSha, logger, t);
     const rejoined = await ImagePushRepository.rejoinSecondaryOnly(
       secondaryTarget,
       build.sha,
@@ -1252,6 +1438,24 @@ export class ImagePushRepository {
     if (!rejoined.success) {
       return rejoined;
     }
+    if (build.ha) {
+      // S1 can be CPU-shed but still reachable at its pinned address.
+      const primary = await ImagePushRepository.readRunningNode(
+        "s1",
+        build.ha.s1,
+      );
+      const verified = await ImagePushRepository.verifyHaBrowsers(
+        build.sha,
+        [{ box, image: previous }],
+        primary ? ["s1", "s2"] : ["s2"],
+        logger,
+        t,
+      );
+      if (!verified.success) {
+        return verified;
+      }
+    }
+    ImagePushRepository.recordDeployedSha(build.sha, build.shortSha, logger, t);
     if (imagePushEnv.SSH_SERVER2_DEPLOY_SCRIPT && build.remoteCleanup) {
       await ImagePushRemoteRetention.afterDeploy(
         s2Box,
@@ -1400,12 +1604,7 @@ export class ImagePushRepository {
     if (!secondaryScript || !existsSync(join(contextDir, DRAIN_SCRIPT))) {
       return success(undefined);
     }
-    const drainFiles = [
-      { from: STAGE_ASSETS_SCRIPT, to: STAGE_ASSETS_SCRIPT },
-      { from: EDGE_CANARY_SCRIPT, to: EDGE_CANARY_SCRIPT },
-      { from: DRAIN_POLICY_SCRIPT, to: DRAIN_POLICY_SCRIPT },
-      { from: DRAIN_SCRIPT, to: DRAIN_SCRIPT },
-    ];
+    const drainFiles = HA_RELEASE_SCRIPTS;
     const s2: DrainBox = {
       node: "s2",
       settings: ha?.s2,
@@ -1593,12 +1792,7 @@ export class ImagePushRepository {
         box.target,
         box.projectDir,
         contextDir,
-        [
-          { from: STAGE_ASSETS_SCRIPT, to: STAGE_ASSETS_SCRIPT },
-          { from: EDGE_CANARY_SCRIPT, to: EDGE_CANARY_SCRIPT },
-          { from: DRAIN_POLICY_SCRIPT, to: DRAIN_POLICY_SCRIPT },
-          { from: DRAIN_SCRIPT, to: DRAIN_SCRIPT },
-        ],
+        HA_RELEASE_SCRIPTS,
         box.password,
         t,
       );
@@ -1971,8 +2165,6 @@ export class ImagePushRepository {
           from: "ha/edge-lb/docker-compose.s2-ha.yml",
           to: "docker-compose.s2-ha.yml",
         },
-        { from: DRAIN_POLICY_SCRIPT, to: DRAIN_POLICY_SCRIPT },
-        { from: DRAIN_SCRIPT, to: DRAIN_SCRIPT },
       ],
       imagePushEnv.SSH_SERVER2_PWD,
       t,
@@ -2223,16 +2415,16 @@ export class ImagePushRepository {
       return success(undefined);
     }
 
-    const canarySync = await ImagePushRepository.syncHaFiles(
+    const releaseScripts = await ImagePushRepository.syncHaFiles(
       sshTarget,
       ImagePushRepository.projectDirOf(script),
       contextDir,
-      [{ from: EDGE_CANARY_SCRIPT, to: EDGE_CANARY_SCRIPT }],
+      HA_RELEASE_SCRIPTS,
       password,
       t,
     );
-    if (!canarySync.success) {
-      return canarySync;
+    if (!releaseScripts.success) {
+      return releaseScripts;
     }
     const syncResult = await ImagePushRepository.syncDeployScript(
       sshTarget,
@@ -2312,7 +2504,7 @@ export class ImagePushRepository {
       });
     }
 
-    logger.info("Deploy script completed successfully", { sshTarget });
+    logger.info("Deploy script completed app readiness checks", { sshTarget });
     return success(undefined);
   }
 

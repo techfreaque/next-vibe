@@ -89,6 +89,11 @@ if [ -n "${HA_NEW_IMAGE_REF:-}" ]; then
       exit 1
     fi
   fi
+  # Publish on the local edge even when prepareDrain is bypassed. The peer
+  # serves this exact release from our cache over its existing asset relay.
+  if [ -n "$previous_image" ] && [ "${HA_DRAIN_WAIT:-0}" != 1 ]; then
+    bash scripts/ha-node-drain.sh stage-assets "$HA_NEW_IMAGE_REF"
+  fi
   if [ -n "$previous_image" ] && [ "$previous_image" != "$next_image" ]; then
     docker tag "$previous_image" "${IMAGE_NAME}:${ROLLBACK_TAG}"
   fi
@@ -140,8 +145,8 @@ if (umask 077; touch "$replacement_receipt") && { exec 9>>"$replacement_receipt"
   replaced_container=$(docker inspect -f '{{.Id}}' "$APP" 2>/dev/null || true)
 fi
 log "recreating $APP on ${IMAGE_NAME}:${IMAGE_TAG} (Server 1 covers traffic meanwhile)"
-compose up -d --no-deps --force-recreate app
-if health_wait; then
+if compose up -d --no-deps --force-recreate app && health_wait &&
+   { [ -z "${HA_NEW_IMAGE_REF:-}" ] || bash scripts/ha-node-drain.sh stage-running-assets; }; then
   if [ -n "$replaced_container" ]; then
     replacement=$(docker inspect -f '{{.Id}}' "$APP" 2>/dev/null || true)
     if [ -n "$replacement" ] && [ "$replacement" != "$replaced_container" ]; then
