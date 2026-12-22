@@ -735,7 +735,7 @@ describe("model tool arguments", () => {
           rootFolderId: DefaultFolderId.PRIVATE,
         },
       }),
-      loadTools({ ...options, user: account, nativeToolAliases: ["generate_video", "cortex-edit", "thread-export"] }),
+      loadTools({ ...options, user: account, nativeToolAliases: ["generate_video", "cortex-edit", "thread-export", "contact-form"] }),
       loadTools({
         ...options,
         user: account,
@@ -773,10 +773,39 @@ describe("model tool arguments", () => {
       expect.stringContaining("Use name and message"),
       expect.stringContaining("threadId and threadRootFolderId"),
     ]));
+    const supportInput = {
+      name: "Fixture User",
+      message: "Fixture support question",
+      shareThread: true,
+    };
+    const nativeSupport = nativeVideoTools.tools?.["contact-form"];
+    const privateExecute = privateTools.tools?.["execute-tool"];
+    expect(nativeSupport).toBeDefined();
+    expect(privateExecute).toBeDefined();
+    if (nativeSupport && privateExecute) {
+      const nativeSchema = asSchema(nativeSupport.inputSchema);
+      const refused = await nativeSchema.validate?.(supportInput);
+      expect(refused).toMatchObject({ success: false });
+      if (refused && !refused.success) {
+        expect(refused.error.message).toContain("Send to support");
+      }
+      expect(await nativeSchema.validate?.({ ...supportInput, shareThread: false }))
+        .toMatchObject({ success: true });
+      expect(await asSchema(privateExecute.inputSchema).validate?.({
+        toolName: "contact-form", input: supportInput,
+      })).toMatchObject({ success: true });
+    }
     const savedMessages = accountTools.tools?.["execute-tool"];
     expect(savedMessages).toBeDefined();
     if (savedMessages) {
       const schema = asSchema(savedMessages.inputSchema);
+      const refused = await schema.validate?.({
+        toolName: "contact-form", input: supportInput,
+      });
+      expect(refused).toMatchObject({ success: false });
+      if (refused && !refused.success) {
+        expect(refused.error.message).toContain("Send to support");
+      }
       const request = { toolName: "thread-messages", input: { limit: 3 } };
       const wrongContext = await schema.validate?.(request);
       expect(wrongContext).toMatchObject({ success: false });

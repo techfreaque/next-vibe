@@ -358,6 +358,15 @@ export function createToolFromEndpoint(
           });
         }
       }
+      if (endpoint.aliases?.includes(CONTACT_FORM_ALIAS)) {
+        const message = incognitoSupportAttachmentIssue(
+          normalizeArgs(raw),
+          context,
+        );
+        if (message) {
+          ctx.addIssue({ code: "custom", path: ["shareThread"], message });
+        }
+      }
       if (endpoint.aliases?.includes(THREAD_RENAME_ALIAS)) {
         const message = threadRenamePreviewIssue(normalizeArgs(raw), schemaObj);
         if (message) {
@@ -1341,6 +1350,22 @@ function threadRenamePreviewIssue(
     : undefined;
 }
 
+const INCOGNITO_SUPPORT_ATTACHMENT_HINT =
+  "To attach an incognito chat, open Send to support from that chat on the device where it started. Submit a ticket without an attachment only with the user's confirmation.";
+
+function incognitoSupportAttachmentIssue(
+  input: WidgetData,
+  context?: Pick<ServerDefaultContext, "toolExecutionContext">,
+): string | undefined {
+  if (
+    context?.toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO &&
+    z.object({ shareThread: z.literal(true) }).safeParse(input).success
+  ) {
+    return INCOGNITO_SUPPORT_ATTACHMENT_HINT;
+  }
+  return undefined;
+}
+
 export async function modelTargetIssues(
   toolName: string,
   input: WidgetData,
@@ -1474,14 +1499,16 @@ export async function modelTargetIssues(
       issues.push(`input.description: ${message}`);
     }
   }
-  if (
-    source === "model" &&
-    issues.length > 0 &&
-    endpoint.aliases?.includes(CONTACT_FORM_ALIAS)
-  ) {
-    issues.push(
-      "Use name and message for the sender and the approved request text. Use subject for the category. For an approved saved chat attachment, use threadId and threadRootFolderId.",
-    );
+  if (source === "model" && endpoint.aliases?.includes(CONTACT_FORM_ALIAS)) {
+    if (issues.length > 0) {
+      issues.push(
+        "Use name and message for the sender and the approved request text. Use subject for the category. For an approved saved chat attachment, use threadId and threadRootFolderId.",
+      );
+    }
+    const message = incognitoSupportAttachmentIssue(modelInput, trusted);
+    if (message) {
+      issues.push(`input.shareThread: ${message}`);
+    }
   }
   if (source === "model" && endpoint.aliases?.includes(IMAGE_GEN_ALIAS)) {
     const message = imageReferenceModelIssue(modelInput, trusted);
@@ -1719,6 +1746,7 @@ function buildToolCatalog(
         e.native
           ? "Send name and message at the top level of the contact-form call. Use subject for the category."
           : "Put name and message inside input for contact-form. Use subject for the category.",
+        INCOGNITO_SUPPORT_ATTACHMENT_HINT,
       );
     } else if (e.preferredName === AWAIT_TASK_ALIAS) {
       lines.push(
