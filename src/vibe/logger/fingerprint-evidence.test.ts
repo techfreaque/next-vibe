@@ -2267,6 +2267,41 @@ it("groups route failover provider errors by provider, route, kind, and recovery
   ).toBe(emptyFp);
 });
 
+it("groups OpenRouter video submit failures by the supplier outcome", () => {
+  const message = "[OpenRouter Video] Submit failed";
+  const failure = {
+    status: 400,
+    providerModel: "bytedance/seedance-2.0",
+    failureKind: "other",
+    responseKind: "json",
+    providerJobId: "fixture-edge-a",
+    submittedSettings: { duration: 5, resolution: null },
+    providerStepEvidence: { providerErrorCode: 400, responseBytes: 247 },
+  };
+  const key = fingerprintFromEvidence("error", null, message, [failure]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...failure,
+        providerJobId: "fixture-edge-b",
+        submittedSettings: { duration: 15, resolution: "720p" },
+        providerStepEvidence: { providerErrorCode: 400, responseBytes: 313 },
+      },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...failure, responseKind: "non-json", providerStepEvidence: undefined },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...failure, failureKind: "content-policy" },
+    ]),
+  ).not.toBe(key);
+});
+
 it("groups AI/ML API account restrictions per operation across requests and models", () => {
   const imageRestriction =
     "[AIMLAPI Images] Provider restricted image requests for the account";

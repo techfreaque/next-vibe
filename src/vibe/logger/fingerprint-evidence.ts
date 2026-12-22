@@ -61,6 +61,7 @@ const SCRAPER_FAILURE = "Fetch URL error";
 const SCRAPER_SITE_REFUSAL = "[Fetch URL] Site returned a refusal";
 const OPENROUTER_IMAGE_FAILURE = "[OpenRouter Image] API error";
 const OPENROUTER_IMAGE_REFUSAL = "[OpenRouter Image] Request refused";
+const OPENROUTER_VIDEO_SUBMIT_FAILURE = "[OpenRouter Video] Submit failed";
 const AIMLAPI_ACCOUNT_RESTRICTIONS = new Set([
   "[AIMLAPI Images] Provider restricted image requests for the account",
   "[AIMLAPI Video] Provider restricted video requests for the account",
@@ -441,6 +442,24 @@ function getEvidence(
     // The operation identifies the supplier's account restriction. Models,
     // request receipts and reference flags belong to the stored sample.
     return [];
+  }
+
+  if (message === OPENROUTER_VIDEO_SUBMIT_FAILURE) {
+    const model = field("providerModel");
+    const kind = field("failureKind");
+    const step = fingerprintFields([fields.get("providerStepEvidence")]);
+    // Clip settings, byte counts and request IDs describe the sample. The
+    // supplier's classified response determines which failures belong together.
+    return typeof model === "string" && typeof kind === "string"
+      ? [
+          model,
+          field("status"),
+          field("responseKind"),
+          kind,
+          evidenceValue(step.get("providerErrorCode")),
+          evidenceValue(step.get("reportedPolicySubject")),
+        ]
+      : undefined;
   }
 
   if (AIMLAPI_IMAGE_FAILURES.has(message)) {
@@ -2258,6 +2277,7 @@ export function fingerprintFromEvidence(
     message !== SCRAPER_SITE_REFUSAL &&
     message !== OPENROUTER_IMAGE_FAILURE &&
     message !== OPENROUTER_IMAGE_REFUSAL &&
+    message !== OPENROUTER_VIDEO_SUBMIT_FAILURE &&
     !AIMLAPI_ACCOUNT_RESTRICTIONS.has(message) &&
     !AIMLAPI_IMAGE_FAILURES.has(message) &&
     message !== IMAGE_ALL_BLACK &&
