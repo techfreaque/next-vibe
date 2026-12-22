@@ -728,6 +728,13 @@ it("counts another account's read of a private thread created in another browser
       success: false,
       errorType: ErrorResponseTypes.FORBIDDEN,
     });
+    const { hasReportedHttpRefusal } = await import(
+      "next-vibe/logger/security-event"
+    );
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(hasReportedHttpRefusal(result)).toBe(true);
+    }
     expect(info).toHaveBeenCalledWith(
       OperationalOutcome.PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED,
       expect.objectContaining({
@@ -777,6 +784,115 @@ it("tells a guest page holding an account's private thread to sign in, counted",
     );
     expect(warn).not.toHaveBeenCalled();
   } finally {
+    warn.mockRestore();
+    info.mockRestore();
+  }
+});
+
+it("counts cross-account private thread reads on thread-get and vote-get with typed denial codes (prod Bp-FawEcvYk7kFG0 / Pjp2RS1pnfJoNQfb)", async () => {
+  const { ThreadByIdRepository } = await import("../repository");
+  const { ThreadVoteRepository } = await import("../vote/repository");
+  const { scopedTranslation: voteT } = await import("../vote/i18n");
+  const { hasReportedHttpRefusal, httpFailureSource } = await import(
+    "next-vibe/logger/security-event"
+  );
+  const { UserRolesRepository } = await import(
+    "next-vibe/identity/roles/repository"
+  );
+  const user: JwtPrivatePayloadType = {
+    isPublic: false,
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    roles: [],
+  };
+  const logger = createEndpointLogger(false, defaultLocale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const hasRole = spyOn(UserRolesRepository, "hasRole").mockResolvedValue(
+    success(false),
+  );
+  const foreignPrivateThread = { ...thread, leadId: crypto.randomUUID() };
+  try {
+    limit.mockResolvedValueOnce([foreignPrivateThread]);
+    const threadResult = await ThreadByIdRepository.getThreadById(
+      thread.id,
+      user,
+      defaultLocale,
+      logger,
+    );
+    expect(threadResult).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    if (!threadResult.success) {
+      expect(httpFailureSource(threadResult)).toMatchObject({
+        stage: "handler-result",
+        denialCode: "chat-thread-read-access",
+      });
+      expect(hasReportedHttpRefusal(threadResult)).toBe(true);
+    }
+
+    limit.mockResolvedValueOnce([foreignPrivateThread]);
+    const voteResult = await ThreadVoteRepository.accessVote(
+      thread.id,
+      user,
+      voteT.scopedT(defaultLocale).t,
+      logger,
+      defaultLocale,
+      null,
+    );
+    expect(voteResult).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    if (!voteResult.success) {
+      expect(httpFailureSource(voteResult)).toMatchObject({
+        stage: "handler-result",
+        denialCode: "thread-vote-thread-read-access",
+      });
+      expect(hasReportedHttpRefusal(voteResult)).toBe(true);
+    }
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED,
+      expect.objectContaining({ operation: "get-thread" }),
+    );
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED,
+      expect.objectContaining({ operation: "read-votes" }),
+    );
+    expect(warn).not.toHaveBeenCalled();
+
+    const { ChatFileRepository } = await import(
+      "../../files/[threadId]/[filename]/repository"
+    );
+    const { scopedTranslation: fileT } = await import(
+      "../../files/[threadId]/[filename]/i18n"
+    );
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      limit.mockResolvedValueOnce([foreignPrivateThread]);
+      const fileResult = await ChatFileRepository.getFileResponse(
+        { threadId: thread.id, filename: "clip.png" },
+        user,
+        logger,
+        fileT.scopedT(defaultLocale).t,
+        defaultLocale,
+        new NextRequest(
+          `https://example.test/api/en-GLOBAL/vibe/agent/chat/threads/files/${thread.id}/clip.png`,
+          { headers: { "sec-fetch-dest": "image", "sec-fetch-site": "same-origin" } },
+        ),
+      );
+      expect(fileResult).toMatchObject({ success: false });
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED,
+        expect.objectContaining({ operation: "read-file" }),
+      );
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
+  } finally {
+    hasRole.mockRestore();
     warn.mockRestore();
     info.mockRestore();
   }

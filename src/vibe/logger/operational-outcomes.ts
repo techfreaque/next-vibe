@@ -157,6 +157,8 @@ export const OperationalOutcome = {
     "App image of a deleted thread's file answered not found",
   INCOGNITO_EXPIRED_IMAGE_LOAD_REFUSED:
     "App image of an expired incognito thread's file answered not found",
+  IN_PROCESS_UNKNOWN_CHAT_FILE_REFUSED:
+    "In-process tool lookup for an unknown file in a healthy caller-owned namespace refused with stored paths",
   CHAT_MESSAGE_DELETE_REPEATED:
     "[Chat] Repeat delete of a message this node had just deleted answered not found",
   MESSAGE_DELETE_DURING_REPLY:
@@ -306,6 +308,11 @@ export const OperationalOutcome = {
   // The media link redirected to a sign-in page: the file is not public.
   REMOTE_MEDIA_SIGN_IN_REQUIRED:
     "[AI Media] Media link leads to a sign-in page (file not shared publicly)",
+  // A foreign media host refused our direct fetch with a bot challenge or
+  // CDN hotlink block (e.g. HTTP 471 HTML): no retry or header change loads
+  // it, so the caller is asked for an upload or another source.
+  REMOTE_MEDIA_ACCESS_BLOCKED:
+    "[AI Media] Foreign media host blocked direct fetch",
   // A generation reference link that delivered no media of its kind (web
   // page, 403/404, timeout, refused address): refused before the provider
   // call, no charge.

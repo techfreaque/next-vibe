@@ -38,7 +38,10 @@ import { ZodError } from "zod";
 import { agentEnv } from "../../../../../env";
 import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../../../skills/constants";
 import { chatFolders, chatThreads } from "../../../../db";
-import { canViewThread } from "../../../../permissions/permissions";
+import {
+  canViewThread,
+  isOtherAccountsPrivateThread,
+} from "../../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../../permissions/public-access";
 import {
   PCM_PLAYBACK_FORMAT,
@@ -808,6 +811,14 @@ export class ChatFileRepository {
               namespaceFiles !== null &&
               namespaceFiles.length === 0 &&
               referencedByStoredRecord === false;
+            const isInProcessUnknownCallerFile =
+              request === undefined &&
+              inProcessCaller !== undefined &&
+              data.threadId !== SKILL_AVATAR_STORAGE_NAMESPACE &&
+              namespaceEvidence !== null &&
+              namespaceEvidence.fileCount > 0 &&
+              namespaceEvidence.callerOwnsAFile &&
+              referencedByStoredRecord === false;
             if (isExpiredIncognitoImageLoad) {
               // Incognito threads live only in browser storage and leave no
               // server tombstone when their stored files expire or are purged.
@@ -820,6 +831,38 @@ export class ChatFileRepository {
                   storageType: agentEnv.CHAT_STORAGE_TYPE,
                   isPublic: user.isPublic,
                   fileExtension: knownFileExtension(data.filename),
+                },
+              );
+            } else if (isInProcessUnknownCallerFile) {
+              // An in-process tool (e.g. describe_image) asked for a filename
+              // not stored in a healthy, unreferenced namespace where the
+              // caller's own files are intact. We return ownFilePaths below so
+              // the model can pick a real stored path (prod GNdc_euPJnoTvVat).
+              logger.info(
+                OperationalOutcome.IN_PROCESS_UNKNOWN_CHAT_FILE_REFUSED,
+                {
+                  storageType: agentEnv.CHAT_STORAGE_TYPE,
+                  isPublic: user.isPublic,
+                  namespaceListing: namespaceEvidence,
+                  namespaceIsCallerLead:
+                    !!user.leadId &&
+                    data.threadId.toLowerCase() === user.leadId.toLowerCase(),
+                  refusalDetail: {
+                    ...requestEvidence,
+                    attachmentTargetTag: await attachmentTargetTag(
+                      targetUrl,
+                      targetUrl,
+                    ),
+                    threadIdIsUuid: isThreadNamespaceCandidate(data.threadId),
+                    namespaceReferenceLookup:
+                      namespaceReferences === undefined
+                        ? "not-applicable"
+                        : namespaceReferences === null
+                          ? "failed"
+                          : "completed",
+                    inProcessCaller: boundedCaller,
+                    fileExtension: knownFileExtension(data.filename),
+                  },
                 },
               );
             } else {
@@ -1017,14 +1060,7 @@ export class ChatFileRepository {
         );
 
         if (!hasAccess) {
-          // A signed-out caller whose lead does not own the thread asked for a
-          // private file it cannot hold: the normal answer to a stale or foreign
-          // link (prod bWeeovlaMGO8z1HE: thread of a deleted account). Signed-in
-          // callers and the thread's own lead being refused stay errors.
-          const logAccessDenied = isForeignAnonymousCaller(user, thread.leadId)
-            ? logger.info.bind(logger)
-            : logger.error.bind(logger);
-          logAccessDenied("User does not have permission to access file", {
+          const accessDeniedMeta = {
             userId: user.id || "public",
             isPublic: user.isPublic,
             threadId: data.threadId,
@@ -1038,7 +1074,36 @@ export class ChatFileRepository {
               leadMatchesThread:
                 thread.leadId === null ? null : user.leadId === thread.leadId,
             },
-          });
+          };
+          if (isOtherAccountsPrivateThread(user, thread)) {
+            // Same policy as thread/message reads (permissions.ts): an
+            // account's private thread read without its owner's session
+            // (different account + different lead, or signed-out guest) is an
+            // expected policy refusal, not a server error (prod F8y0hn2vxmg4oUTh).
+            logger.info(
+              OperationalOutcome.PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED,
+              {
+                operation: "read-file",
+                ...accessDeniedMeta,
+              },
+            );
+          } else {
+            // A signed-out caller whose lead does not own the thread asked for a
+            // private file it cannot hold: the normal answer to a stale or foreign
+            // link (prod bWeeovlaMGO8z1HE: thread of a deleted account). Signed-in
+            // callers on the creator's own lead, moderation-hidden threads, and
+            // folder-permission denials stay errors.
+            const logAccessDenied = isForeignAnonymousCaller(
+              user,
+              thread.leadId,
+            )
+              ? logger.info.bind(logger)
+              : logger.error.bind(logger);
+            logAccessDenied(
+              "User does not have permission to access file",
+              accessDeniedMeta,
+            );
+          }
           return {
             source: null,
             denialCode: "attachment-thread-access-denied",

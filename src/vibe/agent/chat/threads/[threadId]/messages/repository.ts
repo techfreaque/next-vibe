@@ -85,6 +85,7 @@ import {
   canPostInThread,
   canViewThread,
   getPublicMessageModerationRole,
+  isOtherAccountsPrivateThread,
 } from "../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../permissions/public-access";
 import { withOwnedPostedAttachments } from "../../../posted-attachment-access";
@@ -1620,7 +1621,7 @@ export class MessagesRepository {
       if (
         !(await canReadThread(thread, user, logger, locale, "list-messages"))
       ) {
-        return withRouteFailureSource(
+        const failure = withRouteFailureSource(
           fail({
             message: t("get.errors.forbidden.accessRecovery"),
             errorType: ErrorResponseTypes.FORBIDDEN,
@@ -1629,6 +1630,13 @@ export class MessagesRepository {
           "chat-thread-read-access",
           { rootFolder: thread.rootFolderId, hasOwner: thread.userId !== null },
         );
+        if (isOtherAccountsPrivateThread(user, thread)) {
+          // canReadThread already recorded PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED
+          // at info; mark reported so the HTTP wrapper does not emit a duplicate
+          // 403 warning (prod mb0GDk-wd3MfnW9w).
+          markHttpRefusalReported(failure);
+        }
+        return failure;
       }
 
       const limit = messagePageSize(data.limit);

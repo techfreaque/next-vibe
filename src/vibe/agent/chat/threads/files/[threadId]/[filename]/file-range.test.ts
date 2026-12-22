@@ -536,6 +536,7 @@ test.each([
   }
   const { ChatFileRepository } = await import("./repository");
   const logger = createEndpointLogger(false, defaultLocale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
   const user: JWTPublicPayloadType = {
     isPublic: true,
@@ -551,10 +552,11 @@ test.each([
       "resolve-media-reference",
     );
     expect(missing.failure).toBe("attachment-no-thread-or-metadata");
-    expect(error.mock.calls.map(([message]) => message)).toEqual([
-      "Chat file not found: no thread row and no file metadata",
+    expect(error).not.toHaveBeenCalled();
+    expect(info.mock.calls.map(([message]) => message)).toEqual([
+      OperationalOutcome.IN_PROCESS_UNKNOWN_CHAT_FILE_REFUSED,
     ]);
-    expect(error.mock.calls[0]?.[1]).toMatchObject({
+    expect(info.mock.calls[0]?.[1]).toMatchObject({
       // The fixture namespace holds the stored attachment of this lead.
       namespaceListing: {
         fileCount: expect.any(Number),
@@ -587,6 +589,7 @@ test.each([
     ]);
     expect(error.mock.calls).toHaveLength(2);
   } finally {
+    info.mockRestore();
     error.mockRestore();
   }
 });
@@ -594,6 +597,7 @@ test.each([
 test("a missing file measures how far its id is from the closest stored id (prod qb895GIF)", async () => {
   const { ChatFileRepository } = await import("./repository");
   const logger = createEndpointLogger(false, defaultLocale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
   const user: JWTPublicPayloadType = {
     isPublic: true,
@@ -612,11 +616,12 @@ test("a missing file measures how far its id is from the closest stored id (prod
       "generate_image",
     );
     expect(missing.failure).toBe("attachment-no-thread-or-metadata");
+    expect(error).not.toHaveBeenCalled();
     // Read before toMatchObject, which writes its matchers into the object.
-    expect(JSON.stringify(error.mock.calls[0]?.[1])).toMatch(
+    expect(JSON.stringify(info.mock.calls[0]?.[1])).toMatch(
       /"nearestFileIdDistance":[12],/,
     );
-    expect(error.mock.calls[0]?.[1]).toMatchObject({
+    expect(info.mock.calls[0]?.[1]).toMatchObject({
       namespaceListing: {
         callerOwnsAFile: true,
         sameExtensionFiles: 0,
@@ -625,15 +630,17 @@ test("a missing file measures how far its id is from the closest stored id (prod
       },
       refusalDetail: { fileExtension: ".png", inProcessCaller: "generate_image" },
     });
-    expect(JSON.stringify(error.mock.calls)).not.toContain(stem);
+    expect(JSON.stringify(info.mock.calls)).not.toContain(stem);
   } finally {
+    info.mockRestore();
     error.mockRestore();
   }
 });
 
-test("an AI tool naming an id never stored in its own thread logs the error and gets the caller's stored paths (prod nQggUZqh)", async () => {
+test("an AI tool naming an id never stored in its own thread counts the outcome and gets the caller's stored paths (prod nQggUZqh / GNdc_euPJnoTvVat)", async () => {
   const { ChatFileRepository } = await import("./repository");
   const logger = createEndpointLogger(false, defaultLocale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
   const user: JWTPublicPayloadType = {
     isPublic: true,
@@ -654,8 +661,9 @@ test("an AI tool naming an id never stored in its own thread logs the error and 
       "ImageCrop",
     );
     expect(missing.failure).toBe("attachment-no-thread-or-metadata");
-    expect(error.mock.calls.map(([message]) => message)).toEqual([
-      "Chat file not found: no thread row and no file metadata",
+    expect(error).not.toHaveBeenCalled();
+    expect(info.mock.calls.map(([message]) => message)).toEqual([
+      OperationalOutcome.IN_PROCESS_UNKNOWN_CHAT_FILE_REFUSED,
     ]);
     const { buildStorageFilePath } = await import(
       "../../../../storage/storage-url"
@@ -665,6 +673,7 @@ test("an AI tool naming an id never stored in its own thread logs the error and 
     );
     expect(missing.ownFilePaths?.length).toBeLessThanOrEqual(10);
   } finally {
+    info.mockRestore();
     error.mockRestore();
   }
 });
@@ -1191,6 +1200,57 @@ test("counts a same-origin image load from an expired incognito thread with an e
       expect.objectContaining({
         isPublic: true,
         fileExtension: ".webp",
+      }),
+    );
+    expect(error).not.toHaveBeenCalled();
+  } finally {
+    info.mockRestore();
+    error.mockRestore();
+  }
+});
+
+test("counts an in-process tool lookup for an unknown file in a healthy caller-owned namespace (prod GNdc_euPJnoTvVat)", async () => {
+  const { ChatFileRepository } = await import("./repository");
+  const { getStorageAdapter } = await import("../../../../storage");
+
+  const callerUserId = "66666666-6666-4666-8666-666666666666";
+  const callerNamespace = crypto.randomUUID();
+  const uploaded = await getStorageAdapter().uploadFile(bytes, {
+    filename: "real.webp",
+    mimeType: "image/webp",
+    threadId: callerNamespace,
+    userId: callerUserId,
+  });
+  const logger = createEndpointLogger(false, defaultLocale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+
+  try {
+    const result = await ChatFileRepository.getFile(
+      {
+        threadId: callerNamespace,
+        filename: "00000000-0000-4000-8000-000000000000.webp",
+      },
+      {
+        isPublic: false,
+        id: callerUserId,
+        leadId,
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      logger,
+      defaultLocale,
+      "describe_image",
+    );
+    expect(result.buffer.length).toBe(0);
+    expect(result.failure).toBe("attachment-no-thread-or-metadata");
+    expect(result.ownFilePaths).toEqual([uploaded.url]);
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.IN_PROCESS_UNKNOWN_CHAT_FILE_REFUSED,
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({
+          inProcessCaller: "describe_image",
+          fileExtension: ".webp",
+        }),
       }),
     );
     expect(error).not.toHaveBeenCalled();

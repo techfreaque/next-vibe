@@ -108,6 +108,39 @@ export function isForeignOwnerOnlyResource(
   return !resource.leadId || resource.leadId !== user.leadId;
 }
 
+/**
+ * True when a caller without the owning session asks to read a visible
+ * private thread owned by another account (either a signed-out guest or a
+ * signed-in account on a different browser lead). Owner-only is the policy
+ * and the denial is its complete answer; same-lead signed-in mismatches,
+ * moderation-hidden threads, and folder-permission denials return false so
+ * they stay visible as warnings/errors.
+ */
+export function isOtherAccountsPrivateThread(
+  user: JwtPayloadType,
+  thread: Pick<
+    ChatThread,
+    "rootFolderId" | "userId" | "leadId" | "moderationStatus"
+  >,
+): boolean {
+  if (
+    thread.moderationStatus !== ThreadModerationStatus.VISIBLE ||
+    thread.rootFolderId !== DefaultFolderId.PRIVATE ||
+    thread.userId === null
+  ) {
+    return false;
+  }
+  if (user.isPublic) {
+    return true;
+  }
+  return (
+    thread.userId !== user.id &&
+    thread.leadId !== null &&
+    Boolean(user.leadId) &&
+    thread.leadId !== user.leadId
+  );
+}
+
 type FolderPermission =
   | "rolesView"
   | "rolesManage"
@@ -786,11 +819,7 @@ export async function canViewThread(
       // whole answer. A signed-in account on the creator's own lead and
       // folder-permission denials keep the warning.
       const otherAccountsPrivateThread =
-        gate === "owner-only" &&
-        thread.rootFolderId === DefaultFolderId.PRIVATE &&
-        thread.userId !== null &&
-        (user.isPublic ||
-          denial.refusalDetail.leadRelationship === "different-lead");
+        gate === "owner-only" && isOtherAccountsPrivateThread(user, thread);
       if (scriptedOutcome !== null) {
         logger.info(scriptedOutcome, denial);
       } else if (otherAccountsPrivateThread) {

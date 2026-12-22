@@ -23,7 +23,10 @@ import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { withRouteFailureSource } from "next-vibe/logger/security-event";
+import {
+  markHttpRefusalReported,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
@@ -36,6 +39,7 @@ import {
   canRenameThread,
   canUpdateThread,
   canViewThread,
+  isOtherAccountsPrivateThread,
 } from "../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../permissions/public-access";
 import { ownsComposerSelection } from "../../settings/thread-selection";
@@ -158,10 +162,27 @@ export class ThreadByIdRepository {
       }
 
       if (!(await canViewThread(user, thread, folder, logger, locale))) {
-        return fail({
-          message: t("get.errors.forbidden.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+        const failure = withRouteFailureSource(
+          fail({
+            message: t("get.errors.forbidden.title"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "handler-result",
+          "chat-thread-read-access",
+          {
+            rootFolder: thread.rootFolderId,
+            hasOwner: thread.userId !== null,
+          },
+        );
+        if (isOtherAccountsPrivateThread(user, thread)) {
+          logger.info(OperationalOutcome.PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED, {
+            operation: "get-thread",
+            rootFolder: thread.rootFolderId,
+            actor: user.isPublic ? "guest" : "authenticated",
+          });
+          markHttpRefusalReported(failure);
+        }
+        return failure;
       }
 
       logger.debug("Thread found successfully", { threadId: thread.id });
@@ -273,19 +294,27 @@ export class ThreadByIdRepository {
 
       const canUpdate = isRename ? canRenameThread : canUpdateThread;
       if (!(await canUpdate(user, existingThread, folder, logger, locale))) {
-        return fail({
-          message: t("patch.errors.forbidden.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("patch.errors.forbidden.title"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "handler-result",
+          "chat-thread-update-forbidden",
+        );
       }
 
       const updatesDefaults =
         data.defaultModel !== undefined || data.defaultSkill !== undefined;
       if (updatesDefaults && !ownsComposerSelection(user, existingThread)) {
-        return fail({
-          message: t("patch.errors.forbidden.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("patch.errors.forbidden.title"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "handler-result",
+          "chat-thread-composer-selection-forbidden",
+        );
       }
 
       const selectionOnly =
@@ -580,10 +609,14 @@ export class ThreadByIdRepository {
       );
 
       if (!canDelete) {
-        return fail({
-          message: t("delete.errors.forbidden.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("delete.errors.forbidden.title"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "handler-result",
+          "chat-thread-delete-forbidden",
+        );
       }
 
       // Collect message ids BEFORE the cascade delete — materialized cortex
