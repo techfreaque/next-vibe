@@ -306,11 +306,21 @@ export class SmtpRepository {
         );
       }
 
-      const primaryAccount = await this.getSmtpAccountWithCriteria(
+      const accountLookup = await this.getSmtpAccountWithCriteria(
         data.selectionCriteria,
         logger,
         data.singleAttempt?.fromEmail,
       );
+      if (accountLookup.status === "databaseError") {
+        return fail({
+          message: t("sending.errors.server.detail", {
+            error: accountLookup.error,
+          }),
+          errorType: ErrorResponseTypes.DATABASE_ERROR,
+        });
+      }
+      const primaryAccount =
+        accountLookup.status === "found" ? accountLookup.account : null;
       if (!primaryAccount) {
         if (
           isMailSinkActive() &&
@@ -621,7 +631,11 @@ export class SmtpRepository {
     selectionCriteria: SmtpSelectionCriteria,
     logger: EndpointLogger,
     requiredFromEmail?: string,
-  ): Promise<SmtpAccountShape | null> {
+  ): Promise<
+    | { status: "found"; account: SmtpAccountShape }
+    | { status: "none" }
+    | { status: "databaseError"; error: string }
+  > {
     try {
       const sqlConditions = [...SmtpRepository.SMTP_ACTIVE_CONDITIONS];
 
@@ -693,7 +707,7 @@ export class SmtpRepository {
 
       if (rows.length === 0) {
         if (requiredFromEmail) {
-          return null;
+          return { status: "none" };
         }
         if (isLeadCampaign) {
           logger.error(
@@ -707,7 +721,7 @@ export class SmtpRepository {
               language: selectionCriteria.language ?? null,
             },
           );
-          return null;
+          return { status: "none" };
         }
 
         logger.info("No accounts match criteria, trying fallback");
@@ -735,7 +749,7 @@ export class SmtpRepository {
             country: selectionCriteria.country ?? null,
             language: selectionCriteria.language ?? null,
           });
-          return null;
+          return { status: "none" };
         }
 
         logger.info("Using fallback SMTP account", {
@@ -743,16 +757,17 @@ export class SmtpRepository {
           accountName: fallbackRows[0].name,
         });
 
-        return SmtpRepository.toSmtpShape(fallbackRows[0]);
+        return {
+          status: "found",
+          account: SmtpRepository.toSmtpShape(fallbackRows[0]),
+        };
       }
 
-      return SmtpRepository.toSmtpShape(rows[0]);
+      return { status: "found", account: SmtpRepository.toSmtpShape(rows[0]) };
     } catch (error) {
-      logger.error(
-        "Error getting SMTP account with criteria",
-        parseError(error),
-      );
-      return null;
+      const parsed = parseError(error);
+      logger.error("Error getting SMTP account with criteria", parsed);
+      return { status: "databaseError", error: parsed.message };
     }
   }
 
