@@ -9,6 +9,7 @@ import {
   classifyMicrophoneUnavailableLog,
   getDevicePlatform,
   getMicrophoneErrorMessage,
+  hasLiveAudioTrack,
   isAndroidWebView,
   isIosInAppBrowser,
   isMicrophonePromptDismissed,
@@ -444,5 +445,32 @@ describe("STT handled device and browser outcomes (prod 2026-12-14)", () => {
         diagnostics: { ...noApi.diagnostics, isSecureContext: false },
       }),
     ).toEqual({ level: "warn", message: "STT: Microphone stream unavailable" });
+  });
+
+  it("detects when a MediaStream no longer has a live audio track before cycling MediaRecorder (prod isStI6MhK8ZtZ0Yj)", () => {
+    expect(
+      hasLiveAudioTrack({
+        active: true,
+        getAudioTracks: () => [{ readyState: "live" }],
+      }),
+    ).toBe(true);
+    expect(
+      hasLiveAudioTrack({
+        active: false,
+        getAudioTracks: () => [{ readyState: "live" }],
+      }),
+    ).toBe(false);
+    expect(
+      hasLiveAudioTrack({
+        active: true,
+        getAudioTracks: () => [{ readyState: "ended" }],
+      }),
+    ).toBe(false);
+    expect(
+      hasLiveAudioTrack({
+        active: true,
+        getAudioTracks: () => [],
+      }),
+    ).toBe(false);
   });
 });

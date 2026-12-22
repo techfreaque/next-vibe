@@ -428,6 +428,24 @@ const CHUNK_SEAL_THRESHOLD_MS = 3 * 60 * 1000; // only seal at silence when chun
 const MAX_CHUNK_MS = 4 * 60 * 1000; // force-seal at 4 minutes regardless
 const RECORDER_DATA_INTERVAL_MS = 1_000;
 
+/**
+ * Whether a captured MediaStream still has a live audio track that a new
+ * MediaRecorder chunk can record from. When the OS revokes the mic or a
+ * headset disconnects, Chrome stops the active MediaRecorder and fires
+ * `onstop` with `stream.active === false` (or all tracks `"ended"`); calling
+ * `new MediaRecorder(stream).start()` inside `onstop` then throws
+ * `NotSupportedError` uncaught (prod isStI6MhK8ZtZ0Yj).
+ */
+export function hasLiveAudioTrack(stream: {
+  active?: boolean;
+  getAudioTracks: () => ReadonlyArray<{ readyState: string }>;
+}): boolean {
+  if (stream.active === false) {
+    return false;
+  }
+  return stream.getAudioTracks().some((track) => track.readyState === "live");
+}
+
 export function useEdenAISpeech({
   onTranscript,
   onError,
@@ -1016,45 +1034,109 @@ export function useEdenAISpeech({
 
         // startChunkRecorder: creates a fresh MediaRecorder on the existing stream.
         // Each stop() produces one complete, self-contained file (proper container header).
-        const startChunkRecorder = (): void => {
-          const rec = preferredMime
-            ? new MediaRecorder(stream, { mimeType: preferredMime })
-            : new MediaRecorder(stream);
-          mediaRecorderRef.current = rec;
-          audioChunksRef.current = [];
+        const startChunkRecorder = (isCycle: boolean): boolean => {
+          try {
+            const rec = preferredMime
+              ? new MediaRecorder(stream, { mimeType: preferredMime })
+              : new MediaRecorder(stream);
+            mediaRecorderRef.current = rec;
+            audioChunksRef.current = [];
 
-          rec.ondataavailable = (event): void => {
-            if (mediaRecorderRef.current === rec && event.data.size > 0) {
-              audioChunksRef.current.push(event.data);
-            }
-          };
+            rec.ondataavailable = (event): void => {
+              if (mediaRecorderRef.current === rec && event.data.size > 0) {
+                audioChunksRef.current.push(event.data);
+              }
+            };
 
-          rec.addEventListener("error", (event): void => {
-            logger.error("STT: MediaRecorder error", {
-              operation: "startChunkRecorder",
-              eventType: event.type,
-              mimeType: rec.mimeType,
-              recorderState: rec.state,
+            rec.addEventListener("error", (event): void => {
+              logger.error("STT: MediaRecorder error", {
+                operation: "startChunkRecorder",
+                eventType: event.type,
+                mimeType: rec.mimeType,
+                recorderState: rec.state,
+              });
             });
-          });
 
-          rec.onstop = (): void => {
-            // Only seal if this stop was a mid-recording chunk cycle (not the final stop).
-            // The final stop is detected via activeRecordingRef being false.
-            if (activeRecordingRef.current) {
-              sealCurrentChunk();
-              chunkStartTime.value = Date.now();
-              silenceStartRef.current = null;
-              startChunkRecorder();
-            } else {
-              logger.debug("STT: Final recording stopped, processing...");
+            rec.onstop = (): void => {
+              // Only seal and cycle if recording is still active and the mic
+              // stream still has a live audio track. If the OS ended the track
+              // (e.g. audio focus loss), finalize already-recorded audio
+              // instead of restarting MediaRecorder on an ended stream.
+              if (activeRecordingRef.current) {
+                if (!hasLiveAudioTrack(stream)) {
+                  logger.warn("STT: Microphone track ended during recording", {
+                    streamActive: stream.active,
+                    trackStates: stream
+                      .getAudioTracks()
+                      .map((track) => track.readyState)
+                      .join(","),
+                    mimeType: rec.mimeType,
+                  });
+                  activeRecordingRef.current = false;
+                  recordingStoppedAtRef.current = Date.now();
+                  setIsRecording(false);
+                  setIsPaused(false);
+                  void processRecording();
+                  return;
+                }
+                sealCurrentChunk();
+                chunkStartTime.value = Date.now();
+                silenceStartRef.current = null;
+                startChunkRecorder(true);
+              } else {
+                logger.debug("STT: Final recording stopped, processing...");
+                void processRecording();
+              }
+            };
+
+            // Collect data during recording so a final empty dataavailable event
+            // cannot discard bytes the encoder has already produced.
+            rec.start(RECORDER_DATA_INTERVAL_MS);
+            return true;
+          } catch (startErr) {
+            const parsed = parseError(startErr);
+            const errorName =
+              startErr instanceof DOMException || startErr instanceof Error
+                ? startErr.name
+                : null;
+            const trackStates = stream
+              .getAudioTracks()
+              .map((track) => track.readyState)
+              .join(",");
+            if (isCycle) {
+              logger.error("STT: Failed to restart chunk recorder", {
+                error: parsed.message,
+                errorName,
+                mimeType: preferredMime ?? null,
+                streamActive: stream.active,
+                trackStates,
+                sealedChunkCount: sealedChunksRef.current.length,
+              });
+              activeRecordingRef.current = false;
+              recordingStoppedAtRef.current = Date.now();
+              setIsRecording(false);
+              setIsPaused(false);
               void processRecording();
+            } else {
+              const errorMsg =
+                startErr instanceof DOMException || startErr instanceof Error
+                  ? getMicrophoneErrorMessage(startErr.name, t, {
+                      errorMessage: startErr.message,
+                    })
+                  : t("hooks.stt.failed-to-start");
+              logger.error("STT: Failed to start recording", {
+                error: parsed.message,
+                errorName,
+                mimeType: preferredMime ?? null,
+                streamActive: stream.active,
+                trackStates,
+              });
+              setError(errorMsg);
+              onError?.(errorMsg, { errorName, alreadyLogged: true });
+              cleanup();
             }
-          };
-
-          // Collect data during recording so a final empty dataavailable event
-          // cannot discard bytes the encoder has already produced.
-          rec.start(RECORDER_DATA_INTERVAL_MS);
+            return false;
+          }
         };
 
         activeRecordingRef.current = true;
@@ -1062,7 +1144,10 @@ export function useEdenAISpeech({
         recordingStartedAtRef.current = Date.now();
         inputPeakRmsRef.current = null;
         inputLevelSamplesRef.current = 0;
-        startChunkRecorder();
+        if (!startChunkRecorder(false)) {
+          activeRecordingRef.current = false;
+          return;
+        }
         setIsRecording(true);
         logger.debug("STT: Recording started");
 
