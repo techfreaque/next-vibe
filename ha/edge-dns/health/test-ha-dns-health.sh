@@ -225,6 +225,17 @@ setup "$S1" DIRECT_SCOPE=off; sweeps 1
 resp "$S1" 503 next-vibe-app:3000 "unavailable"; sweeps 2
 grep -q "node s1 ($S1) REMOVED from rotation" "$W/run/log" && ok "removal logged with open peer" || bad "removal not logged with open peer"
 
+echo "== P: simultaneous probe failures preserve both published addresses"
+setup "$S1" DIRECT_SCOPE=off; sweeps 1
+resp "$S1" 503 next-vibe-app:3000 "unavailable"
+resp "$S2" 503 next-vibe-app-ha:3000 "unavailable"
+sweeps 2; expect "both addresses retained without a passing origin" "$S2 $S1 "
+grep -q 'REMOVED from rotation' "$W/run/log" && bad "false removal recorded" || ok "no false removals"
+grep -q 'no passing origin' "$W/run/log" && ok "both probe failures remain reported" || bad "no-passing-origin evidence lost"
+resp "$S2" 200 next-vibe-app-ha:3000 "$good"
+sweeps 3; expect "failed S1 removed once S2 requalifies" "$S2 "
+[ "$(grep -c 'node s1 .* REMOVED from rotation' "$W/run/log")" = 1 ] && ok "actual removal recorded once" || bad "expected one actual removal"
+
 echo "== S: steal shed: a passing edge asks to leave while the peer serves"
 setup $S1; sweeps 2; expect "baseline" "$S2 $S1 "
 printf '200\nnext-vibe-app:3000\n%s\n\n\nX-HA-Shed: host-cpu-steal\n' "$good" > "$SCEN/$S1"

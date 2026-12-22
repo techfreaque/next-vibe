@@ -237,6 +237,8 @@ note_pass(){
 
 render(){ # render the healthy A set into the zone; bump serial + rewrite only on change
   ips="$*"
+  oldset="$(grep -E '^@[[:space:]]+[0-9]+[[:space:]]+IN[[:space:]]+A' "$ZONE_FILE" 2>/dev/null | awk '{print $NF}' | sort | tr '\n' ' ')"
+  published_set="$oldset"
   if [ -z "$ips" ]; then
     origin_states=""
     for n in $(node_names); do
@@ -262,7 +264,6 @@ render(){ # render the healthy A set into the zone; bump serial + rewrite only o
   fi
   # canonical healthy set for change-detection (sorted, space-joined)
   newset="$(for ip in $ips; do echo "$ip"; done | sort | tr '\n' ' ')"
-  oldset="$(grep -E '^@[[:space:]]+[0-9]+[[:space:]]+IN[[:space:]]+A' "$ZONE_FILE" 2>/dev/null | awk '{print $NF}' | sort | tr '\n' ' ')"
   # unchanged set AND template not edited since the last render → leave zone
   # (and serial) alone. Editing the template (static records) re-renders.
   oldttl="$(awk '$1=="@" && $3=="IN" && $4=="A" {print $2; exit}' "$ZONE_FILE" 2>/dev/null)"
@@ -284,7 +285,8 @@ render(){ # render the healthy A set into the zone; bump serial + rewrite only o
   sed -e "s/@@SERIAL@@/${serial}/" "$ZONE_TMPL" \
     | awk -v apex="$apex" -v www="$www" '/^;;APEX_A_RECORDS;;$/ { printf apex; next } /^;;WWW_A_RECORDS;;$/ { printf www; next } { print }' > "$tmp"
   chmod 644 "$tmp"              # mktemp is 0600; pdns (setuid=pdns) must read it
-  mv "$tmp" "$ZONE_FILE"
+  mv "$tmp" "$ZONE_FILE" || return 1
+  published_set="$newset"
   log "apex A changed: [${oldset}] -> [${newset}] — zone rewritten (serial ${serial}); ha-dns-publish reloads the zone and purges cached address answers"
 }
 
@@ -330,9 +332,7 @@ sweep(){ # one probe round over all nodes + render
         for o in $(node_names); do
           [ "$o" = "$n" ] || [ -f "$(dirname "$ZONE_FILE")/drain.$o" ] || others_open=1
         done
-        if [ "$others_open" = 1 ]; then
-          log "node $n ($ip) REMOVED from rotation (failed $(getc "$n" fail) probes); last probe: $REASON"
-        elif [ "$(getc "$n" fail)" -eq "$FAIL_THRESHOLD" ]; then
+        if [ "$others_open" = 0 ] && [ "$(getc "$n" fail)" -eq "$FAIL_THRESHOLD" ]; then
           log "node $n ($ip) failed $(getc "$n" fail) probes; every other node is drained, so the zone keeps its address"
         fi
       fi
@@ -363,7 +363,18 @@ sweep(){ # one probe round over all nodes + render
     fi
     healthy="$healthy $(node_ip "$n")"
   done
-  render $healthy
+  render $healthy || return 1
+  # Leaving the probe's passing set does not always remove a published
+  # address. With both probes failing the fallback can keep both addresses.
+  # Report a removal when the zone first drops a failed, undrained origin.
+  for n in $(node_names); do
+    member "$n" && continue
+    [ ! -f "$(dirname "$ZONE_FILE")/drain.$n" ] && [ -s "$STATE_DIR/$n.why" ] || continue
+    ip="$(node_ip "$n")"
+    case " $oldset" in *" $ip "*) ;; *) continue ;; esac
+    case " $published_set" in *" $ip "*) continue ;; esac
+    log "node $n ($ip) REMOVED from rotation (failed $(getc "$n" fail) probes); last probe: $(cat "$STATE_DIR/$n.why")"
+  done
 }
 
 # Tests source the script with HA_DNS_HEALTH_LIB=1 to drive sweep() by hand.
