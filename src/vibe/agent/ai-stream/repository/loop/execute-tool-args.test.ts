@@ -602,6 +602,39 @@ describe("normalizeExecuteToolArgs", () => {
     expect(normalizeExecuteToolArgs(approve)).toEqual(approve);
   });
 
+  it("moves a nested wait to the envelope for local ai-run (prod lA7LBZ7G)", () => {
+    const request = {
+      toolName: "ai-run",
+      input: {
+        skill: "vibe-coder",
+        prompt: "Check build status",
+        callbackMode: "wait",
+      },
+    };
+    const expected = {
+      toolName: "ai-run",
+      input: {
+        skill: "vibe-coder",
+        prompt: "Check build status",
+      },
+      callbackMode: "wait",
+    };
+    expect(normalizeExecuteToolArgs(request)).toEqual(expected);
+    expect(
+      normalizeExecuteToolArgs({ ...request, callbackMode: "wait" }),
+    ).toEqual(expected);
+
+    const conflicting = { ...request, callbackMode: "detach" };
+    const remote = { ...request, instanceId: "peer" };
+    const nestedDetach = {
+      ...request,
+      input: { ...request.input, callbackMode: "detach" },
+    };
+    expect(normalizeExecuteToolArgs(conflicting)).toEqual(conflicting);
+    expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
+    expect(normalizeExecuteToolArgs(nestedDetach)).toEqual(nestedDetach);
+  });
+
   it("leaves valid and unrecoverable args unchanged", () => {
     const valid = {
       toolName: "rename-thread",

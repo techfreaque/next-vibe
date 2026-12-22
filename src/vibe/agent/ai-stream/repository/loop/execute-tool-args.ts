@@ -91,6 +91,7 @@ import {
   parsesAsJson,
   repairToolArguments,
 } from "../../providers/shared/tool-args-repair";
+import { AI_RUN_ALIAS } from "../../run/constants";
 import { reescapeLooseJsonObject } from "./loose-json-record";
 
 interface ArgsRecord {
@@ -1022,11 +1023,12 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   const mode = out["callbackMode"];
   const renameTarget = out["toolName"];
   const renameInput = out["input"];
-  // DeepSeek put the default wait control beside the local image prompt.
+  // DeepSeek put the default wait control beside the local image prompt, and
+  // GLM 5.3 Uncensored put it inside local ai-run input (prod lA7LBZ7G).
   // Keep the explicit mode on the envelope and preserve conflicting modes
   // and peer input for validation.
   if (
-    mediaTarget === IMAGE_GEN_ALIAS &&
+    (mediaTarget === IMAGE_GEN_ALIAS || mediaTarget === AI_RUN_ALIAS) &&
     out["instanceId"] === undefined &&
     (mode === undefined || mode === CallbackMode.WAIT) &&
     isRecord(renameInput) &&
