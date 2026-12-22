@@ -1980,6 +1980,9 @@ describe("model tool arguments", () => {
     const path = "/documents/notes/plan.md";
     expect(validator.safeParse({ path, find: "draft", replace: "final" }).error?.message)
       .toContain("To replace text, call cortex-edit with path, find and replace.");
+    expect(validator.safeParse({ path, find: "draft", maxLines: 5 }).error?.message)
+      .toContain("Omit find. To locate text, call cortex-search with query if that tool is available.");
+    expect(validator.safeParse({ path, maxLines: 5 }).success).toBe(true);
     expect(validator.safeParse({ path, startLine: 3, maxLines: 5 }).success).toBe(true);
   });
 

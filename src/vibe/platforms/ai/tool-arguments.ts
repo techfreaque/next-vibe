@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import {
   CORTEX_EDIT_ALIAS,
+  CORTEX_SEARCH_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../agent/cortex/constants";
 import {
@@ -564,6 +565,15 @@ export function unknownToolFields(
       ) {
         hints.push(
           `To replace text, call ${CORTEX_EDIT_ALIAS} with path, find and replace. To read the file, omit find and replace`,
+        );
+      } else if (
+        key === "find" &&
+        properties &&
+        Object.hasOwn(properties, "path") &&
+        Object.hasOwn(properties, "maxLines")
+      ) {
+        hints.push(
+          `Omit find. To locate text, call ${CORTEX_SEARCH_ALIAS} with query if that tool is available. To read an excerpt, send path and optionally startLine and maxLines`,
         );
       } else if (
         path === "input" &&
