@@ -80,6 +80,7 @@ export const SKILL_ID_ALIASES: Record<string, string> = {
   cheapSmart: "cheap-smart",
   // Legacy merged skill+variant IDs stored with hyphen instead of __ separator
   "researcher-budget": "researcher__budget",
+  "thea-oracle": "thea__oracle",
   // March 2026 forum bots: the science bot maps cleanly onto Scientist
   "science-bot": "scientist",
 };

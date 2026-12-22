@@ -5,7 +5,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import type { UseEndpointOptions } from "next-vibe/unified-ui/hooks/endpoint-types";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { isValidSkillLookupId } from "../../chat/slugify";
+import { isValidSkillLookupId, parseSkillId } from "../../chat/slugify";
 import type definitions from "./definition";
 
 type SkillEndpoint = typeof definitions;
@@ -38,6 +38,10 @@ describe("isValidSkillLookupId", () => {
     expect(isValidSkillLookupId("devil'sAdvocate")).toBe(true);
     expect(isValidSkillLookupId("freeSpeechActivist")).toBe(true);
     expect(isValidSkillLookupId("researcher-budget")).toBe(true);
+    expect(parseSkillId("thea-oracle")).toEqual({
+      skillId: "thea",
+      variantId: "oracle",
+    });
     expect(isValidSkillLookupId("thea__cheapSmart")).toBe(true);
     expect(isValidSkillLookupId(crypto.randomUUID())).toBe(true);
     expect(isValidSkillLookupId(`${crypto.randomUUID()}__default`)).toBe(true);
@@ -99,6 +103,7 @@ describe("useSkill", () => {
         "thea__brilliant",
         "thea__uncensored",
         "thea__cheap-smart",
+        "thea-oracle",
         "devil'sAdvocate",
       ]) {
         useEndpoint.mockClear();
