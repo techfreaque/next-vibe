@@ -116,6 +116,7 @@ export const CHAT_PICKS = {
   ],
   veniceVsOpenrouter: [
     ChatModelId.GLM_5_3_UNCENSORED,
+    ChatModelId.GLM_5_3_FLASH_UNCENSORED,
     ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
     ChatModelId.VENICE_UNCENSORED,
     ChatModelId.KIMI_K3_1_PRO_UNCENSORED,

@@ -126,7 +126,7 @@ export const RELATED_MODEL_SPECS: Partial<
   ],
   "model-refresh-uncensored-providers": [
     { model: ChatModelId.QWEN_3_6_PLUS_UNCENSORED },
-    { pair: [ChatModelId.GLM_5_3, ChatModelId.GLM_5_3_UNCENSORED] },
+    { model: ChatModelId.GLM_5_3_FLASH_UNCENSORED },
     {
       pair: [
         ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
