@@ -225,6 +225,11 @@ it("reads an own Cortex download link in-process for its owner and never calls t
       success: false,
       errorType: ErrorResponseTypes.FORBIDDEN,
     });
+    expect(own.success ? null : httpFailureSource(own)).toMatchObject({
+      stage: "handler-result",
+      denialCode: "fetch-target-own-instance-url",
+      evidence: { pathCategory: "api" },
+    });
     expect(service).not.toHaveBeenCalled();
   } finally {
     read.mockRestore();

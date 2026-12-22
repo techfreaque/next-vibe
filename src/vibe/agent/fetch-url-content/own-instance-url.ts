@@ -2,6 +2,18 @@ import { parseUrl } from "next-vibe/core/utils/parse-url";
 
 const bare = (host: string): string => host.replace(/^www\./i, "");
 
+export type OwnInstancePathCategory =
+  | "api"
+  | "threads"
+  | "models"
+  | "skills"
+  | "story"
+  | "files"
+  | "root"
+  | "other";
+
+const LOCALE_SEGMENT_RE = /^[a-z]{2}(?:-[a-z]{2,6})?$/i;
+
 /**
  * True when the URL points at this instance: its public origin or the same
  * host with or without `www.`. The fetch tool runs on an external scraper, so
@@ -22,4 +34,48 @@ export function isOwnInstanceUrl(value: string, appUrl: string): boolean {
     url.port === app.port &&
     bare(url.hostname.toLowerCase()) === bare(app.hostname.toLowerCase())
   );
+}
+
+/**
+ * Safe structural bucket for an own-instance URL (no IDs, slugs, or query
+ * parameters) so refusal logs show which app route family models tried to fetch.
+ */
+export function ownInstancePathCategory(
+  value: string,
+  appUrl: string,
+): OwnInstancePathCategory {
+  const app = parseUrl(appUrl);
+  const url = app ? parseUrl(value, app.href) : null;
+  if (!url) {
+    return "other";
+  }
+  const segments = url.pathname
+    .split("/")
+    .map((s) => s.trim().toLowerCase())
+    .filter((s) => s.length > 0);
+  const first = segments[0];
+  if (!first) {
+    return "root";
+  }
+  if (first === "api") {
+    return "api";
+  }
+  const route =
+    LOCALE_SEGMENT_RE.test(first) && segments.length > 1
+      ? segments[1]
+      : LOCALE_SEGMENT_RE.test(first)
+        ? "root"
+        : first;
+  switch (route) {
+    case "api":
+    case "threads":
+    case "models":
+    case "skills":
+    case "story":
+    case "files":
+    case "root":
+      return route;
+    default:
+      return "other";
+  }
 }

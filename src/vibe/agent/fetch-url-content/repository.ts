@@ -85,7 +85,7 @@ import { hostedFetchBlock, isHostedFetch } from "./hosted-policy";
 import { convertHtmlInWorker } from "./html-conversion";
 import type { FetchUrlContentT } from "./i18n";
 import { stripInlineImageData } from "./inline-image-data";
-import { isOwnInstanceUrl } from "./own-instance-url";
+import { isOwnInstanceUrl, ownInstancePathCategory } from "./own-instance-url";
 import type { OwnStorageFile } from "./own-storage-file";
 import {
   recordScrappeySessionReceipt,
@@ -3242,6 +3242,12 @@ export class FetchUrlContentRepository {
         }),
         "handler-result",
         "fetch-target-own-instance-url",
+        {
+          pathCategory: ownInstancePathCategory(
+            url,
+            coreEnv.NEXT_PUBLIC_APP_URL,
+          ),
+        },
       );
     }
 

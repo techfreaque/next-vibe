@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { isOwnInstanceUrl } from "./own-instance-url";
+import { isOwnInstanceUrl, ownInstancePathCategory } from "./own-instance-url";
 
 describe("isOwnInstanceUrl", () => {
   const app = "https://unbottled.ai";
@@ -13,5 +13,34 @@ describe("isOwnInstanceUrl", () => {
     expect(isOwnInstanceUrl("https://example.com/api/x", app)).toBe(false);
     expect(isOwnInstanceUrl("https://unbottled.ai.evil.io/a", app)).toBe(false);
     expect(isOwnInstanceUrl("javascript:alert(1)", app)).toBe(false);
+  });
+});
+
+describe("ownInstancePathCategory", () => {
+  const app = "https://unbottled.ai";
+  it("classifies structural app route families without exposing IDs or slugs", () => {
+    expect(ownInstancePathCategory("https://unbottled.ai/", app)).toBe("root");
+    expect(ownInstancePathCategory("https://unbottled.ai/en-GLOBAL", app)).toBe(
+      "root",
+    );
+    expect(
+      ownInstancePathCategory("https://unbottled.ai/api/en-US/vibe/x", app),
+    ).toBe("api");
+    expect(
+      ownInstancePathCategory("https://unbottled.ai/en-US/threads/abc", app),
+    ).toBe("threads");
+    expect(
+      ownInstancePathCategory("https://unbottled.ai/de-DE/models/foo", app),
+    ).toBe("models");
+    expect(
+      ownInstancePathCategory("https://unbottled.ai/en-GLOBAL/story/bar", app),
+    ).toBe("story");
+    expect(
+      ownInstancePathCategory("/en-US/skills/custom-id?secret=1", app),
+    ).toBe("skills");
+    expect(ownInstancePathCategory("/files/1234", app)).toBe("files");
+    expect(
+      ownInstancePathCategory("https://unbottled.ai/en-US/unknown/id", app),
+    ).toBe("other");
   });
 });
