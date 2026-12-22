@@ -383901,7 +383901,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Page filter (optional)",
-          "description": "Regex filter applied after fetching. Only paragraphs matching the pattern are returned, ranked by match count, up to the character limit. Omit to get the full page (middle-truncated if large). Syntax: any JS regex - 'authentication', '(login|signup)', 'class\\s+\\w+'. Invalid regex falls back to literal match.",
+          "description": "Regex filter applied after fetching url (requires url; to search the web without a URL, use web-search). Only paragraphs matching the pattern are returned, ranked by match count, up to the character limit. Omit to get the full page (middle-truncated if large). Syntax: any JS regex - 'authentication', '(login|signup)', 'class\\s+\\w+'. Invalid regex falls back to literal match.",
           "placeholder": "authentication",
           "columns": 12,
           "schema": {

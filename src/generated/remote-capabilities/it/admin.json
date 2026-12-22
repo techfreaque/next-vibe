@@ -750666,7 +750666,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Filtro della pagina (facoltativo)",
-          "description": "Filtro Regex applicato dopo l'ottenimento. Solo i paragrafi corrispondenti al modello vengono restituiti, ordinati per conteggio match, fino al limite del carattere. Omit per ottenere la pagina completa (sotto-verniciato se grande). Sintassi: qualsiasi regex JS - 'authentication', '(login|signup)', 'class\\s+\\w+'. Invalid regex rientra in corrispondenza letterale.",
+          "description": "Filtro regex applicato dopo il recupero di url (richiede url; per cercare sul web senza un URL, usa web-search). Restituisce solo i paragrafi che corrispondono al pattern, ordinati per numero di corrispondenze fino al limite di caratteri. Lascia vuoto per ricevere la pagina completa (troncata al centro se lunga). Sintassi: qualsiasi regex JS - 'authentication', '(login|signup)', 'class\\s+\\w+'. Una regex non valida ricade sulla ricerca letterale.",
           "placeholder": "autenticazione",
           "columns": 12,
           "schema": {
