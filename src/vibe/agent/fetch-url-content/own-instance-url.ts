@@ -4,12 +4,29 @@ const bare = (host: string): string => host.replace(/^www\./i, "");
 
 export type OwnInstancePathCategory =
   | "api"
-  | "threads"
-  | "models"
-  | "skills"
-  | "story"
+  | "chat"
+  | "cortex"
+  | "create"
+  | "creator"
+  | "docs"
+  | "documents"
   | "files"
+  | "gens"
+  | "help"
+  | "media-studio"
+  | "models"
+  | "pricing"
   | "root"
+  | "shared"
+  | "skill"
+  | "skills"
+  | "status"
+  | "story"
+  | "subscription"
+  | "threads"
+  | "tools"
+  | "uploads"
+  | "user"
   | "other";
 
 const LOCALE_SEGMENT_RE = /^[a-z]{2}(?:-[a-z]{2,6})?$/i;
@@ -68,12 +85,29 @@ export function ownInstancePathCategory(
         : first;
   switch (route) {
     case "api":
-    case "threads":
-    case "models":
-    case "skills":
-    case "story":
+    case "chat":
+    case "cortex":
+    case "create":
+    case "creator":
+    case "docs":
+    case "documents":
     case "files":
+    case "gens":
+    case "help":
+    case "media-studio":
+    case "models":
+    case "pricing":
     case "root":
+    case "shared":
+    case "skill":
+    case "skills":
+    case "status":
+    case "story":
+    case "subscription":
+    case "threads":
+    case "tools":
+    case "uploads":
+    case "user":
       return route;
     default:
       return "other";

@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     fields: {
       url: {
         title: "URL",
-        description: "URL completa para consulta (inclua http:// ou https://)",
+        description:
+          "URL pública externa completa para consulta (inclua http:// ou https://). Nunca passe links para este app nem caminhos relativos; use a ferramenta correspondente do app.",
         placeholder: "https://example.com",
       },
       query: {

@@ -40,6 +40,13 @@ describe("ownInstancePathCategory", () => {
     ).toBe("skills");
     expect(ownInstancePathCategory("/files/1234", app)).toBe("files");
     expect(
+      ownInstancePathCategory("https://unbottled.ai/de-DE/pricing", app),
+    ).toBe("pricing");
+    expect(
+      ownInstancePathCategory("https://unbottled.ai/en-US/create/image", app),
+    ).toBe("create");
+    expect(ownInstancePathCategory("/uploads/abc.png", app)).toBe("uploads");
+    expect(
       ownInstancePathCategory("https://unbottled.ai/en-US/unknown/id", app),
     ).toBe("other");
   });

@@ -786,6 +786,13 @@ export function unknownToolFields(
           hints.push(
             "Omit outputFormat. Use the generated image URL returned by the tool",
           );
+        } else if (
+          key === "outputAspectRatio" &&
+          Object.hasOwn(properties, "aspectRatio")
+        ) {
+          hints.push(
+            "Omit outputAspectRatio. Use aspectRatio to set the output shape; outputAspectRatio is returned in the result",
+          );
         }
       }
       return [];

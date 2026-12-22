@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
       url: {
         title: "URL",
         description:
-          "La URL completa per l'acquisizione (deve includere http:// o https://)",
+          "L'URL pubblica esterna completa da acquisire (deve includere http:// o https://). Non passare mai link a questa app o percorsi relativi; usa invece lo strumento dell'app appropriato.",
         placeholder: "https://example.com",
       },
       query: {

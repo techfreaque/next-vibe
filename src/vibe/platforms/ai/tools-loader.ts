@@ -1817,6 +1817,7 @@ function buildToolCatalog(
         ({ preferredName }) => preferredName === WEB_SEARCH_ALIAS,
       );
       lines.push(
+        "Only pass public external http:// or https:// URLs. Never pass links to this app or relative paths; use the matching app tool instead (such as cortex-read for Cortex files).",
         `Omit raw. url is required to read one page; add query only to filter that page.${hasWebSearch ? " To search without a URL, use web-search." : ""}`,
         "To download a file, use saveTo under /documents/, for example /documents/data/. Treat the file as saved only after the tool returns a downloadUrl.",
         "For a file stored in this chat, copy the complete URL returned for the file, including its file ID. Use the stored URL exactly as returned.",
@@ -1961,7 +1962,7 @@ function buildToolCatalog(
         "Always copy the full URL, chat attachment path, or Cortex path verbatim into inputMediaUrl: a bare file name alone is not a link.",
         "Before sending a reference image, verify the selected model accepts one. If it does not, ask the user to approve a compatible model before submitting the edit.",
         "Each call submits a new generation request. Omit tryAgain and negativePrompt. Describe what to avoid in prompt.",
-        "Set aspectRatio to a listed value when the user asks for a shape. Omit it to use the saved image setting. Omit scale. Image generation uses the selected model's supported output sizes.",
+        "Set aspectRatio to a listed value when the user asks for a shape. Omit it to use the saved image setting. Omit scale and outputAspectRatio (outputAspectRatio is returned in the result). Image generation uses the selected model's supported output sizes.",
       );
       if (
         localEntries.some(

@@ -902,7 +902,7 @@ describe("model tool arguments", () => {
     );
     expect(guestTools.systemPrompt).toContain("Omit style and nsfw fields.");
     expect(guestTools.systemPrompt).toContain(
-      "Omit scale. Image generation uses the selected model's supported output sizes.",
+      "Omit scale and outputAspectRatio (outputAspectRatio is returned in the result). Image generation uses the selected model's supported output sizes.",
     );
     expect(guestTools.systemPrompt).toContain(
       "A refusal result or empty imageUrl means no image was created. Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image.",
@@ -2129,6 +2129,13 @@ describe("model tool arguments", () => {
     const invalid = validator.safeParse({ ...input, maxLength: 2000 });
     expect(invalid.error?.issues[0]?.message).toContain(
       "Omit maxLength. Image generation takes prompt and optional model, aspectRatio, and inputMediaUrl",
+    );
+    const invalidOutputRatio = validator.safeParse({
+      ...input,
+      outputAspectRatio: "16:9",
+    });
+    expect(invalidOutputRatio.error?.issues[0]?.message).toContain(
+      "Omit outputAspectRatio. Use aspectRatio to set the output shape; outputAspectRatio is returned in the result",
     );
     expect(validator.safeParse(input).success).toBe(true);
   });

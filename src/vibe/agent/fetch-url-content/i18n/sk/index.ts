@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     fields: {
       url: {
         title: "URL",
-        description: "Úplná adresa URL vrátane http:// alebo https://",
+        description:
+          "Úplná externá verejná adresa URL vrátane http:// alebo https://. Nikdy neposielaj odkazy na túto aplikáciu ani relatívne cesty; použi príslušný nástroj aplikácie.",
         placeholder: "https://example.com",
       },
       query: {
