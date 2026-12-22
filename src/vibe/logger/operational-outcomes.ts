@@ -366,6 +366,11 @@ export const OperationalOutcome = {
   // a broken upload, the model tells the user it could not be read.
   PDF_WITHOUT_DOCUMENT_ROOT:
     "[DocumentExtractor] PDF upload has no document root to read",
+  // DOCX is an OOXML ZIP archive. An upload without a ZIP End of Central
+  // Directory record (renamed .doc/OLE, RTF/plain text, or truncated file)
+  // cannot be parsed by mammoth; the model tells the user it could not be read.
+  DOCX_WITHOUT_ZIP_CONTAINER:
+    "[DocumentExtractor] DOCX upload has no ZIP container to read",
   OPENUNCENSORED_FAILED_STREAM_ESTIMATE:
     "[OpenUncensored] Stream the provider ended with an error billed from estimated usage",
   OPENUNCENSORED_FAILED_STEP_ESTIMATE:

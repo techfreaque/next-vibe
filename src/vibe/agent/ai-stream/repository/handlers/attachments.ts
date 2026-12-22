@@ -328,6 +328,14 @@ async function extractPdfText(
   return UNREADABLE_DOCUMENT;
 }
 
+const ZIP_LOCAL_HEADER_SIGNATURE = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
+const ZIP_EOCD_SIGNATURE = Buffer.from([0x50, 0x4b, 0x05, 0x06]);
+const OLE_HEADER_SIGNATURE = Buffer.from([
+  0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1,
+]);
+// ZIP APPNOTE 4.3.16: 22-byte End of Central Directory + max 65,535-byte comment.
+const ZIP_EOCD_MAX_TAIL_BYTES = 65_557;
+
 /**
  * Extract text from a DOCX buffer.
  */
@@ -340,9 +348,36 @@ async function extractDocxText(
     const result = await mammoth.extractRawText({ buffer });
     return documentText(result.value);
   } catch (error) {
-    logger.error("[DocumentExtractor] DOCX extraction failed", {
+    const tailStart = Math.max(0, buffer.length - ZIP_EOCD_MAX_TAIL_BYTES);
+    const evidence = {
       error: error instanceof Error ? error.message : String(error),
-    });
+      sizeBytes: buffer.length,
+      leadingBytes: buffer.subarray(0, 8).toString("hex"),
+      startsWithZipHeader:
+        buffer.length >= ZIP_LOCAL_HEADER_SIGNATURE.length &&
+        buffer
+          .subarray(0, ZIP_LOCAL_HEADER_SIGNATURE.length)
+          .equals(ZIP_LOCAL_HEADER_SIGNATURE),
+      startsWithOleHeader:
+        buffer.length >= OLE_HEADER_SIGNATURE.length &&
+        buffer
+          .subarray(0, OLE_HEADER_SIGNATURE.length)
+          .equals(OLE_HEADER_SIGNATURE),
+      hasEndOfCentralDirectory: buffer
+        .subarray(tailStart)
+        .includes(ZIP_EOCD_SIGNATURE),
+    };
+    // DOCX is an OOXML ZIP archive. When mammoth/jszip throws on a buffer
+    // without a ZIP End of Central Directory record (renamed legacy .doc or
+    // password-encrypted OLE file, plain text/RTF, or a truncated upload),
+    // there is no ZIP container to read: the upload is broken, the model tells
+    // the user the file could not be read, nothing on our side failed (prod
+    // 2026-12-22 EG8LpX-kIbH7t9Ot: 8 repeats on one non-ZIP .docx in a thread).
+    if (!evidence.hasEndOfCentralDirectory) {
+      logger.info(OperationalOutcome.DOCX_WITHOUT_ZIP_CONTAINER, evidence);
+    } else {
+      logger.error("[DocumentExtractor] DOCX extraction failed", evidence);
+    }
     return UNREADABLE_DOCUMENT;
   }
 }
