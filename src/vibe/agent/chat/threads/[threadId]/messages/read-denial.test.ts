@@ -897,3 +897,89 @@ it("counts cross-account private thread reads on thread-get and vote-get with ty
     info.mockRestore();
   }
 });
+
+it("answers tombstoned private thread-get with gone and counts it as OWN_DELETED_THREAD_REQUESTED (prod b0W3c1W776mVdpyM)", async () => {
+  const { ThreadByIdRepository } = await import("../repository");
+  const { hasReportedHttpRefusal, httpFailureSource } = await import(
+    "next-vibe/logger/security-event"
+  );
+  const user: JwtPrivatePayloadType = {
+    isPublic: false,
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    roles: [],
+  };
+  const logger = createEndpointLogger(false, defaultLocale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  try {
+    // 1. Tombstoned private thread -> gone: true + OWN_DELETED_THREAD_REQUESTED
+    limit.mockResolvedValueOnce([]);
+    limit.mockResolvedValueOnce([{ deletedAt: new Date(Date.now() - 180_000) }]);
+    const deletedResult = await ThreadByIdRepository.getThreadById(
+      thread.id,
+      user,
+      defaultLocale,
+      logger,
+      DefaultFolderId.PRIVATE,
+    );
+    expect(deletedResult).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+      gone: true,
+    });
+    if (!deletedResult.success) {
+      expect(httpFailureSource(deletedResult)).toMatchObject({
+        stage: "handler-result",
+        denialCode: "chat-thread-not-found",
+        evidence: expect.objectContaining({
+          threadDeletion: "deleted-on-this-instance",
+        }),
+      });
+      expect(hasReportedHttpRefusal(deletedResult)).toBe(true);
+    }
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.OWN_DELETED_THREAD_REQUESTED,
+      expect.objectContaining({
+        operation: "get-thread",
+        refusalDetail: expect.objectContaining({
+          requestedRootFolder: DefaultFolderId.PRIVATE,
+          threadId: thread.id,
+          threadDeletion: "deleted-on-this-instance",
+        }),
+      }),
+    );
+    expect(warn).not.toHaveBeenCalled();
+
+    // 2. Missing thread without a local tombstone -> stays unreported 404 without gone
+    info.mockClear();
+    limit.mockResolvedValueOnce([]);
+    limit.mockResolvedValueOnce([]);
+    const unknownResult = await ThreadByIdRepository.getThreadById(
+      thread.id,
+      user,
+      defaultLocale,
+      logger,
+      DefaultFolderId.PRIVATE,
+    );
+    expect(unknownResult).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    if (!unknownResult.success) {
+      expect(unknownResult.gone).toBeUndefined();
+      expect(httpFailureSource(unknownResult)).toMatchObject({
+        stage: "handler-result",
+        denialCode: "chat-thread-not-found",
+        evidence: expect.objectContaining({
+          threadDeletion: "no-local-tombstone",
+        }),
+      });
+      expect(hasReportedHttpRefusal(unknownResult)).toBe(false);
+    }
+    expect(info).not.toHaveBeenCalled();
+  } finally {
+    warn.mockRestore();
+    info.mockRestore();
+  }
+});

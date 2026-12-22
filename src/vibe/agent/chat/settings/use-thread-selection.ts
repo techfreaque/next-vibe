@@ -70,6 +70,11 @@ export function useThreadSelection(params: {
   const provisional = useChatStore(
     (state) => threadId !== null && state.pendingNewThreadIds.has(threadId),
   );
+  // A thread this tab already knows was deleted (locally or via a `gone` 404)
+  // must not fire `threadById.GET` again (prod b0W3c1W776mVdpyM).
+  const isDeleted = useChatStore(
+    (state) => threadId !== null && state.deletedThreadIds.has(threadId),
+  );
   // Incognito threads live only in local browser storage. A restored tab or
   // bookmarked `/threads/incognito/:id` URL whose thread was cleared is normal
   // and must not fire `threadById.GET` (404 warning) or stall `waiting` forever
@@ -111,9 +116,15 @@ export function useThreadSelection(params: {
           enabled:
             !!threadId &&
             !provisional &&
+            !isDeleted &&
             (!needsIncognitoCheck || incognitoExists),
           refetchOnWindowFocus:
             shouldRefetchThreadSelectionOnFocus(rootFolderId),
+          onError: ({ error }) => {
+            if (threadId && error.gone === true) {
+              useChatStore.getState().markThreadDeleted(threadId);
+            }
+          },
         },
       },
     },
@@ -190,6 +201,7 @@ export function useThreadSelection(params: {
   const threadReadFailed = thread?.response?.success === false;
   const waiting =
     (!provisional &&
+      !isDeleted &&
       !incognitoMissing &&
       !threadReadFailed &&
       details === undefined) ||

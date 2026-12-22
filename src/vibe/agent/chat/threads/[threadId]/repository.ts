@@ -55,6 +55,12 @@ import threadsByIdDefinitions, {
   type ThreadPatchResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import {
+  isOwnDeletedPrivateThread,
+  lookupThreadDeletion,
+  refererThreadRootFolder,
+  threadGoneFlag,
+} from "./messages/thread-deletion";
 
 export interface StreamingDeleteCancellationEvidence {
   delivery: "dispatched" | "failed";
@@ -115,6 +121,8 @@ export class ThreadByIdRepository {
     user: JwtPayloadType,
     locale: CountryLanguage,
     logger: EndpointLogger,
+    requestedRootFolder?: DefaultFolderId | null,
+    referer?: string | null,
   ): Promise<ResponseType<ThreadGetResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
@@ -133,14 +141,37 @@ export class ThreadByIdRepository {
 
       // Check if thread exists
       if (!thread) {
-        return withRouteFailureSource(
+        // Same rule as the message list, path, and vote endpoints: a tombstoned
+        // thread is gone for good, and its owner's stale tab (e.g. mobile Safari
+        // returning to a deleted private thread) asking again is an expected
+        // operational outcome rather than a client bug (prod b0W3c1W776mVdpyM).
+        const deletionEvidence = await lookupThreadDeletion(threadId);
+        const failure = withRouteFailureSource(
           fail({
             message: t("get.errors.notFound.title"),
             errorType: ErrorResponseTypes.NOT_FOUND,
+            gone: threadGoneFlag(deletionEvidence),
           }),
           "handler-result",
           "chat-thread-not-found",
+          { ...deletionEvidence },
         );
+        const effectiveRootFolder =
+          requestedRootFolder ?? refererThreadRootFolder(referer, threadId);
+        if (
+          isOwnDeletedPrivateThread(deletionEvidence, user, effectiveRootFolder)
+        ) {
+          logger.info(OperationalOutcome.OWN_DELETED_THREAD_REQUESTED, {
+            operation: "get-thread",
+            refusalDetail: {
+              requestedRootFolder: effectiveRootFolder,
+              threadId,
+              ...deletionEvidence,
+            },
+          });
+          markHttpRefusalReported(failure);
+        }
+        return failure;
       }
 
       // Get folder for permission check

@@ -13,12 +13,14 @@ export const { GET, PATCH, DELETE, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ urlPathParams, user, locale, logger }) =>
+    handler: ({ data, urlPathParams, user, locale, logger, request }) =>
       ThreadByIdRepository.getThreadById(
         urlPathParams.threadId,
         user,
         locale,
         logger,
+        data.rootFolderId,
+        request?.headers.get("referer") ?? null,
       ),
   },
   [Methods.PATCH]: {
