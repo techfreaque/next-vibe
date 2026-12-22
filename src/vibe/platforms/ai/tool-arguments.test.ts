@@ -154,6 +154,46 @@ describe("model tool arguments", () => {
       .toEqual([]);
   });
 
+  it("explains where memory flags belong in a Cortex Write request", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const issues = await modelTargetIssues(
+      "cortex-write",
+      { content: "Fixture preference", pinned: true, archived: false },
+      user,
+    );
+    expect(issues).toContain(
+      "Send the full memory path in input.path. Put pinned and archived in YAML frontmatter inside input.content.",
+    );
+    expect(await modelTargetIssues("cortex-write", {
+      path: "/memories/preferences.md",
+      content: "---\npinned: true\narchived: false\n---\nFixture preference",
+    }, user)).toEqual([]);
+  });
+
+  it("directs a skill category lookup to the query field", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    expect(await modelTargetIssues("skills", {
+      category: "writing",
+      page: 1,
+      pageSize: 10,
+    }, user)).toContain("Use input.query to search skill names, descriptions, and categories.");
+    expect(await modelTargetIssues("skills", {
+      query: "writing",
+      page: 1,
+      pageSize: 10,
+    }, user)).toEqual([]);
+  });
+
   it("explains both edit forms when Cortex Edit wraps itself", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,

@@ -64,7 +64,10 @@ import {
 } from "../../agent/image-generation/models";
 import { getUnavailableModelIds } from "../../agent/models/all-models";
 import { isModelOptionImageBased } from "../../agent/models/models";
-import { SKILL_CREATE_ALIAS } from "../../agent/skills/constants";
+import {
+  SKILL_CREATE_ALIAS,
+  SKILLS_LIST_ALIAS,
+} from "../../agent/skills/constants";
 import { ModelSelectionType } from "../../agent/skills/enum";
 import { VIDEO_FRAME_ALIAS } from "../../agent/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
@@ -1390,6 +1393,32 @@ export async function modelTargetIssues(
   }
   const offeredSchema = toolInputToJsonSchema(schema);
   const issues = unknownToolFields(offeredSchema, modelInput, "input");
+  const modelFields =
+    modelInput &&
+    typeof modelInput === "object" &&
+    !Array.isArray(modelInput) &&
+    !(modelInput instanceof Date)
+      ? modelInput
+      : {};
+  if (
+    source === "model" &&
+    endpoint.aliases?.includes(CORTEX_WRITE_ALIAS) &&
+    (Object.hasOwn(modelFields, "pinned") ||
+      Object.hasOwn(modelFields, "archived"))
+  ) {
+    issues.push(
+      "Send the full memory path in input.path. Put pinned and archived in YAML frontmatter inside input.content.",
+    );
+  }
+  if (
+    source === "model" &&
+    endpoint.aliases?.includes(SKILLS_LIST_ALIAS) &&
+    Object.hasOwn(modelFields, "category")
+  ) {
+    issues.push(
+      "Use input.query to search skill names, descriptions, and categories.",
+    );
+  }
   if (source === "model" && endpoint.aliases?.includes(TOOL_HELP_ALIAS)) {
     const pagination = z
       .object({
@@ -1455,11 +1484,7 @@ export async function modelTargetIssues(
     if (
       endpoint.aliases.includes(CORTEX_WRITE_ALIAS) &&
       missingRequiredFields.includes("content") &&
-      modelInput &&
-      typeof modelInput === "object" &&
-      !Array.isArray(modelInput) &&
-      !(modelInput instanceof Date) &&
-      Object.hasOwn(modelInput, "newContent")
+      Object.hasOwn(modelFields, "newContent")
     ) {
       issues.push(
         "Send the complete file text in input.content for cortex-write. To change only part of a file, use cortex-edit with a text match or a line range.",
