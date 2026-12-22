@@ -1697,6 +1697,43 @@ it("groups guest lead deadlines by failing phase across operations and requests"
   ])).toBeUndefined();
 });
 
+it("groups guest lead Postgres statement timeouts (57014) by phase across routes", () => {
+  const message = "Anonymous lead creation failed in middleware";
+  const base = {
+    driverFailure: "canceling statement due to statement timeout",
+    databaseCode: "57014",
+    stage: "insert",
+    creationStage: "provision",
+    databaseAttempt: { phase: "insert-guest" },
+  };
+  const comparePage = fingerprintFromEvidence("error", "error", message, [
+    { locale: "en-GLOBAL" },
+    { ...base, path: "/en-GLOBAL/models/compare/gpt-oss-120b-free/qwen-4-35b" },
+  ]);
+  const storyPage = fingerprintFromEvidence("error", "error", message, [
+    { locale: "en-GB" },
+    { ...base, path: "/en-GB/story" },
+  ]);
+  const differentPhase = fingerprintFromEvidence("error", "error", message, [
+    { locale: "en-GLOBAL" },
+    { ...base, databaseAttempt: { phase: "lookup" }, stage: "lookup" },
+  ]);
+  const jsDeadline = fingerprintFromEvidence("error", "error", message, [
+    { locale: "en-GLOBAL" },
+    {
+      driverFailure: "Guest lead database deadline exceeded",
+      databaseDeadlinePhase: "insert-guest",
+      stage: "provision",
+      path: "/en-GB/story",
+    },
+  ]);
+
+  expect(comparePage).toBeDefined();
+  expect(storyPage).toBe(comparePage);
+  expect(differentPhase).not.toBe(comparePage);
+  expect(jsDeadline).not.toBe(comparePage);
+});
+
 it("groups proxy failures only when the upstream identified lead middleware", () => {
   const message = "[Proxy] Upstream returned an HTTP failure";
   const evidence = {

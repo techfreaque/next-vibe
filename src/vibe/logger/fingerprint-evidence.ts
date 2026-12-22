@@ -143,6 +143,7 @@ const GUEST_LEAD_DEADLINE_REPORTS = new Set([
   GUEST_LEAD_ATTRIBUTION_REPORT,
 ]);
 const GUEST_LEAD_DB_DEADLINE = "Guest lead database deadline exceeded";
+const GUEST_LEAD_STATEMENT_TIMEOUT_CODE = "57014";
 const GUEST_GEO_LOOKUP_LATE =
   "Guest geo lookup did not finish before lead provisioning";
 /**
@@ -1221,14 +1222,27 @@ function getEvidence(
   }
 
   if (GUEST_LEAD_DEADLINE_REPORTS.has(message)) {
-    if (field("driverFailure") !== GUEST_LEAD_DB_DEADLINE) {
-      return undefined;
+    if (field("driverFailure") === GUEST_LEAD_DB_DEADLINE) {
+      const phase =
+        message === GUEST_LEAD_ATTRIBUTION_REPORT
+          ? field("attributionPhase")
+          : field("databaseDeadlinePhase");
+      return [GUEST_LEAD_DB_DEADLINE, phase ?? field("stage")];
     }
-    const phase =
-      message === GUEST_LEAD_ATTRIBUTION_REPORT
-        ? field("attributionPhase")
-        : field("databaseDeadlinePhase");
-    return [GUEST_LEAD_DB_DEADLINE, phase ?? field("stage")];
+    if (field("databaseCode") === GUEST_LEAD_STATEMENT_TIMEOUT_CODE) {
+      // Postgres statement_timeout (57014) during guest lead queries is the
+      // same timeout class across routes; group by failing phase instead of
+      // splitting a singleton row per request URL/locale (prod H5_GJ1nyiVY0gSHL,
+      // MyGyelIK6yp1C_Iu, uskxr-Ties9FtuI6, bxO-n0xf3CsR-U9M, 2lom8b7ipTJA__gi).
+      const attemptPhase = evidenceValue(
+        fingerprintFields([fields.get("databaseAttempt")]).get("phase"),
+      );
+      return [
+        GUEST_LEAD_STATEMENT_TIMEOUT_CODE,
+        attemptPhase ?? field("stage"),
+      ];
+    }
+    return undefined;
   }
 
   if (message === GUEST_GEO_LOOKUP_LATE) {
@@ -2407,7 +2421,8 @@ export function fingerprintFromEvidence(
   let groupMessage = message;
   if (
     GUEST_LEAD_DEADLINE_REPORTS.has(message) &&
-    message !== GUEST_LEAD_ATTRIBUTION_REPORT
+    message !== GUEST_LEAD_ATTRIBUTION_REPORT &&
+    evidence[0] === GUEST_LEAD_DB_DEADLINE
   ) {
     groupMessage = GUEST_LEAD_DB_DEADLINE;
   } else if (message === OPENUNCENSORED_BUSY && level === "warn") {
