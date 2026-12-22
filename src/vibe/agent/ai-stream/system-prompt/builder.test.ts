@@ -376,5 +376,29 @@ describe("system prompt tool availability", () => {
     expect(customerCoder.systemPrompt).not.toContain(
       "Making files (xlsx, docx, pdf, csv, charts) or running code needs a free account.",
     );
+    expect(customerCoder.systemPrompt).toContain(
+      "Only pass external websites: never pass links to this app or relative paths",
+    );
+  });
+
+  it("tells models to copy full verbatim links into describe_audio fileUrl", async () => {
+    const { systemPrompt } = await buildSystemPrompt({
+      ...params,
+      skillId: null,
+      mediaCapabilities: {
+        nativeOutputs: ["text"],
+        imageGenModelName: null,
+        musicGenModelName: null,
+        videoGenModelName: null,
+        videoGenCapabilities: null,
+        imageGenIsSameAsChatModel: false,
+        musicGenIsSameAsChatModel: false,
+        videoGenIsSameAsChatModel: false,
+      },
+      toolExecutionContext: rootlessToolExecutionContext(),
+    });
+    expect(systemPrompt).toContain(
+      "Always copy the full link or path verbatim into `fileUrl` (a bare file name is not a link",
+    );
   });
 });

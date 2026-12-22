@@ -564,7 +564,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
       ],
       [
         DESCRIBE_AUDIO_ALIAS,
-        `- \`${DESCRIBE_AUDIO_ALIAS}\` listens to an audio file and reports what is heard plus sound problems (muffled, clipping, noise, artifacts). Send \`{"fileUrl":"<exact audioUrl>"}\` in \`input\`. Check text-to-speech clips with it before joining them.`,
+        `- \`${DESCRIBE_AUDIO_ALIAS}\` listens to an audio file and reports what is heard plus sound problems (muffled, clipping, noise, artifacts). Send \`{"fileUrl":"<exact attachment path, Cortex file path, audioUrl, or direct HTTP(S) audio URL>"}\` in \`input\` (optional \`context\` for what to listen for). Always copy the full link or path verbatim into \`fileUrl\` (a bare file name is not a link; if no audio link is available, ask the user to upload or share it). Check text-to-speech clips with it before joining them.`,
       ],
       [
         TEXT_TO_SPEECH_ALIAS,
