@@ -752594,7 +752594,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL referenčného obrázka",
-          "description": "Voliteľná priama URL adresa obrazového súboru (PNG, JPEG, WebP alebo GIF), cesta k prílohe z chatu alebo k súboru nahranému v Cortexe na úpravu či zmenu štýlu existujúceho obrázka. Zadaj priamy obrazový súbor, nie odkaz na webovú stránku. Pri generovaní z textu ju nechaj prázdnu a nikdy si nevymýšľaj zástupnú URL. Funguje iba s modelmi, ktoré prijímajú obrázky.",
+          "description": "Voliteľná priama URL adresa obrazového súboru (PNG, JPEG, WebP alebo GIF), cesta k prílohe z chatu alebo k súboru nahranému v Cortexe na úpravu či zmenu štýlu existujúceho obrázka. Zadaj priamy obrazový súbor, nie odkaz na webovú stránku. Skopíruj celú URL alebo celú cestu presne tak, ako je: samotný názov súboru nie je odkaz. Pri generovaní z textu ju nechaj prázdnu a nikdy si nevymýšľaj zástupnú URL. Funguje iba s modelmi, ktoré prijímajú obrázky.",
           "columns": 12,
           "placeholder": "https://example.com/image.jpg",
           "schema": {
