@@ -11,6 +11,7 @@ import {
   providerJobFailures,
   type SlowProviderJob,
 } from "../../shared/media-route-failover";
+import { isMediaFailureLogged } from "../../shared/media-tool-timing";
 import { ApiProvider } from "../../models/models";
 import { imageGenModelDefinitions } from "../models";
 import {
@@ -790,7 +791,8 @@ test("reports a completed ModelsLab job with no usable image link", async () => 
   const { result } = run("z-image-base", [
     mockResponse({ status: "success", id: 123, proxy_links: false }),
   ]);
-  expect((await result).success).toBe(false);
+  const failure = await result;
+  expect(!failure.success && isMediaFailureLogged(failure)).toBe(true);
   expect(error).toHaveBeenCalledWith(
     "[ModelsLab Image] Completed response has no image URL",
     {
@@ -806,14 +808,25 @@ test("reports a completed ModelsLab job with no usable image link", async () => 
 });
 
 test("rejects success for a reported model different from the requested model", async () => {
+  using error = spyOn(logger, "error").mockImplementation(() => undefined);
   const { result } = run("gen4_image", [
     mockResponse({
       status: "success",
+      id: 123,
       output: [IMAGE],
       meta: { model_id: "some-default" },
     }),
   ]);
-  expect((await result).success).toBe(false);
+  const failure = await result;
+  expect(!failure.success && isMediaFailureLogged(failure)).toBe(true);
+  expect(error).toHaveBeenCalledWith(
+    "[ModelsLab Image] Provider reported a different model",
+    {
+      requestedModel: "gen4_image",
+      reportedModel: "some-default",
+      providerJobId: "123",
+    },
+  );
 });
 
 test("rejects unknown models and unsupported reference modes before starting a job", async () => {

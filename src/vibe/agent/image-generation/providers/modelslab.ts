@@ -20,7 +20,10 @@ import {
   markRetryableElsewhere,
   type SlowProviderJob,
 } from "../../shared/media-route-failover";
-import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
+import {
+  markMediaFailureLogged,
+  type MediaProviderAttempt,
+} from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
 import { extractModelsLabJobId } from "../../shared/provider-job-id";
 import { prepareInlineFrameImage } from "../../video-generation/providers/inline-frame-image";
@@ -369,14 +372,17 @@ export async function generateImageWithModelsLab(params: {
   ): ResponseType<ModelsLabImageResult> => {
     const reportedModel = response.meta?.model_id;
     if (reportedModel && reportedModel !== modelId) {
-      logger.warn("[ModelsLab Image] Provider reported a different model", {
+      logger.error("[ModelsLab Image] Provider reported a different model", {
         requestedModel: modelId,
         reportedModel,
+        providerJobId: extractModelsLabJobId(response.id) ?? submittedJobId,
       });
-      return fail({
-        message: t("post.errors.generationFailed"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
+      return markMediaFailureLogged(
+        fail({
+          message: t("post.errors.generationFailed"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+      );
     }
     const proxy = response.proxy_links;
     const proxyUrl = typeof proxy === "string" ? proxy : proxy?.[0];
@@ -391,10 +397,12 @@ export async function generateImageWithModelsLab(params: {
           proxyCount: Array.isArray(proxy) ? proxy.length : Number(!!proxy),
         },
       });
-      return fail({
-        message: t("post.errors.noImageUrl"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
+      return markMediaFailureLogged(
+        fail({
+          message: t("post.errors.noImageUrl"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+      );
     }
     const providerJobId = extractModelsLabJobId(response.id) ?? submittedJobId;
     if (providerJobId && providerJobId !== submittedJobId) {
@@ -494,7 +502,7 @@ export async function generateImageWithModelsLab(params: {
         status: submitResponse.status,
         error: errorText,
       });
-      return { kind: "done", result: failed };
+      return { kind: "done", result: markMediaFailureLogged(failed) };
     }
 
     const result = modelsLabImageResponse.parse(await submitResponse.json());
@@ -576,12 +584,14 @@ export async function generateImageWithModelsLab(params: {
             });
             return {
               kind: "done",
-              result: fail({
-                message: t("post.errors.externalServiceError", {
-                  message: `HTTP ${status}`,
+              result: markMediaFailureLogged(
+                fail({
+                  message: t("post.errors.externalServiceError", {
+                    message: `HTTP ${status}`,
+                  }),
+                  errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
                 }),
-                errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-              }),
+              ),
             };
           }
           if (failedPolls >= MAX_FAILED_POLLS) {
@@ -597,12 +607,14 @@ export async function generateImageWithModelsLab(params: {
             });
             return {
               kind: "done",
-              result: fail({
-                message: t("post.errors.externalServiceError", {
-                  message: `HTTP ${status}`,
+              result: markMediaFailureLogged(
+                fail({
+                  message: t("post.errors.externalServiceError", {
+                    message: `HTTP ${status}`,
+                  }),
+                  errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
                 }),
-                errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-              }),
+              ),
             };
           }
           logger.debug("[ModelsLab Image] Poll request failed, retrying", {
@@ -872,7 +884,7 @@ export async function generateImageWithModelsLab(params: {
       attempts,
       elapsedMs: Math.round(performance.now() - startedAt),
     });
-    return second.result;
+    return markMediaFailureLogged(second.result);
   } catch (error) {
     if (signal?.aborted) {
       return aborted();
