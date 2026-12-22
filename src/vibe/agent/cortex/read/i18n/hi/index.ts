@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "पाथ",
         description:
-          "कौन-सी फ़ाइल। अपनी भाषा का रूट इस्तेमाल करें (जैसे DE के लिए /erinnerungen/, PL के लिए /wspomnienia/)। उदाहरण: /documents/notes/ideas.md। हमेशा रूट से पूरा पाथ दें, सिर्फ़ फ़ाइल का नाम नहीं।",
+          "कौन-सी फ़ाइल। अपनी भाषा का रूट इस्तेमाल करें (जैसे DE के लिए /erinnerungen/, PL के लिए /wspomnienia/)। उदाहरण: /documents/notes/ideas.md। हमेशा रूट से किसी फ़ाइल का पूरा पाथ दें, फ़ोल्डर नहीं (फ़ोल्डर के लिए cortex-list इस्तेमाल करें) और सिर्फ़ फ़ाइल का नाम नहीं।",
       },
       startLine: {
         label: "शुरुआती लाइन",

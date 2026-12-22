@@ -17,7 +17,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { cortexDownloadUrl } from "../_shared/document-download";
-import { CortexNodeType } from "../enum";
+import { CortexNodeType, CortexProtectionMode } from "../enum";
 import * as cortexRepository from "../repository";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -50,6 +50,7 @@ it("reports the rejected path class or directory lookup without storing the path
     contentHash: null,
     syncPolicy: null,
     syncId: null,
+    protectionMode: CortexProtectionMode.NONE,
     isDeleted: false,
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -59,27 +60,30 @@ it("reports the rejected path class or directory lookup without storing the path
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const { t } = scopedTranslation.scopedT(defaultLocale);
   try {
-    for (const { path, message } of [
-      { path: rejected, message: t("get.errors.pathEncoding") },
+    for (const { path, message, denialCode } of [
+      { path: rejected, message: t("get.errors.pathEncoding"), denialCode: undefined },
       {
         path: directory,
         message: t("get.errors.isDirectory", { path: directory }),
+        denialCode: "cortex-read-directory",
       },
     ]) {
-      expect(
-        await CortexReadRepository.readFile({
-          user,
-          userId: user.id,
-          path,
-          locale: defaultLocale,
-          logger,
-          t,
-        }),
-      ).toMatchObject({
+      const result = await CortexReadRepository.readFile({
+        user,
+        userId: user.id,
+        path,
+        locale: defaultLocale,
+        logger,
+        t,
+      });
+      expect(result).toMatchObject({
         success: false,
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
         message,
       });
+      if (!result.success && denialCode) {
+        expect(httpFailureSource(result)?.denialCode).toBe(denialCode);
+      }
     }
 
     expect(getNode).toHaveBeenCalledTimes(1);
@@ -120,6 +124,7 @@ it("leaves cortex-list out of the folder hint when the run cannot call it", asyn
     contentHash: null,
     syncPolicy: null,
     syncId: null,
+    protectionMode: CortexProtectionMode.NONE,
     isDeleted: false,
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -196,6 +201,7 @@ it("reads an underscored path or its download URL under the caller's account", a
     contentHash: null,
     syncPolicy: null,
     syncId: null,
+    protectionMode: CortexProtectionMode.NONE,
     isDeleted: false,
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -256,6 +262,7 @@ it("reads a one-based excerpt and keeps the full document size", async () => {
     contentHash: null,
     syncPolicy: null,
     syncId: null,
+    protectionMode: CortexProtectionMode.NONE,
     isDeleted: false,
     createdAt: timestamp,
     updatedAt: timestamp,

@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Jalur",
         description:
-          "File yang ingin dibuka. Gunakan root bahasa Anda (mis. /erinnerungen/ untuk DE, /wspomnienia/ untuk PL). Contoh: /documents/notes/ideas.md. Selalu jalur lengkap dari root, jangan hanya nama file.",
+          "File yang ingin dibuka. Gunakan root bahasa Anda (mis. /erinnerungen/ untuk DE, /wspomnienia/ untuk PL). Contoh: /documents/notes/ideas.md. Selalu jalur lengkap ke file dari root, bukan folder (gunakan cortex-list untuk folder) atau hanya nama file.",
       },
       startLine: {
         label: "Baris awal",

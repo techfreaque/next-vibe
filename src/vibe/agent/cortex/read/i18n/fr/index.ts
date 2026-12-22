@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Chemin",
         description:
-          "Quel fichier. Racines françaises : /memoires/, /documents/. Exemple : /documents/notes/idees.md. Toujours le chemin complet depuis la racine, jamais le seul nom du fichier.",
+          "Quel fichier. Racines françaises : /memoires/, /documents/. Exemple : /documents/notes/idees.md. Toujours le chemin complet d'un fichier depuis la racine, jamais un dossier (utilisez cortex-list pour les dossiers) ni le seul nom du fichier.",
       },
       startLine: {
         label: "Ligne de départ",

@@ -16,7 +16,7 @@ export const translations = {
       path: {
         label: "Path",
         description:
-          "Which file. Use your locale's root (e.g. /erinnerungen/ for DE, /wspomnienia/ for PL). Example: /documents/notes/ideas.md. Always the full path from the root, never the bare filename.",
+          "Which file. Use your locale's root (e.g. /erinnerungen/ for DE, /wspomnienia/ for PL). Example: /documents/notes/ideas.md. Always the full path to a file from the root, never a folder (use cortex-list for folders) or a bare filename.",
       },
       startLine: {
         label: "Start line",

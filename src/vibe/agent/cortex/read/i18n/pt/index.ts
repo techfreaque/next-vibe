@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Caminho",
         description:
-          "Qual arquivo abrir. Use a raiz do seu idioma (ex.: /erinnerungen/ para DE, /wspomnienia/ para PL). Exemplo: /documents/notes/ideas.md. Sempre o caminho completo desde a raiz, nunca só o nome do arquivo.",
+          "Qual arquivo abrir. Use a raiz do seu idioma (ex.: /erinnerungen/ para DE, /wspomnienia/ para PL). Exemplo: /documents/notes/ideas.md. Sempre o caminho completo de um arquivo desde a raiz, nunca uma pasta (use cortex-list para pastas) nem só o nome do arquivo.",
       },
       startLine: {
         label: "Linha inicial",

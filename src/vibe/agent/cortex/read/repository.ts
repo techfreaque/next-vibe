@@ -450,16 +450,20 @@ export class CortexReadRepository {
       logger.info(OperationalOutcome.CORTEX_READ_DIRECTORY_REFUSED, {
         endpoint: "cortex-read",
       });
-      const refusal = fail({
-        message: (await CortexReadRepository.listToolCallable({
-          toolExecutionContext,
-          user,
-          logger,
-        }))
-          ? t("get.errors.isDirectory", { path })
-          : t("get.errors.isDirectoryNoList", { path }),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      const refusal = withRouteFailureSource(
+        fail({
+          message: (await CortexReadRepository.listToolCallable({
+            toolExecutionContext,
+            user,
+            logger,
+          }))
+            ? t("get.errors.isDirectory", { path })
+            : t("get.errors.isDirectoryNoList", { path }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "cortex-read-directory",
+      );
       markHttpRefusalReported(refusal);
       return refusal;
     }

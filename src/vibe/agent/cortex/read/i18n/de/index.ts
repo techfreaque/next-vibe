@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Pfad",
         description:
-          "Welche Datei. Deutsche Wurzel: /erinnerungen/, /dokumente/. Beispiel: /dokumente/notizen/ideen.md. Immer der volle Pfad ab der Wurzel, nie nur der Dateiname.",
+          "Welche Datei. Deutsche Wurzel: /erinnerungen/, /dokumente/. Beispiel: /dokumente/notizen/ideen.md. Immer der volle Dateipfad ab der Wurzel, nie ein Ordner (dafür cortex-list nutzen) oder nur der Dateiname.",
       },
       startLine: {
         label: "Erste Zeile",

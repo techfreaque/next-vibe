@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Cesta",
         description:
-          "Cesta k súboru. Použi koreňový priečinok svojho jazyka. V slovenčine napríklad /pamäte/ alebo /dokumenty/. Príklad: /dokumenty/notes/ideas.md. Vždy celá cesta od koreňa, nikdy len názov súboru.",
+          "Cesta k súboru. Použi koreňový priečinok svojho jazyka. V slovenčine napríklad /pamäte/ alebo /dokumenty/. Príklad: /dokumenty/notes/ideas.md. Vždy celá cesta k súboru od koreňa, nikdy priečinok (pre priečinky použi cortex-list) ani len názov súboru.",
       },
       startLine: {
         label: "Začiatočný riadok",
