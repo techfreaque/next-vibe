@@ -7,8 +7,10 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { chatSettings } from "../agent/chat/settings/db";
 import {
+  AUTOPILOT_DEFAULT_SCHEDULE,
   defaultAutopilotScheduleForUser,
   defaultDreamerScheduleForUser,
+  DREAM_DEFAULT_SCHEDULE,
   LEGACY_AUTOPILOT_DEFAULT_SCHEDULE,
   LEGACY_DREAM_DEFAULT_SCHEDULE,
   LEGACY_MAMA_DEFAULT_SCHEDULE,
@@ -109,6 +111,7 @@ test("migrateLegacyMinuteZeroSchedules migrates untouched defaults, preserves cu
   const ranAt0602 = new Date("2026-12-06T06:02:30Z");
   const userA = "11111111-1111-4111-8111-111111111111";
   const userB = "22222222-2222-4222-8222-222222222222";
+  const userC = "33333333-3333-4333-8333-333333333333";
 
   await db.insert(chatSettings).values([
     {
@@ -120,6 +123,11 @@ test("migrateLegacyMinuteZeroSchedules migrates untouched defaults, preserves cu
       userId: userB,
       dreamerSchedule: "0 */2 * * *",
       autopilotSchedule: "15 9 * * 1-5",
+    },
+    {
+      userId: userC,
+      dreamerSchedule: DREAM_DEFAULT_SCHEDULE,
+      autopilotSchedule: AUTOPILOT_DEFAULT_SCHEDULE,
     },
   ]);
 
@@ -203,6 +211,28 @@ test("migrateLegacyMinuteZeroSchedules migrates untouched defaults, preserves cu
       lastExecutedAt: ranAt0602,
       userId: userB,
     },
+    {
+      id: `dream-${userC.slice(0, 8)}`,
+      shortId: `dream-${userC.slice(0, 8)}`,
+      routeId: "ai-run",
+      displayName: "Dreaming",
+      category: TaskCategory.SYSTEM,
+      schedule: DREAM_DEFAULT_SCHEDULE,
+      priority: CronTaskPriority.LOW,
+      lastExecutedAt: new Date("2026-12-06T02:18:00Z"),
+      userId: userC,
+    },
+    {
+      id: `autopilot-${userC.slice(0, 8)}`,
+      shortId: `autopilot-${userC.slice(0, 8)}`,
+      routeId: "ai-run",
+      displayName: "Autopilot",
+      category: TaskCategory.SYSTEM,
+      schedule: AUTOPILOT_DEFAULT_SCHEDULE,
+      priority: CronTaskPriority.LOW,
+      lastExecutedAt: new Date("2026-12-04T08:24:00Z"),
+      userId: userC,
+    },
   ]);
 
   const first = await migrateLegacyMinuteZeroSchedules(
@@ -214,7 +244,7 @@ test("migrateLegacyMinuteZeroSchedules migrates untouched defaults, preserves cu
     logger,
     deployTime,
   );
-  expect(first).toEqual({ systemMigrated: 3, userPulseMigrated: 2 });
+  expect(first).toEqual({ systemMigrated: 3, userPulseMigrated: 4 });
 
   const [guest] = await db
     .select()
@@ -289,6 +319,26 @@ test("migrateLegacyMinuteZeroSchedules migrates untouched defaults, preserves cu
     .from(cronTasks)
     .where(eq(cronTasks.id, `dream-${userB.slice(0, 8)}`));
   expect(dreamB?.schedule).toBe("0 */2 * * *");
+
+  // User C shared single-minute defaults spread onto deterministic per-user slots
+  const [dreamC] = await db
+    .select()
+    .from(cronTasks)
+    .where(eq(cronTasks.id, `dream-${userC.slice(0, 8)}`));
+  expect(dreamC?.schedule).toBe(defaultDreamerScheduleForUser(userC));
+  const [autopilotC] = await db
+    .select()
+    .from(cronTasks)
+    .where(eq(cronTasks.id, `autopilot-${userC.slice(0, 8)}`));
+  expect(autopilotC?.schedule).toBe(defaultAutopilotScheduleForUser(userC));
+  const [settingsC] = await db
+    .select()
+    .from(chatSettings)
+    .where(eq(chatSettings.userId, userC));
+  expect(settingsC?.dreamerSchedule).toBe(defaultDreamerScheduleForUser(userC));
+  expect(settingsC?.autopilotSchedule).toBe(
+    defaultAutopilotScheduleForUser(userC),
+  );
 
   // Re-running is a no-op (idempotent)
   const second = await migrateLegacyMinuteZeroSchedules(

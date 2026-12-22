@@ -32,10 +32,12 @@ import type {
   ChatSettingsUpdateResponseOutput,
 } from "./definition";
 import type { SettingsT } from "./i18n";
-import { PULSE_MIN_INTERVAL_MINUTES } from "./pulse/constants";
 import {
-  AUTOPILOT_DEFAULT_SCHEDULE,
-  DREAM_DEFAULT_SCHEDULE,
+  defaultAutopilotScheduleForUser,
+  defaultDreamerScheduleForUser,
+  PULSE_MIN_INTERVAL_MINUTES,
+} from "./pulse/constants";
+import {
   ensureAutopilotTask,
   ensureDreamTask,
   ensureMamaTask,
@@ -164,6 +166,8 @@ export class ChatSettingsRepository {
         );
         return success({
           ...defaults,
+          dreamerSchedule: defaultDreamerScheduleForUser(userId),
+          autopilotSchedule: defaultAutopilotScheduleForUser(userId),
           dreamerPrompt:
             t("post.dreaming.prompt.defaultPrompt") ?? defaults.dreamerPrompt,
           autopilotPrompt:
@@ -212,7 +216,8 @@ export class ChatSettingsRepository {
         turnCreditLimit: setting.turnCreditLimit ?? defaults.turnCreditLimit,
         dreamerEnabled: setting.dreamerEnabled ?? false,
         dreamerFavoriteId: setting.dreamerFavoriteId ?? null,
-        dreamerSchedule: setting.dreamerSchedule ?? DREAM_DEFAULT_SCHEDULE,
+        dreamerSchedule:
+          setting.dreamerSchedule ?? defaultDreamerScheduleForUser(userId),
         dreamerPrompt:
           setting.dreamerPrompt ??
           t("post.dreaming.prompt.defaultPrompt") ??
@@ -220,7 +225,7 @@ export class ChatSettingsRepository {
         autopilotEnabled: setting.autopilotEnabled ?? false,
         autopilotFavoriteId: setting.autopilotFavoriteId ?? null,
         autopilotSchedule:
-          setting.autopilotSchedule ?? AUTOPILOT_DEFAULT_SCHEDULE,
+          setting.autopilotSchedule ?? defaultAutopilotScheduleForUser(userId),
         autopilotPrompt:
           setting.autopilotPrompt ??
           t("post.autopilot.prompt.defaultPrompt") ??

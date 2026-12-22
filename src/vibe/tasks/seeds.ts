@@ -11,8 +11,10 @@ import { and, eq, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
 
 import { chatSettings } from "../agent/chat/settings/db";
 import {
+  AUTOPILOT_DEFAULT_SCHEDULE,
   defaultAutopilotScheduleForUser,
   defaultDreamerScheduleForUser,
+  DREAM_DEFAULT_SCHEDULE,
   LEGACY_AUTOPILOT_DEFAULT_SCHEDULE,
   LEGACY_DREAM_DEFAULT_SCHEDULE,
   LEGACY_MAMA_DEFAULT_SCHEDULE,
@@ -267,17 +269,29 @@ export async function migrateLegacyMinuteZeroSchedules(
   systemMigrated += migratedMama.length;
 
   // Spread user-owned Dreaming and Autopilot rows still on exact legacy minute-0
-  // defaults onto deterministic per-user minutes (5..54), and keep chat_settings
-  // aligned so a later settings save does not revert them to minute 0.
+  // or shared single-minute defaults onto deterministic per-user minutes (5..54),
+  // and keep chat_settings aligned so a later settings save does not revert them.
+  const sharedDreamSchedules = [
+    LEGACY_DREAM_DEFAULT_SCHEDULE,
+    DREAM_DEFAULT_SCHEDULE,
+  ];
+  const sharedAutopilotSchedules = [
+    LEGACY_AUTOPILOT_DEFAULT_SCHEDULE,
+    AUTOPILOT_DEFAULT_SCHEDULE,
+  ];
   let userPulseMigrated = 0;
   const legacyDreamRows = await db
-    .select({ id: cronTasks.id, userId: cronTasks.userId })
+    .select({
+      id: cronTasks.id,
+      userId: cronTasks.userId,
+      schedule: cronTasks.schedule,
+    })
     .from(cronTasks)
     .where(
       and(
         like(cronTasks.id, "dream-%"),
         isNotNull(cronTasks.userId),
-        eq(cronTasks.schedule, LEGACY_DREAM_DEFAULT_SCHEDULE),
+        inArray(cronTasks.schedule, sharedDreamSchedules),
       ),
     );
   for (const dream of legacyDreamRows) {
@@ -285,6 +299,9 @@ export async function migrateLegacyMinuteZeroSchedules(
       continue;
     }
     const nextSchedule = defaultDreamerScheduleForUser(dream.userId);
+    if (nextSchedule === dream.schedule) {
+      continue;
+    }
     const updated = await db
       .update(cronTasks)
       .set({
@@ -294,10 +311,7 @@ export async function migrateLegacyMinuteZeroSchedules(
         updatedAt: now,
       })
       .where(
-        and(
-          eq(cronTasks.id, dream.id),
-          eq(cronTasks.schedule, LEGACY_DREAM_DEFAULT_SCHEDULE),
-        ),
+        and(eq(cronTasks.id, dream.id), eq(cronTasks.schedule, dream.schedule)),
       )
       .returning({ id: cronTasks.id });
     if (updated.length > 0) {
@@ -308,20 +322,24 @@ export async function migrateLegacyMinuteZeroSchedules(
         .where(
           and(
             eq(chatSettings.userId, dream.userId),
-            eq(chatSettings.dreamerSchedule, LEGACY_DREAM_DEFAULT_SCHEDULE),
+            inArray(chatSettings.dreamerSchedule, sharedDreamSchedules),
           ),
         );
     }
   }
 
   const legacyAutopilotRows = await db
-    .select({ id: cronTasks.id, userId: cronTasks.userId })
+    .select({
+      id: cronTasks.id,
+      userId: cronTasks.userId,
+      schedule: cronTasks.schedule,
+    })
     .from(cronTasks)
     .where(
       and(
         like(cronTasks.id, "autopilot-%"),
         isNotNull(cronTasks.userId),
-        eq(cronTasks.schedule, LEGACY_AUTOPILOT_DEFAULT_SCHEDULE),
+        inArray(cronTasks.schedule, sharedAutopilotSchedules),
       ),
     );
   for (const autopilot of legacyAutopilotRows) {
@@ -329,6 +347,9 @@ export async function migrateLegacyMinuteZeroSchedules(
       continue;
     }
     const nextSchedule = defaultAutopilotScheduleForUser(autopilot.userId);
+    if (nextSchedule === autopilot.schedule) {
+      continue;
+    }
     const updated = await db
       .update(cronTasks)
       .set({
@@ -340,7 +361,7 @@ export async function migrateLegacyMinuteZeroSchedules(
       .where(
         and(
           eq(cronTasks.id, autopilot.id),
-          eq(cronTasks.schedule, LEGACY_AUTOPILOT_DEFAULT_SCHEDULE),
+          eq(cronTasks.schedule, autopilot.schedule),
         ),
       )
       .returning({ id: cronTasks.id });
@@ -352,10 +373,7 @@ export async function migrateLegacyMinuteZeroSchedules(
         .where(
           and(
             eq(chatSettings.userId, autopilot.userId),
-            eq(
-              chatSettings.autopilotSchedule,
-              LEGACY_AUTOPILOT_DEFAULT_SCHEDULE,
-            ),
+            inArray(chatSettings.autopilotSchedule, sharedAutopilotSchedules),
           ),
         );
     }

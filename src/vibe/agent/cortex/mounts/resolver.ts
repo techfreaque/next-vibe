@@ -1,5 +1,7 @@
 import "server-only";
 
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
+
 import { sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -212,6 +214,36 @@ async function getWorkspaceFileCounts(
     ),
   ]);
   return { documents, uploads: uploads.total };
+}
+
+/**
+ * Preload the virtual mount modules imported on the first system-prompt build
+ * (prod xbQJLn5rAWJZhlfm 2026-12-22 02:38:55Z: cold importModule x4 inside
+ * getPromptActivityPresence stalled the event loop 106 ms during cron:ai-run).
+ * Loads one module per event-loop turn during boot warm-up.
+ */
+export async function warmCortexPromptMounts(): Promise<void> {
+  const loaders: Array<() => Promise<void>> = [
+    async (): Promise<void> => {
+      await import("./threads");
+    },
+    async (): Promise<void> => {
+      await import("./documents");
+    },
+    async (): Promise<void> => {
+      await import("./uploads");
+    },
+    async (): Promise<void> => {
+      await import("./searches");
+    },
+    async (): Promise<void> => {
+      await import("./gens");
+    },
+  ];
+  for (const load of loaders) {
+    await load();
+    await yieldToEventLoop();
+  }
 }
 
 export async function getCortexPromptMountCounts(

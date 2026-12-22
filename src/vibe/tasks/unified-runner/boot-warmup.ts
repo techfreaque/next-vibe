@@ -77,6 +77,16 @@ export const DEFAULT_BOOT_WARMUPS: readonly BootWarmup[] = [
     },
   },
   {
+    // The 81 KB AI tool policy catalog is dynamically imported on the first
+    // getPersonalAiToolDenies() call. Prod xbQJLn5rAWJZhlfm (2026-12-22 02:38:54Z,
+    // uptime 17891 s): cold importModule stalled the event loop 191 ms inside
+    // cron:ai-run.
+    label: "ai-tool-policy",
+    run: async (): Promise<void> => {
+      await import("@/generated/endpoints/meta/ai-tool-policy");
+    },
+  },
+  {
     // The first scheduled AI run imports the 29 prompt fragment modules and
     // their i18n (prod JdxuB3FTEkcAuMup 2026-12-15 01:39, uptime 48 s: 575 ms
     // in cron:ai-run, hot frames loadAllPromptFragments and the module
@@ -84,6 +94,18 @@ export const DEFAULT_BOOT_WARMUPS: readonly BootWarmup[] = [
     label: "prompt-fragment-modules",
     run: async (): Promise<void> => {
       await import("@/generated/prompt-fragments/server");
+    },
+  },
+  {
+    // The first system-prompt build dynamically imports the Cortex virtual
+    // mount modules (threads, documents, uploads, searches, gens). Prod
+    // xbQJLn5rAWJZhlfm (2026-12-22 02:38:55Z): cold importModule x4 in
+    // getPromptActivityPresence stalled the event loop 106 ms.
+    label: "cortex-prompt-mounts",
+    run: async (): Promise<void> => {
+      const { warmCortexPromptMounts } =
+        await import("../../agent/cortex/mounts/resolver");
+      await warmCortexPromptMounts();
     },
   },
   {

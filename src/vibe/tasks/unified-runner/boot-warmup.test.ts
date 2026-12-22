@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  DEFAULT_BOOT_WARMUPS,
   type WarmableTask,
   warmCronRouteHandlers,
   warmCronTasks,
@@ -106,5 +107,11 @@ describe("warmCronRouteHandlers", () => {
       [{ label: "cron-route-handlers", run: async () => ["gone"] }],
     );
     expect(result).toEqual({ warmed: [], failed: ["cron-route-handlers:gone"] });
+  });
+
+  it("includes ai-tool-policy and cortex-prompt-mounts in default boot warmups", () => {
+    const labels = DEFAULT_BOOT_WARMUPS.map((entry) => entry.label);
+    expect(labels).toContain("ai-tool-policy");
+    expect(labels).toContain("cortex-prompt-mounts");
   });
 });
