@@ -71,11 +71,24 @@ fi
 #    tags (and its next restart) on the old image.
 # Read the app service image from the rendered config: `config --images app`
 # also lists depends_on images in random order.
-REF="$(compose config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"]["app"].get("image", ""))')"
+read -r REF DB_SETUP < <(compose config --format json | python3 -c '
+import json, sys
+app = json.load(sys.stdin)["services"]["app"]
+print(app["image"], "--db-setup=true" in app.get("command", []))
+')
 [ "$REF" = "${IMAGE_NAME}:${IMAGE_TAG}" ] || { log "ERROR: compose resolves app image to '$REF', expected ${IMAGE_NAME}:${IMAGE_TAG}"; exit 1; }
 if [ -n "${HA_NEW_IMAGE_REF:-}" ]; then
   [ "$IMAGE_TAG" != latest ] || { log "ERROR: secondary deploy requires a dedicated image tag"; exit 1; }
   next_image=$(docker image inspect -f '{{.Id}}' "$HA_NEW_IMAGE_REF") || { log "ERROR: $HA_NEW_IMAGE_REF not loaded"; exit 1; }
+  # Standbys skip schema setup. Verify the candidate against the actual
+  # database before either the active tag or the serving container changes.
+  if [ "$DB_SETUP" != True ]; then
+    if ! DOCKER_IMAGE_NAME="${HA_NEW_IMAGE_REF%:*}" DOCKER_IMAGE_TAG="${HA_NEW_IMAGE_REF##*:}" \
+      compose run --rm --no-deps --pull never -T --entrypoint bun app scripts/check-deploy-migrations.ts; then
+      log "ERROR: candidate database migration check failed; keeping the running app"
+      exit 1
+    fi
+  fi
   if [ -n "$previous_image" ] && [ "$previous_image" != "$next_image" ]; then
     docker tag "$previous_image" "${IMAGE_NAME}:${ROLLBACK_TAG}"
   fi
