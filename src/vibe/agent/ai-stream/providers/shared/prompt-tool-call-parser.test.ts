@@ -700,4 +700,71 @@ describe("echoed stored call rows (prod 2026-11-30, thread 117f0875)", () => {
     ]);
     expect(streamed.finishReason).toBe("tool_calls");
   });
+
+  it("splits adjacent tool-call objects separated by stray ] closers (prod 35b4mJKBV7NsqGip)", () => {
+    const tools = indexPromptTools([
+      {
+        function: {
+          name: "execute-tool",
+          parameters: {
+            properties: {
+              toolName: { type: "string" },
+              input: { type: "object" },
+            },
+          },
+        },
+      },
+    ]);
+    // Name-prefixed execute-tool with two objects separated by `]`, second missing one `}` before `]`.
+    const prefixed =
+      '<tool_calls>execute-tool{"toolName":"generate_image","input":{"prompt":"sunset portrait","aspectRatio":"9:16"}}]{"toolName":"execute-tool","input":{"toolName":"rename-thread","input":{"title":"Sunset portrait","description":"Generate a vertical sunset portrait","userRequested":true}}]</tool_calls>';
+    const parsedPrefixed = parseToolCalls(prefixed, logger, tools);
+    expect(parsedPrefixed.toolCalls).toEqual([
+      {
+        name: "execute-tool",
+        arguments: {
+          toolName: "generate_image",
+          input: { prompt: "sunset portrait", aspectRatio: "9:16" },
+        },
+      },
+      {
+        name: "execute-tool",
+        arguments: {
+          toolName: "execute-tool",
+          input: {
+            toolName: "rename-thread",
+            input: {
+              title: "Sunset portrait",
+              description: "Generate a vertical sunset portrait",
+              userRequested: true,
+            },
+          },
+        },
+      },
+    ]);
+
+    // Bare adjacent objects inside <tool_calls> separated by `]`.
+    const bare =
+      '<tool_calls>{"toolName":"generate_image","input":{"prompt":"sunset portrait","aspectRatio":"9:16"}}]{"toolName":"rename-thread","input":{"title":"Sunset portrait","description":"Generate a vertical sunset portrait"}}]</tool_calls>';
+    const parsedBare = parseToolCalls(bare, logger, tools);
+    expect(parsedBare.toolCalls).toEqual([
+      {
+        name: "execute-tool",
+        arguments: {
+          toolName: "generate_image",
+          input: { prompt: "sunset portrait", aspectRatio: "9:16" },
+        },
+      },
+      {
+        name: "execute-tool",
+        arguments: {
+          toolName: "rename-thread",
+          input: {
+            title: "Sunset portrait",
+            description: "Generate a vertical sunset portrait",
+          },
+        },
+      },
+    ]);
+  });
 });

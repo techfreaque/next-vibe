@@ -217,6 +217,12 @@ function normalizeEntry(
   name = name.replace(/^functions\./, "");
 
   const { args, raw } = argumentsRecord(argSource);
+  if (raw !== undefined) {
+    const adjacent = splitAdjacentJsonObjects(raw);
+    if (adjacent) {
+      return adjacent.map((item) => ({ name, arguments: item }));
+    }
+  }
   const result: ParsedToolCall = { name, arguments: args ?? {} };
   if (raw !== undefined) {
     result.rawArguments = raw;
@@ -507,6 +513,16 @@ export function tryParseToolCallsJson(
         );
         return unwrapped;
       }
+      const splitCandidate = splitAdjacentJsonObjects(candidate);
+      if (splitCandidate) {
+        const parsedCandidate = normalize(splitCandidate);
+        if (parsedCandidate) {
+          logger?.info(
+            "Parsed adjacent tool call objects after stripping leading non-JSON prefix",
+          );
+          return parsedCandidate;
+        }
+      }
     }
   }
 
@@ -531,6 +547,17 @@ export function tryParseToolCallsJson(
     if (parsed) {
       logger?.info("Parsed tool calls after truncation");
       return parsed;
+    }
+  }
+
+  // Third-and-a-half attempt: multiple adjacent JSON objects separated by
+  // stray `]` closers or whitespace (e.g. `{...}]{...}]`, prod 35b4mJKBV7NsqGip).
+  const splitObjects = splitAdjacentJsonObjects(stripped);
+  if (splitObjects) {
+    const parsedAdjacent = normalize(splitObjects);
+    if (parsedAdjacent) {
+      logger?.info("Parsed adjacent tool call objects");
+      return parsedAdjacent;
     }
   }
 
@@ -716,8 +743,16 @@ function repairToolCallsJson(input: string): {
         reorderedClosers = true;
         break;
       }
-      if (closers.pop() !== ch) {
+      const expected = closers.pop();
+      if (expected !== ch) {
         unmatchedClosingDelimiters++;
+        // A stray `]` with no open `[` (or `}` with no open `{`) can never be
+        // valid JSON; substitute the expected closer when the delimiter is not
+        // open anywhere on the stack (prod 2026-12-22 35b4mJKBV7NsqGip).
+        if (expected && !closers.includes(ch)) {
+          out += expected;
+          continue;
+        }
       }
     }
     out += ch;
@@ -1627,6 +1662,78 @@ function parseTaggedBody(
   return calls.length > 0 ? calls : null;
 }
 
+/**
+ * Split two or more concatenated JSON objects separated by whitespace, `,`, or
+ * stray `]` closers (prod 2026-12-22 35b4mJKBV7NsqGip: UncensoredLM emitted
+ * `{"toolName":...}]{"toolName":...}]` as one block). Each object is parsed
+ * directly or via repairToolCallsJson; returns null unless at least two valid
+ * objects are recovered and nothing non-delimiter remains between them.
+ */
+function splitAdjacentJsonObjects(raw: string): JSONRecord[] | null {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("{")) {
+    return null;
+  }
+  const chunks: string[] = [];
+  let objStart: number | null = 0;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (objStart === null) {
+      if (ch === "{") {
+        objStart = i;
+        depth = 1;
+      } else if (ch === "]" || ch === "," || /\s/.test(ch)) {
+        continue;
+      } else {
+        return null;
+      }
+      continue;
+    }
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === "{") {
+      depth += 1;
+    } else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        chunks.push(trimmed.slice(objStart, i + 1));
+        objStart = null;
+      }
+    }
+  }
+  if (objStart !== null) {
+    chunks.push(trimmed.slice(objStart));
+  }
+  if (chunks.length < 2) {
+    return null;
+  }
+  const records: JSONRecord[] = [];
+  for (const chunk of chunks) {
+    const parsed = asRecord(
+      parseJson(chunk) ?? parseJson(repairToolCallsJson(chunk).text),
+    );
+    if (!parsed) {
+      return null;
+    }
+    records.push(parsed);
+  }
+  return records;
+}
+
 /** GLM: `name\n<arg_key>k</arg_key><arg_value>v</arg_value>` or `name>{json}`. */
 function parseNamePrefixedBody(
   ctx: ScanContext,
@@ -1636,7 +1743,14 @@ function parseNamePrefixedBody(
   if (!match) {
     return null;
   }
+  const name = match[1].replace(/^functions\./, "");
   const call = namedCall(ctx, match[1], match[2]);
+  if (call && call.rawArguments !== undefined) {
+    const adjacent = splitAdjacentJsonObjects(call.rawArguments);
+    if (adjacent) {
+      return adjacent.map((args) => ({ name, arguments: args }));
+    }
+  }
   return call ? [call] : null;
 }
 
