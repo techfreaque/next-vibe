@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
       "Jelaskan isi gambar dengan model visi yang Anda pilih di pengaturan. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     fileUrl: {
       label: "URL gambar",
-      description: "URL gambar yang ingin dijelaskan",
+      description:
+        "URL atau path gambar yang wajib diisi. Salin persis path lampiran, path Cortex, imageUrl, atau URL HTTP(S) gambar langsung; jangan panggil describe_image tanpa URL atau path gambar.",
     },
     context: {
       label: "Konteks",

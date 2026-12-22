@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
       "Opíš obrázok pomocou modelu na analýzu obrazu zvoleného v nastaveniach. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     fileUrl: {
       label: "URL obrázka",
-      description: "Adresa obrázka, ktorý chceš opísať",
+      description:
+        "Povinná adresa URL alebo cesta obrázka. Skopíruj presnú cestu prílohy, cestu Cortex, imageUrl alebo priamu HTTP(S) adresu obrázka; nevolaj describe_image bez adresy obrázka.",
     },
     context: {
       label: "Kontext",

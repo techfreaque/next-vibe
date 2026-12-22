@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
       "अपनी सेटिंग में चुने गए विज़न मॉडल से इमेज का वर्णन करवाएँ। फ़ाइल पाथ को दिखाए गए imageUrl, videoUrl, audioUrl या fileUrl से अक्षरशः कॉपी करें; फ़ाइल ID कभी खुद टाइप या दोबारा न बनाएँ।",
     fileUrl: {
       label: "इमेज URL",
-      description: "जिस इमेज का वर्णन करना है उसका URL",
+      description:
+        "ज़रूरी इमेज URL या पाथ। अटैचमेंट पाथ, Cortex पाथ, imageUrl, या सीधे HTTP(S) इमेज URL को हूबहू कॉपी करें; बिना इमेज URL या पाथ के describe_image कॉल न करें।",
     },
     context: {
       label: "संदर्भ",

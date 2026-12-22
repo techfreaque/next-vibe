@@ -13,7 +13,8 @@ export const translations: typeof enTranslations = {
       "Beschreibe ein Bild mit dem Vision-Modell aus deinen Einstellungen. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     fileUrl: {
       label: "Bild-URL",
-      description: "URL des zu beschreibenden Bildes",
+      description:
+        "Erforderliche Bild-URL oder Pfad. Kopiere den genauen Anhangspfad, Cortex-Pfad, die imageUrl oder die direkte HTTP(S)-Bild-URL zeichengenau; rufe describe_image nicht ohne Bildadresse auf.",
     },
     context: {
       label: "Kontext",

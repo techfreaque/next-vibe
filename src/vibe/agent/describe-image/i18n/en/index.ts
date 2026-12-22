@@ -12,7 +12,8 @@ export const translations = {
       "Describe an image with the vision model selected in your settings. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     fileUrl: {
       label: "Image URL",
-      description: "URL of the image to describe",
+      description:
+        "Required image URL or path. Copy the exact attachment path, Cortex path, imageUrl, or direct HTTP(S) image URL verbatim; do not call describe_image without one.",
     },
     context: {
       label: "Context",

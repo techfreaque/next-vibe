@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
       "Describe una imagen con el modelo de visión que elegiste en los ajustes. Copia las rutas de archivo carácter por carácter de un imageUrl, videoUrl, audioUrl o fileUrl que se te haya mostrado; nunca escribas ni reconstruyas un ID de archivo.",
     fileUrl: {
       label: "Imagen URL",
-      description: "URL de la imagen para describir",
+      description:
+        "URL o ruta obligatoria de la imagen. Copia literalmente la ruta del archivo adjunto, la ruta de Cortex, imageUrl o la URL HTTP(S) directa de la imagen; no llames a describe_image sin una.",
     },
     context: {
       label: "Contexto",

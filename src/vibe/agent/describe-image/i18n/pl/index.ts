@@ -13,7 +13,8 @@ export const translations: typeof enTranslations = {
       "Opisz obraz za pomocą modelu wizyjnego wybranego w ustawieniach. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     fileUrl: {
       label: "URL obrazu",
-      description: "URL obrazu do opisania",
+      description:
+        "Wymagany adres URL lub ścieżka obrazu. Skopiuj dokładnie ścieżkę załącznika, ścieżkę Cortex, imageUrl albo bezpośredni adres HTTP(S) obrazu; nie wywołuj describe_image bez adresu obrazu.",
     },
     context: {
       label: "Kontekst",
