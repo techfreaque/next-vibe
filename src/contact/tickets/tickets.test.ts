@@ -1001,4 +1001,68 @@ describe("support tickets", () => {
       detail.success ? detail.data.messages.at(-1)?.body : undefined,
     ).toBe("Here is the answer.");
   });
+
+  it("staff can read a customer ticket via getOwn (without internal notes), but cannot replyOwn", async () => {
+    withoutMailbox();
+    stubSmtp();
+    const { ticketNumber } = await openTicket(
+      owner.user,
+      `Staff read fallback check. ${stamp}`,
+    );
+    const ref = formatTicketRef(ticketNumber);
+
+    const note = await SupportTicketRepository.replyAdmin(
+      {
+        body: "Internal staff note should stay hidden on getOwn.",
+        kind: TicketReplyKind.NOTE,
+      },
+      { ticketId: ref },
+      answerCall(),
+      logger,
+      t,
+    );
+    expect(note.success).toBe(true);
+
+    const staffView = await SupportTicketRepository.getOwn(
+      {},
+      { ticketId: ref },
+      admin.user,
+      logger,
+      t,
+    );
+    expect(staffView.success, JSON.stringify(staffView)).toBe(true);
+    expect(staffView.success ? staffView.data.ticket.ticketRef : null).toBe(
+      ref,
+    );
+    expect(
+      staffView.success
+        ? staffView.data.messages.map((m) => m.authorType)
+        : [],
+    ).toEqual([TicketAuthorType.USER]);
+
+    const missing = await SupportTicketRepository.getOwn(
+      {},
+      { ticketId: "T-99999999" },
+      admin.user,
+      logger,
+      t,
+    );
+    expect(missing.success).toBe(false);
+    expect(missing.success ? null : missing.errorType).toBe(
+      ErrorResponseTypes.NOT_FOUND,
+    );
+
+    const staffReplyOwn = await SupportTicketRepository.replyOwn(
+      { message: "Should not post as customer." },
+      { ticketId: ref },
+      admin.user,
+      defaultLocale,
+      logger,
+      t,
+    );
+    expect(staffReplyOwn.success).toBe(false);
+    expect(staffReplyOwn.success ? null : staffReplyOwn.errorType).toBe(
+      ErrorResponseTypes.NOT_FOUND,
+    );
+  });
 });

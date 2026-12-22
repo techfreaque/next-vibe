@@ -559,10 +559,23 @@ export class SupportTicketRepository {
         user,
         data.token,
       );
-      if (!access) {
-        return notFound(t, urlPathParams.ticketId, user);
+      // Staff opening any ticket through the customer-side read endpoint
+      // (e.g. `support-ticket T-204` or a `/user/support/T-204` link) still
+      // sees the customer-visible view (internal notes omitted) instead of a
+      // 404. Customer writes (replyOwn/resolveOwn) remain strictly owner-only.
+      const staffCaller = !user.isPublic && user.roles.includes(UserRole.ADMIN);
+      const contact =
+        access?.contact ??
+        (staffCaller
+          ? await SupportTicketRepository.findTicket(urlPathParams.ticketId)
+          : undefined);
+      if (!contact) {
+        return notFound(
+          t,
+          urlPathParams.ticketId,
+          staffCaller ? undefined : user,
+        );
       }
-      const { contact } = access;
       const messages = await db
         .select({
           id: contactTicketMessages.id,
