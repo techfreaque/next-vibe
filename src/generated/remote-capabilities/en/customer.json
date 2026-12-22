@@ -411012,7 +411012,9 @@
                                                   "NEX_IC": "nex-ic",
                                                   "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                                   "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                                  "HY4_UNCENSORED": "hy4-uncensored"
+                                                  "HY4_UNCENSORED": "hy4-uncensored",
+                                                  "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                                  "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                                 }
                                               },
                                               "type": "enum",
@@ -411141,7 +411143,9 @@
                                                 "NEX_IC": "nex-ic",
                                                 "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                                 "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                                "HY4_UNCENSORED": "hy4-uncensored"
+                                                "HY4_UNCENSORED": "hy4-uncensored",
+                                                "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                                "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                               },
                                               "options": [
                                                 "gpt-55",
@@ -411268,7 +411272,9 @@
                                                 "nex-ic",
                                                 "inkling-2-small-uncensored",
                                                 "inkling-2-mini-uncensored",
-                                                "hy4-uncensored"
+                                                "hy4-uncensored",
+                                                "kimi-k3.1-pro-uncensored-tee",
+                                                "deepseek-v4.1-flash-1214-uncensored-tee"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -412055,7 +412061,9 @@
                                                 "NEX_IC": "nex-ic",
                                                 "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                                 "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                                "HY4_UNCENSORED": "hy4-uncensored"
+                                                "HY4_UNCENSORED": "hy4-uncensored",
+                                                "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                                "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                               }
                                             },
                                             "type": "enum",
@@ -412184,7 +412192,9 @@
                                               "NEX_IC": "nex-ic",
                                               "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                               "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                              "HY4_UNCENSORED": "hy4-uncensored"
+                                              "HY4_UNCENSORED": "hy4-uncensored",
+                                              "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                              "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -412311,7 +412321,9 @@
                                               "nex-ic",
                                               "inkling-2-small-uncensored",
                                               "inkling-2-mini-uncensored",
-                                              "hy4-uncensored"
+                                              "hy4-uncensored",
+                                              "kimi-k3.1-pro-uncensored-tee",
+                                              "deepseek-v4.1-flash-1214-uncensored-tee"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -433718,7 +433730,9 @@
                                                 "NEX_IC": "nex-ic",
                                                 "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                                 "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                                "HY4_UNCENSORED": "hy4-uncensored"
+                                                "HY4_UNCENSORED": "hy4-uncensored",
+                                                "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                                "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                               }
                                             },
                                             "type": "enum",
@@ -433847,7 +433861,9 @@
                                               "NEX_IC": "nex-ic",
                                               "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                               "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                              "HY4_UNCENSORED": "hy4-uncensored"
+                                              "HY4_UNCENSORED": "hy4-uncensored",
+                                              "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                              "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -433974,7 +433990,9 @@
                                               "nex-ic",
                                               "inkling-2-small-uncensored",
                                               "inkling-2-mini-uncensored",
-                                              "hy4-uncensored"
+                                              "hy4-uncensored",
+                                              "kimi-k3.1-pro-uncensored-tee",
+                                              "deepseek-v4.1-flash-1214-uncensored-tee"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -434761,7 +434779,9 @@
                                               "NEX_IC": "nex-ic",
                                               "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                               "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                              "HY4_UNCENSORED": "hy4-uncensored"
+                                              "HY4_UNCENSORED": "hy4-uncensored",
+                                              "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                              "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                             }
                                           },
                                           "type": "enum",
@@ -434890,7 +434910,9 @@
                                             "NEX_IC": "nex-ic",
                                             "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                             "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                            "HY4_UNCENSORED": "hy4-uncensored"
+                                            "HY4_UNCENSORED": "hy4-uncensored",
+                                            "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                            "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                           },
                                           "options": [
                                             "gpt-55",
@@ -435017,7 +435039,9 @@
                                             "nex-ic",
                                             "inkling-2-small-uncensored",
                                             "inkling-2-mini-uncensored",
-                                            "hy4-uncensored"
+                                            "hy4-uncensored",
+                                            "kimi-k3.1-pro-uncensored-tee",
+                                            "deepseek-v4.1-flash-1214-uncensored-tee"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -453120,7 +453144,9 @@
                                                   "NEX_IC": "nex-ic",
                                                   "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                                   "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                                  "HY4_UNCENSORED": "hy4-uncensored"
+                                                  "HY4_UNCENSORED": "hy4-uncensored",
+                                                  "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                                  "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                                 }
                                               },
                                               "type": "enum",
@@ -453249,7 +453275,9 @@
                                                 "NEX_IC": "nex-ic",
                                                 "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                                 "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                                "HY4_UNCENSORED": "hy4-uncensored"
+                                                "HY4_UNCENSORED": "hy4-uncensored",
+                                                "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                                "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                               },
                                               "options": [
                                                 "gpt-55",
@@ -453376,7 +453404,9 @@
                                                 "nex-ic",
                                                 "inkling-2-small-uncensored",
                                                 "inkling-2-mini-uncensored",
-                                                "hy4-uncensored"
+                                                "hy4-uncensored",
+                                                "kimi-k3.1-pro-uncensored-tee",
+                                                "deepseek-v4.1-flash-1214-uncensored-tee"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -454163,7 +454193,9 @@
                                                 "NEX_IC": "nex-ic",
                                                 "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                                 "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                                "HY4_UNCENSORED": "hy4-uncensored"
+                                                "HY4_UNCENSORED": "hy4-uncensored",
+                                                "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                                "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                               }
                                             },
                                             "type": "enum",
@@ -454292,7 +454324,9 @@
                                               "NEX_IC": "nex-ic",
                                               "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                               "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                              "HY4_UNCENSORED": "hy4-uncensored"
+                                              "HY4_UNCENSORED": "hy4-uncensored",
+                                              "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                              "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -454419,7 +454453,9 @@
                                               "nex-ic",
                                               "inkling-2-small-uncensored",
                                               "inkling-2-mini-uncensored",
-                                              "hy4-uncensored"
+                                              "hy4-uncensored",
+                                              "kimi-k3.1-pro-uncensored-tee",
+                                              "deepseek-v4.1-flash-1214-uncensored-tee"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -471831,7 +471867,9 @@
                                                 "NEX_IC": "nex-ic",
                                                 "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                                 "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                                "HY4_UNCENSORED": "hy4-uncensored"
+                                                "HY4_UNCENSORED": "hy4-uncensored",
+                                                "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                                "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                               }
                                             },
                                             "type": "enum",
@@ -471960,7 +471998,9 @@
                                               "NEX_IC": "nex-ic",
                                               "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                               "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                              "HY4_UNCENSORED": "hy4-uncensored"
+                                              "HY4_UNCENSORED": "hy4-uncensored",
+                                              "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                              "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -472087,7 +472127,9 @@
                                               "nex-ic",
                                               "inkling-2-small-uncensored",
                                               "inkling-2-mini-uncensored",
-                                              "hy4-uncensored"
+                                              "hy4-uncensored",
+                                              "kimi-k3.1-pro-uncensored-tee",
+                                              "deepseek-v4.1-flash-1214-uncensored-tee"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -472874,7 +472916,9 @@
                                               "NEX_IC": "nex-ic",
                                               "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                               "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                              "HY4_UNCENSORED": "hy4-uncensored"
+                                              "HY4_UNCENSORED": "hy4-uncensored",
+                                              "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                              "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                             }
                                           },
                                           "type": "enum",
@@ -473003,7 +473047,9 @@
                                             "NEX_IC": "nex-ic",
                                             "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                             "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                            "HY4_UNCENSORED": "hy4-uncensored"
+                                            "HY4_UNCENSORED": "hy4-uncensored",
+                                            "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                            "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                           },
                                           "options": [
                                             "gpt-55",
@@ -473130,7 +473176,9 @@
                                             "nex-ic",
                                             "inkling-2-small-uncensored",
                                             "inkling-2-mini-uncensored",
-                                            "hy4-uncensored"
+                                            "hy4-uncensored",
+                                            "kimi-k3.1-pro-uncensored-tee",
+                                            "deepseek-v4.1-flash-1214-uncensored-tee"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -485441,7 +485489,9 @@
                                     "NEX_IC": "nex-ic",
                                     "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                     "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                    "HY4_UNCENSORED": "hy4-uncensored"
+                                    "HY4_UNCENSORED": "hy4-uncensored",
+                                    "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                    "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                   }
                                 },
                                 "type": "enum",
@@ -485570,7 +485620,9 @@
                                   "NEX_IC": "nex-ic",
                                   "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                   "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                  "HY4_UNCENSORED": "hy4-uncensored"
+                                  "HY4_UNCENSORED": "hy4-uncensored",
+                                  "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                  "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                 },
                                 "options": [
                                   "gpt-55",
@@ -485697,7 +485749,9 @@
                                   "nex-ic",
                                   "inkling-2-small-uncensored",
                                   "inkling-2-mini-uncensored",
-                                  "hy4-uncensored"
+                                  "hy4-uncensored",
+                                  "kimi-k3.1-pro-uncensored-tee",
+                                  "deepseek-v4.1-flash-1214-uncensored-tee"
                                 ]
                               },
                               "intelligenceRange": {
@@ -486480,7 +486534,9 @@
                                   "NEX_IC": "nex-ic",
                                   "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                   "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                  "HY4_UNCENSORED": "hy4-uncensored"
+                                  "HY4_UNCENSORED": "hy4-uncensored",
+                                  "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                  "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                 }
                               },
                               "type": "enum",
@@ -486609,7 +486665,9 @@
                                 "NEX_IC": "nex-ic",
                                 "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                 "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                "HY4_UNCENSORED": "hy4-uncensored"
+                                "HY4_UNCENSORED": "hy4-uncensored",
+                                "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                               },
                               "options": [
                                 "gpt-55",
@@ -486736,7 +486794,9 @@
                                 "nex-ic",
                                 "inkling-2-small-uncensored",
                                 "inkling-2-mini-uncensored",
-                                "hy4-uncensored"
+                                "hy4-uncensored",
+                                "kimi-k3.1-pro-uncensored-tee",
+                                "deepseek-v4.1-flash-1214-uncensored-tee"
                               ]
                             },
                             "intelligenceRange": {
@@ -508905,7 +508965,9 @@
                                                   "NEX_IC": "nex-ic",
                                                   "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                                   "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                                  "HY4_UNCENSORED": "hy4-uncensored"
+                                                  "HY4_UNCENSORED": "hy4-uncensored",
+                                                  "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                                  "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                                 }
                                               },
                                               "type": "enum",
@@ -509034,7 +509096,9 @@
                                                 "NEX_IC": "nex-ic",
                                                 "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                                 "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                                "HY4_UNCENSORED": "hy4-uncensored"
+                                                "HY4_UNCENSORED": "hy4-uncensored",
+                                                "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                                "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                               },
                                               "options": [
                                                 "gpt-55",
@@ -509161,7 +509225,9 @@
                                                 "nex-ic",
                                                 "inkling-2-small-uncensored",
                                                 "inkling-2-mini-uncensored",
-                                                "hy4-uncensored"
+                                                "hy4-uncensored",
+                                                "kimi-k3.1-pro-uncensored-tee",
+                                                "deepseek-v4.1-flash-1214-uncensored-tee"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -509948,7 +510014,9 @@
                                                 "NEX_IC": "nex-ic",
                                                 "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                                 "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                                "HY4_UNCENSORED": "hy4-uncensored"
+                                                "HY4_UNCENSORED": "hy4-uncensored",
+                                                "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                                "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                               }
                                             },
                                             "type": "enum",
@@ -510077,7 +510145,9 @@
                                               "NEX_IC": "nex-ic",
                                               "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                               "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                              "HY4_UNCENSORED": "hy4-uncensored"
+                                              "HY4_UNCENSORED": "hy4-uncensored",
+                                              "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                              "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -510204,7 +510274,9 @@
                                               "nex-ic",
                                               "inkling-2-small-uncensored",
                                               "inkling-2-mini-uncensored",
-                                              "hy4-uncensored"
+                                              "hy4-uncensored",
+                                              "kimi-k3.1-pro-uncensored-tee",
+                                              "deepseek-v4.1-flash-1214-uncensored-tee"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -527616,7 +527688,9 @@
                                                 "NEX_IC": "nex-ic",
                                                 "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                                 "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                                "HY4_UNCENSORED": "hy4-uncensored"
+                                                "HY4_UNCENSORED": "hy4-uncensored",
+                                                "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                                "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                               }
                                             },
                                             "type": "enum",
@@ -527745,7 +527819,9 @@
                                               "NEX_IC": "nex-ic",
                                               "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                               "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                              "HY4_UNCENSORED": "hy4-uncensored"
+                                              "HY4_UNCENSORED": "hy4-uncensored",
+                                              "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                              "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -527872,7 +527948,9 @@
                                               "nex-ic",
                                               "inkling-2-small-uncensored",
                                               "inkling-2-mini-uncensored",
-                                              "hy4-uncensored"
+                                              "hy4-uncensored",
+                                              "kimi-k3.1-pro-uncensored-tee",
+                                              "deepseek-v4.1-flash-1214-uncensored-tee"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -528659,7 +528737,9 @@
                                               "NEX_IC": "nex-ic",
                                               "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                               "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                              "HY4_UNCENSORED": "hy4-uncensored"
+                                              "HY4_UNCENSORED": "hy4-uncensored",
+                                              "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                              "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                             }
                                           },
                                           "type": "enum",
@@ -528788,7 +528868,9 @@
                                             "NEX_IC": "nex-ic",
                                             "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                             "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                            "HY4_UNCENSORED": "hy4-uncensored"
+                                            "HY4_UNCENSORED": "hy4-uncensored",
+                                            "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                            "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                           },
                                           "options": [
                                             "gpt-55",
@@ -528915,7 +528997,9 @@
                                             "nex-ic",
                                             "inkling-2-small-uncensored",
                                             "inkling-2-mini-uncensored",
-                                            "hy4-uncensored"
+                                            "hy4-uncensored",
+                                            "kimi-k3.1-pro-uncensored-tee",
+                                            "deepseek-v4.1-flash-1214-uncensored-tee"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -548356,7 +548440,9 @@
                                             "NEX_IC": "nex-ic",
                                             "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                             "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                            "HY4_UNCENSORED": "hy4-uncensored"
+                                            "HY4_UNCENSORED": "hy4-uncensored",
+                                            "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                            "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                           }
                                         },
                                         "type": "enum",
@@ -548485,7 +548571,9 @@
                                           "NEX_IC": "nex-ic",
                                           "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                           "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                          "HY4_UNCENSORED": "hy4-uncensored"
+                                          "HY4_UNCENSORED": "hy4-uncensored",
+                                          "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                          "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -548612,7 +548700,9 @@
                                           "nex-ic",
                                           "inkling-2-small-uncensored",
                                           "inkling-2-mini-uncensored",
-                                          "hy4-uncensored"
+                                          "hy4-uncensored",
+                                          "kimi-k3.1-pro-uncensored-tee",
+                                          "deepseek-v4.1-flash-1214-uncensored-tee"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -549397,7 +549487,9 @@
                                           "NEX_IC": "nex-ic",
                                           "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                           "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                          "HY4_UNCENSORED": "hy4-uncensored"
+                                          "HY4_UNCENSORED": "hy4-uncensored",
+                                          "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                          "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                         }
                                       },
                                       "type": "enum",
@@ -549526,7 +549618,9 @@
                                         "NEX_IC": "nex-ic",
                                         "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                         "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                        "HY4_UNCENSORED": "hy4-uncensored"
+                                        "HY4_UNCENSORED": "hy4-uncensored",
+                                        "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                        "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -549653,7 +549747,9 @@
                                         "nex-ic",
                                         "inkling-2-small-uncensored",
                                         "inkling-2-mini-uncensored",
-                                        "hy4-uncensored"
+                                        "hy4-uncensored",
+                                        "kimi-k3.1-pro-uncensored-tee",
+                                        "deepseek-v4.1-flash-1214-uncensored-tee"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -567623,7 +567719,9 @@
                                             "NEX_IC": "nex-ic",
                                             "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                             "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                            "HY4_UNCENSORED": "hy4-uncensored"
+                                            "HY4_UNCENSORED": "hy4-uncensored",
+                                            "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                            "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                           }
                                         },
                                         "type": "enum",
@@ -567752,7 +567850,9 @@
                                           "NEX_IC": "nex-ic",
                                           "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                           "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                          "HY4_UNCENSORED": "hy4-uncensored"
+                                          "HY4_UNCENSORED": "hy4-uncensored",
+                                          "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                          "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -567879,7 +567979,9 @@
                                           "nex-ic",
                                           "inkling-2-small-uncensored",
                                           "inkling-2-mini-uncensored",
-                                          "hy4-uncensored"
+                                          "hy4-uncensored",
+                                          "kimi-k3.1-pro-uncensored-tee",
+                                          "deepseek-v4.1-flash-1214-uncensored-tee"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -568664,7 +568766,9 @@
                                           "NEX_IC": "nex-ic",
                                           "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                           "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                          "HY4_UNCENSORED": "hy4-uncensored"
+                                          "HY4_UNCENSORED": "hy4-uncensored",
+                                          "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                          "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                         }
                                       },
                                       "type": "enum",
@@ -568793,7 +568897,9 @@
                                         "NEX_IC": "nex-ic",
                                         "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                         "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                        "HY4_UNCENSORED": "hy4-uncensored"
+                                        "HY4_UNCENSORED": "hy4-uncensored",
+                                        "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                        "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -568920,7 +569026,9 @@
                                         "nex-ic",
                                         "inkling-2-small-uncensored",
                                         "inkling-2-mini-uncensored",
-                                        "hy4-uncensored"
+                                        "hy4-uncensored",
+                                        "kimi-k3.1-pro-uncensored-tee",
+                                        "deepseek-v4.1-flash-1214-uncensored-tee"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -586627,7 +586735,9 @@
                                             "NEX_IC": "nex-ic",
                                             "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                             "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                            "HY4_UNCENSORED": "hy4-uncensored"
+                                            "HY4_UNCENSORED": "hy4-uncensored",
+                                            "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                            "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                           }
                                         },
                                         "type": "enum",
@@ -586756,7 +586866,9 @@
                                           "NEX_IC": "nex-ic",
                                           "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                           "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                          "HY4_UNCENSORED": "hy4-uncensored"
+                                          "HY4_UNCENSORED": "hy4-uncensored",
+                                          "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                          "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -586883,7 +586995,9 @@
                                           "nex-ic",
                                           "inkling-2-small-uncensored",
                                           "inkling-2-mini-uncensored",
-                                          "hy4-uncensored"
+                                          "hy4-uncensored",
+                                          "kimi-k3.1-pro-uncensored-tee",
+                                          "deepseek-v4.1-flash-1214-uncensored-tee"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -587668,7 +587782,9 @@
                                           "NEX_IC": "nex-ic",
                                           "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                           "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                          "HY4_UNCENSORED": "hy4-uncensored"
+                                          "HY4_UNCENSORED": "hy4-uncensored",
+                                          "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                          "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                         }
                                       },
                                       "type": "enum",
@@ -587797,7 +587913,9 @@
                                         "NEX_IC": "nex-ic",
                                         "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                         "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                        "HY4_UNCENSORED": "hy4-uncensored"
+                                        "HY4_UNCENSORED": "hy4-uncensored",
+                                        "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                        "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -587924,7 +588042,9 @@
                                         "nex-ic",
                                         "inkling-2-small-uncensored",
                                         "inkling-2-mini-uncensored",
-                                        "hy4-uncensored"
+                                        "hy4-uncensored",
+                                        "kimi-k3.1-pro-uncensored-tee",
+                                        "deepseek-v4.1-flash-1214-uncensored-tee"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -611614,7 +611734,9 @@
                                     "NEX_IC": "nex-ic",
                                     "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                     "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                    "HY4_UNCENSORED": "hy4-uncensored"
+                                    "HY4_UNCENSORED": "hy4-uncensored",
+                                    "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                    "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                   }
                                 },
                                 "type": "enum",
@@ -611743,7 +611865,9 @@
                                   "NEX_IC": "nex-ic",
                                   "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                   "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                  "HY4_UNCENSORED": "hy4-uncensored"
+                                  "HY4_UNCENSORED": "hy4-uncensored",
+                                  "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                  "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                 },
                                 "options": [
                                   "gpt-55",
@@ -611870,7 +611994,9 @@
                                   "nex-ic",
                                   "inkling-2-small-uncensored",
                                   "inkling-2-mini-uncensored",
-                                  "hy4-uncensored"
+                                  "hy4-uncensored",
+                                  "kimi-k3.1-pro-uncensored-tee",
+                                  "deepseek-v4.1-flash-1214-uncensored-tee"
                                 ]
                               },
                               "intelligenceRange": {
@@ -612653,7 +612779,9 @@
                                   "NEX_IC": "nex-ic",
                                   "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                   "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                  "HY4_UNCENSORED": "hy4-uncensored"
+                                  "HY4_UNCENSORED": "hy4-uncensored",
+                                  "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                  "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                 }
                               },
                               "type": "enum",
@@ -612782,7 +612910,9 @@
                                 "NEX_IC": "nex-ic",
                                 "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                 "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                "HY4_UNCENSORED": "hy4-uncensored"
+                                "HY4_UNCENSORED": "hy4-uncensored",
+                                "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                               },
                               "options": [
                                 "gpt-55",
@@ -612909,7 +613039,9 @@
                                 "nex-ic",
                                 "inkling-2-small-uncensored",
                                 "inkling-2-mini-uncensored",
-                                "hy4-uncensored"
+                                "hy4-uncensored",
+                                "kimi-k3.1-pro-uncensored-tee",
+                                "deepseek-v4.1-flash-1214-uncensored-tee"
                               ]
                             },
                             "intelligenceRange": {
@@ -639246,7 +639378,9 @@
                                     "NEX_IC": "nex-ic",
                                     "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                     "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                    "HY4_UNCENSORED": "hy4-uncensored"
+                                    "HY4_UNCENSORED": "hy4-uncensored",
+                                    "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                    "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                   }
                                 },
                                 "type": "enum",
@@ -639375,7 +639509,9 @@
                                   "NEX_IC": "nex-ic",
                                   "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                   "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                  "HY4_UNCENSORED": "hy4-uncensored"
+                                  "HY4_UNCENSORED": "hy4-uncensored",
+                                  "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                  "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                 },
                                 "options": [
                                   "gpt-55",
@@ -639502,7 +639638,9 @@
                                   "nex-ic",
                                   "inkling-2-small-uncensored",
                                   "inkling-2-mini-uncensored",
-                                  "hy4-uncensored"
+                                  "hy4-uncensored",
+                                  "kimi-k3.1-pro-uncensored-tee",
+                                  "deepseek-v4.1-flash-1214-uncensored-tee"
                                 ]
                               },
                               "intelligenceRange": {
@@ -640285,7 +640423,9 @@
                                   "NEX_IC": "nex-ic",
                                   "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                   "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                  "HY4_UNCENSORED": "hy4-uncensored"
+                                  "HY4_UNCENSORED": "hy4-uncensored",
+                                  "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                  "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                 }
                               },
                               "type": "enum",
@@ -640414,7 +640554,9 @@
                                 "NEX_IC": "nex-ic",
                                 "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                 "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                "HY4_UNCENSORED": "hy4-uncensored"
+                                "HY4_UNCENSORED": "hy4-uncensored",
+                                "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                               },
                               "options": [
                                 "gpt-55",
@@ -640541,7 +640683,9 @@
                                 "nex-ic",
                                 "inkling-2-small-uncensored",
                                 "inkling-2-mini-uncensored",
-                                "hy4-uncensored"
+                                "hy4-uncensored",
+                                "kimi-k3.1-pro-uncensored-tee",
+                                "deepseek-v4.1-flash-1214-uncensored-tee"
                               ]
                             },
                             "intelligenceRange": {
@@ -661326,7 +661470,9 @@
                                               "NEX_IC": "nex-ic",
                                               "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                               "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                              "HY4_UNCENSORED": "hy4-uncensored"
+                                              "HY4_UNCENSORED": "hy4-uncensored",
+                                              "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                              "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                             }
                                           },
                                           "type": "enum",
@@ -661455,7 +661601,9 @@
                                             "NEX_IC": "nex-ic",
                                             "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                             "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                            "HY4_UNCENSORED": "hy4-uncensored"
+                                            "HY4_UNCENSORED": "hy4-uncensored",
+                                            "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                            "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                           },
                                           "options": [
                                             "gpt-55",
@@ -661582,7 +661730,9 @@
                                             "nex-ic",
                                             "inkling-2-small-uncensored",
                                             "inkling-2-mini-uncensored",
-                                            "hy4-uncensored"
+                                            "hy4-uncensored",
+                                            "kimi-k3.1-pro-uncensored-tee",
+                                            "deepseek-v4.1-flash-1214-uncensored-tee"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -662369,7 +662519,9 @@
                                             "NEX_IC": "nex-ic",
                                             "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                             "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                            "HY4_UNCENSORED": "hy4-uncensored"
+                                            "HY4_UNCENSORED": "hy4-uncensored",
+                                            "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                            "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                           }
                                         },
                                         "type": "enum",
@@ -662498,7 +662650,9 @@
                                           "NEX_IC": "nex-ic",
                                           "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                           "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                          "HY4_UNCENSORED": "hy4-uncensored"
+                                          "HY4_UNCENSORED": "hy4-uncensored",
+                                          "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                          "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -662625,7 +662779,9 @@
                                           "nex-ic",
                                           "inkling-2-small-uncensored",
                                           "inkling-2-mini-uncensored",
-                                          "hy4-uncensored"
+                                          "hy4-uncensored",
+                                          "kimi-k3.1-pro-uncensored-tee",
+                                          "deepseek-v4.1-flash-1214-uncensored-tee"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -680192,7 +680348,9 @@
                                             "NEX_IC": "nex-ic",
                                             "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                             "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                            "HY4_UNCENSORED": "hy4-uncensored"
+                                            "HY4_UNCENSORED": "hy4-uncensored",
+                                            "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                            "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                           }
                                         },
                                         "type": "enum",
@@ -680321,7 +680479,9 @@
                                           "NEX_IC": "nex-ic",
                                           "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                           "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                          "HY4_UNCENSORED": "hy4-uncensored"
+                                          "HY4_UNCENSORED": "hy4-uncensored",
+                                          "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                          "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -680448,7 +680608,9 @@
                                           "nex-ic",
                                           "inkling-2-small-uncensored",
                                           "inkling-2-mini-uncensored",
-                                          "hy4-uncensored"
+                                          "hy4-uncensored",
+                                          "kimi-k3.1-pro-uncensored-tee",
+                                          "deepseek-v4.1-flash-1214-uncensored-tee"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -681233,7 +681395,9 @@
                                           "NEX_IC": "nex-ic",
                                           "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                           "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                          "HY4_UNCENSORED": "hy4-uncensored"
+                                          "HY4_UNCENSORED": "hy4-uncensored",
+                                          "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                          "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                         }
                                       },
                                       "type": "enum",
@@ -681362,7 +681526,9 @@
                                         "NEX_IC": "nex-ic",
                                         "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                         "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                        "HY4_UNCENSORED": "hy4-uncensored"
+                                        "HY4_UNCENSORED": "hy4-uncensored",
+                                        "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                        "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -681489,7 +681655,9 @@
                                         "nex-ic",
                                         "inkling-2-small-uncensored",
                                         "inkling-2-mini-uncensored",
-                                        "hy4-uncensored"
+                                        "hy4-uncensored",
+                                        "kimi-k3.1-pro-uncensored-tee",
+                                        "deepseek-v4.1-flash-1214-uncensored-tee"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -699208,7 +699376,9 @@
                                     "NEX_IC": "nex-ic",
                                     "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                     "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                    "HY4_UNCENSORED": "hy4-uncensored"
+                                    "HY4_UNCENSORED": "hy4-uncensored",
+                                    "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                    "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                   }
                                 },
                                 "type": "enum",
@@ -699337,7 +699507,9 @@
                                   "NEX_IC": "nex-ic",
                                   "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                   "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                  "HY4_UNCENSORED": "hy4-uncensored"
+                                  "HY4_UNCENSORED": "hy4-uncensored",
+                                  "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                  "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                 },
                                 "options": [
                                   "gpt-55",
@@ -699464,7 +699636,9 @@
                                   "nex-ic",
                                   "inkling-2-small-uncensored",
                                   "inkling-2-mini-uncensored",
-                                  "hy4-uncensored"
+                                  "hy4-uncensored",
+                                  "kimi-k3.1-pro-uncensored-tee",
+                                  "deepseek-v4.1-flash-1214-uncensored-tee"
                                 ]
                               },
                               "intelligenceRange": {
@@ -700247,7 +700421,9 @@
                                   "NEX_IC": "nex-ic",
                                   "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                   "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                  "HY4_UNCENSORED": "hy4-uncensored"
+                                  "HY4_UNCENSORED": "hy4-uncensored",
+                                  "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                  "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                                 }
                               },
                               "type": "enum",
@@ -700376,7 +700552,9 @@
                                 "NEX_IC": "nex-ic",
                                 "INKLING_2_SMALL_UNCENSORED": "inkling-2-small-uncensored",
                                 "INKLING_2_MINI_UNCENSORED": "inkling-2-mini-uncensored",
-                                "HY4_UNCENSORED": "hy4-uncensored"
+                                "HY4_UNCENSORED": "hy4-uncensored",
+                                "KIMI_K3_1_PRO_UNCENSORED_TEE": "kimi-k3.1-pro-uncensored-tee",
+                                "DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE": "deepseek-v4.1-flash-1214-uncensored-tee"
                               },
                               "options": [
                                 "gpt-55",
@@ -700503,7 +700681,9 @@
                                 "nex-ic",
                                 "inkling-2-small-uncensored",
                                 "inkling-2-mini-uncensored",
-                                "hy4-uncensored"
+                                "hy4-uncensored",
+                                "kimi-k3.1-pro-uncensored-tee",
+                                "deepseek-v4.1-flash-1214-uncensored-tee"
                               ]
                             },
                             "intelligenceRange": {
