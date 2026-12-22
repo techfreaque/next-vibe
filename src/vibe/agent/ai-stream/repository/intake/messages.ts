@@ -93,6 +93,52 @@ async function readParentReplyText(
 }
 
 /**
+ * Log an audio-transcription setup failure at the level matching its class:
+ * - 402 (payment required / free-tier step exhausted) at info (the caller
+ *   returns 402 to the composer and ai-stream setup handles conversion-wall
+ *   logging and actor-appropriate level selection)
+ * - 4xx too-short recording at debug (already logged by STT with the same
+ *   requestId)
+ * - other 4xx at warn
+ * - 5xx at error
+ */
+export function logAudioTranscriptionFailure(params: {
+  logger: EndpointLogger;
+  errorMessage: string;
+  errorCode: number;
+  tooShort: boolean;
+  operation: AiStreamPostRequestOutput["operation"];
+  fileSize: number;
+  fileType: string;
+}): void {
+  const setupMeta = {
+    error: params.errorMessage,
+    errorType: params.errorCode,
+    operation: params.operation,
+    fileSize: params.fileSize,
+    fileType: params.fileType,
+  };
+  if (params.errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode) {
+    params.logger.info(
+      "[Setup] Audio transcription refused (payment required)",
+      setupMeta,
+    );
+  } else if (params.errorCode < 500 && params.tooShort) {
+    // One row per rejected recording: the STT layer's warn ("[STT]
+    // Recording empty or too short", same requestId) already holds
+    // the sizes and mime types (prod 2026-11-27: 2 rows per tap).
+    params.logger.debug(
+      "[Setup] Audio transcription refused (reported by STT)",
+      setupMeta,
+    );
+  } else if (params.errorCode >= 500) {
+    params.logger.error("[Setup] Audio transcription failed", setupMeta);
+  } else {
+    params.logger.warn("[Setup] Audio transcription failed", setupMeta);
+  }
+}
+
+/**
  * Process operation and handle audio transcription if present.
  */
 export async function processOperation(params: {
@@ -166,41 +212,24 @@ export async function processOperation(params: {
           );
 
         if (!transcriptionResult.success) {
-          // 4xx = the recording itself (empty / too short): the user gets a
-          // clear message and the STT layer already logged it. Provider and
-          // server failures (5xx) stay errors.
           const sttErrorCode = transcriptionResult.errorType?.errorCode ?? 500;
-          const setupMeta = {
-            error: transcriptionResult.message,
-            errorType: sttErrorCode,
-            operation,
-            fileSize: data.audioInput.file.size,
-            fileType: data.audioInput.file.type,
-          };
-          if (
+          const tooShort =
             sttErrorCode < 500 &&
+            sttErrorCode !== ErrorResponseTypes.PAYMENT_REQUIRED.errorCode &&
             (
               await SpeechToTextRepository.assessRecordingLength([
                 data.audioInput.file,
               ])
-            ).tooShort
-          ) {
-            // One row per rejected recording: the STT layer's warn ("[STT]
-            // Recording empty or too short", same requestId) already holds
-            // the sizes and mime types (prod 2026-11-27: 2 rows per tap).
-            logger.debug(
-              "[Setup] Audio transcription refused (reported by STT)",
-              setupMeta,
-            );
-          } else {
-            // Provider and server failures (5xx) stay errors; other 4xx
-            // refusals (e.g. insufficient credits) are logged by STT too.
-            if (sttErrorCode >= 500) {
-              logger.error("[Setup] Audio transcription failed", setupMeta);
-            } else {
-              logger.warn("[Setup] Audio transcription failed", setupMeta);
-            }
-          }
+            ).tooShort;
+          logAudioTranscriptionFailure({
+            logger,
+            errorMessage: transcriptionResult.message,
+            errorCode: sttErrorCode,
+            tooShort,
+            operation,
+            fileSize: data.audioInput.file.size,
+            fileType: data.audioInput.file.type,
+          });
           return transcriptionResult;
         }
 
