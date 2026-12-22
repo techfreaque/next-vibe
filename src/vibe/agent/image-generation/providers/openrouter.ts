@@ -14,10 +14,12 @@ import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { resolveOpenRouterUsageCost } from "../../shared/openrouter-usage-cost";
+import { pollDelay } from "../../shared/poll-delay";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
 } from "../../shared/provider-job-id";
+import { parseRetryAfterMs } from "../../shared/retry-after";
 import { scopedTranslation } from "../i18n";
 import {
   classifyImageProviderError,
@@ -48,6 +50,8 @@ import { probeReferenceUrl } from "../reference-probe";
  */
 
 const OPENROUTER_IMAGES_URL = "https://openrouter.ai/api/v1/images";
+const OPENROUTER_RETRY_DELAY_MS = 1500;
+const OPENROUTER_MAX_RETRY_AFTER_MS = 15_000;
 
 const openRouterImagesResponseSchema = z.object({
   id: z.string().optional(),
@@ -164,6 +168,8 @@ export async function generateWithOpenRouter(params: {
   logger: EndpointLogger;
   locale: CountryLanguage;
   inputMediaUrl?: string | null;
+  nextRouteAvailable?: boolean;
+  signal?: AbortSignal;
   onProviderJobId?: (providerJobId: string) => void;
   /** Fixture-aware fetch bound once per generation (see createFixtureFetch). */
   fetchImpl: typeof globalThis.fetch;
@@ -182,6 +188,8 @@ export async function generateWithOpenRouter(params: {
     logger,
     locale,
     inputMediaUrl,
+    nextRouteAvailable = false,
+    signal,
     onProviderJobId,
     fetchImpl,
   } = params;
@@ -204,6 +212,7 @@ export async function generateWithOpenRouter(params: {
   const request = (withAspectRatio: boolean): Promise<Response> =>
     fetchImpl(OPENROUTER_IMAGES_URL, {
       method: "POST",
+      signal,
       headers: {
         // eslint-disable-next-line i18next/no-literal-string
         Authorization: `Bearer ${agentEnv.OPENROUTER_API_KEY}`,
@@ -232,6 +241,49 @@ export async function generateWithOpenRouter(params: {
   try {
     let response = await request(true);
     let rawText = await response.text();
+    let retriedTransient5xx = false;
+
+    // A transient 5xx outage on a single-route OpenRouter image model (e.g.
+    // Meta "The backend is temporarily unavailable. Please retry.", prod
+    // EUzD-EvJt9_JuJto) is retried once honoring Retry-After. When another
+    // route can serve the model, hand back the outage immediately for failover.
+    if (
+      !nextRouteAvailable &&
+      !signal?.aborted &&
+      !response.ok &&
+      response.status >= 500 &&
+      response.status < 600
+    ) {
+      const retryAfterMs = parseRetryAfterMs(response.headers);
+      if (
+        retryAfterMs === null ||
+        retryAfterMs <= OPENROUTER_MAX_RETRY_AFTER_MS
+      ) {
+        logger.info(
+          "[OpenRouter Image] Retrying after transient upstream HTTP 5xx",
+          {
+            model: providerModel,
+            status: response.status,
+            providerJobId:
+              extractHeaderRequestId(response.headers, [
+                "x-generation-id",
+                "x-request-id",
+              ]) ?? null,
+            retryAfterMs,
+          },
+        );
+        await pollDelay(
+          Math.max(OPENROUTER_RETRY_DELAY_MS, retryAfterMs ?? 0),
+          response,
+          signal,
+        );
+        if (!signal?.aborted) {
+          retriedTransient5xx = true;
+          response = await request(true);
+          rawText = await response.text();
+        }
+      }
+    }
 
     const retriedWithoutAspectRatio =
       Boolean(aspectRatio) && isAspectRatioRejection(response.status, rawText);
@@ -392,6 +444,7 @@ export async function generateWithOpenRouter(params: {
         },
         requestedAspectRatio: aspectRatio ?? null,
         retriedWithoutAspectRatio,
+        ...(retriedTransient5xx && { retriedTransient5xx }),
         failureKind: badReference
           ? badReference.reason
           : configurationError

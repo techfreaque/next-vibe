@@ -861,6 +861,8 @@ export class ImageGenerationRepository {
               prompt: data.prompt,
               aspectRatio: targetAspectRatio,
               inputMediaUrl,
+              nextRouteAvailable,
+              signal: toolExecutionContext.abortSignal,
               onProviderJobId: recordProviderJobId,
               logger,
               locale,

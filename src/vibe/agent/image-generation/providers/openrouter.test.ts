@@ -3,6 +3,7 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
+import { FIXTURE_REPLAY_HEADER } from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
 import {
   generateWithOpenRouter,
@@ -194,6 +195,122 @@ describe("reference redirects (prod 7h1ml7KtzCostxw4)", () => {
       expect(sentReferences).toEqual([original, target]);
       expect(result).toMatchObject({ success: true, data: { upstreamCostUsd: 0.02 } });
     } finally {
+      agentEnv.OPENROUTER_API_KEY = previousKey;
+    }
+  });
+});
+
+describe("transient 5xx retry (prod EUzD-EvJt9_JuJto)", () => {
+  test("retries once on HTTP 503 when no alternate route is available and recovers", async () => {
+    const previousKey = agentEnv.OPENROUTER_API_KEY;
+    agentEnv.OPENROUTER_API_KEY = "test-key";
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    let attempts = 0;
+    const dispatch = (input: RequestInfo | URL): Promise<Response> => {
+      if (String(input).startsWith("https://openrouter.ai/api/v1/generation")) {
+        return Promise.resolve(Response.json({ data: { total_cost: 0.01 } }));
+      }
+      attempts += 1;
+      if (attempts === 1) {
+        return Promise.resolve(
+          Response.json(
+            {
+              error: {
+                code: 503,
+                message: "The backend is temporarily unavailable. Please retry.",
+                metadata: { provider_name: "Meta" },
+              },
+            },
+            {
+              status: 503,
+              headers: {
+                "x-request-id": "req-503-1",
+                [FIXTURE_REPLAY_HEADER]: "true",
+              },
+            },
+          ),
+        );
+      }
+      return Promise.resolve(
+        Response.json(
+          {
+            id: "gen-recovered",
+            data: [{ b64_json: "AAAA", media_type: "image/png" }],
+          },
+          { status: 200 },
+        ),
+      );
+    };
+    try {
+      const result = await generateWithOpenRouter({
+        providerModel: "meta/muse-image-2",
+        prompt: "Offline image fixture",
+        logger,
+        locale: "en-US",
+        nextRouteAvailable: false,
+        fetchImpl: Object.assign(dispatch, { preconnect: fetch.preconnect }),
+      });
+      expect(attempts).toBe(2);
+      expect(result).toMatchObject({
+        success: true,
+        data: { providerJobId: "gen-recovered", upstreamCostUsd: 0.01 },
+      });
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        "[OpenRouter Image] Retrying after transient upstream HTTP 5xx",
+        expect.objectContaining({
+          model: "meta/muse-image-2",
+          status: 503,
+          providerJobId: "req-503-1",
+        }),
+      );
+    } finally {
+      error.mockRestore();
+      info.mockRestore();
+      agentEnv.OPENROUTER_API_KEY = previousKey;
+    }
+  });
+
+  test("hands HTTP 503 straight back when an alternate route is available for failover", async () => {
+    const previousKey = agentEnv.OPENROUTER_API_KEY;
+    agentEnv.OPENROUTER_API_KEY = "test-key";
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    let attempts = 0;
+    const dispatch = (): Promise<Response> => {
+      attempts += 1;
+      return Promise.resolve(
+        Response.json(
+          {
+            error: {
+              code: 503,
+              message: "The backend is temporarily unavailable. Please retry.",
+              metadata: { provider_name: "Meta" },
+            },
+          },
+          { status: 503, headers: { [FIXTURE_REPLAY_HEADER]: "true" } },
+        ),
+      );
+    };
+    try {
+      const result = await generateWithOpenRouter({
+        providerModel: "meta/muse-image-2",
+        prompt: "Offline image fixture",
+        logger,
+        locale: "en-US",
+        nextRouteAvailable: true,
+        fetchImpl: Object.assign(dispatch, { preconnect: fetch.preconnect }),
+      });
+      expect(attempts).toBe(1);
+      expect(result.success).toBe(false);
+      expect(error).toHaveBeenCalledWith(
+        "[OpenRouter Image] API error",
+        expect.objectContaining({ status: 503, failureKind: "outage" }),
+      );
+    } finally {
+      error.mockRestore();
       agentEnv.OPENROUTER_API_KEY = previousKey;
     }
   });
