@@ -752644,8 +752644,8 @@
         "inputMediaUrl": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Imagen de referencia URL",
-          "description": "Imagen URL para generación de imagen a imagen. El modelo edita o reestilo esta imagen. Sólo funciona con modelos que soportan la entrada de imagen.",
+          "label": "URL de imagen de referencia",
+          "description": "URL opcional de una imagen existente para editarla o cambiar su estilo. Déjala vacía al generar desde texto y nunca inventes una URL de ejemplo. Solo funciona con modelos que admiten imágenes de entrada.",
           "columns": 12,
           "placeholder": "https://example.com/image.jpg",
           "schema": {

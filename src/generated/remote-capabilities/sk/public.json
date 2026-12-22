@@ -44809,7 +44809,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL referenčného obrázka",
-          "description": "Adresa obrázka, ktorý má model upraviť alebo štylizovať. Funguje iba s modelmi, ktoré prijímajú obrázky.",
+          "description": "Voliteľná adresa existujúceho obrázka na úpravu alebo zmenu štýlu. Pri generovaní z textu ju nechaj prázdnu a nikdy si nevymýšľaj zástupnú URL. Funguje iba s modelmi, ktoré prijímajú obrázky.",
           "columns": 12,
           "placeholder": "https://example.com/image.jpg",
           "schema": {

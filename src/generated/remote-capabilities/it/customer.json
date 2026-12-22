@@ -385904,8 +385904,8 @@
         "inputMediaUrl": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Immagine di riferimento URL",
-          "description": "Immagine URL per la generazione immagine-immagine. Il modello modifica o ridisegna questa immagine. Funziona solo con modelli che supportano l'ingresso dell'immagine.",
+          "label": "URL immagine di riferimento",
+          "description": "URL facoltativo di un'immagine esistente da modificare o rielaborare. Lascia vuoto per generare da testo e non inventare mai un URL segnaposto. Funziona solo con i modelli che supportano immagini in ingresso.",
           "columns": 12,
           "placeholder": "https://example.com/image.jpg",
           "schema": {

@@ -385882,7 +385882,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Referenzbild-URL",
-          "description": "Quellbild für Bild-zu-Bild-Generierung. Das Modell nutzt dies als Ausgangspunkt.",
+          "description": "Optionale Bild-URL zum Bearbeiten oder Umgestalten eines vorhandenen Bildes. Bei reiner Text-zu-Bild-Generierung leer lassen und niemals eine Platzhalter-URL erfinden. Funktioniert nur mit Modellen, die Bildeingaben unterstützen.",
           "columns": 12,
           "placeholder": "https://beispiel.de/bild.jpg",
           "schema": {

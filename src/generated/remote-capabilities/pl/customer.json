@@ -385905,7 +385905,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL obrazu referencyjnego",
-          "description": "Obraz źródłowy do generowania obraz-na-obraz. Model użyje go jako punktu wyjścia.",
+          "description": "Opcjonalny adres URL istniejącego obrazu do edycji lub zmiany stylu. Zostaw puste przy generowaniu z samego tekstu i nigdy nie wymyślaj przykładowego adresu URL. Działa tylko z modelami obsługującymi obraz wejściowy.",
           "columns": 12,
           "placeholder": "https://przyklad.pl/obraz.jpg",
           "schema": {

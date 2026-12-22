@@ -385900,7 +385900,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL da imagem de referência",
-          "description": "URL da imagem que o modelo vai editar ou estilizar. Funciona só com modelos que aceitam imagens como entrada.",
+          "description": "URL opcional de uma imagem existente para editar ou reestilizar. Deixe em branco ao gerar a partir de texto e nunca invente uma URL de exemplo. Funciona só com modelos que aceitam imagens como entrada.",
           "columns": 12,
           "placeholder": "https://example.com/image.jpg",
           "schema": {
