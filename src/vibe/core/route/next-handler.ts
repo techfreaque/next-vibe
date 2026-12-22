@@ -662,26 +662,36 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         },
       });
 
-      // Handle file responses - return immediately
-      // Use native Response with ArrayBuffer body to ensure Content-Length is
-      // preserved (NextResponse + Blob/Uint8Array triggers chunked encoding,
-      // which breaks <audio>/<video> elements that need Content-Length for duration).
       if (isFileResponse(result)) {
         responseStatus = 200;
         logger.debug("Returning file response");
-        const body = Buffer.isBuffer(result.buffer)
-          ? Uint8Array.from(result.buffer)
-          : result.buffer instanceof Blob
-            ? await result.buffer.arrayBuffer()
-            : result.buffer;
-        return new Response(body, {
-          status: 200,
-          headers: {
-            "Content-Type": result.contentType,
-            ...fileResponseSecurityHeaders(result.contentType),
-            ...result.headers,
-          },
+        const headers = new Headers({
+          "Content-Type": result.contentType,
+          ...fileResponseSecurityHeaders(result.contentType),
+          ...result.headers,
         });
+        const { buffer } = result;
+        if (Buffer.isBuffer(buffer)) {
+          if (!headers.has("content-length")) {
+            headers.set("content-length", String(buffer.byteLength));
+          }
+          // Use the Buffer's exact byte range. Uint8Array.from calls its
+          // iterator and can hold the renderer for seconds on a large file.
+          const bytes =
+            buffer.buffer instanceof ArrayBuffer
+              ? new Uint8Array(
+                  buffer.buffer,
+                  buffer.byteOffset,
+                  buffer.byteLength,
+                )
+              : new Uint8Array(buffer);
+          return new Response(bytes, { status: 200, headers });
+        }
+        // Media players need Content-Length even when Next pipes a Blob.
+        if (buffer instanceof Blob && !headers.has("content-length")) {
+          headers.set("content-length", String(buffer.size));
+        }
+        return new Response(buffer, { status: 200, headers });
       }
 
       // Handle streaming responses (Next.js-specific)
