@@ -398,18 +398,30 @@ function readUncensoredTraceHeader(value: string | null): string | null {
   return value && /^[a-zA-Z0-9_.:-]{1,128}$/.test(value) ? value : null;
 }
 
-/** Price a rejected request at the flat rate without adding a wallet debit. */
+/** Store the receipt, or distinguish a known flat charge from an estimate. */
 export function createUncensoredAiRejectionRecorder(
   route?: ModelOptionBase,
   recordAbsorbedCharge?: UncensoredAiAbsorbedChargeRecorder,
 ):
-  | ((response: Response, startedAt: Date, reportedCostUsd?: number) => void)
+  | ((
+      response: Response,
+      startedAt: Date,
+      billing?: {
+        reportedCostUsd?: number;
+        knownFlatCharge?: boolean;
+      },
+    ) => void)
   | undefined {
   const flatCredits = route?.creditCost;
   if (!route || typeof flatCredits !== "number" || !recordAbsorbedCharge) {
     return undefined;
   }
-  return (response, startedAt, reportedCostUsd): void => {
+  return (response, startedAt, billing): void => {
+    // The shared context-overflow retry only invokes its recorder for a
+    // recognized overflow; other callers pass their evidence explicitly.
+    const { reportedCostUsd, knownFlatCharge } = billing ?? {
+      knownFlatCharge: true,
+    };
     void recordAbsorbedCharge({
       apiProvider: ApiProvider.UNCENSORED_AI,
       modelId: route.id,
@@ -419,10 +431,13 @@ export function createUncensoredAiRejectionRecorder(
         readUncensoredTraceHeader(response.headers.get("x-request-id")),
       httpStatus: response.status,
       costUsd: reportedCostUsd ?? flatCredits * CREDIT_VALUE_USD,
-      ...(reportedCostUsd !== undefined && {
-        costSource: "provider-reported",
-        keepZeroCost: true,
-      }),
+      costSource:
+        reportedCostUsd !== undefined
+          ? "provider-reported"
+          : knownFlatCharge
+            ? "catalog-price"
+            : "estimate",
+      keepZeroCost: reportedCostUsd === 0,
       startedAt,
     });
   };
@@ -448,7 +463,7 @@ export interface UncensoredAiAbsorbedCharge {
   providerJobId: string | null;
   httpStatus: number;
   costUsd: number;
-  costSource?: "provider-reported";
+  costSource?: "provider-reported" | "catalog-price" | "estimate";
   keepZeroCost?: boolean;
   startedAt: Date;
 }
@@ -1018,11 +1033,12 @@ export function createUncensoredAI(
       });
     }
 
-    // Every request reaching uncensored.ai costs its flat credit. One that
-    // ends without a wallet charge is stored as absorbed provider cost.
+    // The API documents a charge on successful completion. The key counter
+    // also proved context-window rejects are billed. Other failures without
+    // a receipt are estimates, including worker limits and cut streams.
     let attemptStartedAt = new Date();
     const recordBilledWithoutCharge = (billed: Response): void => {
-      recordRejection?.(billed, attemptStartedAt);
+      recordRejection?.(billed, attemptStartedAt, { knownFlatCharge: true });
     };
 
     // Make the actual request to uncensored AI API
@@ -1144,16 +1160,13 @@ export function createUncensoredAI(
     }
 
     if (!response.ok) {
-      // A request the proxy rejected with no output (prod 2026-12-15: the
-      // wrapped upstream concurrency 400 and the 546 worker limit, each
-      // re-sent by our retry) reached uncensored.ai and is priced by its
-      // flat per-request rule; no wallet pays for it. Stored as absorbed
-      // provider cost. The balance refusal (above) never bills.
+      // Worker limits and other failed responses have no receipt. Keep the
+      // estimate for wallet reconciliation separately from confirmed spend.
       if (
         !responseRecorded &&
         (response.status === 400 || response.status >= 500)
       ) {
-        recordBilledWithoutCharge(response);
+        recordRejection?.(response, attemptStartedAt, {});
       }
       if (await isProviderConcurrencyRefusal(response)) {
         const retryAfter = response.headers.get("retry-after") ?? "";
@@ -1220,18 +1233,20 @@ export function createUncensoredAI(
               parsedBody.model,
             );
             if (retried.status === 400 || retried.status >= 500) {
-              recordRejection?.(retried, retryStartedAt);
+              const knownFlatCharge =
+                retried.status === 400 &&
+                isContextWindowRejection(await retried.clone().text());
+              recordRejection?.(retried, retryStartedAt, { knownFlatCharge });
             }
             return retried;
           },
-          onAccepted: (retried): void => {
+          onAccepted: (retried, completedFirstAttempt): void => {
             // The SDK settles the original stream if the replacement cannot
             // open. Record it here only when the replacement takes over.
-            recordRejection?.(
-              response,
-              attemptStartedAt,
-              costCapture?.costUsd ?? undefined,
-            );
+            recordRejection?.(response, attemptStartedAt, {
+              reportedCostUsd: costCapture?.costUsd ?? undefined,
+              knownFlatCharge: completedFirstAttempt,
+            });
             recordTraceHeaders(retried);
             if (costCapture) {
               costCapture.costUsd = null;

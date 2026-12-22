@@ -158,7 +158,7 @@ it.each([
   { status: 400, response: concurrencyRefusal },
   { status: 546, response: workerLimitRefusal },
 ])(
-  "stores a re-sent $status rejection as absorbed cost at the flat price",
+  "keeps a re-sent $status without a receipt as a provisional estimate",
   async ({ status, response }) => {
     const absorbed = mock(() => Promise.resolve());
     const { model, send } = modelWith(response(), 1, absorbed);
@@ -177,6 +177,7 @@ it.each([
         apiProvider: ApiProvider.UNCENSORED_AI,
         modelId: ChatModelId.UNCENSORED_LM_V1_2,
         httpStatus: status,
+        costSource: "estimate",
         costUsd: (typeof flat === "number" ? flat : 0) * 0.01,
       }),
     );
@@ -1560,7 +1561,11 @@ describe("Uncensored.ai billing and usage accounting", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(absorbed).toHaveBeenCalledTimes(1);
     expect(absorbed).toHaveBeenCalledWith(
-      expect.objectContaining({ providerJobId: "fixture-unavailable-retry", httpStatus: 503 }),
+      expect.objectContaining({
+        providerJobId: "fixture-unavailable-retry",
+        httpStatus: 503,
+        costSource: "estimate",
+      }),
     );
     expect((await result.providerMetadata)?.[ApiProvider.UNCENSORED_AI]).toMatchObject({
       proxyRequestId: "fixture-original-empty",

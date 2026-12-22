@@ -1,9 +1,9 @@
 /**
  * No output, no charge (2026-11-30: a reviewer was billed for an empty
  * reply). A provider request that delivered nothing (empty stream,
- * reasoning-only, provider error, cut before the first token) is never billed;
- * partial output bills only what was delivered. Synthetic provider shapes, no
- * network.
+ * reasoning-only, provider error, cut before the first token) is free on its
+ * own. A completed metered continuation bills with the tool step it follows.
+ * Synthetic provider shapes, no network.
  */
 
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
@@ -273,7 +273,7 @@ describe("stepProducedOutput", () => {
 
 describe("turn completion (models without tools)", () => {
   it.each([false, true])(
-    "absorbs a Venice reasoning-only stop with a receipt once (step accounting: %s)",
+    "charges a Venice reasoning-only stop only after a tool step (continuation: %s)",
     async (tracked) => {
       const requestId = "venice-empty-fixture";
       const cost = 0.012;
@@ -338,12 +338,12 @@ describe("turn completion (models without tools)", () => {
 
       expect(await result.reasoningText).toBe("Reasoning only");
       expect(billed()).toBe(
-        tracked ? listedCostToCredits(0.01, loop.p.modelConfig) : 0,
+        tracked ? listedCostToCredits(0.01 + cost, loop.p.modelConfig) : 0,
       );
       expect(ctx.providerJobIds).toEqual(
-        tracked ? ["venice-completed-tool-fixture"] : [],
+        tracked ? ["venice-completed-tool-fixture", requestId] : [],
       );
-      expect(absorbedCharges()).toEqual([
+      expect(absorbedCharges()).toEqual(tracked ? [] : [
         expect.objectContaining({
           apiProvider: ApiProvider.VENICE_AI,
           providerJobId: requestId,
@@ -836,9 +836,9 @@ describe("turn completion (models without tools)", () => {
 });
 
 describe("step-tracked turns (models with tools)", () => {
-  it("settles a completed OpenRouter tool step once and leaves the empty step unbilled", async () => {
+  it("settles an OpenRouter tool step and its empty completed continuation once", async () => {
     const paidId = "gen-paid-tool";
-    const emptyId = "gen-absorbed-empty";
+    const emptyId = "gen-paid-continuation";
     const responses = [
       {
         id: paidId,
@@ -928,18 +928,18 @@ describe("step-tracked turns (models with tools)", () => {
     await complete(loop, empty);
     expect(await billCompletedSteps(loop)).toBeNull();
 
-    expect(ctx.tokenStepCount).toBe(1);
-    expect(ctx.emptyModelSteps).toBe(1);
-    expect(ctx.providerJobIds).toEqual([paidId]);
+    expect(ctx.tokenStepCount).toBe(2);
+    expect(ctx.emptyModelSteps).toBe(0);
+    expect(ctx.providerJobIds).toEqual([paidId, emptyId]);
     expect(deduct.mock.calls).toHaveLength(1);
     expect(deduct.mock.calls[0]?.[0]).toMatchObject({
-      providerJob: { providerJobId: paidId },
-      turnBudget: { totalInputTokens: 1000, totalOutputTokens: 200 },
-      upstreamCost: { billingBasis: "token_price", upstreamCostUsd: 0 },
+      providerJob: { providerJobIds: [paidId, emptyId] },
+      turnBudget: { totalInputTokens: 1200, totalOutputTokens: 300 },
+      upstreamCost: { billingBasis: "mixed", upstreamCostUsd: 0.02 },
     });
     expect(deduct.mock.calls[0]?.[0].amount).toBe(
       listedCostToCredits(
-        calculateTokenCostUsd(loop.p.modelConfig, 1000, 200) *
+        0.02 + calculateTokenCostUsd(loop.p.modelConfig, 1000, 200) *
           OPENROUTER_TOKEN_FALLBACK_MULTIPLIER,
         loop.p.modelConfig,
       ),
@@ -1109,7 +1109,7 @@ describe("step-tracked turns (models with tools)", () => {
     });
   });
 
-  it("bills a tool step but not the empty request after it", async () => {
+  it("bills a completed metered request after a tool step", async () => {
     const { loop, ctx } = setup(ChatModelId.GROK_4_7, chunkStream({}));
     onStepFinish(loop, {
       ...EMPTY_STEP,
@@ -1121,9 +1121,9 @@ describe("step-tracked turns (models with tools)", () => {
       usage: { inputTokens: 1_200, outputTokens: 400, totalTokens: 1_600 },
       text: "<think>long reasoning, no answer</think>",
     });
-    expect(ctx.tokenStepCount).toBe(1);
-    expect(ctx.tokenOutput).toBe(50);
-    expect(ctx.tokenUncachedInput).toBe(1_000);
+    expect(ctx.tokenStepCount).toBe(2);
+    expect(ctx.tokenOutput).toBe(450);
+    expect(ctx.tokenUncachedInput).toBe(2_200);
   });
 
   it("never falls back to the SDK aggregate when every step was empty", async () => {
@@ -1930,7 +1930,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
     ]);
   });
 
-  it("a cut step on a route without its own attempt rows is recorded once at the flat price", async () => {
+  it("a cut step on a route without its own attempt rows is recorded once as a provisional flat estimate", async () => {
     const model = ChatModelId.UNCENSORED_LM_V1_2;
     const flatCredits = getChatModelById(model).creditCost;
     const { loop, ctx, run, billed, absorbedCharges } = setup(
@@ -1946,7 +1946,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
       apiProvider: ApiProvider.UNCENSORED_AI,
       modelId: model,
       providerJobId: "uncensored-cut",
-      costSource: "catalog-price",
+      costSource: "estimate",
       finishReason: "error",
     });
     expect(absorbedCharges()[0]?.costUsd).toBeCloseTo(
@@ -1969,7 +1969,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
     expect(absorbedCharges()).toHaveLength(1);
     expect(absorbedCharges()[0]).toMatchObject({
       apiProvider: ApiProvider.UNCENSORED_AI,
-      costSource: "catalog-price",
+      costSource: "estimate",
     });
   });
 

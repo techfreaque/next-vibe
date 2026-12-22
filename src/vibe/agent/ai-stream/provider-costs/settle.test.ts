@@ -556,7 +556,7 @@ describe("ProviderCostsRepository.settle", () => {
     const dayStart = new Date(Math.floor(now / 86_400_000) * 86_400_000 - 3 * 86_400_000);
     const day = dayStart.toISOString().slice(0, 10);
     const insertNano = async (
-      generationId: string,
+      generationId: string | null,
       patch: Partial<typeof providerGenerationAttempts.$inferInsert>,
     ): Promise<string> => {
       const id = crypto.randomUUID();
@@ -590,7 +590,13 @@ describe("ProviderCostsRepository.settle", () => {
     await insertNano(`req_${stamp}-DayDebitB`, { lookupState: "settled", ledgered: true });
     const unresolved = [
       await insertNano(`req_${stamp}-Day404A`, { lookupState: "failed", lastLookupFailure: "HTTP 404" }),
-      await insertNano(`req_${stamp}-Day404B`, { lookupState: "failed", lastLookupFailure: "NanoGPT receipt window expired" }),
+      await insertNano(null, {
+        lookupState: "settled",
+        endedBy: "cancelled",
+        costSource: "estimate",
+        providerCostUsd: 0.216114,
+        ledgered: false,
+      }),
     ];
     const usageFor = (requests: number) => ({
       kind: "usage" as const,
@@ -632,6 +638,9 @@ describe("ProviderCostsRepository.settle", () => {
       await db.update(providerGenerationAttempts)
         .set({ lookupState: "failed", providerCostUsd: null, costSource: null, lastLookupFailure: "HTTP 404" })
         .where(inArray(providerGenerationAttempts.id, unresolved));
+      await db.update(providerGenerationAttempts)
+        .set({ lookupState: "settled", providerCostUsd: 0.216114, costSource: "estimate" })
+        .where(inArray(providerGenerationAttempts.id, unresolved.slice(1)));
       await run(2);
       const proven = await db.select().from(providerGenerationAttempts)
         .where(inArray(providerGenerationAttempts.id, unresolved));

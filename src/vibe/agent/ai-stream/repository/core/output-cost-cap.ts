@@ -5,17 +5,9 @@
  * converted to tokens at the model's output price (reasoning tokens bill as
  * output). For flat-priced models, the wallet must cover the full request.
  *
- * The chat loop and /v1 use it as a GATE only: a step whose wallet cannot pay
- * the input plus a minimal answer is refused (402) or ends the tool loop. It
- * never caps the output sent to the model (Max 2026-12-11, "There should not
- * be a cap for GLM tokens"): every step carries the route's full limit
- * (output-token-limit.ts), a reply that costs more than the balance is billed
- * in full and the charge takes the wallet to 0 (the shortfall is logged).
- * "capped" bounds output only where the caller enforces an explicit spend
- * limit: a /v1 key's monthly cap or the not-yet-unlocked daily allowance.
- * The free tier is never such a limit (Max 2026-12-18, Q85): a free reply
- * runs to completion and settlement absorbs what the allowance did not cover
- * as free-tier-overshoot (provider_generation_attempts), never a debt.
+ * Paid chat uses this as an admission gate. Free-tier chat also applies the
+ * affordable output to the provider request, and the wallet holds that
+ * budget while it runs. The API can use the cap for its explicit limits.
  */
 
 import { ceilLedgerCredits } from "@/credits/precision";

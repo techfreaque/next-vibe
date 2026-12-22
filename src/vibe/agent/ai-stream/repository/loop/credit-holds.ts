@@ -69,8 +69,8 @@ export type AffordableCap = Exclude<OutputCap, { kind: "unaffordable" }>;
 const CONSERVATIVE_CHARS_PER_TOKEN = 2;
 
 /**
- * Output tokens one request's hold reserves at most. Holds only gate
- * admission (a smaller grant never caps output), so the hold is what a real
+ * Output tokens a paid request's hold reserves at most. Paid holds gate
+ * admission, so the hold is what a real
  * step may write, not the route's theoretical limit: kimi-k3's 943,718-token
  * route limit made one request hold a Starter user's whole 794-credit wallet,
  * and the three threads they opened next were refused as "held by requests
@@ -85,7 +85,7 @@ export const REQUEST_HOLD_OUTPUT_TOKENS = 32_000;
 
 /**
  * Credits one prepared request reserves: `desired` = worst case under its
- * output cap, at most REQUEST_HOLD_OUTPUT_TOKENS of output, `minimum` = the
+ * output cap (at most REQUEST_HOLD_OUTPUT_TOKENS for paid usage), `minimum` = the
  * smallest output worth starting it with. 0 for a free model (no hold).
  */
 export function requestHoldCredits(params: {
@@ -93,6 +93,7 @@ export function requestHoldCredits(params: {
   modelCost: number;
   inputTokens: number;
   cap: AffordableCap;
+  strictAllowance?: boolean;
 }): { desired: number; minimum: number } {
   const { model, modelCost, inputTokens, cap } = params;
   if (modelCost === 0) {
@@ -113,10 +114,9 @@ export function requestHoldCredits(params: {
       : (stepOutputTokenLimit(model, inputTokens) ??
         Math.max(0, model.contextWindow - inputTokens));
   const minOutput = Math.min(minAffordableOutputTokens(model), maxOutput);
-  const heldOutput = Math.max(
-    minOutput,
-    Math.min(maxOutput, REQUEST_HOLD_OUTPUT_TOKENS),
-  );
+  const heldOutput = params.strictAllowance
+    ? maxOutput
+    : Math.max(minOutput, Math.min(maxOutput, REQUEST_HOLD_OUTPUT_TOKENS));
   return {
     desired: ceilLedgerCredits(
       inputCredits + worstCaseOutputCredits(model, heldOutput, inputTokens),
@@ -495,6 +495,7 @@ export class TurnCreditHolds {
         | "model"
         | "modelConfig"
         | "modelCost"
+        | "freeTierReservationId"
         | "user"
         | "locale"
         | "logger"
@@ -523,6 +524,7 @@ export class TurnCreditHolds {
       modelCost,
       inputTokens,
       cap: params.cap,
+      strictAllowance: this.state.p.freeTierReservationId !== undefined,
     });
     if (desired <= 0) {
       return { kind: "granted", cap: params.cap };

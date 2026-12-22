@@ -137,6 +137,7 @@ export function reportedUncensoredCost(
 export function priceProviderCutStep(
   modelConfig: Pick<
     ChatModelOption,
+    | "apiProvider"
     | "creditCost"
     | "inputTokenCost"
     | "outputTokenCost"
@@ -159,7 +160,11 @@ export function priceProviderCutStep(
     // Flat per-request price: the provider charges the request, not tokens.
     return {
       costUsd: modelConfig.creditCost * CREDIT_VALUE_USD,
-      costSource: "catalog-price",
+      costSource:
+        modelConfig.apiProvider === ApiProvider.UNCENSORED_AI &&
+        step.cause !== "empty-stop"
+          ? "estimate"
+          : "catalog-price",
     };
   }
   const usageReported = step.inputTokens > 0 || step.outputTokens > 0;

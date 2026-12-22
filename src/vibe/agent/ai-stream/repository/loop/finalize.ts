@@ -795,7 +795,6 @@ export async function complete(
         inputTokens: usageData.inputTokens ?? 0,
         outputTokens: usageData.outputTokens ?? 0,
         reportedCostUsd:
-          meteredEmptyStop &&
           modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
             ? reportedUncensoredCost(upstream)
             : upstream.costUsd,

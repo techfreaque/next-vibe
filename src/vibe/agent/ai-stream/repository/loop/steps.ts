@@ -1058,6 +1058,9 @@ export function onStepFinish(
   const answer = splitInlineThink(stepResult.text).text;
   const echoedRepeatNote = repeatedToolCallEcho(answer) === "echo";
   ctx.sdkTurnHasAnswerText ||= !echoedRepeatNote && answer.trim().length > 0;
+  const followedToolResults =
+    ctx.sdkLastStepCalledTools ||
+    ctx.sdkLastStepHousekeepingAfterAnswer !== null;
   trackEmptyStepAfterTools(state, stepResult);
   ctx.sdkEndLoopOnlyRename = stepResult.endLoopOnlyRename;
   if (stepResult.requestedEndLoop) {
@@ -1117,7 +1120,7 @@ export function onStepFinish(
     return;
   }
 
-  const billStep = stepProducedOutput({
+  const producedOutput = stepProducedOutput({
     text: echoedRepeatNote ? "" : stepResult.text,
     toolCallCount: stepResult.toolCallCount,
     fileCount: stepResult.files?.length ?? 0,
@@ -1126,6 +1129,17 @@ export function onStepFinish(
     stepResult.providerMetadata,
     modelConfig.apiProvider,
   );
+  // A completed continuation consumed the tool results even if it returned
+  // no visible answer. Meter that request with the preceding tool step;
+  // refusals, provider faults and discarded repetition keep their own rules.
+  const meteredToolContinuation =
+    followedToolResults &&
+    ctx.tokenStepCount > 0 &&
+    !echoedRepeatNote &&
+    (stepResult.finishReason === "stop" ||
+      stepResult.finishReason === "length") &&
+    (inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null);
+  const billStep = producedOutput || meteredToolContinuation;
   // AI/ML API can meter input on a content filter response without returning
   // an answer (prod 12-15 20:35 UTC, two Sonnet 5.5 requests, no customer debit).
   // Same for every provider whose attempts nobody else records.
@@ -1201,7 +1215,6 @@ export function onStepFinish(
         inputTokens,
         outputTokens,
         reportedCostUsd:
-          meteredEmptyStop &&
           modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
             ? reportedUncensoredCost(upstream)
             : upstream.costUsd,

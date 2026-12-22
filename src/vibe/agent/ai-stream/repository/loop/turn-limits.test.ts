@@ -3853,9 +3853,7 @@ it("keeps the first UncensoredLM request inside Parasail's CJK context budget", 
   expect(request.max_tokens + 49_158).toBeLessThan(65_536);
 });
 
-it("sends the route's full output limit on free-tier requests even when the allowance covers less", async () => {
-  // Max 2026-12-18 (Q85): the free tier never caps a reply at its remaining
-  // allowance; the overshoot is absorbed at settlement (free-tier-overshoot).
+it("limits free-tier requests to the reserved allowance", async () => {
   const modelConfig = chatModelOptionsPool.find(
     (route) =>
       route.id === ChatModelId.GEMINI_4_ARGON &&
@@ -3889,11 +3887,10 @@ it("sends the route's full output limit on free-tier requests even when the allo
     const request = z
       .object({ max_tokens: z.number().positive() })
       .parse(JSON.parse(body));
-    expect(request.max_tokens).toBe(modelConfig.maxOutputTokens);
-    // The allowance alone would not have paid for this budget.
+    expect(request.max_tokens).toBeLessThan(modelConfig.maxOutputTokens);
     expect(
       worstCaseOutputCredits(modelConfig, request.max_tokens),
-    ).toBeGreaterThan(10);
+    ).toBeLessThan(10);
   }
 });
 

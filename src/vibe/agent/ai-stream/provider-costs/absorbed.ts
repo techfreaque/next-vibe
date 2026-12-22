@@ -5,13 +5,22 @@
  * media jobs, uncharged embeddings and model wallet shortfalls land here.
  * Finance adds this to the covered share of ledger costs.
  *
- * Attempts count on the UTC day they started. Attempts still waiting for
- * the task (ledger not checked yet) are reported apart as unsettled.
+ * Attempts count on the UTC day they started. Pending ledger checks and
+ * unconfirmed spend estimates are reported as unsettled.
  */
 
 import "server-only";
 
-import { and, eq, gte, inArray, isNotNull, lt, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  lt,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import { agentUsageLedger } from "../../usage-meter/db";
@@ -36,8 +45,14 @@ export interface AbsorbedCostGroup {
   freeTierOvershootUsd: number;
   /** Provider cost of every settled attempt of the group, USD. */
   attemptCostUsd: number;
-  /** Attempts with an id the task has not checked yet. */
+  /** Attempts awaiting a ledger check or provider cost evidence. */
   unsettledAttempts: number;
+}
+
+/** Amounts without completed delivery or provider evidence stay provisional. */
+function unconfirmedAttemptCost(): SQL {
+  const table = providerGenerationAttempts;
+  return sql`(${table.costSource} = 'estimate' and (${table.endedBy} = 'cancelled' or ${table.apiProvider} = 'uncensored-ai')) is true`;
 }
 
 /**
@@ -55,7 +70,8 @@ export async function absorbedCostGroups(params: {
     params.bucket === "hour"
       ? sql<string>`to_char(date_trunc('hour', ${table.startedAt}), 'YYYY-MM-DD"T"HH24')`
       : sql<string>`to_char(date_trunc('day', ${table.startedAt}), 'YYYY-MM-DD')`;
-  const absorbed = sql`${table.ledgered} = false and ${table.providerCostUsd} is not null`;
+  const unconfirmed = unconfirmedAttemptCost();
+  const absorbed = sql`${table.ledgered} = false and ${table.providerCostUsd} is not null and not (${unconfirmed})`;
   // Settlement records (not provider attempts): a wallet that ran dry, or a
   // free-tier reply that ran past its allowance.
   const settlementShortfall = sql`${table.absorptionReason} in ('wallet-shortfall', 'free-tier-overshoot')`;
@@ -68,8 +84,8 @@ export async function absorbedCostGroups(params: {
       absorbedUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${absorbed}), 0)`,
       walletShortfallUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${absorbed} and ${settlementShortfall}), 0)`,
       freeTierOvershootUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${absorbed} and ${table.absorptionReason} = 'free-tier-overshoot'), 0)`,
-      attemptCostUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${table.ledgered} is not null and not coalesce(${settlementShortfall}, false)), 0)`,
-      unsettledAttempts: sql<string>`count(*) filter (where ${table.ledgered} is null and ${table.generationId} is not null)`,
+      attemptCostUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${table.ledgered} is not null and not coalesce(${settlementShortfall}, false) and not (${unconfirmed})), 0)`,
+      unsettledAttempts: sql<string>`count(*) filter (where (${table.ledgered} is null and ${table.generationId} is not null) or (${table.ledgered} is distinct from true and ${unconfirmed}))`,
     })
     .from(table)
     .where(
@@ -182,6 +198,7 @@ export async function absorbedCostUsd(params: {
         lt(table.startedAt, params.to),
         eq(table.ledgered, false),
         isNotNull(table.providerCostUsd),
+        sql`not (${unconfirmedAttemptCost()})`,
       ),
     );
   // Owner-metered runs (admin on our own provider key) debit no wallet: the

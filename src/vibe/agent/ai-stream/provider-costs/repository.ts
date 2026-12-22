@@ -471,7 +471,11 @@ export class ProviderCostsRepository {
         }
         if (isLedgered) {
           ledgered += 1;
-        } else if (finalState === "settled" && cost !== null) {
+        } else if (
+          finalState === "settled" &&
+          cost !== null &&
+          !(isEstimate && row.endedBy === "cancelled")
+        ) {
           absorbedCostUsd += cost;
         }
       }
@@ -593,15 +597,27 @@ export class ProviderCostsRepository {
     // Rows of a day before yesterday: the day is closed and every receipt
     // window (24 h from the request) has ended.
     const closedBefore = new Date(startOfToday - DAY_MS);
+    // Before headers there is no generation ID to look up. The key's
+    // closed-day rollup is the available reconciliation evidence.
+    const cancelledEstimate = and(
+      eq(attempts.costSource, "estimate"),
+      eq(attempts.endedBy, "cancelled"),
+      isNull(attempts.generationId),
+      eq(attempts.lookupState, "settled"),
+    );
+    const missingReceipt = and(
+      eq(attempts.lookupState, "failed"),
+      isNull(attempts.providerCostUsd),
+      isNotNull(attempts.generationId),
+    );
+    const pendingDayTotal = or(missingReceipt, cancelledEstimate);
     const waiting = await db
       .select()
       .from(attempts)
       .where(
         and(
           eq(attempts.apiProvider, NANO_GPT_PROVIDER_ID),
-          eq(attempts.lookupState, "failed"),
-          isNull(attempts.providerCostUsd),
-          isNotNull(attempts.generationId),
+          pendingDayTotal,
           isNotNull(attempts.providerModel),
           or(isNull(attempts.ledgered), eq(attempts.ledgered, false)),
           lt(attempts.startedAt, closedBefore),
@@ -613,7 +629,10 @@ export class ProviderCostsRepository {
       .limit(500);
     const byDay = new Map<string, ProviderGenerationAttemptRow[]>();
     for (const row of waiting) {
-      if (!awaitsNanoGptDayTotal(row.lastLookupFailure)) {
+      if (
+        row.costSource !== "estimate" &&
+        !awaitsNanoGptDayTotal(row.lastLookupFailure)
+      ) {
         continue;
       }
       const day = row.startedAt.toISOString().slice(0, 10);
@@ -643,7 +662,7 @@ export class ProviderCostsRepository {
                 attempts.id,
                 rows.map((row) => row.id),
               ),
-              eq(attempts.lookupState, "failed"),
+              pendingDayTotal,
             ),
           );
         logger.error(`[ProviderCosts] ${DAY_TOTAL_UNAVAILABLE}`, {
@@ -684,7 +703,10 @@ export class ProviderCostsRepository {
               lt(attempts.startedAt, dayEnd),
               or(
                 eq(attempts.ledgered, true),
-                isNotNull(attempts.providerCostUsd),
+                and(
+                  isNotNull(attempts.providerCostUsd),
+                  sql`${attempts.costSource} is distinct from 'estimate'`,
+                ),
               ),
             ),
           );
@@ -728,8 +750,7 @@ export class ProviderCostsRepository {
                 attempts.id,
                 rows.map((row) => row.id),
               ),
-              eq(attempts.lookupState, "failed"),
-              isNull(attempts.providerCostUsd),
+              pendingDayTotal,
             ),
           )
           .returning({ id: attempts.id });

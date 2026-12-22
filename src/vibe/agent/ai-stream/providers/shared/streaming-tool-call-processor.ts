@@ -585,7 +585,10 @@ export async function processStreamingResponseWithToolCalls(
   retryEmptyStream?: {
     readonly signal?: AbortSignal | null;
     readonly resend: () => Promise<Response>;
-    readonly onAccepted?: (response: Response) => void;
+    readonly onAccepted?: (
+      response: Response,
+      completedFirstAttempt: boolean,
+    ) => void;
     /**
      * The consumer understands the in-band replace marker
      * (GARBLED_RETRY_MARKER_KEY): an attempt that closed without a finish
@@ -1212,7 +1215,7 @@ export async function processStreamingResponseWithToolCalls(
             readStreamTraceId(activeResponse.headers.get("sb-request-id")) ??
             readStreamTraceId(activeResponse.headers.get("x-request-id")),
         };
-        retryEmptyStream.onAccepted?.(retryResponse);
+        retryEmptyStream.onAccepted?.(retryResponse, true);
         activeResponse = retryResponse;
         reader.releaseLock();
         reader = retryResponse.body.getReader();
@@ -1741,7 +1744,7 @@ export async function processStreamingResponseWithToolCalls(
                     ?.includes("text/event-stream") &&
                   !retryEmptyStream.signal?.aborted
                 ) {
-                  retryEmptyStream.onAccepted?.(retryResponse);
+                  retryEmptyStream.onAccepted?.(retryResponse, false);
                   firstIncomplete = buildIncompleteEvidence({
                     retryBlockedBy,
                     retrying: true,

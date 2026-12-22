@@ -234,7 +234,7 @@ describe("absorbed provider cost", () => {
     ).toBeCloseTo(0.44, 9);
   });
 
-  it("stores a Venice stream that ended without a cost as an estimated absorbed attempt", async () => {
+  it("keeps an unconfirmed Venice cancellation separate from actual absorbed cost", async () => {
     const day = new Date(Date.UTC(2001, 0, 7, 12, 0));
     const from = new Date(Date.UTC(2001, 0, 7));
     const to = new Date(Date.UTC(2001, 0, 8));
@@ -284,7 +284,17 @@ describe("absorbed provider cost", () => {
         to,
         apiProviders: [ApiProvider.VENICE_AI],
       }),
-    ).toBeCloseTo(0.002, 9);
+    ).toBe(0);
+    const [dayCosts] = await absorbedCostGroups({
+      from,
+      to,
+      apiProviders: [ApiProvider.VENICE_AI],
+    });
+    expect(dayCosts).toMatchObject({
+      absorbedUsd: 0,
+      attemptCostUsd: 0,
+      unsettledAttempts: 1,
+    });
   });
 
   it("counts owner-metered api-key runs as absorbed cost", async () => {
