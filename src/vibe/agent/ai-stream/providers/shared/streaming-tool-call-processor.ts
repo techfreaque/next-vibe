@@ -806,7 +806,17 @@ export async function processStreamingResponseWithToolCalls(
         )
         .trim();
       const firstBodyChar = /^<tool_calls>\s*(\S)/.exec(markup)?.[1];
-      if (hasClosingTag && body === "") {
+      // Venice Uncensored 1.2 can end a visible answer with a complete
+      // empty JSON array and finish_reason=stop. It requested zero calls.
+      // Leave empty answers, contradictory finishes and malformed markup
+      // on the diagnostic path.
+      const emptyToolListAfterAnswer =
+        finishReason === "stop" &&
+        /^<tool_calls>[\t\n\r ]*\[[\t\n\r ]*\][\t\n\r ]*<\/tool_calls>[\t\n\r ]*$/.test(
+          markup,
+        ) &&
+        accumulatedContent.slice(0, toolMarkupStart).trim() !== "";
+      if ((hasClosingTag && body === "") || emptyToolListAfterAnswer) {
         // `<tool_calls></tool_calls>`: the model asked for nothing (prod
         // 2026-11-27, Uncensored LM after a full answer). Nothing was lost.
         logger.info(`[${providerName}] Empty tool-call block ignored`, {

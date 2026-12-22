@@ -1018,6 +1018,38 @@ describe("processStreamingResponseWithToolCalls", () => {
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private fixture");
   });
 
+  it("preserves a completed answer with an explicitly empty tool list", async () => {
+    const warn = mock(() => undefined);
+    const error = mock(() => undefined);
+    const output = await run(
+      upstream(["Answer.\n", "<tool_calls>\n", "[ ]", "\n</tool_calls>"], "stop"),
+      true,
+      { ...logger, warn, error },
+      [{ type: "function", function: { name: "execute-tool" } }],
+    );
+
+    expect(output.text).toBe("Answer.\n");
+    expect(output.toolCalls).toEqual([]);
+    expect(output.finishReason).toBe("stop");
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("reports an empty tool list for a tool-calls finish", async () => {
+    const warn = mock(() => undefined);
+    const output = await run(
+      upstream(["Answer.\n<tool_calls>[]</tool_calls>"], "tool_calls"),
+      true,
+      { ...logger, warn },
+    );
+
+    expect(output.toolCalls).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(
+      "[test] Tool-call markup did not parse",
+      expect.objectContaining({ finishReason: "tool_calls", markupBodyShape: "[]" }),
+    );
+  });
+
   it("keeps the upstream receipt when an unfinished block names no call", async () => {
     const warn = mock(() => undefined);
     const upstreamResponse = upstream(
