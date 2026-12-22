@@ -137,6 +137,7 @@ import { pendingVideoJobId } from "./providers/pending-job";
 import { generateVideoWithUnbottled } from "./providers/unbottled";
 import {
   generateVideoWithVenice,
+  VENICE_VIDEO_DOWNLOAD_FAILED,
   VENICE_VIDEO_JOB_FAILED,
   VENICE_VIDEO_POLICY_REFUSAL,
 } from "./providers/venice";
@@ -292,6 +293,7 @@ function isVideoRouteOutage(
     !signal?.aborted &&
     route.apiProvider !== ApiProvider.UNBOTTLED &&
     denialCode !== AIMLAPI_VIDEO_ACCOUNT_POLICY &&
+    denialCode !== VENICE_VIDEO_DOWNLOAD_FAILED &&
     denialCode !== VENICE_VIDEO_JOB_FAILED &&
     result.errorType?.errorKey ===
       ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey &&
@@ -1339,6 +1341,7 @@ export class VideoGenerationRepository {
         if (
           pendingVideoJobId(generationResult) ||
           denialCode === AIMLAPI_VIDEO_ACCOUNT_POLICY ||
+          denialCode === VENICE_VIDEO_DOWNLOAD_FAILED ||
           denialCode === VENICE_VIDEO_JOB_FAILED
         ) {
           return generationResult;

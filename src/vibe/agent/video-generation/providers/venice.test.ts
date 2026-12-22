@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { agentEnv } from "../../env";
@@ -295,6 +296,7 @@ describe("generateVideoWithVenice", () => {
       fetchImpl,
     });
     expect(result.success).toBe(true);
+    expect(calls[1]?.body?.delete_media_on_completion).toBe(false);
     expect(calls[2]).toMatchObject({
       url: "https://dl.venice.example/x.mp4",
       method: "GET",
@@ -304,6 +306,44 @@ describe("generateVideoWithVenice", () => {
       method: "DELETE",
     });
   });
+
+  test.each([true, false])(
+    "keeps the existing private link through a short download (recovered: %s)",
+    async (recovered) => {
+      const { fetchImpl, calls } = scriptedFetch([
+        json({
+          model: baseParams.providerModel,
+          queue_id: "fixture-private-job",
+          download_url: "https://dl.venice.example/clip.mp4",
+        }),
+        json({ status: "COMPLETED" }),
+        new Response(null, { status: 200 }),
+        recovered ? mp4() : new Response(null, { status: 200 }),
+        new Response(null, { status: 204 }),
+      ]);
+      using error = spyOn(logger, "error").mockImplementation(() => undefined);
+      const result = await generateVideoWithVenice({
+        ...baseParams,
+        logger,
+        fetchImpl,
+      });
+      expect(result.success).toBe(recovered);
+      expect(calls.filter(({ url }) => url.endsWith("/queue"))).toHaveLength(1);
+      expect(calls.slice(2).map(({ method }) => method)).toEqual(
+        recovered ? ["GET", "GET", "DELETE"] : ["GET", "GET"],
+      );
+      if (result.success) {
+        expect(result.data.providerJobId).toBe("fixture-private-job");
+        expect(result.data.videoBytes.byteLength).toBe(8);
+      } else {
+        expect(httpFailureSource(result)).toMatchObject({
+          denialCode: "venice-video-download-failed",
+          evidence: { providerJobId: "fixture-private-job", reason: "empty" },
+        });
+        expect(error).toHaveBeenCalledTimes(1);
+      }
+    },
+  );
 
   test("422 reads as a content refusal, 5xx as an outage", async () => {
     const refused = await generateVideoWithVenice({

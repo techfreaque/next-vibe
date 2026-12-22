@@ -18,6 +18,7 @@ import {
   getWalletProviderApiKeyEnvName,
   resolveWalletProviderApiKey,
 } from "../../env";
+import { readDeliveredMedia } from "../../shared/delivered-media";
 import { MediaJobPoll } from "../../shared/media-job-poll";
 import {
   normalizeProviderJobId,
@@ -49,6 +50,7 @@ const T2V_MARKER = "text-to-video";
 const I2V_MARKER = "image-to-video";
 export const VENICE_VIDEO_POLICY_REFUSAL = "venice-video-content-policy";
 export const VENICE_VIDEO_JOB_FAILED = "venice-video-job-failed";
+export const VENICE_VIDEO_DOWNLOAD_FAILED = "venice-video-download-failed";
 /** Text-to-video needs an aspect ratio; every Venice t2v model lists 16:9. */
 const VENICE_DEFAULT_ASPECT_RATIO = "16:9";
 
@@ -450,8 +452,9 @@ export async function generateVideoWithVenice(params: {
         body: JSON.stringify({
           model: queueData.model ?? model,
           queue_id: queueId,
-          // Privacy: Venice drops its copy once we hold the bytes.
-          delete_media_on_completion: true,
+          // A private link delivers bytes in a separate request. Revoke it
+          // after the download, rather than asking the status poll to clean up.
+          delete_media_on_completion: !downloadUrl,
         }),
       });
       lastResponse = retrieveRes;
@@ -556,25 +559,45 @@ export async function generateVideoWithVenice(params: {
       });
 
       if (statusData.status === "COMPLETED" && downloadUrl) {
-        // Private link: no auth header (Venice docs), revoked after use.
-        const fileRes = await fetchImpl(downloadUrl, { method: "GET" });
-        if (!fileRes.ok) {
-          const fileText = await fileRes.text();
-          return veniceHttpFailure(fileText, fileRes.status, t);
+        // Venice permits brief retries of the same private link after a
+        // transfer drops. An empty successful response has no usable bytes.
+        let fileRes = await fetchImpl(downloadUrl, { method: "GET" });
+        let download = await readDeliveredMedia(fileRes);
+        const retriedEmptyDownload =
+          !download.delivered && download.reason === "empty";
+        if (retriedEmptyDownload) {
+          fileRes = await fetchImpl(downloadUrl, { method: "GET" });
+          download = await readDeliveredMedia(fileRes);
         }
-        const bytes = new Uint8Array(await fileRes.arrayBuffer());
+        if (!download.delivered) {
+          const evidence = {
+            providerModel: queueData.model ?? model,
+            providerJobId,
+            status: download.status,
+            reason: download.reason,
+            retriedEmptyDownload,
+          };
+          logger.error(
+            "[Venice Video] Completed job download failed",
+            evidence,
+          );
+          return withRouteFailureSource(
+            fail({
+              message: t("post.errors.storageFailed"),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            }),
+            "handler-result",
+            VENICE_VIDEO_DOWNLOAD_FAILED,
+            evidence,
+          );
+        }
+        const bytes = download.buffer;
         const fileType = fileRes.headers.get("content-type") ?? "";
         try {
           await fetchImpl(downloadUrl, { method: "DELETE" });
         } catch (revokeError) {
           logger.warn("[Venice Video] Download link revoke failed", {
             error: parseError(revokeError).message,
-          });
-        }
-        if (bytes.byteLength === 0) {
-          return fail({
-            message: t("post.errors.noVideoUrl"),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
         }
         logger.debug("[Venice Video] Generation complete (download link)", {
