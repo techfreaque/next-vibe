@@ -614,8 +614,7 @@ process.on("uncaughtException", (error, origin) => {
     rejectEscapedProgramExit &&
     origin === "unhandledRejection" &&
     error instanceof Error &&
-    error.name === "PythonError" &&
-    pythonExceptionType(error) === "SystemExit"
+    error.name === "PythonError"
   ) {
     rejectEscapedProgramExit(error);
     return;

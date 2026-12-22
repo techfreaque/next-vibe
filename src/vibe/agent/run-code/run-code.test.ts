@@ -203,6 +203,28 @@ print(checks)
         expect(outcome.result.error).toContain("SystemExit: 3");
       }
     }
+
+    const escapedError = await runInSandbox(
+      {
+        code: [
+          "import asyncio",
+          "async def boom():",
+          "    raise RuntimeError('background task boom')",
+          "task = asyncio.create_task(boom())",
+          "await asyncio.sleep(0)",
+          "await task",
+        ].join("\n"),
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+      },
+      logger,
+    );
+    expect(escapedError.ok).toBe(true);
+    if (escapedError.ok) {
+      expect(escapedError.result.ok).toBe(false);
+      expect(escapedError.result.error).toContain("RuntimeError: background task boom");
+    }
   }, 60_000);
 
   it("writes byte-identical xlsx files under a fixture run's fixed clock", async () => {
