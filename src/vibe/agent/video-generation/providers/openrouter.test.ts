@@ -614,6 +614,16 @@ it("logs the provider's leading wording of a submit 400, never its quoted input"
   expect(JSON.stringify(error.mock.calls)).not.toContain("private fixture");
   expect(providerReasonPrefix(undefined)).toBeNull();
   expect(providerReasonPrefix("'quoted only'")).toBeNull();
+  expect(
+    providerReasonPrefix(
+      "HTTP 400: Duration 15s is not supported for this model: details",
+    ),
+  ).toBe("Duration 15s is not supported for this model");
+  expect(
+    providerReasonPrefix(
+      "Provider returned error: Reference image resolution too small.",
+    ),
+  ).toBe("Reference image resolution too small");
 });
 
 it("keeps an echoed reference signature out of a Seedance refusal", async () => {

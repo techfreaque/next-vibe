@@ -195,8 +195,11 @@ type OpenRouterVideoPolicyRefusal = {
 export function providerReasonPrefix(
   reason: string | undefined,
 ): string | null {
+  const unwrapped = reason
+    ?.trim()
+    .replace(/^(?:HTTP\s+\d{3}|Provider returned error)\s*:\s*/i, "");
   const prefix =
-    reason
+    unwrapped
       ?.split(/["'`:.\n]/, 1)[0]
       ?.trim()
       .slice(0, 80) ?? "";
