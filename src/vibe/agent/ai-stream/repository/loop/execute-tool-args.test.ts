@@ -1634,3 +1634,88 @@ describe("normalizeExecuteToolArgs: self-targeted run_code (prod 2026-12-22 rNim
     });
   });
 });
+
+describe("normalizeExecuteToolArgs: targetless cortex-read (prod 2026-12-22 66Xrw0M_SZAFu7HW)", () => {
+  it("restores cortex-read when toolName is omitted and input has path + maxLines or startByte", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        input: { path: "/documents/notes.md", maxLines: 30 },
+        callbackMode: "wait",
+      }),
+    ).toEqual({
+      toolName: "cortex-read",
+      input: { path: "/documents/notes.md", maxLines: 30 },
+      callbackMode: "wait",
+    });
+    expect(
+      normalizeExecuteToolArgs({
+        input: { path: "/documents/notes.md", startByte: 0, maxLines: 50 },
+      }),
+    ).toEqual({
+      toolName: "cortex-read",
+      input: { path: "/documents/notes.md", startByte: 0, maxLines: 50 },
+    });
+  });
+
+  it("leaves ambiguous targetless path inputs or remote envelopes untouched", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        input: { path: "/documents/notes.md", startLine: 1, endLine: 10 },
+        callbackMode: "wait",
+      }),
+    ).toEqual({
+      input: { path: "/documents/notes.md", startLine: 1, endLine: 10 },
+      callbackMode: "wait",
+    });
+    expect(
+      normalizeExecuteToolArgs({
+        input: { path: "/documents/notes.md", maxLines: 30, newContent: "x" },
+      }),
+    ).toEqual({
+      input: { path: "/documents/notes.md", maxLines: 30, newContent: "x" },
+    });
+    expect(
+      normalizeExecuteToolArgs({
+        instanceId: "thea",
+        input: { path: "/documents/notes.md", maxLines: 30 },
+      }),
+    ).toEqual({
+      instanceId: "thea",
+      input: { path: "/documents/notes.md", maxLines: 30 },
+    });
+  });
+});
+
+describe("renameToolFieldAliases: fetch-url redundant GET method (prod 2026-12-22 LMnxsNR_uNfRB3F-)", () => {
+  it("strips redundant HTTP GET method on fetch-url calls", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "fetch-url",
+        input: { url: "https://example.com", method: "GET" },
+      }),
+    ).toEqual({
+      toolName: "fetch-url",
+      input: { url: "https://example.com" },
+    });
+    expect(
+      renameToolFieldAliases("fetch-url", ["url", "query", "saveTo"], {
+        url: "https://example.com",
+        method: " get ",
+      }),
+    ).toEqual({
+      url: "https://example.com",
+    });
+  });
+
+  it("preserves non-GET methods on fetch-url so validation rejects unsupported verbs", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "fetch-url",
+        input: { url: "https://example.com", method: "POST" },
+      }),
+    ).toEqual({
+      toolName: "fetch-url",
+      input: { url: "https://example.com", method: "POST" },
+    });
+  });
+});

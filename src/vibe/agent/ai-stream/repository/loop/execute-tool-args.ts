@@ -44,10 +44,17 @@
 import { mediaUrlSchema } from "next-vibe/agent/chat/storage/storage-url";
 import { CHAT_THREADS_ALIAS } from "next-vibe/agent/chat/threads/constants";
 import { THREAD_RENAME_ALIAS } from "next-vibe/agent/chat/threads/rename/constants";
-import { CORTEX_SAVE_MEDIA_ALIAS } from "next-vibe/agent/cortex/constants";
+import {
+  CORTEX_READ_ALIAS,
+  CORTEX_SAVE_MEDIA_ALIAS,
+} from "next-vibe/agent/cortex/constants";
 import { DESCRIBE_AUDIO_ALIAS } from "next-vibe/agent/describe-audio/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/describe-image/constants";
 import { DESCRIBE_VIDEO_ALIAS } from "next-vibe/agent/describe-video/constants";
+import {
+  FETCH_URL_ALIAS,
+  FETCH_URL_SHORT_ALIAS,
+} from "next-vibe/agent/fetch-url-content/constants";
 import { IMAGE_CROP_ALIAS } from "next-vibe/agent/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
 import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
@@ -659,6 +666,34 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     out = { ...out, toolName: THREAD_RENAME_ALIAS };
   }
 
+  // glm-5.3 on OpenUncensored omitted toolName on a local cortex-read call
+  // (prod 2026-12-22 66Xrw0M_SZAFu7HW: { input: { path, maxLines },
+  // callbackMode: "wait" }). Only cortex-read takes maxLines or startByte
+  // alongside path, so when every input key belongs to cortex-read and one of
+  // those read-only range keys is present, restore the target.
+  const bareRead = out["input"];
+  if (
+    !Object.hasOwn(out, "toolName") &&
+    out["instanceId"] === undefined &&
+    Object.keys(out).every(
+      (key) => key === "input" || key === "callbackMode",
+    ) &&
+    isRecord(bareRead) &&
+    typeof bareRead["path"] === "string" &&
+    (bareRead["maxLines"] !== undefined ||
+      bareRead["startByte"] !== undefined) &&
+    Object.keys(bareRead).every(
+      (key) =>
+        key === "path" ||
+        key === "startLine" ||
+        key === "startByte" ||
+        key === "maxLines" ||
+        key === "endLine",
+    )
+  ) {
+    out = { ...out, toolName: CORTEX_READ_ALIAS };
+  }
+
   // MiniMax via OpenRouter wrapped the whole envelope in one extra `input`
   // with no outer target (prod 2026-12-14 15:29 ReElg3wFozBEHsjo:
   // { input: { input: { toolName: "media-history" } } }). When the middle
@@ -1222,6 +1257,17 @@ function isOptionalInputMediaTool(toolName: string): boolean {
   );
 }
 
+function isFetchUrlTool(toolName: string): boolean {
+  return (
+    toolName === FETCH_URL_SHORT_ALIAS ||
+    toolName.endsWith(`__${FETCH_URL_SHORT_ALIAS}`) ||
+    toolName === FETCH_URL_ALIAS ||
+    toolName.endsWith(`__${FETCH_URL_ALIAS}`) ||
+    toolName === "fetch" ||
+    toolName.endsWith("__fetch")
+  );
+}
+
 const QUOTE_PAIRS: Readonly<Record<string, string>> = {
   "`": "`",
   '"': '"',
@@ -1292,6 +1338,18 @@ export function renameToolFieldAliases(
     isEmptyOptionalMediaValue(result["inputMediaUrl"])
   ) {
     result = without(result, "inputMediaUrl");
+  }
+  if (
+    isFetchUrlTool(toolName) &&
+    (schemaFields === null || !schemaFields.includes("method")) &&
+    Object.hasOwn(result, "method") &&
+    typeof result["method"] === "string" &&
+    result["method"].trim().toLowerCase() === "get"
+  ) {
+    // deepseek-v4.1-flash passed redundant HTTP method "GET" to fetch-url
+    // (prod 2026-12-22 LMnxsNR_uNfRB3F-). fetch-url only performs GET, so
+    // drop redundant GET while preserving non-GET methods for validation.
+    result = without(result, "method");
   }
   const mediaUrl = result["inputMediaUrl"];
   const firstFrame = result["firstFrame"];
