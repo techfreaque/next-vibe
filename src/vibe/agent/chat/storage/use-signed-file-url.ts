@@ -149,7 +149,7 @@ async function flush(): Promise<void> {
       if (link) {
         cache.set(key, link);
         unsigned.delete(key);
-      } else if (!cache.has(key)) {
+      } else {
         unsigned.add(key);
       }
       notify(key);
@@ -200,15 +200,35 @@ export function useSignedChatFileUrl(
     (): undefined => undefined,
   );
 
-  // Ask for a link when none is cached; the element waits for the answer.
+  // Browsers can suspend timers while the tab is hidden or frozen, so
+  // recheck on return before offering the cached link again.
   useEffect(() => {
-    if (!key || !path || cache.has(key) || unsigned.has(key)) {
-      return;
+    if (!key || !path) {
+      return undefined;
     }
-    requestSignedLink({ user, logger, locale }, key, path);
+    const refresh = (): void => {
+      const needsLink = cache.has(key)
+        ? !isFresh(key, Date.now())
+        : !unsigned.has(key);
+      if (needsLink) {
+        requestSignedLink({ user, logger, locale }, key, path);
+      }
+      notify(key);
+    };
+    refresh();
+    const lifecycle = pageLifecycle();
+    const stopVisible = lifecycle.onPageLifecycle("visible", refresh);
+    const stopRestore = lifecycle.onPageLifecycle("pageshow", refresh);
+    const stopWake = lifecycle.onPageLifecycle("device-wake", refresh);
+    return (): void => {
+      stopVisible();
+      stopRestore();
+      stopWake();
+    };
   }, [key, path, user, logger, locale]);
 
-  // Renew five minutes before expiry; the old link serves until then.
+  // Renew ahead of expiry and remove the old link at its expiry even if
+  // the renewal is still pending or has failed.
   useEffect(() => {
     if (!key || !path || typeof snapshot !== "string") {
       return undefined;
@@ -225,7 +245,14 @@ export function useSignedChatFileUrl(
       },
       Math.max(0, link.expiresAtMs - RENEW_BEFORE_MS - Date.now()),
     );
-    return (): void => clearTimeout(renew);
+    const expire = setTimeout(
+      () => notify(key),
+      Math.max(0, link.expiresAtMs - Date.now()),
+    );
+    return (): void => {
+      clearTimeout(renew);
+      clearTimeout(expire);
+    };
   }, [key, path, snapshot, user, logger, locale]);
 
   return resolveChatFileLink(src, path, snapshot);
@@ -237,7 +264,7 @@ function linkSnapshot(key: string | null): string | null | undefined {
     return null;
   }
   const link = cache.get(key);
-  if (link) {
+  if (link && link.expiresAtMs > Date.now()) {
     return link.url;
   }
   return unsigned.has(key) ? null : undefined;

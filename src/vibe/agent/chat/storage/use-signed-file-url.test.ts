@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, mock } from "bun:test";
+import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -21,6 +21,7 @@ import {
 interface SignedUrlsAnswer {
   ok: boolean;
   signedPaths: string[];
+  expiresAt?: number;
   missingReasons?: Record<string, number>;
   onRequest?: () => void;
 }
@@ -50,11 +51,12 @@ void mock.module("next-vibe/unified-ui/hooks/store", () => ({
           errorType: ErrorResponseTypes.HTTP_ERROR,
         });
       }
+      const expiresAt = answer.expiresAt ?? Math.floor(Date.now() / 1000) + 3600;
       return success({
         urls: answer.signedPaths.map((path) => ({
           path,
-          url: `${path}?fileExpires=1766150000&fileSig=${"b".repeat(64)}`,
-          expiresAt: Math.floor(Date.now() / 1000) + 6 * 3600,
+          url: `${path}?fileExpires=${expiresAt}&fileSig=${"b".repeat(64)}`,
+          expiresAt,
         })),
         ...(answer.missingReasons
           ? { missingReasons: answer.missingReasons }
@@ -165,7 +167,8 @@ describe("signing requests", () => {
     const user = viewer();
     const { logger, warn } = capturingLogger();
     const path = filePath();
-    answer = { ok: true, signedPaths: [path] };
+    const expiresAt = Math.floor(Date.now() / 1000) + 3600;
+    answer = { ok: true, signedPaths: [path], expiresAt };
     requestSignedLink(
       { user, logger, locale: defaultLocale },
       chatFileLinkKey(user, path),
@@ -175,9 +178,41 @@ describe("signing requests", () => {
     await settle();
     expect(requestedPaths).toEqual([[path]]);
     expect(currentChatFileLink(user, path)).toBe(
-      `${path}?fileExpires=1766150000&fileSig=${"b".repeat(64)}`,
+      `${path}?fileExpires=${expiresAt}&fileSig=${"b".repeat(64)}`,
     );
     expect(warn.mock.calls).toEqual([]);
+  });
+
+  it("only offers a cached link until expiry, including after a renewal fails", async () => {
+    const { chatFileLinkKey, currentChatFileLink, requestSignedLink } =
+      await hook();
+    const user = viewer();
+    const { logger } = capturingLogger();
+    const path = filePath();
+    const key = chatFileLinkKey(user, path);
+    const context = { user, logger, locale: defaultLocale };
+    const expiresAt = Math.floor(Date.now() / 1000) + 3600;
+    const clock = spyOn(Date, "now").mockReturnValue(expiresAt * 1000 - 60_000);
+    try {
+      answer = { ok: true, signedPaths: [path], expiresAt };
+      requestSignedLink(context, key, path);
+      await settle();
+      expect(currentChatFileLink(user, path)).toContain(`fileExpires=${expiresAt}`);
+      clock.mockReturnValue(expiresAt * 1000);
+      expect(currentChatFileLink(user, path)).toBeUndefined();
+
+      answer = { ok: false, signedPaths: [] };
+      requestSignedLink(context, key, path);
+      await settle();
+      expect(currentChatFileLink(user, path)).toBe(`${path}?via=fallback`);
+
+      answer = { ok: true, signedPaths: [path], expiresAt: expiresAt + 3600 };
+      requestSignedLink(context, key, path);
+      await settle();
+      expect(currentChatFileLink(user, path)).toContain(`fileExpires=${expiresAt + 3600}`);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("warns when the server leaves a path unsigned and marks its fallback", async () => {
