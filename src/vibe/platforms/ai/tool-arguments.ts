@@ -671,6 +671,14 @@ export function unknownToolFields(
             ? `Set callbackMode at the top level: ${callbackModes.join("|")}`
             : `Omit ${key} from ${path}`,
         );
+      } else if (
+        key === "sourceVideoUrl" &&
+        properties &&
+        Object.hasOwn(properties, "frameReferences")
+      ) {
+        hints.push(
+          'Put the source video in frameReferences with role: "reference" exactly once. Omit sourceVideoUrl.',
+        );
       } else if (properties && Object.hasOwn(properties, "aspectRatio")) {
         if (
           key === "inputMediaUrls" &&

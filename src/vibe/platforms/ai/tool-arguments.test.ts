@@ -2016,6 +2016,25 @@ describe("model tool arguments", () => {
     }
   });
 
+  it("points a separate source video argument to one reference entry", () => {
+    const schema = z.object({
+      prompt: z.string(),
+      duration: z.number().optional(),
+      frameReferences: z.array(z.object({ url: z.string(), role: z.string() })).optional(),
+    });
+    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const sourceVideoUrl = "https://example.test/clip.mp4";
+    const input = {
+      prompt: "Extend the clip",
+      frameReferences: [{ url: sourceVideoUrl, role: "reference" }],
+    };
+    const invalid = validator.safeParse({ ...input, sourceVideoUrl });
+    expect(invalid.error?.issues[0]?.message).toContain(
+      'Put the source video in frameReferences with role: "reference" exactly once. Omit sourceVideoUrl.',
+    );
+    expect(validator.safeParse(input).success).toBe(true);
+  });
+
   it("checks nested objects and arrays while allowing free-form record keys", () => {
     const schema = toolInputToJsonSchema(
       z.object({
