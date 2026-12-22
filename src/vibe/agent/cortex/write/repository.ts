@@ -25,7 +25,10 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { markHttpRefusalReported } from "next-vibe/logger/security-event";
+import {
+  markHttpRefusalReported,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
@@ -193,10 +196,15 @@ export class CortexWriteRepository {
             pathDepth,
             relayed,
           });
-          const refusal = fail({
-            message: t("post.errors.skillNotFound"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
+          const refusal = withRouteFailureSource(
+            fail({
+              message: t("post.errors.skillNotFound"),
+              errorType: ErrorResponseTypes.NOT_FOUND,
+            }),
+            "handler-result",
+            "cortex-write-skill-not-found",
+            { pathDepth },
+          );
           markHttpRefusalReported(refusal);
           return refusal;
         }

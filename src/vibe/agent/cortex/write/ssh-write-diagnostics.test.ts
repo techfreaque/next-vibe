@@ -97,6 +97,7 @@ it("answers a skill file write for a missing skill with a counted not-found", as
   const { CortexWriteRepository } = await import("./repository");
   const { OperationalOutcome } =
     await import("next-vibe/logger/operational-outcomes");
+  const { httpFailureSource } = await import("next-vibe/logger/security-event");
   const error = mock<EndpointLogger["error"]>();
   const info = mock<EndpointLogger["info"]>();
   const logger = { ...createEndpointLogger(false, defaultLocale), error, info };
@@ -122,6 +123,10 @@ it("answers a skill file write for a missing skill with a counted not-found", as
     success: false,
     errorType: ErrorResponseTypes.NOT_FOUND,
     message: t("post.errors.skillNotFound"),
+  });
+  expect(httpFailureSource(result)).toMatchObject({
+    denialCode: "cortex-write-skill-not-found",
+    evidence: { pathDepth: 2 },
   });
   expect(error).not.toHaveBeenCalled();
   expect(info).toHaveBeenCalledWith(
