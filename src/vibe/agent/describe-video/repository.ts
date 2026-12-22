@@ -198,13 +198,17 @@ export class DescribeVideoRepository {
       // can't cover even the smallest description instead of going negative.
       balance = balanceResult.data.total;
       if (balance < VISION_MINIMUM_BALANCE) {
-        return fail({
-          message: t("post.errors.insufficientCredits", {
-            balance: formatCreditAmount(balance, locale),
-            minimum: formatCreditAmount(VISION_MINIMUM_BALANCE, locale),
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.insufficientCredits", {
+              balance: formatCreditAmount(balance, locale),
+              minimum: formatCreditAmount(VISION_MINIMUM_BALANCE, locale),
+            }),
+            errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
           }),
-          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-        });
+          "handler-result",
+          "describe-video-insufficient-credits",
+        );
       }
     }
 
@@ -243,17 +247,34 @@ export class DescribeVideoRepository {
         );
       }
       if (downloaded && !downloaded.ok) {
-        logger.warn("[DescribeVideo] Remote media could not be loaded", {
-          mediaDownload: downloaded.evidence,
-        });
-        if (downloaded.evidence.botChallenge) {
-          return blockedRemoteMediaAnswer(locale);
-        }
         const downloadEvidence = {
           disposition: downloaded.evidence.disposition,
           status: downloaded.evidence.status ?? null,
           host: downloaded.evidence.host ?? null,
         };
+        const blockedByForeignHost =
+          Boolean(downloaded.evidence.botChallenge) ||
+          (!downloaded.evidence.terminalOwnPathKind &&
+            downloaded.evidence.disposition === "http-failure" &&
+            downloaded.evidence.status === 471 &&
+            downloaded.evidence.mimeType === "text/html");
+        if (blockedByForeignHost) {
+          logger.info(OperationalOutcome.REMOTE_MEDIA_ACCESS_BLOCKED, {
+            tool: "describe-video",
+            host: downloaded.evidence.host ?? null,
+            status: downloaded.evidence.status ?? null,
+            botChallenge: downloaded.evidence.botChallenge ?? false,
+          });
+          return withRouteFailureSource(
+            blockedRemoteMediaAnswer(locale),
+            "handler-result",
+            "describe-video-remote-blocked",
+            downloadEvidence,
+          );
+        }
+        logger.warn("[DescribeVideo] Remote media could not be loaded", {
+          mediaDownload: downloaded.evidence,
+        });
         return downloaded.evidence.disposition === "policy-refusal"
           ? withRouteFailureSource(
               fail({

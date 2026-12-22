@@ -605,3 +605,77 @@ it("tags still-image inputs with describe-video-still-image-input", async () => 
     },
   });
 });
+
+it("counts foreign CDN HTTP 471 HTML blocks as blocked media instead of 404 (prod P34Hm9qYfoytqBZY)", async () => {
+  const locale = "en-GLOBAL";
+  const logger = createEndpointLogger(false, locale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT(locale);
+  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+    hasSystem: false,
+    forceSystem: false,
+  });
+  spyOn(ModalityResolver, "resolveVideoVisionModel").mockReturnValue(
+    videoVisionModelOptions[0] ?? null,
+  );
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 100,
+      expiring: 0,
+      permanent: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+    ok: false,
+    evidence: {
+      host: "pix-fl.example.invalid",
+      status: 471,
+      mimeType: "text/html",
+      elapsedMs: 4,
+      disposition: "http-failure",
+      redirectHops: 0,
+    },
+  });
+
+  const result = await DescribeVideoRepository.describeVideo(
+    { fileUrl: "https://pix-fl.example.invalid/video.mp4" },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    locale,
+    logger,
+    t,
+    undefined,
+    rootlessToolExecutionContext(),
+  );
+
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
+  });
+  expect(httpFailureSource(result)).toEqual({
+    stage: "handler-result",
+    denialCode: "describe-video-remote-blocked",
+    evidence: {
+      disposition: "http-failure",
+      status: 471,
+      host: "pix-fl.example.invalid",
+    },
+  });
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.REMOTE_MEDIA_ACCESS_BLOCKED,
+    expect.objectContaining({
+      tool: "describe-video",
+      host: "pix-fl.example.invalid",
+      status: 471,
+    }),
+  );
+  expect(warn).not.toHaveBeenCalled();
+});

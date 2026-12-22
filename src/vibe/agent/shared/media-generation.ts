@@ -445,7 +445,7 @@ export function rejectPrivateRemoteMedia(
  */
 export function blockedRemoteMediaAnswer(
   locale: CountryLanguage,
-): ResponseType<never> {
+): ErrorResponseType {
   const { t } = agentScopedTranslation.scopedT(locale);
   return fail({
     message: t("media.remoteBlocked"),
