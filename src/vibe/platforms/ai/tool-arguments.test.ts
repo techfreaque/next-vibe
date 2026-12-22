@@ -755,8 +755,20 @@ describe("model tool arguments", () => {
 
     expect(guestTools.systemPrompt).toContain("Omit callbackMode.");
     expect(guestTools.systemPrompt).not.toContain("callbackMode?");
+    expect(accountTools.systemPrompt).toContain(
+      "Omit callbackMode for a synchronous result; async modes are unavailable in this conversation.",
+    );
+    expect(accountTools.systemPrompt).not.toContain(
+      "Use async modes for long tasks whose result can arrive later.",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "url is required to read one page; add query only to filter that page.",
+    );
     expect(privateTools.systemPrompt).not.toContain(
       "wait (wait for a remote result)",
+    );
+    expect(privateTools.systemPrompt).toContain(
+      "Use async modes for long tasks whose result can arrive later.",
     );
     expect(privateTools.systemPrompt).toContain("Choose from detach (");
     expect(guestTools.systemPrompt).toContain(EXECUTE_TOOL_ENVELOPE_HINT);
@@ -788,6 +800,16 @@ describe("model tool arguments", () => {
     expect(privateExecute).toBeDefined();
     if (nativeSupport && privateExecute) {
       const nativeSchema = asSchema(nativeSupport.inputSchema);
+      const nativeJsonSchema = await nativeSchema.jsonSchema;
+      const nativeCallbackProp = nativeJsonSchema.properties?.callbackMode;
+      expect(typeof nativeCallbackProp === "object" && nativeCallbackProp !== null).toBe(true);
+      if (typeof nativeCallbackProp === "object" && nativeCallbackProp !== null) {
+        expect(nativeCallbackProp.description).toContain(
+          "async modes are unavailable in this conversation",
+        );
+        expect(nativeCallbackProp.description).not.toContain("'detach'");
+        expect(nativeCallbackProp.description).not.toContain("'wakeUp'");
+      }
       const refused = await nativeSchema.validate?.(supportInput);
       expect(refused).toMatchObject({ success: false });
       if (refused && !refused.success) {

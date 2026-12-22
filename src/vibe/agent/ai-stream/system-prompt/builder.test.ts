@@ -88,6 +88,9 @@ describe("system prompt tool availability", () => {
     expect(systemPrompt).toContain('{"query":"search terms"}');
     expect(systemPrompt).toContain('{"url":"https://example.com/article"}');
     expect(systemPrompt).toContain(
+      "Never call `fetch-url` without a `url`: to search the web, use `web-search` instead.",
+    );
+    expect(systemPrompt).toContain(
       "For a chat attachment, use the attachment in the conversation.",
     );
     expect(systemPrompt).toContain('{"prompt":"a description of the image"}');

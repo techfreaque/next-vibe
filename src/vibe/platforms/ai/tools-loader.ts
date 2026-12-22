@@ -292,16 +292,24 @@ export function createToolFromEndpoint(
       schemaObj.properties = {};
     }
     if (allowedModes.length > 0) {
+      const nativeModeDescriptions: Record<CallbackModeValue, string> = {
+        [CallbackMode.WAIT]: "'wait' - wait synchronously for the result.",
+        [CallbackMode.DETACH]:
+          "'detach' - fire-and-forget, returns {taskId}, use await-task later.",
+        [CallbackMode.WAKE_UP]:
+          "'wakeUp' - fire-and-forget, result auto-injected when ready, do NOT call await-task.",
+        [CallbackMode.END_LOOP]:
+          "'endLoop' - stops entire AI turn after this batch, use ONLY as final action.",
+        [CallbackMode.APPROVE]:
+          "'approve' - requires user confirmation before executing.",
+      };
+      const hasAsyncNativeModes = allowedModes.some(
+        (mode) => mode === CallbackMode.DETACH || mode === CallbackMode.WAKE_UP,
+      );
       schemaObj.properties.callbackMode = {
         type: "string",
         enum: allowedModes,
-        description:
-          "OMIT for normal tool calls - result is returned synchronously, loop continues. " +
-          "Only set when you need async: " +
-          "'detach' - fire-and-forget, returns {taskId}, use await-task later. " +
-          "'wakeUp' - fire-and-forget, result auto-injected when ready, do NOT call await-task. " +
-          "'endLoop' - stops entire AI turn after this batch, use ONLY as final action. " +
-          "'approve' - requires user confirmation before executing.",
+        description: `OMIT for normal tool calls - result is returned synchronously, loop continues. ${hasAsyncNativeModes ? "Only set when you need async:" : "Optional control modes (async modes are unavailable in this conversation):"} ${allowedModes.map((mode) => nativeModeDescriptions[mode]).join(" ")}`,
       };
     }
   }
@@ -900,7 +908,12 @@ type PendingToolEntry =
     ? Entry
     : never;
 
-const allCallbackModes = ["detach", "wakeUp", "endLoop", "approve"];
+const allCallbackModes: readonly CallbackModeValue[] = [
+  CallbackMode.DETACH,
+  CallbackMode.WAKE_UP,
+  CallbackMode.END_LOOP,
+  CallbackMode.APPROVE,
+];
 const AI_RUN_MODEL_SOURCE_HINT =
   "Include an existing skill or favoriteId inside input to select the model for ai-run. Use a favorite ID returned by favorites.";
 const AI_RUN_SKILL_REFERENCE_HINT =
@@ -1735,6 +1748,9 @@ function buildToolCatalog(
       ? callbackModes
       : callbackModes.filter((mode) => mode !== CallbackMode.WAIT);
   const supportsCallbacks = catalogCallbackModes.length > 0;
+  const hasAsyncCallbackModes = catalogCallbackModes.some(
+    (mode) => mode === CallbackMode.DETACH || mode === CallbackMode.WAKE_UP,
+  );
   const hasNativeTools = localEntries.some((entry) => entry.native);
   const lines: string[] = [
     "<tool-catalog>",
@@ -1750,7 +1766,7 @@ function buildToolCatalog(
       ? "Omit instanceId for local tools. For remote tools, use the full name shown with its instance prefix."
       : LOCAL_EXECUTE_TOOL_HINT,
     supportsCallbacks
-      ? `Omit callbackMode for a synchronous result. When needed, put it at the top level alongside toolName and input. Use async modes for long tasks whose result can arrive later. Choose from ${catalogCallbackModes.map((mode) => `${mode} (${modeDescriptions[mode]})`).join(", ")}.`
+      ? `Omit callbackMode for a synchronous result${hasAsyncCallbackModes ? "" : "; async modes are unavailable in this conversation"}. When needed, put it at the top level alongside toolName and input.${hasAsyncCallbackModes ? " Use async modes for long tasks whose result can arrive later." : ""} Choose from ${catalogCallbackModes.map((mode) => `${mode} (${modeDescriptions[mode]})`).join(", ")}.`
       : "Tool calls run synchronously in this conversation. Omit callbackMode.",
     "",
   ];
@@ -1797,8 +1813,11 @@ function buildToolCatalog(
           : 'Send the search terms in input.query. Example arguments: {"toolName":"web-search","input":{"query":"Vienna train schedules"}}.',
       );
     } else if (e.preferredName === FETCH_URL_ALIAS) {
+      const hasWebSearch = localEntries.some(
+        ({ preferredName }) => preferredName === WEB_SEARCH_ALIAS,
+      );
       lines.push(
-        "Omit raw. Send url to read the page text, and add query only to filter it.",
+        `Omit raw. url is required to read one page; add query only to filter that page.${hasWebSearch ? " To search without a URL, use web-search." : ""}`,
         "To download a file, use saveTo under /documents/, for example /documents/data/. Treat the file as saved only after the tool returns a downloadUrl.",
         "For a file stored in this chat, copy the complete URL returned for the file, including its file ID. Use the stored URL exactly as returned.",
       );
