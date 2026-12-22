@@ -331,7 +331,7 @@ sweep(){ # one probe round over all nodes + render
           [ "$o" = "$n" ] || [ -f "$(dirname "$ZONE_FILE")/drain.$o" ] || others_open=1
         done
         if [ "$others_open" = 1 ]; then
-          log "node $n ($ip) REMOVED from rotation (failed $(getc "$n" fail) probes)"
+          log "node $n ($ip) REMOVED from rotation (failed $(getc "$n" fail) probes); last probe: $REASON"
         elif [ "$(getc "$n" fail)" -eq "$FAIL_THRESHOLD" ]; then
           log "node $n ($ip) failed $(getc "$n" fail) probes; every other node is drained, so the zone keeps its address"
         fi

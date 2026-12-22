@@ -90,8 +90,10 @@ setup "$S1"
 printf '503\n-\nnot ready\n0\n0.1 0.1 0.2\nx-ha-readiness: v1-renderer-unavailable\nx-ha-readiness-detail: renderer-deadline\n' > "$SCEN/$S1"
 sweeps 2
 expect "S1 is removed after two readiness failures" "$S2 "
-grep -q 'public http 503 readiness=v1-renderer-unavailable readinessDetail=renderer-deadline' "$W/run/log" &&
+grep -q 'probe failing: public http 503 readiness=v1-renderer-unavailable readinessDetail=renderer-deadline' "$W/run/log" &&
   ok "503 readiness reason retained" || bad "503 readiness reason missing"
+grep -q 'REMOVED from rotation (failed 2 probes); last probe: public http 503 readiness=v1-renderer-unavailable readinessDetail=renderer-deadline' "$W/run/log" &&
+  ok "removal carries the deciding probe reason" || bad "removal lost the deciding probe reason"
 
 echo "== D: header missing (Caddy not updated) = fail"
 setup $S1; resp $S1 200 - "$good"; sweeps 2; expect "S1 without header dropped" "$S2 "

@@ -945,6 +945,31 @@ def edge_upload_receipt(event):
     return "warn", EDGE_UPLOAD_RECEIPT_MESSAGE, details, None
 
 
+def dns_probe_failure_fields(reason):
+    text = reason.lower()
+    http_match = re.search(r"\bhttp ([1-5]\d\d)\b", text)
+    if http_match:
+        failure = f"http-{http_match.group(1)}"
+    elif "phase=connect" in text:
+        failure = "connect-timeout"
+    elif "phase=tls" in text:
+        failure = "tls-timeout"
+    elif "phase=response-headers" in text:
+        failure = "headers-timeout"
+    elif "phase=response-transfer" in text:
+        failure = "transfer-timeout"
+    elif "served by" in text:
+        failure = "wrong-upstream"
+    elif "body lacks expected marker" in text:
+        failure = "body-mismatch"
+    else:
+        failure = "other"
+    details = {"probeFailure": failure}
+    if failure == "http-503":
+        details.update(probe_readiness_fields(dict(READINESS_KV.findall(reason))))
+    return details
+
+
 def runtime_diagnostic_receipt(role, line, domain):
     """Return bounded reporting labels and safe receipt metadata.
 
@@ -1135,10 +1160,14 @@ def runtime_diagnostic_receipt(role, line, domain):
     elif role == "dns-health":
         removed = DNS_HEALTH_REMOVED.search(line)
         if removed:
+            details = {"targetNode": removed.group(1), "dnsHealthEvent": "removed-from-rotation"}
+            _, marker, reason = line[removed.end():].partition("; last probe: ")
+            if marker:
+                details.update(dns_probe_failure_fields(reason))
             return (
                 "error",
                 "HA DNS health removed node from rotation",
-                {"targetNode": removed.group(1), "dnsHealthEvent": "removed-from-rotation"},
+                details,
                 None,
             )
         no_origin = DNS_HEALTH_NO_ORIGIN.search(line)
@@ -1159,27 +1188,8 @@ def runtime_diagnostic_receipt(role, line, domain):
             )
         probe_fail = DNS_HEALTH_PROBE_FAIL.search(line)
         if probe_fail:
-            target, reason = probe_fail.group(1), probe_fail.group(2).lower()
-            http_match = re.search(r"\bhttp ([1-5]\d\d)\b", reason)
-            if http_match:
-                failure = f"http-{http_match.group(1)}"
-            elif "phase=connect" in reason:
-                failure = "connect-timeout"
-            elif "phase=tls" in reason:
-                failure = "tls-timeout"
-            elif "phase=response-headers" in reason:
-                failure = "headers-timeout"
-            elif "phase=response-transfer" in reason:
-                failure = "transfer-timeout"
-            elif "served by" in reason:
-                failure = "wrong-upstream"
-            elif "body lacks expected marker" in reason:
-                failure = "body-mismatch"
-            else:
-                failure = "other"
-            details = {"targetNode": target, "probeFailure": failure}
-            if http_match and http_match.group(1) == "503":
-                details.update(probe_readiness_fields(dict(READINESS_KV.findall(probe_fail.group(2)))))
+            target, reason = probe_fail.groups()
+            details = {"targetNode": target, **dns_probe_failure_fields(reason)}
             return "warn", "HA DNS health probe failing", details, None
         return None
     elif role == "pdns":
