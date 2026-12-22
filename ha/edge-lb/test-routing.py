@@ -634,6 +634,22 @@ https://:{h2_ingress} {{
             response, body = request("/checkout?relayed-under-steal", "POST", "relayed-once", port=origin, headers={"X-HA-Relayed-Data": "1"})
             assert response.status == 200 and json.loads(body)[2] == "relayed-once", (response.status, body)
             assert own.calls == [("POST", "/checkout?relayed-under-steal")] and not peer.calls
+            # Selection passed but a new CPU-steal sample landed before the
+            # chosen origin's second check. A dispatched write cannot move.
+            response, body = request(
+                "/checkout?final-write-under-steal", "POST", "local-once",
+                port=origin, headers={"X-Vibe-Edge-Last-Lane": "1"},
+            )
+            assert response.status == 200 and json.loads(body)[2] == "local-once", (response.status, body)
+            assert own.calls[-1] == ("POST", "/checkout?final-write-under-steal") and not peer.calls
+            own.reason = "v1-db-unavailable"
+            response, _ = request(
+                "/checkout?final-write-without-writer", "POST", "must-not-run",
+                port=origin, headers={"X-Vibe-Edge-Last-Lane": "1"},
+            )
+            assert response.status == 503 and response.getheader("X-HA-Readiness") == "v1-db-unavailable"
+            assert own.calls[-1] == ("POST", "/checkout?final-write-under-steal") and not peer.calls
+            own.reason = "v1-renderer-cpu-steal"
             peer.ready = False
             response, _ = request("/_ha/admit", port=origin)
             assert response.status == 200 and response.getheader("X-HA-Readiness") == "v1-renderer-cpu-steal-peer-closed"
