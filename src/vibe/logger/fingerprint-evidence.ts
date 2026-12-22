@@ -61,6 +61,10 @@ const SCRAPER_FAILURE = "Fetch URL error";
 const SCRAPER_SITE_REFUSAL = "[Fetch URL] Site returned a refusal";
 const OPENROUTER_IMAGE_FAILURE = "[OpenRouter Image] API error";
 const OPENROUTER_IMAGE_REFUSAL = "[OpenRouter Image] Request refused";
+const AIMLAPI_ACCOUNT_RESTRICTIONS = new Set([
+  "[AIMLAPI Images] Provider restricted image requests for the account",
+  "[AIMLAPI Video] Provider restricted video requests for the account",
+]);
 /**
  * AI/ML API image failures carry `failureClass` (overloaded, no image output,
  * HTTP status, ...). Prompt length, size, reference flag and request ids vary
@@ -431,6 +435,12 @@ function getEvidence(
     // The failed operation distinguishes an upstream read from a downstream
     // write. Hop, node, request ID and the app's receipt are samples.
     return [phase === "reading" || phase === "writing" ? phase : null];
+  }
+
+  if (AIMLAPI_ACCOUNT_RESTRICTIONS.has(message)) {
+    // The operation identifies the supplier's account restriction. Models,
+    // request receipts and reference flags belong to the stored sample.
+    return [];
   }
 
   if (AIMLAPI_IMAGE_FAILURES.has(message)) {
@@ -2248,6 +2258,7 @@ export function fingerprintFromEvidence(
     message !== SCRAPER_SITE_REFUSAL &&
     message !== OPENROUTER_IMAGE_FAILURE &&
     message !== OPENROUTER_IMAGE_REFUSAL &&
+    !AIMLAPI_ACCOUNT_RESTRICTIONS.has(message) &&
     !AIMLAPI_IMAGE_FAILURES.has(message) &&
     message !== IMAGE_ALL_BLACK &&
     message !== QUOTA_ROUTE_STATE_CHANGED &&

@@ -2267,6 +2267,40 @@ it("groups route failover provider errors by provider, route, kind, and recovery
   ).toBe(emptyFp);
 });
 
+it("groups AI/ML API account restrictions per operation across requests and models", () => {
+  const imageRestriction =
+    "[AIMLAPI Images] Provider restricted image requests for the account";
+  const videoRestriction =
+    "[AIMLAPI Video] Provider restricted video requests for the account";
+  const first = {
+    status: 403,
+    model: "google/gemini-nano-banana-3",
+    refusalKind: "accountPolicy",
+    providerRequestId: "image-request-one",
+    hasReference: true,
+  };
+  const second = {
+    status: 403,
+    model: "fixture-other-model",
+    refusalKind: "accountPolicy",
+    providerRequestId: "image-request-two",
+    hasReference: false,
+  };
+  const image = fingerprintFromEvidence("error", null, imageRestriction, [first]);
+  const video = fingerprintFromEvidence("error", null, videoRestriction, [first]);
+
+  expect(image).toBeDefined();
+  expect(video).toBeDefined();
+  expect(image).not.toBe(video);
+  expect(fingerprintFromEvidence("error", null, imageRestriction, [second])).toBe(image);
+  expect(fingerprintFromEvidence("error", null, videoRestriction, [second])).toBe(video);
+  expect(
+    fingerprintFromEvidence("error", null, "[AIMLAPI Images] API error", [
+      { ...first, failureClass: "forbidden" },
+    ]),
+  ).not.toBe(image);
+});
+
 it("groups AI/ML API image failures by model, status and class, not per request", () => {
   const message = "[AIMLAPI Images] API error";
   const legacy = {
