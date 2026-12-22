@@ -7,6 +7,7 @@ import {
 } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../../coding-agent/providers/antigravity/constants";
@@ -135,6 +136,16 @@ it("propagates empty provider failures in new, append and incognito runs even wi
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         message: t("errors.malformedToolCall"),
       });
+      expect(httpFailureSource(outcome)).toEqual({
+        stage: "handler-result",
+        denialCode: "ai-run-malformedToolCall",
+        evidence: {
+          contentFiltered: false,
+          providerFailure: null,
+          providerErrorKey: "errors.malformedToolCall",
+          threadId: "thread",
+        },
+      });
     }
   }
 });
@@ -145,20 +156,29 @@ it("returns the localized refusal when the provider filters a textless headless 
       null,
       "HTTP 502 upstream returned an error",
     ]) {
-      expect(
-        await result(
-          {
-            ...turn,
-            lastAiMessageContent: "<think>internal</think>",
-            providerFailureFinishReason: "content-filter",
-            providerErrorText,
-          },
-          mode,
-        ),
-      ).toMatchObject({
+      const outcome = await result(
+        {
+          ...turn,
+          lastAiMessageContent: "<think>internal</think>",
+          providerFailureFinishReason: "content-filter",
+          providerErrorText,
+        },
+        mode,
+      );
+      expect(outcome).toMatchObject({
         success: false,
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         message: t("errors.contentFiltered"),
+      });
+      expect(httpFailureSource(outcome)).toEqual({
+        stage: "handler-result",
+        denialCode: "ai-run-provider-content-filtered",
+        evidence: {
+          contentFiltered: true,
+          providerFailure: "content-filter",
+          providerErrorKey: providerErrorText ? "errors.providerBusy" : null,
+          threadId: "thread",
+        },
       });
     }
   }

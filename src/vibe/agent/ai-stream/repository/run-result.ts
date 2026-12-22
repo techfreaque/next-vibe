@@ -9,6 +9,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
 import { chatMessages, chatThreads } from "../../chat/db";
@@ -146,14 +147,29 @@ export async function shapeRunResult(params: {
     (!stripThinkTags(rawText ?? "").trim() ||
       providerErrorKey === "errors.antigravityToolPermissionDenied")
   ) {
-    return fail({
-      message: t(
-        contentFiltered
-          ? "errors.contentFiltered"
-          : (providerErrorKey ?? "errors.streamError"),
-      ),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    });
+    const denialCode = contentFiltered
+      ? "ai-run-provider-content-filtered"
+      : providerErrorKey
+        ? `ai-run-${providerErrorKey.replace(/^errors\./, "")}`
+        : "ai-run-provider-stream-error";
+    return withRouteFailureSource(
+      fail({
+        message: t(
+          contentFiltered
+            ? "errors.contentFiltered"
+            : (providerErrorKey ?? "errors.streamError"),
+        ),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+      "handler-result",
+      denialCode,
+      {
+        contentFiltered,
+        providerFailure: providerFailure ?? null,
+        providerErrorKey: providerErrorKey ?? null,
+        threadId,
+      },
+    );
   }
 
   if (!isIncognito && headlessResult.assistantMessageWritten !== false) {
