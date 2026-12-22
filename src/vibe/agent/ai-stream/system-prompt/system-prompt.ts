@@ -184,6 +184,22 @@ function buildImageReferenceDetail(
   return `The configured image model${modelName ? ` (${modelName})` : ""} takes no reference image. For an edit or restyle, ask the user to approve a model that accepts an image (${models}) before calling the tool. After approval, set \`model\` to that model's ID and copy the original image's exact URL or file path into \`inputMediaUrl\`.`;
 }
 
+/**
+ * Prod 12-22 (e-pqvneVeOY5cYj5, 36 occ): when the configured video model is
+ * image-to-video only (e.g. Wan 2.2 Enhanced Uncensored), telling the model
+ * to send `{"prompt":"..."}` caused text-only calls that were rejected before
+ * dispatch. Say up front that it requires a start image in `frameReferences`.
+ */
+function buildVideoStartFrameDetail(
+  modelName: string | null,
+  caps: MediaCapabilitiesParams["videoGenCapabilities"],
+): string {
+  if (!caps?.requiresImage) {
+    return 'When calling the tool, send `{"prompt":"a description of the video"}` in `input`.';
+  }
+  return `The configured video model${modelName ? ` (${modelName})` : ""} animates a start image and cannot generate from text alone. Send \`{"prompt":"a description of the video","frameReferences":[{"url":"<exact image URL>","role":"first"}]}\` in \`input\`. If no starting image is available, ask for one or ask for approval to use a text-to-video model before calling.`;
+}
+
 function buildVideoCapabilityDetail(
   caps: {
     supportedDurations?: readonly string[];
@@ -523,7 +539,10 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
             genModelName: mc.videoGenModelName,
             isSameAsChatModel: mc.videoGenIsSameAsChatModel,
             extraDetail: [
-              'When calling the tool, send `{"prompt":"a description of the video"}` in `input`.',
+              buildVideoStartFrameDetail(
+                mc.videoGenModelName,
+                mc.videoGenCapabilities,
+              ),
               "The video model runs exactly as named and is never swapped for another: a start or end frame on a model that cannot take it is rejected before any charge. The `model` parameter in tool-help lists what each model takes.",
               buildVideoCapabilityDetail(mc.videoGenCapabilities),
               buildPromptLimitDetail(mc.videoGenPromptLimit),

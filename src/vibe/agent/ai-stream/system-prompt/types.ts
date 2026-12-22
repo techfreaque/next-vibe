@@ -134,6 +134,7 @@ export interface MediaCapabilitiesParams {
   videoGenIsSameAsChatModel: boolean;
   /** Capabilities of the resolved video gen model */
   videoGenCapabilities: {
+    requiresImage?: boolean;
     supportedDurations?: readonly string[];
     supportedAspectRatios?: readonly string[];
     supportedResolutions?: readonly string[];

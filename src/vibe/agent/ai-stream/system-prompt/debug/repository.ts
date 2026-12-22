@@ -48,6 +48,7 @@ import {
 } from "../../../skills/favorites/db";
 import {
   getBestVideoGenModel,
+  videoGenModelRequiresImage,
   type VideoGenModelSelection,
 } from "../../../video-generation/models";
 import { getVideoPromptLimit } from "../../../video-generation/prompt-limits";
@@ -219,6 +220,9 @@ export async function buildDebugSystemPrompt({
             videoGenIsSameAsChatModel: false,
             videoGenCapabilities: effectiveVideoGenModel
               ? {
+                  requiresImage: videoGenModelRequiresImage(
+                    effectiveVideoGenModel.id,
+                  ),
                   supportedDurations: effectiveVideoGenModel.supportedDurations,
                   supportedAspectRatios:
                     effectiveVideoGenModel.supportedAspectRatios,

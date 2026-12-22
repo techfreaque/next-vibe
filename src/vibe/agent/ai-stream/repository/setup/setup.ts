@@ -79,6 +79,7 @@ import type { VoiceModelSelection } from "../../../text-to-speech/models";
 import { bindOwnerUsageRun } from "../../../usage-meter/stream-meter";
 import {
   getBestVideoGenModel,
+  videoGenModelRequiresImage,
   type VideoGenModelSelection,
 } from "../../../video-generation/models";
 import { getVideoPromptLimit } from "../../../video-generation/prompt-limits";
@@ -1434,6 +1435,9 @@ async function prepareAiStream(
         !!effectiveVideoGenModel && modelConfig.outputs.includes("video"),
       videoGenCapabilities: effectiveVideoGenModel
         ? {
+            requiresImage: videoGenModelRequiresImage(
+              effectiveVideoGenModel.id,
+            ),
             supportedDurations: effectiveVideoGenModel.supportedDurations,
             supportedAspectRatios: effectiveVideoGenModel.supportedAspectRatios,
             supportedResolutions: effectiveVideoGenModel.supportedResolutions,
