@@ -2210,6 +2210,50 @@ describe("model tool arguments", () => {
       "name: rejected [redacted]",
     );
   });
+
+  it("refuses thread-media-list before dispatch in incognito chats (prod XHxLcEzE)", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const incognitoContext = {
+      locale: defaultLocale,
+      platform: Platform.AI,
+      user,
+      logger: createEndpointLogger(false, defaultLocale),
+      toolExecutionContext: {
+        ...rootlessToolExecutionContext(),
+        rootFolderId: DefaultFolderId.INCOGNITO,
+        threadId: crypto.randomUUID(),
+      },
+    };
+    const incognitoIssues = await modelTargetIssues(
+      "thread-media-list",
+      {},
+      user,
+      "model",
+      incognitoContext,
+    );
+    expect(incognitoIssues).toHaveLength(1);
+    expect(incognitoIssues[0]).toMatch(/incognito/i);
+
+    const privateIssues = await modelTargetIssues(
+      "thread-media-list",
+      {},
+      user,
+      "model",
+      {
+        ...incognitoContext,
+        toolExecutionContext: {
+          ...incognitoContext.toolExecutionContext,
+          rootFolderId: DefaultFolderId.PRIVATE,
+        },
+      },
+    );
+    expect(privateIssues).toEqual([]);
+  });
 });
 
 describe("matchEnumKeyValues", () => {

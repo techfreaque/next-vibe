@@ -344,7 +344,9 @@ export function createToolFromEndpoint(
       }
       const historyTool = endpoint.aliases?.find(
         (alias) =>
-          alias === THREAD_MESSAGES_ALIAS || alias === THREAD_EXPORT_ALIAS,
+          alias === THREAD_MESSAGES_ALIAS ||
+          alias === THREAD_EXPORT_ALIAS ||
+          alias === THREAD_MEDIA_LIST_ALIAS,
       );
       if (historyTool) {
         const message = incognitoThreadHistoryIssue(historyTool, raw, context);
@@ -352,7 +354,10 @@ export function createToolFromEndpoint(
           ctx.addIssue({
             code: "custom",
             path: [
-              historyTool === THREAD_EXPORT_ALIAS ? "threadId" : "rootFolderId",
+              historyTool === THREAD_EXPORT_ALIAS ||
+              historyTool === THREAD_MEDIA_LIST_ALIAS
+                ? "threadId"
+                : "rootFolderId",
             ],
             message,
           });
@@ -1308,7 +1313,10 @@ function videoModelIssues(
 }
 
 function incognitoThreadHistoryIssue(
-  toolName: typeof THREAD_MESSAGES_ALIAS | typeof THREAD_EXPORT_ALIAS,
+  toolName:
+    | typeof THREAD_MESSAGES_ALIAS
+    | typeof THREAD_EXPORT_ALIAS
+    | typeof THREAD_MEDIA_LIST_ALIAS,
   input: WidgetData,
   context?: Pick<ServerDefaultContext, "locale" | "toolExecutionContext">,
 ): string | undefined {
@@ -1320,6 +1328,7 @@ function incognitoThreadHistoryIssue(
     .safeParse(input).data;
   const activeThread = context?.toolExecutionContext;
   const targetsCurrentHistory =
+    toolName === THREAD_MEDIA_LIST_ALIAS ||
     !target?.threadId ||
     (toolName === THREAD_MESSAGES_ALIAS
       ? !target.rootFolderId
@@ -1410,7 +1419,10 @@ export async function modelTargetIssues(
     );
   }
   const historyTool = endpoint.aliases?.find(
-    (alias) => alias === THREAD_MESSAGES_ALIAS || alias === THREAD_EXPORT_ALIAS,
+    (alias) =>
+      alias === THREAD_MESSAGES_ALIAS ||
+      alias === THREAD_EXPORT_ALIAS ||
+      alias === THREAD_MEDIA_LIST_ALIAS,
   );
   if (source === "model" && historyTool) {
     const message = incognitoThreadHistoryIssue(
