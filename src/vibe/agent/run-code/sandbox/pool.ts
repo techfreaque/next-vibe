@@ -19,7 +19,7 @@ import "server-only";
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import { clearTimeout, setTimeout } from "node:timers";
+import { clearTimeout, setImmediate, setTimeout } from "node:timers";
 
 import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
 import { LineFrameBuffer } from "next-vibe/core/utils/line-frame-buffer";
@@ -44,6 +44,13 @@ const CLOCK_TICKS_PER_SECOND = 100;
 /** Protocol buffer cap: base64 output files plus streams and slack. */
 const MAX_PROTOCOL_BYTES =
   Math.ceil(RUN_CODE_LIMITS.outputTotalBytes * 1.4) + 4 * 1024 * 1024;
+/**
+ * Chunk size for streaming files over stdio NDJSON (divisible by 3 so
+ * concatenated base64 chunks never carry mid-stream padding). Keeps each
+ * stringify/parse/write step under ~260 KiB so large inputs never stall
+ * the renderer event loop (prod 33ENdeJQdlZWolrV 2026-12-21: 2,545 ms).
+ */
+const IPC_FILE_CHUNK_BYTES = 192 * 1024;
 
 const readyMessageSchema = z.object({
   type: z.literal("ready"),
@@ -55,6 +62,16 @@ const phaseMessageSchema = z.object({
   type: z.literal("phase"),
   phase: z.enum(["packages", "code"]),
   packages: z.array(z.string()).max(200),
+});
+
+/** Streamed output file chunk emitted before the final result frame. */
+const outputFileChunkSchema = z.object({
+  type: z.literal("output-file-chunk"),
+  path: z.string(),
+  data: z.string(),
+  size: z.number(),
+  created: z.boolean(),
+  done: z.boolean(),
 });
 
 const resultMessageSchema = z.object({
@@ -588,11 +605,14 @@ function executeOnce(
 
   return new Promise<SandboxExecutionOutcome>((resolve) => {
     let settled = false;
+    let cancelPendingWrite: (() => void) | null = null;
     const finish = (outcome: SandboxExecutionOutcome): void => {
       if (settled) {
         return;
       }
       settled = true;
+      cancelPendingWrite?.();
+      cancelPendingWrite = null;
       clearInterval(sampler);
       clearTimeout(wallTimer);
       signal?.removeEventListener("abort", onAbort);
@@ -655,6 +675,13 @@ function executeOnce(
     }
     signal?.addEventListener("abort", onAbort, { once: true });
 
+    const streamedFiles: SandboxResultMessage["files"] = [];
+    const pendingOutputChunks = new Map<
+      string,
+      { chunks: string[]; size: number; created: boolean }
+    >();
+    let totalReceivedProtocolBytes = 0;
+
     const tryParse = (): void => {
       if (settled) {
         return;
@@ -664,7 +691,9 @@ function executeOnce(
         line !== undefined;
         line = sandbox.frames.shiftLine()
       ) {
-        if (Buffer.byteLength(line) > MAX_PROTOCOL_BYTES) {
+        const lineBytes = Buffer.byteLength(line);
+        totalReceivedProtocolBytes += lineBytes;
+        if (totalReceivedProtocolBytes > MAX_PROTOCOL_BYTES) {
           fail("output-limit", `${String(MAX_PROTOCOL_BYTES)} bytes`);
           return;
         }
@@ -674,6 +703,24 @@ function executeOnce(
         if (phase.success) {
           runnerPhase = phase.data.phase;
           loadedPackages = phase.data.packages;
+          continue;
+        }
+        // Output file chunks stream before the final result frame.
+        const fileChunk = outputFileChunkSchema.safeParse(json);
+        if (fileChunk.success) {
+          const { path, data, size, created, done } = fileChunk.data;
+          const existing = pendingOutputChunks.get(path);
+          if (done) {
+            const fullData = existing
+              ? `${existing.chunks.join("")}${data}`
+              : data;
+            pendingOutputChunks.delete(path);
+            streamedFiles.push({ path, data: fullData, size, created });
+          } else if (existing) {
+            existing.chunks.push(data);
+          } else {
+            pendingOutputChunks.set(path, { chunks: [data], size, created });
+          }
           continue;
         }
         const parsed = resultMessageSchema.safeParse(json);
@@ -690,9 +737,16 @@ function executeOnce(
           cpuSeconds = Math.max(0, final.cpuSeconds - baselineCpu);
           peakMemoryMb = Math.max(peakMemoryMb, final.rssMb);
         }
+        const resultData: SandboxResultMessage =
+          streamedFiles.length > 0
+            ? {
+                ...parsed.data,
+                files: [...streamedFiles, ...parsed.data.files],
+              }
+            : parsed.data;
         finish({
           ok: true,
-          result: parsed.data,
+          result: resultData,
           cpuSeconds,
           peakMemoryMb: Math.round(peakMemoryMb),
           wallMs: Date.now() - startedAt,
@@ -700,7 +754,10 @@ function executeOnce(
         });
         return;
       }
-      if (sandbox.frames.bufferedBytes > MAX_PROTOCOL_BYTES) {
+      if (
+        totalReceivedProtocolBytes + sandbox.frames.bufferedBytes >
+        MAX_PROTOCOL_BYTES
+      ) {
         fail("output-limit", `${String(MAX_PROTOCOL_BYTES)} bytes`);
       }
     };
@@ -726,24 +783,119 @@ function executeOnce(
       }
     });
 
-    const payload = {
-      type: "run",
-      code: request.code,
-      cwd: request.cwd,
-      files: request.files.map((file) => ({
-        path: file.path,
-        data: Buffer.from(file.bytes).toString("base64"),
-      })),
-      writableRoots: request.writableRoots,
-      maxStreamChars: RUN_CODE_LIMITS.streamChars,
-      maxOutputFileBytes: RUN_CODE_LIMITS.outputFileBytes,
-      maxOutputTotalBytes: RUN_CODE_LIMITS.outputTotalBytes,
-      maxOutputFiles: RUN_CODE_LIMITS.outputFiles,
-      ...(request.fixedClockMs !== undefined && {
-        fixedClockMs: request.fixedClockMs,
-      }),
+    const stdin = child.stdin;
+    // Ignore write errors (e.g. EPIPE) when the child exits mid-stream; the
+    // child close handler reports the crash receipt.
+    stdin?.on("error", () => undefined);
+
+    const writeLine = (line: string): Promise<boolean> =>
+      writeSandboxLine(
+        stdin,
+        line,
+        () => settled,
+        (cancel) => {
+          cancelPendingWrite = cancel;
+        },
+        () => cancelPendingWrite,
+      );
+
+    void (async (): Promise<void> => {
+      for (const file of request.files) {
+        for (
+          let offset = 0;
+          offset < file.bytes.byteLength || offset === 0;
+          offset += IPC_FILE_CHUNK_BYTES
+        ) {
+          if (settled) {
+            return;
+          }
+          const end = Math.min(
+            offset + IPC_FILE_CHUNK_BYTES,
+            file.bytes.byteLength,
+          );
+          const slice = file.bytes.subarray(offset, end);
+          const frame = {
+            type: "input-file-chunk",
+            path: file.path,
+            data: Buffer.from(
+              slice.buffer,
+              slice.byteOffset,
+              slice.byteLength,
+            ).toString("base64"),
+            done: end >= file.bytes.byteLength,
+          };
+          const ok = await writeLine(`${JSON.stringify(frame)}\n`);
+          if (!ok) {
+            return;
+          }
+          if (end >= file.bytes.byteLength) {
+            break;
+          }
+        }
+      }
+      if (settled) {
+        return;
+      }
+      const payload = {
+        type: "run",
+        code: request.code,
+        cwd: request.cwd,
+        files: [],
+        writableRoots: request.writableRoots,
+        maxStreamChars: RUN_CODE_LIMITS.streamChars,
+        maxOutputFileBytes: RUN_CODE_LIMITS.outputFileBytes,
+        maxOutputTotalBytes: RUN_CODE_LIMITS.outputTotalBytes,
+        maxOutputFiles: RUN_CODE_LIMITS.outputFiles,
+        ...(request.fixedClockMs !== undefined && {
+          fixedClockMs: request.fixedClockMs,
+        }),
+      };
+      await writeLine(`${JSON.stringify(payload)}\n`);
+    })();
+  });
+}
+
+function writeSandboxLine(
+  stdin: ChildProcess["stdin"],
+  line: string,
+  isSettled: () => boolean,
+  setCancel: (cancel: (() => void) | null) => void,
+  getCancel: () => (() => void) | null,
+): Promise<boolean> {
+  if (isSettled() || !stdin || stdin.destroyed || stdin.writableEnded) {
+    return Promise.resolve(false);
+  }
+  if (stdin.write(line)) {
+    return new Promise<boolean>((resolve) => {
+      const onCancel = (): void => {
+        setCancel(null);
+        resolve(false);
+      };
+      setCancel(onCancel);
+      setImmediate(() => {
+        if (getCancel() === onCancel) {
+          setCancel(null);
+          resolve(!isSettled());
+        }
+      });
+    });
+  }
+  return new Promise<boolean>((resolve) => {
+    const done = (ok: boolean): void => {
+      stdin.off("drain", onDrain);
+      stdin.off("close", onClose);
+      stdin.off("error", onClose);
+      if (getCancel() === onClose) {
+        setCancel(null);
+      }
+      resolve(ok);
     };
-    child.stdin?.write(`${JSON.stringify(payload)}\n`);
+    const onDrain = (): void => done(!isSettled());
+    const onClose = (): void => done(false);
+    setCancel(onClose);
+    stdin.once("drain", onDrain);
+    stdin.once("close", onClose);
+    stdin.once("error", onClose);
   });
 }
 

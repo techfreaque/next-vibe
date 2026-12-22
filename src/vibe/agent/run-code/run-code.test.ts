@@ -8,6 +8,7 @@
  * incognito run keeps its files lead-owned and out of the Cortex.
  */
 
+import { createHash } from "node:crypto";
 import { mkdir, rm, symlink } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -408,6 +409,87 @@ print(checks)
       await rm(root, { recursive: true, force: true });
     }
   });
+
+  it("streams multi-chunk input and output files without stalling the event loop", async () => {
+    const inputSize = 1_500_000;
+    const inputBytes = new Uint8Array(inputSize);
+    for (let i = 0; i < inputSize; i++) {
+      inputBytes[i] = (i * 31 + 17) & 0xff;
+    }
+    const emptyBytes = new Uint8Array(0);
+    const expectedInputHash = createHash("sha256")
+      .update(inputBytes)
+      .digest("hex");
+
+    let maxLagMs = 0;
+    let lastTick = performance.now();
+    const ticker = setInterval(() => {
+      const now = performance.now();
+      const lag = now - lastTick - 20;
+      if (lag > maxLagMs) {
+        maxLagMs = lag;
+      }
+      lastTick = now;
+    }, 20);
+
+    let outcome: Awaited<ReturnType<typeof runInSandbox>>;
+    try {
+      outcome = await runInSandbox(
+        {
+          code: `
+import hashlib
+data = open("/documents/large.bin", "rb").read()
+empty = open("/documents/empty.bin", "rb").read()
+print(len(data), hashlib.sha256(data).hexdigest(), len(empty))
+out = bytes(((i * 13 + 7) & 0xff) for i in range(700_000))
+open("/documents/out.bin", "wb").write(out)
+open("/documents/out-empty.bin", "wb").write(b"")
+`,
+          cwd: "/work",
+          files: [
+            { path: "/documents/large.bin", bytes: inputBytes },
+            { path: "/documents/empty.bin", bytes: emptyBytes },
+          ],
+          writableRoots: ["/documents"],
+        },
+        logger,
+      );
+    } finally {
+      clearInterval(ticker);
+    }
+
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) {
+      return;
+    }
+    expect(outcome.result.error).toBeNull();
+    expect(outcome.result.stdout.trim()).toBe(
+      `${String(inputSize)} ${expectedInputHash} 0`,
+    );
+    expect(maxLagMs).toBeLessThan(250);
+
+    const outFile = outcome.result.files.find(
+      (f) => f.path === "/documents/out.bin",
+    );
+    const outEmpty = outcome.result.files.find(
+      (f) => f.path === "/documents/out-empty.bin",
+    );
+    expect(outFile).toBeDefined();
+    expect(outEmpty).toBeDefined();
+    if (outFile) {
+      const decoded = Buffer.from(outFile.data, "base64");
+      expect(decoded.byteLength).toBe(700_000);
+      expect(outFile.size).toBe(700_000);
+      expect(outFile.created).toBe(true);
+      expect(decoded[0]).toBe(7);
+      expect(decoded[699_999]).toBe((699_999 * 13 + 7) & 0xff);
+    }
+    if (outEmpty) {
+      expect(Buffer.from(outEmpty.data, "base64").byteLength).toBe(0);
+      expect(outEmpty.size).toBe(0);
+      expect(outEmpty.created).toBe(true);
+    }
+  }, 120_000);
 });
 
 describe("run_code with Cortex", () => {

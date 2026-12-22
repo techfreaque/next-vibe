@@ -13,8 +13,10 @@
  *
  * Protocol (newline-delimited JSON): stdout carries ONLY protocol lines.
  *   -> {"type":"ready","bootMs":n}                  after packages preloaded
+ *   <- {"type":"input-file-chunk",...}              optional chunked inputs
  *   <- {"type":"run",...RunRequest}                 one job, then exit
  *   -> {"type":"phase","phase":p,"packages":[...]}  entering packages / code
+ *   -> {"type":"output-file-chunk",...}             optional chunked outputs
  *   -> {"type":"result",...RunResult}
  *
  * The parent enforces CPU, memory and wall bounds by watching this process
@@ -30,6 +32,34 @@ interface SandboxInputFile {
   /** base64 */
   data: string;
 }
+
+/**
+ * Chunked input file frame: 192 KiB raw -> 256 KiB base64 per line, so
+ * neither the parent event loop nor this process allocates a single giant
+ * JSON string for large inputs.
+ */
+interface InputFileChunkMessage {
+  type: "input-file-chunk";
+  path: string;
+  /** base64 */
+  data: string;
+  done: boolean;
+}
+
+interface OutputFileChunkMessage {
+  type: "output-file-chunk";
+  path: string;
+  /** base64 */
+  data: string;
+  size: number;
+  created: boolean;
+  done: boolean;
+}
+
+type ParentMessage = InputFileChunkMessage | RunRequest;
+
+/** Divisible by 3 so concatenated base64 chunks never have mid-stream padding. */
+const IPC_FILE_CHUNK_BYTES = 192 * 1024;
 
 interface RunRequest {
   type: "run";
@@ -147,9 +177,23 @@ interface PhaseMessage {
 }
 
 function send(
-  message: { type: "ready"; bootMs: number } | PhaseMessage | RunResult,
+  message:
+    | { type: "ready"; bootMs: number }
+    | PhaseMessage
+    | OutputFileChunkMessage
+    | RunResult,
 ): void {
   process.stdout.write(`${JSON.stringify(message)}\n`);
+}
+
+function writeStdoutLine(line: string): Promise<void> {
+  return new Promise<void>((resolve) => {
+    if (process.stdout.write(line)) {
+      resolve();
+      return;
+    }
+    process.stdout.once("drain", resolve);
+  });
 }
 
 /** Bounded stream buffer: keeps the head and the tail, drops the middle. */
@@ -293,6 +337,7 @@ let runnerPhase: RunnerPhase = "boot";
 async function run(
   runtime: PyodideRuntime,
   request: RunRequest,
+  originals: Map<string, MountedFile>,
 ): Promise<RunResult> {
   const startedAt = performance.now();
   runnerPhase = "files";
@@ -308,14 +353,10 @@ async function run(
   runtime.setStdout({ batched: (line) => stdout.push(line) });
   runtime.setStderr({ batched: (line) => stderr.push(line) });
 
-  const originals = new Map<string, MountedFile>();
   for (const file of request.files) {
     // A Buffer is a Uint8Array: no second copy before the FS copies it in.
     const bytes = Buffer.from(file.data, "base64");
-    const dir = file.path.slice(0, file.path.lastIndexOf("/")) || "/";
-    fs.mkdirTree(dir);
-    fs.writeFile(file.path, bytes);
-    originals.set(file.path, { size: bytes.byteLength, sha256: digest(bytes) });
+    mountInputFile(fs, file.path, bytes, originals);
   }
   // The files live in the interpreter's FS now; the base64 text of every
   // input (a third larger than the files) must not stay alive for the run.
@@ -354,8 +395,10 @@ async function run(
   runnerPhase = "collect";
 
   // Changed or new files under the writable roots go back to the caller.
-  const files: OutputFile[] = [];
+  // Stream each file as bounded base64 chunks so the parent never JSON.parses
+  // a single multi-megabyte result line on its event loop.
   const skipped: SkippedFile[] = [];
+  let outputFileCount = 0;
   let totalBytes = 0;
   for (const root of request.writableRoots) {
     const found: string[] = [];
@@ -370,7 +413,7 @@ async function run(
         skipped.push({ path, size: bytes.byteLength, reason: "too-large" });
         continue;
       }
-      if (files.length >= request.maxOutputFiles) {
+      if (outputFileCount >= request.maxOutputFiles) {
         skipped.push({ path, size: bytes.byteLength, reason: "too-many" });
         continue;
       }
@@ -383,12 +426,32 @@ async function run(
         continue;
       }
       totalBytes += bytes.byteLength;
-      files.push({
-        path,
-        data: Buffer.from(bytes).toString("base64"),
-        size: bytes.byteLength,
-        created: !original,
-      });
+      outputFileCount += 1;
+      const created = !original;
+      for (
+        let offset = 0;
+        offset < bytes.byteLength || offset === 0;
+        offset += IPC_FILE_CHUNK_BYTES
+      ) {
+        const end = Math.min(offset + IPC_FILE_CHUNK_BYTES, bytes.byteLength);
+        const slice = bytes.subarray(offset, end);
+        const chunk: OutputFileChunkMessage = {
+          type: "output-file-chunk",
+          path,
+          data: Buffer.from(
+            slice.buffer,
+            slice.byteOffset,
+            slice.byteLength,
+          ).toString("base64"),
+          size: bytes.byteLength,
+          created,
+          done: end >= bytes.byteLength,
+        };
+        await writeStdoutLine(`${JSON.stringify(chunk)}\n`);
+        if (end >= bytes.byteLength) {
+          break;
+        }
+      }
     }
   }
 
@@ -424,7 +487,7 @@ async function run(
     stdoutTruncated: stdout.truncated(),
     stderrTruncated: stderr.truncated(),
     error,
-    files,
+    files: [],
     skipped,
     discarded: discarded.slice(0, 50),
     packages,
@@ -437,8 +500,20 @@ function toStderr(...args: string[]): void {
   process.stderr.write(`${args.join(" ")}\n`);
 }
 
-/** The parent writes exactly one RunRequest line (validated on its side). */
-const parseRunRequest: (line: string) => RunRequest = JSON.parse;
+/** The parent writes bounded protocol lines (validated on its side). */
+const parseParentMessage: (line: string) => ParentMessage = JSON.parse;
+
+function mountInputFile(
+  fs: PyodideFs,
+  path: string,
+  bytes: Uint8Array,
+  originals: Map<string, MountedFile>,
+): void {
+  const dir = path.slice(0, path.lastIndexOf("/")) || "/";
+  fs.mkdirTree(dir);
+  fs.writeFile(path, bytes);
+  originals.set(path, { size: bytes.byteLength, sha256: digest(bytes) });
+}
 
 async function main(): Promise<void> {
   // Anything a dependency logs must never reach the protocol stream.
@@ -451,30 +526,53 @@ async function main(): Promise<void> {
     bootMs: Math.round(performance.now() - bootStartedAt),
   });
 
-  const request = await readRunRequest();
+  const originals = new Map<string, MountedFile>();
+  const request = await readRunRequest(runtime.FS, originals);
   if (!request) {
     process.exit(0);
   }
-  const result = await run(runtime, request);
+  const result = await run(runtime, request, originals);
   // One run per process: a fresh interpreter for the next caller.
   process.stdout.write(`${JSON.stringify(result)}\n`, () => process.exit(0));
 }
 
 /**
- * The first run request on stdin. Its line (every input file as base64) goes
- * out of scope here, before the run starts, so it is not held for the run.
+ * Stream any chunked input files directly into Pyodide's FS as they arrive,
+ * then return the small RunRequest frame. Each file's JS buffers go out of
+ * scope as soon as it is mounted.
  */
-async function readRunRequest(): Promise<RunRequest | null> {
+async function readRunRequest(
+  fs: PyodideFs,
+  originals: Map<string, MountedFile>,
+): Promise<RunRequest | null> {
+  const pending = new Map<string, Buffer[]>();
   const lines = createInterface({ input: process.stdin });
   for await (const line of lines) {
     if (!line.trim()) {
       continue;
     }
-    const request = parseRunRequest(line);
-    if (request.type === "run") {
+    const message = parseParentMessage(line);
+    if (message.type === "input-file-chunk") {
+      runnerPhase = "files";
+      const decoded = Buffer.from(message.data, "base64");
+      const existing = pending.get(message.path);
+      if (message.done) {
+        const bytes = existing
+          ? Buffer.concat([...existing, decoded])
+          : decoded;
+        pending.delete(message.path);
+        mountInputFile(fs, message.path, bytes, originals);
+      } else if (existing) {
+        existing.push(decoded);
+      } else {
+        pending.set(message.path, [decoded]);
+      }
+      continue;
+    }
+    if (message.type === "run") {
       // One run per process: stop reading.
       lines.close();
-      return request;
+      return message;
     }
   }
   return null;
