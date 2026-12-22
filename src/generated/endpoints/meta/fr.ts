@@ -27338,7 +27338,7 @@ const chunk2: EndpointMeta[] = [
     method: "GET",
     path: ["messenger", "system-mailbox", "inbox"],
     allowedRoles: ["enums.userRole.admin"],
-    aliases: ["mail-inbox"],
+    aliases: ["mail-inbox", "mail-list"],
     title: "Boîte de réception plateforme",
     titleShort: "Boîte de la plateforme",
     description:

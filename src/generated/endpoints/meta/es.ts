@@ -27322,7 +27322,7 @@ const chunk2: EndpointMeta[] = [
     method: "GET",
     path: ["messenger", "system-mailbox", "inbox"],
     allowedRoles: ["enums.userRole.admin"],
-    aliases: ["mail-inbox"],
+    aliases: ["mail-inbox", "mail-list"],
     title: "Bandeja de la plataforma",
     titleShort: "Bandeja",
     description:

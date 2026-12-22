@@ -27304,7 +27304,7 @@ const chunk2: EndpointMeta[] = [
     method: "GET",
     path: ["messenger", "system-mailbox", "inbox"],
     allowedRoles: ["enums.userRole.admin"],
-    aliases: ["mail-inbox"],
+    aliases: ["mail-inbox", "mail-list"],
     title: "Caixa de entrada da plataforma",
     titleShort: "Caixa de entrada da plataforma",
     description: "Liste as mensagens recentes da pasta INBOX da plataforma",

@@ -439262,7 +439262,7 @@
     "instanceId": "local",
     "category": "messenger",
     "tags": ["प्लेटफ़ॉर्म मेलबॉक्स"],
-    "aliases": ["system-mail-inbox", "mail-inbox"],
+    "aliases": ["system-mail-inbox", "mail-inbox", "mail-list"],
     "credits": 0
   },
   {

@@ -27257,7 +27257,7 @@ const chunk2: EndpointMeta[] = [
     method: "GET",
     path: ["messenger", "system-mailbox", "inbox"],
     allowedRoles: ["enums.userRole.admin"],
-    aliases: ["mail-inbox"],
+    aliases: ["mail-inbox", "mail-list"],
     title: "प्लेटफ़ॉर्म इनबॉक्स",
     titleShort: "प्लेटफ़ॉर्म इनबॉक्स",
     description: "प्लेटफ़ॉर्म मेलबॉक्स के हाल के INBOX मैसेज की लिस्ट",

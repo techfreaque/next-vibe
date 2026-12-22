@@ -439267,7 +439267,7 @@
     "instanceId": "local",
     "category": "messenger",
     "tags": ["Poštová schránka platformy"],
-    "aliases": ["system-mail-inbox", "mail-inbox"],
+    "aliases": ["system-mail-inbox", "mail-inbox", "mail-list"],
     "credits": 0
   },
   {

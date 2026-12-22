@@ -439270,7 +439270,7 @@
     "instanceId": "local",
     "category": "messenger",
     "tags": ["Caixa de e-mail da plataforma"],
-    "aliases": ["system-mail-inbox", "mail-inbox"],
+    "aliases": ["system-mail-inbox", "mail-inbox", "mail-list"],
     "credits": 0
   },
   {

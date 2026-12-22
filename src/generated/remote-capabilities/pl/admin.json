@@ -439275,7 +439275,7 @@
     "instanceId": "local",
     "category": "messenger",
     "tags": ["Skrzynka platformy"],
-    "aliases": ["system-mail-inbox", "mail-inbox"],
+    "aliases": ["system-mail-inbox", "mail-inbox", "mail-list"],
     "credits": 0
   },
   {
