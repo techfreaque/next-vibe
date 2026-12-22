@@ -249,6 +249,7 @@ export const OperationalOutcome = {
   PASSWORD_RESET_LINK_INVALID:
     "Password reset link opened after it was used, replaced or expired",
   SIGNUP_LINK_EXPIRED: "Signup confirmation link opened after it expired",
+  SIGNUP_CODE_EXPIRED: "Signup confirmation code submitted after it expired",
   SIGNUP_LINK_STALE:
     "Signup confirmation link of a replaced or removed challenge opened",
   SIGNUP_SEND_RATE_LIMITED:

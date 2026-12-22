@@ -635,3 +635,105 @@ it("counts same-origin status polls for unavailable pending signups while keepin
     await otherGuest.remove();
   }
 });
+
+it("counts expired signup form confirmation codes instead of warning", async () => {
+  const guest = await createE2EFreeGuest("signup-expired-code");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const nonce = crypto.randomUUID();
+  const deliver = mock(async () => "signup-expired-fixture");
+  const appOrigin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const makeRequest = (
+    method: "POST" | "PATCH",
+    fetchSite: "same-origin" | "cross-site",
+  ): NextRequest =>
+    new NextRequest(`${appOrigin}/api/en-GLOBAL/user/public/signup`, {
+      method,
+      headers: {
+        accept: "application/json",
+        origin: appOrigin,
+        referer: `${appOrigin}/en-GLOBAL/user/signup`,
+        "sec-fetch-site": fetchSite,
+        "sec-fetch-mode": "cors",
+        "x-csrf-token": "fixture-csrf-token",
+        cookie: `lead_id=${guest.leadId}`,
+        "user-agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/135.0.0.0 Safari/537.36",
+      },
+    });
+  const publicUser = {
+    isPublic: true as const,
+    leadId: guest.leadId,
+    roles: [UserPermissionRole.PUBLIC],
+  };
+
+  try {
+    const postReq = makeRequest("POST", "same-origin");
+    setHttpSecurityContext(logger, postReq.headers, undefined, postReq);
+    const started = await SignupRepository.registerUser(
+      {
+        privateName: "Expired Code Tester",
+        publicName: `exp-${nonce.slice(0, 8)}`,
+        email: `expired-code-${nonce}@example.invalid`,
+        password: "Password123!",
+        confirmPassword: "Password123!",
+        acceptTerms: true,
+        subscribeToNewsletter: false,
+      },
+      publicUser,
+      defaultLocale,
+      logger,
+      Platform.NEXT_API,
+      t,
+      postReq,
+      deliver,
+      async () => "ok",
+    );
+    expect(started.success).toBe(true);
+    if (!started.success || !started.data.pendingId) {
+      throw new Error("expected pending confirmation");
+    }
+    const { pendingId } = started.data;
+
+    // Expire the pending signup challenge in the DB.
+    const { pendingSignups } = await import("./db");
+    await db
+      .update(pendingSignups)
+      .set({ expiresAt: new Date(Date.now() - 60_000) })
+      .where(eq(pendingSignups.id, pendingId));
+
+    warn.mockClear();
+    info.mockClear();
+    const formReq = makeRequest("PATCH", "same-origin");
+    setHttpSecurityContext(logger, formReq.headers, undefined, formReq);
+    const expiredResult = await SignupRepository.confirmation(
+      { pendingId, code: "123456" },
+      publicUser,
+      defaultLocale,
+      logger,
+      Platform.NEXT_API,
+      t,
+      formReq,
+      deliver,
+      async () => "ok",
+    );
+    expect(expiredResult.success).toBe(false);
+    if (!expiredResult.success) {
+      expect(hasReportedHttpRefusal(expiredResult)).toBe(true);
+    }
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.SIGNUP_CODE_EXPIRED,
+      expect.objectContaining({
+        reason: "expired",
+        challengeType: "code",
+        signupForm: true,
+      }),
+    );
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    mock.restore();
+    await guest.remove();
+  }
+});

@@ -791,13 +791,22 @@ export async function consumeSignupChallenge(
       reason === SignupChallengeRejectReason.MISMATCH &&
       guessesLeft > 0 &&
       row?.deliveryFailed !== true;
+    const isHandledExpiredCode =
+      options?.signupForm === true &&
+      Boolean(proof.code) &&
+      !proof.token &&
+      reason === SignupChallengeRejectReason.EXPIRED &&
+      row !== null &&
+      row !== undefined &&
+      !row.deliveryFailed;
     // A link from the email (no code typed) that expired, or whose challenge
     // a resend replaced or cleanup removed, gets "invalid or expired, request
     // a new code" (or the stale-link line); already confirmed links are
     // answered above. Prod a3W5XjefFWLZq6Xj: a link opened 29 h after it was
     // sent; cS4ltMmwr5VFUGZM: a link matching no challenge from a browser
-    // with no signup of its own. Counted; a failed lookup, typed codes and
-    // exhausted guesses stay warnings.
+    // with no signup of its own; NMPoe-fbkiq__vRX: a 6-digit code submitted
+    // on /user/signup 41 h after it was sent. Counted; a failed lookup,
+    // delivery failures, missing rows and non-form callers stay warnings.
     const linkOutcome =
       proof.token && !entered && linkState !== SignupLinkState.LOOKUP_FAILED
         ? reason === SignupChallengeRejectReason.EXPIRED
@@ -807,7 +816,9 @@ export async function consumeSignupChallenge(
                 linkState === SignupLinkState.NONE)
             ? OperationalOutcome.SIGNUP_LINK_STALE
             : null
-        : null;
+        : isHandledExpiredCode
+          ? OperationalOutcome.SIGNUP_CODE_EXPIRED
+          : null;
     if (linkOutcome !== null) {
       logger.info(linkOutcome, { reason, ...challengeEvidence });
     } else if (!isHandledCodeMismatch) {
