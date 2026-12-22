@@ -362,6 +362,34 @@ export class DescribeImageRepository {
             expected: true,
           });
         }
+        const foreignHostBlockedHtml =
+          !evidence.botChallenge &&
+          ownPath.ownPathKind === null &&
+          !evidence.terminalOwnPathKind &&
+          evidence.disposition === "http-failure" &&
+          evidence.status === 403 &&
+          evidence.mimeType === "text/html";
+        if (foreignHostBlockedHtml) {
+          logger.info(OperationalOutcome.REMOTE_MEDIA_ACCESS_BLOCKED, {
+            tool: "describe-image",
+            host: evidence.host ?? null,
+            status: evidence.status ?? null,
+            botChallenge: false,
+          });
+          if (toolExecutionContext.callerToolCallId) {
+            markToolFailureLogged(toolExecutionContext.callerToolCallId);
+          }
+          return withRouteFailureSource(
+            blockedRemoteMediaAnswer(locale),
+            "handler-result",
+            "describe-image-remote-blocked",
+            {
+              disposition: evidence.disposition,
+              status: evidence.status ?? null,
+              host: evidence.host ?? null,
+            },
+          );
+        }
         const placeholderHost =
           remoteUrl !== null &&
           remoteUrl !== undefined &&

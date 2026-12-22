@@ -6,6 +6,7 @@ import {
   ErrorResponseTypes,
   success,
 } from "next-vibe/core/route/response.schema";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -1076,5 +1077,96 @@ it("refuses an ICO favicon with format guidance before paying for any vision cal
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.UNSUPPORTED_IMAGE_FORMAT_REJECTED,
     { tool: "describe-image", mimeType: "image/x-icon" },
+  );
+});
+
+it("classifies foreign HTTP 403 HTML blocks as remote access blocked without logging a tool failure", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT("en-US");
+  const dispatch = spyOn(ProviderFactory, "getProviderForModel");
+  const toolCallId = `call-foreign-403-${crypto.randomUUID()}`;
+  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+    hasSystem: false,
+    forceSystem: false,
+  });
+  spyOn(ModalityResolver, "resolveImageVisionModel").mockReturnValue(
+    imageVisionModelOptions[0] ?? null,
+  );
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 100,
+      expiring: 0,
+      permanent: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+    ok: false,
+    evidence: {
+      host: "cdn.wallpapers.invalid",
+      elapsedMs: 10,
+      disposition: "http-failure",
+      status: 403,
+      mimeType: "text/html",
+      redirectHops: 0,
+    },
+  });
+  const result = await DescribeImageRepository.describeImage(
+    { fileUrl: "https://cdn.wallpapers.invalid/wallpaper-1.jpg" },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    "en-US",
+    logger,
+    t,
+    undefined,
+    {
+      ...rootlessToolExecutionContext(),
+      callerToolCallId: toolCallId,
+    },
+  );
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
+  });
+  if (!result.success) {
+    expect(result.message).toContain("blocks automated downloads");
+    expect(httpFailureSource(result)).toEqual({
+      stage: "handler-result",
+      denialCode: "describe-image-remote-blocked",
+      evidence: {
+        disposition: "http-failure",
+        status: 403,
+        host: "cdn.wallpapers.invalid",
+      },
+    });
+    logToolCallFailure({
+      logger,
+      toolCallId,
+      toolName: "execute-tool",
+      targetToolName: "describe_image",
+      error: result,
+      model: "fixture-model",
+    });
+  }
+  expect(dispatch).not.toHaveBeenCalled();
+  expect(warn).not.toHaveBeenCalled();
+  expect(error).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.REMOTE_MEDIA_ACCESS_BLOCKED,
+    expect.objectContaining({
+      tool: "describe-image",
+      host: "cdn.wallpapers.invalid",
+      status: 403,
+      botChallenge: false,
+    }),
   );
 });
