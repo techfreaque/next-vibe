@@ -104540,7 +104540,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Referenze dei frame",
-          "description": "Attività di riferimento che guidano il video. Ogni voce è { url, ruolo }. ruolo 'primo' pin l'esatta cornice di apertura e il ruolo 'ultimo' pin la cornice di chiusura esatta (needs last_frame supporto). i telai di bookend sono IMAGES ONLY# Quindi, entrambi # MUST essere URL di immagine. ruolo 'referenza' (o nessun ruolo) è un asset guida che può essere un'immagine, audio o video URL; il suo tipo è auto-determinato dal URL (.mp4/.webm/.mov come video, file audio come audio, tutto il resto come immagine). Una prima o un'immagine di riferimento passa il server al modello più economico, quando necessario.",
+          "description": "Ogni riferimento ha il formato { url, role }. Usa l’URL di un’immagine con 'first' per il fotogramma iniziale o 'last' per quello finale. Controlla supportedFrameImages del modello scelto in models (modelType=video). Usa 'reference' o ometti il ruolo per fornire un’immagine, un file audio o un video di riferimento. Per audio e video, inputs deve includere rispettivamente 'audio' o 'video'.",
           "columns": 12,
           "placeholder": "https://example.com/first-frame.jpg",
           "schema": {

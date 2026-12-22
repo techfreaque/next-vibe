@@ -720917,7 +720917,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Images de référence",
-          "description": "Ressources de référence qui orientent la vidéo. Chaque entrée est { url, role }. Le rôle 'first' fixe exactement l'image d'ouverture et le rôle 'last' exactement l'image de fin (nécessite la prise en charge de last_frame) : ces images de début et de fin sont UNIQUEMENT des IMAGES, les deux DOIVENT donc être des URL d'images. Le rôle 'reference' (ou aucun rôle) désigne une ressource de guidage qui peut être une URL d'image, d'audio ou de vidéo ; son type est détecté d'après l'URL (.mp4/.webm/.mov en vidéo, fichiers audio en audio, tout le reste en image). Une image 'first' ou 'reference' fait basculer le serveur, si nécessaire, sur le modèle le moins cher qui accepte les images.",
+          "description": "Chaque référence suit le format { url, role }. Utilisez une URL d’image avec 'first' pour l’image d’ouverture ou 'last' pour celle de fin. Vérifiez le champ supportedFrameImages du modèle choisi dans models (modelType=video). Utilisez 'reference' ou laissez le rôle vide pour fournir une image, un fichier audio ou une vidéo de référence. Pour l’audio ou la vidéo, le champ inputs doit contenir 'audio' ou 'video', respectivement.",
           "columns": 12,
           "placeholder": "https://example.com/first-frame.jpg",
           "schema": {

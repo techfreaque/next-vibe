@@ -1098528,7 +1098528,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Frame-Referenzen",
-          "description": "Referenz-Assets, die das Video steuern. Jeder Eintrag ist { url, role }. role 'first' legt exakt das Anfangsbild fest, role 'last' exakt das Schlussbild (nur bei last_frame-Unterstützung) — Randbilder sind AUSSCHLIESSLICH Bilder, beide MÜSSEN also Bild-URLs sein. role 'reference' (oder leer) ist ein leitendes Asset und darf eine Bild-, Audio- oder Video-URL sein; der Typ wird aus der URL erkannt (.mp4/.webm/.mov als Video, Audiodateien als Audio, sonst Bild). Ein Anfangs- oder Referenzbild schaltet bei Bedarf auf das günstigste bildfähige Modell um.",
+          "description": "Jede Referenz hat die Form { url, role }. Verwende für das Anfangsbild ('first') oder das Schlussbild ('last') eine Bild-URL. Die unterstützten Bildtypen findest du in models (modelType=video) unter supportedFrameImages. Ein Bild, eine Audiodatei oder ein Video kann mit 'reference' oder ohne Rolle als Vorlage dienen. Bei Audio- und Videovorlagen muss unter inputs für das gewählte Modell 'audio' oder 'video' stehen.",
           "columns": 12,
           "placeholder": "https://beispiel.de/erster-frame.jpg",
           "schema": {
