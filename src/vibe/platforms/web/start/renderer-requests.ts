@@ -6,6 +6,8 @@ interface RendererRequest {
   surface: string;
   startedAt: number;
   requestId: string | null;
+  requestContentLength?: number;
+  responseContentLength?: number;
   endedAt?: number;
 }
 
@@ -51,7 +53,18 @@ function requestSurface(url: string | undefined): string {
   );
 }
 
-/** Before Next loads a route, retain only the surface and validated edge ID. */
+function declaredBytes(
+  value: string | number | readonly string[] | undefined,
+): number | undefined {
+  const bytes =
+    typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
+  if (typeof bytes !== "number") {
+    return undefined;
+  }
+  return Number.isSafeInteger(bytes) && bytes > 0 ? bytes : undefined;
+}
+
+/** Record ingress before Next loads the route, without reading either body. */
 export function trackRendererRequest(
   request: IncomingMessage,
   response: ServerResponse,
@@ -70,6 +83,7 @@ export function trackRendererRequest(
     requestId: readEdgeRequestId(
       typeof header === "string" ? header : undefined,
     ),
+    requestContentLength: declaredBytes(request.headers["content-length"]),
   };
   state.active.add(entry);
   const finish = (): void => {
@@ -77,6 +91,9 @@ export function trackRendererRequest(
     response.off("close", finish);
     state.active.delete(entry);
     entry.endedAt = Date.now();
+    entry.responseContentLength = declaredBytes(
+      response.getHeader("content-length"),
+    );
     state.recent.push(entry);
     if (state.recent.length > MAX_RECENT) {
       state.recent.shift();
@@ -84,6 +101,13 @@ export function trackRendererRequest(
   };
   response.once("finish", finish);
   response.once("close", finish);
+}
+
+function largestDeclaredBody(entry: RendererRequest): number {
+  return Math.max(
+    entry.requestContentLength ?? 0,
+    entry.responseContentLength ?? 0,
+  );
 }
 
 /** Include responses that finished before the delayed stall timer could run. */
@@ -101,11 +125,30 @@ export function rendererRequestsDuring(
         entry.startedAt <= endedAt &&
         (entry.endedAt === undefined || entry.endedAt >= startedAt),
     )
-    .toSorted((left, right) => left.startedAt - right.startedAt)
-    .slice(0, MAX_SAMPLES)
-    .map(
-      (entry) =>
-        `${entry.surface}${entry.requestId ? ` requestId=${entry.requestId}` : ""}`,
+    .toSorted(
+      (left, right) =>
+        largestDeclaredBody(right) - largestDeclaredBody(left) ||
+        left.startedAt - right.startedAt,
     )
+    .slice(0, MAX_SAMPLES)
+    .map((entry) => {
+      const {
+        surface,
+        requestId,
+        requestContentLength,
+        responseContentLength,
+      } = entry;
+      const fields = [surface];
+      if (requestId) {
+        fields.push(`requestId=${requestId}`);
+      }
+      if (requestContentLength !== undefined) {
+        fields.push(`requestContentLength=${requestContentLength}`);
+      }
+      if (responseContentLength !== undefined) {
+        fields.push(`responseContentLength=${responseContentLength}`);
+      }
+      return fields.join(" ");
+    })
     .join(", ");
 }

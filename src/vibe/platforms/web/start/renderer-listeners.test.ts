@@ -117,4 +117,33 @@ describe("renderer listener registry", () => {
       globalThis.__vibeRendererRequests = undefined;
     }
   });
+
+  it("keeps declared body sizes from overlapping HTTP work", async () => {
+    globalThis.__vibeRendererRequests = undefined;
+    const requestId = crypto.randomUUID();
+    const started = Date.now();
+    const server = createServer((request, response) => {
+      request.resume();
+      request.once("end", () => {
+        response.setHeader("content-length", 5);
+        response.end("ready");
+      });
+    });
+    try {
+      const port = await listen(server);
+      // oxlint-disable-next-line restricted/no-raw-fetch -- plain node:http server under test
+      const response = await fetch(`http://127.0.0.1:${port}/api/private?secret=discard`, {
+        method: "POST",
+        headers: { "x-vibe-edge-request-id": requestId },
+        body: "fixture",
+      });
+      expect(await response.text()).toBe("ready");
+      expect(rendererRequestsDuring(started, Date.now())).toBe(
+        `api requestId=${requestId} requestContentLength=7 responseContentLength=5`,
+      );
+    } finally {
+      server.close();
+      globalThis.__vibeRendererRequests = undefined;
+    }
+  });
 });
