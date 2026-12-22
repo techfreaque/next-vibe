@@ -149,6 +149,8 @@ import { scopedTranslation as signupScopedTranslation } from "@/user/public/sign
 import verifyEmailDef from "@/user/public/verify-email/definition";
 
 import avatarDef from "./avatar/definition";
+import { scopedTranslation as avatarScopedTranslation } from "./avatar/i18n";
+import { prepareAvatarFile } from "./avatar/prepare-avatar";
 import type meDefinition from "./definition";
 import type { MeGetResponseOutput, MePostRequestOutput } from "./definition";
 import { useUser } from "./hooks";
@@ -939,16 +941,19 @@ function AvatarUploadButton({
   initials,
   label,
   onUploaded,
+  onError,
 }: {
   avatarUrl?: string | null;
   initials: string;
   label: string;
   onUploaded: (url: string) => void;
+  onError?: (message: string | null) => void;
 }): JSX.Element {
   const inputRef = useRef<HTMLInputElement>(null);
   const locale = useWidgetLocale();
   const user = useWidgetUser();
   const logger = useWidgetLogger();
+  const { t: avatarT } = avatarScopedTranslation.scopedT(locale);
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   // Release each preview blob once a newer one replaced it or on unmount,
@@ -964,28 +969,44 @@ function AvatarUploadButton({
 
   const handleFile = useCallback(
     (file: File): void => {
-      const objectUrl = URL.createObjectURL(file);
-      setPreviewUrl(objectUrl);
+      if (!user) {
+        return;
+      }
+      onError?.(null);
       setUploading(true);
       void (async (): Promise<void> => {
-        if (!user) {
+        const prepared = await prepareAvatarFile(file);
+        if (!prepared.ok) {
+          setUploading(false);
+          setPreviewUrl(null);
+          onError?.(avatarT(prepared.errorKey));
           return;
         }
+        const objectUrl = URL.createObjectURL(prepared.file);
+        setPreviewUrl(objectUrl);
         const result = await apiClient.mutate(
           avatarDef.POST,
           logger,
           user,
-          { fileUpload: { file } },
+          { fileUpload: { file: prepared.file } },
           undefined,
           locale,
         );
         setUploading(false);
         if (result.success && result.data.response?.avatarUrl) {
           onUploaded(result.data.response.avatarUrl);
+          onError?.(null);
+        } else {
+          setPreviewUrl(null);
+          onError?.(
+            !result.success
+              ? result.message
+              : avatarT("upload.errors.unknown.description"),
+          );
         }
       })();
     },
-    [user, logger, locale, onUploaded],
+    [user, logger, locale, onUploaded, onError, avatarT],
   );
 
   const displayUrl = previewUrl ?? avatarUrl;
@@ -1022,6 +1043,7 @@ function AvatarUploadButton({
         className="hidden"
         onChange={(e): void => {
           const file = e.target.files?.[0];
+          e.target.value = "";
           if (file) {
             handleFile(file);
           }
@@ -1186,8 +1208,11 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
     }
   }
 
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+
   const handleAvatarUploaded = useCallback(
     (url: string): void => {
+      setAvatarError(null);
       setLiveAvatarUrl(url);
       void refetch();
     },
@@ -1392,6 +1417,12 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                 </Button>
               </Div>
             )}
+            {avatarError && (
+              <Div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <Span>{avatarError}</Span>
+              </Div>
+            )}
             <Div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <Div className="flex min-w-0 items-end gap-4">
                 <Div className="-mt-9 shrink-0 sm:-mt-12">
@@ -1400,6 +1431,7 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                     initials={initials}
                     label={t("widget.changePhoto")}
                     onUploaded={handleAvatarUploaded}
+                    onError={setAvatarError}
                   />
                 </Div>
                 <Div className="flex min-w-0 flex-col gap-1 pb-0.5">
