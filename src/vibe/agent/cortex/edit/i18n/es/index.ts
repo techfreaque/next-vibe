@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       findNotFound:
         'Texto no encontrado: " {{snippet}}" en {{path}}. Lea el archivo con corteza-read, y luego vuelva a entrar con el texto exacto.',
       lineRangeOutOfBounds:
-        "Gama de línea {{startLine}} - {{endLine}} está fuera de límites. El archivo tiene líneas {{lineCount}}.",
+        "El rango de líneas {{startLine}}-{{endLine}} está fuera de los límites. El archivo tiene {{lineCount}} líneas.",
       missingEditStrategy:
         "Proporcione encontrar + reemplazar, o startLine + endLine + newContent. Recibido: {{provided}}. Para reemplazar todo el archivo, usa {{writeTool}}.",
       noParamsProvided: "nada",

@@ -209,7 +209,7 @@ export class CortexEditRepository {
       newContent !== undefined
     ) {
       const lineCount = current.split("\n").length;
-      if (startLine > lineCount || endLine > lineCount) {
+      if (startLine > lineCount + 1 || endLine < startLine) {
         return {
           ok: false,
           failure: withRouteFailureSource(
@@ -227,9 +227,25 @@ export class CortexEditRepository {
           ),
         };
       }
+      // Prod 2026-12-22 (52dx-64R6NEk4nt0, 9 occ): models replace to EOF with
+      // endLine past lineCount (e.g. 8-15 on a 10-line file). Clamp endLine to
+      // lineCount when startLine is in range (or lineCount + 1 to append).
+      const effectiveEndLine = Math.min(endLine, lineCount);
+      if (effectiveEndLine !== endLine) {
+        logger.info("[Cortex] Edit clamped endLine to file length", {
+          startLine,
+          endLine,
+          lineCount,
+        });
+      }
       return {
         ok: true,
-        content: applyLineReplace(current, startLine, endLine, newContent),
+        content: applyLineReplace(
+          current,
+          startLine,
+          effectiveEndLine,
+          newContent,
+        ),
         replacements: 1,
       };
     }

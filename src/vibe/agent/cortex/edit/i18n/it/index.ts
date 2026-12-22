@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       findNotFound:
         'Testo non trovato: " {{snippet}} " in {{path}}. Leggi il file con cortex-read, poi riprovare con il testo esatto.',
       lineRangeOutOfBounds:
-        "Linea gamma {{startLine}} - {{endLine}} è fuori dai limiti. Il file ha linee {{lineCount}}.",
+        "L'intervallo di righe {{startLine}}-{{endLine}} è fuori dai limiti. Il file ha {{lineCount}} righe.",
       missingEditStrategy:
         "Fornire o trovare + sostituire, o startLine + endLine + newContent. Ricevuto: {{provided}}. Per sostituire l’intero file, usa {{writeTool}}.",
       noParamsProvided: "niente",

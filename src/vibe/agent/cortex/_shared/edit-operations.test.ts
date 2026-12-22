@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  applyLineReplace,
   applyTolerantFindReplace,
   closestLines,
   diagnoseFindMiss,
@@ -95,5 +96,15 @@ describe("closestLines", () => {
       text: "3: Likes green tea",
     });
     expect(closestLines(file, "zz")).toBeNull();
+  });
+});
+
+describe("applyLineReplace", () => {
+  it("replaces through EOF when endLine is clamped to lineCount and appends at lineCount + 1", () => {
+    const file = "line1\nline2\nline3";
+    expect(applyLineReplace(file, 2, 3, "updated")).toBe("line1\nupdated");
+    expect(applyLineReplace(file, 4, 3, "line4")).toBe(
+      "line1\nline2\nline3\nline4",
+    );
   });
 });

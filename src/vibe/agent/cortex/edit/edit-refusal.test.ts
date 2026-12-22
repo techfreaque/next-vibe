@@ -241,8 +241,8 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
       user,
       userId: user.id,
       path,
-      startLine: 1,
-      endLine: 2,
+      startLine: 3,
+      endLine: 4,
       newContent: "replacement fixture",
       locale: defaultLocale,
       logger,
@@ -252,12 +252,33 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
     expect(outOfBounds).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      message: t("patch.errors.lineRangeOutOfBounds", { startLine: 1, endLine: 2, lineCount: 1 }),
+      message: t("patch.errors.lineRangeOutOfBounds", { startLine: 3, endLine: 4, lineCount: 1 }),
     });
     expect(httpFailureSource(outOfBounds)).toEqual({
       stage: "handler-result",
       denialCode: "cortex-edit-range-out-of-bounds",
-      evidence: { startLine: 1, endLine: 2, lineCount: 1 },
+      evidence: { startLine: 3, endLine: 4, lineCount: 1 },
+    });
+    const reversedRange = await CortexEditRepository.editFile({
+      user,
+      userId: user.id,
+      path,
+      startLine: 2,
+      endLine: 1,
+      newContent: "replacement fixture",
+      locale: defaultLocale,
+      logger,
+      t,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    });
+    expect(reversedRange).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    expect(httpFailureSource(reversedRange)).toEqual({
+      stage: "handler-result",
+      denialCode: "cortex-edit-range-out-of-bounds",
+      evidence: { startLine: 2, endLine: 1, lineCount: 1 },
     });
   } finally {
     getNode.mockRestore();
