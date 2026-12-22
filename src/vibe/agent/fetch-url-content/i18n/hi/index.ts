@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
       url: {
         title: "URL",
         description:
-          "बाहरी पब्लिक वेबसाइट का पूरा URL (http:// या https:// ज़रूरी है)। इस ऐप के लिंक या रिलेटिव पाथ कभी न दें; उनके लिए सही ऐप टूल इस्तेमाल करें।",
+          "बाहरी पब्लिक वेबसाइट का पूरा URL (http:// या https:// ज़रूरी है)। इस ऐप के लिंक, रिलेटिव पाथ, या प्राइवेट/लोकल पते (जैसे localhost या LAN IP) कभी न दें; उनके लिए सही ऐप टूल इस्तेमाल करें।",
         placeholder: "https://example.com",
       },
       query: {

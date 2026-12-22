@@ -922,6 +922,9 @@ describe("model tool arguments", () => {
       'If you need to find an earlier image in this saved chat, call thread-media-list with type "image". Copy the returned url verbatim into fileUrl.',
     );
     expect(guestTools.systemPrompt).toContain(
+      "Only pass public external http:// or https:// URLs reachable from the internet. Never pass links to this app, relative paths, or private or local addresses (such as localhost or LAN IPs); use the matching app tool instead (such as cortex-read for Cortex files).",
+    );
+    expect(guestTools.systemPrompt).toContain(
       "GET only: omit method, headers, and body. fetch-url only reads public web pages or files and cannot send custom HTTP/API requests.",
     );
     expect(guestTools.systemPrompt).toContain("Short prompt caps (");

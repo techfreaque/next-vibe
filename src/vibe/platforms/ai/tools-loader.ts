@@ -1859,7 +1859,7 @@ function buildToolCatalog(
         ({ preferredName }) => preferredName === WEB_SEARCH_ALIAS,
       );
       lines.push(
-        "Only pass public external http:// or https:// URLs. Never pass links to this app or relative paths; use the matching app tool instead (such as cortex-read for Cortex files).",
+        "Only pass public external http:// or https:// URLs reachable from the internet. Never pass links to this app, relative paths, or private or local addresses (such as localhost or LAN IPs); use the matching app tool instead (such as cortex-read for Cortex files).",
         "GET only: omit method, headers, and body. fetch-url only reads public web pages or files and cannot send custom HTTP/API requests.",
         `Omit raw. url is required to read one page; add query only to filter that page.${hasWebSearch ? " To search without a URL, use web-search." : ""}`,
         "To download a file, use saveTo under /documents/, for example /documents/data/. Treat the file as saved only after the tool returns a downloadUrl.",

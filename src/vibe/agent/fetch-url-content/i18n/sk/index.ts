@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
       url: {
         title: "URL",
         description:
-          "Úplná externá verejná adresa URL vrátane http:// alebo https://. Nikdy neposielaj odkazy na túto aplikáciu ani relatívne cesty; použi príslušný nástroj aplikácie.",
+          "Úplná externá verejná adresa URL vrátane http:// alebo https://. Nikdy neposielaj odkazy na túto aplikáciu, relatívne cesty ani súkromné či lokálne adresy (napr. localhost alebo lokálne IP); použi príslušný nástroj aplikácie.",
         placeholder: "https://example.com",
       },
       query: {

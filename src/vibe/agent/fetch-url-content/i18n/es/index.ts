@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
       url: {
         title: "URL",
         description:
-          "URL pública externa completa, incluida la parte http:// o https://. No pases enlaces a esta aplicación ni rutas relativas; usa la herramienta correspondiente de la aplicación.",
+          "URL pública externa completa, incluida la parte http:// o https://. No pases enlaces a esta aplicación, rutas relativas ni direcciones privadas o locales (como localhost o IP de red local); usa la herramienta correspondiente de la aplicación.",
         placeholder: "https://example.com",
       },
       query: {

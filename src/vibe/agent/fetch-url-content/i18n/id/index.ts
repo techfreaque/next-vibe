@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
       url: {
         title: "URL",
         description:
-          "URL publik eksternal lengkap yang ingin diambil (harus diawali http:// atau https://). Jangan kirim tautan ke aplikasi ini atau path relatif; gunakan alat aplikasi yang sesuai.",
+          "URL publik eksternal lengkap yang ingin diambil (harus diawali http:// atau https://). Jangan kirim tautan ke aplikasi ini, path relatif, atau alamat privat maupun lokal (seperti localhost atau IP LAN); gunakan alat aplikasi yang sesuai.",
         placeholder: "https://example.com",
       },
       query: {

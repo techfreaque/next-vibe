@@ -13,7 +13,7 @@ export const translations = {
       url: {
         title: "URL",
         description:
-          "The complete external public URL to fetch (must include http:// or https://). Never pass links to this app or relative paths; use the matching app tool instead.",
+          "The complete external public URL to fetch (must include http:// or https://). Never pass links to this app, relative paths, or private/local addresses (such as localhost or LAN IPs); use the matching app tool instead.",
         placeholder: "https://example.com",
       },
       query: {
