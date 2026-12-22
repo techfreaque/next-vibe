@@ -460,10 +460,14 @@ export function classifyErrorSource(
   ) {
     const frame = CHROME_IOS_TRANSLATE_HTML_REJECTION.exec(stack)?.[1];
     const documentUrl = frame ? parseUrl(frame, input.pageOrigin) : null;
+    const documentPath = stripQueryAndHash(documentUrl?.href ?? "");
+    const documentPaths = [input.pageUrl, input.navigationUrl]
+      .map((url) => stripQueryAndHash(url ?? ""))
+      .filter(Boolean);
     if (
       documentUrl?.origin === input.pageOrigin &&
       !SCRIPT_PATH.test(documentUrl.pathname) &&
-      stripHash(documentUrl.href) === stripHash(input.pageUrl ?? "")
+      documentPaths.includes(documentPath)
     ) {
       return {
         ...base,

@@ -125,6 +125,27 @@ describe("classifyErrorSource", () => {
         stack: stack.replaceAll(pageUrl, `${pageOrigin}/en-US/story`),
       }).chromeIosTranslateHtmlRejected,
     ).toBeUndefined();
+    // WebKit omits query strings from injected document stack frames (prod xYVp8X7MKZgjbvuY).
+    const withQuery = classifyErrorSource({
+      message: "Error: Ma",
+      pageOrigin,
+      pageUrl: `${pageOrigin}/en-GLOBAL/story?utm_source=x`,
+      stack: `@${pageOrigin}/en-GLOBAL/story:520:352\nEi@${pageOrigin}/en-GLOBAL/story:203:221\n@${pageOrigin}/en-GLOBAL/story:204:338`,
+      iosChrome: true,
+    });
+    expect(withQuery.errorSource).toBe("third-party-script");
+    expect(withQuery.chromeIosTranslateHtmlRejected).toBe(true);
+    // Client-side navigation after the translator script loaded on navigationUrl.
+    const afterNav = classifyErrorSource({
+      message: "Error: Ma",
+      pageOrigin,
+      pageUrl,
+      navigationUrl: `${pageOrigin}/en-GLOBAL/story?ref=1`,
+      stack: `@${pageOrigin}/en-GLOBAL/story:520:352\nEi@${pageOrigin}/en-GLOBAL/story:203:221\n@${pageOrigin}/en-GLOBAL/story:204:338`,
+      iosChrome: true,
+    });
+    expect(afterNav.errorSource).toBe("third-party-script");
+    expect(afterNav.chromeIosTranslateHtmlRejected).toBe(true);
   });
 
   it("attributes the menu timeout only with the Glassiu host and document-only stack", () => {
