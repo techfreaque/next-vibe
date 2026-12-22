@@ -1530,3 +1530,22 @@ describe("describeWrappedJsonFailure", () => {
     expect(describeWrappedJsonFailure({ a: "b" }, "json-object")).toEqual({});
   });
 });
+
+describe("renameToolFieldAliases: cortex-save-media (prod 2026-12-22 hBzoUFGo0aTrLPBe)", () => {
+  it("maps name to title when title is absent", () => {
+    const out = normalizeExecuteToolArgs({
+      toolName: "cortex-save-media",
+      input: {
+        source: "/gens/fixture.png",
+        name: "Sunset banner",
+      },
+    });
+    expect(out).toEqual({
+      toolName: "cortex-save-media",
+      input: {
+        source: "/gens/fixture.png",
+        title: "Sunset banner",
+      },
+    });
+  });
+});

@@ -44,6 +44,7 @@
 import { mediaUrlSchema } from "next-vibe/agent/chat/storage/storage-url";
 import { CHAT_THREADS_ALIAS } from "next-vibe/agent/chat/threads/constants";
 import { THREAD_RENAME_ALIAS } from "next-vibe/agent/chat/threads/rename/constants";
+import { CORTEX_SAVE_MEDIA_ALIAS } from "next-vibe/agent/cortex/constants";
 import { DESCRIBE_AUDIO_ALIAS } from "next-vibe/agent/describe-audio/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/describe-image/constants";
 import { DESCRIBE_VIDEO_ALIAS } from "next-vibe/agent/describe-video/constants";
@@ -555,7 +556,9 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   if (typeof encodedInput === "string" || Array.isArray(encodedInput)) {
     const decoded =
       parseWrappedInput(encodedInput) ??
-      (typeof encodedInput === "string"
+      (out["instanceId"] === undefined &&
+      out["toolName"] !== THREAD_RENAME_ALIAS &&
+      typeof encodedInput === "string"
         ? parseObjectStringMissingClosingBrace(
             encodedInput,
             isRunCodeTarget(out["toolName"]),
@@ -1164,6 +1167,11 @@ const TOOL_FIELD_ALIASES: Readonly<
   // names.
   [MODEL_LIST_ALIAS]: {
     provider: "query",
+  },
+  // glm-5.3 named the saved media's title `name` (prod 2026-12-22
+  // hBzoUFGo0aTrLPBe: cortex-save-media { source, name }).
+  [CORTEX_SAVE_MEDIA_ALIAS]: {
+    name: "title",
   },
 };
 const ROOT_FOLDER_IDS = new Set<string>(Object.values(DefaultFolderId));
