@@ -436,10 +436,21 @@ https://:{h2_ingress} {{
             assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app, (response.status, response.getheaders(), body, own.calls, peer.calls)
             assert json.loads(body) == ["POST", "/checkout?q=12", "signed-payload", "fixture=1"]
             assert own.calls == [("POST", "/checkout?q=12")] and not peer.calls
-            # A first attempt keeps the app's fail-fast refusals (the edge can
-            # still move it); a public client cannot claim the last lane.
-            response, _ = request("/checkout?forged-last-lane", "POST", "x", headers={"X-Vibe-Edge-Last-Lane": "1"})
+            # A first read remains replayable. Public requests cannot claim
+            # the last lane.
+            response, _ = request("/checkout?forged-last-lane", headers={"X-Vibe-Edge-Last-Lane": "1"})
             assert response.status == 200 and own.last_lane[-1] == ("/checkout?forged-last-lane", None), own.last_lane
+            # Once the edge forwards a write, this origin is its only attempt
+            # even if both origins admitted traffic before dispatch.
+            path = "/api/en-US/checkout?first-write"
+            own_count, peer_count = len(own.calls), len(peer.calls)
+            response, body = request(
+                path, "POST", "signed-once", port=s1_ingress,
+                headers={"X-Vibe-Edge-Last-Lane": "0"},
+            )
+            assert response.status == 200 and json.loads(body)[2] == "signed-once"
+            assert own.last_lane[-1] == (path, "1"), own.last_lane
+            assert own.calls[own_count:] == [("POST", path)] and len(peer.calls) == peer_count
             for path, error_class, outcome in (
                 ("fixture-dial-failure", "upstream-dial", "pre-dispatch"),
                 ("fixture-reset", "upstream-connection-break", None),

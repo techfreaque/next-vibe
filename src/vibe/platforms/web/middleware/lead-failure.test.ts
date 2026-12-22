@@ -1708,7 +1708,7 @@ it("forwards only the proxy's decision and preserves an unverified guest cookie"
   );
 });
 
-it("serves a guest lookup past its budget when the edge has no other lane", async () => {
+it.each(["GET", "POST"])("serves a %s guest lookup past its budget when the edge has no other lane", async (method) => {
   // Prod 2026-12-18 04:00 (r1218b): the peer was draining, so each guest
   // lookup refused during a renderer stall reached the user as a 503.
   const report = captureErrors();
@@ -1718,7 +1718,7 @@ it("serves a guest lookup past its budget when the edge has no other lane", asyn
   const create = spyOn(leadOps, "createAnonymousLead");
   const cookie = `${LEAD_ID_COOKIE_NAME}=${crypto.randomUUID()}`;
   for (const lastLane of [false, true]) {
-    const incoming = request(`/api/${defaultLocale}/credits`, "GET", cookie);
+    const incoming = request(`/api/${defaultLocale}/credits`, method, cookie);
     if (lastLane) {
       incoming.headers.set(EDGE_LAST_LANE_HEADER, "1");
     }
@@ -1738,7 +1738,7 @@ it("serves a guest lookup past its budget when the edge has no other lane", asyn
     );
   }
   // Any other header value is no claim.
-  const forged = request(`/api/${defaultLocale}/credits`, "GET", cookie);
+  const forged = request(`/api/${defaultLocale}/credits`, method, cookie);
   forged.headers.set(EDGE_LAST_LANE_HEADER, "true");
   expect((await middleware(forged, options)).status).toBe(503);
   expect(create).not.toHaveBeenCalled();

@@ -1,9 +1,11 @@
 # First data request after selecting a healthy origin. An HTTP status is a
 # successful round trip to Caddy, so lb_retries alone cannot replay it.
+@non_replayable not method GET HEAD
+vars @non_replayable edge_last_lane 1
 reverse_proxy {args[0]} {
 	header_up X-HA-First 1
-	# Set when the other lane already refused admission (select.caddy,
-	# probe-admission.caddy): the app must not answer a fail-fast 503.
+	# A write is final once dispatched. A read can also be final when the
+	# other lane already refused admission (select.caddy, probe-admission.caddy).
 	header_up X-Vibe-Edge-Last-Lane {http.vars.edge_last_lane}
 	stream_close_delay 10m
 	@failed status 500 502 503 504
