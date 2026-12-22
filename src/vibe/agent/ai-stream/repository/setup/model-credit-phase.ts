@@ -19,6 +19,7 @@ import { Environment } from "next-vibe/env/env-util";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatMessages } from "../../../chat/db";
@@ -44,7 +45,10 @@ import {
   isQuotaRouteOpen,
   isQuotaRouteShort,
 } from "../../providers/quota-routes";
-import { isRouteStalled } from "../../providers/route-stall-breaker";
+import {
+  activeProviderModelHold,
+  isRouteStalled,
+} from "../../providers/route-stall-breaker";
 import { isNanoGptClaude55 } from "../../providers/shared/claude-55-reasoning";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
@@ -53,6 +57,7 @@ import {
   CreditValidatorHandler,
   type SetupCreditRefusal,
 } from "../core/credit-validator-handler";
+import { modelDownMessage } from "../core/route-refusal-failover";
 
 /**
  * Prompt tokens of the thread's latest answer: the context the next turn
@@ -387,6 +392,21 @@ export async function runModelCreditPhase(params: {
   // applied upstream (resolveChatModelForUser), so this names the model the
   // user picked and never swaps in another one.
   if (!fixtureReplay && !isChatModelServable(data.model, user, availability)) {
+    const hold = activeProviderModelHold(
+      modelConfig.apiProvider,
+      modelConfig.providerModel,
+    );
+    if (hold) {
+      return withRouteFailureSource(
+        fail({
+          message: modelDownMessage(aiStreamT, hold, data.model),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        "handler-result",
+        "chat-provider-model-held",
+        { provider: hold.apiProvider, code: hold.code, until: hold.until },
+      );
+    }
     logger.info(OperationalOutcome.CHAT_MODEL_UNSERVABLE_REFUSED, {
       model: data.model,
       apiProvider: modelConfig.apiProvider,

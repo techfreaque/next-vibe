@@ -14,6 +14,7 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 
 import { resolveRequestedModel } from "@/v1/shared/models";
 
@@ -46,6 +47,7 @@ import {
 } from "../../providers/route-stall-breaker";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
+import { modelDownMessage } from "../core/route-refusal-failover";
 import { runModelCreditPhase } from "./model-credit-phase";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -274,6 +276,47 @@ it("keeps a model paused until its last applicable provider hold expires", async
     expect(isRouteProviderPaused({ ...route, providerModel: "other-model" }, snapshot, now)?.code).toBe("spend-cap");
     expect(isRouteProviderPaused({ ...route, apiProvider: ApiProvider.UNBOTTLED }, snapshot, now)).toBeUndefined();
   } finally {
+    clearRouteStalls();
+  }
+});
+
+it("reports a held model as a temporary supplier failure before admitting a turn", async () => {
+  const model = ChatModelId.QWEN_3_8_27B_UNCENSORED_TEE;
+  const route = getChatModelForUser(model, customer, prodLike);
+  const { hold } = recordProviderModelHold(route.apiProvider, route.providerModel, {
+    code: "tee_verification_unavailable",
+    holdMs: 30_000,
+    refusal: { status: 503, statusText: "Unavailable", body: "synthetic", contentType: null },
+  });
+  const providerKey = spyOn(agentEnvironment, "resolveWalletProviderApiKey")
+    .mockReturnValue("fixture-provider-key");
+  try {
+    const snapshot = await getEnvAvailability();
+    const result = await runModelCreditPhase({
+      data: request(model),
+      user: customer,
+      userId: customer.id,
+      leadId: customer.leadId,
+      ipAddress: undefined,
+      isIncognito: false,
+      relayReceiver: false,
+      locale: defaultLocale,
+      logger,
+      aiStreamT,
+      availability: { ...prodLike, heldRoutes: snapshot.heldRoutes },
+      onCreditRefusal: () => expect.unreachable("A held model does not reach credit admission"),
+    });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      message: modelDownMessage(aiStreamT, hold, model),
+    });
+    expect(httpFailureSource(result)).toMatchObject({
+      denialCode: "chat-provider-model-held",
+      evidence: { provider: route.apiProvider, code: hold.code, until: hold.until },
+    });
+  } finally {
+    providerKey.mockRestore();
     clearRouteStalls();
   }
 });
