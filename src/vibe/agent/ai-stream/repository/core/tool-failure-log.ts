@@ -216,9 +216,10 @@ export function logToolCallFailure(params: {
   }
   const errorKey = error.errorType.errorKey;
   const source = httpFailureSource(error);
-  // Structured video policy decisions already have a provider-owned outcome.
+  // Structured media policy decisions already have a provider-owned outcome.
   if (
-    source?.denialCode === "video-provider-content-rejected" &&
+    (source?.denialCode === "video-provider-content-rejected" ||
+      source?.denialCode === "sound-effect-provider-content-rejected") &&
     hasReportedHttpRefusal(error)
   ) {
     return;

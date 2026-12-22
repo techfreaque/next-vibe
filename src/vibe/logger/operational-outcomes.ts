@@ -395,6 +395,8 @@ export const OperationalOutcome = {
   VENICE_IMAGE_USER_CANCELLED: "[Venice Images] Generation stopped by user",
   VENICE_BLACK_IMAGE_REFUSED:
     "[Venice Images] Black image blocked by provider policy",
+  VENICE_SOUND_EFFECT_POLICY_REFUSED:
+    "[SoundFX] Venice refused generation under its content policy",
   OPENROUTER_VIDEO_POLICY_REFUSED:
     "[OpenRouter Video] Provider refused generation under its content policy",
   HTTP_RETRY: "Endpoint request completed on retry",

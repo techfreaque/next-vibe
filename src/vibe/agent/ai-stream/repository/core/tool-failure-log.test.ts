@@ -243,9 +243,14 @@ describe("logToolCallFailure", () => {
     });
   });
 
-  it.each([true, false])(
-    "keeps one video provider refusal report through tool result parsing (reported: %s)",
-    (reported) => {
+  it.each([
+    { denialCode: "video-provider-content-rejected", reported: true },
+    { denialCode: "video-provider-content-rejected", reported: false },
+    { denialCode: "sound-effect-provider-content-rejected", reported: true },
+    { denialCode: "sound-effect-provider-content-rejected", reported: false },
+  ])(
+    "keeps one $denialCode report through tool result parsing (reported: $reported)",
+    ({ denialCode, reported }) => {
       const { logger, error } = recordingLogger();
       const refusal = withRouteFailureSource(
         fail({
@@ -253,7 +258,7 @@ describe("logToolCallFailure", () => {
           errorType: ErrorResponseTypes.BAD_REQUEST,
         }),
         "handler-result",
-        "video-provider-content-rejected",
+        denialCode,
       );
       if (reported) {
         markHttpRefusalReported(refusal);
@@ -270,7 +275,9 @@ describe("logToolCallFailure", () => {
         ...base,
         logger,
         toolName: "execute-tool",
-        targetToolName: "generate_video",
+        targetToolName: denialCode === "video-provider-content-rejected"
+          ? "generate_video"
+          : "generate_sound_effect",
         toolCallId: `call-${crypto.randomUUID()}`,
         error: parsed,
       });

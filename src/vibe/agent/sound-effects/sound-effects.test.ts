@@ -16,9 +16,13 @@ import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { userLeadLinks } from "next-vibe/identity/lead/db";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { hasReportedHttpRefusal } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
+import { CreditFundingType } from "@/credits/enum";
+import { toLedgerCredits } from "@/credits/precision";
 import {
   CREDIT_VALUE_USD,
   STANDARD_MARKUP_PERCENTAGE,
@@ -28,12 +32,12 @@ import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "../ai-stream/testing/e2e-credit-user";
-import { cacheDir } from "../ai-stream/testing/fetch-cache";
+import * as fixtureFetch from "../ai-stream/testing/fetch-cache";
 import { seedFixtureThread } from "../ai-stream/testing/fixture-seed";
 import { fixtures } from "../ai-stream/testing/fixtures.db";
 import { agentEnv } from "../env";
 import * as envAvailability from "../env-availability";
-import { ApiProvider } from "../models/models";
+import { ApiProvider, getFreeTierCreditRatio } from "../models/models";
 import { TARGET_NET_MARGIN } from "../models/provider-margin";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -55,7 +59,9 @@ const { t } = scopedTranslation.scopedT(defaultLocale);
 async function usageSince(
   userId: string,
   since: Date,
-): Promise<Array<{ amount: number; modelId: string | null }>> {
+): Promise<
+  Array<Pick<typeof creditTransactions.$inferSelect, "amount" | "modelId" | "fundingType">>
+> {
   const leadIds = (
     await db
       .select({ leadId: userLeadLinks.leadId })
@@ -66,6 +72,7 @@ async function usageSince(
     .select({
       amount: creditTransactions.amount,
       modelId: creditTransactions.modelId,
+      fundingType: creditTransactions.fundingType,
     })
     .from(creditTransactions)
     .innerJoin(creditWallets, eq(creditTransactions.walletId, creditWallets.id))
@@ -134,8 +141,8 @@ describe("Venice sound effect (recorded)", () => {
   const originalKey = agentEnv.VENICE_AI_DEV_API_KEY;
   const originalReplayOnly = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
   const recorded =
-    existsSync(cacheDir(PREFIX)) &&
-    readdirSync(cacheDir(PREFIX)).some((f) => f.endsWith("-res.json"));
+    existsSync(fixtureFetch.cacheDir(PREFIX)) &&
+    readdirSync(fixtureFetch.cacheDir(PREFIX)).some((f) => f.endsWith("-res.json"));
 
   beforeAll(async () => {
     if (recorded) {
@@ -164,7 +171,7 @@ describe("Venice sound effect (recorded)", () => {
     }
   }, 60_000);
 
-  it("generates a 2 s clip, stores it and bills the listed price", async () => {
+  it("stores a 2 s clip and settles it at the free allowance price", async () => {
     if (!buyer) {
       expect.unreachable("buyer not created");
     }
@@ -198,8 +205,13 @@ describe("Venice sound effect (recorded)", () => {
     expect(result.data.creditCost).toBe(expected);
 
     const debits = await usageSince(buyer.user.id, since);
-    expect(debits.reduce((sum, row) => sum - row.amount, 0)).toBe(expected);
-    expect(debits.map((row) => row.modelId)).toContain(model.id);
+    expect(debits).toEqual([
+      {
+        amount: -toLedgerCredits(expected * getFreeTierCreditRatio(model.apiProvider)),
+        modelId: model.id,
+        fundingType: CreditFundingType.FREE_ALLOWANCE,
+      },
+    ]);
     expect(model.apiProvider).toBe(ApiProvider.VENICE_AI);
   }, 300_000);
 
@@ -220,5 +232,50 @@ describe("Venice sound effect (recorded)", () => {
       makeHeadlessContext(undefined, undefined, "UTC"),
     );
     expect(result.success).toBe(false);
+  });
+
+  it("counts a Venice sound-effect refusal once on the tool path", async () => {
+    if (!buyer) {
+      expect.unreachable("buyer not created");
+    }
+    const since = new Date();
+    const policyLogger = createEndpointLogger(false, defaultLocale);
+    using info = spyOn(policyLogger, "info");
+    using fetchFixture = spyOn(fixtureFetch, "createFixtureFetch");
+    fetchFixture.mockReturnValue(
+      Object.assign(
+        async () =>
+          Response.json(
+            { error: "Description rejected" },
+            { status: 422, headers: { "x-request-id": "fixture-policy" } },
+          ),
+        { preconnect: fetch.preconnect },
+      ),
+    );
+    const result = await SoundEffectRepository.generate(
+      definition.POST.requestSchema.parse({
+        prompt: "A single wooden door knock",
+        durationSeconds: 2,
+      }),
+      buyer.user,
+      defaultLocale,
+      policyLogger,
+      t,
+      {
+        ...makeHeadlessContext(undefined, undefined, "UTC"),
+        currentToolMessageId: crypto.randomUUID(),
+      },
+    );
+    expect(result.success).toBe(false);
+    expect(!result.success && hasReportedHttpRefusal(result)).toBe(true);
+    expect(info.mock.calls.filter(([message]) =>
+      message === OperationalOutcome.VENICE_SOUND_EFFECT_POLICY_REFUSED,
+    )).toEqual([
+      [
+        OperationalOutcome.VENICE_SOUND_EFFECT_POLICY_REFUSED,
+        expect.objectContaining({ stage: "queue", status: 422 }),
+      ],
+    ]);
+    expect(await usageSince(buyer.user.id, since)).toHaveLength(0);
   });
 });

@@ -199,10 +199,11 @@ export class SoundEffectRepository {
         // Venice's 422 for the prompt is logged at info by the provider,
         // nothing is billed (the hold is released below), and Studio shows
         // "the provider refused this description, rewrite it". The HTTP 400
-        // warning only repeated it (prod 2026-12-09 UNcNJb).
+        // warning and the tool runner's generic refusal only repeat it.
         if (
+          toolExecutionContext.currentToolMessageId ||
           httpCallerForLogger(logger)?.requestContext?.fetchSite ===
-          "same-origin"
+            "same-origin"
         ) {
           markHttpRefusalReported(refusal);
         }

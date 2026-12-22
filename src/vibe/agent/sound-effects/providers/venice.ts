@@ -14,6 +14,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -109,8 +110,9 @@ export async function generateSoundWithVenice(params: {
     if (!queued.ok) {
       if (queued.status === 422) {
         const providerRequestId = queued.headers.get("x-request-id");
-        logger.info("[SoundFX] Venice refused the prompt", {
+        logger.info(OperationalOutcome.VENICE_SOUND_EFFECT_POLICY_REFUSED, {
           model: providerModel,
+          stage: "queue",
           status: queued.status,
           providerRequestId,
         });
@@ -175,8 +177,10 @@ export async function generateSoundWithVenice(params: {
         const errorText = await res.text();
         if (res.status === 422) {
           const providerRequestId = res.headers.get("x-request-id");
-          logger.info("[SoundFX] Venice refused the prompt while rendering", {
+          logger.info(OperationalOutcome.VENICE_SOUND_EFFECT_POLICY_REFUSED, {
             model: providerModel,
+            stage: "retrieve",
+            status: res.status,
             queueId,
             providerRequestId,
           });
