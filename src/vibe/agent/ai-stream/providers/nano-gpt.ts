@@ -105,6 +105,7 @@ import {
 
 const NANO_GPT_BASE_URL = "https://api.nano-gpt.com/api/v1";
 const NANO_GPT_TERRA_PROVIDER_MODEL = "openai/gpt-6.1-terra";
+const NANO_GPT_MUSE_EMBER_PROVIDER_MODEL = "meta/muse-ember-1.1";
 /**
  * Prefer passing a validated public image URL reference instead of base64
  * inlining images at or above 512 KB to NanoGPT (NanoGPT vendor evidence
@@ -940,10 +941,12 @@ export function createNanoGPT(
         ({ summary }) => summary.upstreamErrorCode === "empty_response",
       );
       const claude55 = isNanoGptClaude55(requestModel);
+      const museEmber = requestModel === NANO_GPT_MUSE_EMBER_PROVIDER_MODEL;
       if (
         typeof init?.body === "string" &&
         (clientCache !== undefined ||
           claude55 ||
+          museEmber ||
           requestModel === NANO_GPT_TERRA_PROVIDER_MODEL)
       ) {
         const parsed = await safeParseJSON({
@@ -952,6 +955,13 @@ export function createNanoGPT(
         });
         if (parsed.success && isJsonRecord(parsed.value)) {
           let bodyChanged = false;
+          // Muse Ember accepts automatic tool choice only. An answer-only
+          // request can omit new tool declarations and keep its tool history.
+          if (museEmber && parsed.value["tool_choice"] === "none") {
+            delete parsed.value["tool_choice"];
+            delete parsed.value["tools"];
+            bodyChanged = true;
+          }
           if (claude55) {
             const { reasoning_effort: effort } = claude55ReasoningFields(
               parsed.value,

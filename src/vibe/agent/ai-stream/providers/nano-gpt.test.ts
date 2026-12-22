@@ -59,6 +59,53 @@ function completion(): Response {
   });
 }
 
+it("sends Muse Ember answer-only steps without declaring tools", async () => {
+  const modelId = "meta/muse-ember-1.1";
+  const schema = z.object({
+    tool_choice: z.string().optional(),
+    tools: z.array(z.json()).optional(),
+  });
+  const sent = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const request = schema.parse(
+      JSON.parse(typeof init?.body === "string" ? init.body : "{}"),
+    );
+    if (request.tool_choice === "none") {
+      return Response.json(
+        { error: { code: "unsupported_parameter", param: "tool_choice" } },
+        { status: 400 },
+      );
+    }
+    return completion();
+  });
+  const provider = createNanoGPT(
+    createEndpointLogger(false, "en-US"),
+    Object.assign(sent, { preconnect: fetch.preconnect }),
+  );
+  const tools = { lookup: tool({ inputSchema: z.object({}) }) };
+  const model = provider.chat(modelId);
+
+  const result = await generateText({
+    model,
+    prompt: "Offline fixture",
+    tools,
+    toolChoice: "none",
+    maxRetries: 0,
+  });
+  expect(result.text).toBe("Complete");
+  expect(sent.mock.calls[0]?.[1]?.body).not.toContain('"tools"');
+  expect(sent.mock.calls[0]?.[1]?.body).not.toContain('"tool_choice"');
+
+  await generateText({
+    model,
+    prompt: "Offline fixture",
+    tools,
+    toolChoice: "auto",
+    maxRetries: 0,
+  });
+  expect(sent.mock.calls[1]?.[1]?.body).toContain('"tools"');
+  expect(sent.mock.calls[1]?.[1]?.body).toContain('"tool_choice":"auto"');
+});
+
 it("routes a successful HTTP status carrying an outage envelope through the 503 handler", async () => {
   const reporter = createEndpointLogger(false, "en-US");
   const error = spyOn(reporter, "error").mockImplementation(() => undefined);
