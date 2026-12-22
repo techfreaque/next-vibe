@@ -78,7 +78,11 @@ import {
   reportAnonymousRenderLeadDelay,
   waitForAnonymousRender,
 } from "./anonymous-render-admission";
-import { databaseAdmission, databaseUnavailable } from "./database-admission";
+import {
+  admissionUnavailable,
+  type DatabaseAdmission,
+  databaseAdmission,
+} from "./database-admission";
 import { noteEdgeServedRequest } from "./edge-served";
 import { describeLoopbackCallers } from "./loopback-caller";
 import { isNoDeadlineCall } from "./no-deadline-routes";
@@ -490,7 +494,9 @@ interface HttpProxyContext {
   hostingAsnOf?: (ip: string | undefined) => number | null;
   isDevSsrPriming?: () => boolean;
   pageRenderTimeoutMs?: number;
-  databaseReadiness?: (requireReady?: boolean) => Promise<AbortSignal>;
+  databaseReadiness?: (
+    requireReady?: boolean,
+  ) => Promise<AbortSignal | DatabaseAdmission>;
   logger: EndpointLogger;
   /** True once the server is stopping — suppresses retries and expected errors. */
   isShuttingDown: () => boolean;
@@ -1099,7 +1105,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
     }
   };
   const onDatabaseLoss = (): void => {
-    abortWith(() => databaseUnavailable(requestId));
+    abortWith(() => admissionUnavailable(requestId));
   };
   const onClientClose = (): void => {
     abortWith(a.clientClosed);
@@ -1604,8 +1610,9 @@ async function forwardHttpRequest(
     serverSystemEnv.HA_DB_ADMISSION && (isApi || strictProbe)
       ? haEdgePeers()
       : undefined;
-  const db =
+  const admission =
     url.pathname === "/robots.txt" ? undefined : await readiness?.(strictProbe);
+  const db = admission instanceof AbortSignal ? admission : admission?.signal;
   if (
     (strictProbe || url.pathname === "/robots.txt") &&
     ctx.isRendererReady?.() === false
@@ -1623,7 +1630,12 @@ async function forwardHttpRequest(
     );
   }
   if (db?.aborted) {
-    return databaseUnavailable(requestId);
+    return admissionUnavailable(
+      requestId,
+      strictProbe && !(admission instanceof AbortSignal)
+        ? admission?.probe
+        : undefined,
+    );
   }
   if (db && strictProbe) {
     return new Response("ready\n", {
@@ -1931,7 +1943,7 @@ async function forwardHttpRequest(
       return clientClosed();
     }
     if (db?.aborted) {
-      return databaseUnavailable(requestId);
+      return admissionUnavailable(requestId);
     }
     const remainingMs = remainingPageTime();
     if (remainingMs === 0) {

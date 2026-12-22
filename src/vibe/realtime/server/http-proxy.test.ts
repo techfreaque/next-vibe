@@ -1585,6 +1585,23 @@ it("reports renderer health on both readiness paths", async () => {
   }
 });
 
+it.each([
+  { state: "v1-renderer-cpu-steal", detail: "renderer-deadline-cpu-steal-75pct-872ms" },
+  { state: "v1-db-unavailable", detail: "db-query-timeout" },
+  { state: "v1-unknown", detail: "sample-stale" },
+])("preserves $state on local readiness responses", async (probe) => {
+  const response = await handleHttpProxy(new Request("http://localhost/_ha/ready"), {
+    nextPort,
+    logger,
+    databaseReadiness: () => Promise.resolve({ signal: AbortSignal.abort(), probe }),
+    isRendererReady: () => true,
+    isShuttingDown: () => false,
+  });
+  expect(response.status).toBe(503);
+  expect(response.headers.get("x-ha-readiness")).toBe(probe.state);
+  expect(response.headers.get("x-ha-readiness-detail")).toBe(probe.detail);
+});
+
 it("returns localized HTML for failed admin document navigation and preserves API and data reads", async () => {
   const origin = "http://127.0.0.1:3000";
   const ctx = { nextPort, logger, isShuttingDown: (): boolean => false };
