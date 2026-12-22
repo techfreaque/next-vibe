@@ -11,6 +11,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
+import * as envAvailability from "../env-availability";
 import { ApiProvider } from "../models/models";
 import { VIDEO_GEN } from "../skills/default-skills/_shared/media-presets";
 import * as media from "../shared/media-generation";
@@ -83,6 +84,12 @@ describe("image-to-video only models", () => {
     if (!model) {
       return expect(model).toBeDefined();
     }
+    spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
+      ...(await envAvailability.getEnvAvailability()),
+      modelsLab: true,
+      heldRoutes: [],
+      unbottledForce: false,
+    });
     spyOn(models, "getVideoGenModelById").mockReturnValue(model);
     const { t } = scopedTranslation.scopedT("en-US");
     const logger = createEndpointLogger(false, "en-US");

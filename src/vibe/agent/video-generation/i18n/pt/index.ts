@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "Referências para o vídeo",
       description:
-        "Arquivos de referência que orientam o vídeo. Cada entrada segue o formato { url, role }. O papel 'first' fixa o quadro inicial exato. O papel 'last' fixa o quadro final exato e requer suporte a last_frame. Os dois quadros exigem URLs de imagem. O papel 'reference' (ou sem papel) aceita um link de imagem, áudio ou vídeo. O tipo vem da URL: .mp4/.webm/.mov indica vídeo, arquivos de áudio indicam áudio e os demais são tratados como imagem. Quando necessário, uma imagem inicial ou de referência faz o servidor usar o modelo mais barato que aceita imagens.",
+        "Cada referência segue o formato { url, role }. Use uma URL de imagem com 'first' para o quadro inicial ou 'last' para o final. Confira supportedFrameImages do modelo escolhido em models (modelType=video). Use 'reference' ou deixe o papel em branco para usar uma imagem, um áudio ou um vídeo como referência. Para áudio e vídeo, inputs precisa incluir 'audio' ou 'video', respectivamente.",
       placeholder: "https://example.com/first-frame.jpg",
     },
     negativePrompt: {
@@ -189,6 +189,10 @@ export const translations: typeof enTranslations = {
         "Não foi possível descontar os créditos da geração de vídeo",
       referenceImagesUnsupported:
         "O modelo {{model}} aceita só uma imagem, usada como quadro inicial. Envie uma única imagem ou escolha um modelo de vídeo que aceite várias. Você não foi cobrado.",
+      audioReferenceUnsupported:
+        "{{model}} não aceita áudio como referência. Confira inputs em models (modelType=video) e escolha um modelo que aceite 'audio' ou remova a referência de áudio. Nada foi cobrado.",
+      videoReferenceUnsupported:
+        "{{model}} não aceita vídeo como referência. Confira inputs em models (modelType=video) e escolha um modelo que aceite 'video' ou remova a referência de vídeo. Nada foi cobrado.",
       imageRequiredForModel:
         "O modelo {{model}} anima imagens. Adicione uma imagem inicial e tente gerar o vídeo novamente.",
       inputMediaRequired:

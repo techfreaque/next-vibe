@@ -399,7 +399,12 @@ export class VideoGenerationRepository {
     }
     return withRouteFailureSource(
       fail({
-        message: t("post.errors.imageRequiredForModel", { model: model.name }),
+        message: t(
+          input === "video"
+            ? "post.errors.videoReferenceUnsupported"
+            : "post.errors.audioReferenceUnsupported",
+          { model: model.name },
+        ),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
         expected: true,
       }),

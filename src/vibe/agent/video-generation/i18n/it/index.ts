@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "Referenze dei frame",
       description:
-        "Attività di riferimento che guidano il video. Ogni voce è { url, ruolo }. ruolo 'primo' pin l'esatta cornice di apertura e il ruolo 'ultimo' pin la cornice di chiusura esatta (needs last_frame supporto). i telai di bookend sono IMAGES ONLY# Quindi, entrambi # MUST essere URL di immagine. ruolo 'referenza' (o nessun ruolo) è un asset guida che può essere un'immagine, audio o video URL; il suo tipo è auto-determinato dal URL (.mp4/.webm/.mov come video, file audio come audio, tutto il resto come immagine). Una prima o un'immagine di riferimento passa il server al modello più economico, quando necessario.",
+        "Ogni riferimento ha il formato { url, role }. Usa l’URL di un’immagine con 'first' per il fotogramma iniziale o 'last' per quello finale. Controlla supportedFrameImages del modello scelto in models (modelType=video). Usa 'reference' o ometti il ruolo per fornire un’immagine, un file audio o un video di riferimento. Per audio e video, inputs deve includere rispettivamente 'audio' o 'video'.",
       placeholder: "https://example.com/first-frame.jpg",
     },
     negativePrompt: {
@@ -194,6 +194,10 @@ export const translations: typeof enTranslations = {
         "Non è riuscito a dedurre i crediti per la generazione video",
       referenceImagesUnsupported:
         "{{model}} accetta una sola immagine e la usa come fotogramma iniziale. Inviane una sola o scegli un modello video che ne gestisce di più. Non ti è stato addebitato nulla.",
+      audioReferenceUnsupported:
+        "{{model}} non accetta file audio di riferimento. Controlla inputs in models (modelType=video) e scegli un modello che accetta 'audio' oppure rimuovi il file audio. Non ti è stato addebitato nulla.",
+      videoReferenceUnsupported:
+        "{{model}} non accetta video di riferimento. Controlla inputs in models (modelType=video) e scegli un modello che accetta 'video' oppure rimuovi il video di riferimento. Non ti è stato addebitato nulla.",
       imageRequiredForModel:
         "{{model}} anima un'immagine. Aggiungi un'immagine iniziale, poi genera di nuovo.",
       inputMediaRequired:

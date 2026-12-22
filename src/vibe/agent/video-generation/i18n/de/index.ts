@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "Frame-Referenzen",
       description:
-        "Referenz-Assets, die das Video steuern. Jeder Eintrag ist { url, role }. role 'first' legt exakt das Anfangsbild fest, role 'last' exakt das Schlussbild (nur bei last_frame-Unterstützung) — Randbilder sind AUSSCHLIESSLICH Bilder, beide MÜSSEN also Bild-URLs sein. role 'reference' (oder leer) ist ein leitendes Asset und darf eine Bild-, Audio- oder Video-URL sein; der Typ wird aus der URL erkannt (.mp4/.webm/.mov als Video, Audiodateien als Audio, sonst Bild). Ein Anfangs- oder Referenzbild schaltet bei Bedarf auf das günstigste bildfähige Modell um.",
+        "Jede Referenz hat die Form { url, role }. Verwende für das Anfangsbild ('first') oder das Schlussbild ('last') eine Bild-URL. Die unterstützten Bildtypen findest du in models (modelType=video) unter supportedFrameImages. Ein Bild, eine Audiodatei oder ein Video kann mit 'reference' oder ohne Rolle als Vorlage dienen. Bei Audio- und Videovorlagen muss unter inputs für das gewählte Modell 'audio' oder 'video' stehen.",
       placeholder: "https://beispiel.de/erster-frame.jpg",
     },
     negativePrompt: {
@@ -189,6 +189,10 @@ export const translations: typeof enTranslations = {
         "Credits für Videogenerierung konnten nicht abgezogen werden",
       referenceImagesUnsupported:
         "{{model}} nimmt genau ein Bild an, und zwar als erstes Bild des Clips. Schick ein einzelnes Bild oder wähl ein Videomodell, das mehrere verarbeitet. Dir wurde nichts berechnet.",
+      audioReferenceUnsupported:
+        "{{model}} kann keine Audiodatei als Vorlage verwenden. Prüfe inputs in models (modelType=video) und wähle ein Modell mit 'audio' oder entferne die Audiodatei. Dir wurde nichts berechnet.",
+      videoReferenceUnsupported:
+        "{{model}} kann kein Video als Vorlage verwenden. Prüfe inputs in models (modelType=video) und wähle ein Modell mit 'video' oder entferne die Videovorlage. Dir wurde nichts berechnet.",
       imageRequiredForModel:
         "{{model}} animiert ein Bild. Füge ein Startbild hinzu und generiere dann erneut.",
       inputMediaRequired:

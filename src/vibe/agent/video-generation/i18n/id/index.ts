@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "Referensi bingkai",
       description:
-        "Media untuk mengarahkan hasil video. Setiap entri mengikuti format { url, role }. Peran 'first' menetapkan bingkai pembuka dan 'last' menetapkan bingkai penutup secara persis. Keduanya wajib berupa URL gambar, dan bingkai penutup memerlukan dukungan last_frame. Peran 'reference' atau peran kosong dapat memakai URL gambar, audio, atau video sebagai acuan. Jenisnya terdeteksi otomatis dari URL (.mp4/.webm/.mov untuk video, file audio untuk audio, dan sisanya dianggap gambar). Jika perlu, gambar pembuka atau acuan membuat server beralih ke model termurah yang mendukung gambar.",
+        "Setiap referensi berformat { url, role }. Gunakan URL gambar dengan peran 'first' untuk bingkai pembuka atau 'last' untuk bingkai penutup. Periksa supportedFrameImages untuk model pilihanmu di models (modelType=video). Gunakan 'reference' atau kosongkan role untuk gambar, audio, atau video acuan. Untuk acuan audio atau video, inputs model harus memuat 'audio' atau 'video' sesuai jenisnya.",
       placeholder: "https://example.com/first-frame.jpg",
     },
     negativePrompt: {
@@ -190,6 +190,10 @@ export const translations: typeof enTranslations = {
       creditsFailed: "Gagal memotong kredit untuk pembuatan video.",
       referenceImagesUnsupported:
         "{{model}} hanya menerima satu gambar, yang dipakai sebagai frame pembuka. Kirim satu gambar saja atau pilih model video yang menerima beberapa gambar. Kamu tidak dikenai biaya.",
+      audioReferenceUnsupported:
+        "{{model}} tidak mendukung referensi audio. Periksa inputs di models (modelType=video), lalu pilih model yang mendukung 'audio' atau hapus referensi audio. Kreditmu tidak dipotong.",
+      videoReferenceUnsupported:
+        "{{model}} tidak mendukung referensi video. Periksa inputs di models (modelType=video), lalu pilih model yang mendukung 'video' atau hapus referensi video. Kreditmu tidak dipotong.",
       imageRequiredForModel:
         "{{model}} mengubah gambar menjadi animasi. Tambahkan gambar pembuka, lalu coba lagi.",
       inputMediaRequired:

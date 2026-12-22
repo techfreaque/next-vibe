@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "Referenčné zábery",
       description:
-        "Predlohy, ktoré usmernia tvorbu videa. Každá položka má tvar { url, role }. Rola 'first' určuje presný úvodný záber, rola 'last' presný záverečný záber. Na záverečný záber musí model podporovať last_frame. Obe adresy musia odkazovať na obrázky. Rolu 'reference' alebo položku bez roly môžeš použiť pre obrázok, zvuk alebo video. Typ sa rozpozná z adresy: .mp4, .webm a .mov sú videá, zvukové súbory sa spracujú ako zvuk, ostatné ako obrázky. Pri úvodnom alebo referenčnom obrázku server podľa potreby vyberie najlacnejší model s podporou obrázkov.",
+        "Každá predloha má tvar { url, role }. Pre úvodný záber použi adresu obrázka s rolou 'first', pre záverečný záber s rolou 'last'. Podporované zábery vybraného modelu nájdeš v models (modelType=video) v poli supportedFrameImages. Obrázok, zvuk alebo video môžeš použiť ako predlohu s rolou 'reference' alebo bez roly. Pri zvuku a videu musí pole inputs obsahovať 'audio' alebo 'video'.",
       placeholder: "https://example.com/first-frame.jpg",
     },
     negativePrompt: {
@@ -187,6 +187,10 @@ export const translations: typeof enTranslations = {
       creditsFailed: "Kredity za vytvorenie videa sa nepodarilo odpočítať.",
       referenceImagesUnsupported:
         "{{model}} prijme jeden obrázok a video ním začne. Pošli jeden obrázok alebo vyber video model, ktorý zvládne viac. Nič sme ti nestrhli.",
+      audioReferenceUnsupported:
+        "{{model}} nepodporuje zvukovú predlohu. Pozri pole inputs v models (modelType=video) a vyber model s podporou 'audio' alebo zvukovú predlohu odstráň. Nič sme ti nezaúčtovali.",
+      videoReferenceUnsupported:
+        "{{model}} nepodporuje videopredlohu. Pozri pole inputs v models (modelType=video) a vyber model s podporou 'video' alebo videopredlohu odstráň. Nič sme ti nezaúčtovali.",
       imageRequiredForModel:
         "{{model}} animuje obrázok. Pridaj úvodný obrázok a potom generuj znova.",
       inputMediaRequired:

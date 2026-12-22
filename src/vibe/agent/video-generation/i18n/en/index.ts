@@ -61,7 +61,7 @@ export const translations = {
     frameReferences: {
       label: "Frame References",
       description:
-        "Reference assets that steer the video. Each entry is { url, role }. role 'first' pins the exact opening frame and role 'last' pins the exact closing frame (needs last_frame support) — bookend frames are IMAGES ONLY, so both MUST be image URLs. role 'reference' (or no role) is a guiding asset that can be an image, audio, or video URL; its kind is auto-detected from the URL (.mp4/.webm/.mov as video, audio files as audio, everything else as image). A first or reference image switches the server to the cheapest image-capable model when needed.",
+        "Each reference has { url, role }. Use an image URL with role 'first' for the opening frame or 'last' for the closing frame. Check supportedFrameImages in models (modelType=video) for the selected model. Use 'reference' or omit role for a guiding image, audio file, or video. For audio and video references, the selected model's inputs must include 'audio' or 'video'.",
       placeholder: "https://example.com/first-frame.jpg",
     },
     negativePrompt: {
@@ -185,6 +185,10 @@ export const translations = {
       creditsFailed: "Failed to deduct credits for video generation",
       referenceImagesUnsupported:
         "{{model}} takes one image, used as the opening frame. Send one image, or pick a video model that takes several. You were not charged.",
+      audioReferenceUnsupported:
+        "{{model}} cannot use an audio reference. Check inputs in models (modelType=video) and choose a model that accepts 'audio', or remove the audio reference. You were not charged.",
+      videoReferenceUnsupported:
+        "{{model}} cannot use a video reference. Check inputs in models (modelType=video) and choose a model that accepts 'video', or remove the video reference. You were not charged.",
       imageRequiredForModel:
         "{{model}} animates an image. Add a start image, then generate again.",
       inputMediaRequired:

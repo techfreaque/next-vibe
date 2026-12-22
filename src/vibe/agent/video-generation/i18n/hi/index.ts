@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "फ़्रेम रेफ़रेंस",
       description:
-        "वीडियो को दिशा देने वाले रेफ़रेंस। हर एंट्री { url, role } होती है। role 'first' सटीक शुरुआती फ़्रेम तय करता है और role 'last' सटीक आख़िरी फ़्रेम (last_frame सपोर्ट चाहिए)। शुरू और अंत के फ़्रेम सिर्फ़ इमेज हो सकते हैं, इसलिए दोनों इमेज URL ही होने चाहिए। role 'reference' (या कोई role नहीं) गाइड करने वाला असेट है, जो इमेज, ऑडियो या वीडियो URL हो सकता है। इसका टाइप URL से अपने आप पहचाना जाता है (.mp4/.webm/.mov वीडियो, ऑडियो फ़ाइलें ऑडियो, बाकी सब इमेज)। first या reference इमेज हो तो ज़रूरत पड़ने पर सर्वर सबसे सस्ते इमेज-सक्षम मॉडल पर चला जाता है।",
+        "हर रेफ़रेंस का फ़ॉर्मैट { url, role } है। शुरुआती फ़्रेम के लिए इमेज URL के साथ 'first' और आख़िरी फ़्रेम के लिए 'last' दें। चुने हुए मॉडल के लिए models (modelType=video) में supportedFrameImages देखें। किसी इमेज, ऑडियो फ़ाइल या वीडियो को रेफ़रेंस बनाने के लिए 'reference' दें या role खाली छोड़ें। ऑडियो या वीडियो रेफ़रेंस के लिए मॉडल के inputs में क्रमशः 'audio' या 'video' होना चाहिए।",
       placeholder: "https://example.com/first-frame.jpg",
     },
     negativePrompt: {
@@ -185,6 +185,10 @@ export const translations: typeof enTranslations = {
       creditsFailed: "वीडियो जनरेशन के क्रेडिट नहीं कट पाए",
       referenceImagesUnsupported:
         "{{model}} सिर्फ़ एक इमेज लेता है और वीडियो उसी से शुरू होता है। एक इमेज भेजें या ऐसा वीडियो मॉडल चुनें जो कई इमेज लेता हो। आपसे कोई शुल्क नहीं लिया गया।",
+      audioReferenceUnsupported:
+        "{{model}} ऑडियो रेफ़रेंस नहीं लेता। models (modelType=video) में inputs देखें और 'audio' स्वीकार करने वाला मॉडल चुनें या ऑडियो रेफ़रेंस हटाएँ। आपसे कोई शुल्क नहीं लिया गया।",
+      videoReferenceUnsupported:
+        "{{model}} वीडियो रेफ़रेंस नहीं लेता। models (modelType=video) में inputs देखें और 'video' स्वीकार करने वाला मॉडल चुनें या वीडियो रेफ़रेंस हटाएँ। आपसे कोई शुल्क नहीं लिया गया।",
       imageRequiredForModel:
         "{{model}} इमेज को एनिमेट करता है। शुरुआती इमेज जोड़ें, फिर दोबारा बनाएँ।",
       inputMediaRequired:

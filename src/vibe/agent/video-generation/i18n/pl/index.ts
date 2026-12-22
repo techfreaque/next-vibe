@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "Referencje klatek",
       description:
-        "Zasoby referencyjne, które sterują wideo. Każdy wpis to { url, role }. role 'first' ustala dokładnie klatkę początkową, role 'last' dokładnie klatkę końcową (tylko przy obsłudze last_frame) — klatki brzegowe to WYŁĄCZNIE obrazy, więc obie MUSZĄ być adresami URL obrazów. role 'reference' (lub brak) to zasób prowadzący, który może być adresem URL obrazu, audio lub wideo; typ jest wykrywany z URL (.mp4/.webm/.mov jako wideo, pliki audio jako audio, reszta jako obraz). Obraz początkowy lub referencyjny przełącza w razie potrzeby na najtańszy model obsługujący obrazy.",
+        "Każda pozycja ma postać { url, role }. Użyj adresu obrazu i roli 'first' dla pierwszej klatki lub 'last' dla ostatniej. Sprawdź supportedFrameImages wybranego modelu w models (modelType=video). Obraz, plik audio lub film może służyć za materiał referencyjny z rolą 'reference' lub bez roli. W przypadku dźwięku lub filmu pole inputs modelu musi zawierać odpowiednio 'audio' lub 'video'.",
       placeholder: "https://przyklad.pl/pierwsza-klatka.jpg",
     },
     negativePrompt: {
@@ -185,6 +185,10 @@ export const translations: typeof enTranslations = {
       creditsFailed: "Nie udało się odjąć kredytów za generowanie wideo",
       referenceImagesUnsupported:
         "{{model}} przyjmuje jeden obraz i zaczyna od niego film. Wyślij jeden obraz albo wybierz model wideo, który obsłuży kilka. Nic nie pobraliśmy.",
+      audioReferenceUnsupported:
+        "{{model}} nie przyjmuje plików audio jako materiału referencyjnego. Sprawdź inputs w models (modelType=video) i wybierz model z obsługą 'audio' lub usuń plik audio. Nie pobraliśmy opłaty.",
+      videoReferenceUnsupported:
+        "{{model}} nie przyjmuje filmów jako materiału referencyjnego. Sprawdź inputs w models (modelType=video) i wybierz model z obsługą 'video' lub usuń film referencyjny. Nie pobraliśmy opłaty.",
       imageRequiredForModel:
         "{{model}} animuje obraz. Dodaj obraz startowy i wygeneruj ponownie.",
       inputMediaRequired:

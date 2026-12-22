@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "Referencias del marco",
       description:
-        "Activos de referencia que dirigen el vídeo. Cada entrada es { url, role }. role 'first' pins el marco de apertura exacto y el papel 'último' marca el marco de cierre exacto (necesidades) last_frame apoyo). marcos de lista son IMAGES ONLYAsí que ambos MUST ser URL de la imagen. el papel 'referencia' (o ningún papel) es un activo guía que puede ser una imagen, audio o vídeo URL; su tipo es auto-detectado de la URL (.mp4/.webm/.mov como vídeo, archivos de audio como audio, todo lo demás como imagen). Una imagen de primera o referencia cambia el servidor al modelo más barato de imagen cuando sea necesario.",
+        "Cada referencia tiene el formato { url, role }. Usa una URL de imagen con 'first' para el fotograma inicial o con 'last' para el final. Consulta supportedFrameImages del modelo elegido en models (modelType=video). Usa 'reference' o deja el rol vacío para aportar una imagen, un audio o un vídeo de referencia. Para el audio y el vídeo, inputs debe incluir 'audio' o 'video', respectivamente.",
       placeholder: "https://example.com/first-frame.jpg",
     },
     negativePrompt: {
@@ -192,6 +192,10 @@ export const translations: typeof enTranslations = {
         "Fallado para deducir créditos para la generación de vídeo",
       referenceImagesUnsupported:
         "{{model}} solo admite una imagen, que usa como primer fotograma. Envía una sola imagen o elige un modelo de vídeo que acepte varias. No se te ha cobrado nada.",
+      audioReferenceUnsupported:
+        "{{model}} no admite audio como referencia. Consulta inputs en models (modelType=video) y elige un modelo que admita 'audio' o quita el audio. No se te ha cobrado nada.",
+      videoReferenceUnsupported:
+        "{{model}} no admite vídeo como referencia. Consulta inputs en models (modelType=video) y elige un modelo que admita 'video' o quita el vídeo de referencia. No se te ha cobrado nada.",
       imageRequiredForModel:
         "{{model}} anima una imagen. Añade una imagen inicial y vuelve a generar.",
       inputMediaRequired:

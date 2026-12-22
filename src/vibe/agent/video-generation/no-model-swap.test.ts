@@ -28,7 +28,7 @@ async function setup(): Promise<{
   balance: ReturnType<typeof spyOn<typeof media, "checkMediaBalance">>;
   generate: (
     model: models.VideoGenModelId,
-    frameReferences: { role: "first" | "last"; url: string }[],
+    frameReferences: { role: "first" | "last" | "reference"; url: string }[],
   ) => ReturnType<typeof VideoGenerationRepository.generateVideo>;
 }> {
   const logger = createEndpointLogger(false, "en-US");
@@ -57,7 +57,7 @@ async function setup(): Promise<{
   );
   const generate = (
     model: models.VideoGenModelId,
-    frameReferences: { role: "first" | "last"; url: string }[],
+    frameReferences: { role: "first" | "last" | "reference"; url: string }[],
   ): ReturnType<typeof VideoGenerationRepository.generateVideo> =>
     VideoGenerationRepository.generateVideo(
       definition.POST.requestSchema.parse({
@@ -146,4 +146,28 @@ describe("no video model substitution", () => {
       mock.restore();
     }
   });
+
+  it.each([
+    ["clip.mp4", "post.errors.videoReferenceUnsupported"],
+    ["sound.mp3", "post.errors.audioReferenceUnsupported"],
+  ] as const)(
+    "names the unsupported reference in %s before any charge",
+    async (file, messageKey) => {
+      const { balance, generate } = await setup();
+      const id = models.VideoGenModelId.RUNWAY_GEN_4_5;
+      const requested = models.getVideoGenModelById(id);
+      if (!requested) {
+        return expect(requested).toBeDefined();
+      }
+      const result = await generate(id, [
+        { role: "reference", url: `https://example.test/${file}` },
+      ]);
+      expect(result).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        message: t(messageKey, { model: requested.name }),
+      });
+      expect(balance).not.toHaveBeenCalled();
+    },
+  );
 });

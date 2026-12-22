@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "Images de référence",
       description:
-        "Ressources de référence qui orientent la vidéo. Chaque entrée est { url, role }. Le rôle 'first' fixe exactement l'image d'ouverture et le rôle 'last' exactement l'image de fin (nécessite la prise en charge de last_frame) : ces images de début et de fin sont UNIQUEMENT des IMAGES, les deux DOIVENT donc être des URL d'images. Le rôle 'reference' (ou aucun rôle) désigne une ressource de guidage qui peut être une URL d'image, d'audio ou de vidéo ; son type est détecté d'après l'URL (.mp4/.webm/.mov en vidéo, fichiers audio en audio, tout le reste en image). Une image 'first' ou 'reference' fait basculer le serveur, si nécessaire, sur le modèle le moins cher qui accepte les images.",
+        "Chaque référence suit le format { url, role }. Utilisez une URL d’image avec 'first' pour l’image d’ouverture ou 'last' pour celle de fin. Vérifiez le champ supportedFrameImages du modèle choisi dans models (modelType=video). Utilisez 'reference' ou laissez le rôle vide pour fournir une image, un fichier audio ou une vidéo de référence. Pour l’audio ou la vidéo, le champ inputs doit contenir 'audio' ou 'video', respectivement.",
       placeholder: "https://example.com/first-frame.jpg",
     },
     negativePrompt: {
@@ -193,6 +193,10 @@ export const translations: typeof enTranslations = {
       creditsFailed: "Impossible de déduire les crédits de la génération vidéo",
       referenceImagesUnsupported:
         "{{model}} n'accepte qu'une image, qui ouvre la vidéo. Envoyez une seule image ou choisissez un modèle vidéo qui en prend plusieurs. Rien ne vous a été facturé.",
+      audioReferenceUnsupported:
+        "{{model}} ne prend pas en charge les fichiers audio de référence. Consultez inputs dans models (modelType=video) et choisissez un modèle qui accepte 'audio', ou retirez le fichier audio. Rien ne vous a été facturé.",
+      videoReferenceUnsupported:
+        "{{model}} ne prend pas en charge les vidéos de référence. Consultez inputs dans models (modelType=video) et choisissez un modèle qui accepte 'video', ou retirez la vidéo de référence. Rien ne vous a été facturé.",
       imageRequiredForModel:
         "{{model}} anime une image. Ajoutez une image de départ, puis relancez la génération.",
       inputMediaRequired:
