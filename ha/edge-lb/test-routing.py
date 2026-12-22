@@ -1063,6 +1063,12 @@ https://:{h2_ingress} {{
                 headers={**ws_headers, **relay},
             )
             assert response.status == 503
+            drained_frame = "00000000-0000-4000-8000-000000000008"
+            response, _ = request(
+                f"/ws/events?requestId={drained_frame}", "POST", '["{}"]',
+                port=peer_ingress, headers=relay,
+            )
+            assert response.status == 503
             tagged_relay = {**relay, "X-HA-Admission-Health": "1"}
             response, _ = request("/_ha/admit?fixture=health", port=peer_ingress, headers=tagged_relay)
             assert response.status == 204
@@ -1219,7 +1225,11 @@ https://:{h2_ingress} {{
                 event_stream_ws: (200, "info", "local-first-selection"),
                 canceled_event_stream_ws: (0, "info", "local-first-selection"),
                 drained_ws: (503, "error", "drained-peer-admission"),
+                drained_frame: (503, "error", "drained-peer-admission"),
             }, websocket_access
+            assert websocket_access[event_stream_ws]["edge_method"] == "GET", websocket_access[event_stream_ws]
+            assert websocket_access[drained_frame]["edge_method"] == "POST", websocket_access[drained_frame]
+            assert websocket_access[drained_frame]["edge_request_outcome"] == "pre-dispatch", websocket_access[drained_frame]
             for event in websocket_access.values():
                 assert not {"request", "resp_headers", "user_id", "upstream"} & event.keys(), event
                 assert "fixture-only" not in json.dumps(event), event

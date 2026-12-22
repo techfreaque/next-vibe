@@ -1284,7 +1284,7 @@ def runtime_diagnostic_receipt(role, line, domain):
                 surface = "health or drain check"
             else:
                 surface = "request"
-            details = {}
+            details = reporter.request_dispatch_fields(event)
             for src, dst in (
                 ("edge_phase", "edgePhase"),
                 ("upstream_readiness", "upstreamReadiness"),

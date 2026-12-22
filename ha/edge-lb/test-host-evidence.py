@@ -90,6 +90,35 @@ class Evidence(unittest.TestCase):
             },
         )
 
+    def test_user_503_receipt_preserves_latest_dispatch_fields_without_new_groups(self):
+        response = {
+            "logger": edge.FAILURE_LOGGER,
+            "ts": 1765639800,
+            "edge": "s2",
+            "edge_phase": "local-first-selection",
+            "status": 503,
+            "edge_path": "/ws/events",
+        }
+        events = [
+            {**response, "edge_method": "GET", "edge_request_outcome": "private-value"},
+            {**response, "ts": response["ts"] + 1, "edge_method": "POST", "edge_request_outcome": "pre-dispatch"},
+        ]
+        proc = MagicMock(returncode=0, stdout="\n".join(map(json.dumps, events)), stderr="")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(edge.subprocess, "run", return_value=proc):
+            reports, _, _, _ = edge.collect(
+                {"node": "s2", "caddy": "fixture", "zone_dir": tmp, "drain_dir": tmp},
+                "2026-01-03T08:00:00Z",
+            )
+        self.assertEqual(len(reports), 1)
+        metadata = reports[0]["metadata"][0]
+        self.assertEqual(metadata["occurrences"], 2)
+        self.assertEqual(metadata["hostRuntimeReceipt"], {
+            "edgeMethod": "POST", "edgeRequestOutcome": "pre-dispatch",
+        })
+        self.assertEqual(edge.request_dispatch_fields({
+            "edge_method": "private-method", "edge_request_outcome": "private-value",
+        }), {})
+
     def test_peer_admission_under_host_steal_joins_the_readiness_steal_group(self):
         base = {
             "logger": edge.FAILURE_LOGGER,
@@ -1509,6 +1538,7 @@ class Evidence(unittest.TestCase):
             "status": 503,
             "edge_phase": "peer-relay",
             "edge_path": "/_ha/ready",
+            "edge_method": "GET",
             "upstream_readiness": "v1-renderer-unavailable",
             "upstream_readiness_detail": "renderer-deadline",
         }
@@ -1518,6 +1548,7 @@ class Evidence(unittest.TestCase):
             ("error", "Caddy health or drain check returned HTTP 503", {
                 "edgePhase": "peer-relay",
                 "edgePath": "/_ha/ready",
+                "edgeMethod": "GET",
                 "upstreamReadiness": "v1-renderer-unavailable",
                 "upstreamReadinessDetail": "renderer-deadline",
             }, None),

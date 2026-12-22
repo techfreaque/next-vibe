@@ -1,6 +1,10 @@
 # Arguments: own HTTP app, peer public IPv4, own drain-file name.
 route {
 	vars edge_phase ingress
+	# The redacted failure log needs to distinguish stream opens from frame POSTs.
+	@receipted_method method GET HEAD POST PUT PATCH DELETE OPTIONS CONNECT
+	log_append @receipted_method edge_method {http.request.orig_method}
+	log_append edge_request_outcome {http.response.header.X-Ha-Request-Outcome}
 	@ws_close_trace path /ws
 	vars @ws_close_trace ws_close_hop public-edge
 	header {

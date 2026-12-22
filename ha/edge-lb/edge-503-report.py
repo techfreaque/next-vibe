@@ -59,6 +59,7 @@ FAILURE_LOGGER = "http.log.access.unbottled_failures"
 # drained for the r1211f swap; s1 logged no failure for it).
 NOT_USER_PHASES = {"readiness", "drained-peer-admission"}
 NOT_USER_SURFACES = {"ha-admission-health"}
+RECEIPTED_METHODS = {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "CONNECT"}
 # 503s the app's own proxy chose and already counts as an operational outcome:
 # the anonymous-render cap answers a burst with its auto-retrying page
 # (`[Proxy] Anonymous page render over the network or node cap answered with
@@ -169,6 +170,16 @@ def is_reportable_failure(event: dict) -> bool:
     )
 
 
+def request_dispatch_fields(event: dict) -> dict[str, str]:
+    fields = {}
+    method = event.get("edge_method")
+    if isinstance(method, str) and method in RECEIPTED_METHODS:
+        fields["edgeMethod"] = method
+    if event.get("edge_request_outcome") == "pre-dispatch":
+        fields["edgeRequestOutcome"] = "pre-dispatch"
+    return fields
+
+
 def is_app_counted(event: dict) -> bool:
     return event.get("upstream_readiness") in APP_COUNTED_READINESS
 
@@ -251,7 +262,7 @@ def collect(
     first: dict[tuple[str, ...], float] = {}
     last: dict[tuple[str, ...], float] = {}
     samples: dict[tuple[str, ...], list[str]] = {}
-    readiness_details: dict[tuple[str, ...], str] = {}
+    latest_receipts: dict[tuple[str, ...], dict[str, str]] = {}
     lead_failures: dict[tuple[str, ...], set[str]] = {}
     handoff_routes: dict[tuple[str, ...], set[str]] = {}
     newest: float | None = None
@@ -288,11 +299,11 @@ def collect(
             handoff_routes.setdefault(key, set()).add(route_kind)
         if ts >= last.get(key, ts):
             last[key] = ts
+            latest_receipt = request_dispatch_fields(event)
             detail = readiness_detail(event)
             if detail:
-                readiness_details[key] = detail
-            else:
-                readiness_details.pop(key, None)
+                latest_receipt["upstreamReadinessDetail"] = detail
+            latest_receipts[key] = latest_receipt
         rid = event.get("edge_ingress_request_id") or event.get("edge_request_id")
         if isinstance(rid, str) and len(samples.setdefault(key, [])) < SAMPLE_IDS:
             samples[key].append(rid)
@@ -308,9 +319,7 @@ def collect(
             "edgeWindowEndedAt": iso(last[key]),
             "edgeRequestIds": ",".join(samples.get(key, [])),
         })
-        receipt: dict[str, str | list[str]] = {}
-        if key in readiness_details:
-            receipt["upstreamReadinessDetail"] = readiness_details[key]
+        receipt: dict[str, str | list[str]] = {**latest_receipts[key]}
         if key in lead_failures:
             receipt["leadFailurePhases"] = sorted(lead_failures[key])
         if key in handoff_routes:
