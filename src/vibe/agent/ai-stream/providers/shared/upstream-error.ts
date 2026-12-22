@@ -40,7 +40,8 @@ export function summarizeUpstreamError(
     };
   }
   const title = TITLE_PATTERN.exec(rawBody)?.[1]?.trim() || "HTML error page";
-  const isCloudflareBlock = /cloudflare/i.test(title) || cfRay !== null;
+  const isCloudflareBlock =
+    status < 500 && (/cloudflare/i.test(title) || cfRay !== null);
   const summary = `${label} edge returned ${status} "${title}"${
     isCloudflareBlock ? " (Cloudflare block/challenge)" : ""
   }${cfRay ? `, cf-ray ${cfRay}` : ""}`;

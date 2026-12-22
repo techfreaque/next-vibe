@@ -59,6 +59,10 @@ it("shares a failed quota refresh across chat and status readers and honors Retr
         retryAfter: "300",
       }),
     );
+    const loggedMeta = warn.mock.calls[0]?.[1];
+    expect(JSON.stringify(loggedMeta)).not.toContain(
+      "Cloudflare block/challenge",
+    );
 
     await loadQuotaRouteStatuses(logger, now + QUOTA_REFRESH_MS);
     expect(transport).toHaveBeenCalledTimes(1);
