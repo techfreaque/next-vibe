@@ -1,6 +1,8 @@
 import { describe, expect, it, mock } from "bun:test";
+import { createHash } from "node:crypto";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { recordToolRefusal } from "next-vibe/core/route/tool-refusal-evidence";
+import { takeOccurrenceEvidence } from "next-vibe/logger/db-persist";
 import {
   noteErrorLogged,
   runWithErrorLogListener,
@@ -125,10 +127,11 @@ describe("logToolCallFailure", () => {
 
   it("writes one error row per call with the grouping fields", () => {
     const { logger, error } = recordingLogger();
+    const toolCallId = `call-${crypto.randomUUID()}`;
     logToolCallFailure({
       ...base,
       logger,
-      toolCallId: `call-${crypto.randomUUID()}`,
+      toolCallId,
       error: fail({
         message: t("errors.toolExecutionError"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -141,6 +144,19 @@ describe("logToolCallFailure", () => {
       errorKey: ErrorResponseTypes.VALIDATION_ERROR.errorKey,
       failureClass: "model-input",
     });
+    const report = error.mock.calls[0]?.[1];
+    if (report === undefined) {
+      expect.unreachable("fixture error must log a report");
+      return;
+    }
+    const { meta, evidence } = takeOccurrenceEvidence([report]);
+    expect(evidence).toMatchObject({
+      toolCallTag: createHash("sha256").update(toolCallId).digest("base64url").slice(0, 12),
+      messageDigest: expect.stringMatching(/^[0-9a-f]{8}$/),
+      model: base.model,
+    });
+    expect(JSON.stringify(meta)).not.toContain("occurrenceEvidence");
+    expect(JSON.stringify(report)).not.toContain(toolCallId);
   });
 
   it("keeps an in-process refusal's denial code and evidence (prod rrsUaiaP)", () => {
@@ -212,6 +228,7 @@ describe("logToolCallFailure", () => {
       expect(error.mock.calls[0]?.[1]).toMatchObject({
         failureClass: "model-input",
         dispatchStage: dispatch,
+        occurrenceEvidence: expect.objectContaining({ dispatchStage: dispatch }),
       });
       expect(parsed).toEqual(refusal);
     },

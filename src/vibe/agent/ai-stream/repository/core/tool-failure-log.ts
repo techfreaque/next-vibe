@@ -259,7 +259,21 @@ export function logToolCallFailure(params: {
   if (isToolCreditRefusal(error)) {
     logger.info(OperationalOutcome.TOOL_OUT_OF_CREDITS_REFUSED, evidence);
   } else {
-    logger.error(TOOL_CALL_FAILED, evidence);
+    // The row's metadata is replaced on every hit. Retain the deciding stage
+    // and refusal digest for individual calls in the existing evidence ring.
+    logger.error(TOOL_CALL_FAILED, {
+      ...evidence,
+      occurrenceEvidence: {
+        toolCallTag: createHash("sha256")
+          .update(params.toolCallId)
+          .digest("base64url")
+          .slice(0, 12),
+        model: evidence.model,
+        messageDigest: evidence.messageDigest,
+        routeStage: source?.stage,
+        dispatchStage,
+      },
+    });
   }
 }
 
