@@ -19,6 +19,7 @@ import {
   asc,
   desc,
   eq,
+  gt,
   gte,
   inArray,
   isNotNull,
@@ -41,7 +42,7 @@ import { GraphResolution } from "next-vibe/dataflow/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { loadOwnerSelfPurchaseExternalIds } from "@/chart-of-accounts/shared/owner-equity-db";
-import { creditTransactions, creditWallets } from "@/credits/db";
+import { creditHolds, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryover } from "@/credits/usage-filter";
 import { sendViaPlatformMailer } from "@/messenger/system-mailbox/platform-send";
@@ -387,11 +388,37 @@ export const defaultFinanceDeps: FinanceDeps = {
       const freeCredits = wallets.reduce((t, w) => t + w.freeCredits, 0);
       // Billed by the provider, charged to no user: explains wallet vs ledger.
       const absorbedUsd = await absorbedCostUsd({ from, to, apiProviders });
+      // Active credit holds created in [from, to) that are still live at `to`:
+      // async jobs (e.g. Venice /video/queue) debit the prepaid wallet at
+      // submission while credit_transactions settles minutes later.
+      const [inFlightHolds] =
+        legacyIds.length > 0
+          ? await db
+              .select({
+                heldCredits:
+                  sql<number>`coalesce(sum(${creditHolds.amount}), 0)`.mapWith(
+                    Number,
+                  ),
+              })
+              .from(creditHolds)
+              .where(
+                and(
+                  inArray(sql<string>`${creditHolds.modelId}`, legacyIds),
+                  gte(creditHolds.createdAt, from),
+                  lt(creditHolds.createdAt, to),
+                  gt(creditHolds.expiresAt, to),
+                ),
+              )
+          : [{ heldCredits: 0 }];
+      const inFlightHoldCostUsd = listedCreditsToProviderCostUsd(
+        inFlightHolds?.heldCredits ?? 0,
+      );
       return {
         calls: totals?.calls ?? 0,
         upstreamCostUsd: totals?.upstreamCostUsd ?? 0,
         estimatedUpstreamCostUsd: totals?.estimatedUpstreamCostUsd ?? 0,
         absorbedCostUsd: absorbedUsd,
+        inFlightHoldCostUsd,
         billedCredits: round2(billedCredits),
         packCredits: round2(billedCredits - freeCredits),
         freeCredits: round2(freeCredits),

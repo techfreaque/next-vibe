@@ -31,6 +31,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
+  creditHolds,
   creditTransactions,
   creditWallets,
   type UsageProviderRequest,
@@ -476,6 +477,69 @@ describe("detectProviderAnomalies", () => {
         ledgerPackCredits: 0,
       },
     });
+  });
+
+  it("counts live in-flight credit holds next to the ledger without causing false ledger-above-provider alerts", () => {
+    // Venice debited $4.63 in the window; $3.30 settled and a $1.30
+    // wan-3-0-uncensored video hold was still in flight across the snapshot.
+    const alerts = detectProviderAnomalies({
+      ...base,
+      thresholds: { ...DEFAULT_THRESHOLDS, hourlySpendCapUsd: 25 },
+      spendUsd: 4.63,
+      elapsedHours: 1,
+      trailing: baselineAt(0.9),
+      ledgerUsage: {
+        upstreamCostUsd: 3.3,
+        estimatedUpstreamCostUsd: 2.72,
+        inFlightHoldCostUsd: 1.3,
+        calls: 30,
+        billedCredits: 558,
+        packCredits: 558,
+        freeCredits: 0,
+        walletCount: 3,
+        topWallets: [{ wallet: "user u-1", credits: 444 }],
+      },
+    });
+    expect(alerts.length).toBeGreaterThan(0);
+    for (const alert of alerts) {
+      expect(alert.severity).toBe(AlertSeverity.WARNING);
+      expect(alert.metadata).toMatchObject({
+        ledgerExplained: true,
+        ledgerAboveProvider: false,
+        ledgerUnderRecorded: false,
+        ledgerInFlightHoldCostUsd: 1.3,
+        ledgerShortfallUsd: 0.03,
+      });
+    }
+
+    // Completion-billed provider: wallet only reflects settled $3.30 even
+    // while a $1.30 hold is in flight -> still explained, not ledger-above-provider.
+    const completionAlerts = detectProviderAnomalies({
+      ...base,
+      thresholds: { ...DEFAULT_THRESHOLDS, hourlySpendCapUsd: 25 },
+      spendUsd: 3.3,
+      elapsedHours: 1,
+      trailing: baselineAt(0.9),
+      ledgerUsage: {
+        upstreamCostUsd: 3.3,
+        inFlightHoldCostUsd: 1.3,
+        calls: 30,
+        billedCredits: 558,
+        packCredits: 558,
+        freeCredits: 0,
+        walletCount: 3,
+        topWallets: [{ wallet: "user u-1", credits: 444 }],
+      },
+    });
+    expect(completionAlerts.length).toBeGreaterThan(0);
+    for (const alert of completionAlerts) {
+      expect(alert.severity).toBe(AlertSeverity.WARNING);
+      expect(alert.metadata).toMatchObject({
+        ledgerExplained: true,
+        ledgerAboveProvider: false,
+        ledgerInFlightHoldCostUsd: 1.3,
+      });
+    }
   });
 
   it("counts absorbed generation attempts next to the ledger", () => {
@@ -2239,6 +2303,7 @@ describe("finance ingest (mocked externals)", () => {
       upstreamCostUsd: 0,
       estimatedUpstreamCostUsd: 0,
       absorbedCostUsd: 0,
+      inFlightHoldCostUsd: 0,
       packCredits: 0,
       freeCredits: 0,
       walletCount: 0,
@@ -2932,6 +2997,47 @@ describe("finance ingest (mocked externals)", () => {
     } finally {
       await db.delete(providerGenerationAttempts).where(eq(providerGenerationAttempts.id, messageId));
       await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
+    }
+  });
+
+  it("includes live in-flight credit holds in usageBreakdown for the window", async () => {
+    const at = new Date(Date.UTC(2031, 2, 4, 13, 0));
+    const windowEnd = new Date(at.getTime() + 60_000);
+    const liveHoldId = crypto.randomUUID();
+    const expiredHoldId = crypto.randomUUID();
+    const poolKey = `test-finance-hold-${liveHoldId}`;
+    await db.insert(creditHolds).values([
+      {
+        id: liveHoldId,
+        poolKey,
+        amount: 221.824233,
+        modelId: VideoGenModelId.WAN_3_0_UNCENSORED,
+        createdAt: new Date(at.getTime() + 10_000),
+        expiresAt: new Date(windowEnd.getTime() + 60_000),
+      },
+      {
+        id: expiredHoldId,
+        poolKey,
+        amount: 100,
+        modelId: VideoGenModelId.WAN_3_0_UNCENSORED,
+        createdAt: new Date(at.getTime() + 5_000),
+        expiresAt: new Date(windowEnd.getTime() - 1_000),
+      },
+    ]);
+    try {
+      const ledger = await defaultFinanceDeps.usageLedger.usageBreakdown(
+        [ApiProvider.VENICE_AI],
+        at,
+        windowEnd,
+      );
+      expect(ledger.inFlightHoldCostUsd).toBeCloseTo(
+        listedCreditsToProviderCostUsd(221.824233),
+        6,
+      );
+    } finally {
+      await db
+        .delete(creditHolds)
+        .where(eq(creditHolds.poolKey, poolKey));
     }
   });
 

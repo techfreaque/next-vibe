@@ -707,6 +707,14 @@ export interface LedgerUsageBreakdown {
    * the wallet's gap to the ledger.
    */
   absorbedCostUsd?: number;
+  /**
+   * Estimated upstream USD for live credit_holds created in [from, to) that
+   * have not yet settled at `to` (e.g. an async video job debited by the
+   * provider on queue submission while still polling). Not part of
+   * upstreamCostUsd: it explains early wallet debits without double-counting
+   * when the job settles in the next window.
+   */
+  inFlightHoldCostUsd?: number;
   /** Part of billedCredits paid from packs (purchased, subscription, earned, bonus). */
   packCredits: number;
   /** Part of billedCredits paid from the free allowance. */
@@ -801,6 +809,7 @@ const providerSpendAlertMetadata = z.object({
   ledgerUpstreamCostUsd: z.number().nullable(),
   ledgerEstimatedUpstreamCostUsd: z.number().optional(),
   ledgerAbsorbedCostUsd: z.number().optional(),
+  ledgerInFlightHoldCostUsd: z.number().optional(),
   providerReceiptCostUsd: z.number().optional(),
   providerReceiptsMatch: z.boolean().optional(),
   ledgerShortfallUsd: z.number().optional(),
@@ -978,11 +987,17 @@ export function detectProviderAnomalies(input: {
   // Provider cost the customer debit could not cover is part of the wallet
   // spend. The reconcile counts it alongside the covered ledger cost.
   const absorbedCost = input.ledgerUsage?.absorbedCostUsd ?? 0;
-  const explainedCost = ledgerCost === null ? null : ledgerCost + absorbedCost;
+  // Live credit_holds at the window end represent in-flight requests whose
+  // provider wallet debit can precede customer settlement (e.g. Venice video
+  // queue). They explain wallet drops without turning a completion-billed
+  // provider into a spurious ledger-above-provider alert.
+  const inFlightHoldCost = input.ledgerUsage?.inFlightHoldCostUsd ?? 0;
+  const settledCost = ledgerCost === null ? null : ledgerCost + absorbedCost;
+  const explainedCost =
+    settledCost === null ? null : settledCost + inFlightHoldCost;
   const ledgerAboveProvider =
-    explainedCost !== null &&
-    explainedCost >
-      input.spendUsd * (1 + FINANCE_CONFIG.providerLedgerTolerance);
+    settledCost !== null &&
+    settledCost > input.spendUsd * (1 + FINANCE_CONFIG.providerLedgerTolerance);
   const ledgerExplained =
     explainedCost !== null &&
     explainedCost > 0 &&
@@ -1035,6 +1050,9 @@ export function detectProviderAnomalies(input: {
     ledgerEstimatedUpstreamCostUsd: round2(estimatedCost),
     ...(absorbedCost > 0
       ? { ledgerAbsorbedCostUsd: round2(absorbedCost) }
+      : {}),
+    ...(inFlightHoldCost > 0
+      ? { ledgerInFlightHoldCostUsd: round2(inFlightHoldCost) }
       : {}),
     ...(receiptCost !== undefined && receiptCost > 0
       ? { providerReceiptCostUsd: round2(receiptCost), providerReceiptsMatch }
