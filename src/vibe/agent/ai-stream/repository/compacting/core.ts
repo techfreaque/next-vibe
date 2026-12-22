@@ -50,7 +50,12 @@ import {
   takeOpenUncensoredCharge,
 } from "../../providers/openuncensored";
 import type { ProviderFamilyHold } from "../../providers/route-stall-breaker";
+import {
+  isProviderRequestFailureLogged,
+  markProviderFailureLogged,
+} from "../../providers/shared/provider-failure-receipt";
 import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
+import { readNanoGptStreamReceiptId } from "../../providers/shared/upstream-cost";
 import { isStreamAbort } from "../core/constants";
 import {
   compactingDoneCharge,
@@ -1117,6 +1122,7 @@ export async function runCompactingLLM(params: {
             servingConfig = next;
             providerTiming.apiProvider = next.apiProvider;
             providerTiming.providerModel = next.providerModel;
+            providerTiming.providerRequestId = undefined;
           },
         )
       : providerModel;
@@ -1132,14 +1138,19 @@ export async function runCompactingLLM(params: {
   const failureEvidence = (error: Error): CompactingFailureEvidence => {
     const lastAttempt = RetryError.isInstance(error) ? error.lastError : error;
     const upstream = APICallError.isInstance(lastAttempt) ? lastAttempt : null;
+    const providerRequestId =
+      (upstream ? upstreamHttpAttempt(upstream).providerRequestId : null) ??
+      providerTiming.providerRequestId ??
+      null;
+    if (isProviderRequestFailureLogged(providerRequestId)) {
+      markProviderFailureLogged(error);
+    }
     return {
       model,
       apiProvider: servingConfig.apiProvider,
       providerModel: servingConfig.providerModel,
       upstreamStatus: upstream?.statusCode ?? null,
-      providerRequestId: upstream
-        ? upstreamHttpAttempt(upstream).providerRequestId
-        : null,
+      providerRequestId,
       upstreamConnectionCodes: upstreamConnectionCodes(upstream),
       upstreamDisconnectCode: upstream
         ? upstreamDisconnectCode(upstream)
@@ -1397,19 +1408,26 @@ export async function runCompactingLLM(params: {
     };
     for await (const part of streamResult.fullStream) {
       if (part.type === "raw") {
-        // Raw chunks only carry the replace marker here; the parsed parts
-        // follow as usual. The dropped attempt's text leaves the summary and
-        // the live view; the retry's answer is the whole summary.
+        // The dropped attempt's text and receipt must leave the summary.
         if (garbledRetryMarkerSchema.safeParse(part.rawValue).success) {
           compactedSummary = "";
           summaryLoopCheckedAt = 0;
           reasoningTail = "";
           reasoningLoopCheckedAt = 0;
+          providerTiming.providerRequestId = undefined;
           inlineThink = new InlineThinkSplitter();
           providerTiming.summaryRetries =
             (providerTiming.summaryRetries ?? 0) + 1;
           if (!background) {
             ctx.dbWriter.emitContentReplaced(compactingMessageId, "");
+          }
+        }
+        if (servingConfig.apiProvider === ApiProvider.NANO_GPT) {
+          // On an SSE error the SDK may never emit response metadata or a
+          // finish. The wrapper's attempt receipt still names its error row.
+          const receipt = readNanoGptStreamReceiptId(part.rawValue);
+          if (receipt !== undefined) {
+            providerTiming.providerRequestId = receipt ?? undefined;
           }
         }
         continue;

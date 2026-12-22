@@ -2,7 +2,7 @@ import type {
   LanguageModelV4StreamPart,
   LanguageModelV4StreamResult,
 } from "@ai-sdk/provider";
-import { APICallError, type ModelMessage } from "ai";
+import { APICallError, type ModelMessage, StreamProviderError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { afterAll, beforeEach, expect, it, spyOn } from "bun:test";
 import {
@@ -23,6 +23,10 @@ import { CreditRepository } from "@/credits/repository";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
 import { createOpenUncensored } from "../../providers/openuncensored";
+import {
+  isProviderFailureLogged,
+  markProviderRequestFailureLogged,
+} from "../../providers/shared/provider-failure-receipt";
 import { AbortReason, StreamAbortError } from "../core/constants";
 import { worstCaseInputCredits } from "../core/input-cost-gate";
 import { worstCaseOutputCredits } from "../core/output-cost-cap";
@@ -94,12 +98,17 @@ it.each([
   { outcome: "input-context-exceeded" },
   { outcome: "near-parasail-window" },
   { outcome: "response-reset" },
+  { outcome: "nano-gpt-terminal-failure" },
+  { outcome: "nano-gpt-failure-after-replacement" },
 ])(
   "attributes an empty compaction stream with $outcome",
   async ({ outcome }) => {
     const nearParasailWindow = outcome === "near-parasail-window";
     const minimaxSummary = outcome === "minimax-summary";
     const nanoGptSummary = outcome === "nano-gpt-qwen-summary";
+    const replacedNanoGptAttempt = outcome === "nano-gpt-failure-after-replacement";
+    const nanoGptFailure =
+      outcome === "nano-gpt-terminal-failure" || replacedNanoGptAttempt;
     const kimiSummary = outcome === "kimi-summary";
     const completedSummary =
       outcome === "flagship-summary" || minimaxSummary || nanoGptSummary || kimiSummary;
@@ -146,6 +155,24 @@ it.each([
         stream: new ReadableStream<LanguageModelV4StreamPart>({
           start(controller): void {
             controller.enqueue({ type: "stream-start", warnings: [] });
+            if (nanoGptFailure) {
+              const attempt = "compaction-terminal-fixture";
+              markProviderRequestFailureLogged(attempt);
+              controller.enqueue({ type: "raw", rawValue: { nano_gpt_receipt_id: attempt } });
+              if (replacedNanoGptAttempt) {
+                controller.enqueue({
+                  type: "raw",
+                  rawValue: { unbottled_garbled_retry: { rule: "upstream-body-read", host: "nano-gpt" } },
+                });
+                controller.enqueue({ type: "raw", rawValue: { nano_gpt_receipt_id: "compaction-unlogged-replacement" } });
+              }
+              controller.enqueue({
+                type: "error",
+                error: new StreamProviderError({ message: "Service temporarily unavailable. Please try again later." }),
+              });
+              controller.close();
+              return;
+            }
             if (outcome === "response-reset") {
               controller.enqueue({
                 type: "error",
@@ -235,7 +262,7 @@ it.each([
       const model =
         minimaxSummary
           ? ChatModelId.MINIMAX_M3_1_FLASH
-          : nanoGptSummary
+          : nanoGptSummary || nanoGptFailure
             ? ChatModelId.QWEN4_UNCENSORED_TEE
           : kimiSummary
             ? ChatModelId.KIMI_K3_1_PRO_UNCENSORED
@@ -247,7 +274,7 @@ it.each([
       const apiProvider =
         minimaxSummary
           ? ApiProvider.OPENROUTER
-          : nanoGptSummary
+          : nanoGptSummary || nanoGptFailure
             ? ApiProvider.NANO_GPT
           : outcome === "input-context-exceeded" || nearParasailWindow
             ? ApiProvider.UNCENSORED_AI
@@ -369,6 +396,20 @@ it.each([
         const requestedOutput = providerModel.doStreamCalls[0]?.maxOutputTokens;
         expect(requestedOutput).toBeGreaterThan(1024);
         expect(requestedOutput).toBeLessThan(4096);
+        return;
+      }
+
+      if (nanoGptFailure) {
+        expect(result.status).toBe("stream-error");
+        if (result.status === "stream-error") {
+          expect(result.evidence.providerRequestId).toBe(
+            replacedNanoGptAttempt
+              ? "compaction-unlogged-replacement"
+              : "compaction-terminal-fixture",
+          );
+          expect(isProviderFailureLogged(result.error)).toBe(!replacedNanoGptAttempt);
+        }
+        expect(emitDone).not.toHaveBeenCalled();
         return;
       }
 
