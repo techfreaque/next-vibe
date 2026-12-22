@@ -21,7 +21,7 @@ import { leads } from "next-vibe/identity/lead/db";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
@@ -1054,7 +1054,7 @@ describe("Unpaid signup series", () => {
     await db.update(users)
       .set({ createdAt: day(-8) })
       .where(eq(users.id, firstChatId));
-    const now = new Date(day(1).getTime() + HOUR);
+    const now = new Date(day(1).getTime() + 3 * HOUR);
     await db.insert(lifecycleEnrollments).values({
       email: firstChat,
       userId: firstChatId,
@@ -1073,18 +1073,30 @@ describe("Unpaid signup series", () => {
     });
 
     const mailer = recordingTransport();
-    const result = await runLifecycle({
-      now,
-      settings: { ...live, maxSendsPerRun: 1 },
-      logger,
-      dryRun: false,
-      transport: mailer.transport,
-      onlyEmails: [signup, firstChat, billing],
-    });
+    const error = vi.spyOn(logger, "error");
+    try {
+      const result = await runLifecycle({
+        now,
+        settings: { ...live, maxSendsPerRun: 1 },
+        logger,
+        dryRun: false,
+        transport: mailer.transport,
+        onlyEmails: [signup, firstChat, billing],
+      });
 
-    expect(result.sent).toBe(2);
-    expect(mailer.sent.map((mail) => mail.to)).toEqual([firstChat, billing]);
-    expect((await enrollmentFor(signup))?.nextStep).toBe(0);
+      expect(result.sent).toBe(2);
+      expect(mailer.sent.map((mail) => mail.to)).toEqual([firstChat, billing]);
+      expect((await enrollmentFor(signup))?.nextStep).toBe(0);
+      expect(error).toHaveBeenCalledWith(
+        "[Lifecycle] Due steps are waiting past the alert window",
+        expect.objectContaining({
+          signupOnly: true,
+          refusalDetail: expect.objectContaining({ waiting: 1 }),
+        }),
+      );
+    } finally {
+      error.mockRestore();
+    }
   });
 
   it("exits a step held back past the enroll window instead of sending it late", async () => {

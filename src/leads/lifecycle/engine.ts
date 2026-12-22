@@ -655,8 +655,13 @@ export async function advanceDue(opts: {
   // Steps still waiting long after they fell due mean the send budget does
   // not keep up with intake. Nothing reported this before: on 2026-12-19
   // 1,247 signup steps waited up to 5.5 h with every run "completed".
-  const [overdue] = await db
+  const signupSeries =
+    sql<boolean>`${lifecycleEnrollments.journey} = ${LifecycleJourney.UNPAID_SIGNUP}`.as(
+      "signup_series",
+    );
+  const overdueGroups = await db
     .select({
+      signupOnly: signupSeries,
       waiting: count(),
       // Waiting time counts from when the step was scheduled. next_due_at
       // moves on every hold (unreachable domain, failed send), so measuring
@@ -675,13 +680,17 @@ export async function advanceDue(opts: {
           ? inArray(lifecycleEnrollments.email, onlyEmails)
           : undefined,
       ),
-    );
-  if (overdue && overdue.waiting > 0 && overdue.oldest) {
+    )
+    .groupBy(signupSeries);
+  for (const overdue of overdueGroups) {
+    if (!overdue.oldest) {
+      continue;
+    }
     opts.logger.error(
       "[Lifecycle] Due steps are waiting past the alert window",
       {
         alertAfterMinutes: OVERDUE_ALERT_MS / 60_000,
-        signupOnly: opts.signupOnly === true,
+        signupOnly: overdue.signupOnly,
         // Counts change every run; at the top level each run's values made
         // a new error group (prod 2026-12-19: 646 vs 629 waiting split one
         // backlog into two rows). The send cap is a setting raised while a
