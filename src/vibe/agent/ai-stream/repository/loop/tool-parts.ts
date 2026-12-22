@@ -1360,7 +1360,17 @@ export async function onToolError(
         ErrorResponseTypes.VALIDATION_ERROR,
       );
     }
-    return emitOriginalToolError(state, part, toolMessageId, recovered);
+    const unknownUnmatchedTool =
+      !part.providerExecuted && !(await getEndpoint(part.toolName));
+    return emitOriginalToolError(
+      state,
+      part,
+      toolMessageId,
+      recovered,
+      unknownUnmatchedTool
+        ? ErrorResponseTypes.INVALID_REQUEST_ERROR
+        : ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    );
   }
 
   const { messageId: toolMessageId, toolCallData } = pendingToolMessage;
@@ -1395,8 +1405,16 @@ export async function onToolError(
     // Could be unknown tool or just disabled - check if it exists at all
     const unknownEndpoint = await getEndpoint(part.toolName);
     if (!unknownEndpoint) {
-      // Tool doesn't exist at all - emit the original error
-      return emitOriginalToolError(state, part, toolMessageId, toolCallData);
+      // Tool doesn't exist in the catalog: classify as model input (400),
+      // matching execute-tool's tool-route-not-in-local-catalog, never 500
+      // provider failure (prod 2026-12-22 umTlGGtCnFYW6Q-S).
+      return emitOriginalToolError(
+        state,
+        part,
+        toolMessageId,
+        toolCallData,
+        ErrorResponseTypes.INVALID_REQUEST_ERROR,
+      );
     }
 
     logger.debug(

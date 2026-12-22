@@ -1774,6 +1774,55 @@ it("stores repaired discovered image arguments for confirmation", async () => {
   expect(dispatch).not.toHaveBeenCalled();
 });
 
+it("classifies an unrecognized tool name in onToolError as INVALID_REQUEST_ERROR (400), not EXTERNAL_SERVICE_ERROR (500) (prod umTlGGtCnFYW6Q-S)", async () => {
+  const { loop } = makeToolLoop({ creditBalance: 100_000 });
+  loop.p.activeToolNames = new Set(["web-search"]);
+  const stored = spyOn(loop.p.ctx.dbWriter, "emitToolResult").mockResolvedValue(
+    undefined,
+  );
+  spyOn(loop.p.ctx.dbWriter, "emitToolCall").mockResolvedValue(undefined);
+
+  // Case 1: pending tool message present, activeToolNames restricted, unknown tool
+  const partWithPending = {
+    type: "tool-error" as const,
+    toolName: "invented_nonexistent_tool",
+    toolCallId: "fixture-unknown-restricted",
+    error: new Error("Model tried to call unavailable tool 'invented_nonexistent_tool'."),
+  };
+  await onToolError(loop, partWithPending, {
+    messageId: crypto.randomUUID(),
+    toolCallData: {
+      parentId: null,
+      toolCall: {
+        toolCallId: partWithPending.toolCallId,
+        toolName: partWithPending.toolName,
+        args: {},
+      },
+    },
+  });
+  expect(stored.mock.calls[0]?.[0].error?.errorType.errorKey).toBe(
+    ErrorResponseTypes.INVALID_REQUEST_ERROR.errorKey,
+  );
+  expect(stored.mock.calls[0]?.[0].error?.errorType.errorCode).toBe(400);
+
+  // Case 2: no pending tool message, unknown tool
+  await onToolError(
+    loop,
+    {
+      type: "tool-error" as const,
+      toolName: "invented_unmatched_tool",
+      toolCallId: "fixture-unknown-unmatched",
+      input: {},
+      error: new Error("Model tried to call unavailable tool 'invented_unmatched_tool'."),
+    },
+    undefined,
+  );
+  expect(stored.mock.calls[1]?.[0].error?.errorType.errorKey).toBe(
+    ErrorResponseTypes.INVALID_REQUEST_ERROR.errorKey,
+  );
+  expect(stored.mock.calls[1]?.[0].error?.errorType.errorCode).toBe(400);
+});
+
 it.each([
   {
     toolName: "rename-thread",
