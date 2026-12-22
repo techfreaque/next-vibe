@@ -60,10 +60,12 @@ import { mediaRefusalQuote } from "../media-refusal";
 import {
   type AnyModelId,
   type AnyModelOption,
+  calculateSttCreditCost,
   CHAT_MESSAGE_PRICE_REFERENCE,
   estimateTurnCredits,
   getEstimatedImageOutputTokens,
   getModelPrice,
+  getModelPriceBasis,
   isOwnerViewer,
   type ModelOptionTokenBased,
   ownerSubscriptionName,
@@ -342,8 +344,11 @@ export function ModelCreditDisplay({
           model.apiProvider,
         ) * 10000,
       ) / 10000;
-    costText = t("creditDisplay.badge.perClip", {
+    // Name the clip length: a 4 s and a 10 s default clip are not comparable
+    // as bare "per clip" prices.
+    costText = t("kind.price.perVideoSeconds", {
       cost: formatNumber(totalCost),
+      seconds: formatNumber(duration),
     });
     costCredits = totalCost;
 
@@ -397,10 +402,12 @@ export function ModelCreditDisplay({
       },
       { name: "creditDisplay.media.ttsScenarios.long" as const, chars: 2000 },
     ];
-    costText = t("creditDisplay.badge.approxPerMsg", {
-      cost: formatNumber(avgCost),
-    });
-    costCredits = avgCost;
+    // Voices compare per 1,000 characters (the rate every TTS vendor
+    // publishes); a "per message" figure hid which reference length it meant.
+    const basis = getModelPriceBasis(model);
+    const per1k = basis.unit === "characters" ? basis.per1kCharacters : avgCost;
+    costText = t("kind.price.per1kChars", { cost: formatNumber(per1k) });
+    costCredits = per1k;
 
     popoverContent = (
       <Div className="space-y-4">
@@ -463,21 +470,22 @@ export function ModelCreditDisplay({
         </Div>
       </Div>
     );
-  } else if (hasVariableSttPrice(model.id, model.apiProvider)) {
-    costText = t("creditDisplay.badge.variablePrice");
-    popoverContent = (
-      <Div className="space-y-1.5">
-        <Span className="font-semibold text-sm block">{model.name}</Span>
-        <Span className="text-xs text-muted-foreground block leading-relaxed">
-          {t("creditDisplay.media.sttVariablePrice")}
-        </Span>
-      </Div>
-    );
   } else if (
     model.creditCostPerSecond !== undefined &&
     model.defaultDurationSeconds === undefined
   ) {
-    // STT (cost per second - no defaultDurationSeconds) - badge shows average cost
+    // STT (cost per second - no defaultDurationSeconds). A variable-price
+    // route bills the provider's reported charge, but it still lists a rate:
+    // show that rate as an estimate instead of hiding the price.
+    const variablePrice = hasVariableSttPrice(model.id, model.apiProvider);
+    const sttRoute = {
+      apiProvider: model.apiProvider,
+      creditCostPerSecond: model.creditCostPerSecond,
+      minimumCreditsPerRequest:
+        "minimumCreditsPerRequest" in model
+          ? model.minimumCreditsPerRequest
+          : undefined,
+    };
     const avgCost = getModelPrice(model); // average for ~30s
     const costPerSecWithMarkup = providerUsdToCredits(
       model.creditCostPerSecond * CREDIT_VALUE_USD,
@@ -491,10 +499,14 @@ export function ModelCreditDisplay({
       },
       { name: "creditDisplay.media.sttScenarios.long" as const, seconds: 60 },
     ];
-    costText = t("creditDisplay.badge.approxPerMsg", {
-      cost: formatNumber(avgCost),
-    });
-    costCredits = avgCost;
+    // Transcription compares per minute of audio, not per guessed message.
+    // The billing formula (per-request floor, rounding) is the single source.
+    const perMinute = calculateSttCreditCost(sttRoute, 60);
+    costText = t(
+      variablePrice ? "kind.price.approxPerMinute" : "kind.price.perMinute",
+      { cost: formatNumber(perMinute > 0 ? perMinute : avgCost) },
+    );
+    costCredits = perMinute > 0 ? perMinute : avgCost;
 
     popoverContent = (
       <Div className="space-y-4">
@@ -522,8 +534,7 @@ export function ModelCreditDisplay({
           </Span>
           <Div className="space-y-2">
             {sttScenarios.map((scenario, idx) => {
-              const cost =
-                Math.round(scenario.seconds * costPerSecWithMarkup * 10) / 10;
+              const cost = calculateSttCreditCost(sttRoute, scenario.seconds);
               return (
                 <Div
                   key={idx}
@@ -551,6 +562,11 @@ export function ModelCreditDisplay({
           <Span className="text-xs text-muted-foreground block leading-relaxed">
             {t("creditDisplay.media.sttDescription")}
           </Span>
+          {variablePrice && (
+            <Span className="text-xs text-muted-foreground block leading-relaxed">
+              {t("creditDisplay.media.sttVariablePrice")}
+            </Span>
+          )}
           <Span className="text-xs text-muted-foreground block">
             {creditValueLine}
           </Span>

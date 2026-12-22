@@ -121,6 +121,11 @@ import {
 import { type AnyModelOptionWithVision } from "../../models/all-models";
 import { modelProviders } from "../../models/models";
 import { ViewerModelCreditDisplay } from "../../models/widget/model-credit-display";
+import type { ModelKind } from "../../models/widget/model-kind";
+import {
+  ModelSlotField,
+  ModelSlotHeader,
+} from "../../models/widget/model-kind-ui";
 import {
   ModelSelector,
   ModelSelectorTrigger,
@@ -350,7 +355,7 @@ export function SkillEditContainer({
   return (
     <Div className="flex flex-col gap-0">
       {/* Top Actions: Back, Delete, Submit */}
-      <Div className="flex flex-row gap-2 px-4 pt-4 pb-4">
+      <Div className="flex flex-row flex-wrap gap-2 px-4 pt-4 pb-4">
         <NavigateButtonWidget field={children.backButton} />
 
         {/* Delete Button - only show if user owns the skill */}
@@ -360,7 +365,7 @@ export function SkillEditContainer({
             variant="destructive"
             size="icon"
             onClick={handleDelete}
-            className="ml-auto"
+            className="ml-auto shrink-0"
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -620,7 +625,7 @@ function ModelCard({
   );
 }
 
-/** Group of ModelCards/selectors with icon heading and responsive grid */
+/** Group of model slots with an icon heading and a responsive grid */
 export function ModelGroup({
   icon,
   label,
@@ -631,34 +636,14 @@ export function ModelGroup({
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <Div className="flex flex-col gap-2">
-      <Div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-          opacity: 0.45,
-        }}
-      >
-        <Span style={{ display: "flex", alignItems: "center" }}>{icon}</Span>
-        <Span
-          style={{
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: "0.1em",
-            textTransform: "uppercase",
-          }}
-        >
+    <Div className="flex flex-col gap-2.5 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">
+      <Div className="flex items-center gap-1.5 text-muted-foreground">
+        <Span className="flex items-center">{icon}</Span>
+        <Span className="text-[11px] font-semibold uppercase tracking-wider">
           {label}
         </Span>
       </Div>
-      <Div
-        style={{
-          display: "grid",
-          gap: 8,
-          gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
-        }}
-      >
+      <Div className="grid gap-x-3 gap-y-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))]">
         {children}
       </Div>
     </Div>
@@ -2324,8 +2309,25 @@ export function VariantEditorPanel({
     [variant, onChange],
   );
 
+  // An open slot: header with back and what the slot does, then its list.
+  const slotShell = (
+    kind: ModelKind,
+    selector: React.JSX.Element,
+  ): React.JSX.Element => (
+    <Div className="flex flex-col gap-3">
+      <ModelSlotHeader
+        key={kind}
+        kind={kind}
+        locale={locale}
+        onBack={() => setActiveSelector(null)}
+      />
+      {selector}
+    </Div>
+  );
+
   if (activeSelector === "chat") {
-    return (
+    return slotShell(
+      "chat",
       <ModelSelector
         modelSelection={variant.modelSelection ?? undefined}
         onChange={(sel) => {
@@ -2346,12 +2348,13 @@ export function VariantEditorPanel({
         locale={locale}
         user={user}
         chatOnly
-      />
+      />,
     );
   }
 
   if (activeSelector === "voice") {
-    return (
+    return slotShell(
+      "tts",
       <ModelSelector
         allowedRoles={["tts"]}
         modelSelection={variant.voiceModelSelection ?? undefined}
@@ -2377,12 +2380,13 @@ export function VariantEditorPanel({
         }}
         locale={locale}
         user={user}
-      />
+      />,
     );
   }
 
   if (activeSelector === "imageGen") {
-    return (
+    return slotShell(
+      "imageGen",
       <ModelSelector
         allowedRoles={["image-gen"]}
         modelSelection={variant.imageGenModelSelection ?? undefined}
@@ -2405,12 +2409,13 @@ export function VariantEditorPanel({
         }}
         locale={locale}
         user={user}
-      />
+      />,
     );
   }
 
   if (activeSelector === "musicGen") {
-    return (
+    return slotShell(
+      "musicGen",
       <ModelSelector
         allowedRoles={["audio-gen"]}
         modelSelection={variant.musicGenModelSelection ?? undefined}
@@ -2433,12 +2438,13 @@ export function VariantEditorPanel({
         }}
         locale={locale}
         user={user}
-      />
+      />,
     );
   }
 
   if (activeSelector === "videoGen") {
-    return (
+    return slotShell(
+      "videoGen",
       <ModelSelector
         allowedRoles={["video-gen"]}
         modelSelection={variant.videoGenModelSelection ?? undefined}
@@ -2461,12 +2467,13 @@ export function VariantEditorPanel({
         }}
         locale={locale}
         user={user}
-      />
+      />,
     );
   }
 
   if (activeSelector === "stt") {
-    return (
+    return slotShell(
+      "stt",
       <ModelSelector
         allowedRoles={["stt"]}
         modelSelection={variant.sttModelSelection ?? undefined}
@@ -2489,12 +2496,13 @@ export function VariantEditorPanel({
         }}
         locale={locale}
         user={user}
-      />
+      />,
     );
   }
 
   if (activeSelector === "imageVision") {
-    return (
+    return slotShell(
+      "imageVision",
       <ModelSelector
         allowedRoles={["image-vision"]}
         modelSelection={variant.imageVisionModelSelection ?? undefined}
@@ -2528,12 +2536,13 @@ export function VariantEditorPanel({
         }}
         locale={locale}
         user={user}
-      />
+      />,
     );
   }
 
   if (activeSelector === "videoVision") {
-    return (
+    return slotShell(
+      "videoVision",
       <ModelSelector
         allowedRoles={["video-vision"]}
         modelSelection={variant.videoVisionModelSelection ?? undefined}
@@ -2567,12 +2576,13 @@ export function VariantEditorPanel({
         }}
         locale={locale}
         user={user}
-      />
+      />,
     );
   }
 
   if (activeSelector === "audioVision") {
-    return (
+    return slotShell(
+      "audioVision",
       <ModelSelector
         allowedRoles={["audio-vision"]}
         modelSelection={variant.audioVisionModelSelection ?? undefined}
@@ -2606,7 +2616,7 @@ export function VariantEditorPanel({
         }}
         locale={locale}
         user={user}
-      />
+      />,
     );
   }
 
@@ -2639,7 +2649,7 @@ export function VariantEditorPanel({
           control={form.control}
           name={`variants.${variantIndex}.modelSelection`}
           render={({ fieldState }) => (
-            <Div className="flex flex-col gap-1">
+            <ModelSlotField kind="chat" locale={locale}>
               <ModelSelectorTrigger
                 modelSelection={variant.modelSelection ?? undefined}
                 defaultModelSelection={platformDefaults.chat}
@@ -2651,7 +2661,7 @@ export function VariantEditorPanel({
               {fieldState.error && (
                 <ModelFieldError error={fieldState.error.message} />
               )}
-            </Div>
+            </ModelSlotField>
           )}
         />
       </ModelGroup>
@@ -2665,10 +2675,7 @@ export function VariantEditorPanel({
           control={form.control}
           name={`variants.${variantIndex}.imageVisionModelSelection`}
           render={({ fieldState }) => (
-            <Div className="flex flex-col gap-1">
-              <Span className="text-xs opacity-40">
-                {t("get.models.slots.imageVision")}
-              </Span>
+            <ModelSlotField kind="imageVision" locale={locale}>
               <ModelSelectorTrigger
                 modelSelection={variant.imageVisionModelSelection ?? undefined}
                 allowedRoles={["image-vision"]}
@@ -2681,17 +2688,14 @@ export function VariantEditorPanel({
               {fieldState.error && (
                 <ModelFieldError error={fieldState.error.message} />
               )}
-            </Div>
+            </ModelSlotField>
           )}
         />
         <FormField
           control={form.control}
           name={`variants.${variantIndex}.videoVisionModelSelection`}
           render={({ fieldState }) => (
-            <Div className="flex flex-col gap-1">
-              <Span className="text-xs opacity-40">
-                {t("get.models.slots.videoVision")}
-              </Span>
+            <ModelSlotField kind="videoVision" locale={locale}>
               <ModelSelectorTrigger
                 modelSelection={variant.videoVisionModelSelection ?? undefined}
                 allowedRoles={["video-vision"]}
@@ -2704,7 +2708,7 @@ export function VariantEditorPanel({
               {fieldState.error && (
                 <ModelFieldError error={fieldState.error.message} />
               )}
-            </Div>
+            </ModelSlotField>
           )}
         />
       </ModelGroup>
@@ -2718,10 +2722,7 @@ export function VariantEditorPanel({
           control={form.control}
           name={`variants.${variantIndex}.sttModelSelection`}
           render={({ fieldState }) => (
-            <Div className="flex flex-col gap-1">
-              <Span className="text-xs opacity-40">
-                {t("get.models.slots.stt")}
-              </Span>
+            <ModelSlotField kind="stt" locale={locale}>
               <ModelSelectorTrigger
                 modelSelection={variant.sttModelSelection ?? undefined}
                 allowedRoles={["stt"]}
@@ -2734,17 +2735,14 @@ export function VariantEditorPanel({
               {fieldState.error && (
                 <ModelFieldError error={fieldState.error.message} />
               )}
-            </Div>
+            </ModelSlotField>
           )}
         />
         <FormField
           control={form.control}
           name={`variants.${variantIndex}.voiceModelSelection`}
           render={({ fieldState }) => (
-            <Div className="flex flex-col gap-1">
-              <Span className="text-xs opacity-40">
-                {t("get.models.slots.tts")}
-              </Span>
+            <ModelSlotField kind="tts" locale={locale}>
               <ModelSelectorTrigger
                 modelSelection={variant.voiceModelSelection ?? undefined}
                 allowedRoles={["tts"]}
@@ -2763,17 +2761,14 @@ export function VariantEditorPanel({
               {fieldState.error && (
                 <ModelFieldError error={fieldState.error.message} />
               )}
-            </Div>
+            </ModelSlotField>
           )}
         />
         <FormField
           control={form.control}
           name={`variants.${variantIndex}.audioVisionModelSelection`}
           render={({ fieldState }) => (
-            <Div className="flex flex-col gap-1">
-              <Span className="text-xs opacity-40">
-                {t("get.models.slots.audioVision")}
-              </Span>
+            <ModelSlotField kind="audioVision" locale={locale}>
               <ModelSelectorTrigger
                 modelSelection={variant.audioVisionModelSelection ?? undefined}
                 allowedRoles={["audio-vision"]}
@@ -2786,7 +2781,7 @@ export function VariantEditorPanel({
               {fieldState.error && (
                 <ModelFieldError error={fieldState.error.message} />
               )}
-            </Div>
+            </ModelSlotField>
           )}
         />
       </ModelGroup>
@@ -2800,10 +2795,7 @@ export function VariantEditorPanel({
           control={form.control}
           name={`variants.${variantIndex}.imageGenModelSelection`}
           render={({ fieldState }) => (
-            <Div className="flex flex-col gap-1">
-              <Span className="text-xs opacity-40">
-                {t("get.models.slots.imageGen")}
-              </Span>
+            <ModelSlotField kind="imageGen" locale={locale}>
               <ModelSelectorTrigger
                 modelSelection={variant.imageGenModelSelection ?? undefined}
                 allowedRoles={["image-gen"]}
@@ -2816,17 +2808,14 @@ export function VariantEditorPanel({
               {fieldState.error && (
                 <ModelFieldError error={fieldState.error.message} />
               )}
-            </Div>
+            </ModelSlotField>
           )}
         />
         <FormField
           control={form.control}
           name={`variants.${variantIndex}.musicGenModelSelection`}
           render={({ fieldState }) => (
-            <Div className="flex flex-col gap-1">
-              <Span className="text-xs opacity-40">
-                {t("get.models.slots.musicGen")}
-              </Span>
+            <ModelSlotField kind="musicGen" locale={locale}>
               <ModelSelectorTrigger
                 modelSelection={variant.musicGenModelSelection ?? undefined}
                 allowedRoles={["audio-gen"]}
@@ -2839,17 +2828,14 @@ export function VariantEditorPanel({
               {fieldState.error && (
                 <ModelFieldError error={fieldState.error.message} />
               )}
-            </Div>
+            </ModelSlotField>
           )}
         />
         <FormField
           control={form.control}
           name={`variants.${variantIndex}.videoGenModelSelection`}
           render={({ fieldState }) => (
-            <Div className="flex flex-col gap-1">
-              <Span className="text-xs opacity-40">
-                {t("get.models.slots.videoGen")}
-              </Span>
+            <ModelSlotField kind="videoGen" locale={locale}>
               <ModelSelectorTrigger
                 modelSelection={variant.videoGenModelSelection ?? undefined}
                 allowedRoles={["video-gen"]}
@@ -2862,7 +2848,7 @@ export function VariantEditorPanel({
               {fieldState.error && (
                 <ModelFieldError error={fieldState.error.message} />
               )}
-            </Div>
+            </ModelSlotField>
           )}
         />
       </ModelGroup>

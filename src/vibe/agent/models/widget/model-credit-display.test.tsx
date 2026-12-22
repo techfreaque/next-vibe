@@ -49,9 +49,7 @@ test("token-priced chat badges identify the message price as an estimate", () =>
     (option) => typeof option.creditCost === "function",
   );
   if (!model) {
-    expect.unreachable(
-      "A token-priced chat model is needed for the price fixture",
-    );
+    expect.unreachable("A token-priced chat model is needed for the price fixture");
   }
   const html = renderToStaticMarkup(
     <ModelCreditDisplay
@@ -65,7 +63,7 @@ test("token-priced chat badges identify the message price as an estimate", () =>
   expect(html).toMatch(/Est\. [\d.,]+ credits\/msg/);
 });
 
-test("Whisper Large V3 shows variable pricing for both the direct and relay route", () => {
+test("Whisper Large V3 shows its listed rate as an estimate on both the direct and relay route", () => {
   for (const apiProvider of [ApiProvider.NANO_GPT, ApiProvider.UNBOTTLED]) {
     const model = sttModelOptions.find(
       (option) =>
@@ -83,9 +81,10 @@ test("Whisper Large V3 shows variable pricing for both the direct and relay rout
         interactive={false}
       />,
     );
-    expect(html).toContain("Price varies");
+    // Billed at the provider's reported charge, so the listed rate is "~"
+    expect(html).toMatch(/~[\d.]+ credits\/min/);
+    expect(html).not.toContain("Price varies");
     expect(html).not.toContain("credits/msg");
-    expect(html).not.toContain("≈");
   }
   const fixed = renderToStaticMarkup(
     <ModelCreditDisplay
@@ -94,7 +93,7 @@ test("Whisper Large V3 shows variable pricing for both the direct and relay rout
       interactive={false}
     />,
   );
-  expect(fixed).toContain("credits/msg");
+  expect(fixed).toContain("credits/min");
   expect(fixed).not.toContain("Price varies");
 });
 

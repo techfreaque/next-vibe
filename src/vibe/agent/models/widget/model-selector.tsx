@@ -79,6 +79,7 @@ import {
   MusicGenModelId,
   musicGenModelOptions,
 } from "../../music-generation/models";
+import { baseSpeechLanguage } from "../../shared/speech-language";
 import {
   CONTENT_DISPLAY,
   INTELLIGENCE_DISPLAY,
@@ -95,10 +96,12 @@ import {
   SttModelId,
   sttModelOptions,
 } from "../../speech-to-text/models";
+import { supportsTtsLanguage } from "../../text-to-speech/language";
 import {
   filterTtsModels,
   getBestTtsModel,
   TtsModelId,
+  type TtsModelOption,
   ttsModelOptions,
 } from "../../text-to-speech/models";
 import {
@@ -134,6 +137,21 @@ import type {
 } from "../selection";
 import { ModelCreditDisplay } from "./model-credit-display";
 import {
+  MODEL_KIND_PROFILES,
+  type ModelFact,
+  modelFactsFor,
+  modelKindFromRoles,
+  sortForKind,
+  sttMinuteCredits,
+} from "./model-kind";
+import {
+  ALL_VOICES,
+  ModelSubtitle,
+  speechLanguageName,
+  VoiceFilterBar,
+  type VoiceGender,
+} from "./model-kind-ui";
+import {
   lookupModelById,
   modelIdMatchesRole,
   resolveManualPick,
@@ -159,6 +177,29 @@ import {
 import { VoiceSampleButton } from "./voice-sample-button";
 
 export { ContentTierHelp } from "./model-row";
+
+let ttsRouteIndex: Map<string, TtsModelOption> | undefined;
+
+/** Whether a voice row can read `language` (base code), multilingual voices included. */
+function voiceReadsLanguage(
+  model: AnyModelOptionWithVision,
+  language: string,
+): boolean {
+  ttsRouteIndex ??= new Map(
+    ttsModelOptions.map((option) => [
+      `${option.id}:${option.apiProvider}`,
+      option,
+    ]),
+  );
+  const route = ttsRouteIndex.get(`${model.id}:${model.apiProvider}`);
+  if (route) {
+    return supportsTtsLanguage(route, language);
+  }
+  return (
+    model.voiceMeta?.language !== undefined &&
+    baseSpeechLanguage(model.voiceMeta.language) === language
+  );
+}
 
 /** Combine all role-specific model options into a single flat array. */
 function getAllModelOptions(): AnyModelOption[] {
@@ -403,6 +444,10 @@ interface ModelCardProps {
   viewerIsOwner?: boolean;
   /** Route the price describes when it is not `model` (the owner's served route) */
   priceModel?: AnyModelOptionWithVision;
+  /** Kind-specific facts under the name (context, edits images, voice language) */
+  facts?: readonly ModelFact[];
+  /** Show which media the model reads (chat lists only) */
+  showInputIcons?: boolean;
 }
 
 export function ModelCard({
@@ -419,6 +464,8 @@ export function ModelCard({
   nameClassName,
   viewerIsOwner = false,
   priceModel,
+  facts = [],
+  showInputIcons = true,
 }: ModelCardProps): JSX.Element {
   const isUnavailable = disabled || Boolean(setupRequired);
 
@@ -426,7 +473,7 @@ export function ModelCard({
     <Div
       onClick={isUnavailable ? undefined : onClick}
       className={cn(
-        "flex items-center gap-2.5 p-2.5 rounded-lg border transition-all",
+        "@container flex flex-wrap items-center gap-x-2.5 gap-y-1.5 p-2.5 rounded-lg border transition-all",
         !isUnavailable &&
           "cursor-pointer hover:bg-muted/50 hover:border-primary/30",
         isUnavailable && "cursor-not-allowed opacity-50",
@@ -454,10 +501,19 @@ export function ModelCard({
               </Badge>
             )}
             <CommercialUseBadge info={model.commercialUse} locale={locale} />
-            <ModelInputIcons inputs={model.inputs} t={t} />
+            {showInputIcons && <ModelInputIcons inputs={model.inputs} t={t} />}
           </>
         }
-        subtitle={modelProviders[model.provider]?.name ?? model.provider}
+        subtitle={
+          <ModelSubtitle
+            maker={modelProviders[model.provider]?.name ?? model.provider}
+            facts={facts}
+            locale={locale}
+          />
+        }
+        // Narrow cards (phones, the nested skill editor): price and preview
+        // button move to their own line, so the name keeps the full width.
+        trailingClassName="@max-sm:basis-full @max-sm:justify-end"
         trailing={
           <>
             {!isUnavailable && (
@@ -477,7 +533,9 @@ export function ModelCard({
                 variant="badge"
                 badgeVariant={selected ? "outline" : "secondary"}
                 className="text-xs h-5"
-                moneyClassName="hidden sm:inline"
+                // By card width, not viewport: in the ~400 px popover the
+                // dollar hint would squeeze names onto two lines.
+                moneyClassName="hidden @lg:inline"
                 locale={locale}
                 viewerIsOwner={viewerIsOwner}
               />
@@ -603,7 +661,9 @@ function ProviderChips({
               ownerSubscriptionName(e) !== null
                 ? t("creditDisplay.subscription.badge")
                 : hasVariableSttPrice(e.id, e.apiProvider)
-                  ? t("creditDisplay.badge.variablePrice")
+                  ? t("kind.price.approxPerMinute", {
+                      cost: sttMinuteCredits(e) ?? getModelPrice(e),
+                    })
                   : pooled.length > 0 && typeof e.creditCost === "function"
                     ? t("creditDisplay.badge.approxPerMsg", {
                         cost: getModelPrice(e),
@@ -696,6 +756,7 @@ interface FilterChip {
 }
 
 function buildFilterChips({
+  filters,
   intelligenceIndices,
   contentIndices,
   priceIndices,
@@ -710,6 +771,8 @@ function buildFilterChips({
   onRemovePrimarySort,
   onRemoveSecondarySort,
 }: {
+  /** Filters this model kind offers; ranges of the others are not applied */
+  filters: { intelligence: boolean; content: boolean; price: boolean };
   intelligenceIndices: RangeIndices;
   contentIndices: RangeIndices;
   priceIndices: RangeIndices;
@@ -739,7 +802,10 @@ function buildFilterChips({
     return indices.min === indices.max ? minL : `${minL}–${maxL}`;
   };
 
-  if (!isFullRange(intelligenceIndices, INTELLIGENCE_DISPLAY.length)) {
+  if (
+    filters.intelligence &&
+    !isFullRange(intelligenceIndices, INTELLIGENCE_DISPLAY.length)
+  ) {
     chips.push({
       key: "intelligence",
       label: rangeLabel(INTELLIGENCE_DISPLAY, intelligenceIndices),
@@ -747,14 +813,14 @@ function buildFilterChips({
         handleIntelligenceChange(0, INTELLIGENCE_DISPLAY.length - 1),
     });
   }
-  if (!isFullRange(contentIndices, CONTENT_DISPLAY.length)) {
+  if (filters.content && !isFullRange(contentIndices, CONTENT_DISPLAY.length)) {
     chips.push({
       key: "content",
       label: rangeLabel(CONTENT_DISPLAY, contentIndices),
       onRemove: () => handleContentChange(0, CONTENT_DISPLAY.length - 1),
     });
   }
-  if (!isFullRange(priceIndices, PRICE_DISPLAY.length)) {
+  if (filters.price && !isFullRange(priceIndices, PRICE_DISPLAY.length)) {
     chips.push({
       key: "price",
       label: rangeLabel(PRICE_DISPLAY, priceIndices),
@@ -773,7 +839,7 @@ function buildFilterChips({
     const dir2 = sortDirection2 === ModelSortDirection.ASC ? "↑" : "↓";
     chips.push({
       key: "sort2",
-      label: `then ${dir2} ${t(sortBy2)}`,
+      label: `${t("selector.sortThen")} ${dir2} ${t(sortBy2)}`,
       onRemove: onRemoveSecondarySort,
     });
   }
@@ -954,6 +1020,9 @@ export function ModelSelector({
 }: ModelSelectorProps): JSX.Element {
   const availability = useProviderAvailability();
   const { t } = scopedTranslation.scopedT(locale);
+  // What this list holds decides its sorts, filters, modes and row facts.
+  const kind = chatOnly ? "chat" : modelKindFromRoles(allowedRoles);
+  const profile = MODEL_KIND_PROFILES[kind];
   // UI state - initialize to CHARACTER_BASED if modelSelection is null or matches the character selection
   const isMatchingCharacterSelection = selectionsMatch(
     modelSelection,
@@ -1060,31 +1129,35 @@ export function ModelSelector({
       ? characterModelSelection
       : modelSelection;
 
+  // A range of a filter this kind does not offer (a skill's intelligence
+  // range on an image list) is not applied: the user could not see or clear it.
   const intelligenceIndices = useMemo(
     () =>
-      sliderSource && sliderSource.intelligenceRange
+      profile.filters.intelligence &&
+      sliderSource &&
+      sliderSource.intelligenceRange
         ? getIndicesFromRange(
             sliderSource.intelligenceRange,
             INTELLIGENCE_DISPLAY,
           )
         : { min: 0, max: INTELLIGENCE_DISPLAY.length - 1 },
-    [sliderSource],
+    [sliderSource, profile.filters.intelligence],
   );
 
   const contentIndices = useMemo(
     () =>
-      sliderSource && sliderSource.contentRange
+      profile.filters.content && sliderSource && sliderSource.contentRange
         ? getIndicesFromRange(sliderSource.contentRange, CONTENT_DISPLAY)
         : { min: 0, max: CONTENT_DISPLAY.length - 1 },
-    [sliderSource],
+    [sliderSource, profile.filters.content],
   );
 
   const priceIndices = useMemo(
     () =>
-      sliderSource && sliderSource.priceRange
+      profile.filters.price && sliderSource && sliderSource.priceRange
         ? getIndicesFromRange(sliderSource.priceRange, PRICE_DISPLAY)
         : { min: 0, max: PRICE_DISPLAY.length - 1 },
-    [sliderSource],
+    [sliderSource, profile.filters.price],
   );
 
   const manualModelId: AnyModelId | undefined = (() => {
@@ -1105,7 +1178,12 @@ export function ModelSelector({
     return undefined;
   })();
 
-  const { sortBy, sortDirection, sortBy2, sortDirection2 } = sortState;
+  // Sorts that mean nothing for this kind drop out (a voice list ignores a
+  // skill's "filter level, then intelligence" order).
+  const { sortBy, sortDirection, sortBy2, sortDirection2 } = sortForKind(
+    sortState,
+    profile,
+  );
 
   // Calculate filtered models and best model
   const intelligenceRange = getRangeFromIndices(
@@ -1125,9 +1203,15 @@ export function ModelSelector({
         activeSelection.selectionType === ModelSelectionType.MANUAL
           ? {
               selectionType: ModelSelectionType.FILTERS,
-              intelligenceRange: activeSelection.intelligenceRange,
-              priceRange: activeSelection.priceRange,
-              contentRange: activeSelection.contentRange,
+              intelligenceRange: profile.filters.intelligence
+                ? activeSelection.intelligenceRange
+                : undefined,
+              priceRange: profile.filters.price
+                ? activeSelection.priceRange
+                : undefined,
+              contentRange: profile.filters.content
+                ? activeSelection.contentRange
+                : undefined,
               sortBy,
               sortDirection,
               sortBy2,
@@ -1164,6 +1248,7 @@ export function ModelSelector({
   }, [
     allowedRoles,
     requiredInputs,
+    profile,
     activeSelection,
     intelligenceRange,
     priceRange,
@@ -1607,6 +1692,52 @@ export function ModelSelector({
     );
   }, [searchQuery, modelsToShow]);
 
+  // Voices: language and gender filters. A voice counts for a language when
+  // it can read it (multilingual voices too), not only its recording language.
+  const voiceLanguages = useMemo(() => {
+    if (!profile.voiceFilters) {
+      return [];
+    }
+    const codes = new Set<string>();
+    for (const model of modelsToShow) {
+      if (model.voiceMeta?.language) {
+        codes.add(baseSpeechLanguage(model.voiceMeta.language));
+      }
+    }
+    const viewerLanguage = baseSpeechLanguage(locale);
+    return [...codes]
+      .map((code) => ({
+        code,
+        label: speechLanguageName(code, locale),
+        count: modelsToShow.filter((m) => voiceReadsLanguage(m, code)).length,
+      }))
+      .toSorted(
+        (a, b) =>
+          Number(b.code === viewerLanguage) -
+            Number(a.code === viewerLanguage) || a.label.localeCompare(b.label),
+      );
+  }, [profile.voiceFilters, modelsToShow, locale]);
+  const [voiceLanguage, setVoiceLanguage] = useState<string>(() => {
+    const viewerLanguage = baseSpeechLanguage(locale);
+    return voiceLanguages.some((entry) => entry.code === viewerLanguage)
+      ? viewerLanguage
+      : ALL_VOICES;
+  });
+  const [voiceGender, setVoiceGender] = useState<
+    VoiceGender | typeof ALL_VOICES
+  >(ALL_VOICES);
+  const listModels = useMemo(() => {
+    if (!profile.voiceFilters) {
+      return searchFilteredModels;
+    }
+    return searchFilteredModels.filter(
+      (m) =>
+        (voiceLanguage === ALL_VOICES ||
+          voiceReadsLanguage(m, voiceLanguage)) &&
+        (voiceGender === ALL_VOICES || m.voiceMeta?.gender === voiceGender),
+    );
+  }, [profile.voiceFilters, searchFilteredModels, voiceLanguage, voiceGender]);
+
   // Models that match the search but were excluded by the active filters
   const searchExtraModels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1650,7 +1781,7 @@ export function ModelSelector({
   const sortedAndGroupedModels = useMemo(() => {
     if (!sortBy) {
       // Default: group by provider, available providers first, within each group available-first then price-asc
-      const sorted = [...searchFilteredModels].toSorted((a, b) => {
+      const sorted = [...listModels].toSorted((a, b) => {
         const aAvail = isProviderAvailable(a, availability) ? 0 : 1;
         const bAvail = isProviderAvailable(b, availability) ? 0 : 1;
         if (aAvail !== bAvail) {
@@ -1692,10 +1823,13 @@ export function ModelSelector({
             return { value: 0, label: t("creditDisplay.subscription.badge") };
           }
           const cost = getModelPrice(priced);
+          // Transcription sorts by what its badge shows: credits per minute
+          // (the 30 s reference price hits per-request floors and ties).
+          const minute = sttMinuteCredits(priced);
           return {
-            value: cost,
+            value: minute ?? cost,
             label: hasVariableSttPrice(priced.id, priced.apiProvider)
-              ? t("creditDisplay.badge.variablePrice")
+              ? t("kind.price.approxPerMinute", { cost: minute ?? cost })
               : cost === 0
                 ? t("selector.free")
                 : cost === 1
@@ -1717,9 +1851,20 @@ export function ModelSelector({
       }
     };
 
+    // Price: one flat list, cheapest first. A header per distinct price
+    // ("0.1 credits", "0.2 credits", ...) only repeated what each row shows.
+    if (sortBy === ModelSortField.PRICE) {
+      const direction = sortDirection === ModelSortDirection.DESC ? -1 : 1;
+      return {
+        "": [...listModels].toSorted(
+          (a, b) => direction * (getSortInfo(a).value - getSortInfo(b).value),
+        ),
+      };
+    }
+
     // Group models by primary sort label, preserving canonical tier order for Content/Intelligence
     const buckets: Record<string, AnyModelOptionWithVision[]> = {};
-    for (const model of searchFilteredModels) {
+    for (const model of listModels) {
       const { label } = getSortInfo(model);
       if (!buckets[label]) {
         buckets[label] = [];
@@ -1769,15 +1914,7 @@ export function ModelSelector({
     }
 
     return buckets;
-  }, [
-    searchFilteredModels,
-    sortBy,
-    sortDirection,
-    t,
-    availability,
-    isAdmin,
-    user,
-  ]);
+  }, [listModels, sortBy, sortDirection, t, availability, isAdmin, user]);
 
   // Get display models (limited or all)
   // Always grouped (by provider in default view, by tier when sort is active)
@@ -1864,6 +2001,8 @@ export function ModelSelector({
           t={t}
           locale={locale}
           viewerIsOwner={isAdmin}
+          facts={modelFactsFor(model, kind)}
+          showInputIcons={profile.inputIcons}
         />
       ));
     }
@@ -1904,6 +2043,8 @@ export function ModelSelector({
               getOwnerChatPriceRoute(representative.id, user, availability) ??
               representative
             }
+            facts={modelFactsFor(representative, kind)}
+            showInputIcons={profile.inputIcons}
           />
           {group.options.length > 1 && (
             <ProviderChips
@@ -1922,7 +2063,24 @@ export function ModelSelector({
     });
   };
 
+  // A saved pick (the skill's or the user's) that cannot run says so by
+  // name instead of "no models match these filters".
+  const unservableCurrentPick = bestModel
+    ? null
+    : unservableManualPick(
+        currentSelection,
+        null,
+        allowedRoles ?? ["llm"],
+        availability,
+      );
+
+  const hasFilters =
+    profile.filters.intelligence ||
+    profile.filters.content ||
+    profile.filters.price;
+
   const activeFilterChips = buildFilterChips({
+    filters: profile.filters,
     intelligenceIndices,
     contentIndices,
     priceIndices,
@@ -1972,63 +2130,81 @@ export function ModelSelector({
           </Div>
         )}
 
-        {/* Model selection mode tabs */}
-        <Div className="flex items-center gap-1.5 p-1 bg-muted/50 rounded-lg">
-          {characterModelSelection && (
+        {/* Model selection mode: one segmented control plus a line that says
+            what the chosen mode does. "Best match" only where filters can
+            tell models apart (not voices or transcription), unless saved. */}
+        <Div className="flex flex-col gap-1.5">
+          <Div className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-muted/60 p-1">
+            {characterModelSelection && (
+              <Button
+                type="button"
+                aria-pressed={mode === ModelSelectionType.CHARACTER_BASED}
+                variant={
+                  mode === ModelSelectionType.CHARACTER_BASED
+                    ? "default"
+                    : "ghost"
+                }
+                size="sm"
+                className="h-8 px-2 text-xs"
+                onClick={() =>
+                  handleModeChange(ModelSelectionType.CHARACTER_BASED)
+                }
+                disabled={readOnly}
+              >
+                {t("kind.modes.skill")}
+              </Button>
+            )}
+            {(profile.autoMode || mode === ModelSelectionType.FILTERS) && (
+              <Button
+                type="button"
+                aria-pressed={mode === ModelSelectionType.FILTERS}
+                variant={
+                  mode === ModelSelectionType.FILTERS ? "default" : "ghost"
+                }
+                size="sm"
+                className="h-8 px-2 text-xs"
+                onClick={() => handleModeChange(ModelSelectionType.FILTERS)}
+                disabled={readOnly}
+              >
+                {t("kind.modes.auto")}
+              </Button>
+            )}
             <Button
               type="button"
-              variant={
-                mode === ModelSelectionType.CHARACTER_BASED
-                  ? "default"
-                  : "ghost"
-              }
+              aria-pressed={mode === ModelSelectionType.MANUAL}
+              variant={mode === ModelSelectionType.MANUAL ? "default" : "ghost"}
               size="sm"
-              className="flex-1 h-7 text-xs"
-              onClick={() =>
-                handleModeChange(ModelSelectionType.CHARACTER_BASED)
-              }
+              className="h-8 px-2 text-xs"
+              onClick={() => handleModeChange(ModelSelectionType.MANUAL)}
               disabled={readOnly}
             >
-              {t("selector.skillMode")}
+              {t("kind.modes.manual")}
             </Button>
-          )}
-          <Button
-            type="button"
-            variant={mode === ModelSelectionType.FILTERS ? "default" : "ghost"}
-            size="sm"
-            className="flex-1 h-8 text-xs"
-            onClick={() => handleModeChange(ModelSelectionType.FILTERS)}
-            disabled={readOnly}
-          >
-            {t("selector.autoMode")}
-          </Button>
-          <Button
-            type="button"
-            variant={mode === ModelSelectionType.MANUAL ? "default" : "ghost"}
-            size="sm"
-            className="flex-1 h-8 text-xs"
-            onClick={() => handleModeChange(ModelSelectionType.MANUAL)}
-            disabled={readOnly}
-          >
-            {t("selector.manualMode")}
-          </Button>
+          </Div>
+          <Span className="px-1 text-xs text-muted-foreground">
+            {mode === ModelSelectionType.FILTERS
+              ? t("kind.modes.autoHint")
+              : mode === ModelSelectionType.MANUAL
+                ? t("kind.modes.manualHint")
+                : t("kind.modes.skillHint")}
+          </Span>
         </Div>
 
         {/* Model preview card */}
         {bestModel ? (
-          <Div className="flex items-start gap-3 p-3 bg-gradient-to-br from-primary/15 via-primary/10 to-primary/5 border-2 border-primary/30 rounded-xl shadow-lg backdrop-blur-sm">
-            <Div className="w-10 h-10 rounded-lg bg-primary/30 flex items-center justify-center shrink-0 shadow-inner">
-              <Icon icon={bestModel.icon} className="h-5 w-5 text-primary" />
+          <Div className="flex items-center gap-3 rounded-xl border border-primary/40 bg-primary/5 p-3">
+            <Div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <Icon icon={bestModel.icon} className="h-5 w-5" />
             </Div>
-            <Div className="flex-1 min-w-0">
-              <Span className="block text-xs text-primary/80 uppercase tracking-wider font-bold mb-1">
+            <Div className="@container flex-1 min-w-0">
+              <Span className="block text-[11px] font-medium text-primary">
                 {mode === ModelSelectionType.FILTERS
-                  ? t("selector.autoSelectedModel")
+                  ? t("kind.current.auto")
                   : mode === ModelSelectionType.MANUAL
-                    ? t("selector.manualSelectedModel")
-                    : t("selector.skillSelectedModel")}
+                    ? t("kind.current.manual")
+                    : t("kind.current.skill")}
               </Span>
-              <Span className="text-sm font-bold text-primary block truncate">
+              <Span className="block break-words text-sm font-semibold text-foreground">
                 {bestModel.name}
                 {duplicateModelNames.has(bestModel.name) ? (
                   <Span className="text-muted-foreground font-normal text-xs">
@@ -2037,32 +2213,50 @@ export function ModelSelector({
                 ) : null}
               </Span>
               <Span className="text-xs text-muted-foreground">
-                {bestModel.provider && modelProviders[bestModel.provider]
-                  ? modelProviders[bestModel.provider].name
-                  : "Unknown"}
+                <ModelSubtitle
+                  maker={
+                    modelProviders[bestModel.provider]?.name ??
+                    bestModel.provider
+                  }
+                  facts={modelFactsFor(bestModel, kind)}
+                  locale={locale}
+                />
               </Span>
+              {/* The price sits under the name, so a narrow card (390 px)
+                  never squeezes the name to a few letters. */}
+              <ModelCreditDisplay
+                modelId={bestModel.id}
+                modelOption={
+                  getOwnerChatPriceRoute(bestModel.id, user, availability) ??
+                  bestModel
+                }
+                variant="badge"
+                badgeVariant="secondary"
+                className="mt-1.5 flex h-5 w-fit max-w-full text-xs bg-background/60"
+                moneyClassName="hidden @3xs:inline"
+                locale={locale}
+                viewerIsOwner={isAdmin}
+              />
             </Div>
-            <ModelCreditDisplay
-              modelId={bestModel.id}
-              modelOption={
-                getOwnerChatPriceRoute(bestModel.id, user, availability) ??
-                bestModel
-              }
-              variant="badge"
-              badgeVariant="secondary"
-              className="text-xs h-5 shrink-0 bg-background/60"
-              moneyClassName="hidden sm:inline"
+            <VoiceSampleButton
+              voiceId={bestModel.id}
               locale={locale}
-              viewerIsOwner={isAdmin}
+              className="shrink-0"
             />
           </Div>
         ) : (
           <Div className="flex items-center gap-2 p-3 bg-destructive/10 border-2 border-destructive/30 rounded-xl">
             <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
             <Span className="text-xs font-medium text-destructive">
-              {mode === ModelSelectionType.MANUAL
-                ? t("selector.selectModelBelow")
-                : t("selector.noModelsWarning")}
+              {unservableCurrentPick
+                ? `${unservableCurrentPick.model.name}: ${unservablePickMessage(
+                    unservableCurrentPick,
+                    t,
+                    locale,
+                  )}`
+                : mode === ModelSelectionType.MANUAL
+                  ? t("selector.selectModelBelow")
+                  : t("selector.noModelsWarning")}
             </Span>
           </Div>
         )}
@@ -2096,182 +2290,162 @@ export function ModelSelector({
                 )}
               </Div>
 
-              {/* Filters popover */}
-              <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant={
-                      activeFilterChips.some(
+              {/* Filters popover: only the filters this kind of model has */}
+              {hasFilters && (
+                <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant={
+                        activeFilterChips.some(
+                          (c) => c.key !== "sort" && c.key !== "sort2",
+                        )
+                          ? "secondary"
+                          : "outline"
+                      }
+                      size="sm"
+                      className={cn(
+                        "h-8 gap-1.5 text-xs shrink-0",
+                        activeFilterChips.some(
+                          (c) => c.key !== "sort" && c.key !== "sort2",
+                        ) &&
+                          "bg-primary/10 text-primary border-primary/30 hover:bg-primary/20",
+                      )}
+                      disabled={readOnly}
+                    >
+                      <Filter className="h-3 w-3" />
+                      {activeFilterChips.some(
                         (c) => c.key !== "sort" && c.key !== "sort2",
                       )
-                        ? "secondary"
-                        : "outline"
-                    }
-                    size="sm"
-                    className={cn(
-                      "h-8 gap-1.5 text-xs shrink-0",
-                      activeFilterChips.some(
-                        (c) => c.key !== "sort" && c.key !== "sort2",
-                      ) &&
-                        "bg-primary/10 text-primary border-primary/30 hover:bg-primary/20",
-                    )}
-                    disabled={readOnly}
-                  >
-                    <Filter className="h-3 w-3" />
-                    {activeFilterChips.some(
-                      (c) => c.key !== "sort" && c.key !== "sort2",
-                    )
-                      ? t("selector.filtersActive", {
-                          count: activeFilterChips.filter(
-                            (c) => c.key !== "sort" && c.key !== "sort2",
-                          ).length,
-                        })
-                      : t("selector.filters")}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  className="w-80 p-3 flex flex-col gap-3 overflow-y-auto max-h-[min(480px,var(--radix-popper-available-height))]"
-                  align="start"
-                  side="bottom"
-                  sideOffset={6}
-                  avoidCollisions
-                  collisionPadding={8}
-                >
-                  <RangeSlider
-                    options={INTELLIGENCE_DISPLAY.map((opt) => ({
-                      ...opt,
-                      label: t(opt.label),
-                      description: opt.description
-                        ? t(opt.description)
-                        : undefined,
-                    }))}
-                    minIndex={intelligenceIndices.min}
-                    maxIndex={intelligenceIndices.max}
-                    onChange={handleIntelligenceChange}
-                    minLabel={t("ranges.intelligenceRange.minLabel")}
-                    maxLabel={t("ranges.intelligenceRange.maxLabel")}
-                    disabled={readOnly}
-                  />
-                  <RangeSlider
-                    options={CONTENT_DISPLAY.map((opt) => ({
-                      value: opt.value,
-                      icon: opt.icon,
-                      label: t(opt.label),
-                      // The legend below explains each tier in a full line
-                      description: undefined,
-                    }))}
-                    minIndex={contentIndices.min}
-                    maxIndex={contentIndices.max}
-                    onChange={handleContentChange}
-                    minLabel={t("ranges.contentRange.minLabel")}
-                    maxLabel={t("ranges.contentRange.maxLabel")}
-                    disabled={readOnly}
-                  />
-                  <ContentTierHelp t={t} className="-mt-1" />
-                  <RangeSlider
-                    options={PRICE_DISPLAY.map((opt) => ({
-                      ...opt,
-                      label: t(opt.label),
-                      description: opt.description
-                        ? t(opt.description, {
-                            cheapMax: PRICE_TIER_CHEAP_MAX_CREDITS,
-                            standardMax: PRICE_TIER_STANDARD_MAX_CREDITS,
+                        ? t("selector.filtersActive", {
+                            count: activeFilterChips.filter(
+                              (c) => c.key !== "sort" && c.key !== "sort2",
+                            ).length,
                           })
-                        : undefined,
-                    }))}
-                    minIndex={priceIndices.min}
-                    maxIndex={priceIndices.max}
-                    onChange={handlePriceChange}
-                    minLabel={t("ranges.priceRange.minLabel")}
-                    maxLabel={t("ranges.priceRange.maxLabel")}
-                    disabled={readOnly}
-                  />
-                </PopoverContent>
-              </Popover>
-
-              {/* Sort popover */}
-              <Popover open={sortOpen} onOpenChange={setSortOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant={sortBy ? "secondary" : "outline"}
-                    size="sm"
-                    data-testid="model-selector-sort-trigger"
-                    className={cn(
-                      "h-8 gap-1.5 text-xs shrink-0",
-                      sortBy &&
-                        "bg-primary/10 text-primary border-primary/30 hover:bg-primary/20",
-                    )}
-                    disabled={readOnly}
+                        : t("selector.filters")}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    className="w-80 p-3 flex flex-col gap-3 overflow-y-auto max-h-[min(480px,var(--radix-popper-available-height))]"
+                    align="start"
+                    side="bottom"
+                    sideOffset={6}
+                    avoidCollisions
+                    collisionPadding={8}
                   >
-                    <ArrowDown className="h-3 w-3" />
-                    {t("selector.sortBy")}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  className="w-72 p-3 flex flex-col gap-3 overflow-y-auto max-h-[var(--radix-popper-available-height)]"
-                  align="start"
-                  side="bottom"
-                  sideOffset={6}
-                  avoidCollisions
-                  collisionPadding={8}
-                >
-                  <Div className="flex flex-col gap-1.5">
-                    <Span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                      {t("selector.sortBy")}
-                    </Span>
-                    <Div className="flex flex-wrap gap-1">
-                      {ModelSortFieldOptions.map((option) => (
-                        <Button
-                          key={option.value}
-                          type="button"
-                          variant={
-                            sortBy === option.value ? "default" : "outline"
-                          }
-                          size="sm"
-                          aria-pressed={sortBy === option.value}
-                          data-testid={`model-selector-sort-primary-${option.value}`}
-                          className="h-7 text-xs gap-1"
-                          onClick={() => handlePrimarySortClick(option.value)}
+                    {profile.filters.intelligence && (
+                      <RangeSlider
+                        options={INTELLIGENCE_DISPLAY.map((opt) => ({
+                          ...opt,
+                          label: t(opt.label),
+                          description: opt.description
+                            ? t(opt.description)
+                            : undefined,
+                        }))}
+                        minIndex={intelligenceIndices.min}
+                        maxIndex={intelligenceIndices.max}
+                        onChange={handleIntelligenceChange}
+                        minLabel={t("ranges.intelligenceRange.minLabel")}
+                        maxLabel={t("ranges.intelligenceRange.maxLabel")}
+                        disabled={readOnly}
+                      />
+                    )}
+                    {profile.filters.content && (
+                      <>
+                        <RangeSlider
+                          options={CONTENT_DISPLAY.map((opt) => ({
+                            value: opt.value,
+                            icon: opt.icon,
+                            label: t(opt.label),
+                            // The legend below explains each tier in a full line
+                            description: undefined,
+                          }))}
+                          minIndex={contentIndices.min}
+                          maxIndex={contentIndices.max}
+                          onChange={handleContentChange}
+                          minLabel={t("ranges.contentRange.minLabel")}
+                          maxLabel={t("ranges.contentRange.maxLabel")}
                           disabled={readOnly}
-                        >
-                          {t(option.label)}
-                          {sortBy === option.value &&
-                            (sortDirection === ModelSortDirection.ASC ? (
-                              <ArrowUp className="h-3 w-3" />
-                            ) : (
-                              <ArrowDown className="h-3 w-3" />
-                            ))}
-                        </Button>
-                      ))}
-                    </Div>
-                  </Div>
-                  {sortBy && (
+                        />
+                        <ContentTierHelp t={t} className="-mt-1" />
+                      </>
+                    )}
+                    {profile.filters.price && (
+                      <RangeSlider
+                        options={PRICE_DISPLAY.map((opt) => ({
+                          ...opt,
+                          label: t(opt.label),
+                          description: opt.description
+                            ? t(opt.description, {
+                                cheapMax: PRICE_TIER_CHEAP_MAX_CREDITS,
+                                standardMax: PRICE_TIER_STANDARD_MAX_CREDITS,
+                              })
+                            : undefined,
+                        }))}
+                        minIndex={priceIndices.min}
+                        maxIndex={priceIndices.max}
+                        onChange={handlePriceChange}
+                        minLabel={t("ranges.priceRange.minLabel")}
+                        maxLabel={t("ranges.priceRange.maxLabel")}
+                        disabled={readOnly}
+                      />
+                    )}
+                  </PopoverContent>
+                </Popover>
+              )}
+
+              {/* Sort popover: hidden when only one order makes sense */}
+              {profile.sortFields.length > 1 && (
+                <Popover open={sortOpen} onOpenChange={setSortOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant={sortBy ? "secondary" : "outline"}
+                      size="sm"
+                      data-testid="model-selector-sort-trigger"
+                      className={cn(
+                        "h-8 gap-1.5 text-xs shrink-0",
+                        sortBy &&
+                          "bg-primary/10 text-primary border-primary/30 hover:bg-primary/20",
+                      )}
+                      disabled={readOnly}
+                    >
+                      <ArrowDown className="h-3 w-3" />
+                      {t("selector.sortBy")}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    className="w-72 p-3 flex flex-col gap-3 overflow-y-auto max-h-[var(--radix-popper-available-height)]"
+                    align="start"
+                    side="bottom"
+                    sideOffset={6}
+                    avoidCollisions
+                    collisionPadding={8}
+                  >
                     <Div className="flex flex-col gap-1.5">
                       <Span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        {t("selector.sortThen")}
+                        {t("selector.sortBy")}
                       </Span>
                       <Div className="flex flex-wrap gap-1">
-                        {getSecondarySortOptions(sortBy).map((option) => (
+                        {ModelSortFieldOptions.filter((option) =>
+                          profile.sortFields.includes(option.value),
+                        ).map((option) => (
                           <Button
                             key={option.value}
                             type="button"
                             variant={
-                              sortBy2 === option.value ? "default" : "outline"
+                              sortBy === option.value ? "default" : "outline"
                             }
                             size="sm"
-                            aria-pressed={sortBy2 === option.value}
-                            data-testid={`model-selector-sort-secondary-${option.value}`}
+                            aria-pressed={sortBy === option.value}
+                            data-testid={`model-selector-sort-primary-${option.value}`}
                             className="h-7 text-xs gap-1"
-                            onClick={() =>
-                              handleSecondarySortClick(option.value)
-                            }
+                            onClick={() => handlePrimarySortClick(option.value)}
                             disabled={readOnly}
                           >
                             {t(option.label)}
-                            {sortBy2 === option.value &&
-                              (sortDirection2 === ModelSortDirection.ASC ? (
+                            {sortBy === option.value &&
+                              (sortDirection === ModelSortDirection.ASC ? (
                                 <ArrowUp className="h-3 w-3" />
                               ) : (
                                 <ArrowDown className="h-3 w-3" />
@@ -2280,10 +2454,62 @@ export function ModelSelector({
                         ))}
                       </Div>
                     </Div>
-                  )}
-                </PopoverContent>
-              </Popover>
+                    {sortBy && (
+                      <Div className="flex flex-col gap-1.5">
+                        <Span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                          {t("selector.sortThen")}
+                        </Span>
+                        <Div className="flex flex-wrap gap-1">
+                          {getSecondarySortOptions(sortBy)
+                            .filter((option) =>
+                              profile.sortFields.includes(option.value),
+                            )
+                            .map((option) => (
+                              <Button
+                                key={option.value}
+                                type="button"
+                                variant={
+                                  sortBy2 === option.value
+                                    ? "default"
+                                    : "outline"
+                                }
+                                size="sm"
+                                aria-pressed={sortBy2 === option.value}
+                                data-testid={`model-selector-sort-secondary-${option.value}`}
+                                className="h-7 text-xs gap-1"
+                                onClick={() =>
+                                  handleSecondarySortClick(option.value)
+                                }
+                                disabled={readOnly}
+                              >
+                                {t(option.label)}
+                                {sortBy2 === option.value &&
+                                  (sortDirection2 === ModelSortDirection.ASC ? (
+                                    <ArrowUp className="h-3 w-3" />
+                                  ) : (
+                                    <ArrowDown className="h-3 w-3" />
+                                  ))}
+                              </Button>
+                            ))}
+                        </Div>
+                      </Div>
+                    )}
+                  </PopoverContent>
+                </Popover>
+              )}
             </Div>
+
+            {profile.voiceFilters && (
+              <VoiceFilterBar
+                languages={voiceLanguages}
+                language={voiceLanguage}
+                onLanguageChange={setVoiceLanguage}
+                gender={voiceGender}
+                onGenderChange={setVoiceGender}
+                locale={locale}
+                disabled={readOnly}
+              />
+            )}
 
             {/* Row 2: active filter + sort chips (only when any are active) */}
             {activeFilterChips.length > 0 && (
@@ -2317,7 +2543,9 @@ export function ModelSelector({
             <Div className="p-4 text-center text-sm text-muted-foreground border rounded-lg">
               {searchQuery.trim()
                 ? t("selector.noSearchResults", { query: searchQuery.trim() })
-                : t("selector.noMatchingModels")}
+                : profile.voiceFilters
+                  ? t("kind.noVoices")
+                  : t("selector.noMatchingModels")}
             </Div>
           ) : (
             <Div className="flex flex-col gap-4">
@@ -2352,21 +2580,28 @@ export function ModelSelector({
                   );
 
                   return (
-                    <Div key={groupLabel} className="flex flex-col gap-2">
-                      <Div className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg bg-muted/40">
-                        {providerEntry && (
-                          <Div className="w-6 h-6 rounded-md bg-background flex items-center justify-center shrink-0 shadow-sm border border-border/50">
+                    <Div key={groupLabel} className="flex flex-col gap-1.5">
+                      {groupLabel !== "" && (
+                        <Div className="flex items-center gap-2 px-1 pt-1">
+                          {providerEntry && (
                             <Icon
                               icon={providerEntry.icon}
-                              className="h-3.5 w-3.5 text-foreground"
+                              className="h-3.5 w-3.5 text-muted-foreground"
                             />
-                          </Div>
-                        )}
-                        <Span className="text-xs font-semibold text-foreground">
-                          {groupLabel}
-                        </Span>
-                      </Div>
-                      <Div className="flex flex-col gap-2">
+                          )}
+                          {/* Group labels are names (makers like xAI or
+                              Hexgrad, filter tiers): shown in their own
+                              casing. Forced uppercase plus tracking broke
+                              brand spelling and spaced letters apart. */}
+                          <Span className="text-xs font-semibold text-muted-foreground">
+                            {groupLabel}
+                          </Span>
+                          <Span className="text-[11px] tabular-nums text-muted-foreground/60">
+                            {visibleModels.length}
+                          </Span>
+                        </Div>
+                      )}
+                      <Div className="flex flex-col gap-1.5">
                         {renderModelRows(visibleModels, false)}
 
                         {/* Show Legacy Models Button */}
@@ -2626,6 +2861,9 @@ export function ModelSelectorTrigger({
             </Div>
           </Div>
           <Div className="flex items-center gap-1.5 shrink-0">
+            {!isUnavailable && (
+              <VoiceSampleButton voiceId={resolvedModel.id} locale={locale} />
+            )}
             {isClickable && (
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             )}

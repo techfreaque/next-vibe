@@ -65,6 +65,11 @@ import {
   type ImageGenModelSelection,
   imageGenModelSelectionSchema,
 } from "../../../image-generation/models";
+import { EDITOR_SELECTOR_KIND } from "../../../models/widget/model-kind";
+import {
+  ModelSlotField,
+  ModelSlotHeader,
+} from "../../../models/widget/model-kind-ui";
 import {
   ModelSelector,
   ModelSelectorTrigger,
@@ -411,6 +416,13 @@ export function FavoriteCreateContainer({
           !isAddMode && "overflow-y-auto max-h-[min(800px,calc(100dvh-180px))]",
         )}
       >
+        {activeSelector !== null && (
+          <ModelSlotHeader
+            key={activeSelector}
+            kind={EDITOR_SELECTOR_KIND[activeSelector]}
+            locale={locale}
+          />
+        )}
         {activeSelector === "chat" && form ? (
           <ModelSelector
             modelSelection={favoriteModelSelection}
@@ -788,10 +800,7 @@ export function FavoriteCreateContainer({
                   icon={<Brain className="h-4 w-4" />}
                   label={tId("get.models.brain")}
                 >
-                  <Div className="flex flex-col gap-1">
-                    <Span className="text-xs opacity-40">
-                      {tId("get.models.slots.chat")}
-                    </Span>
+                  <ModelSlotField kind="chat" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={favoriteModelSelection ?? null}
                       characterModelSelection={
@@ -803,7 +812,7 @@ export function FavoriteCreateContainer({
                       locale={locale}
                       user={user}
                     />
-                  </Div>
+                  </ModelSlotField>
                 </ModelGroup>
               )}
 
@@ -813,10 +822,7 @@ export function FavoriteCreateContainer({
                   icon={<Eye className="h-4 w-4" />}
                   label={tId("get.models.eyes")}
                 >
-                  <Div className="flex flex-col gap-1">
-                    <Span className="text-xs opacity-40">
-                      {tId("get.models.slots.imageVision")}
-                    </Span>
+                  <ModelSlotField kind="imageVision" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={imageVisionModelSelection ?? null}
                       characterModelSelection={
@@ -830,11 +836,8 @@ export function FavoriteCreateContainer({
                       locale={locale}
                       user={user}
                     />
-                  </Div>
-                  <Div className="flex flex-col gap-1">
-                    <Span className="text-xs opacity-40">
-                      {tId("get.models.slots.videoVision")}
-                    </Span>
+                  </ModelSlotField>
+                  <ModelSlotField kind="videoVision" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={videoVisionModelSelection ?? null}
                       characterModelSelection={
@@ -848,7 +851,7 @@ export function FavoriteCreateContainer({
                       locale={locale}
                       user={user}
                     />
-                  </Div>
+                  </ModelSlotField>
                 </ModelGroup>
               )}
 
@@ -858,10 +861,7 @@ export function FavoriteCreateContainer({
                   icon={<Mic className="h-4 w-4" />}
                   label={tId("get.models.ears")}
                 >
-                  <Div className="flex flex-col gap-1">
-                    <Span className="text-xs opacity-40">
-                      {tId("get.models.slots.stt")}
-                    </Span>
+                  <ModelSlotField kind="stt" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={sttModelSelection ?? null}
                       characterModelSelection={
@@ -876,11 +876,8 @@ export function FavoriteCreateContainer({
                       locale={locale}
                       user={user}
                     />
-                  </Div>
-                  <Div className="flex flex-col gap-1">
-                    <Span className="text-xs opacity-40">
-                      {tId("get.models.slots.tts")}
-                    </Span>
+                  </ModelSlotField>
+                  <ModelSlotField kind="tts" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={voiceModelSelection ?? null}
                       characterModelSelection={
@@ -901,11 +898,8 @@ export function FavoriteCreateContainer({
                         form?.setValue("voiceModelSelection", selection)
                       }
                     />
-                  </Div>
-                  <Div className="flex flex-col gap-1">
-                    <Span className="text-xs opacity-40">
-                      {tId("get.models.slots.audioVision")}
-                    </Span>
+                  </ModelSlotField>
+                  <ModelSlotField kind="audioVision" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={audioVisionModelSelection ?? null}
                       characterModelSelection={
@@ -919,7 +913,7 @@ export function FavoriteCreateContainer({
                       locale={locale}
                       user={user}
                     />
-                  </Div>
+                  </ModelSlotField>
                 </ModelGroup>
               )}
 
@@ -929,10 +923,7 @@ export function FavoriteCreateContainer({
                   icon={<Film className="h-4 w-4" />}
                   label={tId("get.models.media")}
                 >
-                  <Div className="flex flex-col gap-1">
-                    <Span className="text-xs opacity-40">
-                      {tId("get.models.slots.imageGen")}
-                    </Span>
+                  <ModelSlotField kind="imageGen" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={imageGenModelSelection ?? null}
                       characterModelSelection={
@@ -947,11 +938,8 @@ export function FavoriteCreateContainer({
                       locale={locale}
                       user={user}
                     />
-                  </Div>
-                  <Div className="flex flex-col gap-1">
-                    <Span className="text-xs opacity-40">
-                      {tId("get.models.slots.musicGen")}
-                    </Span>
+                  </ModelSlotField>
+                  <ModelSlotField kind="musicGen" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={musicGenModelSelection ?? null}
                       characterModelSelection={
@@ -966,11 +954,8 @@ export function FavoriteCreateContainer({
                       locale={locale}
                       user={user}
                     />
-                  </Div>
-                  <Div className="flex flex-col gap-1">
-                    <Span className="text-xs opacity-40">
-                      {tId("get.models.slots.videoGen")}
-                    </Span>
+                  </ModelSlotField>
+                  <ModelSlotField kind="videoGen" locale={locale}>
                     <ModelSelectorTrigger
                       modelSelection={videoGenModelSelection ?? null}
                       characterModelSelection={
@@ -985,7 +970,7 @@ export function FavoriteCreateContainer({
                       locale={locale}
                       user={user}
                     />
-                  </Div>
+                  </ModelSlotField>
                 </ModelGroup>
               )}
             </Div>
