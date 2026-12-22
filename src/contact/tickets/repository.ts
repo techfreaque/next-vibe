@@ -43,6 +43,7 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { contactPartners } from "@/contacts/db";
@@ -323,13 +324,19 @@ function notFound(
     customerToolCaller !== undefined &&
     !customerToolCaller.isPublic &&
     customerToolCaller.roles.includes(UserRole.ADMIN);
-  return fail({
-    message: t(
-      staffCaller ? "errors.ticketNotFoundStaff" : "errors.ticketNotFound",
-      { ticketId },
-    ),
-    errorType: ErrorResponseTypes.NOT_FOUND,
-  });
+  return withRouteFailureSource(
+    fail({
+      message: t(
+        staffCaller ? "errors.ticketNotFoundStaff" : "errors.ticketNotFound",
+        { ticketId },
+      ),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    }),
+    "handler-result",
+    staffCaller
+      ? "support-ticket-not-owned-by-staff"
+      : "support-ticket-not-found",
+  );
 }
 
 function dbFailure(
