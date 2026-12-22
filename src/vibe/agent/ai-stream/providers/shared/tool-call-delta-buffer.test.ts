@@ -1397,6 +1397,8 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       }),
     );
 
+    // When the consumer cannot replace already-forwarded visible text (e.g.
+    // /v1 API), an error finish after visible output stays terminal.
     const lateError = mock<typeof logger.error>(() => undefined);
     const lateResend = mock(async () => sse([text("Do not replay"), finish("stop")]));
     const alternate = mock(async () => sse([text("Do not replace"), finish("stop")]));
@@ -1407,7 +1409,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       {
         provider: "NanoGPT",
         logger: { ...logger, error: lateError },
-        retry: { resend: lateResend, replaceVisible: true },
+        retry: { resend: lateResend, replaceVisible: false },
         failover: { route: "openuncensored:deepseek-flash", start: alternate },
       },
     ).text();
@@ -1423,6 +1425,77 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
         retryBlockedBy: "provider-error-finish",
         visibleForwarded: true,
         recovered: false,
+      }),
+    );
+
+    // When the consumer supports replacing visible text (chat stream), a
+    // NanoGPT malformed_tool_call or timeout error finish after visible text
+    // fails over and replaces the partial answer (prod 2026-12-22 yz7ImLxae7,
+    // Jsq6l0uOlQcuf2Eu, LJpP0ZCJKQRu3yNe).
+    const replaceError = mock<typeof logger.error>(() => undefined);
+    const replaceResend = mock(async () => sse([text("Do not retry"), finish("stop")]));
+    const replaceAlternate = mock(async () =>
+      sse([text("Recovered on alternate route."), finish("stop")]),
+    );
+    const partialReplaceable = sse([text("Partial answer."), malformedFinish]);
+    partialReplaceable.headers.set("x-request-id", "replaceable-malformed-finish");
+    const replacedBody = await withBufferedToolCalls(partialReplaceable, {
+      provider: "NanoGPT",
+      logger: { ...logger, error: replaceError },
+      retry: { resend: replaceResend, replaceVisible: true },
+      failover: {
+        route: "openuncensored:deepseek-flash",
+        start: replaceAlternate,
+      },
+    }).text();
+    expect(replaceResend).not.toHaveBeenCalled();
+    expect(replaceAlternate).toHaveBeenCalledTimes(1);
+    expect(replacedBody).toContain("Recovered on alternate route.");
+    expect(replacedBody).toContain("route-failover");
+    expect(replacedBody).not.toContain("malformed_tool_call");
+    expect(replaceError).toHaveBeenCalledWith(
+      "[NanoGPT] Upstream reported a malformed tool call",
+      expect.objectContaining({
+        providerRequestId: "replaceable-malformed-finish",
+        upstreamFailureKind: "malformed-tool-call",
+        failingOver: true,
+        failoverBlockedBy: null,
+        visibleForwarded: true,
+        recovered: true,
+      }),
+    );
+
+    const timeoutFinish = data({
+      choices: [{ index: 0, delta: {}, finish_reason: "error" }],
+      error: { message: "Upstream request timed out" },
+    });
+    const timeoutError = mock<typeof logger.error>(() => undefined);
+    const timeoutAlternate = mock(async () =>
+      sse([text("Recovered after timeout."), finish("stop")]),
+    );
+    const partialTimeout = sse([text("Partial before timeout."), timeoutFinish]);
+    partialTimeout.headers.set("x-request-id", "replaceable-timeout-finish");
+    const timeoutBody = await withBufferedToolCalls(partialTimeout, {
+      provider: "NanoGPT",
+      logger: { ...logger, error: timeoutError },
+      retry: { resend: replaceResend, replaceVisible: true },
+      failover: {
+        route: "openuncensored:deepseek-flash",
+        start: timeoutAlternate,
+      },
+    }).text();
+    expect(timeoutAlternate).toHaveBeenCalledTimes(1);
+    expect(timeoutBody).toContain("Recovered after timeout.");
+    expect(timeoutBody).toContain("route-failover");
+    expect(timeoutError).toHaveBeenCalledWith(
+      "[NanoGPT] Upstream reported busy mid-stream",
+      expect.objectContaining({
+        providerRequestId: "replaceable-timeout-finish",
+        upstreamFailureKind: "upstream-timeout",
+        failingOver: true,
+        failoverBlockedBy: null,
+        visibleForwarded: true,
+        recovered: true,
       }),
     );
   });

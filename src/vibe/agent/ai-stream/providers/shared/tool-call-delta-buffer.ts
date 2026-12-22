@@ -2049,12 +2049,13 @@ async function* transformEvents(
           opts.provider === "NanoGPT" && (codedMalformedToolCall || busy);
         // NanoGPT can attach the same assembly or availability failure to
         // an error finish or send it on its own. Both can take existing
-        // recovery before any output or tool reaches the caller.
+        // recovery before any tool call or finish boundary reaches the caller
+        // (and after visible text when the consumer supports replacing it).
         const terminalErrorFinish =
           failedFinish &&
           !(
             nanoGptRetryableCause &&
-            !visibleForwarded &&
+            (!visibleForwarded || opts.retry?.replaceVisible === true) &&
             !toolCallsForwarded &&
             readProgress.finishBoundary === null
           );
