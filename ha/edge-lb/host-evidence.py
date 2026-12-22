@@ -1932,6 +1932,16 @@ def journal_diagnostic_receipt(entry, app_container):
                 }),
                 "ha-failover-watch.service",
             )
+        if "app probe paused by host cpu steal" in lower:
+            return (
+                "warn",
+                "HA app readiness: renderer paused by host CPU steal",
+                host_incident_evidence({
+                    "haService": "ha-failover-watch", "failoverEvent": "app-probe-cpu-steal",
+                    **failover_app_probe_fields(msg),
+                }),
+                "ha-failover-watch.service",
+            )
         if "app probe failing" in lower:
             return (
                 "error",

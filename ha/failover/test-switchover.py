@@ -162,6 +162,46 @@ cmd_promote "$@"
             self.assertNotEqual(rc, 0)
             self.assertFalse(promoted)
 
+    def test_app_heal_check_skips_cpu_steal_pause(self):
+        script = (BASE / "ha-failover.sh").read_text().split('case "${1:-status}" in')[0]
+        script = script.replace('CONF=/etc/ha-failover/ha.env', 'CONF=/dev/null')
+        script += r'''
+role() { echo primary; }
+docker() {
+  case "$1:$2" in
+    inspect:-f)
+      if [[ "$3" == *State.Running* ]]; then echo true; else echo "2020-01-01T00:00:00Z"; fi ;;
+    exec:*) return 1 ;;
+    *) return 90 ;;
+  esac
+}
+app_probe() {
+  APP_PROBE_READINESS="$TEST_READINESS"
+  APP_PROBE_RECEIPT="probeStartedAt=2026-12-22T21:15:02.899Z curlExit=0 probeStatus=503 probePhase=http readiness=$TEST_READINESS"
+  return 1
+}
+wg_link_degraded() { return 1; }
+app_db_ok() { return 0; }
+log() { printf '%s\n' "$*" >> "$STATE_DIR/log"; }
+app_heal_check
+'''
+        for readiness, expect_bad_since, expect_fragment in (
+            ("v1-renderer-cpu-steal", False, "app probe paused by host CPU steal: not counting towards self-heal"),
+            ("v1-renderer-unavailable", True, "app probe failing while its database answers"),
+        ):
+            with self.subTest(readiness=readiness), tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp)
+                if not expect_bad_since:
+                    (work / "app-bad-since").write_text("1700000000")
+                env = {**os.environ, "HA_NODE": "s1", "HA_APP_HEAL": "1",
+                       "HA_PEER_WG": "192.0.2.1", "HA_PEER_PUBLIC": "192.0.2.1", "HA_SELF_PUBLIC": "192.0.2.2",
+                       "HA_STATE_DIR": tmp, "HA_CADDY_DRAIN_DIR": tmp,
+                       "TEST_READINESS": readiness}
+                proc = subprocess.run(["bash", "-c", script], capture_output=True, env=env, timeout=5)
+                self.assertEqual(proc.returncode, 0, proc.stderr.decode())
+                self.assertEqual((work / "app-bad-since").exists(), expect_bad_since)
+                self.assertIn(expect_fragment, (work / "log").read_text())
+
     def test_durable_fence(self):
         script = (BASE / "ha-peer-cmd.sh").read_text().split('case "${SSH_ORIGINAL_COMMAND')[0]
         script = script.replace('/etc/ha-failover/ha.env', '/dev/null')

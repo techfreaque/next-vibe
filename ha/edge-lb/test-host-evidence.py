@@ -2621,6 +2621,21 @@ class Evidence(unittest.TestCase):
                 self.assertEqual(details["upstreamReadinessDetail"], "renderer-deadline")
                 self.assertNotIn("location", details)
 
+        steal_entry = {
+            "_SYSTEMD_UNIT": "ha-failover-watch.service",
+            "SYSLOG_IDENTIFIER": "ha-failover",
+            "MESSAGE": prefix + "app probe paused by host CPU steal: not counting towards self-heal: "
+            "probeStartedAt=2026-12-22T21:15:02.899Z curlExit=0 probeStatus=503 probePhase=http "
+            "readiness=v1-renderer-cpu-steal readinessDetail=renderer-deadline-cpu-steal-66pct-923ms",
+        }
+        actual_level, actual_msg, details, unit = host.journal_diagnostic_receipt(steal_entry, "next-vibe-app")
+        self.assertEqual(actual_level, "warn")
+        self.assertEqual(actual_msg, "HA app readiness: renderer paused by host CPU steal")
+        self.assertEqual(unit, "ha-failover-watch.service")
+        self.assertEqual(details["failoverEvent"], "app-probe-cpu-steal")
+        self.assertEqual(details["upstreamReadiness"], "v1-renderer-cpu-steal")
+        self.assertEqual(details["upstreamReadinessDetail"], "renderer-deadline-cpu-steal-66pct-923ms")
+
     def test_readiness_receipt_keeps_db_timing_with_a_healthy_renderer(self):
         entry = {
             "_SYSTEMD_UNIT": "ha-app-readiness@next-vibe-app.service",

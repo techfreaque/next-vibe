@@ -694,6 +694,7 @@ HEAL_PROBE_URL="${HEAL_URL}/_ha/ready"
 
 app_probe() {
   local response rc=0 code connect readiness detail phase started
+  APP_PROBE_READINESS=""
   started="$(date -u +%FT%T.%3NZ)"
   response="$(LC_ALL=C curl -s --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 \
     -w '\n%{http_code}|%{time_connect}|%header{x-ha-readiness}|%header{x-ha-readiness-detail}' \
@@ -721,6 +722,7 @@ app_probe() {
   APP_PROBE_RECEIPT+=" probePhase=$phase"
   # Only forward readiness tokens, never the body or arbitrary headers.
   if [[ "$readiness" =~ ^[a-z0-9][a-z0-9_-]{0,47}$ ]]; then
+    APP_PROBE_READINESS="$readiness"
     APP_PROBE_RECEIPT+=" readiness=$readiness"
     if [[ "$detail" =~ ^[a-z0-9][a-z0-9_-]{0,47}$ ]]; then
       APP_PROBE_RECEIPT+=" readinessDetail=$detail"
@@ -832,6 +834,13 @@ app_heal_check() {
   up_s=$((now - started_s))
   if [ "$up_s" -lt "${HA_APP_HEAL_GRACE:-240}" ]; then rm -f "$STATE_DIR/app-bad-since"; return 0; fi
   if app_deploy_in_progress; then rm -f "$STATE_DIR/app-bad-since"; return 0; fi
+  if [ "$APP_PROBE_READINESS" = "v1-renderer-cpu-steal" ]; then
+    # Hypervisor CPU steal paused the renderer: restarting the app container
+    # cannot fix host steal and would force a cold boot under steal.
+    log "app probe paused by host CPU steal: not counting towards self-heal: $APP_PROBE_RECEIPT"
+    rm -f "$STATE_DIR/app-bad-since"
+    return 0
+  fi
   local degraded
   if degraded="$(wg_link_degraded)"; then
     # Lossy/dead link: a restart cannot help and leaks the old pool's
