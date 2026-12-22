@@ -39,6 +39,16 @@ import {
 } from "./host-cpu-steal";
 import type { ErrorLogLevel, LoggerMetadata } from "./types";
 
+function canonicalSlowCause(cause: FingerprintField): FingerprintField {
+  if (cause === FETCH_URL_ALIAS) {
+    return FETCH_URL_SHORT_ALIAS;
+  }
+  if (cause === RUN_CODE_KEBAB_ALIAS) {
+    return RUN_CODE_ALIAS;
+  }
+  return cause;
+}
+
 // "<path>/<METHOD>" (per endpoint) or "<METHOD> request" (network loss,
 // one class across endpoints since 2026-11-30).
 const BROWSER_TRANSPORT =
@@ -408,7 +418,11 @@ function getEvidence(
       }
     }
     return models.size > 0
-      ? [phase, field("slowCause"), ...[...models].toSorted()]
+      ? [
+          phase,
+          canonicalSlowCause(field("slowCause")),
+          ...[...models].toSorted(),
+        ]
       : undefined;
   }
 
@@ -1622,7 +1636,7 @@ function getEvidence(
     }
     // The cause splits a phase only where the phase alone mixes upstream and
     // own work (embedding wait vs our reads, which tool, which media kind).
-    const cause = field("slowCause");
+    const cause = canonicalSlowCause(field("slowCause"));
     return typeof cause === "string" ? [phase, cause] : [phase];
   }
 

@@ -2638,3 +2638,39 @@ it("groups compacting progress and output-budget warnings by model, provider and
     }),
   ).not.toBe(baseBudget);
 });
+
+it("groups Slow turn phase tool aliases under one canonical tool cause (prod yNvMBgKb/ppUNMVzo)", () => {
+  const message = "[AI Stream] Slow turn phase";
+  const shortAlias = fingerprintFromEvidence("warn", null, message, [
+    { locale: "en-GLOBAL" },
+    {
+      model: "glm-5.3-uncensored",
+      provider: "openuncensored",
+      slowPhase: "tool-execution",
+      slowCause: "fetch-url",
+    },
+  ]);
+  const longAlias = fingerprintFromEvidence("warn", null, message, [
+    { locale: "en-GLOBAL" },
+    {
+      model: "deepseek-v4.1-flash-1214-uncensored",
+      provider: "nano-gpt",
+      slowPhase: "tool-execution",
+      slowCause: "fetch-url-content",
+    },
+  ]);
+  expect(shortAlias).toBeDefined();
+  expect(longAlias).toBe(shortAlias);
+
+  const pythonSnake = fingerprintFromEvidence("warn", null, message, [
+    { locale: "en-GB" },
+    { slowPhase: "tool-execution", slowCause: "run_code" },
+  ]);
+  const pythonKebab = fingerprintFromEvidence("warn", null, message, [
+    { locale: "en-GB" },
+    { slowPhase: "tool-execution", slowCause: "run-code" },
+  ]);
+  expect(pythonSnake).toBeDefined();
+  expect(pythonKebab).toBe(pythonSnake);
+  expect(pythonSnake).not.toBe(shortAlias);
+});
