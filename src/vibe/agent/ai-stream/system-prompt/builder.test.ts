@@ -382,9 +382,12 @@ describe("system prompt tool availability", () => {
     expect(customerCoder.systemPrompt).toContain(
       "Only pass external websites: never pass links to this app or relative paths",
     );
+    expect(customerCoder.systemPrompt).toContain(
+      "GET only: it reads public web pages or files and does not accept `method`, `headers`, or `body`.",
+    );
   });
 
-  it("tells models to copy full verbatim links into describe_audio fileUrl and generate_image inputMediaUrl", async () => {
+  it("tells models to copy full verbatim links into describe_audio fileUrl, generate_image inputMediaUrl, and generate_video frameReferences", async () => {
     const { systemPrompt } = await buildSystemPrompt({
       ...params,
       skillId: null,
@@ -405,6 +408,9 @@ describe("system prompt tool availability", () => {
     );
     expect(systemPrompt).toContain(
       "Always copy the full link or path verbatim into `inputMediaUrl` (a bare file name is not a link",
+    );
+    expect(systemPrompt).toContain(
+      "For `frameReferences`, always copy the full image, video, or audio URL, chat attachment path, or Cortex path verbatim into `url` (a bare file name is not a link",
     );
   });
 });

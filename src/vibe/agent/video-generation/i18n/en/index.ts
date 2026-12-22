@@ -61,7 +61,7 @@ export const translations = {
     frameReferences: {
       label: "Frame References",
       description:
-        "Each reference has { url, role }. Pass direct media file URLs, chat attachment paths, or Cortex upload paths, not web page links. Use an image URL with role 'first' for the opening frame or 'last' for the closing frame. Check supportedFrameImages in models (modelType=video) for the selected model. Use 'reference' or omit role for a guiding image, audio file, or video. For audio and video references, the selected model's inputs must include 'audio' or 'video'.",
+        "Each reference has { url, role }. Pass direct media file URLs, chat attachment paths, or Cortex upload paths, not web page links. Copy the full URL or path verbatim: a bare file name alone is not a link. Use an image URL with role 'first' for the opening frame or 'last' for the closing frame. Check supportedFrameImages in models (modelType=video) for the selected model. Use 'reference' or omit role for a guiding image, audio file, or video. For audio and video references, the selected model's inputs must include 'audio' or 'video'.",
       placeholder: "https://example.com/first-frame.jpg",
     },
     negativePrompt: {

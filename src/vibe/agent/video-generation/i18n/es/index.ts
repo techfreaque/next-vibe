@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "Referencias del marco",
       description:
-        "Cada referencia tiene el formato { url, role }. Pasa URL directas de archivos multimedia, rutas de archivos adjuntos del chat o rutas subidas a Cortex, no enlaces a páginas web. Usa una URL de imagen con 'first' para el fotograma inicial o con 'last' para el final. Consulta supportedFrameImages del modelo elegido en models (modelType=video). Usa 'reference' o deja el rol vacío para aportar una imagen, un audio o un vídeo de referencia. Para el audio y el vídeo, inputs debe incluir 'audio' o 'video', respectivamente.",
+        "Cada referencia tiene el formato { url, role }. Pasa URL directas de archivos multimedia, rutas de archivos adjuntos del chat o rutas subidas a Cortex, no enlaces a páginas web. Copia la URL o ruta completa tal cual: un nombre de archivo por sí solo no es un enlace. Usa una URL de imagen con 'first' para el fotograma inicial o con 'last' para el final. Consulta supportedFrameImages del modelo elegido en models (modelType=video). Usa 'reference' o deja el rol vacío para aportar una imagen, un audio o un vídeo de referencia. Para el audio y el vídeo, inputs debe incluir 'audio' o 'video', respectivamente.",
       placeholder: "https://example.com/first-frame.jpg",
     },
     negativePrompt: {

@@ -543,7 +543,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
                 mc.videoGenModelName,
                 mc.videoGenCapabilities,
               ),
-              "The video model runs exactly as named and is never swapped for another: a start or end frame on a model that cannot take it is rejected before any charge. The `model` parameter in tool-help lists what each model takes.",
+              "The video model runs exactly as named and is never swapped for another: a start or end frame on a model that cannot take it is rejected before any charge. The `model` parameter in tool-help lists what each model takes. For `frameReferences`, always copy the full image, video, or audio URL, chat attachment path, or Cortex path verbatim into `url` (a bare file name is not a link; if no link is available, ask the user to upload or share it).",
               buildVideoCapabilityDetail(mc.videoGenCapabilities),
               buildPromptLimitDetail(mc.videoGenPromptLimit),
             ]

@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "Referenčné zábery",
       description:
-        "Každá predloha má tvar { url, role }. Zadaj priame URL adresy mediálnych súborov, cesty k prílohám z chatu alebo k súborom nahraným v Cortexe, nie odkazy na webové stránky. Pre úvodný záber použi adresu obrázka s rolou 'first', pre záverečný záber s rolou 'last'. Podporované zábery vybraného modelu nájdeš v models (modelType=video) v poli supportedFrameImages. Obrázok, zvuk alebo video môžeš použiť ako predlohu s rolou 'reference' alebo bez roly. Pri zvuku a videu musí pole inputs obsahovať 'audio' alebo 'video'.",
+        "Každá predloha má tvar { url, role }. Zadaj priame URL adresy mediálnych súborov, cesty k prílohám z chatu alebo k súborom nahraným v Cortexe, nie odkazy na webové stránky. Skopíruj celú adresu URL alebo cestu doslovne: samotný názov súboru nie je odkaz. Pre úvodný záber použi adresu obrázka s rolou 'first', pre záverečný záber s rolou 'last'. Podporované zábery vybraného modelu nájdeš v models (modelType=video) v poli supportedFrameImages. Obrázok, zvuk alebo video môžeš použiť ako predlohu s rolou 'reference' alebo bez roly. Pri zvuku a videu musí pole inputs obsahovať 'audio' alebo 'video'.",
       placeholder: "https://example.com/first-frame.jpg",
     },
     negativePrompt: {

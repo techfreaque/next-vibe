@@ -48,6 +48,7 @@ import {
   CORTEX_SEARCH_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../agent/cortex/constants";
+import { DESCRIBE_IMAGE_ALIAS } from "../../agent/describe-image/constants";
 import { getEnvAvailability } from "../../agent/env-availability";
 import {
   FETCH_URL_ALIAS,
@@ -62,6 +63,7 @@ import {
   ImageGenModelId,
   imageGenModelsAcceptingReference,
 } from "../../agent/image-generation/models";
+import { IMAGE_PROMPT_LIMITS } from "../../agent/image-generation/prompt-limits";
 import { getUnavailableModelIds } from "../../agent/models/all-models";
 import { isModelOptionImageBased } from "../../agent/models/models";
 import { MUSIC_GEN_ALIAS } from "../../agent/music-generation/constants";
@@ -1716,6 +1718,45 @@ function buildSchemaSummary(
  * Native registrations advertise their input schemas directly. The other tools
  * are called through execute-tool.
  */
+const SHORT_IMAGE_PROMPT_LIMIT_THRESHOLD = 2048;
+
+export function formatShortImagePromptLimits(
+  unavailableModelIds: ReadonlySet<string>,
+): string | null {
+  const buckets = new Map<number, string[]>();
+  for (const modelId of Object.values(ImageGenModelId)) {
+    if (
+      unavailableModelIds.has(modelId) ||
+      getImageGenRoutes(modelId).length === 0
+    ) {
+      continue;
+    }
+    const entry = IMAGE_PROMPT_LIMITS[modelId];
+    if (entry.maxChars > SHORT_IMAGE_PROMPT_LIMIT_THRESHOLD) {
+      continue;
+    }
+    const label =
+      entry.maxEditChars !== undefined && entry.maxEditChars !== entry.maxChars
+        ? `${modelId} (${entry.maxEditChars} when editing)`
+        : modelId;
+    const list = buckets.get(entry.maxChars);
+    if (list) {
+      list.push(label);
+    } else {
+      buckets.set(entry.maxChars, [label]);
+    }
+  }
+  if (buckets.size === 0) {
+    return null;
+  }
+  const parts = [...buckets.entries()]
+    .toSorted(([a], [b]) => a - b)
+    .map(
+      ([limit, models]) => `${limit} chars: ${models.toSorted().join(", ")}`,
+    );
+  return `Short prompt caps (${parts.join("; ")}).`;
+}
+
 function buildToolCatalog(
   localEntries: Array<{
     preferredName: string;
@@ -1735,6 +1776,7 @@ function buildToolCatalog(
   callbackModes: readonly CallbackModeValue[],
   startFrameVideoModelName: string | undefined,
   textOnlyImageModelId: ImageGenModelId | undefined,
+  unavailableModelIds: ReadonlySet<string>,
 ): string {
   const modeDescriptions: Record<CallbackModeValue, string> = {
     [CallbackMode.WAIT]: "wait for a remote result",
@@ -1818,6 +1860,7 @@ function buildToolCatalog(
       );
       lines.push(
         "Only pass public external http:// or https:// URLs. Never pass links to this app or relative paths; use the matching app tool instead (such as cortex-read for Cortex files).",
+        "GET only: omit method, headers, and body. fetch-url only reads public web pages or files and cannot send custom HTTP/API requests.",
         `Omit raw. url is required to read one page; add query only to filter that page.${hasWebSearch ? " To search without a URL, use web-search." : ""}`,
         "To download a file, use saveTo under /documents/, for example /documents/data/. Treat the file as saved only after the tool returns a downloadUrl.",
         "For a file stored in this chat, copy the complete URL returned for the file, including its file ID. Use the stored URL exactly as returned.",
@@ -1955,9 +1998,10 @@ function buildToolCatalog(
           `The selected image model (${textOnlyImageModelId}) accepts text only. For a reference-image edit, ask the user to approve a compatible model before calling generate_image.`,
         );
       }
+      const shortPromptCaps = formatShortImagePromptLimits(unavailableModelIds);
       lines.push(
         "Describe the visual style in prompt. Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
-        "Keep prompt concise and within the selected image model's character limit. If the tool reports a length error, shorten the prompt below the returned limit before resubmitting. Keep the requested subject, composition, and visual details.",
+        `Keep prompt concise and within the selected image model's character limit.${shortPromptCaps ? ` ${shortPromptCaps}` : ""} If the tool reports a length error, shorten the prompt below the returned limit before resubmitting. Keep the requested subject, composition, and visual details.`,
         "A refusal result or empty imageUrl means no image was created. Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image.",
         "Always copy the full URL, chat attachment path, or Cortex path verbatim into inputMediaUrl: a bare file name alone is not a link.",
         "Before sending a reference image, verify the selected model accepts one. If it does not, ask the user to approve a compatible model before submitting the edit.",
@@ -1978,6 +2022,24 @@ function buildToolCatalog(
           ? 'Call generate_image with {"prompt":"A goldfinch on a garden fence"}.'
           : 'Example arguments: {"toolName":"generate_image","input":{"prompt":"A goldfinch on a garden fence"}}',
       );
+    } else if (e.preferredName === DESCRIBE_IMAGE_ALIAS) {
+      lines.push(
+        "fileUrl is required. Copy the exact attachment path, Cortex path, imageUrl, or direct HTTP(S) image URL verbatim into fileUrl; a bare file name is not a link. Do not call describe_image if no image URL or path is available; ask the user to upload or share it.",
+      );
+      if (
+        localEntries.some(
+          ({ preferredName }) => preferredName === THREAD_MEDIA_LIST_ALIAS,
+        )
+      ) {
+        lines.push(
+          'If you need to find an earlier image in this saved chat, call thread-media-list with type "image". Copy the returned url verbatim into fileUrl.',
+        );
+      }
+      lines.push(
+        e.native
+          ? 'Call describe_image with {"fileUrl":"/uploads/..."}.'
+          : 'Example arguments: {"toolName":"describe_image","input":{"fileUrl":"/uploads/..."}}',
+      );
     } else if (e.preferredName === VIDEO_FRAME_ALIAS) {
       lines.push(
         "For videoUrl, copy the exact URL from a successful upload, generation, or download. A requested saveTo path is only a destination. If the download failed, ask for a video or use a direct public HTTPS video link.",
@@ -1991,8 +2053,17 @@ function buildToolCatalog(
           : e.native
             ? 'Call generate_video directly with {"prompt":"A goldfinch takes off from a garden fence."}. Send its fields at the top level and omit input.'
             : 'Example arguments: {"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}.',
-        `Put the scene and motion in ${fieldPrefix}prompt, including when you start from an image. For image-to-video, include ${fieldPrefix}frameReferences as an array of objects with url and role. Use role "first" for the starting image. If you also set ${fieldPrefix}model, choose a model whose supportedFrameImages includes first_frame in the models tool. Send ${fieldPrefix}duration as a JSON number in seconds when the user asks for a length. It snaps to the nearest length the model supports. Set ${fieldPrefix}aspectRatio (for example "9:16" for a vertical clip) only when the user asks for a shape; it snaps to the nearest ratio the model supports. Omit resolution. Video settings supply it.`,
+        `Put the scene and motion in ${fieldPrefix}prompt, including when you start from an image. For image-to-video, include ${fieldPrefix}frameReferences as an array of objects with url and role. Use role "first" for the starting image. Always copy the full URL, chat attachment path, or Cortex path verbatim into ${fieldPrefix}frameReferences[].url: a bare file name alone is not a link. If you also set ${fieldPrefix}model, choose a model whose supportedFrameImages includes first_frame in the models tool. Send ${fieldPrefix}duration as a JSON number in seconds when the user asks for a length. It snaps to the nearest length the model supports. Set ${fieldPrefix}aspectRatio (for example "9:16" for a vertical clip) only when the user asks for a shape; it snaps to the nearest ratio the model supports. Omit resolution. Video settings supply it.`,
       );
+      if (
+        localEntries.some(
+          ({ preferredName }) => preferredName === THREAD_MEDIA_LIST_ALIAS,
+        )
+      ) {
+        lines.push(
+          `If you need to find an earlier image, video, or audio file in this saved chat, call thread-media-list and copy the returned url verbatim into ${fieldPrefix}frameReferences[].url.`,
+        );
+      }
     }
   }
   if (remoteEntries.length > 0) {
@@ -2350,6 +2421,7 @@ export async function loadTools(params: {
       toolCallbackModes(executeToolSchema),
       imageOnlyVideoModelName(undefined, params.toolExecutionContext),
       textOnlyImageModel(undefined, params.toolExecutionContext),
+      unavailableModelIds,
     );
     const enrichedSystemPrompt = `${params.systemPrompt}\n\n${catalogText}`;
 

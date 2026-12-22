@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "फ़्रेम रेफ़रेंस",
       description:
-        "हर रेफ़रेंस का फ़ॉर्मैट { url, role } है। वेब पेज के लिंक नहीं, सीधे मीडिया फ़ाइल URL, चैट अटैचमेंट पाथ या Cortex अपलोड पाथ दें। शुरुआती फ़्रेम के लिए इमेज URL के साथ 'first' और आख़िरी फ़्रेम के लिए 'last' दें। चुने हुए मॉडल के लिए models (modelType=video) में supportedFrameImages देखें। किसी इमेज, ऑडियो फ़ाइल या वीडियो को रेफ़रेंस बनाने के लिए 'reference' दें या role खाली छोड़ें। ऑडियो या वीडियो रेफ़रेंस के लिए मॉडल के inputs में क्रमशः 'audio' या 'video' होना चाहिए।",
+        "हर रेफ़रेंस का फ़ॉर्मैट { url, role } है। वेब पेज के लिंक नहीं, सीधे मीडिया फ़ाइल URL, चैट अटैचमेंट पाथ या Cortex अपलोड पाथ दें। पूरा URL या पाथ हूबहू कॉपी करें: केवल फ़ाइल का नाम लिंक नहीं होता। शुरुआती फ़्रेम के लिए इमेज URL के साथ 'first' और आख़िरी फ़्रेम के लिए 'last' दें। चुने हुए मॉडल के लिए models (modelType=video) में supportedFrameImages देखें। किसी इमेज, ऑडियो फ़ाइल या वीडियो को रेफ़रेंस बनाने के लिए 'reference' दें या role खाली छोड़ें। ऑडियो या वीडियो रेफ़रेंस के लिए मॉडल के inputs में क्रमशः 'audio' या 'video' होना चाहिए।",
       placeholder: "https://example.com/first-frame.jpg",
     },
     negativePrompt: {
