@@ -204,6 +204,8 @@ def verify_required_peer():
         write(root / "sleep", ":\n")
         write(root / "curl", '''
 case "$*" in
+  *' -D - '*'/_ha/ready')
+    if [ "${SHED:-0}" = 1 ]; then printf 'X-HA-Shed: host-cpu-steal\\r\\n'; fi ;;
   *'/_ha/ready') printf 'ready\\n200' ;;
   *'/robots.txt') printf 'X-HA-Upstream: %s\\r\\n' "$UPSTREAM" ;;
   *) exit 5 ;;
@@ -215,10 +217,13 @@ esac
             "HA_SELF_PUBLIC": "192.0.2.2", "HA_PEER_PUBLIC": "192.0.2.1",
             "HA_APP_CONTAINER": "fixture-local", "HA_DRAIN_SKIP_PEER_CHECK": "1",
         }
-        for upstream, allowed in (("fixture-peer:3000", True), ("fixture-local:3000", False), ("", False)):
+        for upstream, shed, allowed in (
+            ("fixture-peer:3000", "0", True), ("fixture-peer:3000", "1", False),
+            ("fixture-local:3000", "0", False), ("", "0", False),
+        ):
             proc = subprocess.run(
                 ["bash", SCRIPTS / "ha-node-drain.sh", "require-serving-peer"],
-                env={**env, "UPSTREAM": upstream}, cwd=root, capture_output=True, text=True, timeout=5,
+                env={**env, "UPSTREAM": upstream, "SHED": shed}, cwd=root, capture_output=True, text=True, timeout=5,
             )
             assert (proc.returncode == 0) == allowed, proc.stdout
         proc = subprocess.run(

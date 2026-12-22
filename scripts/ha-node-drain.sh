@@ -738,16 +738,21 @@ cmd_app_undrain() {
   log "app: drain request removed"
 }
 
+require_serving_peer() {
+  peer_edge_serves_own_retry --required || die "$PEER is not serving its own traffic; keeping $NODE running"
+  require_unshed "$PEER"
+}
+
 cmd_replacement_drain() {
   local was_drained=0
   [ ! -f "$CADDY_DRAIN_DIR/$NODE" ] || was_drained=1
   # A replacement needs the peer even if another operation allows overriding
   # its peer check. Run the drain steps in a subshell so their failures can
   # restore the original admission state before returning to the caller.
-  peer_edge_serves_own_retry --required || die "$PEER is not serving its own traffic; keeping $NODE running"
+  require_serving_peer
   if (
     cmd_soft_drain && cmd_edge_on "$NODE" && cmd_app_wait &&
-    peer_edge_serves_own_retry --required || die "$PEER stopped serving during the drain; keeping $NODE running"
+    require_serving_peer
   ); then
     return 0
   fi
@@ -777,7 +782,7 @@ stage_running_assets() {
 case "$verb" in
 status) cmd_status ;;
 preflight) cmd_preflight "${1:?node}" ;;
-require-serving-peer) peer_edge_serves_own_retry --required || die "$PEER is not serving its own traffic; keeping $NODE running" ;;
+require-serving-peer) require_serving_peer ;;
 edge-drained) test -f "$CADDY_DRAIN_DIR/$NODE" ;;
 replacement-drain) cmd_replacement_drain ;;
 stage-assets) low_priority python3 scripts/ha-stage-next-assets.py "$APP" "${1:?release image}" "$(dirname "$CADDY_DRAIN_DIR")" ;;
