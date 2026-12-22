@@ -533,9 +533,7 @@ it.each([
       }
       expect(providerModel.doStreamCalls).toHaveLength(1);
       expect(
-        providerModel.doStreamCalls[0]?.providerOptions?.[
-          modelConfig.apiProvider
-        ],
+        providerModel.doStreamCalls[0]?.providerOptions?.["openaiCompatible"],
       ).toEqual(
         minimaxSummary
           ? undefined

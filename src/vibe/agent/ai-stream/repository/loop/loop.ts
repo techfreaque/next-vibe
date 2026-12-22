@@ -1759,7 +1759,7 @@ export class StreamLoop implements StreamLoopState {
     ) {
       // GLM defaults to max effort. Production length finishes contained
       // reasoning but no answer. Use its balanced effort mode on this route.
-      providerOptions[ApiProvider.OPENUNCENSORED] = { reasoningEffort: "high" };
+      providerOptions["openaiCompatible"] = { reasoningEffort: "high" };
     }
 
     // Record the time the request is sent to the model - used for true TTFT calculation
@@ -1799,7 +1799,7 @@ export class StreamLoop implements StreamLoopState {
     ) {
       // Flash defaults to max effort. Use high in interactive chat to
       // reduce the time this route spends reasoning before answering.
-      providerOptions[ApiProvider.OPENUNCENSORED] = { reasoningEffort: "high" };
+      providerOptions["openaiCompatible"] = { reasoningEffort: "high" };
     }
     ctx.creditBudgetOutputTokens = initialMaxOutputTokens ?? null;
     const { nativeSession, tools: nativeTools, activeToolNames } = this.p;

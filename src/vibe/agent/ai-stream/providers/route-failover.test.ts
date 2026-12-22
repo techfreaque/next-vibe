@@ -1003,7 +1003,7 @@ describe("NanoGPT failover to Venice Claude 5.5", () => {
         prompt: "Fixture",
         tools: { check: tool({ inputSchema: z.object({}) }) },
         providerOptions: requestedEffort
-          ? { [ApiProvider.NANO_GPT]: { reasoningEffort: requestedEffort } }
+          ? { openaiCompatible: { reasoningEffort: requestedEffort } }
           : undefined,
         maxRetries: 0,
         includeRawChunks: true,
@@ -1011,6 +1011,7 @@ describe("NanoGPT failover to Venice Claude 5.5", () => {
       });
       expect(await result.text).toBe("Recovered answer");
       expect(await result.reasoningText).toBe("Thinking it through");
+      expect(await result.warnings).toEqual([]);
       expect(requests.map(({ model: providerModel }) => providerModel)).toEqual([
         nano.providerModel, nano.providerModel, venice.providerModel,
       ]);

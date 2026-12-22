@@ -1241,9 +1241,13 @@ export async function runCompactingLLM(params: {
       // The summary budget within the route's own output limit, never the
       // host default (output-token-limit.ts).
       maxOutputTokens: compactingOutputLimit,
+      // Use the shared `@ai-sdk/openai-compatible` key rather than the raw
+      // ApiProvider string: hyphenated provider names (e.g. `nano-gpt`) trigger
+      // AI SDK deprecation warnings (`Use 'nanoGpt' instead`) and camelCase
+      // keys shift `providerMetadata` off the ApiProvider key.
       providerOptions: requestedReasoningEffort
         ? {
-            [modelConfig.apiProvider]: {
+            openaiCompatible: {
               reasoningEffort: requestedReasoningEffort,
             },
           }
