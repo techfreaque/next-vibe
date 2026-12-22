@@ -10,6 +10,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  markHttpRefusalReported,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
@@ -51,18 +55,28 @@ export class CortexProtectRepository {
         path: rawPath,
         protectionMode,
       });
-      return fail({
-        message: t("post.errors.aiForbidden"),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+      const refusal = withRouteFailureSource(
+        fail({
+          message: t("post.errors.aiForbidden"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "handler-result",
+        "cortex-protect-ai-forbidden",
+      );
+      markHttpRefusalReported(refusal);
+      return refusal;
     }
 
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
     if (!isValidPath(path) || path === "/" || !isWritablePath(path, locale)) {
-      return fail({
-        message: t("post.errors.invalidPath"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.invalidPath"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "cortex-protect-invalid-path",
+      );
     }
 
     try {

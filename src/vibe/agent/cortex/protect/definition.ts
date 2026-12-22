@@ -32,7 +32,11 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["vibe", "agent", "cortex", "protect"],
   aliases: [CORTEX_PROTECT_ALIAS] as const,
-  allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.CUSTOMER,
+    UserRole.ADMIN,
+    UserRole.AI_TOOL_OFF,
+  ] as const,
   cli: { firstCliArgKey: "path" },
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,
