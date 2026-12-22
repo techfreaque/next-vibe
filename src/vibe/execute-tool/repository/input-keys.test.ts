@@ -105,6 +105,11 @@ it("helps the caller discover registered tools after a local catalog miss", asyn
           .slice(0, 16),
         requestedToolLength: missingTool.length,
         requestedToolHadOuterSpace: true,
+        requestedToolHasWhitespace: false,
+        requestedToolHasNewline: false,
+        requestedToolStartsWithBrace: false,
+        requestedToolHasAngleBracket: false,
+        requestedToolHasSlash: false,
       },
     });
     expect(JSON.stringify(httpFailureSource(result))).not.toContain(

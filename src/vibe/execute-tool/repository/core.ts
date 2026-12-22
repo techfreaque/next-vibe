@@ -242,6 +242,11 @@ export class RouteExecutionExecutor {
               .slice(0, 16),
             requestedToolLength: trimmedToolName.length,
             requestedToolHadOuterSpace: trimmedToolName !== params.toolName,
+            requestedToolHasWhitespace: /\s/.test(trimmedToolName),
+            requestedToolHasNewline: /[\r\n]/.test(trimmedToolName),
+            requestedToolStartsWithBrace: trimmedToolName.startsWith("{"),
+            requestedToolHasAngleBracket: /[<>]/.test(trimmedToolName),
+            requestedToolHasSlash: trimmedToolName.includes("/"),
             canonicalMethodRouteHint:
               getCanonicalMethodRouteHint(trimmedToolName),
             registeredReadAliasHint: readAliasHint,
