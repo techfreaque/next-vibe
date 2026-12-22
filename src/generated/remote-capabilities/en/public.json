@@ -42813,7 +42813,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "The complete URL to fetch (must include http:// or https://)",
+          "description": "The complete external public URL to fetch (must include http:// or https://). Never pass links to this app or relative paths; use the matching app tool instead.",
           "placeholder": "https://example.com",
           "columns": 12,
           "schema": {

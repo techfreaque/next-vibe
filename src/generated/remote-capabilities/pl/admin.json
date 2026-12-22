@@ -750639,7 +750639,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "Pełny adres URL do pobrania (musi zawierać http:// lub https://)",
+          "description": "Pełny zewnętrzny publiczny adres URL do pobrania (musi zawierać http:// lub https://). Nie podawaj linków do tej aplikacji ani ścieżek względnych; użyj odpowiedniego narzędzia aplikacji.",
           "placeholder": "https://przyklad.pl",
           "columns": 12,
           "schema": {

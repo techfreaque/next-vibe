@@ -383909,7 +383909,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "L'URL complète à récupérer (doit inclure http:// ou https://)",
+          "description": "L'URL publique externe complète à récupérer (doit inclure http:// ou https://). Ne passez jamais de liens vers cette application ni de chemins relatifs ; utilisez l'outil d'application correspondant.",
           "placeholder": "https://example.com",
           "columns": 12,
           "schema": {

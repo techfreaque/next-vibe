@@ -42813,7 +42813,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "URL lengkap yang ingin diambil (harus diawali http:// atau https://)",
+          "description": "URL publik eksternal lengkap yang ingin diambil (harus diawali http:// atau https://). Jangan kirim tautan ke aplikasi ini atau path relatif; gunakan alat aplikasi yang sesuai.",
           "placeholder": "https://example.com",
           "columns": 12,
           "schema": {
