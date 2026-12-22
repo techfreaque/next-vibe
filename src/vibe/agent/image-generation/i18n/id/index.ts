@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     inputMediaUrl: {
       label: "URL gambar acuan",
       description:
-        "URL langsung opsional ke file gambar (PNG, JPEG, WebP, atau GIF), path lampiran obrolan, atau path unggahan Cortex untuk mengedit atau mengubah gaya gambar yang sudah ada. Berikan file gambar langsung, bukan tautan halaman web. Kosongkan saat membuat gambar dari teks dan jangan pernah mengarang URL contoh. Hanya tersedia untuk model yang mendukung masukan gambar.",
+        "URL langsung opsional ke file gambar (PNG, JPEG, WebP, atau GIF), path lampiran obrolan, atau path unggahan Cortex untuk mengedit atau mengubah gaya gambar yang sudah ada. Berikan file gambar langsung, bukan tautan halaman web. Salin URL atau path lengkap persis seperti yang ditampilkan: nama file saja bukan tautan. Kosongkan saat membuat gambar dari teks dan jangan pernah mengarang URL contoh. Hanya tersedia untuk model yang mendukung masukan gambar.",
       placeholder: "https://example.com/image.jpg",
     },
     download: "Unduh",

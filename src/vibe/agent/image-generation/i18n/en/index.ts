@@ -55,7 +55,7 @@ export const translations = {
     inputMediaUrl: {
       label: "Reference Image URL",
       description:
-        "Optional direct image file URL (PNG, JPEG, WebP, or GIF), chat attachment path, or Cortex upload path for editing or restyling an existing image. Pass a direct image file, not a web page link. Leave blank for text-to-image generation and never invent a placeholder URL. Only works with models that support image input.",
+        "Optional direct image file URL (PNG, JPEG, WebP, or GIF), chat attachment path, or Cortex upload path for editing or restyling an existing image. Pass a direct image file, not a web page link. Copy the full URL or path verbatim: a bare file name alone is not a link. Leave blank for text-to-image generation and never invent a placeholder URL. Only works with models that support image input.",
       placeholder: "https://example.com/image.jpg",
     },
     download: "Download",

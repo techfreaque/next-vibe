@@ -907,6 +907,9 @@ describe("model tool arguments", () => {
     expect(guestTools.systemPrompt).toContain(
       "A refusal result or empty imageUrl means no image was created. Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image.",
     );
+    expect(guestTools.systemPrompt).toContain(
+      "Always copy the full URL, chat attachment path, or Cortex path verbatim into inputMediaUrl: a bare file name alone is not a link.",
+    );
     expect(guestTools.tools?.["execute-tool"]?.description).toContain(
       EXECUTE_TOOL_ENVELOPE_HINT,
     );

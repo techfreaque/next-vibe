@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     inputMediaUrl: {
       label: "URL immagine di riferimento",
       description:
-        "URL diretto facoltativo di un file immagine (PNG, JPEG, WebP o GIF), percorso di un allegato della chat o percorso caricato in Cortex per modificare o rielaborare un'immagine esistente. Indica un file immagine diretto, non il link di una pagina web. Lascia vuoto per generare da testo e non inventare mai un URL segnaposto. Funziona solo con i modelli che supportano immagini in ingresso.",
+        "URL diretto facoltativo di un file immagine (PNG, JPEG, WebP o GIF), percorso di un allegato della chat o percorso caricato in Cortex per modificare o rielaborare un'immagine esistente. Indica un file immagine diretto, non il link di una pagina web. Copia l'URL completo o il percorso completo così com'è: un semplice nome di file non è un link. Lascia vuoto per generare da testo e non inventare mai un URL segnaposto. Funziona solo con i modelli che supportano immagini in ingresso.",
       placeholder: "https://example.com/image.jpg",
     },
     download: "Scarica",

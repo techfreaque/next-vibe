@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     inputMediaUrl: {
       label: "Referenzbild-URL",
       description:
-        "Optionale direkte Bilddatei-URL (PNG, JPEG, WebP oder GIF), Chat-Anhangspfad oder Cortex-Upload-Pfad zum Bearbeiten oder Umgestalten eines vorhandenen Bildes. Gib eine direkte Bilddatei an, keinen Webseiten-Link. Bei reiner Text-zu-Bild-Generierung leer lassen und niemals eine Platzhalter-URL erfinden. Funktioniert nur mit Modellen, die Bildeingaben unterstützen.",
+        "Optionale direkte Bilddatei-URL (PNG, JPEG, WebP oder GIF), Chat-Anhangspfad oder Cortex-Upload-Pfad zum Bearbeiten oder Umgestalten eines vorhandenen Bildes. Gib eine direkte Bilddatei an, keinen Webseiten-Link. Kopiere die vollständige URL oder den vollständigen Pfad unverändert: ein bloßer Dateiname allein ist kein Link. Bei reiner Text-zu-Bild-Generierung leer lassen und niemals eine Platzhalter-URL erfinden. Funktioniert nur mit Modellen, die Bildeingaben unterstützen.",
       placeholder: "https://beispiel.de/bild.jpg",
     },
     download: "Herunterladen",

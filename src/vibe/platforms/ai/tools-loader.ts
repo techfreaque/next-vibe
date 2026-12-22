@@ -1958,10 +1958,20 @@ function buildToolCatalog(
         "Describe the visual style in prompt. Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
         "Keep prompt concise and within the selected image model's character limit. If the tool reports a length error, shorten the prompt below the returned limit before resubmitting. Keep the requested subject, composition, and visual details.",
         "A refusal result or empty imageUrl means no image was created. Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image.",
+        "Always copy the full URL, chat attachment path, or Cortex path verbatim into inputMediaUrl: a bare file name alone is not a link.",
         "Before sending a reference image, verify the selected model accepts one. If it does not, ask the user to approve a compatible model before submitting the edit.",
         "Each call submits a new generation request. Omit tryAgain and negativePrompt. Describe what to avoid in prompt.",
         "Set aspectRatio to a listed value when the user asks for a shape. Omit it to use the saved image setting. Omit scale. Image generation uses the selected model's supported output sizes.",
       );
+      if (
+        localEntries.some(
+          ({ preferredName }) => preferredName === THREAD_MEDIA_LIST_ALIAS,
+        )
+      ) {
+        lines.push(
+          'If you need to find an earlier image in this saved chat, call thread-media-list with type "image". Copy the returned url exactly into inputMediaUrl.',
+        );
+      }
       lines.push(
         e.native
           ? 'Call generate_image with {"prompt":"A goldfinch on a garden fence"}.'

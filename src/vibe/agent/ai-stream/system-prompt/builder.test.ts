@@ -384,7 +384,7 @@ describe("system prompt tool availability", () => {
     );
   });
 
-  it("tells models to copy full verbatim links into describe_audio fileUrl", async () => {
+  it("tells models to copy full verbatim links into describe_audio fileUrl and generate_image inputMediaUrl", async () => {
     const { systemPrompt } = await buildSystemPrompt({
       ...params,
       skillId: null,
@@ -402,6 +402,9 @@ describe("system prompt tool availability", () => {
     });
     expect(systemPrompt).toContain(
       "Always copy the full link or path verbatim into `fileUrl` (a bare file name is not a link",
+    );
+    expect(systemPrompt).toContain(
+      "Always copy the full link or path verbatim into `inputMediaUrl` (a bare file name is not a link",
     );
   });
 });

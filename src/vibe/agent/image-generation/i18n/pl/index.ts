@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     inputMediaUrl: {
       label: "URL obrazu referencyjnego",
       description:
-        "Opcjonalny bezpośredni adres URL pliku obrazu (PNG, JPEG, WebP lub GIF), ścieżka załącznika z czatu albo ścieżka przesłanego pliku w Cortex do edycji lub zmiany stylu istniejącego obrazu. Podaj bezpośredni plik obrazu, a nie link do strony internetowej. Zostaw puste przy generowaniu z samego tekstu i nigdy nie wymyślaj przykładowego adresu URL. Działa tylko z modelami obsługującymi obraz wejściowy.",
+        "Opcjonalny bezpośredni adres URL pliku obrazu (PNG, JPEG, WebP lub GIF), ścieżka załącznika z czatu albo ścieżka przesłanego pliku w Cortex do edycji lub zmiany stylu istniejącego obrazu. Podaj bezpośredni plik obrazu, a nie link do strony internetowej. Skopiuj pełny adres URL lub pełną ścieżkę dosłownie: sama nazwa pliku nie jest linkiem. Zostaw puste przy generowaniu z samego tekstu i nigdy nie wymyślaj przykładowego adresu URL. Działa tylko z modelami obsługującymi obraz wejściowy.",
       placeholder: "https://przyklad.pl/obraz.jpg",
     },
     download: "Pobierz",
