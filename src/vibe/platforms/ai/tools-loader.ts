@@ -64,6 +64,7 @@ import {
 } from "../../agent/image-generation/models";
 import { getUnavailableModelIds } from "../../agent/models/all-models";
 import { isModelOptionImageBased } from "../../agent/models/models";
+import { MUSIC_GEN_ALIAS } from "../../agent/music-generation/constants";
 import {
   SKILL_CREATE_ALIAS,
   SKILLS_LIST_ALIAS,
@@ -153,6 +154,7 @@ function selfTargetDetail(input: WidgetData | undefined): string {
     !input ||
     typeof input !== "object" ||
     Array.isArray(input) ||
+    input instanceof Date ||
     Object.hasOwn(input, "toolName")
   ) {
     return "";
@@ -166,6 +168,13 @@ function selfTargetDetail(input: WidgetData | undefined): string {
     )
   ) {
     return `For a delegation using these fields, use ${AI_RUN_ALIAS} as the outer toolName if it is in the tool catalog. Keep the arguments inside input. `;
+  }
+  if (
+    typeof input["model"] === "string" &&
+    typeof input["prompt"] === "string" &&
+    typeof input["inputMediaUrl"] === "string"
+  ) {
+    return `Use ${IMAGE_GEN_ALIAS} as the outer toolName for an image edit, or ${MUSIC_GEN_ALIAS} for a music request, when that target is available. Keep model, prompt, and the media reference inside input. `;
   }
   return fields.length
     ? `input holds ${fields.join(", ")}. Set toolName to the tool that accepts those fields. `

@@ -1375,6 +1375,21 @@ describe("model tool arguments", () => {
       );
       expect(invalid.error.message).not.toContain("some misplaced prose");
     }
+    const media = await schema.validate?.({
+      toolName: "execute-tool",
+      input: {
+        model: "fixture",
+        prompt: "Change the background",
+        inputMediaUrl: "https://example.test/fixture.png",
+      },
+    });
+    expect(media).toMatchObject({ success: false });
+    if (media?.success === false) {
+      expect(media.error.message).toContain(
+        "Use generate_image as the outer toolName for an image edit, or generate_music for a music request",
+      );
+      expect(media.error.message).not.toContain("example.test");
+    }
     const delegation = await schema.validate?.({
       toolName: "execute-tool",
       input: {
