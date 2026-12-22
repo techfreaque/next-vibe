@@ -126,6 +126,35 @@ describe("retrieveMediaJob", () => {
     });
   });
 
+  test("Venice only treats an explicit expired or deleted video receipt as terminal", async () => {
+    const { fetchImpl } = scriptedFetch([
+      json({ error: "Media expired or deleted" }, 404),
+      json({ error: "Inference not found" }, 404),
+      json({ error: "Media expired or deleted" }, 503),
+    ]);
+    const retrieve = () =>
+      retrieveMediaJob({
+        kind: "video",
+        route: venice,
+        providerJobId: "fixture-expiry-job",
+        fetchImpl,
+      });
+
+    expect(await retrieve()).toEqual({
+      state: "failed",
+      detail: "HTTP 404: Media expired or deleted",
+      terminal: true,
+    });
+    expect(await retrieve()).toEqual({
+      state: "failed",
+      detail: "HTTP 404: Inference not found",
+    });
+    expect(await retrieve()).toEqual({
+      state: "failed",
+      detail: "HTTP 503: Media expired or deleted",
+    });
+  });
+
   test("AI/ML keeps processing jobs active and retrieves completed video arrays", async () => {
     const videoUrl = "https://example.test/fixture.mp4";
     const { fetchImpl, calls } = scriptedFetch([

@@ -49,6 +49,9 @@ const providerFetch = Object.assign(
     if (has("provider-failed")) {
       return Response.json({ error: "Generation failed", credits_refunded: false }, { status: 400 });
     }
+    if (has("provider-expired")) {
+      return Response.json({ error: "Media expired or deleted" }, { status: 404 });
+    }
     return Response.json(
       { error: { message: "Inference not found" } },
       { status: 404 },
@@ -129,6 +132,7 @@ describe("StudioOrphanReaperRepository.reap", () => {
       providerJobId: job("unknown"),
     });
     await seed("provider-failed", { model: venice, ageMinutes: old, providerJobId: job("provider-failed") });
+    await seed("provider-expired", { model: venice, ageMinutes: old, providerJobId: job("provider-expired") });
     await seed("no-job", { model: venice, ageMinutes: old, providerJobId: null, status: "saving" });
     await seed("young", { model: venice, ageMinutes: 20, providerJobId: job("young") });
   });
@@ -195,6 +199,11 @@ describe("StudioOrphanReaperRepository.reap", () => {
     expect((await rowOf("unknown")).status).toBe("running");
     expect((await rowOf("unknown")).credits).toBeNull();
     expect((await rowOf("provider-failed")).status).toBe("failed");
+    expect(await rowOf("provider-expired")).toEqual({
+      status: "failed",
+      credits: null,
+      url: null,
+    });
     expect((await rowOf("no-job")).status).toBe("failed");
     expect((await rowOf("young")).status).toBe("running");
   });
