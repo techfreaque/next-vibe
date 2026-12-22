@@ -460,6 +460,28 @@ class SoftDrainShellTest(DrainShellFixture):
                 self.assertEqual(proc.returncode, 1, proc.stdout)
                 self.assertIn("held by CPU steal shedding", proc.stdout)
 
+    def test_soft_abort_under_steal_shed_lifts_soft_markers_and_keeps_shed(self):
+        def setup(root):
+            drain = root / "caddy-drain"
+            drain.mkdir()
+            (drain / "shed.s2").write_text("CPU steal")
+
+        def inspect(root):
+            self.assertEqual((root / "caddy-drain" / "shed.s2").read_text(), "CPU steal")
+            self.assertFalse((root / "caddy-drain" / "ai-drain.s2").exists())
+            self.assertFalse((root / "drain-request").exists())
+
+        proc = self.run_wait(
+            "leak",
+            {**self.SOFT_ENV, "HA_DRAIN_STALL": "999999", "HA_DRAIN_MAX_WAIT": "1"},
+            verb="soft-drain",
+            setup=setup,
+            inspect=inspect,
+        )
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        self.assertIn("soft drain ceiling", proc.stdout)
+        self.assertNotIn("held by CPU steal shedding", proc.stdout)
+
     def test_peer_shed_header_preserves_the_dns_drain(self):
         def setup(root):
             (root / "zones").mkdir()

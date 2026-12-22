@@ -108,6 +108,7 @@ run_container() {
     --memory="$MEMORY_LIMIT"
     --memory-swap="$MEMORY_LIMIT"
     --cpus="$CPUS_LIMIT"
+    --cpu-shares=16
     --pids-limit="$PIDS_LIMIT"
     --shm-size="$SHM_SIZE"
     --security-opt=no-new-privileges=true

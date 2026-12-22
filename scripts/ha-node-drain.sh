@@ -639,7 +639,13 @@ app_soft_busy() {
 }
 
 cmd_soft_undrain() {
-  require_unshed "$NODE"
+  # Steal shedding owns shed.<node> (DNS withdrawal), not ai-drain.<node> or
+  # the app's cron drain request. Keep the full-drain guard when the node is
+  # already in full drain; when only soft-drained, lift the soft markers so
+  # cron does not stay paused indefinitely after an aborted soft drain.
+  if [ -f "$CADDY_DRAIN_DIR/$NODE" ]; then
+    require_unshed "$NODE"
+  fi
   rm -f "$AI_DRAIN_MARKER"
   cmd_app_undrain
   log "soft drain: $NODE starts its own AI runs again"
@@ -720,7 +726,9 @@ cmd_soft_drain() {
 }
 
 cmd_app_undrain() {
-  require_unshed "$NODE"
+  if [ -f "$CADDY_DRAIN_DIR/$NODE" ]; then
+    require_unshed "$NODE"
+  fi
   app_exec "rm -f $APP_DRAIN_DIR/request $APP_DRAIN_DIR/ws-close" 2>/dev/null || true
   log "app: drain request removed"
 }
