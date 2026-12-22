@@ -522,7 +522,13 @@ function VisibleErrorMessageBubble({
     );
   }
 
-  let displayContent = errorData?.message ?? message.content ?? "";
+  const canResumeBusyResponse =
+    canContinue &&
+    followsPartial &&
+    message.metadata?.streamError?.cause === "errors.providerBusy";
+  let displayContent = canResumeBusyResponse
+    ? ts("errorActions.busyAfterOutput")
+    : (errorData?.message ?? message.content ?? "");
   let errorTypeDisplay: string | null = null;
   if (errorData?.errorType?.errorKey) {
     errorTypeDisplay = vibeT(errorData.errorType.errorKey);

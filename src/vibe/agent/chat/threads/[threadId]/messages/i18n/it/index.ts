@@ -90,6 +90,8 @@ export const translations: typeof enTranslations = {
   },
   errorCode: "Codice di errore",
   errorActions: {
+    busyAfterOutput:
+      "Il modello si è sovraccaricato durante la risposta. I progressi sono stati salvati. Seleziona Continua per riprendere da dove si è interrotto.",
     retry: "Riprova",
     tryAnotherModel: "Prova un altro modello",
     continue: "Continua",

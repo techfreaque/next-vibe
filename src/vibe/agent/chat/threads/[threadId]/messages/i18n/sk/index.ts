@@ -91,6 +91,8 @@ export const translations: typeof enTranslations = {
   },
   errorCode: "Kód chyby",
   errorActions: {
+    busyAfterOutput:
+      "Model sa počas odpovedania preťažil. Doterajší postup je uložený. Ak chceš pokračovať tam, kde model prestal, vyber Pokračovať.",
     retry: "Skúsiť znova",
     tryAnotherModel: "Skús iný model",
     continue: "Pokračovať",

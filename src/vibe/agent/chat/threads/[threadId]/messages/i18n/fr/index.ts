@@ -92,6 +92,8 @@ export const translations: typeof enTranslations = {
   },
   errorCode: "Code d'erreur",
   errorActions: {
+    busyAfterOutput:
+      "Le modèle a été surchargé en cours de réponse. Votre progression a été enregistrée. Sélectionnez Continuer pour reprendre la réponse.",
     retry: "Réessayer",
     tryAnotherModel: "Essayer un autre modèle",
     continue: "Continuer",

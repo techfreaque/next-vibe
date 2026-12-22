@@ -90,6 +90,8 @@ export const translations: typeof enTranslations = {
   },
   errorCode: "Código de error",
   errorActions: {
+    busyAfterOutput:
+      "El modelo se saturó mientras respondía. Tu progreso quedó guardado. Selecciona Continuar para retomar la respuesta.",
     retry: "Reintentar",
     tryAnotherModel: "Prueba otro modelo",
     continue: "Continuar",

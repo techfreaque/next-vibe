@@ -90,6 +90,8 @@ export const translations: typeof enTranslations = {
   },
   errorCode: "Kode galat",
   errorActions: {
+    busyAfterOutput:
+      "Model mengalami kelebihan beban saat menjawab. Progres Anda sudah tersimpan. Pilih Lanjutkan untuk meneruskan dari bagian yang terhenti.",
     retry: "Coba lagi",
     tryAnotherModel: "Coba model lain",
     continue: "Lanjutkan",

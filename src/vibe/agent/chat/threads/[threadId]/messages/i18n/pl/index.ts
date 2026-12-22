@@ -91,6 +91,8 @@ export const translations: typeof enTranslations = {
   },
   errorCode: "Kod błędu",
   errorActions: {
+    busyAfterOutput:
+      "Model został przeciążony w trakcie odpowiedzi. Dotychczasowy postęp został zapisany. Wybierz Kontynuuj, aby wznowić odpowiedź.",
     retry: "Ponów",
     tryAnotherModel: "Wybierz inny model",
     continue: "Kontynuuj",

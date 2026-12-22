@@ -87,6 +87,8 @@ export const translations = {
   },
   errorCode: "Error Code",
   errorActions: {
+    busyAfterOutput:
+      "The model became overloaded after it started replying. Your progress is saved. Select Continue to pick up where it stopped.",
     retry: "Retry",
     tryAnotherModel: "Try another model",
     continue: "Continue",

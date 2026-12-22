@@ -88,6 +88,8 @@ export const translations: typeof enTranslations = {
   },
   errorCode: "एरर कोड",
   errorActions: {
+    busyAfterOutput:
+      "जवाब देते समय मॉडल पर ज़्यादा लोड आ गया। अब तक की प्रगति सहेज ली गई है। जहाँ जवाब रुका था, वहीं से आगे बढ़ने के लिए जारी रखें चुनें।",
     retry: "दोबारा कोशिश करें",
     tryAnotherModel: "दूसरा मॉडल आज़माएँ",
     continue: "जारी रखें",

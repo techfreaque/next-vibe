@@ -91,6 +91,8 @@ export const translations: typeof enTranslations = {
   },
   errorCode: "Fehlercode",
   errorActions: {
+    busyAfterOutput:
+      "Das Modell war überlastet, nachdem es bereits mit der Antwort begonnen hatte. Dein Fortschritt ist gespeichert. Wähle „Weiter“, um dort weiterzumachen.",
     retry: "Erneut senden",
     tryAnotherModel: "Anderes Modell wählen",
     continue: "Weiter",
