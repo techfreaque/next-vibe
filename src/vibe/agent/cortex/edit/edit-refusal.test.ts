@@ -32,7 +32,10 @@ it("shows existing sibling files only when the AI may list the folder", async ()
   const existingFile = `${folder}/existing.md`;
   const getNode = spyOn(cortexRepository, "getNode").mockResolvedValue(null);
   const templates = spyOn(cortexRepository, "getVirtualTemplateEntries").mockResolvedValue([]);
-  const byName = spyOn(cortexRepository, "findFilesByName").mockResolvedValue([]);
+  const byName = spyOn(cortexRepository, "findFilesByName")
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([])
+    .mockRejectedValueOnce(new Error("Fixture query contains a private filename"));
   const listFiles = spyOn(cortexRepository, "listChildFilePaths").mockResolvedValue([existingFile]);
   const mayList = spyOn(ExecuteToolGuards, "isToolCallable")
     .mockResolvedValueOnce(true)
@@ -59,6 +62,7 @@ it("shows existing sibling files only when the AI may list the folder", async ()
       expect(httpFailureSource(allowed)).toEqual({
         stage: "handler-result",
         denialCode: "cortex-edit-target-not-found",
+        evidence: { reason: "no-filename-match", byName: false, suggestedFileCount: 1 },
       });
     }
     expect(listFiles).toHaveBeenCalledWith(user.id, folder, 12);
@@ -66,6 +70,32 @@ it("shows existing sibling files only when the AI may list the folder", async ()
     expect(denied).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
     if (!denied.success) {
       expect(denied.message).not.toContain(existingFile);
+      expect(httpFailureSource(denied)?.evidence).toEqual({
+        reason: "no-filename-match",
+        byName: false,
+        suggestedFileCount: 0,
+      });
+    }
+    const error = spyOn(logger, "error").mockImplementation(() => {});
+    try {
+      const unavailable = await CortexEditRepository.editFile(edit);
+      expect(unavailable).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.DATABASE_ERROR,
+      });
+      if (!unavailable.success) {
+        expect(unavailable.message).not.toContain(CORTEX_WRITE_ALIAS);
+        expect(httpFailureSource(unavailable)?.denialCode).toBe(
+          "cortex-edit-filename-lookup-failed",
+        );
+      }
+      expect(error).toHaveBeenCalledWith(
+        "Cortex edit filename lookup failed",
+        expect.objectContaining({ endpoint: "cortex-edit", errorType: "Error" }),
+      );
+      expect(JSON.stringify(error.mock.calls)).not.toContain("private filename");
+    } finally {
+      error.mockRestore();
     }
     expect(listFiles).toHaveBeenCalledTimes(1);
   } finally {
@@ -173,6 +203,9 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
         expect(httpFailureSource(result)).toEqual({
           stage: "handler-result",
           denialCode: reason,
+          ...(reason === "cortex-edit-target-not-found" && {
+            evidence: { reason: "no-filename-match", byName: true, suggestedFileCount: 0 },
+          }),
         });
       }
     }

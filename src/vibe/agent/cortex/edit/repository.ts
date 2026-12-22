@@ -27,10 +27,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
@@ -113,11 +114,13 @@ export class CortexEditRepository {
   private static notFound(
     message: TranslatedKeyType,
     reason: "cortex-edit-target-not-found" | "cortex-edit-text-not-found",
+    evidence?: LoggerMetadata,
   ): ErrorResponseType {
     return withRouteFailureSource(
       fail({ message, errorType: ErrorResponseTypes.NOT_FOUND }),
       "handler-result",
       reason,
+      evidence,
     );
   }
 
@@ -387,6 +390,7 @@ export class CortexEditRepository {
       return CortexEditRepository.notFound(
         t("patch.errors.notFound.findPath", { listTool: CORTEX_LIST_ALIAS }),
         "cortex-edit-target-not-found",
+        { reason: relayed ? "relay-target-missing" : "resolved-file-missing" },
       );
     }
 
@@ -564,12 +568,23 @@ export class CortexEditRepository {
     const name = basename(path);
     const candidates = await findFilesByName(userId, locale, name, roots).catch(
       (error: Error) => {
-        logger.warn("Cortex edit filename lookup failed", parseError(error), {
+        logger.error("Cortex edit filename lookup failed", {
           endpoint: "cortex-edit",
+          ...databaseFailureDiagnostics(error),
         });
-        return [];
+        return null;
       },
     );
+    if (candidates === null) {
+      return withRouteFailureSource(
+        fail({
+          message: t("patch.errors.server.title"),
+          errorType: ErrorResponseTypes.DATABASE_ERROR,
+        }),
+        "handler-result",
+        "cortex-edit-filename-lookup-failed",
+      );
+    }
     // Only a bare name, or a name right under the mount root, is a call by
     // filename. A wrong folder deeper down gets the candidates, not a pick.
     const byName = parentPath(path) === (mountPrefix ?? "/");
@@ -639,6 +654,11 @@ export class CortexEditRepository {
             )
           : message,
         "cortex-edit-target-not-found",
+        {
+          reason: "no-filename-match",
+          byName,
+          suggestedFileCount: existingFiles.length,
+        },
       );
     }
     return CortexEditRepository.notFound(
@@ -648,6 +668,7 @@ export class CortexEditRepository {
         candidates: candidates.join(", "),
       }),
       "cortex-edit-target-not-found",
+      { reason: "candidate-paths", byName, candidateCount: candidates.length },
     );
   }
 
@@ -738,6 +759,7 @@ export class CortexEditRepository {
       return CortexEditRepository.notFound(
         t("patch.errors.notFound.findPath", { listTool: CORTEX_LIST_ALIAS }),
         "cortex-edit-target-not-found",
+        { reason: "virtual-target-missing" },
       );
     }
     if (outcome.kind === "refused") {
