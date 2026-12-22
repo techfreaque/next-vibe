@@ -43690,6 +43690,30 @@
                       },
                       "type": "string"
                     },
+                    "accountName": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "cardHolderNames": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
                     "message": {
                       "def": {
                         "type": "nullable",
@@ -43964,6 +43988,30 @@
                       "type": "string"
                     },
                     "type": "string"
+                  },
+                  "accountName": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "cardHolderNames": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
                   },
                   "message": {
                     "def": {
@@ -438971,6 +439019,59 @@
               }
             },
             "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "messageId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID messaggio",
+          "schema": {
+            "def": {
+              "type": "pipe",
+              "in": {
+                "def": {
+                  "type": "transform"
+                },
+                "type": "transform"
+              },
+              "out": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}, {}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "pipe",
+            "in": {
+              "def": {
+                "type": "transform"
+              },
+              "type": "transform"
+            },
+            "out": {
+              "def": {
+                "type": "optional",
+                "innerType": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}, {}, {}]
+                  },
+                  "type": "string"
+                }
+              },
+              "type": "optional"
+            }
           },
           "usage": {
             "request": "data"
