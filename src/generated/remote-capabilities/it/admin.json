@@ -439766,7 +439766,7 @@
     "instanceId": "local",
     "category": "messenger",
     "tags": ["Casella della piattaforma"],
-    "aliases": ["system-mail-read", "mail-read"],
+    "aliases": ["system-mail-read", "mail-read", "mail-get"],
     "credits": 0
   },
   {

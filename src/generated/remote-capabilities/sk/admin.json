@@ -439758,7 +439758,7 @@
     "instanceId": "local",
     "category": "messenger",
     "tags": ["Poštová schránka platformy"],
-    "aliases": ["system-mail-read", "mail-read"],
+    "aliases": ["system-mail-read", "mail-read", "mail-get"],
     "credits": 0
   },
   {

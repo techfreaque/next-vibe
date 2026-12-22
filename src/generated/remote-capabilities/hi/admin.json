@@ -439753,7 +439753,7 @@
     "instanceId": "local",
     "category": "messenger",
     "tags": ["प्लेटफ़ॉर्म मेलबॉक्स"],
-    "aliases": ["system-mail-read", "mail-read"],
+    "aliases": ["system-mail-read", "mail-read", "mail-get"],
     "credits": 0
   },
   {

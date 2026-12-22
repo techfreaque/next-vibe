@@ -27340,7 +27340,7 @@ const chunk2: EndpointMeta[] = [
     method: "GET",
     path: ["messenger", "system-mailbox", "message"],
     allowedRoles: ["enums.userRole.admin"],
-    aliases: ["mail-read"],
+    aliases: ["mail-read", "mail-get"],
     title: "प्लेटफ़ॉर्म मेल पढ़ें",
     titleShort: "मेल पढ़ें",
     description: "UID से प्लेटफ़ॉर्म मेलबॉक्स का एक INBOX मैसेज पाएँ",

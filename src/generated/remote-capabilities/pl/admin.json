@@ -439766,7 +439766,7 @@
     "instanceId": "local",
     "category": "messenger",
     "tags": ["Skrzynka platformy"],
-    "aliases": ["system-mail-read", "mail-read"],
+    "aliases": ["system-mail-read", "mail-read", "mail-get"],
     "credits": 0
   },
   {

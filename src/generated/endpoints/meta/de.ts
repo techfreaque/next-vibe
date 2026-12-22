@@ -27369,7 +27369,7 @@ const chunk2: EndpointMeta[] = [
     method: "GET",
     path: ["messenger", "system-mailbox", "message"],
     allowedRoles: ["enums.userRole.admin"],
-    aliases: ["mail-read"],
+    aliases: ["mail-read", "mail-get"],
     title: "Plattform-Mail lesen",
     titleShort: "Mail lesen",
     description: "Eine INBOX-Nachricht des Plattform-Postfachs per UID abrufen",
