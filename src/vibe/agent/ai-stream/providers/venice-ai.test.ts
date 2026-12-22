@@ -205,6 +205,7 @@ it.each([
   { model: "qwen-3-6-plus", hasTrailingSystem: true, wireEndsWithSystem: true },
   { model: "obliteratus-kimi-k3-1-pro", hasTrailingSystem: true, wireEndsWithSystem: false },
   { model: "venice-uncensored-1-2", hasTrailingSystem: true, wireEndsWithSystem: false },
+  { model: "glm-5-3-flash-uncensored", hasTrailingSystem: true, wireEndsWithSystem: false },
 ])("streams reasoning and positions trailing system messages (%j)", async ({ model, hasTrailingSystem, wireEndsWithSystem }) => {
   const chunk = {
     id: "venice-reasoning-fixture",

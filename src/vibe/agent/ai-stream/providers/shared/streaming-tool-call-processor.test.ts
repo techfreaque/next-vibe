@@ -1670,3 +1670,70 @@ it("runs a tool call the gateway parsed into native tool_calls", async () => {
   expect(result).toContain('"arguments":"{\\"city\\":\\"Paris\\"}"');
   expect(result).toContain('"finish_reason":"tool_calls"');
 });
+
+it("recovers embedded <tool_calls> markup leaked into a gateway-parsed native tool name", async () => {
+  // Prod 2026-12-22 de6d8c8e (T-203): Venice parsed stray reasoning plus a
+  // complete <tool_calls> block into delta.tool_calls[0].function.name.
+  const leakedName =
+    'execute-tool no stray tokens.</think><tool_calls>\n[\n  {\n    "id": "call_1",\n    "name": "execute-tool",\n    "arguments": {\n      "toolName": "cortex-edit",\n      "input": {"path": "/documents/tools/builder.py", "find": "a", "replace": "b"}\n    }\n  }\n]\n</tool_calls>';
+  const chunks = [
+    {
+      choices: [
+        {
+          index: 0,
+          delta: {
+            content: "",
+            tool_calls: [
+              {
+                id: "chatcmpl-tool-1",
+                type: "function",
+                index: 0,
+                function: { name: leakedName, arguments: "" },
+              },
+            ],
+          },
+          finish_reason: null,
+        },
+      ],
+    },
+    {
+      choices: [
+        { index: 0, delta: { content: "" }, finish_reason: "tool_calls" },
+      ],
+      usage: { prompt_tokens: 40, completion_tokens: 12, total_tokens: 52 },
+    },
+  ];
+  const events = chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`);
+  const response = new Response(`${events.join("")}data: [DONE]\n\n`);
+  const tools: OpenAITool[] = [
+    {
+      type: "function",
+      function: {
+        name: "execute-tool",
+        description: "Execute tool",
+        parameters: {
+          type: "object",
+          properties: {
+            toolName: { type: "string" },
+            input: { type: "object" },
+          },
+        },
+      },
+    },
+  ];
+  const processed = await processStreamingResponseWithToolCalls(
+    response,
+    logger,
+    "Venice",
+    true,
+    undefined,
+    true,
+    tools,
+  );
+  const result = await processed.text();
+
+  expect(result).toContain('"name":"execute-tool"');
+  expect(result).toContain('\\"toolName\\":\\"cortex-edit\\"');
+  expect(result).not.toContain("no stray tokens");
+  expect(result).toContain('"finish_reason":"tool_calls"');
+});

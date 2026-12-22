@@ -27,6 +27,7 @@ import {
   maskedMarkupTailShape,
   normalizePromptToolCalls,
   type ParsedToolCall,
+  parseToolCalls,
   type PromptToolIndex,
   scanToolCalls,
   stripEchoedToolResults,
@@ -955,16 +956,33 @@ export async function processStreamingResponseWithToolCalls(
     if (!toolCalls && allowToolCalls && finishReason !== "content_filter") {
       // Same normalization as prompt markup: tool-name aliases, unoffered
       // tools through execute-tool, string arguments that are not JSON.
+      // When a gateway leaks stray reasoning + a complete `<tool_calls>` block
+      // into `function.name` (prod 2026-12-22 de6d8c8e, GLM 5.3 Flash on
+      // Venice), extract the embedded block instead of passing the garbled
+      // string as an unknown tool name.
       const native = [...nativeCalls.entries()]
         .toSorted(([a], [b]) => a - b)
-        .flatMap(
-          ([, call]) =>
+        .flatMap(([, call]) => {
+          const normalizedName = call.name.replace(/^functions\./, "");
+          const isKnownTool = toolIndex?.has(normalizedName) ?? false;
+          if (!isKnownTool && call.name.includes("<")) {
+            const embedded = parseToolCalls(
+              call.name,
+              logger,
+              toolIndex,
+            ).toolCalls;
+            if (embedded && embedded.length > 0) {
+              return embedded;
+            }
+          }
+          return (
             normalizePromptToolCalls(
               { name: call.name, arguments: call.args },
               logger,
               toolIndex,
-            ) ?? [],
-        );
+            ) ?? []
+          );
+        });
       if (native.length > 0) {
         toolCalls = native;
         logger.info(`[${providerName}] Ran gateway-parsed native tool calls`, {
