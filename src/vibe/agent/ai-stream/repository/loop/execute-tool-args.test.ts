@@ -1752,3 +1752,80 @@ describe("renameToolFieldAliases: fetch-url redundant GET method (prod 2026-12-2
     });
   });
 });
+
+describe("normalizeExecuteToolArgs: targetless fetch-url with saveTo (prod 2026-12-22 66Xrw0M_SZAFu7HW)", () => {
+  it("restores fetch-url when toolName is omitted and input has url + saveTo", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        input: {
+          url: "https://example.com/data.csv",
+          saveTo: "/documents/data/",
+        },
+      }),
+    ).toEqual({
+      toolName: "fetch-url",
+      input: {
+        url: "https://example.com/data.csv",
+        saveTo: "/documents/data/",
+      },
+    });
+    expect(
+      normalizeExecuteToolArgs({
+        input: {
+          url: "https://example.com/data.csv",
+          saveTo: "/documents/data/",
+          query: "summary",
+        },
+        callbackMode: "wait",
+      }),
+    ).toEqual({
+      toolName: "fetch-url",
+      input: {
+        url: "https://example.com/data.csv",
+        saveTo: "/documents/data/",
+        query: "summary",
+      },
+      callbackMode: "wait",
+    });
+  });
+
+  it("leaves targetless url-only, extra-key, or remote envelopes untouched", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        input: { url: "https://example.com" },
+      }),
+    ).toEqual({
+      input: { url: "https://example.com" },
+    });
+    expect(
+      normalizeExecuteToolArgs({
+        input: {
+          url: "https://example.com/data.csv",
+          saveTo: "/documents/data/",
+          method: "POST",
+        },
+      }),
+    ).toEqual({
+      input: {
+        url: "https://example.com/data.csv",
+        saveTo: "/documents/data/",
+        method: "POST",
+      },
+    });
+    expect(
+      normalizeExecuteToolArgs({
+        instanceId: "thea",
+        input: {
+          url: "https://example.com/data.csv",
+          saveTo: "/documents/data/",
+        },
+      }),
+    ).toEqual({
+      instanceId: "thea",
+      input: {
+        url: "https://example.com/data.csv",
+        saveTo: "/documents/data/",
+      },
+    });
+  });
+});

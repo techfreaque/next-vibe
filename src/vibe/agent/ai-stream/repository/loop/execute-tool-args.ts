@@ -695,6 +695,27 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     out = { ...out, toolName: CORTEX_READ_ALIAS };
   }
 
+  // glm-5.3 on OpenUncensored omitted toolName on a local fetch-url call
+  // (prod 2026-12-22 66Xrw0M_SZAFu7HW: { input: { url, saveTo } }). Only
+  // fetch-url takes saveTo alongside url, so when every input key belongs to
+  // fetch-url and both url and saveTo are strings, restore the target.
+  const bareFetch = out["input"];
+  if (
+    !Object.hasOwn(out, "toolName") &&
+    out["instanceId"] === undefined &&
+    Object.keys(out).every(
+      (key) => key === "input" || key === "callbackMode",
+    ) &&
+    isRecord(bareFetch) &&
+    typeof bareFetch["url"] === "string" &&
+    typeof bareFetch["saveTo"] === "string" &&
+    Object.keys(bareFetch).every(
+      (key) => key === "url" || key === "query" || key === "saveTo",
+    )
+  ) {
+    out = { ...out, toolName: FETCH_URL_SHORT_ALIAS };
+  }
+
   // MiniMax via OpenRouter wrapped the whole envelope in one extra `input`
   // with no outer target (prod 2026-12-14 15:29 ReElg3wFozBEHsjo:
   // { input: { input: { toolName: "media-history" } } }). When the middle
