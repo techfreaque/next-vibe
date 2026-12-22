@@ -11,6 +11,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import * as inferenceState from "next-vibe/remote-connection/inference-state";
 
@@ -142,6 +143,15 @@ it("refuses an MP4 without a picture stream before paying for any vision call", 
     success: false,
     errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
     expected: true,
+  });
+  expect(httpFailureSource(result)).toMatchObject({
+    stage: "handler-result",
+    denialCode: "describe-video-unplayable-input",
+    evidence: {
+      reason: "no-video-stream",
+      mimeType: "video/mp4",
+      bytes: mp4.byteLength,
+    },
   });
   if (!result.success) {
     expect(result.message).toContain("no tiene imagen de vídeo reproducible");
@@ -455,4 +465,143 @@ it("sends still frames alone when the prepared clip exceeds the inline budget", 
     VIDEO_FRAME_COUNT,
   );
   expect(deduct).toHaveBeenCalledTimes(1);
+});
+
+it("tags remote download failures with a typed denial code and evidence", async () => {
+  const locale = "en-US";
+  const logger = createEndpointLogger(false, locale);
+  spyOn(logger, "warn").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT(locale);
+  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+    hasSystem: false,
+    forceSystem: false,
+  });
+  spyOn(ModalityResolver, "resolveVideoVisionModel").mockReturnValue(
+    videoVisionModelOptions[0] ?? null,
+  );
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 100,
+      expiring: 0,
+      permanent: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+    ok: false,
+    evidence: {
+      host: "media.example.com",
+      status: 404,
+      elapsedMs: 12,
+      disposition: "http-failure",
+      redirectHops: 0,
+    },
+  });
+
+  const result = await DescribeVideoRepository.describeVideo(
+    { fileUrl: "https://media.example.com/missing.mp4" },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    locale,
+    logger,
+    t,
+    undefined,
+    rootlessToolExecutionContext(),
+  );
+
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.NOT_FOUND,
+  });
+  expect(httpFailureSource(result)).toEqual({
+    stage: "handler-result",
+    denialCode: "describe-video-remote-download-failed",
+    evidence: {
+      disposition: "http-failure",
+      status: 404,
+      host: "media.example.com",
+    },
+  });
+});
+
+it("tags still-image inputs with describe-video-still-image-input", async () => {
+  const locale = "en-US";
+  const logger = createEndpointLogger(false, locale);
+  spyOn(logger, "info").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT(locale);
+  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+    hasSystem: false,
+    forceSystem: false,
+  });
+  spyOn(ModalityResolver, "resolveVideoVisionModel").mockReturnValue(
+    videoVisionModelOptions[0] ?? null,
+  );
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 100,
+      expiring: 0,
+      permanent: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  const pngBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+  spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+    ok: true,
+    data: pngBytes,
+    mediaType: "image/png",
+    evidence: {
+      host: "media.example.com",
+      status: 200,
+      mimeType: "image/png",
+      elapsedMs: 5,
+      byteLength: pngBytes.byteLength,
+      disposition: "downloaded",
+      redirectHops: 0,
+    },
+  });
+  spyOn(videoCompaction, "compactVideoForVision").mockResolvedValue({
+    bytes: Buffer.from(pngBytes),
+    mimeType: "image/png",
+    compacted: false,
+    transcodeMs: 1,
+    unplayable: "still-image",
+  });
+
+  const result = await DescribeVideoRepository.describeVideo(
+    { fileUrl: "https://media.example.com/photo.png" },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    locale,
+    logger,
+    t,
+    undefined,
+    rootlessToolExecutionContext(),
+  );
+
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+    expected: true,
+  });
+  expect(httpFailureSource(result)).toEqual({
+    stage: "handler-result",
+    denialCode: "describe-video-still-image-input",
+    evidence: {
+      reason: "still-image",
+      mimeType: "image/png",
+      bytes: pngBytes.byteLength,
+    },
+  });
 });

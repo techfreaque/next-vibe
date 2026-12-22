@@ -3,6 +3,7 @@ import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes, success } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import * as inferenceState from "next-vibe/remote-connection/inference-state";
 
@@ -89,11 +90,25 @@ it.each([
     });
     if (missingUpload) {
       expect(download).not.toHaveBeenCalled();
+      expect(httpFailureSource(result)).toMatchObject({
+        stage: "handler-result",
+        denialCode: "describe-audio-reference-unavailable",
+      });
     } else {
       expect(warn).toHaveBeenCalledWith(
         "[DescribeAudio] Remote media could not be loaded",
         expect.objectContaining({ mediaDownload: expect.objectContaining({ status }) }),
       );
+      expect(httpFailureSource(result)).toMatchObject({
+        stage: "handler-result",
+        denialCode: guide
+          ? "describe-audio-remote-auth-required"
+          : "describe-audio-remote-download-failed",
+        evidence: {
+          disposition: "http-failure",
+          status,
+        },
+      });
     }
     expect(dispatch).not.toHaveBeenCalled();
   },

@@ -18,6 +18,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditPolicyReason } from "@/credits/anti-farming/reason";
@@ -113,20 +114,26 @@ export class DescribeVideoRepository {
         user,
         availability,
       );
-      return fail({
-        message: pick
-          ? t("post.errors.pickedModelUnavailable", {
-              model: pick.name,
-              models: ModalityResolver.alternativeVisionModelNames(
-                "video",
-                pick.id,
-                user,
-                availability,
-              ),
-            })
-          : t("post.errors.noVisionModel"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: pick
+            ? t("post.errors.pickedModelUnavailable", {
+                model: pick.name,
+                models: ModalityResolver.alternativeVisionModelNames(
+                  "video",
+                  pick.id,
+                  user,
+                  availability,
+                ),
+              })
+            : t("post.errors.noVisionModel"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        "handler-result",
+        pick
+          ? "describe-video-picked-model-unavailable"
+          : "describe-video-no-vision-model",
+      );
     }
 
     // Own storage files sit behind the auth-gated files route: read them with
@@ -159,10 +166,14 @@ export class DescribeVideoRepository {
     const remoteUrl =
       fileReference.kind === "remote" ? URL.parse(fileReference.url) : null;
     if (!inlineFile && !remoteUrl) {
-      return fail({
-        message: t("post.errors.not_found.description"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.not_found.description"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "handler-result",
+        "describe-video-reference-not-a-url",
+      );
     }
 
     let balance: number | null = null;
@@ -174,10 +185,14 @@ export class DescribeVideoRepository {
         locale,
       );
       if (!balanceResult.success) {
-        return fail({
-          message: t("post.errors.balanceCheckFailed"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.balanceCheckFailed"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          "handler-result",
+          "describe-video-balance-check-failed",
+        );
       }
       // Cost is only known after the call — refuse up front when the account
       // can't cover even the smallest description instead of going negative.
@@ -234,22 +249,41 @@ export class DescribeVideoRepository {
         if (downloaded.evidence.botChallenge) {
           return blockedRemoteMediaAnswer(locale);
         }
+        const downloadEvidence = {
+          disposition: downloaded.evidence.disposition,
+          status: downloaded.evidence.status ?? null,
+          host: downloaded.evidence.host ?? null,
+        };
         return downloaded.evidence.disposition === "policy-refusal"
-          ? fail({
-              message: t("post.errors.validation_failed.description"),
-              errorType: ErrorResponseTypes.VALIDATION_ERROR,
-            })
-          : fail({
-              message: t("post.errors.not_found.description"),
-              errorType: ErrorResponseTypes.NOT_FOUND,
-            });
+          ? withRouteFailureSource(
+              fail({
+                message: t("post.errors.validation_failed.description"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              }),
+              "handler-result",
+              "describe-video-remote-policy-refusal",
+              downloadEvidence,
+            )
+          : withRouteFailureSource(
+              fail({
+                message: t("post.errors.not_found.description"),
+                errorType: ErrorResponseTypes.NOT_FOUND,
+              }),
+              "handler-result",
+              "describe-video-remote-download-failed",
+              downloadEvidence,
+            );
       }
       const rawMediaData = inlineFile?.data ?? downloaded?.data;
       if (!rawMediaData) {
-        return fail({
-          message: t("post.errors.not_found.description"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.not_found.description"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          "describe-video-media-empty",
+        );
       }
       const receivedMimeType = inlineFile?.mimeType ?? downloaded?.mediaType;
       const initialMimeType = receivedMimeType?.startsWith("video/")
@@ -285,15 +319,26 @@ export class DescribeVideoRepository {
           mimeType: receivedMimeType ?? null,
           bytes: rawBytes.byteLength,
         });
-        return fail({
-          message: t(
-            compacted.unplayable === "still-image"
-              ? "post.errors.stillImageNotVideo"
-              : "post.errors.unplayableVideo",
-          ),
-          errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
-          expected: true,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t(
+              compacted.unplayable === "still-image"
+                ? "post.errors.stillImageNotVideo"
+                : "post.errors.unplayableVideo",
+            ),
+            errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+            expected: true,
+          }),
+          "handler-result",
+          compacted.unplayable === "still-image"
+            ? "describe-video-still-image-input"
+            : "describe-video-unplayable-input",
+          {
+            reason: compacted.unplayable,
+            mimeType: receivedMimeType ?? null,
+            bytes: rawBytes.byteLength,
+          },
+        );
       }
       const mediaData = compacted.compacted ? compacted.bytes : rawMediaData;
       const declaredMimeType = compacted.mimeType;
@@ -483,25 +528,35 @@ export class DescribeVideoRepository {
           if (toolExecutionContext.callerToolCallId) {
             markToolFailureLogged(toolExecutionContext.callerToolCallId);
           }
-          return fail({
-            message: t("post.errors.contentRefused", {
-              model: visionModel.name,
-              models: ModalityResolver.alternativeVisionModelNames(
-                "video",
-                visionModel.id,
-                user,
-                availability,
-              ),
+          return withRouteFailureSource(
+            fail({
+              message: t("post.errors.contentRefused", {
+                model: visionModel.name,
+                models: ModalityResolver.alternativeVisionModelNames(
+                  "video",
+                  visionModel.id,
+                  user,
+                  availability,
+                ),
+              }),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            }),
+            "handler-result",
+            "describe-video-content-refused",
+            { modelId: visionModel.id },
+          );
+        }
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.descriptionFailed", {
+              error: outcome.reason,
             }),
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          });
-        }
-        return fail({
-          message: t("post.errors.descriptionFailed", {
-            error: outcome.reason,
           }),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+          "handler-result",
+          "describe-video-description-failed",
+          { modelId: visionModel.id },
+        );
       }
       const { result, model: usedModel, text: description } = outcome;
       // Same rule as chat turns: providers that report the call's real cost

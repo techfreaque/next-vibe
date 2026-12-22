@@ -20,6 +20,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditPolicyReason } from "@/credits/anti-farming/reason";
@@ -151,10 +152,14 @@ export class DescribeAudioRepository {
     const remoteUrl =
       fileReference.kind === "remote" ? URL.parse(fileReference.url) : null;
     if (!inlineFile && !remoteUrl) {
-      return fail({
-        message: t("post.errors.not_found.description"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.not_found.description"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "handler-result",
+        "describe-audio-reference-not-a-url",
+      );
     }
 
     let balance: number | null = null;
@@ -218,28 +223,52 @@ export class DescribeAudioRepository {
               (evidence.terminalOwnPathKind === "api" ||
                 (evidence.redirectHops === 0 &&
                   ownPath.ownPathKind === "api"))));
+        const downloadEvidence = {
+          disposition: evidence.disposition,
+          status: evidence.status ?? null,
+          host: evidence.host ?? null,
+        };
         if (needsAccessibleAudioLink) {
-          return fail({
-            message: t("post.errors.authenticatedAudioLink"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
+          return withRouteFailureSource(
+            fail({
+              message: t("post.errors.authenticatedAudioLink"),
+              errorType: ErrorResponseTypes.NOT_FOUND,
+            }),
+            "handler-result",
+            "describe-audio-remote-auth-required",
+            downloadEvidence,
+          );
         }
         return evidence.disposition === "policy-refusal"
-          ? fail({
-              message: t("post.errors.validation_failed.description"),
-              errorType: ErrorResponseTypes.VALIDATION_ERROR,
-            })
-          : fail({
-              message: t("post.errors.not_found.description"),
-              errorType: ErrorResponseTypes.NOT_FOUND,
-            });
+          ? withRouteFailureSource(
+              fail({
+                message: t("post.errors.validation_failed.description"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              }),
+              "handler-result",
+              "describe-audio-remote-policy-refusal",
+              downloadEvidence,
+            )
+          : withRouteFailureSource(
+              fail({
+                message: t("post.errors.not_found.description"),
+                errorType: ErrorResponseTypes.NOT_FOUND,
+              }),
+              "handler-result",
+              "describe-audio-remote-download-failed",
+              downloadEvidence,
+            );
       }
       const mediaData = inlineFile?.data ?? downloaded?.data;
       if (!mediaData) {
-        return fail({
-          message: t("post.errors.not_found.description"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.not_found.description"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          "describe-audio-media-empty",
+        );
       }
       const receivedMimeType = inlineFile?.mimeType ?? downloaded?.mediaType;
       const declaredMimeType = receivedMimeType?.startsWith("audio/")
