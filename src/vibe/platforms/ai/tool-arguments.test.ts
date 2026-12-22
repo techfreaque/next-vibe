@@ -194,6 +194,29 @@ describe("model tool arguments", () => {
     }, user)).toEqual([]);
   });
 
+  it("explains how to supply the audio for a video merge", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const request = {
+      inputVideoUrl: "https://example.test/clip.mp4",
+      audioFit: "loop",
+      audioMode: "mix",
+      videoAudioVolume: 0.5,
+    };
+    expect(await modelTargetIssues("mux_video_audio", request, user))
+      .toContainEqual(expect.stringContaining(
+        "Copy the exact audio URL from an upload or a successful audio tool result into input.audioUrl.",
+      ));
+    expect(await modelTargetIssues("mux_video_audio", {
+      ...request,
+      audioUrl: "https://example.test/sound.mp3",
+    }, user)).toEqual([]);
+  });
+
   it("explains both edit forms when Cortex Edit wraps itself", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,

@@ -70,6 +70,7 @@ import {
   SKILLS_LIST_ALIAS,
 } from "../../agent/skills/constants";
 import { ModelSelectionType } from "../../agent/skills/enum";
+import { VIDEO_AUDIO_MUX_ALIAS } from "../../agent/video-audio-mux/constants";
 import { VIDEO_FRAME_ALIAS } from "../../agent/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
 import { scopedTranslation as videoGenTranslation } from "../../agent/video-generation/i18n";
@@ -1435,6 +1436,16 @@ export async function modelTargetIssues(
   ) {
     issues.push(
       "Use input.query to search skill names, descriptions, and categories.",
+    );
+  }
+  if (
+    source === "model" &&
+    endpoint.aliases?.includes(VIDEO_AUDIO_MUX_ALIAS) &&
+    Object.hasOwn(modelFields, "inputVideoUrl") &&
+    !Object.hasOwn(modelFields, "audioUrl")
+  ) {
+    issues.push(
+      "Copy the exact audio URL from an upload or a successful audio tool result into input.audioUrl. If the audio step failed or returned no file, explain that to the user before attempting the merge.",
     );
   }
   if (source === "model" && endpoint.aliases?.includes(TOOL_HELP_ALIAS)) {
