@@ -18,6 +18,12 @@ describe("getReadAliasHint", () => {
     expect(getReadAliasHint("support-ticket-admin-update-get")).toBeNull();
   });
 
+  it("only maps an appended -list suffix to a registered list endpoint", () => {
+    expect(getReadAliasHint("projects-tasks-list")).toBe("projects-tasks");
+    expect(getReadAliasHint("projects-task-list")).toBeNull();
+    expect(getReadAliasHint("support-ticket-admin-list")).toBeNull();
+  });
+
   it("preserves the meaning of registered and write-only names", () => {
     expect(getReadAliasHint("api-unlock")).toBeNull();
     expect(getReadAliasHint("api-unlock-submit-status")).toBeNull();

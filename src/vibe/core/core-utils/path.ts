@@ -187,7 +187,7 @@ export function getCanonicalMethodRouteHint(toolName: string): string | null {
 
 /** Diagnostic for an invented read suffix on a registered read alias. */
 export function getReadAliasHint(toolName: string): string | null {
-  const suffix = /-(?:get|status)$/u.exec(toolName);
+  const suffix = /-(?:get|status|list)$/u.exec(toolName);
   if (!suffix) {
     return null;
   }
@@ -196,8 +196,11 @@ export function getReadAliasHint(toolName: string): string | null {
   if (Object.hasOwn(aliases, toolName) || aliases[base] !== base) {
     return null;
   }
+  // A list guess is only equivalent when the registered route is itself a
+  // list. Otherwise a plural list request can be sent to a detail endpoint.
+  const canonicalSuffix = suffix[0] === "-list" ? "_list_GET" : "_GET";
   return Object.entries(aliases).some(
-    ([name, preferred]) => name.endsWith("_GET") && preferred === base,
+    ([name, preferred]) => name.endsWith(canonicalSuffix) && preferred === base,
   )
     ? base
     : null;
