@@ -1280,10 +1280,7 @@ def runtime_diagnostic_receipt(role, line, domain):
                 surface = "application capacity"
             elif event.get("edge_path") == "/_ha/admit":
                 surface = "admission"
-            elif (
-                event.get("surface") in reporter.NOT_USER_SURFACES
-                or event.get("edge_phase") in reporter.NOT_USER_PHASES
-            ):
+            elif reporter.is_health_or_drain_check(event):
                 surface = "health or drain check"
             else:
                 surface = "request"

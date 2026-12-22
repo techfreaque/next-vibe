@@ -1501,6 +1501,30 @@ class Evidence(unittest.TestCase):
         self.assertFalse(edge.is_hosting_shed(residential))
         self.assertTrue(edge.is_hosting_shed(hosting))
 
+    def test_relayed_readiness_is_reported_as_a_probe_failure(self):
+        probe = {
+            "level": "error",
+            "logger": edge.FAILURE_LOGGER,
+            "msg": "handled request",
+            "status": 503,
+            "edge_phase": "peer-relay",
+            "edge_path": "/_ha/ready",
+            "upstream_readiness": "v1-renderer-unavailable",
+            "upstream_readiness_detail": "renderer-deadline",
+        }
+        self.assertFalse(edge.is_reportable_failure(probe))
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("caddy", json.dumps(probe), "example.test"),
+            ("error", "Caddy health or drain check returned HTTP 503", {
+                "edgePhase": "peer-relay",
+                "edgePath": "/_ha/ready",
+                "upstreamReadiness": "v1-renderer-unavailable",
+                "upstreamReadinessDetail": "renderer-deadline",
+            }, None),
+        )
+        self.assertTrue(edge.is_reportable_failure({**probe, "edge_path": "/api/en-US/chat"}))
+        self.assertTrue(edge.is_reportable_failure({**probe, "edge_path": "/_ha/admit"}))
+
     def test_drained_scheduled_admission_health_keeps_error_severity_and_receipts(self):
         domain = "example.test"
         drained_health = {

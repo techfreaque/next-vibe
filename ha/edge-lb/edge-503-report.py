@@ -151,12 +151,21 @@ def drain_state(cfg: dict[str, str]) -> str:
     return ",".join(sorted(drained)) or "none"
 
 
+def is_health_or_drain_check(event: dict) -> bool:
+    # A peer readiness probe is logged at the inner relay with the generic
+    # peer-relay phase. Its exact route still identifies a health response.
+    return (
+        event.get("edge_path") == "/_ha/ready"
+        or event.get("surface") in NOT_USER_SURFACES
+        or event.get("edge_phase") in NOT_USER_PHASES
+    )
+
+
 def is_reportable_failure(event: dict) -> bool:
     return (
         event.get("logger") == FAILURE_LOGGER
         and event.get("status") in (502, 503, 504)
-        and event.get("surface") not in NOT_USER_SURFACES
-        and event.get("edge_phase") not in NOT_USER_PHASES
+        and not is_health_or_drain_check(event)
     )
 
 
