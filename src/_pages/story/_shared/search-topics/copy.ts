@@ -3,11 +3,21 @@ import {
   ChatModelId,
   resolveChatModelSuccessor,
 } from "next-vibe/agent/ai-stream/models";
-import { modelProviders } from "next-vibe/agent/models/models";
+import {
+  getImageGenModelById,
+  ImageGenModelId,
+} from "next-vibe/agent/image-generation/models";
+import {
+  chargeForRouteCredits,
+  isModelOptionImageBased,
+  modelProviders,
+} from "next-vibe/agent/models/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 
+import { formatNumber } from "@/_pages/models/_shared/model-format";
 import { configScopedTranslation } from "@/env/i18n";
+import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
 import { scopedTranslation } from "./i18n";
 import { SEARCH_TOPIC_PATHS, type SearchTopicPath } from "./paths";
@@ -24,8 +34,22 @@ interface SearchTopicCopy {
 }
 
 /** Catalog values the copy of a topic names, so renames and successors update it. */
-function topicVars(path: SearchTopicPath): Record<string, string> {
+function topicVars(
+  path: SearchTopicPath,
+  locale: CountryLanguage,
+): Record<string, string> {
   const topic = SEARCH_TOPIC_PATHS[path];
+  if (topic === "lustify") {
+    const option = getImageGenModelById(ImageGenModelId.LUSTIFY_V8);
+    const credits =
+      option !== undefined && isModelOptionImageBased(option)
+        ? chargeForRouteCredits(option, option.creditCostPerImage)
+        : 0;
+    return {
+      credits: formatNumber(credits, locale),
+      guestCredits: formatNumber(FREE_CREDIT_ALLOWANCE.guest, locale),
+    };
+  }
   if (topic === "gpt5") {
     const model = chatModelDefinitions[ChatModelId.GPT_5];
     return {
@@ -63,7 +87,7 @@ export function searchTopicCopy(
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const app = { appName: configT("appName") };
   const topic = SEARCH_TOPIC_PATHS[path];
-  const vars = { ...app, ...topicVars(path) };
+  const vars = { ...app, ...topicVars(path, locale) };
   return {
     title: t(`topics.${topic}.title`, vars),
     description: t(`topics.${topic}.description`, vars),
@@ -78,5 +102,5 @@ export function searchTopicLinkLabel(
   locale: CountryLanguage,
 ): TranslatedKeyType {
   const { t } = scopedTranslation.scopedT(locale);
-  return t(`topics.${SEARCH_TOPIC_PATHS[path]}.link`, topicVars(path));
+  return t(`topics.${SEARCH_TOPIC_PATHS[path]}.link`, topicVars(path, locale));
 }

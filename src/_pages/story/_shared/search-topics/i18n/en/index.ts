@@ -47,13 +47,13 @@ export const translations = {
       link: "OpenAI GPT-5 specs and successor",
     },
     lustify: {
-      title: "Lustify v8 Online: Uncensored Text-to-Image",
+      title: "Lustify v8 Online Free: Uncensored SDXL, No GPU",
       description:
-        "Try Lustify v8 in your browser without installing anything. Find the per-image price and learn how to write a prompt for the uncensored image model.",
-      heading: "How to prompt Lustify v8 online",
+        "Run Lustify v8 (SDXL) online with no GPU or download. Start with {{guestCredits}} free monthly credits, {{credits}} credits per image, uncensored in your browser.",
+      heading: "Run Lustify v8 online without a GPU or download",
       answer:
-        "Describe the subject, pose, crop, lighting and style in a text prompt. Generate an image, then change one detail at a time to see what the model follows. For an existing photo, choose an image-editing model.",
-      link: "Lustify v8 image model and price",
+        "Run Lustify v8 (SDXL) directly in your browser with no GPU, local install or download. Guests start with {{guestCredits}} free credits a month, and each image costs {{credits}} credits. Describe subject, lighting and crop in text, then iterate one detail at a time.",
+      link: "Lustify v8 online: free browser credits and price",
     },
     venice: {
       title: "Venice Uncensored 1.2 Online: Chat, Price & API ID",

@@ -49,13 +49,13 @@ export const translations: typeof enTranslations = {
       link: "Lihat spesifikasi GPT-5 dan penggantinya",
     },
     lustify: {
-      title: "Lustify v8 online: gambar dari teks tanpa sensor",
+      title: "Lustify v8 Online Gratis: SDXL Tanpa Sensor & GPU",
       description:
-        "Coba Lustify v8 di browser. Cek harga per gambar dan pelajari cara menulis prompt untuk model gambar tanpa sensor ini.",
-      heading: "Cara menulis prompt untuk Lustify v8",
+        "Jalankan Lustify v8 (SDXL) di browser tanpa GPU atau unduhan. Mulai dengan {{guestCredits}} kredit gratis per bulan, {{credits}} kredit per gambar, tanpa sensor.",
+      heading: "Cara pakai Lustify v8 online tanpa GPU dan unduhan",
       answer:
-        "Jelaskan subjek, pose, pembingkaian, pencahayaan, dan gaya. Buat gambar, lalu ubah satu detail setiap kali untuk melihat respons model. Jika sudah punya foto, pilih model penyunting gambar.",
-      link: "Lihat model Lustify v8 dan tarifnya",
+        "Jalankan Lustify v8 (SDXL) langsung di browser tanpa kartu grafis atau instalasi lokal. Tamu mendapat {{guestCredits}} kredit gratis tiap bulan dan setiap gambar memakai {{credits}} kredit. Tulis subjek, cahaya, dan komposisi, lalu ubah satu detail tiap percobaan.",
+      link: "Lustify v8 online: kredit gratis dan harga gambar",
     },
     venice: {
       title: "Venice Uncensored 1.2 online: chat, harga, dan ID API",

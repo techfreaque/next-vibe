@@ -49,13 +49,13 @@ export const translations: typeof enTranslations = {
       link: "Pozrieť parametre GPT-5 a jeho nástupcu",
     },
     lustify: {
-      title: "Lustify v8 online: obrázky z textu bez cenzúry",
+      title: "Lustify v8 online zadarmo: SDXL bez cenzúry a GPU",
       description:
-        "Vyskúšaj Lustify v8 v prehliadači. Pozri si cenu za obrázok a zisti, ako napísať zadanie pre model bez cenzúry.",
-      heading: "Ako napísať zadanie pre Lustify v8",
+        "Spusti Lustify v8 (SDXL) v prehliadači bez GPU a sťahovania. {{guestCredits}} kreditov mesačne zadarmo, {{credits}} kreditu za obrázok, bez cenzúry.",
+      heading: "Ako spustiť Lustify v8 online bez GPU a inštalácie",
       answer:
-        "Opíš motív, pózu, výrez, svetlo a štýl. Vygeneruj obrázok a potom meň vždy jeden detail, aby si videl, na čo model reaguje. Na úpravu existujúcej fotky vyber model na úpravu obrázkov.",
-      link: "Pozrieť model Lustify v8 a cenu",
+        "Spusti Lustify v8 (SDXL) priamo v prehliadači bez grafickej karty a sťahovania modelov. Ako hosť máš {{guestCredits}} kreditov mesačne zadarmo a jeden obrázok stojí {{credits}} kreditu. Opíš motív, svetlo a záber, potom meň vždy jeden detail.",
+      link: "Lustify v8 online: kredity zadarmo a cena obrázka",
     },
     venice: {
       title: "Venice Uncensored 1.2 online: čet, cena a ID pre API",

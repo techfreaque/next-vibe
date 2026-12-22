@@ -49,13 +49,13 @@ export const translations: typeof enTranslations = {
       link: "GPT-5 und seinen Nachfolger ansehen",
     },
     lustify: {
-      title: "Lustify v8 online: Unzensierte Bilder aus Text",
+      title: "Lustify v8 online gratis: Unzensiertes SDXL ohne GPU",
       description:
-        "Teste Lustify v8 direkt im Browser, ohne Installation. Hier siehst du den Preis pro Bild und wie du Prompts für das unzensierte Bildmodell schreibst.",
-      heading: "So formulierst du einen Prompt für Lustify v8",
+        "Starte Lustify v8 (SDXL) direkt im Browser ohne GPU oder Download. {{guestCredits}} Gratis-Credits pro Monat, {{credits}} Credits pro Bild, unzensiert.",
+      heading: "Lustify v8 online nutzen, ganz ohne GPU und Download",
       answer:
-        "Beschreibe Motiv, Pose, Bildausschnitt, Licht und Stil. Erzeuge ein Bild und ändere danach immer nur ein Detail. So siehst du, worauf das Modell reagiert. Ein vorhandenes Foto bearbeitest du besser mit einem Bildbearbeitungsmodell.",
-      link: "Lustify v8 und den Bildpreis ansehen",
+        "Nutze Lustify v8 (SDXL) direkt im Browser ohne eigene Grafikkarte, lokale Installation oder Download. Als Gast startest du mit {{guestCredits}} Gratis-Credits im Monat, jedes Bild kostet {{credits}} Credits. Beschreibe Motiv, Licht und Ausschnitt knapp und ändere danach immer nur ein Detail.",
+      link: "Lustify v8 online: Gratis-Credits und Bildpreis",
     },
     venice: {
       title: "Venice Uncensored 1.2 online: Chat, Preis und API-ID",

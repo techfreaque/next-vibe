@@ -49,13 +49,13 @@ export const translations: typeof enTranslations = {
       link: "Ver la ficha de GPT-5 y su sucesor",
     },
     lustify: {
-      title: "Lustify v8 en línea: imágenes sin censura a partir de texto",
+      title: "Lustify v8 online gratis: SDXL sin censura ni GPU",
       description:
-        "Prueba Lustify v8 sin instalar nada. Consulta el precio por imagen y aprende a escribir instrucciones para este modelo sin censura.",
-      heading: "Cómo escribir un prompt para Lustify v8",
+        "Usa Lustify v8 (SDXL) en tu navegador sin GPU ni descargas. Empieza con {{guestCredits}} créditos gratis al mes, {{credits}} créditos por imagen, sin censura.",
+      heading: "Cómo usar Lustify v8 online sin GPU ni descargas",
       answer:
-        "Describe el sujeto, la pose, el encuadre, la iluminación y el estilo. Genera una imagen y cambia un detalle cada vez para ver cómo responde el modelo. Si ya tienes una foto, usa un modelo de edición de imágenes.",
-      link: "Ver el modelo Lustify v8 y su precio",
+        "Ejecuta Lustify v8 (SDXL) directo en el navegador sin tarjeta gráfica ni instalación local. Como invitado tienes {{guestCredits}} créditos gratis al mes y cada imagen cuesta {{credits}} créditos. Describe sujeto, luz y encuadre y ajusta un detalle por turno.",
+      link: "Lustify v8 online: créditos gratis y precio por imagen",
     },
     venice: {
       title: "Venice Uncensored 1.2 en línea: chat, precio e ID de API",
