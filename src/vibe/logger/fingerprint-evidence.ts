@@ -97,6 +97,16 @@ const QUOTA_ROUTE_STATE_CHANGED =
  * 25 min, peakMemoryMb 205-231). The stored sample keeps the measurements.
  */
 const RUN_CODE_STOPPED = "[RunCode] Run stopped";
+/**
+ * Compacting progress and output-budget warnings: one group per model,
+ * provider, serving model (and summaryKind for progress). Locale, incognito
+ * flag, thread id and streaming counters vary per run and split the same
+ * model/provider into 10 groups on prod (2026-12-22: vUwj/73UV/6PYK/ItXt/
+ * q7vi/ICzr/Jpl6 and uDK3/NgE9/W7eO). The stored sample keeps all timings.
+ */
+const COMPACTING_SUMMARIZER_RUNNING = "[Compacting] Summarizer still running";
+const COMPACTING_OUTPUT_BUDGET =
+  "[Compacting] Summary reached its output budget";
 const TASK_BUDGET_BREACH = "[TaskWatchdog] budget: ";
 const TASK_DURATION_BREACH = "[TaskWatchdog] timeout: ";
 const IMAGE_ALL_BLACK =
@@ -486,6 +496,25 @@ function getEvidence(
   if (message === RUN_CODE_STOPPED) {
     const kind = field("kind");
     return typeof kind === "string" ? [kind] : undefined;
+  }
+
+  if (message === COMPACTING_SUMMARIZER_RUNNING) {
+    const model = field("model");
+    const apiProvider = field("apiProvider");
+    const providerModel = field("providerModel");
+    const summaryKind = field("summaryKind");
+    return typeof model === "string" && typeof apiProvider === "string"
+      ? [model, apiProvider, providerModel, summaryKind]
+      : undefined;
+  }
+
+  if (message === COMPACTING_OUTPUT_BUDGET) {
+    const model = field("model");
+    const apiProvider = field("apiProvider");
+    const providerModel = field("providerModel");
+    return typeof model === "string" && typeof apiProvider === "string"
+      ? [model, apiProvider, providerModel]
+      : undefined;
   }
 
   if (message === QUOTA_ROUTE_STATE_CHANGED) {
@@ -2283,6 +2312,8 @@ export function fingerprintFromEvidence(
     message !== IMAGE_ALL_BLACK &&
     message !== QUOTA_ROUTE_STATE_CHANGED &&
     message !== RUN_CODE_STOPPED &&
+    message !== COMPACTING_SUMMARIZER_RUNNING &&
+    message !== COMPACTING_OUTPUT_BUDGET &&
     message !== IMAGE_ROUTE_FAILOVER &&
     message !== INVALID_MODEL_TOOL_ARGS &&
     message !== TOOL_CALL_FAILED &&

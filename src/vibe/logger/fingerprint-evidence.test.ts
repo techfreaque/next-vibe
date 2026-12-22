@@ -2544,3 +2544,97 @@ it("groups one provider mail block across alerts with changing counts", () => {
     fingerprintFromEvidence("error", null, message, [{ reason: "5.7.1 S3140" }]),
   ).not.toBe(alert(12, 192_521_831));
 });
+
+it("groups compacting progress and output-budget warnings by model, provider and route", () => {
+  const running = "[Compacting] Summarizer still running";
+  const runningSample = (
+    overrides: Partial<{
+      locale: string;
+      model: string;
+      apiProvider: string;
+      providerModel: string;
+      summaryKind: string;
+      isIncognito: boolean;
+      threadId: string;
+      elapsedMs: number;
+      summaryChars: number;
+      firstReasoningMs: number | null;
+    }>,
+  ): string | undefined =>
+    fingerprintFromEvidence("warn", null, running, [
+      { locale: overrides.locale ?? "en-GLOBAL" },
+      {
+        model: "deepseek-v4.1-flash-1214-uncensored",
+        apiProvider: "nano-gpt",
+        providerModel: "openuncensored/deepseek-v4.1-flash-1214-uncensored",
+        summaryKind: "turn",
+        isIncognito: false,
+        threadId: "thread-a",
+        elapsedMs: 180_001,
+        summaryChars: 32_858,
+        firstReasoningMs: null,
+        ...overrides,
+      },
+    ]);
+  const baseRunning = runningSample({});
+  expect(baseRunning).toBeDefined();
+  expect(
+    runningSample({
+      locale: "fr-FR",
+      isIncognito: true,
+      threadId: "thread-b",
+      elapsedMs: 360_002,
+      summaryChars: 55_301,
+      firstReasoningMs: 4721,
+    }),
+  ).toBe(baseRunning);
+  expect(runningSample({ summaryKind: "background" })).not.toBe(baseRunning);
+  expect(
+    runningSample({
+      providerModel: "dealignai/deepseek-v4.1-flash-1214-uncensored",
+    }),
+  ).not.toBe(baseRunning);
+
+  const budget = "[Compacting] Summary reached its output budget";
+  const budgetSample = (
+    overrides: Partial<{
+      locale: string;
+      model: string;
+      apiProvider: string;
+      providerModel: string;
+      threadId: string;
+      summaryChars: number;
+      elapsedMs: number;
+    }>,
+  ): string | undefined =>
+    fingerprintFromEvidence("warn", null, budget, [
+      { locale: overrides.locale ?? "en-GLOBAL" },
+      {
+        model: "deepseek-v4.1-flash-1214-uncensored",
+        apiProvider: "nano-gpt",
+        providerModel: "openuncensored/deepseek-v4.1-flash-1214-uncensored",
+        threadId: "thread-a",
+        outputLimit: 16_384,
+        outputTokens: 16_384,
+        summaryChars: 35_825,
+        elapsedMs: 198_172,
+        ...overrides,
+      },
+    ]);
+  const baseBudget = budgetSample({});
+  expect(baseBudget).toBeDefined();
+  expect(
+    budgetSample({
+      locale: "en-US",
+      threadId: "thread-c",
+      summaryChars: 51_776,
+      elapsedMs: 239_252,
+    }),
+  ).toBe(baseBudget);
+  expect(
+    budgetSample({
+      model: "qwen4-35b-a3b-uncensored-tee",
+      providerModel: "TEE/qwen4-35b-a3b-uncensored",
+    }),
+  ).not.toBe(baseBudget);
+});
