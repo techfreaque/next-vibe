@@ -394,7 +394,7 @@ const nanoGptUpstreamServerErrorSchema = z.object({
 const nanoGptInvalidRequestSchema = z.object({
   error: z.object({
     type: z.literal("invalid_request_error"),
-    code: z.literal("invalid_request_error"),
+    code: z.string().nullish().catch(null),
     param: z
       .enum(["messages", "model", "tools", "tool_choice", "max_tokens"])
       .nullish()
@@ -1686,7 +1686,7 @@ export function createNanoGPT(
               ...(invalidRequest?.success && {
                 providerStepEvidence: {
                   upstreamErrorType: invalidRequest.value.error.type,
-                  upstreamErrorCode: invalidRequest.value.error.code,
+                  upstreamErrorCode: invalidRequest.value.error.code ?? null,
                   upstreamErrorParam: invalidRequest.value.error.param ?? null,
                   inlineImageShape,
                   ...(inlineVideoShape && { inlineVideoShape }),

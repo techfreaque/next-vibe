@@ -1632,6 +1632,54 @@ describe("NanoGPT provider account hold", () => {
       );
     });
 
+    it("records providerStepEvidence on invalid_request_error HTTP 400 when upstream omits code (rxEobi8NxqYVlhSC)", async () => {
+      const reporter = createEndpointLogger(false, "en-US");
+      const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+      const request = mock(async () =>
+        new Response(
+          JSON.stringify({
+            error: {
+              message:
+                "Invalid request parameters. Please check your input and try again.",
+              type: "invalid_request_error",
+            },
+          }),
+          {
+            status: 400,
+            statusText: "Bad Request",
+            headers: {
+              "content-type": "application/json",
+              "x-request-id": "chatcmpl-8bfb6497-5173-4496-9cb9-3e288c7b1ff7",
+            },
+          },
+        ),
+      );
+      const provider = createNanoGPT(
+        reporter,
+        Object.assign(request, { preconnect: fetch.preconnect }),
+      );
+      const response = await provider.chatCompletionRequest(
+        "openuncensored/deepseek-v4.1-flash-1214-uncensored",
+        JSON.stringify({
+          model: "openuncensored/deepseek-v4.1-flash-1214-uncensored",
+          messages: [{ role: "user", content: "Hello" }],
+        }),
+        undefined,
+      );
+      expect(response.status).toBe(400);
+      expect(error).toHaveBeenCalledWith(
+        "[NanoGPT] API Error",
+        expect.objectContaining({
+          status: 400,
+          providerStepEvidence: expect.objectContaining({
+            upstreamErrorType: "invalid_request_error",
+            upstreamErrorCode: null,
+            upstreamErrorParam: null,
+          }),
+        }),
+      );
+    });
+
     it("records inlineVideoShape on invalid_request_error HTTP 400", async () => {
       const reporter = createEndpointLogger(false, "en-US");
       const error = spyOn(reporter, "error").mockImplementation(() => undefined);
