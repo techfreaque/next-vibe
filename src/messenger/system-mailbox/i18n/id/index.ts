@@ -116,6 +116,12 @@ export const translations: typeof enTranslations = {
   },
 
   message: {
+    attachmentExport: {
+      title: "Simpan lampiran email",
+      description:
+        "Jalankan mail-read-attachment di CLI dengan UID pesan, nilai UIDVALIDITY kotak masuk, dan ID bagian dari mail-read.",
+      done: "Lampiran disimpan",
+    },
     title: "Baca email platform",
     titleShort: "Baca email",
     description:

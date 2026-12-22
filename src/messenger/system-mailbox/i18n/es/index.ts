@@ -116,6 +116,12 @@ export const translations: typeof enTranslations = {
   },
 
   message: {
+    attachmentExport: {
+      title: "Guardar un archivo adjunto",
+      description:
+        "Ejecuta mail-read-attachment en la CLI con el UID del mensaje, la validez de UID de la bandeja y el ID de la parte que muestra mail-read.",
+      done: "Archivo adjunto guardado",
+    },
     title: "Leer correo de la plataforma",
     titleShort: "Leer correo",
     description:

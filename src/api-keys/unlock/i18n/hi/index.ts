@@ -359,6 +359,7 @@ export const translations: typeof enTranslations = {
         description: "इन ID जाँचों पर फ़ैसला बाकी है।",
       },
       widget: {
+        cardHolderNames: "कार्डधारक: {{names}}",
         empty: "कोई ID जाँच बाकी नहीं।",
         submitted: "{{date}} को भेजी गई",
         selfie: "सेल्फ़ी साथ में है",
@@ -415,14 +416,14 @@ export const translations: typeof enTranslations = {
         reasonRequired: "नामंज़ूरी की वजह चुनें।",
         notPending: "यह ID जाँच मौजूद नहीं है या इस पर फ़ैसला हो चुका है।",
         personOnly:
-          "यूज़र चाहता है कि यह ID कोई इंसान जाँचे। इसे वेब एडमिन में खोलें; AI टूल, MCP और CLI इसे न देख सकते हैं, न इस पर फ़ैसला कर सकते हैं।",
+          "यूज़र ने किसी व्यक्ति से पहचान की जाँच कराने को कहा है। फ़ैसला वेब एडमिन पैनल में दर्ज करें।",
       },
     },
     files: {
       title: "ID जाँच की फ़ोटो",
       titleShort: "फ़ोटो",
       description:
-        "उस ID जाँच की फ़ोटो और पेमेंट की जानकारी, जिसे यूज़र ने किसी इंसान को भेजा है। सिर्फ़ वेब एडमिन में दिखती हैं, किसी AI को कभी नहीं।",
+        "लंबित पहचान जाँच की फ़ोटो और भुगतान की जानकारी, जिसकी समीक्षा कोई व्यक्ति करेगा।",
       fields: {
         verificationId: {
           label: "ID जाँच",
@@ -430,6 +431,9 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        accountName: "खाते पर दर्ज नाम",
+        selfieCode: "सेल्फ़ी में अपेक्षित कोड",
+        cardHolderNames: "कार्डधारकों के नाम",
         document: "डॉक्यूमेंट",
         selfie: "सेल्फ़ी",
         details: "अकाउंट और कार्ड पेमेंट",
@@ -440,12 +444,14 @@ export const translations: typeof enTranslations = {
         description: "इन्हें मिलाएँ, फिर मंज़ूर या नामंज़ूर करें।",
       },
       widget: {
+        unavailable: "उपलब्ध नहीं",
         personOnly:
           "यूज़र ने AI की जगह इंसान माँगा है। फ़ैसला खुद करें; ये फ़ोटो कभी किसी AI को न दें।",
         missing: "कोई फ़ोटो सेव नहीं है।",
         openFile: "फ़ाइल खोलें",
       },
       errors: {
+        viewerOnly: "केवल एडमिन ये फ़ाइलें खोल सकता है।",
         notFound:
           "इस ID के साथ इंसान के लिए कोई बाकी ID जाँच नहीं है। हो सकता है उस पर फ़ैसला हो चुका हो या थिया उसे जाँच रही हो।",
       },

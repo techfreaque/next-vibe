@@ -19,6 +19,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -77,6 +78,7 @@ export function SystemMailInboxContainer({
           field={children.unreadOnly}
         />
       </Div>
+      <TextFieldWidget fieldName="messageId" field={children.messageId} />
       <FormAlertWidget field={{}} />
       {data && (
         <P className="text-sm text-muted-foreground">

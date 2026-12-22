@@ -115,6 +115,12 @@ export const translations: typeof enTranslations = {
   },
 
   message: {
+    attachmentExport: {
+      title: "Mailanhang speichern",
+      description:
+        "Führe mail-read-attachment in der CLI mit der Nachrichten-UID, der UID-Gültigkeit des Posteingangs und der Teil-ID aus mail-read aus.",
+      done: "Anhang gespeichert",
+    },
     title: "Plattform-Mail lesen",
     titleShort: "Mail lesen",
     description: "Eine INBOX-Nachricht des Plattform-Postfachs per UID abrufen",

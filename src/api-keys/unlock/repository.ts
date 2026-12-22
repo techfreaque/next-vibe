@@ -4,7 +4,7 @@
  * identity documents in memory and sends them as review mail attachments;
  * the decision attempts to delete that mail from the review mailbox. When
  * the user picks a person instead, the images stay in apiUnlockReviewFiles
- * (shown only in the web admin), the ops inbox gets a notice without them,
+ * (shown only to the admin), the ops inbox gets a notice without them,
  * and the decision deletes the rows.
  */
 
@@ -29,7 +29,7 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { Platform } from "next-vibe/platforms/platforms";
+import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 
 import { scopedTranslation as systemMailboxTranslation } from "@/messenger/system-mailbox/i18n";
 import { deleteMailByMessageId } from "@/messenger/system-mailbox/imap-ops";
@@ -78,6 +78,7 @@ import type { ApiUnlockReviewFilesGetResponseOutput } from "./review/files/defin
 import {
   buildPersonReviewNoticeLines,
   loadCardPaymentDetails,
+  loadRecordedCardHolderNames,
   PERSON_NOTICE_CLOSING_LINES,
   sendDecisionMail,
   sendPersonReviewNotice,
@@ -714,6 +715,7 @@ export class ApiUnlockRepository {
           kind: apiUnlockVerifications.kind,
           userId: apiUnlockVerifications.userId,
           email: users.email,
+          accountName: users.privateName,
           message: apiUnlockVerifications.appealMessage,
           selfieCode: apiUnlockVerifications.selfieCode,
           documentType: apiUnlockVerifications.documentType,
@@ -732,10 +734,14 @@ export class ApiUnlockRepository {
         )
         .orderBy(asc(apiUnlockVerifications.createdAt))
         .limit(100);
+      const cardHolderNames = await loadRecordedCardHolderNames(
+        rows.map((row) => row.userId),
+      );
       const pending = await Promise.all(
         rows.map(async ({ sha, ...row }) => {
+          const names = cardHolderNames.get(row.userId) ?? [];
           if (sha === null) {
-            return { ...row, sameDocumentAccounts: 0 };
+            return { ...row, cardHolderNames: names, sameDocumentAccounts: 0 };
           }
           const [same] = await db
             .select({ accounts: count() })
@@ -746,7 +752,11 @@ export class ApiUnlockRepository {
                 ne(apiUnlockVerifications.userId, row.userId),
               ),
             );
-          return { ...row, sameDocumentAccounts: same?.accounts ?? 0 };
+          return {
+            ...row,
+            cardHolderNames: names,
+            sameDocumentAccounts: same?.accounts ?? 0,
+          };
         }),
       );
       return success({ pending });
@@ -936,17 +946,21 @@ export class ApiUnlockRepository {
 
   /**
    * The photos of a pending ID check the user sent to a person, with the
-   * account and payment details, for the web admin only.
+   * account and payment details, for an authenticated admin.
    */
   static async getPersonReviewFiles(
     verificationId: string,
+    viewer: JwtPrivatePayloadType,
     platform: Platform,
     logger: EndpointLogger,
     t: ApiUnlockT,
   ): Promise<ResponseType<ApiUnlockReviewFilesGetResponseOutput>> {
-    if (!isPersonReviewPlatform(platform)) {
+    if (
+      !isAdminUser(viewer) ||
+      !(isPersonReviewPlatform(platform) || isCliPlatform(platform))
+    ) {
       return fail({
-        message: t("review.decide.errors.personOnly"),
+        message: t("review.files.errors.viewerOnly"),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
@@ -1004,7 +1018,16 @@ export class ApiUnlockRepository {
           contents: apiUnlockReviewFiles.contents,
         })
         .from(apiUnlockReviewFiles)
-        .where(eq(apiUnlockReviewFiles.verificationId, verificationId));
+        .innerJoin(
+          apiUnlockVerifications,
+          eq(apiUnlockVerifications.id, apiUnlockReviewFiles.verificationId),
+        )
+        .where(
+          and(
+            eq(apiUnlockReviewFiles.verificationId, verificationId),
+            eq(apiUnlockVerifications.status, ApiVerificationStatus.PENDING),
+          ),
+        );
       const toUpload = (role: "document" | "selfie"): UnlockUpload | null => {
         const file = files.find((entry) => entry.role === role);
         return file
@@ -1060,19 +1083,33 @@ export class ApiUnlockRepository {
       // Ids only: never the files or document details.
       logger.info("API unlock person review photos opened", {
         verificationId,
-        userId: row.userId,
+        viewerId: viewer.id,
+        platform,
+        files: files.map((file) => file.role),
       });
-      return success({
-        refundAppealId: row.refundAppealId,
-        cardDetailsMatch: refundAppeal
-          ? !!row.cardDetailsMatch && !!verifiedCard
-          : null,
-        document: encodeReviewImage(document),
-        selfie: encodeReviewImage(selfie),
-        // The intro and the closing deadline/link/deletion lines are for
-        // the mail.
-        details: lines.slice(1, -PERSON_NOTICE_CLOSING_LINES),
-      });
+      return success(
+        {
+          accountName: row.accountName,
+          selfieCode: row.selfieCode,
+          cardHolderNames: [
+            ...new Set(
+              payments.flatMap((payment) =>
+                payment.holderName ? [payment.holderName] : [],
+              ),
+            ),
+          ],
+          refundAppealId: row.refundAppealId,
+          cardDetailsMatch: refundAppeal
+            ? !!row.cardDetailsMatch && !!verifiedCard
+            : null,
+          document: encodeReviewImage(document),
+          selfie: encodeReviewImage(selfie),
+          // The intro and the closing deadline/link/deletion lines are for
+          // the mail.
+          details: lines.slice(1, -PERSON_NOTICE_CLOSING_LINES),
+        },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
     } catch (error) {
       logger.error("API unlock person review photos failed", {
         verificationId,

@@ -76,6 +76,8 @@ export enum DefaultFolderId {
  * so handlers know which thread/message/model they're operating in.
  */
 export interface ToolExecutionContext {
+  /** The CLI selected this tool directly and will save its private file fields. */
+  privateCliFileViewer?: true;
   /**
    * Per-context confirmation settings (favorite/skill/request cascade).
    * execute-tool consults these for its TARGET tool so wrapped calls honour

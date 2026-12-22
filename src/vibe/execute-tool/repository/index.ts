@@ -20,6 +20,8 @@ import "server-only";
 
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 
+import { getEndpoint } from "@/generated/endpoints/endpoint";
+
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { GenericHandlerBase } from "../../core/route/handler";
 import type { ResponseType } from "../../core/route/response.schema";
@@ -38,6 +40,7 @@ import type { EndpointLogger } from "../../logger/types";
 import type { AiT } from "../../platforms/ai/i18n";
 import { CLI_BYPASS_USER_ID } from "../../platforms/cli/auth/cli-bypass-user";
 import { isCliPlatform, Platform } from "../../platforms/platforms";
+import { CallbackMode } from "../constants";
 import type {
   RouteExecuteRequestOutput,
   RouteExecuteResponseOutput,
@@ -150,6 +153,22 @@ export class RouteExecuteRepository {
       }
 
       const callbackMode = data.callbackMode ?? null;
+      // These responses are for the viewer. Async tasks and peer result events
+      // can retain responses after the viewer has disconnected.
+      if (
+        ((isCliPlatform(platform) &&
+          !toolExecutionContext.privateCliFileViewer) ||
+          toolExecutionContext.remoteInbound ||
+          (callbackMode !== null &&
+            callbackMode !== CallbackMode.WAIT &&
+            callbackMode !== CallbackMode.END_LOOP)) &&
+        (await getEndpoint(toolName))?.cli?.privateFileFields?.length
+      ) {
+        return fail({
+          message: t("executeTool.post.errors.forbidden.description"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
 
       // Model cascade — only remote/WAKE_UP need it, so it resolves behind the
       // same seam as the branches that consume it (null on the local WAIT path).

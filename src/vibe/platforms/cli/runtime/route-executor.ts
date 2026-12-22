@@ -346,7 +346,8 @@ export class RouteDelegationHandler {
       // Activated by -i flag OR by endpoint declaring alwaysInteractive in its cli config
       const effectiveInteractive =
         options.interactive || (endpoint?.cli?.alwaysInteractive ?? false);
-      if (effectiveInteractive && endpoint) {
+      const privateFileFields = peekedEndpoint?.cli?.privateFileFields;
+      if (effectiveInteractive && endpoint && !privateFileFields?.length) {
         const { renderInkEndpointPage } =
           await import("../../../unified-ui/renderers/cli/CliEndpointPage");
 
@@ -509,6 +510,7 @@ export class RouteDelegationHandler {
           preloadedHandler: remoteInstanceId ? undefined : routeHandler,
           toolExecutionContext: {
             ...makeHeadlessContext(options.signal, undefined, "UTC"),
+            ...(privateFileFields?.length && { privateCliFileViewer: true }),
             // Operator consent: the requiresConfirmation gate (and the peer's,
             // via the remote transport) treats the call as approved.
             ...(confirmed ? { isConfirmedReExecution: true } : {}),
@@ -537,12 +539,20 @@ export class RouteDelegationHandler {
         });
       }
 
+      // Save even for JSON output and before any renderer or fallback sees the data.
+      const resultData =
+        rawResult.success && isRecord(rawResult.data)
+          ? rawResult.data
+          : undefined;
+      const data =
+        resultData && privateFileFields?.length
+          ? await (
+              await import("./private-files")
+            ).savePrivateCliFiles(resultData, privateFileFields)
+          : resultData;
       const routeResult: RouteExecutionResult = {
         success: rawResult.success,
-        data:
-          rawResult.success && isRecord(rawResult.data)
-            ? rawResult.data
-            : undefined,
+        data,
         error: rawResult.success ? undefined : rawResult.message,
         errorType: rawResult.success ? undefined : rawResult.errorType,
         inputData: rawResult.success ? undefined : inputData.data,

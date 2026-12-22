@@ -367,6 +367,7 @@ export const translations: typeof enTranslations = {
         description: "Tieto overenia čakajú na rozhodnutie.",
       },
       widget: {
+        cardHolderNames: "Držitelia kariet: {{names}}",
         empty: "Žiadne overenia nečakajú.",
         submitted: "Odoslané {{date}}",
         selfie: "selfie priložené",
@@ -423,14 +424,14 @@ export const translations: typeof enTranslations = {
         reasonRequired: "Vyber dôvod zamietnutia.",
         notPending: "Toto overenie neexistuje alebo už bolo rozhodnuté.",
         personOnly:
-          "Používateľ chce, aby tento doklad skontroloval človek. Otvor ho vo webovej administrácii; nástroje AI, MCP ani CLI ho nevidia a nemôžu o ňom rozhodnúť.",
+          "Používateľ požiadal o kontrolu dokladu človekom. Rozhodnutie zaznamenaj vo webovej administrácii.",
       },
     },
     files: {
       title: "Fotky z overenia totožnosti",
       titleShort: "Fotky",
       description:
-        "Fotky a platobné údaje z overenia, ktoré používateľ poslal človeku. Zobrazujú sa len vo webovej administrácii, nikdy AI.",
+        "Fotografie a údaje o platbách z čakajúceho overenia dokladu, ktoré má vykonať človek.",
       fields: {
         verificationId: {
           label: "Overenie",
@@ -439,6 +440,9 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        accountName: "Meno na účte",
+        selfieCode: "Očakávaný kód na selfie",
+        cardHolderNames: "Mená držiteľov kariet",
         document: "Doklad",
         selfie: "Selfie",
         details: "Účet a platby kartou",
@@ -449,12 +453,14 @@ export const translations: typeof enTranslations = {
         description: "Porovnaj ich a potom schváľ alebo zamietni.",
       },
       widget: {
+        unavailable: "Nie je k dispozícii",
         personOnly:
           "Používateľ chce človeka namiesto AI. Rozhodni sám a tieto fotky nikdy nedávaj AI.",
         missing: "Žiadna uložená fotka.",
         openFile: "Otvoriť súbor",
       },
       errors: {
+        viewerOnly: "Tieto súbory môže otvoriť iba správca.",
         notFound:
           "S týmto ID nečaká žiadne overenie na človeka. Možno je už rozhodnuté alebo ho kontroluje Thea.",
       },

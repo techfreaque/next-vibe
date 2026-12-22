@@ -129,6 +129,9 @@ export function SystemMailMessageContainer({
                 {t("message.response.attachments.title")} (
                 {data.attachments.length})
               </Span>
+              <P className="text-sm text-muted-foreground">
+                {t("message.attachmentExport.description")}
+              </P>
               <Div className="divide-y rounded-sm border">
                 {data.attachments.map((attachment) => (
                   <Div

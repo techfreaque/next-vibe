@@ -120,7 +120,7 @@ export interface SystemMailboxDeps {
   ) => Promise<void>;
   listInbox: (
     config: SystemMailboxConfig,
-    options: { limit: number; unreadOnly: boolean },
+    options: { limit: number; unreadOnly: boolean; messageId?: string },
   ) => Promise<InboxListing>;
   readMessage: (
     config: SystemMailboxConfig,
@@ -909,7 +909,7 @@ export class SystemMailboxRepository {
   }
 
   static async listInbox(
-    options: { limit: number; unreadOnly: boolean },
+    options: { limit: number; unreadOnly: boolean; messageId?: string },
     logger: EndpointLogger,
     t: SystemMailboxT,
   ): Promise<ResponseType<InboxListing & { address: string }>> {
@@ -924,6 +924,7 @@ export class SystemMailboxRepository {
         {
           limit,
           unreadOnly: options.unreadOnly,
+          messageId: options.messageId,
         },
       );
       return success({ address: configResult.data.address, ...inbox });

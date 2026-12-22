@@ -116,6 +116,12 @@ export const translations: typeof enTranslations = {
   },
 
   message: {
+    attachmentExport: {
+      title: "Enregistrer une pièce jointe",
+      description:
+        "Exécutez mail-read-attachment en ligne de commande avec l’UID du message, la valeur UIDVALIDITY de la boîte de réception et l’identifiant de la partie affichés par mail-read.",
+      done: "Pièce jointe enregistrée",
+    },
     title: "Lire un e-mail plateforme",
     titleShort: "Lire l'e-mail",
     description:

@@ -7,8 +7,8 @@
  *    (api_unlock_settings), which the decision uses instead of the global one;
  *  - a user can have a person check the ID instead of Thea: the photos stay
  *    in our database, never go to an AI provider or into a mail, the ops
- *    inbox gets a notice with a link only, AI/MCP/CLI callers can neither
- *    see the photos nor decide, and the decision deletes them.
+ *    inbox gets a notice with a link only, only admins can view the photos,
+ *    and the web admin decision deletes them.
  */
 
 import { readdir, readFile } from "node:fs/promises";
@@ -285,7 +285,7 @@ describe("person review and wait override on the real DB", () => {
   }, 90_000);
 
   it("a person's check: photos in the DB, notice without them, AI cannot see or decide, the decision deletes them", async () => {
-    await issueSelfieCode(buyer.user.id);
+    const { code } = await issueSelfieCode(buyer.user.id);
     const sent = await ApiUnlockRepository.submit(
       buyer.user,
       {
@@ -341,10 +341,12 @@ describe("person review and wait override on the real DB", () => {
     const pending = await getApiUnlockStatus(buyer.user);
     expect(pending.verification?.reviewer).toBe(ApiVerificationReviewer.PERSON);
 
-    // AI, MCP and CLI callers get neither the photos nor the decision.
-    for (const platform of [Platform.AI, Platform.MCP, Platform.CLI]) {
+    const admin = await resolveTestAdminUser();
+    // AI, MCP and cron callers cannot see the photos.
+    for (const platform of [Platform.AI, Platform.MCP, Platform.CRON]) {
       const photos = await ApiUnlockRepository.getPersonReviewFiles(
         verificationId,
+        admin,
         platform,
         logger,
         t,
@@ -354,7 +356,6 @@ describe("person review and wait override on the real DB", () => {
         expect(photos.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
       }
     }
-    const admin = await resolveTestAdminUser();
     const byAi = await ApiUnlockRepository.decide(
       admin,
       { verificationId, decision: ApiVerificationDecision.APPROVE },
@@ -368,6 +369,7 @@ describe("person review and wait override on the real DB", () => {
 
     const photos = await ApiUnlockRepository.getPersonReviewFiles(
       verificationId,
+      admin,
       Platform.NEXT_API,
       logger,
       t,
@@ -380,6 +382,26 @@ describe("person review and wait override on the real DB", () => {
       expect(photos.data.details.join("\n")).not.toContain("web admin");
       expect(photos.data.details.join("\n")).not.toContain("Answer within");
     }
+
+    const byCustomer = await ApiUnlockRepository.getPersonReviewFiles(
+      verificationId,
+      buyer.user,
+      Platform.CLI,
+      logger,
+      t,
+    );
+    expect(byCustomer.success).toBe(false);
+
+    const byCli = await ApiUnlockRepository.getPersonReviewFiles(
+      verificationId,
+      admin,
+      Platform.CLI,
+      logger,
+      t,
+    );
+    expect(byCli.success && byCli.data.document?.base64).toBe(PNG_BASE64);
+    expect(byCli.success && byCli.data.selfieCode).toBe(code);
+    expect(byCli.success && byCli.headers?.["Cache-Control"]).toBe("private, no-store");
 
     const decided = await ApiUnlockRepository.decide(
       admin,

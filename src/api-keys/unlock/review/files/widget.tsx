@@ -1,12 +1,14 @@
 /**
  * Admin view of an ID check the user sent to a person: the account and card
  * payment details, the document and the selfie, and the approve / reject
- * buttons (they open the decision form). Web admin only.
+ * buttons (they open the decision form). CLI shows saved file paths.
  */
 
 "use client";
 
+import { isCliPlatform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
+import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { Image } from "next-vibe/ui/components/image";
 import { Link } from "next-vibe/ui/components/link";
@@ -18,6 +20,7 @@ import {
   useWidgetForm,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetPlatform,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -38,7 +41,8 @@ import type definition from "./definition";
 
 interface ReviewImage {
   mime: string;
-  base64: string;
+  base64?: string;
+  path?: string;
 }
 
 function Photo({
@@ -50,6 +54,9 @@ function Photo({
   label: string;
   openLabel: string;
 }): JSX.Element {
+  if (image.path) {
+    return <P className="m-0 break-all text-sm">{image.path}</P>;
+  }
   const src = `data:${image.mime};base64,${image.base64}`;
   if (!image.mime.startsWith("image/")) {
     return (
@@ -83,6 +90,7 @@ export function ApiUnlockReviewFilesWidget({
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const { t: refundT } = refundAppealTranslation.scopedT(useWidgetLocale());
+  const cli = isCliPlatform(useWidgetPlatform());
   const form = useWidgetForm<typeof definition.GET>();
   const navigation = useWidgetNavigation();
   const emptyField = useMemo(() => ({}), []);
@@ -124,7 +132,7 @@ export function ApiUnlockReviewFilesWidget({
 
   return (
     <WidgetShell className="gap-4">
-      <NavigateButtonWidget field={field.children.backButton} />
+      {!cli && <NavigateButtonWidget field={field.children.backButton} />}
       <FormAlertWidget field={emptyField} />
       {!data ? (
         <LoadingBlock />
@@ -136,6 +144,24 @@ export function ApiUnlockReviewFilesWidget({
               : t("review.files.widget.personOnly")}
           </P>
           <SectionGroup title={t("review.files.response.details")}>
+            <DetailGrid columns={2}>
+              <DetailField
+                label={t("review.files.response.accountName")}
+                value={data.accountName}
+              />
+              <DetailField
+                label={t("review.files.response.selfieCode")}
+                value={data.selfieCode ?? t("review.files.widget.unavailable")}
+                mono
+              />
+              <DetailField
+                label={t("review.files.response.cardHolderNames")}
+                value={
+                  data.cardHolderNames.join(", ") ||
+                  t("review.files.widget.unavailable")
+                }
+              />
+            </DetailGrid>
             <Div className="flex flex-col gap-1">
               {data.details.map((line) => (
                 <P key={line} className="m-0 whitespace-pre-wrap text-sm">
@@ -175,27 +201,31 @@ export function ApiUnlockReviewFilesWidget({
               )}
             </P>
           )}
-          <Div className="flex gap-2">
-            <Button
-              type="button"
-              disabled={
-                !!data.refundAppealId &&
-                (!data.cardDetailsMatch || !data.document || !data.selfie)
-              }
-              onClick={open(ApiVerificationDecision.APPROVE)}
-            >
-              {t("review.list.widget.approve")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={open(ApiVerificationDecision.REJECT)}
-            >
-              {t("review.list.widget.reject")}
-            </Button>
-          </Div>
+          {!cli && (
+            <Div className="flex gap-2">
+              <Button
+                type="button"
+                disabled={
+                  !!data.refundAppealId &&
+                  (!data.cardDetailsMatch || !data.document || !data.selfie)
+                }
+                onClick={open(ApiVerificationDecision.APPROVE)}
+              >
+                {t("review.list.widget.approve")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={open(ApiVerificationDecision.REJECT)}
+              >
+                {t("review.list.widget.reject")}
+              </Button>
+            </Div>
+          )}
         </>
       )}
     </WidgetShell>
   );
 }
+
+ApiUnlockReviewFilesWidget.cliWidget = true as const;

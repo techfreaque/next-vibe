@@ -378,6 +378,7 @@ export const translations: typeof enTranslations = {
         description: "Diese Ausweisprüfungen warten auf eine Entscheidung.",
       },
       widget: {
+        cardHolderNames: "Karteninhaber: {{names}}",
         empty: "Keine offenen Ausweisprüfungen.",
         submitted: "Gesendet: {{date}}",
         selfie: "Selfie angehängt",
@@ -436,14 +437,14 @@ export const translations: typeof enTranslations = {
         notPending:
           "Diese Ausweisprüfung gibt es nicht, oder sie ist schon entschieden.",
         personOnly:
-          "Der Nutzer will, dass ein Mensch diesen Ausweis prüft. Öffne ihn im Web-Admin; KI-Tools, MCP und CLI können ihn weder sehen noch entscheiden.",
+          "Der Nutzer hat um eine Prüfung durch einen Menschen gebeten. Erfasse die Entscheidung im Web-Admin.",
       },
     },
     files: {
       title: "Fotos der Ausweisprüfung",
       titleShort: "Fotos",
       description:
-        "Fotos und Zahlungsdaten einer Ausweisprüfung, die der Nutzer einem Menschen geschickt hat. Nur im Web-Admin sichtbar, nie für eine KI.",
+        "Fotos und Zahlungsdaten einer offenen Ausweisprüfung durch eine Person.",
       fields: {
         verificationId: {
           label: "Ausweisprüfung",
@@ -452,6 +453,9 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        accountName: "Name im Konto",
+        selfieCode: "Erwarteter Selfie-Code",
+        cardHolderNames: "Namen der Karteninhaber",
         document: "Dokument",
         selfie: "Selfie",
         details: "Konto und Kartenzahlungen",
@@ -462,12 +466,14 @@ export const translations: typeof enTranslations = {
         description: "Vergleiche sie, dann gib frei oder lehne ab.",
       },
       widget: {
+        unavailable: "Nicht verfügbar",
         personOnly:
           "Der Nutzer will einen Menschen statt der KI. Entscheide selbst und gib diese Fotos nie an eine KI weiter.",
         missing: "Kein Foto gespeichert.",
         openFile: "Datei öffnen",
       },
       errors: {
+        viewerOnly: "Nur Administratoren können diese Dateien öffnen.",
         notFound:
           "Keine offene Ausweisprüfung durch einen Menschen mit dieser ID. Vielleicht ist sie schon entschieden oder wird von Thea geprüft.",
       },

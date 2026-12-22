@@ -115,6 +115,12 @@ export const translations: typeof enTranslations = {
   },
 
   message: {
+    attachmentExport: {
+      title: "Zapisz załącznik",
+      description:
+        "Uruchom mail-read-attachment w CLI, podając UID wiadomości, wartość UIDVALIDITY skrzynki i identyfikator części z mail-read.",
+      done: "Załącznik zapisany",
+    },
     title: "Czytaj pocztę platformy",
     titleShort: "Czytaj maila",
     description: "Pobierz jedną wiadomość INBOX ze skrzynki platformy po UID",

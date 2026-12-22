@@ -117,6 +117,12 @@ export const translations: typeof enTranslations = {
   },
 
   message: {
+    attachmentExport: {
+      title: "Uložiť prílohu",
+      description:
+        "V CLI spusti mail-read-attachment s UID správy, hodnotou UIDVALIDITY doručenej pošty a ID časti z mail-read.",
+      done: "Príloha uložená",
+    },
     title: "Prečítať správu zo schránky platformy",
     titleShort: "Prečítať e-mail",
     description:

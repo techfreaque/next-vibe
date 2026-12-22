@@ -11,6 +11,7 @@
 "use client";
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { isCliPlatform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -25,6 +26,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetPlatform,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -49,6 +51,7 @@ export function ApiUnlockReviewListWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
+  const cli = isCliPlatform(useWidgetPlatform());
   const navigation = useWidgetNavigation();
 
   const open =
@@ -97,6 +100,13 @@ export function ApiUnlockReviewListWidget(): JSX.Element {
             const appeal = item.kind === ApiVerificationKind.APPEAL;
             const person = item.reviewer === ApiVerificationReviewer.PERSON;
             const parts = [
+              item.email,
+              ...(cli ? [item.id] : []),
+              t("review.list.widget.cardHolderNames", {
+                names:
+                  item.cardHolderNames.join(", ") ||
+                  t("review.files.widget.unavailable"),
+              }),
               item.documentType
                 ? t(item.documentType)
                 : t("review.list.widget.noDocument"),
@@ -113,7 +123,7 @@ export function ApiUnlockReviewListWidget(): JSX.Element {
             return (
               <Div key={item.id} className="flex flex-col">
                 <ListItem
-                  title={item.email}
+                  title={item.accountName || item.email}
                   subtitle={parts.join(" · ")}
                   badges={
                     <Div className="flex flex-wrap gap-1">
@@ -143,7 +153,7 @@ export function ApiUnlockReviewListWidget(): JSX.Element {
                     </Div>
                   }
                   actions={
-                    person ? (
+                    cli ? null : person ? (
                       <Button
                         type="button"
                         size="sm"
@@ -252,3 +262,5 @@ export function ApiUnlockReviewDecideWidget({
     </WidgetShell>
   );
 }
+
+ApiUnlockReviewListWidget.cliWidget = true as const;

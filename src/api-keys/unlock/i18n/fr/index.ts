@@ -379,6 +379,7 @@ export const translations: typeof enTranslations = {
         description: "Ces vérifications attendent une décision.",
       },
       widget: {
+        cardHolderNames: "Titulaires des cartes : {{names}}",
         empty: "Aucune vérification en attente.",
         submitted: "Envoyée : {{date}}",
         selfie: "selfie joint",
@@ -438,14 +439,14 @@ export const translations: typeof enTranslations = {
         reasonRequired: "Choisissez un motif de refus.",
         notPending: "Cette vérification n’existe pas ou a déjà été traitée.",
         personOnly:
-          "L’utilisateur a demandé qu’une personne vérifie cette pièce. Ouvrez-la dans l’admin web ; les outils IA, MCP et CLI ne peuvent ni la voir ni la trancher.",
+          "L’utilisateur a demandé une vérification humaine de sa pièce d’identité. Enregistrez la décision dans l’interface d’administration web.",
       },
     },
     files: {
       title: "Photos de la vérification",
       titleShort: "Photos",
       description:
-        "Photos et données de paiement d’une vérification que l’utilisateur a confiée à une personne. Visibles uniquement dans l’admin web, jamais par une IA.",
+        "Photos et informations de paiement d’une vérification d’identité en attente confiée à une personne.",
       fields: {
         verificationId: {
           label: "Vérification",
@@ -454,6 +455,9 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        accountName: "Nom sur le compte",
+        selfieCode: "Code attendu sur le selfie",
+        cardHolderNames: "Noms des titulaires des cartes",
         document: "Pièce d’identité",
         selfie: "Selfie",
         details: "Compte et paiements par carte",
@@ -464,12 +468,14 @@ export const translations: typeof enTranslations = {
         description: "Comparez-les, puis validez ou refusez.",
       },
       widget: {
+        unavailable: "Indisponible",
         personOnly:
           "L’utilisateur a demandé une personne plutôt que l’IA. Décidez vous-même et ne transmettez jamais ces photos à une IA.",
         missing: "Aucune photo enregistrée.",
         openFile: "Ouvrir le fichier",
       },
       errors: {
+        viewerOnly: "Seul un administrateur peut ouvrir ces fichiers.",
         notFound:
           "Aucune vérification en attente d’une personne avec cet identifiant. Elle est peut-être déjà tranchée ou examinée par Thea.",
       },

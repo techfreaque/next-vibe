@@ -373,6 +373,7 @@ export const translations: typeof enTranslations = {
         description: "Estas verificaciones esperan una decisión.",
       },
       widget: {
+        cardHolderNames: "Titulares de las tarjetas: {{names}}",
         empty: "No hay verificaciones pendientes.",
         submitted: "Enviada: {{date}}",
         selfie: "selfie adjunto",
@@ -430,14 +431,14 @@ export const translations: typeof enTranslations = {
         reasonRequired: "Elige un motivo para el rechazo.",
         notPending: "Esta verificación no existe o ya está decidida.",
         personOnly:
-          "El usuario pidió que una persona revise este documento. Ábrelo en el panel web; las herramientas de IA, MCP y CLI no pueden verlo ni decidirlo.",
+          "El usuario pidió que una persona revise su documento. Registra la decisión en el panel de administración web.",
       },
     },
     files: {
       title: "Fotos de la verificación",
       titleShort: "Fotos",
       description:
-        "Fotos y datos de pago de una verificación que el usuario envió a una persona. Solo se muestran en el panel web, nunca a una IA.",
+        "Fotos y datos de pago de una verificación de identidad pendiente asignada a una persona.",
       fields: {
         verificationId: {
           label: "Verificación",
@@ -445,6 +446,9 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        accountName: "Nombre de la cuenta",
+        selfieCode: "Código esperado en la selfie",
+        cardHolderNames: "Nombres de los titulares de las tarjetas",
         document: "Documento",
         selfie: "Selfi",
         details: "Cuenta y pagos con tarjeta",
@@ -455,12 +459,14 @@ export const translations: typeof enTranslations = {
         description: "Compáralas y luego aprueba o rechaza.",
       },
       widget: {
+        unavailable: "No disponible",
         personOnly:
           "El usuario pidió una persona en lugar de la IA. Decide tú y nunca pases estas fotos a una IA.",
         missing: "No hay foto guardada.",
         openFile: "Abrir el archivo",
       },
       errors: {
+        viewerOnly: "Solo un administrador puede abrir estos archivos.",
         notFound:
           "No hay ninguna verificación pendiente para una persona con este id. Puede que ya esté decidida o que la revise Thea.",
       },

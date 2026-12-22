@@ -405,3 +405,18 @@ it("honours limit up to 200 when more than 50 unread messages exist", async () =
   );
   expect(smallerSearches).toHaveLength(2);
 });
+
+it("filters the inbox by Message-ID before applying the mailbox limit", async () => {
+  const { listInbox } = await import("./imap-ops");
+  const messageId = "<api-review-fixture@example.test>";
+  fetchedRaw.set(42, Buffer.from(
+    `From: Ops <ops@example.test>\r\nMessage-ID: ${messageId}\r\nSubject: API review\r\n\r\nFixture`,
+  ));
+  searchUidsOverride = [42];
+
+  const inbox = await listInbox(connection, { limit: 1, unreadOnly: false, messageId });
+
+  expect(searches).toContainEqual(["ALL", ["HEADER", "MESSAGE-ID", messageId]]);
+  expect(inbox.messages.map(({ uid }) => uid)).toEqual([42]);
+  expect(writes).toEqual([]);
+});

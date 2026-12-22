@@ -364,6 +364,7 @@ export const translations = {
         description: "These ID checks wait for a decision.",
       },
       widget: {
+        cardHolderNames: "Cardholders: {{names}}",
         empty: "No ID checks waiting.",
         submitted: "Sent {{date}}",
         selfie: "selfie attached",
@@ -421,14 +422,14 @@ export const translations = {
         reasonRequired: "Pick a reason for the rejection.",
         notPending: "This ID check does not exist or was already decided.",
         personOnly:
-          "The user asked for a person to check this ID. Open it in the web admin; AI tools, MCP and CLI cannot see or decide it.",
+          "The user asked for a person to check this ID. Record the decision in the web admin.",
       },
     },
     files: {
       title: "ID check photos",
       titleShort: "Photos",
       description:
-        "Photos and payment details of an ID check the user sent to a person. Shown only in the web admin, never to an AI.",
+        "Photos and payment details of a pending ID check assigned to a person.",
       fields: {
         verificationId: {
           label: "ID check",
@@ -436,6 +437,9 @@ export const translations = {
         },
       },
       response: {
+        accountName: "Account name",
+        selfieCode: "Expected selfie code",
+        cardHolderNames: "Cardholder names",
         document: "Document",
         selfie: "Selfie",
         details: "Account and card payments",
@@ -446,12 +450,14 @@ export const translations = {
         description: "Compare them, then approve or reject.",
       },
       widget: {
+        unavailable: "Unavailable",
         personOnly:
           "The user asked for a person instead of AI. Decide yourself; never pass these photos to an AI.",
         missing: "No photo stored.",
         openFile: "Open the file",
       },
       errors: {
+        viewerOnly: "Only an administrator can open these files.",
         notFound:
           "No pending ID check for a person with this id. It may be decided already or reviewed by Thea.",
       },

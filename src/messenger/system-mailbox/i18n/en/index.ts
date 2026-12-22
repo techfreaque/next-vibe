@@ -112,6 +112,12 @@ export const translations = {
   },
 
   message: {
+    attachmentExport: {
+      title: "Save mail attachment",
+      description:
+        "Run mail-read-attachment in the CLI with the message UID, inbox UID validity, and part ID from mail-read.",
+      done: "Attachment saved",
+    },
     title: "Read Platform Mail",
     titleShort: "Read Mail",
     description: "Fetch one INBOX message of the platform mailbox by UID",

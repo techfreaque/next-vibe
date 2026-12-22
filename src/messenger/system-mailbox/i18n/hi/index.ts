@@ -112,6 +112,12 @@ export const translations: typeof enTranslations = {
   },
 
   message: {
+    attachmentExport: {
+      title: "ईमेल अटैचमेंट सेव करें",
+      description:
+        "CLI में mail-read-attachment चलाएँ और mail-read से मिले संदेश का UID, इनबॉक्स की UID वैधता और भाग का ID दें।",
+      done: "अटैचमेंट सेव हो गया",
+    },
     title: "प्लेटफ़ॉर्म मेल पढ़ें",
     titleShort: "मेल पढ़ें",
     description: "UID से प्लेटफ़ॉर्म मेलबॉक्स का एक INBOX मैसेज पाएँ",

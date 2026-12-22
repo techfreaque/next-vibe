@@ -10,9 +10,10 @@ export const { GET, tools } = endpointsHandler({
   endpoint: apiUnlockReviewFilesEndpoints,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ data, logger, t, platform }) =>
+    handler: ({ data, user, logger, t, platform }) =>
       ApiUnlockRepository.getPersonReviewFiles(
         data.verificationId,
+        user,
         platform,
         logger,
         t,

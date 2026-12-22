@@ -372,6 +372,7 @@ export const translations: typeof enTranslations = {
         description: "Te weryfikacje czekają na decyzję.",
       },
       widget: {
+        cardHolderNames: "Posiadacze kart: {{names}}",
         empty: "Brak weryfikacji do sprawdzenia.",
         submitted: "Wysłano {{date}}",
         selfie: "dołączone selfie",
@@ -430,14 +431,14 @@ export const translations: typeof enTranslations = {
         notPending:
           "Ta weryfikacja nie istnieje albo została już rozstrzygnięta.",
         personOnly:
-          "Użytkownik chce, żeby ten dokument sprawdził człowiek. Otwórz go w panelu webowym; narzędzia AI, MCP i CLI nie mogą go zobaczyć ani rozstrzygnąć.",
+          "Użytkownik poprosił o weryfikację przez człowieka. Zapisz decyzję w panelu administracyjnym.",
       },
     },
     files: {
       title: "Zdjęcia do weryfikacji",
       titleShort: "Zdjęcia",
       description:
-        "Zdjęcia i dane płatności z weryfikacji, którą użytkownik wysłał do sprawdzenia przez człowieka. Widoczne tylko w panelu webowym, nigdy dla AI.",
+        "Zdjęcia i dane płatności z oczekującej weryfikacji dokumentu przez człowieka.",
       fields: {
         verificationId: {
           label: "Weryfikacja",
@@ -446,6 +447,9 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        accountName: "Imię i nazwisko na koncie",
+        selfieCode: "Oczekiwany kod na selfie",
+        cardHolderNames: "Dane posiadaczy kart",
         document: "Dokument",
         selfie: "Selfie",
         details: "Konto i płatności kartą",
@@ -456,12 +460,14 @@ export const translations: typeof enTranslations = {
         description: "Porównaj je, potem zatwierdź albo odrzuć.",
       },
       widget: {
+        unavailable: "Brak danych",
         personOnly:
           "Użytkownik wybrał człowieka zamiast AI. Zdecyduj sam i nigdy nie przekazuj tych zdjęć AI.",
         missing: "Brak zapisanego zdjęcia.",
         openFile: "Otwórz plik",
       },
       errors: {
+        viewerOnly: "Tylko administrator może otworzyć te pliki.",
         notFound:
           "Brak oczekującej weryfikacji przez człowieka o tym ID. Mogła już zostać rozstrzygnięta albo sprawdza ją Thea.",
       },

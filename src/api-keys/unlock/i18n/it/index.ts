@@ -376,6 +376,7 @@ export const translations: typeof enTranslations = {
         description: "Queste verifiche aspettano una decisione.",
       },
       widget: {
+        cardHolderNames: "Titolari delle carte: {{names}}",
         empty: "Nessuna verifica in attesa.",
         submitted: "Inviata: {{date}}",
         selfie: "selfie allegato",
@@ -433,14 +434,14 @@ export const translations: typeof enTranslations = {
         reasonRequired: "Scegli un motivo per il rifiuto.",
         notPending: "Questa verifica non esiste o è già stata decisa.",
         personOnly:
-          "L’utente ha chiesto che questo documento lo controlli una persona. Aprilo nell’admin web; strumenti IA, MCP e CLI non possono vederlo né decidere.",
+          "L’utente ha chiesto che una persona controlli il documento. Registra la decisione nel pannello di amministrazione web.",
       },
     },
     files: {
       title: "Foto della verifica",
       titleShort: "Foto",
       description:
-        "Foto e dati di pagamento di una verifica che l’utente ha affidato a una persona. Visibili solo nell’admin web, mai a un’IA.",
+        "Foto e dati di pagamento per una verifica di identità in attesa, affidata a una persona.",
       fields: {
         verificationId: {
           label: "Verifica",
@@ -449,6 +450,9 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        accountName: "Nome associato all’account",
+        selfieCode: "Codice atteso nel selfie",
+        cardHolderNames: "Nomi dei titolari delle carte",
         document: "Documento",
         selfie: "Selfie",
         details: "Account e pagamenti con carta",
@@ -459,12 +463,14 @@ export const translations: typeof enTranslations = {
         description: "Confrontale, poi approva o rifiuta.",
       },
       widget: {
+        unavailable: "Non disponibile",
         personOnly:
           "L’utente ha chiesto una persona al posto dell’IA. Decidi tu e non passare mai queste foto a un’IA.",
         missing: "Nessuna foto salvata.",
         openFile: "Apri il file",
       },
       errors: {
+        viewerOnly: "Solo un amministratore può aprire questi file.",
         notFound:
           "Nessuna verifica in attesa di una persona con questo id. Forse è già stata decisa o la sta esaminando Thea.",
       },

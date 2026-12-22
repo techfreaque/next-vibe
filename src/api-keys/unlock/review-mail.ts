@@ -14,7 +14,7 @@
 
 import "server-only";
 
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -27,6 +27,7 @@ import { createElement } from "react";
 import { paymentTransactions } from "@/payment/db";
 import { PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { getWhopPayment } from "@/payment/providers/whop/api";
+import { loadWhopEvidence } from "@/payment/risk/provider-evidence";
 
 import {
   API_UNLOCK_PERSON_REVIEW_MAX_HOURS,
@@ -153,6 +154,58 @@ export async function loadCardPaymentDetails(
       };
     }),
   );
+}
+
+/** Show recorded names in the queue without a provider request for every payment. */
+export async function loadRecordedCardHolderNames(
+  userIds: string[],
+): Promise<Map<string, string[]>> {
+  const namesByUser = new Map<string, string[]>();
+  if (userIds.length === 0) {
+    return namesByUser;
+  }
+  const recent = db
+    .select({
+      userId: paymentTransactions.userId,
+      paymentId: paymentTransactions.providerPaymentIntentId,
+      rank: sql<number>`row_number() over (
+        partition by ${paymentTransactions.userId}
+        order by ${paymentTransactions.createdAt} desc, ${paymentTransactions.id} desc
+      )`.as("payment_rank"),
+    })
+    .from(paymentTransactions)
+    .where(
+      and(
+        inArray(paymentTransactions.userId, [...new Set(userIds)]),
+        eq(paymentTransactions.provider, PaymentProvider.WHOP),
+        inArray(paymentTransactions.status, [
+          PaymentStatus.SUCCEEDED,
+          PaymentStatus.REFUNDED,
+          PaymentStatus.FAILED,
+        ]),
+      ),
+    )
+    .as("recent_card_payments");
+  const rows = await db
+    .select({ userId: recent.userId, paymentId: recent.paymentId })
+    .from(recent)
+    .where(lte(recent.rank, MAX_PAYMENTS_LOOKED_UP))
+    .orderBy(recent.rank);
+  const evidence = await loadWhopEvidence(
+    rows.flatMap(({ paymentId }) => (paymentId ? [paymentId] : [])),
+  );
+  for (const { userId, paymentId } of rows) {
+    const name = paymentId
+      ? evidence.get(paymentId)?.cardholderName
+      : undefined;
+    if (name && userId) {
+      const names = namesByUser.get(userId) ?? [];
+      if (!names.includes(name)) {
+        namesByUser.set(userId, [...names, name]);
+      }
+    }
+  }
+  return namesByUser;
 }
 
 export interface ReviewMailParams {

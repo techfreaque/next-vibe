@@ -591,7 +591,12 @@ async function parseFull(
 /** Newest-first INBOX summaries. Filtering happens server-side before the limit. */
 export function listInbox(
   config: SystemMailboxConfig["imap"],
-  options: { limit: number; unreadOnly: boolean; forwarder?: string },
+  options: {
+    limit: number;
+    unreadOnly: boolean;
+    forwarder?: string;
+    messageId?: string;
+  },
 ): Promise<InboxListing> {
   let phase: InboxPhase = "connect";
   return withImap(
@@ -601,9 +606,14 @@ export function listInbox(
       const box = await openUidInbox(imap);
       phase = "search";
       const unseen = await searchUids(imap, ["UNSEEN"]);
-      const uids = options.unreadOnly
-        ? unseen
-        : await searchUids(imap, ["ALL"]);
+      const uids = options.messageId
+        ? await searchUids(imap, [
+            options.unreadOnly ? "UNSEEN" : "ALL",
+            ["HEADER", "MESSAGE-ID", options.messageId],
+          ])
+        : options.unreadOnly
+          ? unseen
+          : await searchUids(imap, ["ALL"]);
       const newest = uids.toSorted((a, b) => b - a).slice(0, options.limit);
       // Keep IMAP UID SEARCH / FETCH commands bounded (50 UIDs per chunk) when
       // callers ask for up to 200 messages at once.

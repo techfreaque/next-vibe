@@ -69,6 +69,22 @@ const { GET } = createEndpoint({
         schema: z.boolean().default(false),
       }),
 
+      messageId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "message.response.messageId",
+        schema: z.preprocess(
+          (value) => (value === "" ? undefined : value),
+          z
+            .string()
+            .trim()
+            .min(1)
+            .max(998)
+            .regex(/^\P{Cc}+$/u)
+            .optional(),
+        ),
+      }),
+
       address: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "inbox.response.address",

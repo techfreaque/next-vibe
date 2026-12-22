@@ -1,11 +1,4 @@
-/**
- * API unlock review photos (admin, web only) - endpoint definition
- * GET /api-keys/unlock/review/files  the document and selfie of an ID check
- *                                    the user sent to a person instead of
- *                                    Thea, with the account and payment
- *                                    details to compare against. AI tools,
- *                                    MCP, CLI and skills never get them.
- */
+/** Admin viewer for the stored photos of one pending human review. */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
@@ -33,8 +26,8 @@ const ApiUnlockReviewFilesWidget = lazyWidget(() =>
 
 const imageSchema = z.object({
   mime: z.string(),
-  /** Base64 of the image bytes. */
-  base64: z.string(),
+  base64: z.base64().optional(),
+  path: z.string().optional(),
 });
 
 const { GET } = createEndpoint({
@@ -48,15 +41,21 @@ const { GET } = createEndpoint({
   icon: "shield",
   category: "account",
   tags: ["tag"],
-  // A person looks at these photos: never an AI tool, MCP, CLI or skill
-  // caller. The repository also refuses every non-web platform.
+  // The viewer receives the files over an authenticated inline request.
   allowedRoles: [
     UserRole.ADMIN,
     UserRole.AI_TOOL_OFF,
     UserRole.MCP_OFF,
-    UserRole.CLI_OFF,
     UserRole.SKILL_OFF,
   ] as const,
+  cli: {
+    firstCliArgKey: "verificationId",
+    privateFileFields: ["document", "selfie"],
+  },
+  options: {
+    autoFetchRequires: ["verificationId"],
+    queryOptions: { cacheTime: 0, staleTime: 0, refetchOnWindowFocus: false },
+  },
   fields: customWidgetObject({
     render: ApiUnlockReviewFilesWidget,
     noFormElement: true,
@@ -85,6 +84,21 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "review.files.response.details",
         schema: z.boolean().nullable(),
+      }),
+      accountName: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "review.files.response.accountName",
+        schema: z.string(),
+      }),
+      selfieCode: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "review.files.response.selfieCode",
+        schema: z.string().nullable(),
+      }),
+      cardHolderNames: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "review.files.response.cardHolderNames",
+        schema: z.array(z.string()),
       }),
       document: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -117,6 +131,9 @@ const { GET } = createEndpoint({
       default: {
         refundAppealId: null,
         cardDetailsMatch: null,
+        accountName: "Alex Example",
+        selfieCode: "UB-4821",
+        cardHolderNames: ["Alex Example"],
         document: {
           mime: "image/png",
           base64:

@@ -373,6 +373,7 @@ export const translations: typeof enTranslations = {
         description: "Estas verificações aguardam decisão.",
       },
       widget: {
+        cardHolderNames: "Titulares dos cartões: {{names}}",
         empty: "Nenhuma verificação pendente.",
         submitted: "Enviado em {{date}}",
         selfie: "com selfie",
@@ -431,14 +432,14 @@ export const translations: typeof enTranslations = {
         reasonRequired: "Escolha um motivo para a recusa.",
         notPending: "Esta verificação não existe ou já foi decidida.",
         personOnly:
-          "O usuário pediu que uma pessoa analise este documento. Abra no admin web; ferramentas de IA, MCP e CLI não podem ver nem decidir.",
+          "O usuário pediu que uma pessoa confira o documento. Registre a decisão no painel de administração web.",
       },
     },
     files: {
       title: "Fotos da verificação",
       titleShort: "Fotos",
       description:
-        "Fotos e dados de pagamento de uma verificação que o usuário enviou para uma pessoa. Aparecem só no admin web, nunca para uma IA.",
+        "Fotos e dados de pagamento de uma verificação de identidade pendente atribuída a uma pessoa.",
       fields: {
         verificationId: {
           label: "Verificação",
@@ -446,6 +447,9 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        accountName: "Nome na conta",
+        selfieCode: "Código esperado na selfie",
+        cardHolderNames: "Nomes dos titulares dos cartões",
         document: "Documento",
         selfie: "Selfie",
         details: "Conta e pagamentos com cartão",
@@ -456,12 +460,14 @@ export const translations: typeof enTranslations = {
         description: "Compare e depois aprove ou recuse.",
       },
       widget: {
+        unavailable: "Indisponível",
         personOnly:
           "O usuário pediu uma pessoa em vez da IA. Decida você mesmo e nunca passe estas fotos para uma IA.",
         missing: "Nenhuma foto salva.",
         openFile: "Abrir o arquivo",
       },
       errors: {
+        viewerOnly: "Somente um administrador pode abrir estes arquivos.",
         notFound:
           "Não há verificação pendente para uma pessoa com este id. Talvez já tenha sido decidida ou esteja com a Thea.",
       },

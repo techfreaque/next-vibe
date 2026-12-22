@@ -370,6 +370,7 @@ export const translations: typeof enTranslations = {
         description: "Verifikasi ini menunggu keputusan.",
       },
       widget: {
+        cardHolderNames: "Pemegang kartu: {{names}}",
         empty: "Tidak ada verifikasi yang menunggu.",
         submitted: "Dikirim {{date}}",
         selfie: "dengan selfie",
@@ -427,14 +428,14 @@ export const translations: typeof enTranslations = {
         reasonRequired: "Pilih alasan penolakan.",
         notPending: "Verifikasi ini tidak ada atau sudah diputuskan.",
         personOnly:
-          "Pengguna meminta identitas ini diperiksa manusia. Buka di admin web; alat AI, MCP, dan CLI tidak bisa melihat atau memutuskannya.",
+          "Pengguna meminta petugas memeriksa identitasnya. Catat keputusan di panel admin web.",
       },
     },
     files: {
       title: "Foto verifikasi identitas",
       titleShort: "Foto",
       description:
-        "Foto dan data pembayaran dari verifikasi yang dikirim pengguna ke manusia. Hanya tampil di admin web, tidak pernah untuk AI.",
+        "Foto dan detail pembayaran untuk verifikasi identitas yang menunggu pemeriksaan oleh petugas.",
       fields: {
         verificationId: {
           label: "Verifikasi",
@@ -442,6 +443,9 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        accountName: "Nama pada akun",
+        selfieCode: "Kode swafoto yang diharapkan",
+        cardHolderNames: "Nama pemegang kartu",
         document: "Dokumen",
         selfie: "Swafoto",
         details: "Akun dan pembayaran kartu",
@@ -452,12 +456,14 @@ export const translations: typeof enTranslations = {
         description: "Bandingkan, lalu setujui atau tolak.",
       },
       widget: {
+        unavailable: "Tidak tersedia",
         personOnly:
           "Pengguna meminta manusia, bukan AI. Putuskan sendiri dan jangan pernah meneruskan foto ini ke AI.",
         missing: "Tidak ada foto tersimpan.",
         openFile: "Buka file",
       },
       errors: {
+        viewerOnly: "Hanya admin yang dapat membuka berkas ini.",
         notFound:
           "Tidak ada verifikasi tertunda untuk manusia dengan ID ini. Mungkin sudah diputuskan atau sedang diperiksa Thea.",
       },

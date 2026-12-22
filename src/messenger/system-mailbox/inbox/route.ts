@@ -15,10 +15,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: ({ data, logger, t }) =>
-      SystemMailboxRepository.listInbox(
-        { limit: data.limit, unreadOnly: data.unreadOnly },
-        logger,
-        t,
-      ),
+      SystemMailboxRepository.listInbox(data, logger, t),
   },
 });

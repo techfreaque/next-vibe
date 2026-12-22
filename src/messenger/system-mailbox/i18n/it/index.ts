@@ -116,6 +116,12 @@ export const translations: typeof enTranslations = {
   },
 
   message: {
+    attachmentExport: {
+      title: "Salva allegato",
+      description:
+        "Esegui mail-read-attachment dalla CLI con l’UID del messaggio, il valore UIDVALIDITY della posta in arrivo e l’ID della parte mostrati da mail-read.",
+      done: "Allegato salvato",
+    },
     title: "Leggi email della piattaforma",
     titleShort: "Leggi email",
     description:

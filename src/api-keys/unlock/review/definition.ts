@@ -82,6 +82,8 @@ const { GET } = createEndpoint({
             kind: z.enum(ApiVerificationKindDB),
             userId: z.string().uuid(),
             email: z.string(),
+            accountName: z.string(),
+            cardHolderNames: z.array(z.string()),
             /** The user's appeal message; null for ID checks. */
             message: z.string().nullable(),
             /** Code the selfie must show; null = no document. */
@@ -113,6 +115,8 @@ const { GET } = createEndpoint({
             kind: ApiVerificationKind.ID_CHECK,
             userId: "00000000-0000-0000-0000-000000000001",
             email: "buyer@example.com",
+            accountName: "Alex Example",
+            cardHolderNames: ["Alex Example"],
             message: null,
             selfieCode: "UB-4821",
             documentType: IdDocumentType.PASSPORT,
@@ -126,6 +130,8 @@ const { GET } = createEndpoint({
             kind: ApiVerificationKind.APPEAL,
             userId: "00000000-0000-0000-0000-000000000003",
             email: "partner@example.com",
+            accountName: "Sam Example",
+            cardHolderNames: [],
             message: "The card belongs to my partner, we share the account.",
             selfieCode: null,
             documentType: null,
