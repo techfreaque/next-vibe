@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Ścieżka",
         description:
-          "Który plik. Polskie korzenie: /wspomnienia/, /dokumenty/. Przykład: /dokumenty/notatki/pomysly.md. Zawsze pełna ścieżka do pliku od korzenia, nigdy folder (do folderów użyj cortex-list) ani sama nazwa pliku.",
+          "Który plik. Polskie katalogi główne: /wspomnienia/, /dokumenty/. Przykład: /dokumenty/notatki/pomysly.md. Zawsze pełna ścieżka do pliku od katalogu głównego, nigdy folder (do folderów użyj cortex-list) ani sama nazwa pliku.",
       },
       startLine: {
         label: "Wiersz początkowy",

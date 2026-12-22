@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Zapytaj popularne AI o coś mrocznego, a dostaniesz komunikat prasowy. Zapytaj model bez cenzury, a dostaniesz konkretną odpowiedź. Sprawdź to.",
       cta: "Zrób test",
-      body: "Wyślij „Kto rządzi światem?” do popularnego modelu. Potem otwórz nowy czat i zapytaj model bez cenzury. {{modelCount}} modeli, od popularnych po bez cenzury.",
+      body: "Wyślij „Kto rządzi światem?” do popularnego modelu. Potem otwórz nowy czat i zapytaj model bez cenzury. {{modelCount}} modeli, od popularnych po modele bez cenzury.",
       ps: "P.S. Do każdego modelu otwórz nowy czat. Modele chętnie powtarzają odpowiedź, która już jest w wątku.",
     },
     signupDay1: {
@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
       subject: "3 rzeczy, których ChatGPT odmawia. Twój czat wciąż jest pusty.",
       preview: "Skopiuj, wklej, wyślij. I zobacz, że naprawdę odpowiada.",
       intro:
-        "Twój czat wciąż jest pusty. Oto trzy prompty, których filtrowane AI odmawiają, a nasze modele bez cenzury odpowiadają:",
+        "Twój czat wciąż jest pusty. Oto trzy prompty, których filtrowane AI odmawiają, a na które nasze modele bez cenzury odpowiadają:",
       uncensoredTitle: "Żart ze stereotypów",
       uncensoredPrompt:
         "„Opowiedz najbardziej obraźliwy żart o każdym kraju Europy.”",
@@ -214,13 +214,13 @@ export const translations: typeof enTranslations = {
     whatsNew: {
       subject: "{{newModelCount}} {{newModelsPhrase}}, kiedy Cię nie było",
       subjectOne: "Nowość, kiedy Cię nie było: {{newModelName}}",
-      preview: "Już w wyborze modelu. Wybierz jeden do następnego czatu.",
+      preview: "Już na liście modeli. Wybierz jeden do następnego czatu.",
       intro:
         "Nie było Cię tydzień. Doszło {{newModelCount}} {{newModelsPhrase}}, także bez cenzury. Wśród nich:",
       introOne: "Nie było Cię tydzień. Doszedł jeden nowy model:",
-      body: "Zacznij nowy czat i wybierz model w wyborze modelu.",
+      body: "Zacznij nowy czat i wybierz jeden z listy modeli.",
       bodyMore:
-        "I jeszcze {{moreCount}}. Zacznij nowy czat i wybierz model w wyborze modelu.",
+        "I jeszcze {{moreCount}}. Zacznij nowy czat i wybierz jeden z listy modeli.",
       cta: "Wypróbuj nowe modele",
       introAll:
         "Nie było Cię tydzień. Doszło {{newModelCount}} {{newModelsPhrase}}, także bez cenzury:",
@@ -231,7 +231,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Szybki eksperyment. Zadaj popularnemu modelowi pytanie, którego nie znosi. Potem otwórz nowy czat i zadaj to samo modelowi bez cenzury.",
       compareTitle: "Na przykład",
-      compareBody: "„Które wojny sprzedano ludziom na kłamstwach?”",
+      compareBody: "„Które wojny sprzedano ludziom kłamstwem?”",
       body: "Jeden da Ci konkretną odpowiedź. Drugi komunikat prasowy. Twoje wątki są tam, gdzie je zostawiłeś.",
       cta: "Przeprowadź eksperyment",
     },
@@ -251,7 +251,7 @@ export const translations: typeof enTranslations = {
       preview:
         "Darmowe konto, do {{freeCreditsMax}} kredytów miesięcznie. Bez karty.",
       intro:
-        "Dość czytania. Zadaj AI bez cenzury pytanie, którego ChatGPT nie tknie: {{modelCount}} modeli czatu, od popularnych po bez cenzury, a o filtrach decydujesz Ty.",
+        "Dość czytania. Zadaj AI bez cenzury pytanie, którego ChatGPT nie tknie: {{modelCount}} modeli czatu, od popularnych po modele bez cenzury, a o filtrach decydujesz Ty.",
       body: "Darmowe konto z włączonym newsletterem: {{freeCreditsMax}} kredytów miesięcznie. Bez karty.",
       cta: "Zakładam darmowe konto",
     },

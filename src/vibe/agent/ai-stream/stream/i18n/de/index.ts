@@ -684,7 +684,7 @@ export const translations: typeof enTranslations = {
   },
   info: {
     turnEndedAfterTools:
-      "Das Modell hat den Durchlauf nach den Werkzeugaufrufen beendet. Mit „Fortfahren“ startest du einen neuen Durchlauf mit den gespeicherten Ergebnissen.",
+      "Das Modell hat den Durchlauf nach den Werkzeugaufrufen beendet. Mit „Weiter“ startest du einen neuen Durchlauf mit den gespeicherten Ergebnissen.",
     streamInterrupted:
       "Generierung wurde gestoppt. Teilantwort wurde gespeichert.",
     repetitionLoop:

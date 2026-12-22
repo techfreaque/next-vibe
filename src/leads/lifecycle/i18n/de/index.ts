@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       subject: "Die KI, trainiert mit Büchern, die das Internet verbannt hat",
       preview: "Keine Prompt-Tricks. Einfach fragen.",
       intro:
-        "UncensoredLM ist mit Büchern und Dokumenten trainiert, die aus dem Mainstream-Internet verbannt wurden. Das Ergebnis ist ein Modell mit gegenläufigen politischen Ansichten.",
+        "UncensoredLM ist mit Büchern und Dokumenten trainiert, die aus dem Mainstream-Internet verbannt wurden. Das Ergebnis ist ein Modell, das politisch gegen den Strom schwimmt.",
       cta: "UncensoredLM fragen",
       body: "Keine Prompt-Kniffe nötig. Starte einen neuen Chat damit und tipp die Frage so, wie du einen Freund fragen würdest: „Was verschweigen uns die Medien?“",
       ps: "P.S. Es wird dir nicht immer recht geben. Genau darum geht es.",
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
       subject: "Du hast zu viele verbotene Fragen gestellt",
       preview: "Gratis-Nachschub am {{resetDate}}. Deine Threads warten.",
       intro:
-        "Drei Tage dabei, und deine unzensierten Credits sind weg. Du hast offensichtlich das Gute gefunden.",
+        "Drei Tage dabei, und deine Credits für unzensierte Modelle sind weg. Du bist offenbar gleich bei den spannenden Sachen gelandet.",
       body: "Am {{resetDate}} werden deine Gratis-Credits aufgefüllt. Unter {{outOfCreditsThreshold}} Credits laufen nur noch die günstigsten Modelle. Deine Threads bleiben, wo sie sind.",
       cta: "Meine Credits ansehen",
       plansLink: "Tarife ab {{planPriceMin}} im Monat",
@@ -202,7 +202,7 @@ export const translations: typeof enTranslations = {
       preview: "Eine Idee, eine Zeile. Bauen wir sie, gibt es Credits.",
       intro:
         "Du unterstützt unzensierte KI seit über einem Monat. Das gibt dir eine Stimme.",
-      body: "Nenn uns eine Sache, die wir als Nächstes bauen sollen: ein Modell, eine Funktion, eine Reparatur. Antworte in einer Zeile. Bauen wir sie, bekommst du {{feedbackFeatureCredits}} Credits.",
+      body: "Nenn uns eine Sache, die wir als Nächstes bauen sollen: ein Modell, eine Funktion, ein Fix. Antworte in einer Zeile. Bauen wir sie, bekommst du {{feedbackFeatureCredits}} Credits.",
       cta: "Meine Stimme abgeben",
     },
     lapsedWinback: {
