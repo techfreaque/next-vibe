@@ -1479,12 +1479,22 @@ export class VideoGenerationRepository {
             }
           : undefined;
       let recoveredFileMetadata: FileMetadata | undefined;
-      // Provider URL fallback for a failed upload; byte results have none.
-      let videoUrl: string | undefined = generated.videoUrl;
+      // Only a URL the viewer can open is a delivery fallback. For example,
+      // OpenRouter's content URL requires the server's Bearer token.
+      let videoUrl =
+        generated.videoUrl !== undefined && !generated.downloadHeaders
+          ? generated.videoUrl
+          : undefined;
       // Measured clip length (mp4 mvhd) of what was actually delivered.
       let measuredSeconds: number | undefined;
-      let undelivered: Extract<MediaDownload, { delivered: false }> | null =
-        null;
+      let undelivered:
+        | Extract<MediaDownload, { delivered: false }>
+        | { reason: "request" | "body"; status: number | null }
+        | null = null;
+      let downloadInProgress: {
+        startedAt: number;
+        status: number | null;
+      } | null = null;
       const rejectShortStudioClip = (
         deliveredSeconds: number | undefined,
       ): ResponseType<never> | undefined => {
@@ -1511,7 +1521,6 @@ export class VideoGenerationRepository {
       };
       const deliveryStartedAt = performance.now();
       try {
-        const storage = getStorageAdapter();
         let videoBuffer: Buffer | null = null;
         let ext = "mp4";
         if (generated.videoBuffer) {
@@ -1528,13 +1537,16 @@ export class VideoGenerationRepository {
           // Some providers (OpenRouter) serve the finished video from an authed
           // endpoint — download WITH the provider's headers, else it 401s and we
           // store a tiny error JSON as a broken .mp4.
-          const downloadStartedAt = performance.now();
-          const download = await readDeliveredMedia(
-            await fetchImpl(generated.videoUrl, {
-              headers: generated.downloadHeaders,
-            }),
+          downloadInProgress = { startedAt: performance.now(), status: null };
+          const response = await fetchImpl(generated.videoUrl, {
+            headers: generated.downloadHeaders,
+          });
+          downloadInProgress.status = response.status;
+          const download = await readDeliveredMedia(response);
+          downloadMs = Math.round(
+            performance.now() - downloadInProgress.startedAt,
           );
-          downloadMs = Math.round(performance.now() - downloadStartedAt);
+          downloadInProgress = null;
           if (download.delivered) {
             videoBuffer = download.buffer;
             ext = generated.videoUrl.includes("webm") ? "webm" : "mp4";
@@ -1557,14 +1569,17 @@ export class VideoGenerationRepository {
             return shortClip;
           }
           const storageStartedAt = performance.now();
-          const uploadResult = await storage.uploadFile(videoBuffer, {
-            filename: `generated-video-${Date.now()}.${ext}`,
-            mimeType: `video/${ext}`,
-            threadId: scThreadId,
-            userId: isLeadOwned ? undefined : user.id,
-            leadId: isLeadOwned ? user.leadId : undefined,
-            fileIdPrefix: recoverableVideo?.fileIdPrefix,
-          });
+          const uploadResult = await getStorageAdapter().uploadFile(
+            videoBuffer,
+            {
+              filename: `generated-video-${Date.now()}.${ext}`,
+              mimeType: `video/${ext}`,
+              threadId: scThreadId,
+              userId: isLeadOwned ? undefined : user.id,
+              leadId: isLeadOwned ? user.leadId : undefined,
+              fileIdPrefix: recoverableVideo?.fileIdPrefix,
+            },
+          );
           if (recoverableVideo?.fileIdPrefix) {
             recoveredFileMetadata = uploadResult.metadata;
           }
@@ -1579,23 +1594,42 @@ export class VideoGenerationRepository {
           throw new Error("Remote video not readable from this instance");
         }
       } catch (uploadErr) {
-        logger.error(
-          "[VideoGen] Failed to upload to storage, using provider URL",
-          {
-            error:
-              uploadErr instanceof Error
-                ? uploadErr.message
-                : String(uploadErr),
-            hasProviderUrl: generated.videoUrl !== undefined,
-          },
-        );
+        if (
+          downloadInProgress &&
+          videoModel.apiProvider !== ApiProvider.UNBOTTLED
+        ) {
+          downloadMs = Math.round(
+            performance.now() - downloadInProgress.startedAt,
+          );
+          undelivered = {
+            reason: downloadInProgress.status === null ? "request" : "body",
+            status: downloadInProgress.status,
+          };
+        } else {
+          logger.error(
+            videoUrl
+              ? "[VideoGen] Failed to upload to storage, using provider URL"
+              : "[VideoGen] Failed to store delivered video",
+            {
+              model: videoModel.id,
+              provider: videoModel.apiProvider,
+              providerJobId: generated.providerJobId ?? null,
+              error:
+                uploadErr instanceof Error
+                  ? uploadErr.message
+                  : String(uploadErr),
+              hasProviderUrl: videoUrl !== undefined,
+            },
+          );
+        }
       }
       deliveryMs = Math.round(performance.now() - deliveryStartedAt);
-      // A 4xx/5xx or zero-byte video is no video: never bill for it.
+      // A rejected download or zero-byte video cannot be delivered or billed.
       if (undelivered) {
         logger.error("[VideoGen] Provider returned no video - not billed", {
           model: videoModel.id,
           provider: videoModel.apiProvider,
+          providerJobId: generated.providerJobId ?? null,
           reason: undelivered.reason,
           status: undelivered.status,
         });

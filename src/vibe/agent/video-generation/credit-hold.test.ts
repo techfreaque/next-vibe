@@ -13,6 +13,7 @@ import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 
 import * as fixtureFetch from "../ai-stream/testing/fetch-cache";
 import * as storageIndex from "../chat/storage/index";
+import * as availability from "../env-availability";
 import { ApiProvider } from "../models/models";
 import * as media from "../shared/media-generation";
 import {
@@ -74,6 +75,11 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
       expect.unreachable("missing ModelsLab Kling T2V route");
     }
     spyOn(models, "getVideoGenModelById").mockReturnValue(model);
+    const available = await availability.getEnvAvailability();
+    spyOn(availability, "getEnvAvailability").mockResolvedValue({
+      ...available,
+      modelsLab: true,
+    });
     const { t } = scopedTranslation.scopedT("en-US");
     const { t: tCredits } = creditsTranslation.scopedT("en-US");
     const logger = createEndpointLogger(false, "en-US");
@@ -207,6 +213,83 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
     expect(releaseCalls).toEqual([true, false]);
   });
 
+  it.each(["request", "body", "storage"] as const)(
+    "releases the hold when an authenticated OpenRouter clip fails during %s",
+    async (stage) => {
+      const { t } = scopedTranslation.scopedT("en-US");
+      const { t: tCredits } = creditsTranslation.scopedT("en-US");
+      const releaseHold = mock(async (_settled?: boolean) => undefined);
+      spyOn(media, "checkMediaBalance").mockResolvedValue(
+        success({ tCredits, holdId: "delivery-hold", releaseHold }),
+      );
+      const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(
+        success(undefined),
+      );
+      const videoUrl = "https://example.test/api/v1/videos/job/content";
+      const downloadHeaders = { Authorization: "Bearer fixture" };
+      const provider = spyOn(
+        openRouterProvider,
+        "generateVideoWithOpenRouter",
+      ).mockResolvedValue(
+        success({ videoUrl, downloadHeaders, providerJobId: "completed-job" }),
+      );
+      const download = mock(
+        (_input: RequestInfo | URL, _init?: RequestInit): Promise<Response> => {
+          if (stage === "request") {
+            return Promise.reject(new Error("download connection closed"));
+          }
+          if (stage === "body") {
+            return Promise.resolve(
+              new Response(
+                new ReadableStream({
+                  start(controller) {
+                    controller.error(new Error("video body disconnected"));
+                  },
+                }),
+              ),
+            );
+          }
+          return Promise.resolve(new Response(new Uint8Array([0x00, 0x18])));
+        },
+      );
+      spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
+        Object.assign(download, { preconnect: fetch.preconnect }),
+      );
+      const upload = spyOn(storageIndex.getStorageAdapter(), "uploadFile")
+        .mockRejectedValue(new Error("fixture storage unavailable"));
+      const result = await VideoGenerationRepository.generateVideo(
+        definition.POST.requestSchema.parse({
+          model: models.VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE,
+          prompt: "A paper boat drifting down a stream",
+          duration: 10,
+        }),
+        {
+          isPublic: false,
+          id: crypto.randomUUID(),
+          leadId: crypto.randomUUID(),
+          roles: [UserPermissionRole.CUSTOMER],
+        },
+        "en-US",
+        createEndpointLogger(false, "en-US"),
+        t,
+        rootlessToolExecutionContext(),
+        Platform.AI,
+      );
+
+      expect(result).toMatchObject({
+        success: false,
+        errorType: stage === "storage"
+          ? ErrorResponseTypes.INTERNAL_ERROR
+          : ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+      expect(provider).toHaveBeenCalledTimes(1);
+      expect(download).toHaveBeenCalledWith(videoUrl, { headers: downloadHeaders });
+      expect(upload).toHaveBeenCalledTimes(stage === "storage" ? 1 : 0);
+      expect(deduct).not.toHaveBeenCalled();
+      expect(releaseHold).toHaveBeenCalledWith(false);
+    },
+  );
+
   it("verifies Studio quotes, bills the catalog quote for a full clip, and refuses a short clip", async () => {
     const model = models.VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE;
     const { t } = scopedTranslation.scopedT("en-US");
@@ -224,7 +307,11 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
     );
     const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(success(undefined));
     const provider = spyOn(openRouterProvider, "generateVideoWithOpenRouter").mockResolvedValue(
-      success({ videoUrl: "https://example.test/clip.mp4", upstreamCostUsd: 2.11 }),
+      success({
+        videoUrl: "https://example.test/clip.mp4",
+        downloadHeaders: { Authorization: "Bearer fixture" },
+        upstreamCostUsd: 2.11,
+      }),
     );
     let seconds = 15;
     spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
@@ -289,7 +376,12 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
 
     expect(await generate(quote)).toMatchObject({
       success: true,
-      data: { creditCost: quote, outputResolution: "480p", durationSeconds: 15 },
+      data: {
+        videoUrl: "https://example.test/stored.mp4",
+        creditCost: quote,
+        outputResolution: "480p",
+        durationSeconds: 15,
+      },
     });
     expect(provider.mock.calls[0]?.[0]).toMatchObject({ resolution: "480p" });
     expect(deduct.mock.calls[0]?.[1]).toBe(quote);
