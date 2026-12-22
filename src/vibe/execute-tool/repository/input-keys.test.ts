@@ -108,7 +108,11 @@ it("helps the caller discover registered tools after a local catalog miss", asyn
         requestedToolHasWhitespace: false,
         requestedToolHasNewline: false,
         requestedToolStartsWithBrace: false,
+        requestedToolHasBrace: false,
         requestedToolHasAngleBracket: false,
+        requestedToolHasThinkClose: false,
+        requestedToolHasToolCallTag: false,
+        requestedToolHasArgKeyTag: false,
         requestedToolHasSlash: false,
       },
     });

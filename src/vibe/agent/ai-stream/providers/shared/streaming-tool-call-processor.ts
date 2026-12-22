@@ -565,6 +565,99 @@ function readStreamTraceId(value: string | null): string | null {
  * - Cutting a runaway tool-call block off at MAX_TOOL_CALL_MARKUP_CHARS
  * - Including usage data in final chunk (if available)
  */
+function recoverGatewayNativeToolCall(
+  call: { name: string; args: string },
+  logger: EndpointLogger,
+  toolIndex: PromptToolIndex | null,
+): ParsedToolCall[] {
+  const normalizedName = call.name.replace(/^functions\./, "");
+  const isKnownTool = toolIndex?.has(normalizedName) ?? false;
+  if (!isKnownTool) {
+    const lastThinkClose = call.name.lastIndexOf("</think>");
+    const afterThink =
+      lastThinkClose >= 0
+        ? call.name.slice(lastThinkClose + "</think>".length).trim()
+        : "";
+    if (call.name.includes("<")) {
+      const embedded = parseToolCalls(call.name, logger, toolIndex).toolCalls;
+      if (embedded && embedded.length > 0) {
+        return embedded;
+      }
+      // Same-line JSON or unwrapped GLM XML after `</think>` (no newline, so
+      // scanToolCalls's line-start matcher could not see `{`/`[` inside the
+      // full string; prod 2026-12-22 DZWEvd3gIKMqjcpw on Venice GLM 5.3 Flash).
+      if (afterThink.length > 0) {
+        const postThink = parseToolCalls(
+          afterThink,
+          logger,
+          toolIndex,
+        ).toolCalls;
+        if (postThink && postThink.length > 0) {
+          return postThink;
+        }
+        if (afterThink.includes("<")) {
+          const wrappedPostThink = parseToolCalls(
+            `<tool_call>${afterThink}</tool_call>`,
+            logger,
+            toolIndex,
+          ).toolCalls;
+          if (wrappedPostThink && wrappedPostThink.length > 0) {
+            return wrappedPostThink;
+          }
+        }
+      }
+      // Gateway stripped `<tool_call>` and placed GLM `<arg_key>`/`<arg_value>`
+      // or `name>{json}` directly into `function.name`.
+      const wrapped = parseToolCalls(
+        `<tool_call>${call.name}</tool_call>`,
+        logger,
+        toolIndex,
+      ).toolCalls;
+      if (wrapped && wrapped.length > 0) {
+        return wrapped;
+      }
+    }
+    // Gateway already parsed JSON arguments into `function.arguments`, while
+    // `function.name` has stray reasoning glued onto a known tool name (either
+    // before or after `</think>`).
+    if (toolIndex && call.args.trimStart().startsWith("{")) {
+      const leadingToken = /^([\w.:-]+)(?:[\s<]|$)/.exec(
+        normalizedName.trimStart(),
+      )?.[1];
+      if (leadingToken && toolIndex.has(leadingToken)) {
+        return (
+          normalizePromptToolCalls(
+            { name: leadingToken, arguments: call.args },
+            logger,
+            toolIndex,
+          ) ?? []
+        );
+      }
+      if (afterThink.length > 0) {
+        const postThinkToken = /^([\w.:-]+)(?:[\s<]|$)/.exec(
+          afterThink.replace(/^functions\./, ""),
+        )?.[1];
+        if (postThinkToken && toolIndex.has(postThinkToken)) {
+          return (
+            normalizePromptToolCalls(
+              { name: postThinkToken, arguments: call.args },
+              logger,
+              toolIndex,
+            ) ?? []
+          );
+        }
+      }
+    }
+  }
+  return (
+    normalizePromptToolCalls(
+      { name: call.name, arguments: call.args },
+      logger,
+      toolIndex,
+    ) ?? []
+  );
+}
+
 export async function processStreamingResponseWithToolCalls(
   response: Response,
   logger: EndpointLogger,
@@ -962,27 +1055,9 @@ export async function processStreamingResponseWithToolCalls(
       // string as an unknown tool name.
       const native = [...nativeCalls.entries()]
         .toSorted(([a], [b]) => a - b)
-        .flatMap(([, call]) => {
-          const normalizedName = call.name.replace(/^functions\./, "");
-          const isKnownTool = toolIndex?.has(normalizedName) ?? false;
-          if (!isKnownTool && call.name.includes("<")) {
-            const embedded = parseToolCalls(
-              call.name,
-              logger,
-              toolIndex,
-            ).toolCalls;
-            if (embedded && embedded.length > 0) {
-              return embedded;
-            }
-          }
-          return (
-            normalizePromptToolCalls(
-              { name: call.name, arguments: call.args },
-              logger,
-              toolIndex,
-            ) ?? []
-          );
-        });
+        .flatMap(([, call]) =>
+          recoverGatewayNativeToolCall(call, logger, toolIndex),
+        );
       if (native.length > 0) {
         toolCalls = native;
         logger.info(`[${providerName}] Ran gateway-parsed native tool calls`, {

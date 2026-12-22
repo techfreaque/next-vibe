@@ -245,7 +245,12 @@ export class RouteExecutionExecutor {
             requestedToolHasWhitespace: /\s/.test(trimmedToolName),
             requestedToolHasNewline: /[\r\n]/.test(trimmedToolName),
             requestedToolStartsWithBrace: trimmedToolName.startsWith("{"),
+            requestedToolHasBrace: trimmedToolName.includes("{"),
             requestedToolHasAngleBracket: /[<>]/.test(trimmedToolName),
+            requestedToolHasThinkClose: trimmedToolName.includes("</think>"),
+            requestedToolHasToolCallTag:
+              /<\/?(?:tool_calls?|function_calls?)\b/i.test(trimmedToolName),
+            requestedToolHasArgKeyTag: /<arg_key\b/i.test(trimmedToolName),
             requestedToolHasSlash: trimmedToolName.includes("/"),
             canonicalMethodRouteHint:
               getCanonicalMethodRouteHint(trimmedToolName),

@@ -1737,3 +1737,199 @@ it("recovers embedded <tool_calls> markup leaked into a gateway-parsed native to
   expect(result).not.toContain("no stray tokens");
   expect(result).toContain('"finish_reason":"tool_calls"');
 });
+
+it("recovers same-line JSON after </think> leaked into a gateway native tool name", async () => {
+  // Prod 2026-12-22 DZWEvd3gIKMqjcpw: no newline in leaked function.name,
+  // so bare JSON immediately after </think> missed line-start matching.
+  const leakedName =
+    'execute-tool thinking aloud without newlines.</think>{"toolName":"cortex-read","input":{"path":"/documents/notes.md"}}';
+  const chunks = [
+    {
+      choices: [
+        {
+          index: 0,
+          delta: {
+            content: "",
+            tool_calls: [
+              {
+                id: "chatcmpl-tool-1",
+                type: "function",
+                index: 0,
+                function: { name: leakedName, arguments: "" },
+              },
+            ],
+          },
+          finish_reason: null,
+        },
+      ],
+    },
+    {
+      choices: [
+        { index: 0, delta: { content: "" }, finish_reason: "tool_calls" },
+      ],
+    },
+  ];
+  const events = chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`);
+  const response = new Response(`${events.join("")}data: [DONE]\n\n`);
+  const tools: OpenAITool[] = [
+    {
+      type: "function",
+      function: {
+        name: "execute-tool",
+        description: "Execute tool",
+        parameters: {
+          type: "object",
+          properties: {
+            toolName: { type: "string" },
+            input: { type: "object" },
+          },
+        },
+      },
+    },
+  ];
+  const processed = await processStreamingResponseWithToolCalls(
+    response,
+    logger,
+    "Venice",
+    true,
+    undefined,
+    true,
+    tools,
+  );
+  const result = await processed.text();
+
+  expect(result).toContain('"name":"execute-tool"');
+  expect(result).toContain('\\"toolName\\":\\"cortex-read\\"');
+  expect(result).not.toContain("thinking aloud");
+  expect(result).toContain('"finish_reason":"tool_calls"');
+});
+
+it("recovers unwrapped GLM <arg_key> markup leaked into a gateway native tool name", async () => {
+  const leakedName =
+    "execute-tool<arg_key>toolName</arg_key><arg_value>cortex-list</arg_value><arg_key>input</arg_key><arg_value>{\"path\":\"/documents\"}</arg_value>";
+  const chunks = [
+    {
+      choices: [
+        {
+          index: 0,
+          delta: {
+            content: "",
+            tool_calls: [
+              {
+                id: "chatcmpl-tool-1",
+                type: "function",
+                index: 0,
+                function: { name: leakedName, arguments: "" },
+              },
+            ],
+          },
+          finish_reason: null,
+        },
+      ],
+    },
+    {
+      choices: [
+        { index: 0, delta: { content: "" }, finish_reason: "tool_calls" },
+      ],
+    },
+  ];
+  const events = chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`);
+  const response = new Response(`${events.join("")}data: [DONE]\n\n`);
+  const tools: OpenAITool[] = [
+    {
+      type: "function",
+      function: {
+        name: "execute-tool",
+        description: "Execute tool",
+        parameters: {
+          type: "object",
+          properties: {
+            toolName: { type: "string" },
+            input: { type: "object" },
+          },
+        },
+      },
+    },
+  ];
+  const processed = await processStreamingResponseWithToolCalls(
+    response,
+    logger,
+    "Venice",
+    true,
+    undefined,
+    true,
+    tools,
+  );
+  const result = await processed.text();
+
+  expect(result).toContain('"name":"execute-tool"');
+  expect(result).toContain('\\"toolName\\":\\"cortex-list\\"');
+  expect(result).not.toContain("<arg_key>");
+  expect(result).toContain('"finish_reason":"tool_calls"');
+});
+
+it("recovers a known tool name glued to stray reasoning when gateway arguments are valid JSON", async () => {
+  const leakedName = "execute-tool stray reasoning about the request.</think>";
+  const chunks = [
+    {
+      choices: [
+        {
+          index: 0,
+          delta: {
+            content: "",
+            tool_calls: [
+              {
+                id: "chatcmpl-tool-1",
+                type: "function",
+                index: 0,
+                function: {
+                  name: leakedName,
+                  arguments: '{"toolName":"cortex-list","input":{"path":"/"}}',
+                },
+              },
+            ],
+          },
+          finish_reason: null,
+        },
+      ],
+    },
+    {
+      choices: [
+        { index: 0, delta: { content: "" }, finish_reason: "tool_calls" },
+      ],
+    },
+  ];
+  const events = chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`);
+  const response = new Response(`${events.join("")}data: [DONE]\n\n`);
+  const tools: OpenAITool[] = [
+    {
+      type: "function",
+      function: {
+        name: "execute-tool",
+        description: "Execute tool",
+        parameters: {
+          type: "object",
+          properties: {
+            toolName: { type: "string" },
+            input: { type: "object" },
+          },
+        },
+      },
+    },
+  ];
+  const processed = await processStreamingResponseWithToolCalls(
+    response,
+    logger,
+    "Venice",
+    true,
+    undefined,
+    true,
+    tools,
+  );
+  const result = await processed.text();
+
+  expect(result).toContain('"name":"execute-tool"');
+  expect(result).toContain('\\"toolName\\":\\"cortex-list\\"');
+  expect(result).not.toContain("stray reasoning");
+  expect(result).toContain('"finish_reason":"tool_calls"');
+});
