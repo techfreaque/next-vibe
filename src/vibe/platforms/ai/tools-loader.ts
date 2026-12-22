@@ -1022,7 +1022,10 @@ function partialInputIssue(
   const fields = [...suppliedFields, ...missingRequiredFields]
     .map((field) => `"${field}":...`)
     .join(",");
-  return `${missingRequiredFields.map((field) => `input.${field}: required`).join("; ")}. Send every field in one call: {"toolName":"${name}","input":{${fields}}}`;
+  const fileHint = missingRequiredFields.includes("fileUrl")
+    ? " Copy the exact URL of a supplied file or a successful tool result into input.fileUrl. If the file is unavailable, ask the user to share it."
+    : "";
+  return `${missingRequiredFields.map((field) => `input.${field}: required`).join("; ")}. Send every field in one call: {"toolName":"${name}","input":{${fields}}}${fileHint}`;
 }
 
 async function getAccessibleModelTarget(

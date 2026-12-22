@@ -217,6 +217,24 @@ describe("model tool arguments", () => {
     }, user)).toEqual([]);
   });
 
+  it("explains where to get the file URL for a media description", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const request = { context: "Describe the foreground" };
+    expect(await modelTargetIssues("describe_image", request, user))
+      .toContainEqual(expect.stringContaining(
+        "Copy the exact URL of a supplied file or a successful tool result into input.fileUrl.",
+      ));
+    expect(await modelTargetIssues("describe_image", {
+      ...request,
+      fileUrl: "https://example.test/fixture.png",
+    }, user)).toEqual([]);
+  });
+
   it("explains both edit forms when Cortex Edit wraps itself", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
