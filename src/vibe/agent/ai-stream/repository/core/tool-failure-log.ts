@@ -230,10 +230,13 @@ export function logToolCallFailure(params: {
   }
   const errorKey = error.errorType.errorKey;
   const source = httpFailureSource(error);
-  // Structured media policy decisions already have a provider-owned outcome.
+  // Structured media policy decisions already have a provider-owned outcome
+  // (hold-opening provider error or OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL).
   if (
     (source?.denialCode === "video-provider-content-rejected" ||
-      source?.denialCode === "sound-effect-provider-content-rejected") &&
+      source?.denialCode === "sound-effect-provider-content-rejected" ||
+      source?.denialCode === "aimlapi-video-account-policy" ||
+      source?.denialCode === "aimlapi-image-account-policy") &&
     hasReportedHttpRefusal(error)
   ) {
     return;

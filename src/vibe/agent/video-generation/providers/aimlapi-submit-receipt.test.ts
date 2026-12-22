@@ -1,7 +1,10 @@
 import { expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import { httpFailureSource } from "next-vibe/logger/security-event";
+import {
+  hasReportedHttpRefusal,
+  httpFailureSource,
+} from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -107,6 +110,7 @@ it("reports an account restriction without asking the user to change the prompt"
       expect(result.message).toContain("You were not charged");
       expect(result.message).not.toContain("usage policy violations");
       expect(httpFailureSource(result)?.denialCode).toBe("aimlapi-video-account-policy");
+      expect(hasReportedHttpRefusal(result)).toBe(true);
     }
     expect(error.mock.calls[0]?.[0]).toBe(
       "[AIMLAPI Video] Provider restricted video requests for the account",

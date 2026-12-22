@@ -321,6 +321,10 @@ describe("logToolCallFailure", () => {
     { denialCode: "video-provider-content-rejected", reported: false },
     { denialCode: "sound-effect-provider-content-rejected", reported: true },
     { denialCode: "sound-effect-provider-content-rejected", reported: false },
+    { denialCode: "aimlapi-video-account-policy", reported: true },
+    { denialCode: "aimlapi-video-account-policy", reported: false },
+    { denialCode: "aimlapi-image-account-policy", reported: true },
+    { denialCode: "aimlapi-image-account-policy", reported: false },
   ])(
     "keeps one $denialCode report through tool result parsing (reported: $reported)",
     ({ denialCode, reported }) => {
@@ -328,7 +332,10 @@ describe("logToolCallFailure", () => {
       const refusal = withRouteFailureSource(
         fail({
           message: t("errors.toolExecutionError"),
-          errorType: ErrorResponseTypes.BAD_REQUEST,
+          errorType:
+            denialCode.startsWith("aimlapi-")
+              ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR
+              : ErrorResponseTypes.BAD_REQUEST,
         }),
         "handler-result",
         denialCode,
@@ -348,9 +355,12 @@ describe("logToolCallFailure", () => {
         ...base,
         logger,
         toolName: "execute-tool",
-        targetToolName: denialCode === "video-provider-content-rejected"
-          ? "generate_video"
-          : "generate_sound_effect",
+        targetToolName:
+          denialCode === "sound-effect-provider-content-rejected"
+            ? "generate_sound_effect"
+            : denialCode === "aimlapi-image-account-policy"
+              ? "generate_image"
+              : "generate_video",
         toolCallId: `call-${crypto.randomUUID()}`,
         error: parsed,
       });

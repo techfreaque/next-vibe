@@ -9,7 +9,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { withRouteFailureSource } from "next-vibe/logger/security-event";
+import {
+  markHttpRefusalReported,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -553,7 +556,7 @@ export async function generateVideoWithAimlapi(params: {
             ...evidence,
           });
         }
-        return withRouteFailureSource(
+        const refusal = withRouteFailureSource(
           fail({
             message: t("post.errors.providerAccountUnavailable"),
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
@@ -562,6 +565,8 @@ export async function generateVideoWithAimlapi(params: {
           AIMLAPI_VIDEO_ACCOUNT_POLICY,
           { model: body.model, status: submitRes.status },
         );
+        markHttpRefusalReported(refusal);
+        return refusal;
       }
       logger.error("[AIMLAPI Video] Submit failed", {
         status: submitRes.status,

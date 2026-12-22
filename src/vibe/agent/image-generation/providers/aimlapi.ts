@@ -14,7 +14,10 @@ import {
   UNKNOWN_HOST_REFUSAL,
 } from "next-vibe/core/utils/ssrf-guard";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { withRouteFailureSource } from "next-vibe/logger/security-event";
+import {
+  markHttpRefusalReported,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -978,7 +981,7 @@ export async function generateWithAimlapi(params: {
               ...evidence,
             });
           }
-          return markMediaFailureLogged(
+          const refusal = markMediaFailureLogged(
             withRouteFailureSource(
               fail({
                 message: t("post.errors.providerUsagePolicyRestricted"),
@@ -989,6 +992,8 @@ export async function generateWithAimlapi(params: {
               { model: providerModel, status: response.status },
             ),
           );
+          markHttpRefusalReported(refusal);
+          return refusal;
         }
         // A 400 refusal can arrive as plain text (no JSON body): the wording
         // still decides. An HTTP 200 needs the parsed body.
