@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       code: {
         label: "Python-Code",
         description:
-          "Python-3-Quelltext. Lies und schreibe Cortex-Dateien unter ihren Pfaden, speichere Ergebnisse unter /documents/.",
+          "Python-3-Quelltext. Lies und schreibe Cortex-Dateien unter ihren Pfaden, speichere Ergebnisse unter /documents/. Wenn ein Tool eine Task-ID zurückgibt, warte mit await-task auf das Ergebnis. Verzichte im Python-Code auf sleep und Abfrageschleifen.",
         placeholder:
           'import pandas as pd\ndf = pd.read_csv("/documents/data.csv")\ndf.to_excel("/documents/data.xlsx", index=False)',
       },

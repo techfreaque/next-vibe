@@ -17,7 +17,7 @@ export const translations = {
       code: {
         label: "Python code",
         description:
-          "Python 3 source. Read and write Cortex files at their paths, save results under /documents/.",
+          "Python 3 source. Read and write Cortex files at their paths, save results under /documents/. If a tool returned a task ID, use await-task to wait for it. Keep sleep and polling loops out of the Python run.",
         placeholder:
           'import pandas as pd\ndf = pd.read_csv("/documents/data.csv")\ndf.to_excel("/documents/data.xlsx", index=False)',
       },

@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       code: {
         label: "Kod Pythona",
         description:
-          "Kod źródłowy Pythona 3. Czytaj i zapisuj pliki Cortexu pod ich ścieżkami, wyniki zapisuj w /documents/.",
+          "Kod źródłowy Pythona 3. Czytaj i zapisuj pliki Cortexu pod ich ścieżkami, wyniki zapisuj w /documents/. Jeśli narzędzie zwróci identyfikator zadania, poczekaj na wynik za pomocą await-task. W kodzie Pythona pomiń sleep i pętle odpytywania.",
         placeholder:
           'import pandas as pd\ndf = pd.read_csv("/documents/data.csv")\ndf.to_excel("/documents/data.xlsx", index=False)',
       },

@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       code: {
         label: "Codice Python",
         description:
-          "Sorgente Python 3. Leggi e scrivi i file Cortex ai loro percorsi, salva i risultati sotto /documents/.",
+          "Sorgente Python 3. Leggi e scrivi i file Cortex ai loro percorsi, salva i risultati sotto /documents/. Se uno strumento restituisce l’ID di un’attività, attendi il risultato con await-task. Evita sleep e i cicli di controllo nel codice Python.",
         placeholder:
           'import pandas as pd\ndf = pd.read_csv("/documents/data.csv")\ndf.to_excel("/documents/data.xlsx", index=False)',
       },

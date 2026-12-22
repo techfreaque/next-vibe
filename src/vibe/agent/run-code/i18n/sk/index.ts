@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       code: {
         label: "Kód v Pythone",
         description:
-          "Zdrojový kód Pythonu 3. Čítaj a zapisuj súbory Cortexu na ich cestách, výsledky ukladaj do /documents/.",
+          "Zdrojový kód Pythonu 3. Čítaj a zapisuj súbory Cortexu na ich cestách, výsledky ukladaj do /documents/. Ak nástroj vráti ID úlohy, počkaj na výsledok pomocou await-task. V kóde Pythonu vynechaj sleep aj slučky na opakované zisťovanie stavu.",
         placeholder:
           'import pandas as pd\ndf = pd.read_csv("/documents/data.csv")\ndf.to_excel("/documents/data.xlsx", index=False)',
       },

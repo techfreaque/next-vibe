@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       code: {
         label: "Kode Python",
         description:
-          "Kode sumber Python 3. Baca dan tulis file Cortex di path-nya, simpan hasil di /documents/.",
+          "Kode sumber Python 3. Baca dan tulis file Cortex di path-nya, simpan hasil di /documents/. Jika alat mengembalikan ID tugas, tunggu hasilnya dengan await-task. Hindari sleep dan perulangan untuk mengecek status dalam kode Python.",
         placeholder:
           'import pandas as pd\ndf = pd.read_csv("/documents/data.csv")\ndf.to_excel("/documents/data.xlsx", index=False)',
       },
