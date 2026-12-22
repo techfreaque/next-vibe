@@ -61,24 +61,58 @@ const merchantCoinsSchema = z.object({
 });
 const minAmountSchema = z.object({ fiat_equivalent: z.number().positive() });
 
+interface MinimumFailure {
+  reason: string;
+  receipt?: {
+    requestId?: string;
+    edgeRequestId?: string;
+  };
+}
+
 async function getJson<TSchema extends z.ZodType>(
   path: string,
   schema: TSchema,
 ): Promise<
-  { data: z.output<TSchema>; failure: null } | { data: null; failure: string }
+  | { data: z.output<TSchema>; failure: null }
+  | { data: null; failure: MinimumFailure }
 > {
-  // oxlint-disable-next-line restricted/no-raw-fetch -- external API
-  const response = await fetch(`${paymentEnv.NOWPAYMENTS_API_URL}${path}`, {
-    headers: { "x-api-key": paymentEnv.NOWPAYMENTS_API_KEY ?? "" },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  if (!response.ok) {
-    return { data: null, failure: `http-${response.status}` };
+  try {
+    // oxlint-disable-next-line restricted/no-raw-fetch -- external API
+    const response = await fetch(`${paymentEnv.NOWPAYMENTS_API_URL}${path}`, {
+      headers: { "x-api-key": paymentEnv.NOWPAYMENTS_API_KEY ?? "" },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      const requestId = response.headers
+        .get("x-request-id")
+        ?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
+      const edgeRequestId = response.headers
+        .get("cf-ray")
+        ?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
+      void response.body?.cancel().catch(() => undefined);
+      return {
+        data: null,
+        failure: {
+          reason: `http-${response.status}`,
+          ...(requestId || edgeRequestId
+            ? { receipt: { requestId, edgeRequestId } }
+            : {}),
+        },
+      };
+    }
+    const parsed = schema.safeParse(await response.json());
+    return parsed.success
+      ? { data: parsed.data, failure: null }
+      : { data: null, failure: { reason: "invalid-response" } };
+  } catch (error) {
+    const reason =
+      error instanceof SyntaxError
+        ? "invalid-json"
+        : error instanceof Error && error.name === "TimeoutError"
+          ? "timeout"
+          : "transport";
+    return { data: null, failure: { reason } };
   }
-  const parsed = schema.safeParse(await response.json());
-  return parsed.success
-    ? { data: parsed.data, failure: null }
-    : { data: null, failure: "invalid-response" };
 }
 
 async function fetchLowestMinimum(
@@ -97,6 +131,7 @@ async function fetchLowestMinimum(
     // A few at a time: NOWPayments rate-limits bursts (429).
     const minimums: number[] = [];
     const failures: Record<string, number> = {};
+    let minimumFailureReceipt: MinimumFailure["receipt"];
     for (let i = 0; i < codes.length; i += MIN_AMOUNT_CONCURRENCY) {
       const batch = codes.slice(i, i + MIN_AMOUNT_CONCURRENCY);
       const results = await Promise.all(
@@ -104,31 +139,34 @@ async function fetchLowestMinimum(
           getJson(
             `/min-amount?currency_from=${code}&currency_to=${code}&fiat_equivalent=usd&is_fee_paid_by_user=true`,
             minAmountSchema,
-          ).catch((error) => ({
-            data: null,
-            failure:
-              error instanceof SyntaxError
-                ? "invalid-json"
-                : error instanceof Error && error.name === "TimeoutError"
-                  ? "timeout"
-                  : "transport",
-          })),
+          ),
         ),
       );
       for (const result of results) {
-        if (result.data) {
+        if (result.failure === null) {
           minimums.push(result.data.fiat_equivalent);
         } else {
-          failures[result.failure] = (failures[result.failure] ?? 0) + 1;
+          const { reason, receipt } = result.failure;
+          failures[reason] = (failures[reason] ?? 0) + 1;
+          minimumFailureReceipt ??= receipt;
         }
       }
     }
     if (minimums.length === 0) {
+      const merchantReceipt = merchant.failure?.receipt;
       logger.warn("NOWPayments returned no coin minimums", {
         merchantCoinsRead: merchant.data !== null,
-        merchantFailure: merchant.failure,
+        merchantFailure: merchant.failure?.reason ?? null,
         probedCoins: codes.length,
         minimumReadFailures: failures,
+        ...((merchantReceipt || minimumFailureReceipt) && {
+          occurrenceEvidence: {
+            merchantRequestId: merchantReceipt?.requestId,
+            merchantEdgeRequestId: merchantReceipt?.edgeRequestId,
+            minimumRequestId: minimumFailureReceipt?.requestId,
+            minimumEdgeRequestId: minimumFailureReceipt?.edgeRequestId,
+          },
+        }),
       });
       return null;
     }

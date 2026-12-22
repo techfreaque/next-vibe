@@ -8,6 +8,7 @@ import {
   cryptoAcceptsAmount,
   cryptoAmountUsd,
   cryptoMinimumUsd,
+  NOWPAYMENTS_FLOOR_COIN_CODES,
 } from "../../checkout/crypto-coins";
 import {
   checkCryptoAmount,
@@ -103,6 +104,53 @@ it("records each unusable supplier response when there is no coin minimum", asyn
       probedCoins: 3,
       minimumReadFailures: { "http-429": 1, "invalid-json": 1, "invalid-response": 1 },
     });
+  } finally {
+    request.mockRestore();
+  }
+});
+
+it("reads coin minimums when the supplier returns an unreadable merchant response", async () => {
+  const request = spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(new Response("unavailable"));
+  for (const _coin of NOWPAYMENTS_FLOOR_COIN_CODES) {
+    request.mockResolvedValueOnce(Response.json({
+      fiat_equivalent: LOWEST_LIVE_MIN_USD,
+    }));
+  }
+  try {
+    expect(await getLowestCryptoMinimumUsd(logger, { wait: true })).toBe(LOWEST_LIVE_MIN_USD);
+    expect(request).toHaveBeenCalledTimes(1 + NOWPAYMENTS_FLOOR_COIN_CODES.length);
+  } finally {
+    request.mockRestore();
+  }
+});
+
+it("preserves supplier receipts when all floor reads fail at the gateway", async () => {
+  const request = spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(new Response("Gateway error", {
+      status: 502,
+      headers: { "cf-ray": "fixture-merchant-edge" },
+    }));
+  for (const _coin of NOWPAYMENTS_FLOOR_COIN_CODES) {
+    request.mockResolvedValueOnce(new Response("Gateway error", {
+      status: 502,
+      headers: { "x-request-id": "fixture-coin-request" },
+    }));
+  }
+  const warn = mock();
+  try {
+    expect(await getLowestCryptoMinimumUsd({ ...logger, warn }, { wait: true })).toBeNull();
+    expect(warn).toHaveBeenCalledWith(
+      "NOWPayments returned no coin minimums",
+      expect.objectContaining({
+        merchantFailure: "http-502",
+        minimumReadFailures: { "http-502": NOWPAYMENTS_FLOOR_COIN_CODES.length },
+        occurrenceEvidence: expect.objectContaining({
+          merchantEdgeRequestId: "fixture-merchant-edge",
+          minimumRequestId: "fixture-coin-request",
+        }),
+      }),
+    );
   } finally {
     request.mockRestore();
   }
