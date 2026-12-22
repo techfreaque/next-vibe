@@ -31,7 +31,9 @@
 
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type { HeldRoute } from "../../route-availability";
+import { type HeldRoute, providerModelFamily } from "../../route-availability";
+
+export { providerModelFamily };
 
 /** How long a route with an evidenced stall is skipped by new turns. */
 export const ROUTE_STALL_HOLD_MS = 15 * 60_000;
@@ -429,18 +431,6 @@ const familyHolds: Map<string, ProviderFamilyHold> =
     ProviderFamilyHold
   >());
 
-/**
- * The model family of a provider model id: its vendor prefix
- * ("anthropic/claude-sonnet-5.5" -> "anthropic"). An id without a prefix is
- * its own family, so a hold never spreads to models it cannot name.
- */
-export function providerModelFamily(providerModel: string): string {
-  const slash = providerModel.indexOf("/");
-  return (
-    slash > 0 ? providerModel.slice(0, slash) : providerModel
-  ).toLowerCase();
-}
-
 function familyKey(apiProvider: string, providerModel: string): string {
   return `${apiProvider}\u0000${providerModelFamily(providerModel)}`;
 }
@@ -485,6 +475,24 @@ export function activeProviderFamilyHold(
 ): ProviderFamilyHold | undefined {
   const hold = familyHolds.get(familyKey(apiProvider, providerModel));
   return hold && now < hold.until ? hold : undefined;
+}
+
+/** Active family holds, without the provider's raw refusal or account details. */
+export function activeProviderFamilyRouteHolds(
+  now: number = Date.now(),
+): HeldRoute[] {
+  const holds: HeldRoute[] = [];
+  for (const hold of familyHolds.values()) {
+    if (now < hold.until) {
+      holds.push({
+        apiProvider: hold.apiProvider,
+        family: hold.family,
+        until: hold.until,
+        code: "model-family-restricted",
+      });
+    }
+  }
+  return holds;
 }
 
 /**

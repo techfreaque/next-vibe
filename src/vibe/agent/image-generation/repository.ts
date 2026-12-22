@@ -144,7 +144,10 @@ import {
   ImageProviderFailureKind,
   isRouteUnavailable,
 } from "./provider-error";
-import { generateWithAimlapi } from "./providers/aimlapi";
+import {
+  AIMLAPI_IMAGE_ACCOUNT_POLICY,
+  generateWithAimlapi,
+} from "./providers/aimlapi";
 import { generateWithFalAi } from "./providers/fal-ai";
 import { generateImageWithModelsLab } from "./providers/modelslab";
 import { generateWithOpenAI } from "./providers/openai";
@@ -363,16 +366,21 @@ function isImageRouteOutage(
   route: ModelOptionImageBased,
   signal: AbortSignal | undefined,
 ): boolean {
+  const denialCode = result.success
+    ? undefined
+    : httpFailureSource(result)?.denialCode;
   return (
     !result.success &&
     !signal?.aborted &&
     route.apiProvider !== ApiProvider.UNBOTTLED &&
-    httpFailureSource(result)?.denialCode !== "modelslab-request-aborted" &&
+    denialCode !== "modelslab-request-aborted" &&
     result.errorType?.errorKey ===
       ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey &&
     // A polled job the provider failed on its side (handed back by the
-    // adapter instead of a resubmit), or an outage in the provider's words.
-    (providerJobFailures(result) !== undefined ||
+    // adapter instead of a resubmit), an account-level family restriction,
+    // or an outage in the provider's words.
+    (denialCode === AIMLAPI_IMAGE_ACCOUNT_POLICY ||
+      providerJobFailures(result) !== undefined ||
       isRouteUnavailable(classifyImageProviderError(result.message)))
   );
 }
@@ -1130,10 +1138,13 @@ export class ImageGenerationRepository {
             ).catalogProviderCredits;
 
       if (!generationResult.success) {
-        // Keep the accepted ModelsLab job's receipt when our request scope ends.
+        // Keep the accepted ModelsLab job's receipt or account-level restriction
+        // message without re-wrapping or misclassifying it as a prompt refusal.
         if (
           httpFailureSource(generationResult)?.denialCode ===
-          "modelslab-request-aborted"
+            "modelslab-request-aborted" ||
+          httpFailureSource(generationResult)?.denialCode ===
+            AIMLAPI_IMAGE_ACCOUNT_POLICY
         ) {
           return generationResult;
         }

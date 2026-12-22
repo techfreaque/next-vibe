@@ -34,7 +34,11 @@ import {
   httpErrorShape,
 } from "./aiml-api";
 import { withContentRefusalFailover } from "./content-refusal-failover";
-import { clearRouteStalls, isRouteStalled } from "./route-stall-breaker";
+import {
+  activeProviderFamilyHold,
+  clearRouteStalls,
+  isRouteStalled,
+} from "./route-stall-breaker";
 import { readAimlApiCostUsd } from "./shared/upstream-cost";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -507,8 +511,89 @@ describe("AI/ML API unavailability by status", () => {
     );
     expect(classifyAimlApiRouteRefusal(apiCallError(400))).toBe(null);
     expect(classifyAimlApiRouteRefusal(apiCallError(401))).toBe(null);
+    expect(
+      classifyAimlApiRouteRefusal(
+        new APICallError({
+          message: "Forbidden",
+          url: "https://api.aimlapi.com/v1/chat/completions",
+          requestBodyValues: {},
+          statusCode: 403,
+          responseBody: JSON.stringify({
+            title: "Forbidden",
+            status: 403,
+            message:
+              "Usage policy restriction: access to openai models is closed for this account after usage policy violations reported by the provider.",
+            error: {
+              name: "ForbiddenException",
+              message:
+                "Usage policy restriction: access to openai models is closed for this account after usage policy violations reported by the provider.",
+              data: { kind: "err_trust_provider_closed" },
+            },
+          }),
+        }),
+      ),
+    ).toBe("model-family-restricted");
     const abort = new DOMException("The operation was aborted.", "AbortError");
     expect(classifyAimlApiRouteRefusal(abort)).toBe(null);
+  });
+
+  it("a 403 err_trust_provider_closed holds the model family and replays without hitting upstream again", async () => {
+    clearRouteStalls();
+    const reporter = createEndpointLogger(false, defaultLocale);
+    const errorSpy = spyOn(reporter, "error").mockImplementation(
+      () => undefined,
+    );
+    const body = JSON.stringify({
+      title: "Forbidden",
+      status: 403,
+      message:
+        "Usage policy restriction: access to openai models is closed for this account after usage policy violations reported by the provider.",
+      error: {
+        name: "ForbiddenException",
+        message:
+          "Usage policy restriction: access to openai models is closed for this account after usage policy violations reported by the provider.",
+        data: { kind: "err_trust_provider_closed" },
+      },
+    });
+    const fetchFixture = mock(() =>
+      Promise.resolve(
+        new Response(body, {
+          status: 403,
+          statusText: "Forbidden",
+          headers: { "content-type": "application/problem+json" },
+        }),
+      ),
+    );
+    const provider = createAimlApi(
+      reporter,
+      Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    );
+    await expect(
+      generateText({
+        model: provider.chat("openai/gpt-6.1-terra"),
+        prompt: "Offline fixture",
+        maxRetries: 0,
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
+    expect(
+      activeProviderFamilyHold(ApiProvider.AIMLAPI, "openai/gpt-6.2-sol"),
+    ).toBeDefined();
+    expect(
+      activeProviderFamilyHold(ApiProvider.AIMLAPI, "anthropic/claude-opus-5.5"),
+    ).toBeUndefined();
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+
+    // Second call on another OpenAI model hits the held cache without calling fetch.
+    await expect(
+      generateText({
+        model: provider.chat("openai/gpt-6.2-sol"),
+        prompt: "Offline fixture",
+        maxRetries: 0,
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
+    expect(fetchFixture).toHaveBeenCalledTimes(1);
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    clearRouteStalls();
   });
 
   it("a 503 before any output fails the request over to the next route and holds the route for its requester", async () => {

@@ -35,17 +35,22 @@ import {
   type ProviderErrorStructure,
 } from "@ai-sdk/openai-compatible";
 import { APICallError } from "@ai-sdk/provider";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
+import { parseAimlApiFamilyRestriction } from "../../shared/aimlapi-family-restriction";
 import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import type { RouteRefusalKind } from "./content-refusal-failover";
 import { parseJsonValue } from "./openrouter/routing";
 import {
+  activeProviderFamilyHold,
   PROVIDER_BALANCE_REPROBE_MS,
+  PROVIDER_FAMILY_REPROBE_MS,
   recordProviderAccountHold,
+  recordProviderFamilyHold,
   recordRouteStall,
   routeStallRequester,
 } from "./route-stall-breaker";
@@ -165,6 +170,30 @@ export function createAimlApi(
       logProviderRequest("aiml-api", body);
     }
     const model = readRequestModel(body);
+    if (model !== null) {
+      const familyHold = activeProviderFamilyHold(ApiProvider.AIMLAPI, model);
+      if (familyHold) {
+        logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+          source: "held-cache",
+          holdReason: "model-family-restricted",
+          provider: AIML_API_LABEL,
+          family: familyHold.family,
+          model,
+          heldUntil: new Date(familyHold.until).toISOString(),
+        });
+        const replayedHeaders = new Headers();
+        if (familyHold.refusal.contentType) {
+          replayedHeaders.set("content-type", familyHold.refusal.contentType);
+        }
+        return markResponseFailureLogged(
+          new Response(familyHold.refusal.body, {
+            status: familyHold.refusal.status,
+            statusText: familyHold.refusal.statusText,
+            headers: replayedHeaders,
+          }),
+        );
+      }
+    }
     const startedAt = new Date();
     const fetched = await fetchImpl(
       input,
@@ -211,6 +240,58 @@ export function createAimlApi(
       upstreamError.body,
       upstreamError.isHtmlPage,
     );
+    const familyRestriction =
+      model === null
+        ? null
+        : parseAimlApiFamilyRestriction(response.status, upstreamError.body);
+    if (familyRestriction && model !== null) {
+      const { hold, opened } = recordProviderFamilyHold(
+        ApiProvider.AIMLAPI,
+        model,
+        {
+          until: Date.now() + PROVIDER_FAMILY_REPROBE_MS,
+          familyLabel: familyRestriction.familyLabel,
+          refusal: {
+            status: response.status,
+            statusText: response.statusText,
+            body: upstreamError.body,
+            contentType: response.headers.get("content-type"),
+          },
+        },
+      );
+      const familyEvidence = {
+        provider: AIML_API_LABEL,
+        status: response.status,
+        family: hold.family,
+        familyLabel: hold.familyLabel,
+        heldUntil: new Date(hold.until).toISOString(),
+        model,
+        cfRay: upstreamError.cfRay,
+        ...(shape.accessDenialDigest && {
+          accessDenialDigest: shape.accessDenialDigest,
+          occurrenceEvidence: {
+            model,
+            providerRequestId:
+              shape.requestId?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ?? null,
+          },
+        }),
+      };
+      if (opened) {
+        logger.error(
+          `[${AIML_API_LABEL}] Provider paused a model family for our account`,
+          familyEvidence,
+        );
+      } else {
+        logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+          source: "provider-response",
+          holdReason: "model-family-restricted",
+          ...familyEvidence,
+        });
+      }
+      return markResponseFailureLogged(
+        upstreamErrorResponse(response, upstreamError),
+      );
+    }
     const firstOccurrence = isFirstErrorShape(shape);
     logger.error(`[${AIML_API_LABEL}] API Error`, {
       status: response.status,
@@ -392,6 +473,13 @@ export function classifyAimlApiRouteRefusal(
   if (!APICallError.isInstance(error)) {
     // The fetch itself failed (connection refused / reset, DNS, TLS).
     return error instanceof TypeError ? "provider-unreachable" : null;
+  }
+  if (
+    error.statusCode === 403 &&
+    typeof error.responseBody === "string" &&
+    parseAimlApiFamilyRestriction(403, error.responseBody) !== null
+  ) {
+    return "model-family-restricted";
   }
   return error.statusCode === undefined
     ? "provider-unreachable"

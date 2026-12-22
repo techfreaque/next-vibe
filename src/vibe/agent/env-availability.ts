@@ -3,6 +3,7 @@ import "server-only";
 import { isDegradedPublicDocument } from "../platforms/web/middleware/public-document.server";
 import {
   activeProviderAccountRouteHolds,
+  activeProviderFamilyRouteHolds,
   activeProviderModelHolds,
 } from "./ai-stream/providers/route-stall-breaker";
 import {
@@ -297,6 +298,7 @@ export async function getEnvAvailability(): Promise<AgentEnvAvailability> {
     const now = Date.now();
     const heldRoutes = [
       ...activeProviderAccountRouteHolds(now),
+      ...activeProviderFamilyRouteHolds(now),
       ...activeProviderModelHolds(now).map(
         ({ apiProvider, providerModel, until, code }) => ({
           apiProvider,

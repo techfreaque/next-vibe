@@ -13,7 +13,13 @@ import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import {
+  PROVIDER_FAMILY_REPROBE_MS,
+  recordProviderFamilyHold,
+} from "../../ai-stream/providers/route-stall-breaker";
 import { agentEnv } from "../../env";
+import { ApiProvider } from "../../models/models";
+import { parseAimlApiFamilyRestriction } from "../../shared/aimlapi-family-restriction";
 import { MediaJobPoll } from "../../shared/media-job-poll";
 import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
 import {
@@ -490,13 +496,10 @@ export async function generateVideoWithAimlapi(params: {
     const submitData = parseAimlapiVideoResponse(submitText);
     if (!submitRes.ok) {
       const detail = aimlapiErrorText(submitData, submitText);
-      // The supplier can wrap the account notice inside a JSON problem
-      // response. Its three markers distinguish it from a prompt refusal.
-      const accountRestricted =
-        submitRes.status === 403 &&
-        /\busage policy restriction:/i.test(detail) &&
-        /\bfor this account\b/i.test(detail) &&
-        /\busage policy violations?\b/i.test(detail);
+      const familyRestriction =
+        parseAimlApiFamilyRestriction(submitRes.status, submitText) ??
+        parseAimlApiFamilyRestriction(submitRes.status, detail);
+      const accountRestricted = familyRestriction !== null;
       // Rejected submissions have no job ID. Retain the gateway receipt so
       // the supplier can locate their access or policy decision.
       const requestId = extractHeaderRequestId(submitRes.headers, [
@@ -506,18 +509,27 @@ export async function generateVideoWithAimlapi(params: {
       const edgeRequestId = submitRes.headers
         .get("cf-ray")
         ?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
-      logger.error(
-        accountRestricted
-          ? "[AIMLAPI Video] Provider restricted video requests for the account"
-          : "[AIMLAPI Video] Submit failed",
-        {
+      if (accountRestricted) {
+        const { hold, opened } = recordProviderFamilyHold(
+          ApiProvider.AIMLAPI,
+          providerModel,
+          {
+            until: Date.now() + PROVIDER_FAMILY_REPROBE_MS,
+            familyLabel: familyRestriction.familyLabel,
+            refusal: {
+              status: submitRes.status,
+              statusText: submitRes.statusText,
+              body: submitText,
+              contentType: submitRes.headers.get("content-type"),
+            },
+          },
+        );
+        const evidence = {
           status: submitRes.status,
           model: body.model,
-          ...(!accountRestricted && {
-            error: detail.slice(0, 300),
-            resolution: resolution ?? null,
-            duration: durationSeconds,
-          }),
+          family: hold.family,
+          familyLabel: hold.familyLabel,
+          heldUntil: new Date(hold.until).toISOString(),
           ...(requestId || edgeRequestId
             ? {
                 occurrenceEvidence: {
@@ -528,9 +540,19 @@ export async function generateVideoWithAimlapi(params: {
                 },
               }
             : {}),
-        },
-      );
-      if (accountRestricted) {
+        };
+        if (opened) {
+          logger.error(
+            "[AIMLAPI Video] Provider restricted video requests for the account",
+            evidence,
+          );
+        } else {
+          logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+            source: "provider-response",
+            holdReason: "model-family-restricted",
+            ...evidence,
+          });
+        }
         return withRouteFailureSource(
           fail({
             message: t("post.errors.providerAccountUnavailable"),
@@ -541,6 +563,23 @@ export async function generateVideoWithAimlapi(params: {
           { model: body.model, status: submitRes.status },
         );
       }
+      logger.error("[AIMLAPI Video] Submit failed", {
+        status: submitRes.status,
+        model: body.model,
+        error: detail.slice(0, 300),
+        resolution: resolution ?? null,
+        duration: durationSeconds,
+        ...(requestId || edgeRequestId
+          ? {
+              occurrenceEvidence: {
+                model: body.model,
+                status: submitRes.status,
+                requestId,
+                edgeRequestId,
+              },
+            }
+          : {}),
+      });
       return aimlapiFailure(detail, t, body.model, submitRes.status);
     }
     if (!submitData) {

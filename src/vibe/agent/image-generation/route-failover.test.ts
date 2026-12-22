@@ -40,6 +40,14 @@ import { ImageQuality, ImageSize } from "./enum";
 import { scopedTranslation } from "./i18n";
 import * as models from "./models";
 import { priceImageGeneration } from "./pricing";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
+
+import {
+  clearRouteStalls,
+  PROVIDER_FAMILY_REPROBE_MS,
+  recordProviderFamilyHold,
+} from "../ai-stream/providers/route-stall-breaker";
+import { AIMLAPI_IMAGE_ACCOUNT_POLICY } from "./providers/aimlapi";
 import * as aimlapiProvider from "./providers/aimlapi";
 import * as modelsLabProvider from "./providers/modelslab";
 import * as unbottledProvider from "./providers/unbottled";
@@ -442,6 +450,87 @@ describe("same-model image route failover", () => {
     expect(aimlapi).not.toHaveBeenCalled();
     expect(modelsLab).toHaveBeenCalledTimes(1);
     expect(modelsLab.mock.calls[0]?.[0].providerModel).toBe("flux-pro-1.1");
+  });
+
+  it("fails FLUX over to ModelsLab when AI/ML API restricts the account family", async () => {
+    const { logger } = await harness();
+    const aimlapi = spyOn(
+      aimlapiProvider,
+      "generateWithAimlapi",
+    ).mockResolvedValue(
+      withRouteFailureSource(
+        fail({
+          message: tImage("post.errors.providerUsagePolicyRestricted"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        "handler-result",
+        AIMLAPI_IMAGE_ACCOUNT_POLICY,
+        { model: "blackforestlabs/flux-pro-1.1", status: 403 },
+      ),
+    );
+    const modelsLab = spyOn(
+      modelsLabProvider,
+      "generateImageWithModelsLab",
+    ).mockResolvedValue(
+      success({
+        imageUrl: "https://cdn.modelslab.example.test/flux-failover.png",
+        providerJobId: "modelslab-flux-policy-failover",
+        jobTiming: {
+          submitMs: 10,
+          pollDelayMs: 0,
+          pollRequestMs: 0,
+          pollCount: 0,
+          failedPollCount: 0,
+          initialEtaSeconds: null,
+          providerGenerationTime: null,
+        },
+      }),
+    );
+
+    const res = await generate(models.ImageGenModelId.FLUX_PRO, logger);
+    expect(res.success).toBe(true);
+    expect(aimlapi).toHaveBeenCalledTimes(1);
+    expect(modelsLab).toHaveBeenCalledTimes(1);
+    expect(modelsLab.mock.calls[0]?.[0].providerModel).toBe("flux-pro-1.1");
+  });
+
+  it("rejects a single-route model before any provider call while its family is held", async () => {
+    try {
+      const { logger } = await harness();
+      const now = Date.now();
+      recordProviderFamilyHold(
+        ApiProvider.AIMLAPI,
+        "google/gemini-nano-banana-3",
+        {
+          until: now + PROVIDER_FAMILY_REPROBE_MS,
+          familyLabel: "google",
+          refusal: {
+            status: 403,
+            statusText: "Forbidden",
+            body: "restricted",
+            contentType: "application/json",
+          },
+        },
+        now,
+      );
+      spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
+        ...(await envAvailability.getEnvAvailability()),
+        heldRoutes: [
+          {
+            apiProvider: ApiProvider.AIMLAPI,
+            family: "google",
+            until: now + PROVIDER_FAMILY_REPROBE_MS,
+            code: "model-family-restricted",
+          },
+        ],
+      });
+      const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi");
+      const res = await generate(models.ImageGenModelId.NANO_BANANA_3, logger);
+      expect(res.success).toBe(false);
+      expect(aimlapi).not.toHaveBeenCalled();
+    } finally {
+      clearRouteStalls();
+    }
   });
 });
 

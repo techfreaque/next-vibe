@@ -8,8 +8,13 @@
 
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
-import { success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
@@ -26,6 +31,9 @@ import { takeMediaToolTiming } from "../shared/media-tool-timing";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import * as models from "./models";
+import * as aimlapiProvider from "./providers/aimlapi";
+import { AIMLAPI_VIDEO_ACCOUNT_POLICY } from "./providers/aimlapi";
+import * as modelsLabProvider from "./providers/modelslab";
 import * as openRouterProvider from "./providers/openrouter";
 import { pendingVideoJobId } from "./providers/pending-job";
 import { VideoGenerationRepository } from "./repository";
@@ -233,4 +241,100 @@ describe("same-model video route failover", () => {
       ],
     });
   }, 30_000);
+
+  it("fails Veo 3.1 Fast over to ModelsLab when AI/ML API restricts the account family", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    spyOn(logger, "error").mockImplementation(() => undefined);
+    spyOn(logger, "info").mockImplementation(() => undefined);
+    spyOn(UncensoredConsentRepository, "gate").mockResolvedValue(
+      success(undefined),
+    );
+    spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
+      ...(await envAvailability.getEnvAvailability()),
+      aimlApi: true,
+      modelsLab: true,
+    });
+    const { t: tCredits } = creditsTranslation.scopedT("en-US");
+    spyOn(media, "checkMediaBalance").mockResolvedValue(
+      success({
+        tCredits,
+        holdId: "hold-veo-failover",
+        releaseHold: async (): Promise<void> => undefined,
+      }),
+    );
+    const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(
+      success(undefined),
+    );
+    spyOn(storageIndex.getStorageAdapter(), "uploadFile").mockResolvedValue({
+      url: "/api/en-US/vibe/agent/chat/threads/files/t/veo.mp4",
+      fileId: "veo.mp4",
+      metadata: {
+        id: "veo.mp4",
+        filename: "veo.mp4",
+        originalFilename: "veo.mp4",
+        mimeType: "video/mp4",
+        size: 4,
+        uploadedAt: new Date(),
+        threadId: "t",
+      },
+    });
+    const { t: tVideo } = scopedTranslation.scopedT("en-US");
+    const aiml = spyOn(
+      aimlapiProvider,
+      "generateVideoWithAimlapi",
+    ).mockResolvedValue(
+      withRouteFailureSource(
+        fail({
+          message: tVideo("post.errors.providerAccountUnavailable"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        "handler-result",
+        AIMLAPI_VIDEO_ACCOUNT_POLICY,
+        { model: "google/veo-3.1-t2v-fast", status: 403 },
+      ),
+    );
+    const modelsLab = spyOn(
+      modelsLabProvider,
+      "generateVideoWithModelsLab",
+    ).mockResolvedValue(
+      success({
+        videoUrl: "https://example.test/veo-fast.mp4",
+        videoBuffer: Buffer.from([0x00, 0x00, 0x00, 0x18]),
+        providerJobId: "modelslab-veo-1",
+        jobTiming: {
+          submitMs: 10,
+          pollDelayMs: 0,
+          pollRequestMs: 0,
+          pollCount: 0,
+          failedPollCount: 0,
+          initialEtaSeconds: null,
+          providerGenerationTime: null,
+        },
+      }),
+    );
+
+    const request = definition.POST.requestSchema.parse({
+      model: models.VideoGenModelId.VEO_3_1_FAST,
+      prompt: "Ocean waves at dusk",
+    });
+    const result = await VideoGenerationRepository.generateVideo(
+      request,
+      {
+        isPublic: false,
+        id: "22222222-2222-4222-8222-222222222222",
+        leadId: "11111111-1111-4111-8111-111111111111",
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      "en-US",
+      logger,
+      scopedTranslation.scopedT("en-US").t,
+      { ...rootlessToolExecutionContext(), callerToolCallId: "veo-policy-failover" },
+      Platform.NEXT_API,
+    );
+
+    expect(result.success, JSON.stringify(result)).toBe(true);
+    expect(aiml).toHaveBeenCalledTimes(1);
+    expect(modelsLab).toHaveBeenCalledTimes(1);
+    expect(deduct).toHaveBeenCalledTimes(1);
+  });
 });

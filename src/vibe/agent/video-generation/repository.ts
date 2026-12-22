@@ -292,12 +292,12 @@ function isVideoRouteOutage(
     !pendingVideoJobId(result) &&
     !signal?.aborted &&
     route.apiProvider !== ApiProvider.UNBOTTLED &&
-    denialCode !== AIMLAPI_VIDEO_ACCOUNT_POLICY &&
     denialCode !== VENICE_VIDEO_DOWNLOAD_FAILED &&
     denialCode !== VENICE_VIDEO_JOB_FAILED &&
     result.errorType?.errorKey ===
       ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey &&
-    (providerJobFailures(result) !== undefined ||
+    (denialCode === AIMLAPI_VIDEO_ACCOUNT_POLICY ||
+      providerJobFailures(result) !== undefined ||
       isRouteUnavailable(classifyImageProviderError(result.message)))
   );
 }

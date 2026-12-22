@@ -4,7 +4,12 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import {
+  activeProviderFamilyHold,
+  clearRouteStalls,
+} from "../../ai-stream/providers/route-stall-breaker";
 import { agentEnv } from "../../env";
+import { ApiProvider } from "../../models/models";
 import { generateVideoWithAimlapi } from "./aimlapi";
 
 it("keeps the supplier receipt for a video submit rejected before a job exists", async () => {
@@ -53,9 +58,13 @@ it("keeps the supplier receipt for a video submit rejected before a job exists",
         edgeRequestId: "aabbccddeeff1234-FRA",
       },
     });
+    expect(
+      activeProviderFamilyHold(ApiProvider.AIMLAPI, "google/veo-3.1-t2v"),
+    ).toBeUndefined();
     expect(send).toHaveBeenCalledTimes(1);
     expect(onProviderJobId).not.toHaveBeenCalled();
   } finally {
+    clearRouteStalls();
     agentEnv.AIMLAPI_API_KEY = originalKey;
   }
 });
@@ -105,9 +114,13 @@ it("reports an account restriction without asking the user to change the prompt"
     expect(error.mock.calls[0]?.[1]).toMatchObject({
       occurrenceEvidence: { requestId: "aiml-account-fixture", status: 403 },
     });
+    expect(
+      activeProviderFamilyHold(ApiProvider.AIMLAPI, "google/veo-3.1-t2v"),
+    ).toBeDefined();
     expect(send).toHaveBeenCalledTimes(1);
     expect(onProviderJobId).not.toHaveBeenCalled();
   } finally {
+    clearRouteStalls();
     agentEnv.AIMLAPI_API_KEY = originalKey;
   }
 });

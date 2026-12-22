@@ -14,10 +14,17 @@ import {
   UNKNOWN_HOST_REFUSAL,
 } from "next-vibe/core/utils/ssrf-guard";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import {
+  PROVIDER_FAMILY_REPROBE_MS,
+  recordProviderFamilyHold,
+} from "../../ai-stream/providers/route-stall-breaker";
 import { agentEnv } from "../../env";
+import { ApiProvider } from "../../models/models";
+import { parseAimlApiFamilyRestriction } from "../../shared/aimlapi-family-restriction";
 import { markMediaFailureLogged } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
 import {
@@ -51,6 +58,7 @@ import { aimlapiEndUserBlocks } from "./aimlapi-end-user-block";
  */
 
 const AIMLAPI_IMAGES_URL = "https://api.aimlapi.com/v1/images/generations";
+export const AIMLAPI_IMAGE_ACCOUNT_POLICY = "aimlapi-image-account-policy";
 
 /**
  * Largest request body AI/ML API's gateway accepts: 20 MiB. Measured
@@ -920,22 +928,77 @@ export async function generateWithAimlapi(params: {
           typeof error === "object" &&
           error?.code === "moderation_blocked" &&
           moderationStage === "input";
-        const accountPolicy =
-          response.status === 403 &&
-          /^usage policy restriction:/i.test(errorMessage.trim()) &&
-          /\bfor this account\b/i.test(errorMessage) &&
-          /\busage policy violations?\b/i.test(errorMessage);
+        const familyRestriction =
+          parseAimlApiFamilyRestriction(response.status, text) ??
+          parseAimlApiFamilyRestriction(response.status, errorMessage);
+        if (familyRestriction) {
+          const providerRequestId =
+            providerJobId ??
+            /request id(?:\s*:\s*|\s+)([\w-]{1,128})(?:\.|\s|$)/i.exec(
+              errorMessage,
+            )?.[1] ??
+            null;
+          const { hold, opened } = recordProviderFamilyHold(
+            ApiProvider.AIMLAPI,
+            providerModel,
+            {
+              until: Date.now() + PROVIDER_FAMILY_REPROBE_MS,
+              familyLabel: familyRestriction.familyLabel,
+              refusal: {
+                status: response.status,
+                statusText: response.statusText,
+                body: text,
+                contentType: response.headers.get("content-type"),
+              },
+            },
+          );
+          const evidence = {
+            status: response.status,
+            model: providerModel,
+            family: hold.family,
+            familyLabel: hold.familyLabel,
+            heldUntil: new Date(hold.until).toISOString(),
+            size: submittedSize,
+            providerJobId,
+            refusalKind: "accountPolicy",
+            upstreamCostUsd: null,
+            providerRequestId,
+            hasReference: Boolean(inputMediaUrl),
+            supplierAttempts: [receipt],
+          };
+          if (opened) {
+            logger.error(
+              "[AIMLAPI Images] Provider restricted image requests for the account",
+              evidence,
+            );
+          } else {
+            logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+              source: "provider-response",
+              holdReason: "model-family-restricted",
+              ...evidence,
+            });
+          }
+          return markMediaFailureLogged(
+            withRouteFailureSource(
+              fail({
+                message: t("post.errors.providerUsagePolicyRestricted"),
+                errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+              }),
+              "handler-result",
+              AIMLAPI_IMAGE_ACCOUNT_POLICY,
+              { model: providerModel, status: response.status },
+            ),
+          );
+        }
         // A 400 refusal can arrive as plain text (no JSON body): the wording
         // still decides. An HTTP 200 needs the parsed body.
-        const refusalKind = accountPolicy
-          ? "accountPolicy"
-          : inputModeration
-            ? "inputModeration"
-            : response.status === 400 || (response.ok && data)
-              ? AIMLAPI_POLICY_REFUSALS.find(({ pattern }) =>
-                  pattern.test(errorMessage.trim()),
-                )?.kind
-              : undefined;
+        const refusalKind = inputModeration
+          ? "inputModeration"
+          : response.status === 400 || (response.ok && data)
+            ? AIMLAPI_POLICY_REFUSALS.find(({ pattern }) =>
+                pattern.test(errorMessage.trim()),
+              )?.kind
+            : undefined;
         if (refusalKind) {
           const providerRequestId =
             providerJobId ??
@@ -979,19 +1042,10 @@ export async function generateWithAimlapi(params: {
           // content-filter refusal, not a fault. The receipt (request id,
           // kind, reported spend) stays on the info record. Repeated
           // refusals end in an end-user block, which stays an error below.
-          if (accountPolicy) {
-            // This restriction applies to the provider account. Keep the
-            // supplier failure visible and do not retry it as an outage.
-            logger.error(
-              "[AIMLAPI Images] Provider restricted image requests for the account",
-              { ...evidence, supplierAttempts: [receipt] },
-            );
-          } else {
-            logger.info(
-              OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED,
-              evidence,
-            );
-          }
+          logger.info(
+            OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED,
+            evidence,
+          );
           return success({
             imageUrl: "",
             // A refused call that AI/ML API still charged: the repository
@@ -1007,9 +1061,7 @@ export async function generateWithAimlapi(params: {
             firstBodyMs,
             refusal: {
               kind: "contentPolicy",
-              message: accountPolicy
-                ? t("post.errors.providerUsagePolicyRestricted")
-                : t("post.errors.providerPromptRejected"),
+              message: t("post.errors.providerPromptRejected"),
             },
           });
         }

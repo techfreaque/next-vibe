@@ -10,10 +10,15 @@ import {
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { coreEnv } from "../../../core/env";
 import { Environment } from "../../../env/env-util";
+import {
+  activeProviderFamilyHold,
+  clearRouteStalls,
+} from "../../ai-stream/providers/route-stall-breaker";
 import { agentEnv } from "../../env";
 import { ApiProvider, calculateCreditCost } from "../../models/models";
 import { requiresModelConsent } from "../../models/uncensored-consent/constants";
@@ -27,6 +32,7 @@ import {
 import {
   AIMLAPI_GEMINI_ASPECT_RATIOS,
   AIMLAPI_GPT_IMAGE_ASPECT_RATIOS,
+  AIMLAPI_IMAGE_ACCOUNT_POLICY,
   aimlapiGptImageSize,
   aimlapiImageFailureClass,
   aimlapiImageSize,
@@ -570,15 +576,20 @@ describe("generateWithAimlapi", () => {
     }
   });
 
-  test("reports a provider account restriction as a terminal image refusal", async () => {
+  test("reports a provider account restriction as a failover-eligible family hold", async () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     try {
       const { fetchImpl, calls } = scriptedFetch([
-        Response.json({
-          error: {
-            message: "Usage policy restriction: Access to image generation is restricted for this account after usage policy violations reported by provider safety checks.",
+        Response.json(
+          {
+            error: {
+              message:
+                "Usage policy restriction: access to google models is closed for this account after usage policy violations reported by the provider.",
+              data: { kind: "err_trust_provider_closed" },
+            },
           },
-        }, { status: 403, headers: { "x-request-id": "fixture-account-policy" } }),
+          { status: 403, headers: { "x-request-id": "fixture-account-policy" } },
+        ),
         json({ error: { message: "Forbidden" } }, 403),
       ]);
       const params = {
@@ -590,21 +601,32 @@ describe("generateWithAimlapi", () => {
         fetchImpl,
       } satisfies Parameters<typeof generateWithAimlapi>[0];
 
-      expect(await generateWithAimlapi(params)).toMatchObject({
-        success: true,
-        data: {
-          imageUrl: "",
-          providerJobId: "fixture-account-policy",
-          refusal: {
-            kind: "contentPolicy",
-            message: "The image provider restricted access to this model under its usage policy. No credits were charged.",
-          },
-        },
+      const restricted = await generateWithAimlapi(params);
+      expect(restricted).toMatchObject({
+        success: false,
+        message:
+          "The image provider restricted access to this model under its usage policy. No credits were charged.",
       });
+      if (!restricted.success) {
+        expect(httpFailureSource(restricted)?.denialCode).toBe(
+          AIMLAPI_IMAGE_ACCOUNT_POLICY,
+        );
+      }
+      expect(
+        activeProviderFamilyHold(
+          ApiProvider.AIMLAPI,
+          "google/gemini-nano-banana-3",
+        ),
+      ).toBeDefined();
       expect(calls).toHaveLength(1);
       expect(error).toHaveBeenCalledWith(
         "[AIMLAPI Images] Provider restricted image requests for the account",
-        expect.objectContaining({ status: 403, refusalKind: "accountPolicy", providerRequestId: "fixture-account-policy" }),
+        expect.objectContaining({
+          status: 403,
+          refusalKind: "accountPolicy",
+          providerRequestId: "fixture-account-policy",
+          family: "google",
+        }),
       );
       expect((await generateWithAimlapi(params)).success).toBe(false);
       expect(calls).toHaveLength(2);
@@ -613,6 +635,7 @@ describe("generateWithAimlapi", () => {
         expect.objectContaining({ status: 403, failureClass: "http-403" }),
       );
     } finally {
+      clearRouteStalls();
       error.mockRestore();
     }
   });

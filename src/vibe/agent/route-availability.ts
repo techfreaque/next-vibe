@@ -1,19 +1,37 @@
 /**
- * Routes the provider reported down right now (route-stall-breaker.ts account and model
- * holds), as the page passes them to the client in AgentEnvAvailability.
- * Client-safe: the picker and the server's route filters ask the same
- * question with the same data. Evidence only: a route is listed while the
- * provider's own refusal holds it and leaves on the next success.
+ * Routes the provider reported down right now (route-stall-breaker.ts account,
+ * family, and model holds), as the page passes them to the client in
+ * AgentEnvAvailability. Client-safe: the picker and the server's route filters
+ * ask the same question with the same data. Evidence only: a route is listed
+ * while the provider's own refusal holds it and leaves on the next success.
  */
 
 export interface HeldRoute {
   readonly apiProvider: string;
-  /** Omitted when the provider refused the whole account. */
+  /** Omitted when the provider refused the whole account or a model family. */
   readonly providerModel?: string;
+  /**
+   * Vendor prefix of a held model family (e.g. "google", "openai",
+   * "blackforestlabs", "anthropic") when the provider restricted one family
+   * for our account while other families remain available.
+   */
+  readonly family?: string;
   /** Epoch ms the hold ends; the first request after it probes the provider. */
   readonly until: number;
-  /** The provider model error code or the recorded account hold reason. */
+  /** The provider model error code or the recorded account/family hold reason. */
   readonly code: string;
+}
+
+/**
+ * The model family of a provider model id: its vendor prefix
+ * ("anthropic/claude-sonnet-5.5" -> "anthropic"). An id without a prefix is
+ * its own family, so a hold never spreads to models it cannot name.
+ */
+export function providerModelFamily(providerModel: string): string {
+  const slash = providerModel.indexOf("/");
+  return (
+    slash > 0 ? providerModel.slice(0, slash) : providerModel
+  ).toLowerCase();
 }
 
 /**
@@ -26,12 +44,18 @@ export function isRouteProviderPaused(
   availability: { readonly heldRoutes?: readonly HeldRoute[] },
   now: number = Date.now(),
 ): HeldRoute | undefined {
+  const routeFamily = providerModelFamily(route.providerModel);
   let latest: HeldRoute | undefined;
   for (const held of availability.heldRoutes ?? []) {
+    const matchesTarget =
+      held.providerModel !== undefined
+        ? held.providerModel === route.providerModel
+        : held.family !== undefined
+          ? held.family === routeFamily
+          : true;
     if (
       held.apiProvider === route.apiProvider &&
-      (held.providerModel === undefined ||
-        held.providerModel === route.providerModel) &&
+      matchesTarget &&
       (latest?.until ?? now) < held.until
     ) {
       latest = held;
