@@ -46,6 +46,29 @@ import {
 
 const LOG_TAG = "[ChatLargeUpload]";
 
+/**
+ * Storage reports that the multipart upload was already aborted, completed,
+ * or expired (S3 NoSuchUpload or local staging directory ENOENT).
+ */
+function isMultipartUploadGoneError(
+  error: Error | string | null | undefined,
+): boolean {
+  if (error instanceof Error) {
+    if (error.name === "NoSuchUpload") {
+      return true;
+    }
+    const errno = "code" in error ? error.code : undefined;
+    if (errno === "ENOENT") {
+      return true;
+    }
+  }
+  const message = parseError(error).message;
+  return (
+    message.includes("NoSuchUpload") ||
+    message.includes("The specified multipart upload does not exist")
+  );
+}
+
 /** Bytes part `partNumber` must have, so the parts add up to the size. */
 export function expectedPartBytes(
   session: Pick<UploadSession, "size" | "partCount">,
@@ -182,8 +205,20 @@ export class ChatUploadsRepository {
       );
       return success({ etag: stored.etag });
     } catch (error) {
+      const parsed = parseError(error);
+      if (isMultipartUploadGoneError(error instanceof Error ? error : parsed)) {
+        logger.info(`${LOG_TAG} Upload session no longer exists in storage`, {
+          partNumber: data.partNumber,
+          partCount: session.data.partCount,
+          size: session.data.size,
+        });
+        return fail({
+          message: t("errors.sessionExpired"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
       logger.error(`${LOG_TAG} Could not store a part`, {
-        error: parseError(error).message,
+        error: parsed.message,
         partNumber: data.partNumber,
         partCount: session.data.partCount,
         size: session.data.size,
@@ -259,8 +294,19 @@ export class ChatUploadsRepository {
         size: stored.metadata.size,
       });
     } catch (error) {
+      const parsed = parseError(error);
+      if (isMultipartUploadGoneError(error instanceof Error ? error : parsed)) {
+        logger.info(`${LOG_TAG} Upload session no longer exists in storage`, {
+          partCount: session.data.partCount,
+          size: session.data.size,
+        });
+        return fail({
+          message: t("errors.sessionExpired"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
       logger.error(`${LOG_TAG} Could not complete the upload`, {
-        error: parseError(error).message,
+        error: parsed.message,
         partCount: session.data.partCount,
         size: session.data.size,
       });

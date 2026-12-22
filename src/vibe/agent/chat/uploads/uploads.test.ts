@@ -287,6 +287,25 @@ describe("large chat uploads", () => {
           uploadSessionTarget(decoded.session),
         );
       }
+
+      // A part sent after the multipart upload was aborted/expired in storage
+      // returns VALIDATION_ERROR (sessionExpired), not 500 INTERNAL_ERROR.
+      const afterAbort = await sendTestRequest({
+        endpoint: definitions.PUT,
+        user: owner,
+        toolExecutionContext: undefined,
+        data: {
+          uploadToken,
+          partNumber: 2,
+          chunk: new File([bytesOf(10, 1)], "part-2"),
+        },
+      });
+      expect(afterAbort.success).toBe(false);
+      if (!afterAbort.success) {
+        expect(afterAbort.errorType).toEqual(
+          ErrorResponseTypes.VALIDATION_ERROR,
+        );
+      }
     },
     TIMEOUT,
   );

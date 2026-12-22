@@ -1,10 +1,15 @@
 import { afterEach, expect, it, mock, spyOn } from "bun:test";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
-import { success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import { uploadLargeChatFile } from "./client";
+import { scopedTranslation } from "./i18n";
 
 afterEach(() => {
   mock.restore();
@@ -51,4 +56,39 @@ it("declares idempotency on every upload call: only part PUTs are resent after a
     { method: "PUT", retry: { idempotent: true } },
     { method: "PATCH", retry: { idempotent: false } },
   ]);
+});
+
+it("does not retry a part when the server reports an expired upload session", async () => {
+  const { t } = scopedTranslation.scopedT("en-US");
+  let putCalls = 0;
+  spyOn(apiClient, "mutate").mockImplementation(async (endpoint) => {
+    if (endpoint.method === "POST") {
+      return success({ uploadToken: "token", partSize: 4, partCount: 2 });
+    }
+    if (endpoint.method === "PUT") {
+      putCalls += 1;
+      return fail({
+        message: t("errors.sessionExpired"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    return success({ url: "/files/x", key: "x", size: 8 });
+  });
+
+  const result = await uploadLargeChatFile({
+    file: new File(["12345678"], "clip.mp4", { type: "video/mp4" }),
+    threadId: crypto.randomUUID(),
+    rootFolderId: DefaultFolderId.PRIVATE,
+    user: {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [],
+    },
+    logger: createEndpointLogger(false, "en-US"),
+    locale: "en-US",
+  });
+
+  expect(result.success).toBe(false);
+  expect(putCalls).toBe(1);
 });

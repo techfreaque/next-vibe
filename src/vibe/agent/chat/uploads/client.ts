@@ -23,7 +23,10 @@ const PART_RETRY = { retryPreRequestTransport: { idempotent: true } } as const;
 
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type { ResponseType } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  type ResponseType,
+} from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
@@ -81,7 +84,11 @@ export async function uploadLargeChatFile(params: {
         PART_RETRY,
       );
     let stored = await putPart();
-    if (!stored.success) {
+    if (
+      !stored.success &&
+      stored.errorType !== ErrorResponseTypes.VALIDATION_ERROR &&
+      stored.errorType !== ErrorResponseTypes.FORBIDDEN
+    ) {
       stored = await putPart();
     }
     if (!stored.success) {
