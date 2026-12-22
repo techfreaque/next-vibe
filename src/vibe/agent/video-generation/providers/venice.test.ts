@@ -20,7 +20,7 @@ interface RecordedCall {
 }
 
 /** Scripted fetch: each call takes the next response, every call is recorded. */
-function scriptedFetch(responses: Response[]): {
+function scriptedFetch(responses: (Response | Error)[]): {
   fetchImpl: typeof globalThis.fetch;
   calls: RecordedCall[];
 } {
@@ -45,7 +45,10 @@ function scriptedFetch(responses: Response[]): {
           ? body
           : undefined,
     });
-    return queue.shift() ?? new Response("{}", { status: 500 });
+    const outcome = queue.shift();
+    return outcome instanceof Error
+      ? Promise.reject(outcome)
+      : (outcome ?? new Response("{}", { status: 500 }));
   };
   const fetchImpl = Object.assign(handler, { preconnect: fetch.preconnect });
   return { fetchImpl, calls };
@@ -342,6 +345,60 @@ describe("generateVideoWithVenice", () => {
         });
         expect(error).toHaveBeenCalledTimes(1);
       }
+    },
+  );
+
+  test.each(["body", "request", "expired"] as const)(
+    "keeps a completed Venice job after a private-link %s failure",
+    async (stage) => {
+      const link = "https://dl.venice.example/clip.mp4";
+      const interruptedBody = new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.error(new Error("download body interrupted"));
+          },
+        }),
+        { headers: { "content-type": "video/mp4" } },
+      );
+      const first =
+        stage === "body" ? interruptedBody
+        : stage === "request" ? new Error("download connection closed")
+        : new Response(null, { status: 410 });
+      const { fetchImpl, calls } = scriptedFetch([
+        json({ queue_id: "fixture-private-job", download_url: link }),
+        json({ status: "COMPLETED" }),
+        first,
+        stage === "request" ? new Error("download connection closed again") : mp4(),
+        new Response(null, { status: 204 }),
+      ]);
+      using error = spyOn(logger, "error").mockImplementation(() => undefined);
+      const result = await generateVideoWithVenice({ ...baseParams, logger, fetchImpl });
+      expect(calls.filter(({ url }) => url.endsWith("/queue"))).toHaveLength(1);
+      expect(calls.slice(2).map(({ method }) => method)).toEqual(
+        stage === "body" ? ["GET", "GET", "DELETE"]
+        : stage === "request" ? ["GET", "GET"]
+        : ["GET"],
+      );
+      expect(calls.slice(2).every(({ url }) => url === link)).toBe(true);
+      if (stage === "body") {
+        expect(result).toMatchObject({
+          success: true,
+          data: { providerJobId: "fixture-private-job", mimeType: "video/mp4" },
+        });
+        expect(error).not.toHaveBeenCalled();
+        return;
+      }
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(httpFailureSource(result)).toMatchObject({
+          denialCode: "venice-video-download-failed",
+          evidence: {
+            providerJobId: "fixture-private-job",
+            reason: stage === "request" ? "request" : "httpStatus",
+          },
+        });
+      }
+      expect(error).toHaveBeenCalledTimes(1);
     },
   );
 
