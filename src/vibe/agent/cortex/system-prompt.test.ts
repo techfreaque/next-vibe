@@ -495,6 +495,12 @@ describe("cortexFragment.build - structure and content", () => {
     expect(out).toContain(
       '{"path":"/dokumente/notes.md","startLine":8,"endLine":8,"newContent":"New line text"}',
     );
+    expect(out).toContain(
+      "Only call `cortex-edit` on a path already in the tree",
+    );
+    expect(out).toContain(
+      'call `cortex-write` with `{"path":"/dokumente/notes.md","content":"New file text"}` (never `cortex-edit` with only `path` and `newContent`)',
+    );
     expect(out).toContain("put the complete file arguments in `input`");
   });
 
