@@ -53376,7 +53376,11 @@ const chunk5: EndpointMeta[] = [
     toolName: "cortex-protect",
     method: "POST",
     path: ["vibe", "agent", "cortex", "protect"],
-    allowedRoles: ["enums.userRole.customer", "enums.userRole.admin"],
+    allowedRoles: [
+      "enums.userRole.customer",
+      "enums.userRole.admin",
+      "enums.userRole.aiToolOff",
+    ],
     aliases: [],
     title: "Proteger un chemin Cortex",
     titleShort: "Proteger",
