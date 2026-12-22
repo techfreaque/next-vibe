@@ -13,6 +13,7 @@ import {
   canContinueFromError,
   classifyErrorBubbleLog,
   findFailedTurnUserMessage,
+  hasSavedOutputBeforeError,
 } from "./error-bubble-log-policy";
 
 describe("classifyErrorBubbleLog", () => {
@@ -238,7 +239,7 @@ describe("classifyErrorBubbleLog", () => {
 });
 
 
-describe("malformed tool call continuation", () => {
+describe("stream error continuation", () => {
   const beforeFirstAnswer = {
     hasContinuation: true,
     followsPartialAnswer: false,
@@ -248,6 +249,20 @@ describe("malformed tool call continuation", () => {
 
   it("offers Continue when a persisted malformed tool call was the first output", () => {
     expect(canContinueFromError(beforeFirstAnswer)).toBe(true);
+  });
+
+  it("offers Continue when the upstream connection closed before any output", () => {
+    expect(
+      canContinueFromError({
+        ...beforeFirstAnswer,
+        streamErrorCause: "errors.upstreamConnectionClosed",
+      }),
+    ).toBe(true);
+  });
+
+  it("uses a saved tool result outside the error message's sequence", () => {
+    const tool = { id: "tool", role: ChatMessageRole.TOOL, parentId: "assistant" };
+    expect(hasSavedOutputBeforeError({ parentId: tool.id }, [], () => [tool])).toBe(true);
   });
 
   it("requires a continuation handler and server confirmation", () => {

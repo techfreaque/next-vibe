@@ -683,6 +683,8 @@ export const translations: typeof enTranslations = {
       "Ein unerwarteter Fehler ist aufgetreten: {{error}}. Bitte versuchen Sie es erneut.",
   },
   info: {
+    turnEndedAfterTools:
+      "Das Modell hat den Durchlauf nach den Werkzeugaufrufen beendet. Mit „Fortfahren“ startest du einen neuen Durchlauf mit den gespeicherten Ergebnissen.",
     streamInterrupted:
       "Generierung wurde gestoppt. Teilantwort wurde gespeichert.",
     repetitionLoop:

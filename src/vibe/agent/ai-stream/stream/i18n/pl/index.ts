@@ -674,6 +674,8 @@ export const translations: typeof enTranslations = {
       "Wystąpił nieoczekiwany błąd: {{error}}. Spróbuj ponownie.",
   },
   info: {
+    turnEndedAfterTools:
+      "Model zakończył tę turę po użyciu narzędzi. Wybierz „Kontynuuj”, aby rozpocząć nową turę z zapisanymi wynikami.",
     streamInterrupted:
       "Generowanie zostało zatrzymane. Częściowa odpowiedź została zapisana.",
     repetitionLoop:

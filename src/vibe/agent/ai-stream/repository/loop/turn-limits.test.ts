@@ -644,6 +644,34 @@ function makeRenameReplay(
   return { ...replay, dispatch, stored, warnings };
 }
 
+it("shows Continue at the saved endLoop boundary after completed tools", async () => {
+  const work = { toolName: "self-instance-id", input: {}, callbackMode: "wait" };
+  const { loop, replay, dispatch, stored, notice, deduction, settled } =
+    makeRenameReplay([
+      { answer: "I started the audit.", args: work },
+      { args: work },
+      { args: { ...work, callbackMode: "endLoop" } },
+    ]);
+  loop.p.toolExecutionContext.headless = false;
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(3);
+  expect(dispatch).toHaveBeenCalledTimes(3);
+  expect(stored).toHaveBeenCalledTimes(3);
+  const lastResultId = stored.mock.calls.at(-1)?.[0].toolMessageId;
+  expect(lastResultId).toBeTruthy();
+  expect(notice).toHaveBeenCalledTimes(1);
+  expect(notice).toHaveBeenCalledWith(
+    expect.objectContaining({
+      content: t("info.turnEndedAfterTools"),
+      errorType: StreamErrorType.TURN_ENDED_AFTER_TOOLS,
+      parentId: lastResultId,
+    }),
+  );
+  expect(deduction).toHaveBeenCalledTimes(1);
+  expect(settled).toHaveBeenCalledTimes(1);
+});
+
 it("delivers a refused generate_image call made next to a direct rename with endLoop", async () => {
   // Prod T3WgBpmNrUKzS7oA 12-19: Uncensored LM answered, called
   // generate_image through execute-tool with a relative inputMediaUrl and

@@ -49,7 +49,6 @@ import {
 import { OutOfCreditsCard } from "../../../../../ai-stream/stream/widget/out-of-credits-card";
 import { useProviderAvailability } from "../../../../../env-availability-store";
 import type { ChatMessage } from "../../../../db";
-import { ChatMessageRole } from "../../../../enum";
 import { useModelSelectorState } from "../../../../model-selector-state";
 import { useChatSettings } from "../../../../settings/hooks";
 import { canSeeCreditRefusal, isCreditRefusalMessage } from "../credit-refusal";
@@ -62,6 +61,7 @@ import {
   canContinueFromError,
   classifyErrorBubbleLog,
   findFailedTurnUserMessage,
+  hasSavedOutputBeforeError,
 } from "./error-bubble-log-policy";
 import { useErrorContinue, useErrorRetry } from "./error-retry-context";
 import { MessageActionButton } from "./message-action-button";
@@ -193,6 +193,7 @@ function VisibleErrorMessageBubble({
   const isStepLimit =
     message.errorType === StreamErrorType.TURN_OUTPUT_LIMIT ||
     message.errorType === StreamErrorType.TURN_STEP_LIMIT ||
+    message.errorType === StreamErrorType.TURN_ENDED_AFTER_TOOLS ||
     message.errorType === StreamErrorType.TURN_CREDIT_LIMIT ||
     message.errorType === StreamErrorType.TURN_REPEATED_TOOL_CALL ||
     message.errorType === StreamErrorType.TURN_TRUNCATED_TOOL_CALL;
@@ -233,10 +234,18 @@ function VisibleErrorMessageBubble({
   );
   // Grouped views pass just the assistant group. Its first reply points
   // outside that group to the user turn, which is still in the thread cache.
-  const failedUserMessageId = findFailedTurnUserMessage(message, messages, () =>
-    getCachedMessages(message.threadId, rootFolderId, logger),
+  const readThread = (): ChatMessage[] =>
+    getCachedMessages(message.threadId, rootFolderId, logger);
+  const failedUserMessageId = findFailedTurnUserMessage(
+    message,
+    messages,
+    readThread,
   );
-  const followsPartial = followsPartialAnswer(message, messages);
+  const followsPartial = hasSavedOutputBeforeError(
+    message,
+    messages,
+    readThread,
+  );
   const canRetry = retryMessage !== null && failedUserMessageId !== null;
   const canContinue = canContinueFromError({
     hasContinuation: continueAfterError !== null,
@@ -769,25 +778,6 @@ function VisibleErrorMessageBubble({
         </Div>
       </Div>
     </Div>
-  );
-}
-
-/**
- * True when the error row hangs under assistant output (text or a tool call)
- * rather than directly under the user's message: something was written, so
- * the turn can be continued instead of redone.
- */
-function followsPartialAnswer(
-  message: Pick<ChatMessage, "parentId">,
-  messages: Pick<ChatMessage, "id" | "role">[] | undefined,
-): boolean {
-  if (!messages || !message.parentId) {
-    return false;
-  }
-  const parent = messages.find((m) => m.id === message.parentId);
-  return (
-    parent?.role === ChatMessageRole.ASSISTANT ||
-    parent?.role === ChatMessageRole.TOOL
   );
 }
 

@@ -41,8 +41,26 @@ export interface ErrorBubbleLogClassification {
   message: string;
 }
 
-/** A server-reported malformed tool call can be continued even before the
- * first assistant output. Its error copy already directs the user there. */
+export function hasSavedOutputBeforeError(
+  message: Pick<ChatMessage, "parentId">,
+  group: readonly MessageLink[] | undefined,
+  readThread: () => readonly MessageLink[],
+): boolean {
+  if (!message.parentId) {
+    return false;
+  }
+  // Errors and their tool-result parent can have different sequence IDs.
+  const parent =
+    group?.find((row) => row.id === message.parentId) ??
+    readThread().find((row) => row.id === message.parentId);
+  return (
+    parent?.role === ChatMessageRole.ASSISTANT ||
+    parent?.role === ChatMessageRole.TOOL
+  );
+}
+
+/** Server-reported connection interruptions and malformed tool calls can be
+ * continued even before the first assistant output. */
 export function canContinueFromError({
   hasContinuation,
   followsPartialAnswer,
@@ -57,7 +75,9 @@ export function canContinueFromError({
   return (
     hasContinuation &&
     (followsPartialAnswer ||
-      (!isLocalOnly && streamErrorCause === "errors.malformedToolCall"))
+      (!isLocalOnly &&
+        (streamErrorCause === "errors.malformedToolCall" ||
+          streamErrorCause === "errors.upstreamConnectionClosed")))
   );
 }
 

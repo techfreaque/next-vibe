@@ -32,16 +32,19 @@ export function TurnPauseNotice({
   const creditPause = message.metadata?.turnCreditLimit;
   const isCreditPause = message.errorType === StreamErrorType.TURN_CREDIT_LIMIT;
   const isToolStepPause = message.errorType === StreamErrorType.TURN_STEP_LIMIT;
-  const pauseText = isOutputLimit
-    ? streamT("info.turnOutputLimit")
-    : isCreditPause && creditPause
-      ? streamT("info.turnCreditLimit", {
-          used: creditPause.used.toString(),
-          limit: creditPause.limit.toString(),
-        })
-      : steps !== undefined && isToolStepPause
-        ? streamT("info.turnStepLimit", { steps: steps.toString() })
-        : message.content;
+  const pauseText =
+    message.errorType === StreamErrorType.TURN_ENDED_AFTER_TOOLS
+      ? streamT("info.turnEndedAfterTools")
+      : isOutputLimit
+        ? streamT("info.turnOutputLimit")
+        : isCreditPause && creditPause
+          ? streamT("info.turnCreditLimit", {
+              used: creditPause.used.toString(),
+              limit: creditPause.limit.toString(),
+            })
+          : steps !== undefined && isToolStepPause
+            ? streamT("info.turnStepLimit", { steps: steps.toString() })
+            : message.content;
   return (
     <Div className="flex items-start gap-2 rounded-2xl border border-border/40 bg-muted/40 px-4 py-2.5 text-muted-foreground">
       <PauseCircle className="mt-0.5 h-4 w-4 shrink-0" />

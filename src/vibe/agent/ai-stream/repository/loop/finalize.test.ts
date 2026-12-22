@@ -73,6 +73,21 @@ const completionCases: {
     errorFinish: true,
   },
   {
+    scenario: "upstream interruption before the first answer",
+    finishReason: "stop",
+    providerError: "Stream interrupted: peer closed connection",
+    messageKey: "errors.upstreamConnectionClosed",
+    errorFinish: true,
+  },
+  {
+    scenario: "upstream interruption after partial answer text",
+    finishReason: "stop",
+    providerError: "Stream interrupted: peer closed connection",
+    messageKey: "errors.upstreamConnectionClosed",
+    hasAnswer: true,
+    errorFinish: true,
+  },
+  {
     scenario: "Antigravity tool permission denial",
     finishReason: "stop",
     providerError: "antigravity_tool_permission_denied",
@@ -308,7 +323,11 @@ it.each(completionCases)(
     }
     if (hasAnswer) {
       expect(finalizeText).toHaveBeenCalledWith(
-        expect.objectContaining({ messageId: partialMessageId, content: partialAnswer, finishReason }),
+        expect.objectContaining({
+          messageId: partialMessageId,
+          content: partialAnswer,
+          finishReason: errorFinish ? "error" : finishReason,
+        }),
       );
       expect(done).not.toHaveBeenCalled();
       if (messageKey === "info.turnOutputLimit") {

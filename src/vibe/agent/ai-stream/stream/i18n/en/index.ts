@@ -585,6 +585,8 @@ export const translations = {
     title: "Stream Error",
   },
   info: {
+    turnEndedAfterTools:
+      "The model ended this turn after running tools. Continue starts a new turn with the saved results.",
     streamInterrupted:
       "Generation was stopped. Partial response has been saved.",
     repetitionLoop:

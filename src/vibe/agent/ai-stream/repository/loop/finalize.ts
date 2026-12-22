@@ -539,6 +539,42 @@ export async function runAbortHandler(
   }
   const { AbortErrorHandler } = await import("../errors/errors");
   const cutOffStepFailedOver = state.cutOffStepFailedOver?.() ?? false;
+  const { ctx, toolExecutionContext, threadId, logger, t, user } = state.p;
+  // endLoop intentionally stops inference at a settled tool boundary. If the
+  // model still owes a reply, expose that boundary without restarting or
+  // rebilling the completed work. Background calls keep their endLoop result.
+  if (
+    !alreadyHandled &&
+    isStreamAbort(error) &&
+    error.reason === AbortReason.LOOP_STOP &&
+    ctx.sdkLastStepCalledTools &&
+    ctx.pendingToolMessages.size === 0 &&
+    ctx.lastParentId &&
+    endLoopNeedsAnswerStep(toolExecutionContext) &&
+    (!toolExecutionContext.headless || toolExecutionContext.relayReceiver)
+  ) {
+    const content = t("info.turnEndedAfterTools");
+    await ctx.dbWriter
+      .emitErrorMessage({
+        threadId,
+        errorType: StreamErrorType.TURN_ENDED_AFTER_TOOLS,
+        error: fail({
+          message: content,
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        content,
+        parentId: ctx.lastParentId,
+        sequenceId: ctx.lastSequenceId,
+        user,
+      })
+      .catch((failure: Error) => {
+        logger.error("[AI Stream] Failed to save endLoop notice", {
+          threadId,
+          streamRunId: ctx.streamRunId,
+          errorType: failure.name,
+        });
+      });
+  }
   const result = await AbortErrorHandler.handleAbortError({
     error,
     ctx: state.p.ctx,
@@ -581,7 +617,6 @@ export async function runAbortHandler(
     !cutOffStepFailedOver &&
     state.p.ctx.stepPricingStartedAt !== undefined
   ) {
-    const { ctx } = state.p;
     absorbProviderCutStep(
       state.p.modelConfig,
       {

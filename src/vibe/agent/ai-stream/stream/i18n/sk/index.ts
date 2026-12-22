@@ -591,6 +591,8 @@ export const translations: typeof enTranslations = {
     title: "Chyba prenosu odpovede",
   },
   info: {
+    turnEndedAfterTools:
+      "Model ukončil tento ťah po použití nástrojov. Tlačidlom „Pokračovať“ spustíš nový ťah s uloženými výsledkami.",
     streamInterrupted: "Odpoveď sa prerušila. Doterajší text sme uložili.",
     repetitionLoop:
       "Zastavené: model sa zacyklil a opakoval stále to isté. Odpoveď po toto miesto sme uložili.",

@@ -594,6 +594,8 @@ export const translations: typeof enTranslations = {
     title: "Error de transmisión",
   },
   info: {
+    turnEndedAfterTools:
+      "El modelo terminó este turno tras usar las herramientas. Pulsa «Continuar» para iniciar un nuevo turno con los resultados guardados.",
     streamInterrupted:
       "Se detuvo la generación. Se ha salvado la respuesta parcial.",
     repetitionLoop:

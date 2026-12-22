@@ -597,6 +597,8 @@ export const translations: typeof enTranslations = {
     title: "Errore di streaming",
   },
   info: {
+    turnEndedAfterTools:
+      "Il modello ha concluso il turno dopo aver usato gli strumenti. Seleziona «Continua» per iniziare un nuovo turno con i risultati salvati.",
     streamInterrupted:
       "La generazione e' stata fermata. La risposta parziale è stata salvata.",
     repetitionLoop:

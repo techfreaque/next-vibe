@@ -594,6 +594,8 @@ export const translations: typeof enTranslations = {
     title: "Kesalahan streaming",
   },
   info: {
+    turnEndedAfterTools:
+      "Model mengakhiri giliran ini setelah menjalankan alat. Pilih Lanjutkan untuk memulai giliran baru dengan hasil yang tersimpan.",
     streamInterrupted:
       "Pembuatan respons dihentikan. Bagian yang sudah dihasilkan tersimpan.",
     repetitionLoop:
