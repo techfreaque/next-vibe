@@ -30,6 +30,7 @@ import { forwardWireObserver } from "./stream-transport";
 const LOGGED_REFUSAL_CHARS = 500;
 
 const CONTENT_FILTER_FINISH = "content_filter";
+const REFUSAL_FINISH = "refusal";
 const STREAM_LINE_YIELD_BATCH = 64;
 
 type JsonObject = { [key: string]: JsonValue };
@@ -165,11 +166,15 @@ export function surfaceCompletionRefusal(
     const message = isJsonObject(choice.message) ? choice.message : null;
     const refusal = nonEmptyString(message?.refusal);
     const finishReason = nonEmptyString(choice.finish_reason);
-    if (!refusal || finishReason === CONTENT_FILTER_FINISH) {
+    const isRefusalFinish = finishReason === REFUSAL_FINISH;
+    if (
+      (!refusal && !isRefusalFinish) ||
+      finishReason === CONTENT_FILTER_FINISH
+    ) {
       return choice;
     }
     changed = true;
-    logRefusal(opts, refusal, {
+    logRefusal(opts, refusal ?? "", {
       streamed: false,
       outputBeforeRefusal:
         hasJsonText(message?.content) ||
@@ -278,7 +283,12 @@ export function surfaceStreamedRefusal(
         outputSeen = true;
       }
     }
-    if (refusal === "" || finishSurfaced || upstreamFinish === null) {
+    const isRefusalFinish = upstreamFinish === REFUSAL_FINISH;
+    if (
+      (refusal === "" && !isRefusalFinish) ||
+      finishSurfaced ||
+      upstreamFinish === null
+    ) {
       return line;
     }
     finishSurfaced = true;
@@ -288,7 +298,7 @@ export function surfaceStreamedRefusal(
     }
     logRefusal(opts, refusal, {
       streamed: true,
-      outputBeforeRefusal,
+      outputBeforeRefusal: refusal === "" ? outputSeen : outputBeforeRefusal,
       upstreamFinishReason: upstreamFinish,
       syntheticFinish: false,
     });

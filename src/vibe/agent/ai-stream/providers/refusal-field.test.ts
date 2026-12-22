@@ -318,4 +318,55 @@ describe("surfaceStreamedRefusal", () => {
       out.indexOf("[DONE]"),
     );
   });
+
+  it("maps finish_reason refusal with no delta.refusal to content_filter (prod V3on1p)", async () => {
+    clearRouteStalls();
+    const { reporter, infoMessages } = quietReporter();
+    const refusalFinishStream = (): Response =>
+      new Response(
+        [
+          { choices: [{ index: 0, delta: {}, finish_reason: "refusal" }] },
+        ]
+          .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+          .join("")
+          .concat("data: [DONE]\n\n"),
+        { status: 200, headers: { "content-type": "text/event-stream" } },
+      );
+    const result = streamText({
+      model: routeModel("NanoGPT", reporter, refusalFinishStream),
+      prompt: "hi",
+      maxRetries: 0,
+    });
+    expect(await result.text).toBe("");
+    expect(await result.finishReason).toBe("content-filter");
+    expect(infoMessages).toContain(
+      OperationalOutcome.PROVIDER_CONTENT_POLICY_REFUSAL,
+    );
+  });
+
+  it("maps non-streamed finish_reason refusal with no message.refusal to content_filter", async () => {
+    clearRouteStalls();
+    const { reporter, infoMessages } = quietReporter();
+    const refusalFinishCompletion = (): Response =>
+      Response.json({
+        choices: [
+          {
+            index: 0,
+            message: { role: "assistant", content: null },
+            finish_reason: "refusal",
+          },
+        ],
+        usage: { prompt_tokens: 4, completion_tokens: 0, total_tokens: 4 },
+      });
+    const generated = await generateText({
+      model: routeModel("NanoGPT", reporter, refusalFinishCompletion),
+      prompt: "hi",
+      maxRetries: 0,
+    });
+    expect(generated.text).toBe("");
+    expect(generated.finishReason).toBe("content-filter");
+    expect(infoMessages).toContain(
+      OperationalOutcome.PROVIDER_CONTENT_POLICY_REFUSAL,
+    );
+  });
 });
