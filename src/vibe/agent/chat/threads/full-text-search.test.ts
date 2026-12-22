@@ -39,6 +39,11 @@ beforeAll(async () => {
       uncensored_consent_at timestamp, uncensored_consent_version integer,
       public_rules_accepted_at timestamp, public_rules_version integer
     );
+    CREATE TABLE chat_public_bans (
+      id uuid PRIMARY KEY, account_ids uuid[] NOT NULL, reason text NOT NULL,
+      until timestamp with time zone, banned_at timestamp with time zone NOT NULL,
+      lifted_at timestamp with time zone
+    );
     CREATE TABLE chat_threads (
       id uuid PRIMARY KEY, user_id uuid, root_folder_id text, status text,
       title text NOT NULL, description text, system_prompt text, search_vector text,
@@ -46,6 +51,7 @@ beforeAll(async () => {
     );
     CREATE TABLE chat_messages (
       id uuid PRIMARY KEY, thread_id uuid, content text, role text,
+      author_id text, error_type text, error_code text,
       search_vector text, metadata jsonb, created_at timestamp DEFAULT now()
     );
   `);
