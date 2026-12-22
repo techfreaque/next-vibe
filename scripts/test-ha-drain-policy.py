@@ -450,8 +450,8 @@ class SoftDrainShellTest(DrainShellFixture):
         )
         self.assertEqual(proc.returncode, 0, proc.stdout)
 
-    def test_shed_prevents_both_full_and_soft_undrain(self):
-        for verb, args in (("edge-off", ("s2", "--wait")), ("soft-undrain", ()), ("app-undrain", ())):
+    def test_shed_prevents_soft_and_app_undrain_while_full_drain_is_active(self):
+        for verb, args in (("soft-undrain", ()), ("app-undrain", ())):
             with self.subTest(verb=verb):
                 proc = self.run_wait(
                     "leak", self.SOFT_ENV, verb=verb, args=args,
@@ -459,6 +459,76 @@ class SoftDrainShellTest(DrainShellFixture):
                 )
                 self.assertEqual(proc.returncode, 1, proc.stdout)
                 self.assertIn("held by CPU steal shedding", proc.stdout)
+
+    def test_edge_off_lifts_deploy_drain_and_keeps_steal_shed_for_auto_return(self):
+        def setup(root):
+            self.prepare_existing_drain(root)
+            (root / "caddy-drain" / "ai-drain.s2").write_text("2026-12-22T16:05:44Z\n")
+            curl = root / "bin" / "curl"
+            curl.write_text("#!/bin/sh\nprintf 'ready\\n200'\n")
+            curl.chmod(0o700)
+            systemd_run = root / "bin" / "systemd-run"
+            systemd_run.write_text("#!/bin/sh\nexit 0\n")
+            systemd_run.chmod(0o700)
+            (root / "scripts" / "ha-edge-canary.sh").write_text("#!/bin/sh\nexit 0\n")
+            (root / "scripts" / "ha-stage-next-assets.py").write_text("import sys; sys.exit(0)\n")
+            sleep = root / "bin" / "sleep"
+            sleep.write_text("#!/bin/sh\ntouch unexpected-sleep\n")
+            sleep.chmod(0o700)
+
+        def inspect(root):
+            self.assertEqual((root / "caddy-drain" / "shed.s2").read_text(), "CPU steal")
+            self.assertFalse((root / "caddy-drain" / "s2").exists())
+            self.assertFalse((root / "caddy-drain" / "ai-drain.s2").exists())
+            self.assertFalse((root / "zones" / "drain.s2").exists())
+            self.assertFalse((root / "unexpected-sleep").exists())
+
+        proc = self.run_wait(
+            "leak",
+            {**self.SOFT_ENV, "HA_PROBE_COOKIE_FILE": "/nonexistent/probe-cookie"},
+            verb="edge-off", args=("s2", "--wait"),
+            setup=setup, inspect=inspect,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("held peer-first by CPU steal shedding", proc.stdout)
+        self.assertIn("held out of DNS by CPU steal shedding (returns automatically on release)", proc.stdout)
+
+    def test_peer_edge_off_lifts_dns_drain_and_returns_ok_when_healthy_peer_is_shed(self):
+        def setup(root):
+            (root / "zones").mkdir()
+            (root / "zones" / "drain.s1").write_text("DNS drain")
+            curl = root / "bin" / "curl"
+            curl.write_text("#!/bin/sh\nprintf 'HTTP/2 200\\r\\nX-HA-Shed: host-cpu-steal\\r\\n'\n")
+            curl.chmod(0o700)
+            sleep = root / "bin" / "sleep"
+            sleep.write_text("#!/bin/sh\ntouch unexpected-sleep\n")
+            sleep.chmod(0o700)
+
+        def inspect(root):
+            self.assertFalse((root / "zones" / "drain.s1").exists())
+            self.assertFalse((root / "unexpected-sleep").exists())
+
+        proc = self.run_wait("leak", verb="edge-off", args=("s1", "--wait"), setup=setup, inspect=inspect)
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("held out of DNS by CPU steal shedding (returns automatically on release)", proc.stdout)
+
+    def test_peer_edge_off_wait_still_fails_when_shed_peer_is_unhealthy(self):
+        def setup(root):
+            (root / "zones").mkdir()
+            (root / "zones" / "drain.s1").write_text("DNS drain")
+            curl = root / "bin" / "curl"
+            curl.write_text("#!/bin/sh\nexit 22\n")
+            curl.chmod(0o700)
+            sleep = root / "bin" / "sleep"
+            sleep.write_text("#!/bin/sh\nexit 0\n")
+            sleep.chmod(0o700)
+
+        def inspect(root):
+            self.assertFalse((root / "zones" / "drain.s1").exists())
+
+        proc = self.run_wait("leak", verb="edge-off", args=("s1", "--wait"), setup=setup, inspect=inspect)
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        self.assertIn("not back in this box's zone after 90 s", proc.stdout)
 
     def test_soft_abort_under_steal_shed_lifts_soft_markers_and_keeps_shed(self):
         def setup(root):
@@ -481,21 +551,6 @@ class SoftDrainShellTest(DrainShellFixture):
         self.assertEqual(proc.returncode, 1, proc.stdout)
         self.assertIn("soft drain ceiling", proc.stdout)
         self.assertNotIn("held by CPU steal shedding", proc.stdout)
-
-    def test_peer_shed_header_preserves_the_dns_drain(self):
-        def setup(root):
-            (root / "zones").mkdir()
-            (root / "zones" / "drain.s1").write_text("DNS drain")
-            curl = root / "bin" / "curl"
-            curl.write_text("#!/bin/sh\nprintf 'HTTP/2 503\\r\\nX-HA-Shed: host-cpu-steal\\r\\n'\n")
-            curl.chmod(0o700)
-
-        def inspect(root):
-            self.assertEqual((root / "zones" / "drain.s1").read_text(), "DNS drain")
-
-        proc = self.run_wait("leak", verb="edge-off", args=("s1",), setup=setup, inspect=inspect)
-        self.assertEqual(proc.returncode, 1, proc.stdout)
-        self.assertIn("held by CPU steal shedding", proc.stdout)
 
     def test_swap_reports_shed_immediately_and_keeps_peer_serving(self):
         for verb in ("swap", "soft-swap"):

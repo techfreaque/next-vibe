@@ -170,6 +170,22 @@ require_unshed() {
   fi
 }
 
+# True when target is healthy and held out of DNS only by CPU steal shedding.
+# On target's own box the local shed marker is authoritative (caller already
+# verified local_probe and edge canary); on the peer, require HTTP 200 ready
+# with X-HA-Shed: host-cpu-steal so an unhealthy peer never short-circuits --wait.
+target_is_steal_shed() {
+  local target="$1" headers
+  if [ "$target" = "$NODE" ]; then
+    [ -f "$STEAL_SHED_MARKER" ]
+    return
+  fi
+  headers="$(curl -fsS --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 \
+    -D - -o /dev/null --resolve "${PROBE_HOST}:443:$(node_ip "$target")" \
+    "https://${PROBE_HOST}/_ha/ready" 2>/dev/null)" || return 1
+  grep -qi '^X-HA-Shed:[[:space:]]*host-cpu-steal' <<< "$headers"
+}
+
 # Warm a freshly started app before it takes traffic again: the first render
 # of a route after a start can take seconds (seen: 15 s for /en-US on a new
 # container). Help and incognito chat must answer before the handoff: these
@@ -342,9 +358,8 @@ cmd_edge_on() {
 }
 
 cmd_edge_off() {
-  local target="$1" wait="${2:-}"
+  local target="$1" wait="${2:-}" i
   check_node "$target"
-  require_unshed "$target"
   if [ "$target" = "$NODE" ]; then
     if [ -f "$CADDY_DRAIN_DIR/$NODE" ]; then
       warm_up || die "required warm-up page failed; keeping $NODE drained"
@@ -352,15 +367,27 @@ cmd_edge_off() {
       local_probe || die "this box's app fails the DB-backed probe after warm-up; keeping $NODE drained"
     fi
     bash scripts/ha-edge-canary.sh || die "edge canary failed; keeping $NODE drained"
-    require_unshed "$target"
     rm -f "$CADDY_DRAIN_DIR/$NODE" "$AI_DRAIN_MARKER"
-    log "caddy: $NODE serves its own traffic again"
+    if [ -f "$STEAL_SHED_MARKER" ]; then
+      log "caddy: $NODE deploy drain lifted; held peer-first by CPU steal shedding (returns automatically on release)"
+    else
+      log "caddy: $NODE serves its own traffic again"
+    fi
   fi
   rm -f "$ZONE_DIR/drain.$target"
   [ "$wait" = "--wait" ] || return 0
   # Re-added after RISE_THRESHOLD (2) passing probes (~4-6 s at 2 s sweep; 90 s cap covers legacy 10 s daemons).
-  for _ in $(seq 1 90); do
+  # If target is held by CPU steal shedding (healthy, with X-HA-Shed: host-cpu-steal),
+  # ha-dns-health keeps it out of the zone while the peer serves and restores it
+  # automatically as soon as steal-shed.py removes shed.<target>.
+  for i in $(seq 1 90); do
     zone_has "$target" && { log "dns: $target back in this box's zone"; return 0; }
+    if [ "$target" = "$NODE" ] || [ $((i % 5)) -eq 1 ]; then
+      if target_is_steal_shed "$target"; then
+        log "dns: $target deploy drain lifted; held out of DNS by CPU steal shedding (returns automatically on release)"
+        return 0
+      fi
+    fi
     sleep 1
   done
   log "WARN: $target not back in this box's zone after 90 s (probe failing?)"
