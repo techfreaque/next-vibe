@@ -120,4 +120,108 @@ describe("generateMusicWithModelsLab", () => {
     error.mockRestore();
     expect(result).toMatchObject({ success: false, failureKind: "providerBalance" });
   });
+
+  it("resubmits once when ModelsLab returns a transient provider-side failure on submit (prod CqwxmkBvdIUd-eqc)", async () => {
+    const error = spyOn(params.logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(params.logger, "info").mockImplementation(() => undefined);
+    let calls = 0;
+    const handler = async (): Promise<Response> => {
+      calls += 1;
+      if (calls === 1) {
+        return Response.json(
+          {
+            status: "failed",
+            id: 5229039,
+            message: "Request failed, try new API call",
+          },
+          { headers },
+        );
+      }
+      return Response.json(
+        { status: "success", id: 5229040, output: [audioUrl] },
+        { headers },
+      );
+    };
+    const result = await generateMusicWithModelsLab({
+      ...params,
+      fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    });
+    expect(calls).toBe(2);
+    expect(result).toMatchObject({
+      success: true,
+      data: { audioUrl, providerJobId: "5229040" },
+    });
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      "[ModelsLab Music] Recovered after resubmitting",
+      expect.objectContaining({
+        providerModel: "sonauto_song",
+        providerJobId: "5229040",
+        outcome: "recovered-via-retry",
+        attempts: [
+          expect.objectContaining({
+            stage: "submit",
+            status: "failed",
+            jobId: "5229039",
+          }),
+        ],
+      }),
+    );
+    error.mockRestore();
+    info.mockRestore();
+  });
+
+  it("resubmits once when a polled job fails on ModelsLab's side and logs exhausted if both fail", async () => {
+    const error = spyOn(params.logger, "error").mockImplementation(() => undefined);
+    const requests: string[] = [];
+    const handler = async (input: RequestInfo | URL): Promise<Response> => {
+      requests.push(String(input));
+      if (requests.length === 1) {
+        return Response.json(
+          { status: "processing", fetch_result: fetchUrl, eta: 1, id: 101 },
+          { headers },
+        );
+      }
+      if (requests.length === 2) {
+        return Response.json(
+          {
+            status: "failed",
+            id: 101,
+            message: "Request failed, try new API call",
+          },
+          { headers },
+        );
+      }
+      return Response.json(
+        {
+          status: "failed",
+          id: 102,
+          message: "Request failed, try new API call",
+        },
+        { headers },
+      );
+    };
+    const result = await generateMusicWithModelsLab({
+      ...params,
+      fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    });
+    expect(requests).toEqual([
+      "https://modelslab.com/api/v7/voice/music-gen",
+      fetchUrl,
+      "https://modelslab.com/api/v7/voice/music-gen",
+    ]);
+    expect(result).toMatchObject({ success: false, failureKind: "unknown" });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[ModelsLab Music] Generation response failed",
+      expect.objectContaining({
+        outcome: "exhausted",
+        attempts: [
+          expect.objectContaining({ stage: "poll", jobId: "101" }),
+          expect.objectContaining({ stage: "submit", jobId: "102" }),
+        ],
+      }),
+    );
+    error.mockRestore();
+  });
 });
