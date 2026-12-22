@@ -109,7 +109,10 @@ import {
 import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
 import { toolInputPreviewSchema } from "../../providers/shared/tool-call-delta-buffer";
 import { readNanoGptStreamReceiptId } from "../../providers/shared/upstream-cost";
-import { rememberAnnouncedImageCap } from "../context/attachments";
+import {
+  capModelMessageImages,
+  rememberAnnouncedImageCap,
+} from "../context/attachments";
 import {
   minimumOutputTokens,
   promptFitsContextWindow,
@@ -126,6 +129,7 @@ import {
 } from "../core/constants";
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import { settleInterruptedToolMessages } from "../core/db-writer/tools";
+import { ProviderFactory } from "../core/infra";
 import type { InlineThinkEvent } from "../core/inline-think-splitter";
 import { takeNativeWireCharge } from "../core/native-run-meter";
 import { computeOutputCap, type OutputCap } from "../core/output-cost-cap";
@@ -135,6 +139,7 @@ import {
 } from "../core/output-token-limit";
 import {
   isLoggedUncensoredRouteFilter,
+  nextWiderContextRoute,
   withRouteRefusalFailover,
 } from "../core/route-refusal-failover";
 import {
@@ -261,10 +266,45 @@ export interface FinishedModelCall {
 }
 
 interface PreparedStep {
+  model?: LanguageModel;
   messages?: ModelMessage[];
   toolChoice?: "none";
   maxOutputTokens?: number;
   instructions?: SystemModelMessage[];
+}
+
+function messagesHaveImageInput(messages: readonly ModelMessage[]): boolean {
+  for (const message of messages) {
+    if (message.role === "user" && Array.isArray(message.content)) {
+      for (const part of message.content) {
+        if (
+          part.type === "image" ||
+          (part.type === "file" &&
+            part.mediaType.toLowerCase().startsWith("image/"))
+        ) {
+          return true;
+        }
+      }
+    } else if (message.role === "tool" && Array.isArray(message.content)) {
+      for (const part of message.content) {
+        if (part.type === "tool-result" && part.output.type === "content") {
+          for (const entry of part.output.value) {
+            if (
+              entry.type === "image-data" ||
+              entry.type === "image-url" ||
+              entry.type === "image-file-id" ||
+              ("mediaType" in entry &&
+                typeof entry.mediaType === "string" &&
+                entry.mediaType.toLowerCase().startsWith("image/"))
+            ) {
+              return true;
+            }
+          }
+        }
+      }
+    }
+  }
+  return false;
 }
 
 function cachedSystemInstructions(systemPrompt: string): SystemModelMessage[] {
@@ -811,6 +851,108 @@ export class StreamLoop implements StreamLoopState {
     return routeLimit;
   }
 
+  private buildLanguageModel(): ReturnType<
+    StreamLoop["p"]["provider"]["chat"]
+  > {
+    const { modelConfig, user, threadId } = this.p;
+    const routeModel = this.p.provider.chat(modelConfig.providerModel);
+    if (modelConfig.apiProvider === ApiProvider.NANO_GPT) {
+      // The route model itself, never the refusal-failover wrapper below: its
+      // mid-stream failover requests (and their count) live on the NanoGPT
+      // model class, which the wrapper hides. Prod 2026-12-15: every
+      // NanoGPT -> OpenUncensored failover request went unbilled.
+      this.failoverBillingModel = routeModel;
+    }
+    // A NanoGPT refusal before any output (content-policy 400, paused model
+    // family 403) sends the request once to the model's next route
+    // (core/route-refusal-failover.ts, shared with compaction).
+    return routeModel.specificationVersion === "v4"
+      ? withRouteRefusalFailover(
+          routeModel,
+          modelConfig,
+          {
+            user,
+            logger: this.p.logger,
+            toolExecutionContext: this.p.toolExecutionContext,
+            threadId,
+            source: "chat",
+            timing: this.p.timing,
+          },
+          (next, provider) => {
+            // The steps so far were served (and are billed) by the route
+            // this request leaves; finalize gives each route its own row.
+            this.servedRouteSwitches.push({
+              modelConfig: this.p.modelConfig,
+              counters: TokenAccumulator.snapshot(this.p.ctx),
+              providerJobCount: this.p.ctx.providerJobIds.length,
+            });
+            this.p.modelConfig = next;
+            this.p.provider = provider;
+          },
+        )
+      : routeModel;
+  }
+
+  private async trySwitchToWiderContextRoute(
+    inputTokens: number,
+    messages: readonly ModelMessage[],
+    recordSwitch: boolean,
+  ): Promise<ReturnType<StreamLoop["buildLanguageModel"]> | undefined> {
+    const prev = this.p.modelConfig;
+    const reservedOutputTokens = minimumOutputTokens(prev.maxOutputTokens);
+    if (
+      promptFitsContextWindow(
+        inputTokens,
+        prev.contextWindow,
+        reservedOutputTokens,
+      )
+    ) {
+      return undefined;
+    }
+    const next = await nextWiderContextRoute(
+      prev,
+      inputTokens,
+      this.p.user,
+      this.p.threadId,
+      messagesHaveImageInput(messages),
+    );
+    if (!next) {
+      return undefined;
+    }
+    if (recordSwitch) {
+      this.servedRouteSwitches.push({
+        modelConfig: prev,
+        counters: TokenAccumulator.snapshot(this.p.ctx),
+        providerJobCount: this.p.ctx.providerJobIds.length,
+      });
+    }
+    this.p.modelConfig = next;
+    this.p.provider = ProviderFactory.getProviderForModel(
+      next,
+      this.p.logger,
+      this.p.toolExecutionContext,
+    );
+    this.p.logger.info(
+      "[AI Stream] Switched to wider-context route of the same model",
+      {
+        threadId: this.p.threadId,
+        model: next.id,
+        fromProvider: prev.apiProvider,
+        fromProviderModel: prev.providerModel,
+        fromContextWindow: prev.contextWindow,
+        toProvider: next.apiProvider,
+        toProviderModel: next.providerModel,
+        toContextWindow: next.contextWindow,
+        inputTokens,
+      },
+    );
+    const switchedModel = this.buildLanguageModel();
+    if (this.wireBillingModel) {
+      this.wireBillingModel = switchedModel;
+    }
+    return switchedModel;
+  }
+
   private async refuseOversizedStep(
     inputTokens: number,
   ): Promise<ErrorResponseType | undefined> {
@@ -951,7 +1093,7 @@ export class StreamLoop implements StreamLoopState {
       nextMessages,
       stepNumber,
     );
-    const messages = prepared.messages ?? nextMessages;
+    let messages = prepared.messages ?? nextMessages;
     const { ctx } = this.p;
     const systemPrompt = project
       ? await project.refresh(
@@ -960,13 +1102,34 @@ export class StreamLoop implements StreamLoopState {
           ctx.dbWriter.assistantEmbedPromise ?? undefined,
         )
       : this.lastPromptSystem;
-    const { cap, inputTokens } = await this.checkNextStepBudget(
+    let effectiveBudgetModel = budgetModel;
+    let { cap, inputTokens } = await this.checkNextStepBudget(
       messages,
       systemPrompt,
       priorPromptEstimate,
       stepNumber,
-      budgetModel,
+      effectiveBudgetModel,
     );
+    const switchedModel = await this.trySwitchToWiderContextRoute(
+      inputTokens,
+      messages,
+      true,
+    );
+    if (switchedModel) {
+      messages = capModelMessageImages(messages, this.p.modelConfig);
+      effectiveBudgetModel = await getOpenUncensoredBudgetModel(
+        switchedModel,
+        this.p.modelConfig,
+        this.p.streamAbortController.signal,
+      );
+      ({ cap, inputTokens } = await this.checkNextStepBudget(
+        messages,
+        systemPrompt,
+        priorPromptEstimate,
+        stepNumber,
+        effectiveBudgetModel,
+      ));
+    }
     const contextRefusal = await this.refuseOversizedStep(inputTokens);
     if (contextRefusal) {
       this.inferenceRefusal = contextRefusal;
@@ -979,7 +1142,7 @@ export class StreamLoop implements StreamLoopState {
     // pool (parallel turns, sub-agents) must not be able to spend its credits.
     const endHold = this.p.timing?.stepPreparation(stepNumber, "creditHoldMs");
     const held = await this.creditHolds
-      .reserve({ inputTokens, cap, budgetModel })
+      .reserve({ inputTokens, cap, budgetModel: effectiveBudgetModel })
       .finally(() => endHold?.());
     if (held.kind !== "granted") {
       const { logger, modelConfig, threadId, user } = this.p;
@@ -1049,6 +1212,7 @@ export class StreamLoop implements StreamLoopState {
     ctx.estimatedInputTokens = inputTokens;
     return {
       ...prepared,
+      ...(switchedModel ? { model: switchedModel } : {}),
       messages,
       maxOutputTokens,
       ...(project
@@ -1224,48 +1388,6 @@ export class StreamLoop implements StreamLoopState {
       ctx.abortHandled = true;
       return;
     }
-    const routeModel = this.p.provider.chat(modelConfig.providerModel);
-    if (modelConfig.apiProvider === ApiProvider.NANO_GPT) {
-      // The route model itself, never the refusal-failover wrapper below: its
-      // mid-stream failover requests (and their count) live on the NanoGPT
-      // model class, which the wrapper hides. Prod 2026-12-15: every
-      // NanoGPT -> OpenUncensored failover request went unbilled.
-      this.failoverBillingModel = routeModel;
-    }
-    // A NanoGPT refusal before any output (content-policy 400, paused model
-    // family 403) sends the request once to the model's next route
-    // (core/route-refusal-failover.ts, shared with compaction).
-    const languageModel =
-      routeModel.specificationVersion === "v4"
-        ? withRouteRefusalFailover(
-            routeModel,
-            modelConfig,
-            {
-              user,
-              logger: this.p.logger,
-              toolExecutionContext: this.p.toolExecutionContext,
-              threadId,
-              source: "chat",
-              timing: this.p.timing,
-            },
-            (next, provider) => {
-              // The steps so far were served (and are billed) by the route
-              // this request leaves; finalize gives each route its own row.
-              this.servedRouteSwitches.push({
-                modelConfig: this.p.modelConfig,
-                counters: TokenAccumulator.snapshot(this.p.ctx),
-                providerJobCount: this.p.ctx.providerJobIds.length,
-              });
-              this.p.modelConfig = next;
-              this.p.provider = provider;
-            },
-          )
-        : routeModel;
-    const budgetModel = await getOpenUncensoredBudgetModel(
-      languageModel,
-      modelConfig,
-      this.p.streamAbortController.signal,
-    );
     // JSON-reparse sanitizes tool results containing Drizzle dates before the
     // SDK validates messages. Price the same prompt we will actually send.
     const cleaned =
@@ -1273,12 +1395,28 @@ export class StreamLoop implements StreamLoopState {
         .array(modelMessageSchema)
         .safeParse(JSON.parse(JSON.stringify(this.p.messages))).data ??
       this.p.messages;
-    const messages = this.p.tools
+    const baseMessages = this.p.tools
       ? this.answerUnansweredToolCalls({ messages: cleaned }, cleaned, 0)
           .messages
       : cleaned;
+    let messages = capModelMessageImages(baseMessages, this.p.modelConfig);
+    let inputTokens = await this.estimateStepInput(messages);
+    const switchedInitialModel = await this.trySwitchToWiderContextRoute(
+      inputTokens,
+      messages,
+      false,
+    );
+    if (switchedInitialModel) {
+      messages = capModelMessageImages(baseMessages, this.p.modelConfig);
+      inputTokens = await this.estimateStepInput(messages);
+    }
+    const languageModel = switchedInitialModel ?? this.buildLanguageModel();
+    const budgetModel = await getOpenUncensoredBudgetModel(
+      languageModel,
+      this.p.modelConfig,
+      this.p.streamAbortController.signal,
+    );
     const remainingCredits = this.remainingCredits();
-    const inputTokens = await this.estimateStepInput(messages);
     ctx.estimatedInputTokens = inputTokens;
     const contextRefusal = await this.refuseOversizedStep(inputTokens);
     if (contextRefusal) {

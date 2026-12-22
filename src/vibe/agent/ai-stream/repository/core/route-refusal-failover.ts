@@ -66,6 +66,10 @@ import {
   PROVIDER_FAILURE_PENDING_HEADER,
 } from "../../providers/shared/provider-failure-receipt";
 import type { AiStreamT } from "../../stream/i18n";
+import {
+  minimumOutputTokens,
+  promptFitsContextWindow,
+} from "../context/token-budget";
 import { upstreamHttpAttempt } from "../errors/error-utils";
 import { promptOwesNoAnswer } from "../loop/helpers";
 import { isStreamAbort } from "./constants";
@@ -111,6 +115,39 @@ export async function nextRouteAfter(
     isUnsuitable,
   );
   // The availability filter already left out routes without a key here.
+  return isUnsuitable(next) ? undefined : next;
+}
+
+/**
+ * A wider-context route of the SAME model when the current route's context
+ * window cannot fit `inputTokens` (prod 2026-12-21 d8L0nDBW: DeepSeek V4.1
+ * Flash 1214 on NanoGPT dealignai with 262,144 context refused a 266,198-token
+ * prompt while sibling 1,000,000-token routes of the same model were available).
+ */
+export async function nextWiderContextRoute(
+  current: ChatModelOption,
+  inputTokens: number,
+  user: JwtPayloadType,
+  threadId: string | null,
+  needsImageInput = false,
+): Promise<ChatModelOption | undefined> {
+  const isUnsuitable = (option: ChatModelOption): boolean =>
+    (option.apiProvider === current.apiProvider &&
+      option.providerModel === current.providerModel) ||
+    !promptFitsContextWindow(
+      inputTokens,
+      option.contextWindow,
+      minimumOutputTokens(option.maxOutputTokens),
+    ) ||
+    (needsImageInput && !option.inputs.includes("image")) ||
+    isRouteStalled(option, undefined, threadId ?? undefined) ||
+    isQuotaRouteShort(option, null);
+  const next = getChatModelForUser(
+    current.id,
+    user,
+    await getEnvAvailability(),
+    isUnsuitable,
+  );
   return isUnsuitable(next) ? undefined : next;
 }
 

@@ -5,6 +5,8 @@
 
 import "server-only";
 
+import type { ModelMessage } from "ai";
+
 import type { ChatMessage } from "../../../chat/db";
 import { ApiProvider } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
@@ -168,6 +170,160 @@ export function attachmentsOverNativeCap(
     ...overVideos,
     ...images.slice(0, firstNativeImage).map(({ id }) => id),
   ]);
+}
+
+const OMITTED_IMAGE_NOTE =
+  "[Earlier image omitted to stay within this route's image limit]";
+
+function isImageMediaType(mediaType: string | undefined): boolean {
+  if (!mediaType) {
+    return false;
+  }
+  const lower = mediaType.toLowerCase();
+  return lower === "image" || lower.startsWith("image/");
+}
+
+function isVideoMediaType(mediaType: string | undefined): boolean {
+  if (!mediaType) {
+    return false;
+  }
+  const lower = mediaType.toLowerCase();
+  return lower === "video" || lower.startsWith("video/");
+}
+
+function isToolResultImageEntry(
+  entry: Extract<
+    Extract<
+      Extract<ModelMessage, { role: "tool" }>["content"][number],
+      { type: "tool-result" }
+    >["output"],
+    { type: "content" }
+  >["value"][number],
+): boolean {
+  if (
+    entry.type === "image-data" ||
+    entry.type === "image-url" ||
+    entry.type === "image-file-id"
+  ) {
+    return true;
+  }
+  return "mediaType" in entry && isImageMediaType(entry.mediaType);
+}
+
+/**
+ * Cap total image parts across prepared `ModelMessage[]` (user attachments AND
+ * tool-result images) to the route's native image limit. `attachmentsOverNativeCap`
+ * only sees user-message attachments before conversion; a multi-step tool loop
+ * can still accumulate image-bearing tool results past the provider's cap
+ * (prod 2026-12-21 cxvuMESM: 12 images across 18 tool messages sent to
+ * NanoGPT `obliteratus/kimi-k3.1-pro-obliterated`, cap 10).
+ * Keeps the newest images and replaces older ones with a concise text note.
+ */
+export function capModelMessageImages(
+  messages: ModelMessage[],
+  model: Pick<ChatModelOption, "apiProvider" | "providerModel"> | undefined,
+): ModelMessage[] {
+  if (model === undefined) {
+    return messages;
+  }
+  const route = `${model.apiProvider}:${model.providerModel}`;
+  const imageLimit = nativeImageCap(route);
+  const mixedImageLimit = NATIVE_IMAGE_PARTS_WITH_VIDEO[route];
+  if (imageLimit === undefined && mixedImageLimit === undefined) {
+    return messages;
+  }
+
+  let totalImages = 0;
+  let hasVideo = false;
+  for (const message of messages) {
+    if (message.role === "user" && Array.isArray(message.content)) {
+      for (const part of message.content) {
+        if (
+          part.type === "image" ||
+          (part.type === "file" && isImageMediaType(part.mediaType))
+        ) {
+          totalImages++;
+        } else if (part.type === "file" && isVideoMediaType(part.mediaType)) {
+          hasVideo = true;
+        }
+      }
+    } else if (message.role === "tool" && Array.isArray(message.content)) {
+      for (const part of message.content) {
+        if (part.type === "tool-result" && part.output.type === "content") {
+          for (const entry of part.output.value) {
+            if (isToolResultImageEntry(entry)) {
+              totalImages++;
+            } else if (
+              "mediaType" in entry &&
+              isVideoMediaType(entry.mediaType)
+            ) {
+              hasVideo = true;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const effectiveLimit = hasVideo
+    ? (mixedImageLimit ?? imageLimit)
+    : imageLimit;
+  if (effectiveLimit === undefined || totalImages <= effectiveLimit) {
+    return messages;
+  }
+
+  let toDrop = totalImages - effectiveLimit;
+  return messages.map((message): ModelMessage => {
+    if (toDrop <= 0) {
+      return message;
+    }
+    if (message.role === "user" && Array.isArray(message.content)) {
+      let changed = false;
+      const nextContent = message.content.map((part) => {
+        if (
+          toDrop > 0 &&
+          (part.type === "image" ||
+            (part.type === "file" && isImageMediaType(part.mediaType)))
+        ) {
+          toDrop--;
+          changed = true;
+          return { type: "text" as const, text: OMITTED_IMAGE_NOTE };
+        }
+        return part;
+      });
+      return changed ? { ...message, content: nextContent } : message;
+    }
+    if (message.role === "tool" && Array.isArray(message.content)) {
+      let changed = false;
+      const nextContent = message.content.map((part) => {
+        if (
+          toDrop > 0 &&
+          part.type === "tool-result" &&
+          part.output.type === "content"
+        ) {
+          let partChanged = false;
+          const nextValue = part.output.value.map((entry) => {
+            if (toDrop > 0 && isToolResultImageEntry(entry)) {
+              toDrop--;
+              partChanged = true;
+              return { type: "text" as const, text: OMITTED_IMAGE_NOTE };
+            }
+            return entry;
+          });
+          if (partChanged) {
+            changed = true;
+            return {
+              ...part,
+              output: { ...part.output, value: nextValue },
+            };
+          }
+        }
+        return part;
+      });
+      return changed ? { ...message, content: nextContent } : message;
+    }
+    return message;
+  });
 }
 
 // ─── Stage: filter (attachment strip / variant injection, native-support) ───

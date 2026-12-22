@@ -60,6 +60,7 @@ import {
   isLoggedUncensoredRouteFilter,
   logRouteRefusalOutcome,
   modelFamilyPausedMessage,
+  nextWiderContextRoute,
   withRouteRefusalFailover,
 } from "./route-refusal-failover";
 import { ToolExecutionContextImpl } from "./stream";
@@ -1323,5 +1324,46 @@ describe("empty close after the written answer", () => {
       "[Route failover] Provider returned repeated empty responses",
       expect.objectContaining({ kind: "upstream-empty-response" }),
     );
+  });
+});
+
+describe("nextWiderContextRoute (prod 2026-12-21 d8L0nDBWCMdHwl8s)", () => {
+  it("picks a sibling route of the same model whose context window fits the prompt", async () => {
+    const dealign = chatModelOptionsPool.find(
+      (option) =>
+        option.id === ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED &&
+        option.providerModel === "dealignai/deepseek-v4.1-flash-1214-uncensored",
+    );
+    expect(dealign).toBeDefined();
+    if (!dealign) {
+      return;
+    }
+    expect(dealign.contextWindow).toBe(262_144);
+    const wider = await nextWiderContextRoute(
+      dealign,
+      266_198,
+      user,
+      null,
+      false,
+    );
+    expect(wider).toBeDefined();
+    expect(wider?.id).toBe(dealign.id);
+    expect(wider?.providerModel).not.toBe(dealign.providerModel);
+    expect(wider?.contextWindow).toBeGreaterThan(266_198 + 4096);
+  });
+
+  it("returns undefined when no route of the model can fit the prompt", async () => {
+    const dealign = chatModelOptionsPool.find(
+      (option) =>
+        option.id === ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED &&
+        option.providerModel === "dealignai/deepseek-v4.1-flash-1214-uncensored",
+    );
+    expect(dealign).toBeDefined();
+    if (!dealign) {
+      return;
+    }
+    expect(
+      await nextWiderContextRoute(dealign, 1_100_000, user, null, false),
+    ).toBeUndefined();
   });
 });

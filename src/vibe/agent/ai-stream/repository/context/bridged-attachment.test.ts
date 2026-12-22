@@ -6,6 +6,7 @@
  */
 
 import { describe, expect, it } from "bun:test";
+import type { ModelMessage } from "ai";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import {
   DefaultFolderId,
@@ -32,6 +33,7 @@ import {
 import {
   supportsAttachmentNatively,
   attachmentsOverNativeCap,
+  capModelMessageImages,
   rememberAnnouncedImageCap,
 } from "./attachments";
 import { toAiSdkMessage, toAiSdkMessages } from "./convert";
@@ -608,5 +610,63 @@ describe("over-cap images are bridged by gap-fill (prod 2026-12-19 cxvuMESMEw7e-
       ),
     ).toBe(true);
     expect(attachmentPartNeedsBridge({ type: "text" }, ["text"])).toBe(false);
+  });
+
+  it("caps combined user and tool-result images in ModelMessage[] to the route limit", () => {
+    expect(kimiNano).toBeDefined();
+    if (!kimiNano) {
+      return;
+    }
+    const toolImageMsg = (id: number): ModelMessage => ({
+      role: "tool",
+      content: [
+        {
+          type: "tool-result",
+          toolCallId: `call-${id}`,
+          toolName: "view_image",
+          output: {
+            type: "content",
+            value: [
+              { type: "text", text: `frame ${id}` },
+              {
+                type: "image-data",
+                data: "iVBORw0KGgo=",
+                mediaType: "image/png",
+              },
+            ],
+          },
+        },
+      ],
+    });
+    const messages: ModelMessage[] = [
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "compare these" },
+          { type: "image", image: "iVBORw0KGgo=", mediaType: "image/png" },
+          { type: "image", image: "iVBORw0KGgo=", mediaType: "image/png" },
+        ],
+      },
+      ...Array.from({ length: 10 }, (_, idx) => toolImageMsg(idx + 1)),
+    ];
+    const capped = capModelMessageImages(messages, kimiNano);
+    const remainingUserImages =
+      capped[0]?.role === "user" && Array.isArray(capped[0].content)
+        ? capped[0].content.filter((part) => part.type === "image")
+        : [];
+    const remainingToolImages = capped.slice(1).flatMap((msg) =>
+      msg.role === "tool" && Array.isArray(msg.content)
+        ? msg.content.flatMap((part) =>
+            part.type === "tool-result" && part.output.type === "content"
+              ? part.output.value.filter((entry) => entry.type === "image-data")
+              : [],
+          )
+        : [],
+    );
+    // 2 user images + 10 tool images = 12 -> oldest 2 omitted, newest 10 kept.
+    expect(remainingUserImages).toHaveLength(0);
+    expect(remainingToolImages).toHaveLength(10);
+    // Under-cap returns the exact same array reference.
+    expect(capModelMessageImages(capped, kimiNano)).toBe(capped);
   });
 });

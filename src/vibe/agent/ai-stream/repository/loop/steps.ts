@@ -21,6 +21,7 @@ import { withActiveProviderReceiptId } from "../../../shared/provider-job-id";
 import { TtsSynthesis } from "../../../text-to-speech/synthesis";
 import { settledBudgetCredits } from "../../../usage-meter/budget";
 import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";
+import { capModelMessageImages } from "../context/attachments";
 import { shrinkConsumedToolResults } from "../context/old-tool-result-shrink";
 import { truncateToContextWindow } from "../context/token-budget";
 import {
@@ -485,7 +486,10 @@ export async function prepareStep(
   ).finally(() => cortexDone?.());
 
   return {
-    messages: sanitizeStepMessages(withFinalStepNote(updatedMessages)),
+    messages: capModelMessageImages(
+      sanitizeStepMessages(withFinalStepNote(updatedMessages)),
+      state.p.modelConfig,
+    ),
     ...finalStepGuard,
   };
 }
