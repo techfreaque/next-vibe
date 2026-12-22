@@ -231,6 +231,8 @@ function nanoGptErrorStructure(
           error?.error.code === "model_overloaded" ||
           /\btemporarily overloaded\b/i.test(error?.error.message ?? ""),
         preferAlternateOnOverload,
+        error?.error.type === "server_error" &&
+          error?.error.code === "upstream_response_error",
       ),
   };
 }
@@ -246,6 +248,7 @@ function nanoGptRetriesStatus(
   htmlEdgeError: boolean,
   upstreamRateLimited = false,
   preferAlternateOnOverload = false,
+  upstreamServerError = false,
 ): boolean {
   if (
     headers.has(REPEATED_EMPTY_RESPONSE_HEADER) ||
@@ -253,6 +256,9 @@ function nanoGptRetriesStatus(
     headers.has(PROVIDER_MODEL_HELD_HEADER)
   ) {
     return false;
+  }
+  if (status === 400 && upstreamServerError) {
+    return true;
   }
   if (status !== 429 && status !== 502 && status !== 503) {
     return status === 408 || status === 409 || status >= 500;
@@ -375,6 +381,13 @@ async function normalizeModelUnavailable(
 const nanoGptContentPolicySchema = z.object({
   error: z.object({
     code: z.literal("content_policy_violation"),
+  }),
+});
+
+const nanoGptUpstreamServerErrorSchema = z.object({
+  error: z.object({
+    type: z.literal("server_error"),
+    code: z.literal("upstream_response_error"),
   }),
 });
 
@@ -1495,6 +1508,15 @@ export function createNanoGPT(
                 schema: nanoGptInvalidRequestSchema,
               })
             : undefined;
+        const upstreamServerError =
+          response.status === 400 && !upstreamError.isHtmlPage
+            ? (
+                await safeParseJSON({
+                  text: upstreamError.body,
+                  schema: nanoGptUpstreamServerErrorSchema,
+                })
+              ).success
+            : false;
         const requestErrorCode =
           (rateLimited || response.status === 502) && !upstreamError.isHtmlPage
             ? await safeParseJSON({
@@ -1504,7 +1526,9 @@ export function createNanoGPT(
             : undefined;
         const upstreamErrorCode = requestErrorCode?.success
           ? requestErrorCode.value.error.code
-          : null;
+          : upstreamServerError
+            ? "upstream_response_error"
+            : null;
         const retryDelayMs = rateLimited
           ? nanoGptRetryDelayMs(response.headers)
           : NaN;
@@ -1541,6 +1565,8 @@ export function createNanoGPT(
                 response.headers,
                 upstreamError.isHtmlPage,
                 upstreamRateLimited,
+                false,
+                upstreamServerError,
               );
         // The bridge may move on without imposing a new hold on unrelated
         // chat requests that can still use the provider's short retry window.

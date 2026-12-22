@@ -1796,4 +1796,51 @@ describe("NanoGPT provider account hold", () => {
       );
       clearRouteStalls();
     });
+
+    it("retries HTTP 400 server_error upstream_response_error (prod 2RQIf3xk)", async () => {
+      const reporter = createEndpointLogger(false, "en-US");
+      const error = spyOn(reporter, "error").mockImplementation(
+        () => undefined,
+      );
+      const upstreamServerError400 = (): Response =>
+        Response.json(
+          {
+            error: {
+              code: "upstream_response_error",
+              message: "upstream_response_error",
+              param: null,
+              type: "server_error",
+            },
+          },
+          {
+            status: 400,
+            statusText: "Bad Request",
+            headers: { "retry-after-ms": "1" },
+          },
+        );
+
+      const recoverFetch = mock(async () => completion()).mockImplementationOnce(
+        async () => upstreamServerError400(),
+      );
+      const model = createNanoGPT(
+        reporter,
+        Object.assign(recoverFetch, { preconnect: fetch.preconnect }),
+      ).chat("openuncensored/deepseek-v4.1-flash-1214-uncensored");
+
+      const recovered = await generateText({
+        model,
+        prompt: "Offline fixture",
+      });
+      expect(recovered.text).toBe("Complete");
+      expect(recoverFetch).toHaveBeenCalledTimes(2);
+      expect(error).toHaveBeenCalledWith(
+        "[NanoGPT] API Error",
+        expect.objectContaining({
+          status: 400,
+          upstreamErrorCode: "upstream_response_error",
+          recovered: true,
+          retryEvidence: expect.objectContaining({ failedAttempts: 1 }),
+        }),
+      );
+    });
   });
