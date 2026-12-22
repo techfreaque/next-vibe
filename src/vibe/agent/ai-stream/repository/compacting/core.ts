@@ -869,11 +869,12 @@ export async function runCompactingLLM(params: {
   let toolCallCount = 0;
   const requestStartedAt = Date.now();
   const monotonicStartedAt = performance.now();
-  // The full GLM route exhausted the entire summary budget on reasoning at
-  // high effort. Request low effort for its summaries to leave room for text.
+  // Full GLM and Kimi have both spent the summary budget on reasoning before
+  // emitting any text. Request low effort for these summaries.
   const openUncensoredSummaryEffort = new Map<string, "low" | "high">([
     [ChatModelId.GLM_5_3_UNCENSORED, "low"],
     [ChatModelId.GLM_5_3_FLASH_UNCENSORED, "high"],
+    [ChatModelId.KIMI_K3_1_PRO_UNCENSORED, "low"],
   ]);
   const requestedReasoningEffort =
     modelConfig.apiProvider === ApiProvider.OPENUNCENSORED

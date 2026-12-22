@@ -87,6 +87,7 @@ it.each([
   { outcome: "outer-stream" },
   { outcome: "length-finish" },
   { outcome: "flagship-summary" },
+  { outcome: "kimi-summary" },
   { outcome: "nano-gpt-qwen-summary" },
   { outcome: "minimax-summary" },
   { outcome: "input-unaffordable" },
@@ -99,8 +100,9 @@ it.each([
     const nearParasailWindow = outcome === "near-parasail-window";
     const minimaxSummary = outcome === "minimax-summary";
     const nanoGptSummary = outcome === "nano-gpt-qwen-summary";
+    const kimiSummary = outcome === "kimi-summary";
     const completedSummary =
-      outcome === "flagship-summary" || minimaxSummary || nanoGptSummary;
+      outcome === "flagship-summary" || minimaxSummary || nanoGptSummary || kimiSummary;
     const outer = new AbortController();
     // The summarizer has no wall-clock cap (prod 2026-12-18
     // YnImNMAQ-tHi9myL: a 600 s timer cut a live GLM summary).
@@ -235,6 +237,8 @@ it.each([
           ? ChatModelId.MINIMAX_M3_1_FLASH
           : nanoGptSummary
             ? ChatModelId.QWEN4_UNCENSORED_TEE
+          : kimiSummary
+            ? ChatModelId.KIMI_K3_1_PRO_UNCENSORED
           : outcome === "input-context-exceeded" || nearParasailWindow
             ? ChatModelId.UNCENSORED_LM_V1_2
             : outcome === "length-finish"
