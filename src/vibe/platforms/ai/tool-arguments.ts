@@ -754,6 +754,15 @@ export function unknownToolFields(
           hints.push(
             "Omit nsfw. The selected image model and the user's consent determine the content controls",
           );
+        } else if (
+          key === "maxLength" &&
+          ["model", "prompt", "inputMediaUrl"].every((fieldName) =>
+            Object.hasOwn(properties, fieldName),
+          )
+        ) {
+          hints.push(
+            "Omit maxLength. Image generation takes prompt and optional model, aspectRatio, and inputMediaUrl",
+          );
         } else if (key === "style" && Object.hasOwn(properties, "prompt")) {
           hints.push("Describe the style in prompt");
         } else if (
