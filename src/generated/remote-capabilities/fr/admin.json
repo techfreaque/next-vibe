@@ -752641,7 +752641,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL de l'image de référence",
-          "description": "URL facultative d'une image existante à modifier ou restyler. Laissez ce champ vide pour une génération à partir de texte et n'inventez jamais d'URL fictive. Fonctionne uniquement avec les modèles qui acceptent une image en entrée.",
+          "description": "URL directe facultative d'un fichier image (PNG, JPEG, WebP ou GIF), chemin d'une pièce jointe du chat ou chemin d'un fichier envoyé dans Cortex pour modifier ou restyler une image existante. Indiquez un fichier image direct, pas le lien d'une page web. Laissez ce champ vide pour une génération à partir de texte et n'inventez jamais d'URL fictive. Fonctionne uniquement avec les modèles qui acceptent une image en entrée.",
           "columns": 12,
           "placeholder": "https://example.com/image.jpg",
           "schema": {
@@ -1098425,7 +1098425,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Images de référence",
-          "description": "Chaque référence suit le format { url, role }. Utilisez une URL d’image avec 'first' pour l’image d’ouverture ou 'last' pour celle de fin. Vérifiez le champ supportedFrameImages du modèle choisi dans models (modelType=video). Utilisez 'reference' ou laissez le rôle vide pour fournir une image, un fichier audio ou une vidéo de référence. Pour l’audio ou la vidéo, le champ inputs doit contenir 'audio' ou 'video', respectivement.",
+          "description": "Chaque référence suit le format { url, role }. Indiquez des URL directes de fichiers multimédias, des chemins de pièces jointes du chat ou des chemins de fichiers envoyés dans Cortex, pas des liens de pages web. Utilisez une URL d’image avec 'first' pour l’image d’ouverture ou 'last' pour celle de fin. Vérifiez le champ supportedFrameImages du modèle choisi dans models (modelType=video). Utilisez 'reference' ou laissez le rôle vide pour fournir une image, un fichier audio ou une vidéo de référence. Pour l’audio ou la vidéo, le champ inputs doit contenir 'audio' ou 'video', respectivement.",
           "columns": 12,
           "placeholder": "https://example.com/first-frame.jpg",
           "schema": {

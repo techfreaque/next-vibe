@@ -752594,7 +752594,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL referenčného obrázka",
-          "description": "Voliteľná adresa existujúceho obrázka na úpravu alebo zmenu štýlu. Pri generovaní z textu ju nechaj prázdnu a nikdy si nevymýšľaj zástupnú URL. Funguje iba s modelmi, ktoré prijímajú obrázky.",
+          "description": "Voliteľná priama URL adresa obrazového súboru (PNG, JPEG, WebP alebo GIF), cesta k prílohe z chatu alebo k súboru nahranému v Cortexe na úpravu či zmenu štýlu existujúceho obrázka. Zadaj priamy obrazový súbor, nie odkaz na webovú stránku. Pri generovaní z textu ju nechaj prázdnu a nikdy si nevymýšľaj zástupnú URL. Funguje iba s modelmi, ktoré prijímajú obrázky.",
           "columns": 12,
           "placeholder": "https://example.com/image.jpg",
           "schema": {
@@ -1098378,7 +1098378,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Referenčné zábery",
-          "description": "Každá predloha má tvar { url, role }. Pre úvodný záber použi adresu obrázka s rolou 'first', pre záverečný záber s rolou 'last'. Podporované zábery vybraného modelu nájdeš v models (modelType=video) v poli supportedFrameImages. Obrázok, zvuk alebo video môžeš použiť ako predlohu s rolou 'reference' alebo bez roly. Pri zvuku a videu musí pole inputs obsahovať 'audio' alebo 'video'.",
+          "description": "Každá predloha má tvar { url, role }. Zadaj priame URL adresy mediálnych súborov, cesty k prílohám z chatu alebo k súborom nahraným v Cortexe, nie odkazy na webové stránky. Pre úvodný záber použi adresu obrázka s rolou 'first', pre záverečný záber s rolou 'last'. Podporované zábery vybraného modelu nájdeš v models (modelType=video) v poli supportedFrameImages. Obrázok, zvuk alebo video môžeš použiť ako predlohu s rolou 'reference' alebo bez roly. Pri zvuku a videu musí pole inputs obsahovať 'audio' alebo 'video'.",
           "columns": 12,
           "placeholder": "https://example.com/first-frame.jpg",
           "schema": {

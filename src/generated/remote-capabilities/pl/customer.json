@@ -385905,7 +385905,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL obrazu referencyjnego",
-          "description": "Opcjonalny adres URL istniejącego obrazu do edycji lub zmiany stylu. Zostaw puste przy generowaniu z samego tekstu i nigdy nie wymyślaj przykładowego adresu URL. Działa tylko z modelami obsługującymi obraz wejściowy.",
+          "description": "Opcjonalny bezpośredni adres URL pliku obrazu (PNG, JPEG, WebP lub GIF), ścieżka załącznika z czatu albo ścieżka przesłanego pliku w Cortex do edycji lub zmiany stylu istniejącego obrazu. Podaj bezpośredni plik obrazu, a nie link do strony internetowej. Zostaw puste przy generowaniu z samego tekstu i nigdy nie wymyślaj przykładowego adresu URL. Działa tylko z modelami obsługującymi obraz wejściowy.",
           "columns": 12,
           "placeholder": "https://przyklad.pl/obraz.jpg",
           "schema": {
@@ -720785,7 +720785,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Referencje klatek",
-          "description": "Każda pozycja ma postać { url, role }. Użyj adresu obrazu i roli 'first' dla pierwszej klatki lub 'last' dla ostatniej. Sprawdź supportedFrameImages wybranego modelu w models (modelType=video). Obraz, plik audio lub film może służyć za materiał referencyjny z rolą 'reference' lub bez roli. W przypadku dźwięku lub filmu pole inputs modelu musi zawierać odpowiednio 'audio' lub 'video'.",
+          "description": "Każda pozycja ma postać { url, role }. Podawaj bezpośrednie adresy URL plików multimedialnych, ścieżki załączników z czatu albo ścieżki przesłanych plików w Cortex, a nie linki do stron internetowych. Użyj adresu obrazu i roli 'first' dla pierwszej klatki lub 'last' dla ostatniej. Sprawdź supportedFrameImages wybranego modelu w models (modelType=video). Obraz, plik audio lub film może służyć za materiał referencyjny z rolą 'reference' lub bez roli. W przypadku dźwięku lub filmu pole inputs modelu musi zawierać odpowiednio 'audio' lub 'video'.",
           "columns": 12,
           "placeholder": "https://przyklad.pl/pierwsza-klatka.jpg",
           "schema": {

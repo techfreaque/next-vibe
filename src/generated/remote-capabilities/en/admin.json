@@ -752600,7 +752600,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Reference Image URL",
-          "description": "Optional image URL for editing or restyling an existing image. Leave blank for text-to-image generation and never invent a placeholder URL. Only works with models that support image input.",
+          "description": "Optional direct image file URL (PNG, JPEG, WebP, or GIF), chat attachment path, or Cortex upload path for editing or restyling an existing image. Pass a direct image file, not a web page link. Leave blank for text-to-image generation and never invent a placeholder URL. Only works with models that support image input.",
           "columns": 12,
           "placeholder": "https://example.com/image.jpg",
           "schema": {
@@ -1098384,7 +1098384,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Frame References",
-          "description": "Each reference has { url, role }. Use an image URL with role 'first' for the opening frame or 'last' for the closing frame. Check supportedFrameImages in models (modelType=video) for the selected model. Use 'reference' or omit role for a guiding image, audio file, or video. For audio and video references, the selected model's inputs must include 'audio' or 'video'.",
+          "description": "Each reference has { url, role }. Pass direct media file URLs, chat attachment paths, or Cortex upload paths, not web page links. Use an image URL with role 'first' for the opening frame or 'last' for the closing frame. Check supportedFrameImages in models (modelType=video) for the selected model. Use 'reference' or omit role for a guiding image, audio file, or video. For audio and video references, the selected model's inputs must include 'audio' or 'video'.",
           "columns": 12,
           "placeholder": "https://example.com/first-frame.jpg",
           "schema": {

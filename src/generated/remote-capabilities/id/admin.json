@@ -752612,7 +752612,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL gambar acuan",
-          "description": "URL opsional dari gambar yang sudah ada untuk diedit atau diubah gayanya. Kosongkan saat membuat gambar dari teks dan jangan pernah mengarang URL contoh. Hanya tersedia untuk model yang mendukung masukan gambar.",
+          "description": "URL langsung opsional ke file gambar (PNG, JPEG, WebP, atau GIF), path lampiran obrolan, atau path unggahan Cortex untuk mengedit atau mengubah gaya gambar yang sudah ada. Berikan file gambar langsung, bukan tautan halaman web. Kosongkan saat membuat gambar dari teks dan jangan pernah mengarang URL contoh. Hanya tersedia untuk model yang mendukung masukan gambar.",
           "columns": 12,
           "placeholder": "https://example.com/image.jpg",
           "schema": {
@@ -1098396,7 +1098396,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Referensi bingkai",
-          "description": "Setiap referensi berformat { url, role }. Gunakan URL gambar dengan peran 'first' untuk bingkai pembuka atau 'last' untuk bingkai penutup. Periksa supportedFrameImages untuk model pilihanmu di models (modelType=video). Gunakan 'reference' atau kosongkan role untuk gambar, audio, atau video acuan. Untuk acuan audio atau video, inputs model harus memuat 'audio' atau 'video' sesuai jenisnya.",
+          "description": "Setiap referensi berformat { url, role }. Berikan URL file media langsung, path lampiran obrolan, atau path unggahan Cortex, bukan tautan halaman web. Gunakan URL gambar dengan peran 'first' untuk bingkai pembuka atau 'last' untuk bingkai penutup. Periksa supportedFrameImages untuk model pilihanmu di models (modelType=video). Gunakan 'reference' atau kosongkan role untuk gambar, audio, atau video acuan. Untuk acuan audio atau video, inputs model harus memuat 'audio' atau 'video' sesuai jenisnya.",
           "columns": 12,
           "placeholder": "https://example.com/first-frame.jpg",
           "schema": {

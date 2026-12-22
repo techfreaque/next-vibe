@@ -752645,7 +752645,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL de imagen de referencia",
-          "description": "URL opcional de una imagen existente para editarla o cambiar su estilo. Déjala vacía al generar desde texto y nunca inventes una URL de ejemplo. Solo funciona con modelos que admiten imágenes de entrada.",
+          "description": "URL directa opcional de un archivo de imagen (PNG, JPEG, WebP o GIF), ruta de archivo adjunto del chat o ruta subida a Cortex para editar o cambiar el estilo de una imagen existente. Pasa un archivo de imagen directo, no el enlace a una página web. Déjala vacía al generar desde texto y nunca inventes una URL de ejemplo. Solo funciona con modelos que admiten imágenes de entrada.",
           "columns": 12,
           "placeholder": "https://example.com/image.jpg",
           "schema": {
@@ -1098429,7 +1098429,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Referencias del marco",
-          "description": "Cada referencia tiene el formato { url, role }. Usa una URL de imagen con 'first' para el fotograma inicial o con 'last' para el final. Consulta supportedFrameImages del modelo elegido en models (modelType=video). Usa 'reference' o deja el rol vacío para aportar una imagen, un audio o un vídeo de referencia. Para el audio y el vídeo, inputs debe incluir 'audio' o 'video', respectivamente.",
+          "description": "Cada referencia tiene el formato { url, role }. Pasa URL directas de archivos multimedia, rutas de archivos adjuntos del chat o rutas subidas a Cortex, no enlaces a páginas web. Usa una URL de imagen con 'first' para el fotograma inicial o con 'last' para el final. Consulta supportedFrameImages del modelo elegido en models (modelType=video). Usa 'reference' o deja el rol vacío para aportar una imagen, un audio o un vídeo de referencia. Para el audio y el vídeo, inputs debe incluir 'audio' o 'video', respectivamente.",
           "columns": 12,
           "placeholder": "https://example.com/first-frame.jpg",
           "schema": {
