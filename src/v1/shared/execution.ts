@@ -24,6 +24,7 @@ import {
   isRouteStalled,
   providerAccountHoldRetryAfterSeconds,
 } from "next-vibe/agent/ai-stream/providers/route-stall-breaker";
+import { isProviderRequestFailureLogged } from "next-vibe/agent/ai-stream/providers/shared/provider-failure-receipt";
 import {
   minimumOutputTokens,
   promptFitsContextWindow,
@@ -1950,7 +1951,11 @@ export async function runV1Stream(
             },
             error: failure.message,
           };
-          if (failure.receipt?.logged) {
+          const supplierReceiptLogged =
+            failure.receipt?.logged === true ||
+            isProviderRequestFailureLogged(failureRequestId) ||
+            isProviderRequestFailureLogged(providerJobId);
+          if (supplierReceiptLogged) {
             call.logger.info(
               `[${call.logTag}] Stream failed (supplier receipt recorded)`,
               failureEvidence,

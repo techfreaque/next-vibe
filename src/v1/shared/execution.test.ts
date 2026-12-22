@@ -5,6 +5,7 @@ import {
 } from "next-vibe/agent/ai-stream/models";
 import { createNanoGPT } from "next-vibe/agent/ai-stream/providers/nano-gpt";
 import { createOpenUncensored } from "next-vibe/agent/ai-stream/providers/openuncensored";
+import { markProviderRequestFailureLogged } from "next-vibe/agent/ai-stream/providers/shared/provider-failure-receipt";
 import {
   clearRouteStalls,
   recordProviderAccountHold,
@@ -106,6 +107,101 @@ it("keeps one provider error group for a receipted NanoGPT stream failure", asyn
   } finally {
     providerFactory.mockRestore();
   }
+});
+
+it("keeps one provider error group for a mid-stream failure already receipted by request ID", async () => {
+  const model = chatModelOptionsPool.find(
+    (route) =>
+      route.id === ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED &&
+      route.apiProvider === ApiProvider.NANO_GPT,
+  );
+  if (!model) {
+    expect.unreachable("missing NanoGPT DeepSeek fixture route");
+  }
+  const logger = {
+    ...createEndpointLogger(false, defaultLocale),
+    error: mock<EndpointLogger["error"]>(),
+    info: mock<EndpointLogger["info"]>(),
+  };
+  const requestId = "req_fixture_v1_midstream_busy";
+  markProviderRequestFailureLogged(requestId);
+  const bill = mock<V1Call["bill"]>().mockResolvedValue({
+    inputTokens: 0,
+    outputTokens: 0,
+    cachedInputTokens: 0,
+    reasoningTokens: 0,
+    credits: 0,
+  });
+  const runner: InferenceRunner = {
+    generate: () => {
+      throw new Error("unexpected generate");
+    },
+    async *stream(): AsyncIterable<InferenceStreamEvent> {
+      yield { type: "text", text: "Partial answer" };
+      yield {
+        type: "error",
+        message: "Request timed out. Please try again later.",
+        errorClass: "upstream_stream_busy",
+      };
+      yield {
+        type: "finish",
+        finishReason: "stop",
+        usage: undefined,
+        providerMetadata: undefined,
+        providerJobId: requestId,
+      };
+    },
+  };
+  const result = await runV1Stream(
+    {
+      model,
+      inference: {
+        model,
+        logger,
+        messages: [{ role: "user", content: "Fixture" }],
+        toolExecutionContext: rootlessToolExecutionContext(),
+        temperature: undefined,
+        topP: undefined,
+        maxOutputTokens: undefined,
+        stopSequences: undefined,
+        abortSignal: undefined,
+        tools: undefined,
+        toolChoice: undefined,
+      },
+      logger,
+      estimatedInputTokens: 1,
+      logTag: "v1/fixture",
+      bill,
+      billCutOff: mock<V1Call["billCutOff"]>(),
+    },
+    runner,
+    {
+      start: () => "",
+      event: () => "",
+      finish: () => "",
+      fail: () => "failed",
+      heartbeat: () => "",
+    },
+    {
+      renderError: openAiErrorResponse,
+      t: scopedTranslation.scopedT(defaultLocale).t,
+    },
+  );
+
+  expect(await result.response.text()).toBe("failed");
+  expect(logger.error).not.toHaveBeenCalled();
+  expect(logger.info).toHaveBeenCalledWith(
+    "[v1/fixture] Stream failed (supplier receipt recorded)",
+    expect.objectContaining({
+      streamFailureEvidence: expect.objectContaining({
+        providerRequestId: requestId,
+        upstreamFailureClass: "upstream_stream_busy",
+        failureSource: "error-event",
+        providerCut: true,
+        creditsBilled: 0,
+      }),
+    }),
+  );
 });
 
 it.each([false, true])(
