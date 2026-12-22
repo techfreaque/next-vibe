@@ -602,9 +602,34 @@ export async function createUserMessageWithAttachments(params: {
   }
 
   // Stored files follow the inline ones (index order matters for audio
-  // modes). The row swap writes them together with the fresh uploads.
+  // modes). Hydrate pre-uploaded files within MAX_UPLOAD_BYTES so the current
+  // AI turn gets their bytes immediately (matching inline attachments), while
+  // toStoredAttachments() still writes only byte-free metadata to the DB row.
   if (preStored.length > 0) {
-    attachmentMetadata = [...attachmentMetadata, ...preStored];
+    const { getStorageAdapter } = await import("../../../chat/storage");
+    const storage = getStorageAdapter();
+    const preStoredInline: InlineAttachment[] = await Promise.all(
+      preStored.map(async (attachment): Promise<InlineAttachment> => {
+        if (attachment.size > MAX_UPLOAD_BYTES) {
+          return attachment;
+        }
+        const data = await storage.readFileAsBase64(attachment.id, threadId);
+        if (!data) {
+          logger.error(
+            "[File Processing] Pre-uploaded stored attachment unreadable",
+            {
+              messageId: userMessageId,
+              threadId,
+              mimeType: attachment.mimeType,
+              size: attachment.size,
+            },
+          );
+          return attachment;
+        }
+        return { ...attachment, data };
+      }),
+    );
+    attachmentMetadata = [...attachmentMetadata, ...preStoredInline];
     uploadPromise = uploadPromise?.then((result): AttachmentUploadResult =>
       result.success
         ? { success: true, data: [...result.data, ...preStored] }

@@ -21,12 +21,14 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { mimeTypeFromFileName } from "../incognito/file-type-from-name";
 import { isAllowedFileType } from "../incognito/file-utils";
 import { getStorageAdapter } from "../storage/index";
 import {
   CHAT_LARGE_UPLOAD_PART_BYTES,
   CHAT_LARGE_UPLOAD_SESSION_HOURS,
   largeUploadPartCount,
+  maxPreUploadBytes,
 } from "./constants";
 import type {
   ChatUploadCompleteRequestOutput,
@@ -112,13 +114,31 @@ export class ChatUploadsRepository {
     logger: EndpointLogger,
     t: ChatUploadsT,
   ): Promise<ResponseType<ChatUploadStartResponseOutput>> {
-    if (!isAllowedFileType(data.mimeType)) {
+    const rawMediaType =
+      data.mimeType.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+    const resolvedMimeType =
+      rawMediaType && rawMediaType !== "application/octet-stream"
+        ? data.mimeType
+        : (mimeTypeFromFileName(data.filename) ?? data.mimeType);
+    if (!isAllowedFileType(resolvedMimeType)) {
       logger.info(`${LOG_TAG} Refused file type`, {
-        mimeType: data.mimeType,
+        mimeType: resolvedMimeType,
         size: data.size,
       });
       return fail({
-        message: t("errors.fileTypeNotAllowed", { fileType: data.mimeType }),
+        message: t("errors.fileTypeNotAllowed", { fileType: resolvedMimeType }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    const maxBytes = maxPreUploadBytes(resolvedMimeType);
+    if (data.size > maxBytes) {
+      logger.info(`${LOG_TAG} Refused oversized file`, {
+        mimeType: resolvedMimeType,
+        size: data.size,
+        maxBytes,
+      });
+      return fail({
+        message: t("start.size.validation"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
@@ -127,14 +147,14 @@ export class ChatUploadsRepository {
     try {
       const target = await getStorageAdapter().startMultipartUpload({
         filename: data.filename,
-        mimeType: data.mimeType,
+        mimeType: resolvedMimeType,
         threadId: data.threadId,
         ...ownerMetadata(owner),
       });
       const uploadToken = encodeUploadSessionToken({
         ...target,
         filename: data.filename,
-        mimeType: data.mimeType,
+        mimeType: resolvedMimeType,
         size: data.size,
         partCount,
         ...owner,

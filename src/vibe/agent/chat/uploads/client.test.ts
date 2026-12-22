@@ -92,3 +92,47 @@ it("does not retry a part when the server reports an expired upload session", as
   expect(result.success).toBe(false);
   expect(putCalls).toBe(1);
 });
+
+it("retries a transient part failure up to twice before succeeding", async () => {
+  const { t } = scopedTranslation.scopedT("en-US");
+  let putCalls = 0;
+  spyOn(apiClient, "mutate").mockImplementation(async (endpoint) => {
+    if (endpoint.method === "POST") {
+      return success({ uploadToken: "token", partSize: 8, partCount: 1 });
+    }
+    if (endpoint.method === "PUT") {
+      putCalls += 1;
+      if (putCalls < 3) {
+        return fail({
+          message: t("errors.uploadInterrupted"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+      return success({ etag: "etag-3" });
+    }
+    return success({
+      fileUrl: "/files/x.pdf",
+      fileId: "x",
+      filename: "wiring.pdf",
+      mimeType: "application/pdf",
+      size: 8,
+    });
+  });
+
+  const result = await uploadLargeChatFile({
+    file: new File(["12345678"], "wiring.pdf", { type: "application/pdf" }),
+    threadId: crypto.randomUUID(),
+    rootFolderId: DefaultFolderId.PRIVATE,
+    user: {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [],
+    },
+    logger: createEndpointLogger(false, "en-US"),
+    locale: "en-US",
+  });
+
+  expect(result.success).toBe(true);
+  expect(putCalls).toBe(3);
+});

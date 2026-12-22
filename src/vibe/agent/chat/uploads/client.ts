@@ -31,6 +31,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
+import { mimeTypeFromFileName } from "../incognito/file-type-from-name";
 import definitions, {
   type ChatUploadCompleteResponseOutput,
   type ChatUploadPartResponseOutput,
@@ -46,6 +47,10 @@ export async function uploadLargeChatFile(params: {
 }): Promise<ResponseType<ChatUploadCompleteResponseOutput>> {
   const { file, threadId, rootFolderId, user, logger, locale } = params;
   const startedAt = performance.now();
+  const mimeType =
+    file.type.split(";", 1)[0]?.trim() ||
+    mimeTypeFromFileName(file.name) ||
+    "application/octet-stream";
   const started = await apiClient.mutate(
     definitions.POST,
     logger,
@@ -54,7 +59,7 @@ export async function uploadLargeChatFile(params: {
       threadId,
       rootFolderId,
       filename: file.name,
-      mimeType: file.type,
+      mimeType,
       size: file.size,
     },
     undefined,
@@ -66,6 +71,7 @@ export async function uploadLargeChatFile(params: {
   }
   const { uploadToken, partSize, partCount } = started.data;
   const parts: Array<{ partNumber: number; etag: string }> = [];
+  const maxPartAttempts = 3;
   for (let partNumber = 1; partNumber <= partCount; partNumber++) {
     const offset = (partNumber - 1) * partSize;
     const chunk = new File(
@@ -84,10 +90,13 @@ export async function uploadLargeChatFile(params: {
         PART_RETRY,
       );
     let stored = await putPart();
-    if (
+    for (
+      let attempt = 1;
+      attempt < maxPartAttempts &&
       !stored.success &&
       stored.errorType !== ErrorResponseTypes.VALIDATION_ERROR &&
-      stored.errorType !== ErrorResponseTypes.FORBIDDEN
+      stored.errorType !== ErrorResponseTypes.FORBIDDEN;
+      attempt++
     ) {
       stored = await putPart();
     }

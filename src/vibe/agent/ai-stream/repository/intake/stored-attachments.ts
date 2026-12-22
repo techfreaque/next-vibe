@@ -33,7 +33,7 @@ import {
   hasLinkedStorageFileLead,
   isStorageFileOwner,
 } from "../../../chat/storage/url-utils";
-import { isLargeUploadMediaType } from "../../../chat/uploads/constants";
+import { maxPreUploadBytes } from "../../../chat/uploads/constants";
 import type { AiStreamT } from "../../stream/i18n";
 import type { StoredAttachment } from "./attachment-upload";
 
@@ -67,7 +67,7 @@ export async function storedAttachmentRefusal(params: {
   }
   if (
     !isAllowedFileType(metadata.mimeType) ||
-    !isLargeUploadMediaType(metadata.mimeType)
+    metadata.size > maxPreUploadBytes(metadata.mimeType)
   ) {
     return "not-media";
   }

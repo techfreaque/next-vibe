@@ -311,9 +311,70 @@ describe("large chat uploads", () => {
   );
 
   it(
-    "refuses files that are not video or audio",
+    "accepts a PDF within MAX_UPLOAD_BYTES and refuses oversized PDFs and disallowed types",
     async () => {
+      const threadId = crypto.randomUUID();
+      const pdfSize = 1024;
       const started = await sendTestRequest({
+        endpoint: definitions.POST,
+        user: owner,
+        toolExecutionContext: undefined,
+        data: {
+          threadId,
+          rootFolderId: DefaultFolderId.PRIVATE,
+          filename: "wiring.pdf",
+          mimeType: "application/pdf",
+          size: pdfSize,
+        },
+      });
+      expect(started.success).toBe(true);
+      if (started.success) {
+        const part = await sendTestRequest({
+          endpoint: definitions.PUT,
+          user: owner,
+          toolExecutionContext: undefined,
+          data: {
+            uploadToken: started.data.uploadToken,
+            partNumber: 1,
+            chunk: new File([bytesOf(pdfSize, 7)], "part-1"),
+          },
+        });
+        expect(part.success).toBe(true);
+        if (part.success) {
+          const completed = await sendTestRequest({
+            endpoint: definitions.PATCH,
+            user: owner,
+            toolExecutionContext: undefined,
+            data: {
+              uploadToken: started.data.uploadToken,
+              parts: [{ partNumber: 1, etag: part.data.etag }],
+            },
+          });
+          expect(completed.success).toBe(true);
+          if (completed.success) {
+            cleanups.push(() =>
+              getStorageAdapter().deleteFile(completed.data.fileId, threadId),
+            );
+            const accepted = await resolveStoredAttachments({
+              storedAttachments: [{ url: completed.data.fileUrl }],
+              threadId,
+              user: owner,
+              logger,
+              t: streamT,
+            });
+            expect(accepted.success).toBe(true);
+            if (accepted.success) {
+              expect(accepted.data[0]).toMatchObject({
+                filename: "wiring.pdf",
+                mimeType: "application/pdf",
+                size: pdfSize,
+              });
+            }
+          }
+        }
+      }
+
+      const oversizedPdf = await sendTestRequest({
         endpoint: definitions.POST,
         user: owner,
         toolExecutionContext: undefined,
@@ -325,7 +386,21 @@ describe("large chat uploads", () => {
           size: 40 * 1024 * 1024,
         },
       });
-      expect(started.success).toBe(false);
+      expect(oversizedPdf.success).toBe(false);
+
+      const disallowed = await sendTestRequest({
+        endpoint: definitions.POST,
+        user: owner,
+        toolExecutionContext: undefined,
+        data: {
+          threadId: crypto.randomUUID(),
+          rootFolderId: DefaultFolderId.PRIVATE,
+          filename: "payload.exe",
+          mimeType: "application/x-msdownload",
+          size: 1024,
+        },
+      });
+      expect(disallowed.success).toBe(false);
     },
     TIMEOUT,
   );

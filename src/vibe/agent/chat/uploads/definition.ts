@@ -31,7 +31,6 @@ import {
   CHAT_LARGE_UPLOAD_MAX_BYTES,
   CHAT_LARGE_UPLOAD_MAX_PARTS,
   CHAT_LARGE_UPLOAD_PART_BYTES,
-  isLargeUploadMediaType,
 } from "./constants";
 import { scopedTranslation } from "./i18n";
 
@@ -136,9 +135,7 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         label: "start.mimeType.label",
         description: "start.mimeType.description",
-        schema: z.string().min(1).max(200).refine(isLargeUploadMediaType, {
-          message: "start.mimeType.validation",
-        }),
+        schema: z.string().min(1).max(200),
       }),
       size: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

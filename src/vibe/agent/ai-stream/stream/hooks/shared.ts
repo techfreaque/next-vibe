@@ -5,8 +5,8 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
@@ -23,7 +23,7 @@ import {
   upsertMessage,
 } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
 import { uploadLargeChatFile } from "../../../chat/uploads/client";
-import { usesLargeUpload } from "../../../chat/uploads/constants";
+import { splitPreUploadedAttachments } from "../../../chat/uploads/constants";
 import { scopedTranslation as uploadsTranslation } from "../../../chat/uploads/i18n";
 import { ModelSelectionType } from "../../../skills/enum";
 import type { FavoriteConfig } from "../../../skills/favorites/db";
@@ -31,8 +31,16 @@ import { DEFAULT_TTS_VOICE_ID } from "../../../text-to-speech/constants";
 import type { ChatModelId } from "../../models";
 import { scopedTranslation } from "../i18n";
 import { isBackingFileGone } from "./attachment-readability";
+import {
+  attachmentAudioModes,
+  getFileAudioMode,
+} from "./audio-attachment-preferences";
+import {
+  bindCallSpeech,
+  isCallSpeech,
+  isInterruptedCallSpeech,
+} from "./call-mode/captions";
 import { forgetRefusedIncognitoSend } from "./incognito-refused-send";
-import { selectIncognitoBranchHistory } from "./upload-limit";
 import type { StreamFailure, UseAIStreamReturn } from "./use-ai-stream";
 
 export type StartStreamFn = UseAIStreamReturn["startStream"];
@@ -128,11 +136,14 @@ export async function createAndSendUserMessage(
     operation,
   } = params;
 
-  // Large video/audio files go to chat storage in parts before the send
-  // (chat/uploads); the message request carries only the other files.
-  const largeAttachments = attachments?.filter(usesLargeUpload) ?? [];
-  const inlineAttachments =
-    attachments?.filter((file) => !usesLargeUpload(file)) ?? [];
+  // Large video/audio files and heavy server-thread attachment batches go to
+  // chat storage in parts before the send (chat/uploads); the stream request
+  // then carries only small inline files and/or stored links.
+  const { preUpload: largeAttachments, inline: inlineAttachments } =
+    splitPreUploadedAttachments(attachments ?? [], {
+      isIncognito: currentRootFolderId === DefaultFolderId.INCOGNITO,
+      hasCustomAudioMode: (file) => getFileAudioMode(file) !== undefined,
+    });
 
   logger.debug(`${operation} operation`, {
     hasAudioInput: !!audioInput,
@@ -163,10 +174,25 @@ export async function createAndSendUserMessage(
         await import("../../../chat/incognito/storage");
       const threadMessages = await getMessagesForThread(threadId, logger);
 
-      messageHistory = selectIncognitoBranchHistory(
-        threadMessages,
-        parentMessageId,
-      );
+      // Walk up parent chain to get only messages in this branch
+      messageHistory = [];
+      const messageMap = new Map(threadMessages.map((m) => [m.id, m]));
+      let currentId: string | null = parentMessageId;
+      // A corrupt parentId cycle must end the walk instead of looping forever.
+      const visited = new Set<string>();
+
+      while (currentId && !visited.has(currentId)) {
+        visited.add(currentId);
+        const msg = messageMap.get(currentId);
+        if (!msg) {
+          break;
+        }
+        messageHistory.push(msg);
+        currentId = msg.parentId;
+      }
+
+      // Reverse to get chronological order (oldest first)
+      messageHistory.reverse();
     }
 
     // Incognito threads live only in localStorage - send their current
@@ -180,6 +206,12 @@ export async function createAndSendUserMessage(
       const incognitoThread = await getIncognitoThread(threadId, logger);
       incognitoThreadTitle = incognitoThread?.title ?? null;
       incognitoThreadDescription = incognitoThread?.description ?? null;
+    }
+
+    // A hang-up or barge-in while the thread was loading wins over the
+    // pending upload. No provisional bubble or request for the old turn.
+    if (audioInput && isInterruptedCallSpeech(audioInput.file)) {
+      return false;
     }
 
     // Incognito user message whose save waits for large uploads.
@@ -198,8 +230,10 @@ export async function createAndSendUserMessage(
           const { convertFilesToIncognitoAttachments } =
             await import("../../../chat/incognito/file-utils");
           phase = "read-incognito-attachment";
-          const incognitoAttachments =
-            await convertFilesToIncognitoAttachments(inlineAttachments);
+          const incognitoAttachments = await convertFilesToIncognitoAttachments(
+            inlineAttachments,
+            getFileAudioMode,
+          );
           phase = "prepare-message";
           messageMetadata = {
             isUploadingAttachments: largeAttachments.length > 0,
@@ -224,6 +258,7 @@ export async function createAndSendUserMessage(
             filename: file.name,
             mimeType: file.type,
             size: file.size,
+            audioMode: getFileAudioMode(file),
           }));
           messageMetadata = {
             isUploadingAttachments: true,
@@ -252,7 +287,9 @@ export async function createAndSendUserMessage(
         id: newMessageId!,
         threadId,
         role: ChatMessageRole.USER,
-        content: audioInput ? "" : content,
+        content: audioInput
+          ? (bindCallSpeech(audioInput.file, threadId, newMessageId!) ?? "")
+          : content,
         parentId: parentMessageId,
         sequenceId: null,
         authorId:
@@ -363,7 +400,8 @@ export async function createAndSendUserMessage(
       : undefined;
     const effectiveVoiceMode = {
       language: languageSettings?.ttsLanguage,
-      enabled: settings.ttsAutoplay,
+      enabled:
+        settings.ttsAutoplay || (!!audioInput && isCallSpeech(audioInput.file)),
       voice: resolvedVoice,
     };
 
@@ -515,6 +553,7 @@ export async function createAndSendUserMessage(
         attachments: inlineAttachments.length > 0 ? inlineAttachments : null,
         storedAttachments:
           storedAttachments.length > 0 ? storedAttachments : null,
+        attachmentAudioModes: attachmentAudioModes(inlineAttachments),
         voiceMode: effectiveVoiceMode,
         audioInput: audioInput
           ? { ...audioInput, language: languageSettings?.sttLanguage }
