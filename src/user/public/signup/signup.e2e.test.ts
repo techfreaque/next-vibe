@@ -121,6 +121,54 @@ describe("E2E: signup page", () => {
   });
 
   e2e.it(
+    "refreshes pending confirmation when another tab finishes signup",
+    async ({ context, goto, page }) => {
+      const address = "confirmation-fixture@example.com";
+      let confirmed = false;
+      const pendingId = crypto.randomUUID();
+      await page.clock.install();
+      await page.route(
+        (url) => url.pathname.endsWith("/user/public/signup"),
+        async (route) => {
+          if (route.request().method() !== "PATCH") {
+            return route.fallback();
+          }
+          await route.fulfill({
+            json: {
+              success: true,
+              data: confirmed
+                ? { address: "", alreadyConfirmed: true, message: t("confirmation.alreadyConfirmed") }
+                : { address, message: t("confirmation.sent", { email: address }) },
+            },
+          });
+        },
+      );
+      await goto(`${SIGNUP_PAGE}?pending=${pendingId}`);
+      await page.getByText(t("confirmation.sent", { email: address })).waitFor();
+      confirmed = true;
+      const sender = await context.newPage();
+      try {
+        const origin = new URL(page.url()).origin;
+        await sender.goto(`${origin}/robots.txt`);
+        await sender.evaluate(() => {
+          const channel = new BroadcastChannel("vibe-auth");
+          channel.postMessage({
+            type: "auth-changed",
+            kind: "signup",
+            tabId: "other-signup-tab",
+            at: Date.now(),
+          });
+          channel.close();
+        });
+        await page.getByText(t("confirmation.alreadyConfirmed")).waitFor({ timeout: 8_000 });
+        expect(await page.getByRole("button", { name: t("confirmation.resend") }).count()).toBe(0);
+      } finally {
+        await sender.close();
+      }
+    },
+  );
+
+  e2e.it(
     "creates an account and signs the user in",
     async ({ open, page, uniqueEmail, cleanup }) => {
       const email = uniqueEmail("signup");

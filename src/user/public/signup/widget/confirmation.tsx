@@ -1,7 +1,10 @@
 "use client";
 
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import { broadcastAuthChange } from "next-vibe/identity/auth/tab-sync";
+import {
+  broadcastAuthChange,
+  onAuthChangeInOtherTab,
+} from "next-vibe/identity/auth/tab-sync";
 import { withLogContext } from "next-vibe/logger/with-log-context";
 import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
@@ -347,10 +350,19 @@ export function SignupConfirmationStep({
           }
         },
       );
+      // Another tab can consume this challenge before the next status poll.
+      // Check this pending signup with the server before leaving its resend
+      // controls visible for the rest of the polling interval.
+      const removeAuthChangeListener = onAuthChangeInOtherTab((kind) => {
+        if (kind === "signup") {
+          readStatus();
+        }
+      });
       return (): void => {
         clearTimeout(initial);
         clearInterval(poll);
         removeVisibilityListener();
+        removeAuthChangeListener();
       };
     }
     return undefined;
