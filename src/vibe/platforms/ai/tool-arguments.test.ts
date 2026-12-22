@@ -573,6 +573,28 @@ describe("model tool arguments", () => {
     )).toEqual([]);
   });
 
+  it("explains how to correct a direct Cortex line edit with an extra input field", () => {
+    const schema = toolInputToJsonSchema(z.object({
+      path: z.string(),
+      startLine: z.number().optional(),
+      endLine: z.number().optional(),
+      newContent: z.string().optional(),
+      find: z.string().optional(),
+      replace: z.string().optional(),
+    }));
+    const edit = {
+      path: "/documents/example.md",
+      startLine: 3,
+      endLine: 4,
+      newContent: "Fixture replacement",
+    };
+
+    expect(unknownToolFields(schema, { ...edit, input: "Extra input" }, "arguments")[0]).toContain(
+      "Send path, startLine, endLine, and newContent at the top level and omit input",
+    );
+    expect(unknownToolFields(schema, edit, "arguments")).toEqual([]);
+  });
+
   it("advertises the dispatch envelope and available callback modes", async () => {
     const guest: JWTPublicPayloadType = {
       isPublic: true,

@@ -368,6 +368,18 @@ export function unknownToolFields(
   ) {
     if (
       path === "arguments" &&
+      typeof value["path"] === "string" &&
+      Object.hasOwn(value, "startLine") &&
+      Object.hasOwn(value, "endLine") &&
+      Object.hasOwn(value, "input") &&
+      !Object.hasOwn(properties, "input")
+    ) {
+      return [
+        "Unknown key 'input' in arguments. Send path, startLine, endLine, and newContent at the top level and omit input.",
+      ];
+    }
+    if (
+      path === "arguments" &&
       !Object.hasOwn(value, "path") &&
       typeof value["find"] === "string" &&
       !Object.hasOwn(value, "replace")
