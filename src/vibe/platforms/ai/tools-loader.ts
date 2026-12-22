@@ -1246,7 +1246,9 @@ function videoModelIssues(
     ) {
       issues.push({
         field: "frameReferences",
-        message: t("post.errors.imageRequiredForModel", { model: model.name }),
+        message:
+          `${t("post.errors.imageRequiredForModel", { model: model.name })} ` +
+          'Use the exact URL of a supplied image in frameReferences, with role "first". If no starting image is available, ask for one or ask for approval to use a text-to-video model before generating.',
       });
     }
   }

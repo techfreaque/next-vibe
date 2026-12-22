@@ -1033,6 +1033,12 @@ describe("model tool arguments", () => {
         expect(missingFrame.error.message).toContain(
           "Wan 2.2 Enhanced Uncensored animates an image",
         );
+        expect(missingFrame.error.message).toContain(
+          "Use the exact URL of a supplied image in frameReferences",
+        );
+        expect(missingFrame.error.message).toContain(
+          "If no starting image is available, ask for one or ask for approval to use a text-to-video model",
+        );
       }
       const pluralResolution = await wrappedSchema.validate?.({
         ...request,
