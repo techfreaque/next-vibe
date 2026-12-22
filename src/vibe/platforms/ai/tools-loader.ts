@@ -1184,11 +1184,11 @@ function videoModelIssues(
   input: WidgetData,
   context?: Pick<ServerDefaultContext, "locale" | "toolExecutionContext">,
 ): Array<{
-  field: "frameReferences" | "model" | "resolution";
+  field: "frameReferences" | "model" | "resolution" | "resolutions";
   message: string;
 }> {
   const issues: Array<{
-    field: "frameReferences" | "resolution";
+    field: "frameReferences" | "resolution" | "resolutions";
     message: string;
   }> = [];
   if (
@@ -1213,6 +1213,13 @@ function videoModelIssues(
         }),
       },
     ];
+  }
+  if (Object.hasOwn(input, "resolutions")) {
+    issues.push({
+      field: "resolutions",
+      message:
+        "Remove resolutions. Video settings supply the default. If the user requests one specific output size, send it as a single string in resolution.",
+    });
   }
   const model = modelId ? getVideoGenModelById(modelId) : undefined;
   if (!modelId || !model) {

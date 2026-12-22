@@ -1034,6 +1034,17 @@ describe("model tool arguments", () => {
           "Wan 2.2 Enhanced Uncensored animates an image",
         );
       }
+      const pluralResolution = await wrappedSchema.validate?.({
+        ...request,
+        input: { ...request.input, resolutions: "high quality" },
+      });
+      expect(pluralResolution).toMatchObject({ success: false });
+      if (pluralResolution && !pluralResolution.success) {
+        expect(pluralResolution.error.message).toContain("Remove resolutions");
+        expect(pluralResolution.error.message).toContain(
+          "Wan 2.2 Enhanced Uncensored animates an image",
+        );
+      }
       for (const reference of [
         { url: "https://example.test/end.png", role: "last" },
         { url: "https://example.test/clip.mp4", role: "reference" },
