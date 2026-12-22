@@ -19,7 +19,7 @@ def verify(driver, outcome):
         (root / "bin").mkdir()
         running = "candidate" if outcome == "same" else "prior"
         (root / "running").write_text(running)
-        (root / "tag").write_text("prior" if outcome == "stopped-old-tag" else "candidate")
+        (root / "tag").write_text("prior" if outcome in ("sole-origin", "independent-lost-peer", "stopped-old-tag") else "candidate")
         (root / "rollback").write_text("older")
         write(root / "bin/docker", """
 case "$*" in
@@ -51,6 +51,7 @@ esac
 echo "$1" >> drain-calls
 case "$OUTCOME:$1" in
   stage-failed:stage-assets|sole-origin:require-serving-peer|independent*:edge-drained) exit 1 ;;
+  independent-lost-peer:require-serving-peer) [ "$(grep -c require-serving-peer drain-calls)" = 1 ] ;;
 esac
 ''')
         env = {
@@ -71,7 +72,7 @@ esac
         healthy = outcome in ("success", "same", "stopped-success", "independent")
         expected = {"baseline": [], "shared-tag": [], "stage-failed": [], "success": ["candidate"], "reject": ["candidate", "prior"],
                     "same": ["candidate"], "stopped-success": ["candidate"], "stopped-reject": ["candidate"],
-                    "stopped-old-tag": [], "sole-origin": [], "independent": ["candidate"],
+                    "stopped-old-tag": [], "sole-origin": [], "independent-lost-peer": [], "independent": ["candidate"],
                     "independent-reject": ["candidate", "prior"]}[outcome]
         assert rolls == expected and (proc.returncode == 0) == healthy, (driver, outcome, proc.stdout)
         if outcome == "sole-origin":
@@ -79,8 +80,13 @@ esac
             assert (root / "rollback").read_text() == "older"
             return
         if outcome.startswith("independent"):
-            actions = ["require-serving-peer", "stage-assets", "edge-drained", "replacement-drain"]
-            actions.append("stage-running-assets" if healthy else "edge-off")
+            actions = ["require-serving-peer", "stage-assets", "edge-drained", "replacement-drain", "require-serving-peer"]
+            if outcome == "independent-lost-peer":
+                actions.extend(["edge-off", "app-undrain"])
+                assert (root / "tag").read_text() == "prior"
+                assert (root / "rollback").read_text() == "older"
+            else:
+                actions.append("stage-running-assets" if healthy else "edge-off")
             assert (root / "drain-calls").read_text().splitlines() == actions, proc.stdout
             assert (root / "running").read_text() == ("candidate" if healthy else "prior")
             return
@@ -205,7 +211,10 @@ def verify_required_peer():
         write(root / "curl", '''
 case "$*" in
   *' -D - '*'/_ha/ready')
-    if [ "${SHED:-0}" = 1 ]; then printf 'X-HA-Shed: host-cpu-steal\\r\\n'; fi ;;
+    case "${SHED:-0}" in
+      1) printf 'X-HA-Shed: host-cpu-steal\\r\\n' ;;
+      unavailable) [[ "$*" != *--fail* ]] || exit 22 ;;
+    esac ;;
   *'/_ha/ready') printf 'ready\\n200' ;;
   *'/robots.txt') printf 'X-HA-Upstream: %s\\r\\n' "$UPSTREAM" ;;
   *) exit 5 ;;
@@ -219,6 +228,7 @@ esac
         }
         for upstream, shed, allowed in (
             ("fixture-peer:3000", "0", True), ("fixture-peer:3000", "1", False),
+            ("fixture-peer:3000", "unavailable", False),
             ("fixture-local:3000", "0", False), ("", "0", False),
         ):
             proc = subprocess.run(
@@ -270,6 +280,7 @@ echo "$1" > verified
 echo "$*" >> drain-calls
 case "$1:$SCENARIO" in
   require-serving-peer:missing-peer|replacement-drain:failed-drain) exit 1 ;;
+  require-serving-peer:lost-peer) [ "$(grep -c require-serving-peer drain-calls)" = 1 ] ;;
   edge-drained:*) test -f "${HA_CADDY_DRAIN_DIR}/$HA_NODE" ;;
 esac
 ''')
@@ -302,13 +313,19 @@ esac
             assert not (root / "retagged").exists()
             assert not (root / "recreated").exists()
             return
+        if scenario == "lost-peer":
+            assert calls[4:] == ["require-serving-peer", f"edge-off {node}", "app-undrain"]
+            assert not (root / "retagged").exists()
+            assert not (root / "recreated").exists()
+            return
         assert (root / "retagged").read_text().strip() == f"fixture/app:{tag}"
         compose = (root / "recreated").read_text()
         assert compose.endswith("--no-deps --force-recreate --pull never --no-build app\n"), compose
         assert ("-p fixture-project" in compose) == (node == "s2"), compose
         assert ("-f docker-compose.s2-ha.yml" in compose) == (node == "s2"), compose
         assert (root / "verified").read_text().strip() == "--wait"
-        assert calls[4:] == {
+        assert calls[4] == "require-serving-peer"
+        assert calls[5:] == {
             "success": ["stage-running-assets", f"edge-off {node}"],
             "existing-drain": ["stage-running-assets"],
             "failed-canary": [],
@@ -322,7 +339,7 @@ verify_canary()
 for driver in ("install-docker.sh", "deploy-ha-node.sh"):
     for outcome in ("baseline", "success", "reject", "same", "stage-failed"):
         verify(driver, outcome)
-for outcome in ("shared-tag", "sole-origin", "independent", "independent-reject"):
+for outcome in ("shared-tag", "sole-origin", "independent", "independent-reject", "independent-lost-peer"):
     verify("deploy-ha-node.sh", outcome)
 verify("install-docker.sh", "stopped-success")
 verify("install-docker.sh", "stopped-reject")
@@ -330,6 +347,6 @@ verify("install-docker.sh", "stopped-old-tag")
 print("PASS release drivers: healthy roll, rollback, redeploy and rejection of unsafe starting states")
 
 for node in ("s1", "s2"):
-    for scenario in ("success", "existing-drain", "missing-peer", "failed-drain", "failed-canary"):
+    for scenario in ("success", "existing-drain", "missing-peer", "failed-drain", "lost-peer", "failed-canary"):
         verify_manual_rollback(node, scenario)
 print("PASS HA rollback handoff, drain ownership and canary receipts on both nodes")

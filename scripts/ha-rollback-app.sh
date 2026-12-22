@@ -72,6 +72,13 @@ else
     echo "App changed while preparing rollback; rollback refused" >&2
     exit 1
   fi
+  if [ "$state" != exited ] && [ "$state" != dead ] && ! drain require-serving-peer; then
+    flock -u 9
+    if [ "$owned_drain" = 1 ]; then
+      drain edge-off "$HA_NODE" && drain app-undrain || true
+    fi
+    exit 1
+  fi
   docker tag "$previous" "$active"
   compose up -d --no-deps --force-recreate --pull never --no-build app
 fi

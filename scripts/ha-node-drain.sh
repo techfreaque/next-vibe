@@ -155,11 +155,13 @@ local_probe() {
 # An unreachable peer cannot vouch for removing its DNS drain.
 require_unshed() {
   local target="$1" headers
+  local -a ready=()
   if [ "$target" = "$NODE" ]; then
     [ ! -f "$STEAL_SHED_MARKER" ] || die "$target is held by CPU steal shedding; keeping the drain"
     return 0
   fi
-  headers="$(curl -sS --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 \
+  [ "${2:-}" != --ready ] || ready=(--fail)
+  headers="$(curl -sS "${ready[@]}" --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 \
     -D - -o /dev/null --resolve "${PROBE_HOST}:443:$(node_ip "$target")" \
     "https://${PROBE_HOST}/_ha/ready")" ||
     die "$target shed state unavailable; keeping the DNS drain"
@@ -740,7 +742,7 @@ cmd_app_undrain() {
 
 require_serving_peer() {
   peer_edge_serves_own_retry --required || die "$PEER is not serving its own traffic; keeping $NODE running"
-  require_unshed "$PEER"
+  require_unshed "$PEER" --ready
 }
 
 cmd_replacement_drain() {

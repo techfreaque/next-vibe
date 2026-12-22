@@ -75,10 +75,8 @@ if [ -f .env.from-s1 ]; then
   rm -f .env.from-s1
 fi
 
-# 2. Promote the freshly loaded image (HA_NEW_IMAGE_REF, set by image-push) to
-#    :${IMAGE_TAG}, keeping the current one as :${ROLLBACK_TAG}. Tags move only
-#    here, so a primary deploy that failed after the transfer leaves this node's
-#    tags (and its next restart) on the old image.
+# 2. Validate and stage the freshly loaded image (HA_NEW_IMAGE_REF, set by
+#    image-push). The tags move at the point of replacement.
 # Read the app service image from the rendered config: `config --images app`
 # also lists depends_on images in random order.
 read -r REF DB_SETUP < <(compose config --format json | python3 -c '
@@ -110,13 +108,9 @@ if [ -n "${HA_NEW_IMAGE_REF:-}" ]; then
     fi
     bash scripts/ha-node-drain.sh replacement-drain
   fi
-  if [ -n "$previous_image" ] && [ "$previous_image" != "$next_image" ]; then
-    docker tag "$previous_image" "${IMAGE_NAME}:${ROLLBACK_TAG}"
-  fi
-  docker tag "$HA_NEW_IMAGE_REF" "${IMAGE_NAME}:${IMAGE_TAG}"
-  log "tagged $HA_NEW_IMAGE_REF as :${IMAGE_TAG}"
+else
+  docker image inspect "$REF" >/dev/null
 fi
-docker image inspect "$REF" >/dev/null
 
 archive_logs() {
   mkdir -p "$LOG_ARCHIVE_DIR" 2>/dev/null || return 0
@@ -159,6 +153,20 @@ replacement_receipt="$LOG_ARCHIVE_DIR/.app-replacement"
 replaced_container=""
 if (umask 077; touch "$replacement_receipt") && { exec 9>>"$replacement_receipt"; } && flock -x 9; then
   replaced_container=$(docker inspect -f '{{.Id}}' "$APP" 2>/dev/null || true)
+fi
+if [ "$independent_drain" = 1 ] && ! bash scripts/ha-node-drain.sh require-serving-peer; then
+  flock -u 9 2>/dev/null || true
+  if [ "$owned_drain" = 1 ]; then
+    bash scripts/ha-node-drain.sh edge-off "$HA_NODE" && bash scripts/ha-node-drain.sh app-undrain || true
+  fi
+  exit 1
+fi
+if [ -n "${HA_NEW_IMAGE_REF:-}" ]; then
+  if [ -n "$previous_image" ] && [ "$previous_image" != "$next_image" ]; then
+    docker tag "$previous_image" "${IMAGE_NAME}:${ROLLBACK_TAG}"
+  fi
+  docker tag "$HA_NEW_IMAGE_REF" "${IMAGE_NAME}:${IMAGE_TAG}"
+  log "tagged $HA_NEW_IMAGE_REF as :${IMAGE_TAG}"
 fi
 log "recreating $APP on ${IMAGE_NAME}:${IMAGE_TAG} (Server 1 covers traffic meanwhile)"
 if compose up -d --no-deps --force-recreate app && health_wait &&
