@@ -26,6 +26,13 @@ import {
   isToolPinnedByDefault,
   mergeWebPins,
 } from "../agent/chat/settings/tool-preferences";
+import { IMAGE_GEN_ALIAS } from "../agent/image-generation/constants";
+import { scopedTranslation as imageGenTranslation } from "../agent/image-generation/i18n";
+import {
+  getImageGenModelById,
+  imageGenModelsAcceptingReference,
+} from "../agent/image-generation/models";
+import { ModelSelectionType } from "../agent/skills/enum";
 import { getPreferredName } from "../core/core-utils/path";
 import { isAdminToolConfigured } from "../core/definition/admin-availability.server";
 import type { CreateApiEndpointAny } from "../core/definition/endpoint-base";
@@ -99,6 +106,66 @@ import {
   serializeMetaMinimal,
 } from "./repository/serialize";
 import { toolNavigationScope } from "./sidebar-path";
+
+function imageGenDetailHint(
+  tool: EndpointMeta,
+  platform: Platform,
+  locale: CountryLanguage,
+  toolExecutionContext?: ToolExecutionContext,
+): string | undefined {
+  if (
+    platform !== Platform.AI ||
+    (tool.toolName !== IMAGE_GEN_ALIAS &&
+      !tool.aliases.includes(IMAGE_GEN_ALIAS))
+  ) {
+    return undefined;
+  }
+  const selection =
+    toolExecutionContext?.resolvedMediaSelections?.imageGenModelSelection;
+  if (
+    selection?.selectionType !== ModelSelectionType.MANUAL ||
+    !selection.manualModelId
+  ) {
+    return undefined;
+  }
+  const model = getImageGenModelById(selection.manualModelId);
+  if (!model || model.inputs.includes("image")) {
+    return undefined;
+  }
+  return imageGenTranslation
+    .scopedT(locale)
+    .t("post.errors.modelNoReferenceImage", {
+      model: model.id,
+      models: imageGenModelsAcceptingReference()
+        .map((option) => option.id)
+        .join(", "),
+    });
+}
+
+function detailModeHint(
+  tool: EndpointMeta,
+  platform: Platform,
+  locale: CountryLanguage,
+  toolExecutionContext?: ToolExecutionContext,
+): string {
+  const { t } = scopedTranslation.scopedT(locale);
+  const base = t("get.hints.detailMode", {
+    name: tool.toolName,
+    aliases:
+      tool.aliases.length > 0
+        ? t("get.hints.detailModeAliases", {
+            aliases: tool.aliases.join(", "),
+          })
+        : "",
+  });
+  const imageHint = imageGenDetailHint(
+    tool,
+    platform,
+    locale,
+    toolExecutionContext,
+  );
+  return imageHint ? `${base} ${imageHint}` : base;
+}
 
 export class HelpRepository {
   /** Surfaces that pay per token, so detail is rationed as the result set grows. */
@@ -706,7 +773,6 @@ export class HelpRepository {
             await unavailableModelIds(),
           ) ?? undefined)
         : undefined;
-      const callAs = matchedTool.toolName;
       return success({
         tools: [
           serializeMeta(
@@ -719,15 +785,12 @@ export class HelpRepository {
         ],
         totalCount,
         matchedCount: 1,
-        hint: t("get.hints.detailMode", {
-          name: callAs,
-          aliases:
-            matchedTool.aliases.length > 0
-              ? t("get.hints.detailModeAliases", {
-                  aliases: matchedTool.aliases.join(", "),
-                })
-              : "",
-        }),
+        hint: detailModeHint(
+          matchedTool,
+          platform,
+          locale,
+          toolExecutionContext,
+        ),
         ...catalogMeta,
         ...statsMeta,
       });
@@ -760,7 +823,6 @@ export class HelpRepository {
               await unavailableModelIds(),
             ) ?? undefined)
           : undefined;
-        const callAs = exactMatch.toolName;
         return success({
           tools: [
             serializeMeta(
@@ -773,15 +835,12 @@ export class HelpRepository {
           ],
           totalCount,
           matchedCount: 1,
-          hint: t("get.hints.detailMode", {
-            name: callAs,
-            aliases:
-              exactMatch.aliases.length > 0
-                ? t("get.hints.detailModeAliases", {
-                    aliases: exactMatch.aliases.join(", "),
-                  })
-                : "",
-          }),
+          hint: detailModeHint(
+            exactMatch,
+            platform,
+            locale,
+            toolExecutionContext,
+          ),
           ...catalogMeta,
           ...statsMeta,
         });
