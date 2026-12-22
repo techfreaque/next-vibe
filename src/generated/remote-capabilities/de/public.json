@@ -42813,7 +42813,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "Die vollständige externe öffentliche URL zum Abrufen (muss http:// oder https:// enthalten). Gib niemals Links zu dieser App oder relative Pfade an; nutze stattdessen das passende App-Tool.",
+          "description": "Die vollständige externe öffentliche URL zum Abrufen (muss http:// oder https:// enthalten). Gib niemals Links zu dieser App, relative Pfade oder private bzw. lokale Adressen (wie localhost oder LAN-IPs) an; nutze stattdessen das passende App-Tool.",
           "placeholder": "https://beispiel.de",
           "columns": 12,
           "schema": {

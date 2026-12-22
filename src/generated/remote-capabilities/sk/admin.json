@@ -750598,7 +750598,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "Úplná externá verejná adresa URL vrátane http:// alebo https://. Nikdy neposielaj odkazy na túto aplikáciu ani relatívne cesty; použi príslušný nástroj aplikácie.",
+          "description": "Úplná externá verejná adresa URL vrátane http:// alebo https://. Nikdy neposielaj odkazy na túto aplikáciu, relatívne cesty ani súkromné či lokálne adresy (napr. localhost alebo lokálne IP); použi príslušný nástroj aplikácie.",
           "placeholder": "https://example.com",
           "columns": 12,
           "schema": {
