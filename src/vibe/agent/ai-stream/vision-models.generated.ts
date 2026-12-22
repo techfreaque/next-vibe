@@ -4,7 +4,7 @@
  * Re-run: vibe update-all-model-prices or vibe gen
  */
 
-export const MAX_CHAT_CONTEXT_WINDOW = 2000000;
+export const MAX_CHAT_CONTEXT_WINDOW = 4194304;
 
 export enum ImageVisionModelId {
   GPT_5_5 = "gpt-55",
@@ -132,6 +132,8 @@ export enum ImageVisionModelId {
   INKLING_2_SMALL_UNCENSORED = "inkling-2-small-uncensored",
   INKLING_2_MINI_UNCENSORED = "inkling-2-mini-uncensored",
   HY4_UNCENSORED = "hy4-uncensored",
+  KIMI_K3_1_PRO_UNCENSORED_TEE = "kimi-k3.1-pro-uncensored-tee",
+  DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE = "deepseek-v4.1-flash-1214-uncensored-tee",
 }
 
 export enum VideoVisionModelId {
