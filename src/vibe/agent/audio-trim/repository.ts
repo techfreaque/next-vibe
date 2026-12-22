@@ -83,7 +83,12 @@ export class AudioTrimRepository {
     t: AudioTrimT,
     toolExecutionContext: ToolExecutionContext,
   ): Promise<ResponseType<AudioTrimPostResponseOutput>> {
-    if (data.startMs === undefined && data.endMs === undefined) {
+    const formatSpecified = data.format === "mp3" || data.format === "m4a";
+    if (
+      data.startMs === undefined &&
+      data.endMs === undefined &&
+      !formatSpecified
+    ) {
       return fail({
         message: t("post.errors.boundsMissing"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -187,7 +192,7 @@ export class AudioTrimRepository {
 
         const range = planAudioTrim({
           sourceDurationMs: sourceSeconds * 1000,
-          startMs: data.startMs,
+          startMs: data.startMs ?? (formatSpecified ? 0 : undefined),
           endMs: data.endMs,
         });
         if (!range.ok) {

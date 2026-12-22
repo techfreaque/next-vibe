@@ -292,6 +292,22 @@ describe("audio trim (repository + storage + ffmpeg)", () => {
         trimmedStartMs: 0,
       });
     }
+
+    const fullTrack = await run(
+      { inputAudioUrl: urls.m4a, format: "mp3" },
+      owner.user,
+    );
+    expect(fullTrack.success, JSON.stringify(fullTrack).slice(0, 400)).toBe(true);
+    if (fullTrack.success) {
+      expect(fullTrack.data).toMatchObject({
+        codec: "mp3",
+        reencoded: true,
+        trimmedStartMs: 0,
+      });
+      expect(Math.abs(fullTrack.data.durationMs - 5000)).toBeLessThanOrEqual(60);
+      const probed = await probeOutput(fullTrack.data.audioUrl, owner.user);
+      expect(probed.probe?.audio).toMatchObject({ codec: "mp3" });
+    }
   }, 60_000);
 
   it("trims a video's sound track into an audio-only file", async () => {

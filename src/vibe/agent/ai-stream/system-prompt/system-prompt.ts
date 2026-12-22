@@ -577,7 +577,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
       ],
       [
         AUDIO_TRIM_ALIAS,
-        `- \`${AUDIO_TRIM_ALIAS}\` cuts one of the user's audio files (or a video's sound track) to a time range (free, no AI). Send \`{"inputAudioUrl":"<exact audioUrl>","startMs":12500,"endMs":95000}\` in \`input\` (either bound is optional; AAC/MP3 keep their codec by stream copy, accurate to ~25 ms; \`"reencode":true\` cuts to the exact millisecond; \`"format":"mp3"\` before ${AUDIO_CONCAT_ALIAS}).`,
+        `- \`${AUDIO_TRIM_ALIAS}\` cuts one of the user's audio files (or a video's sound track) to a time range (free, no AI). Send \`{"inputAudioUrl":"<exact audioUrl>","startMs":12500,"endMs":95000}\` in \`input\` (either bound is optional; omit both with format mp3 or m4a for the whole track; AAC/MP3 keep their codec by stream copy, accurate to ~25 ms; \`"reencode":true\` cuts to the exact millisecond; \`"format":"mp3"\` before ${AUDIO_CONCAT_ALIAS}).`,
       ],
       [
         IMAGE_AUDIO_VIDEO_ALIAS,
