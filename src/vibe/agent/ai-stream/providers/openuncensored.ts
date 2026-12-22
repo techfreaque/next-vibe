@@ -188,9 +188,10 @@ export function openUncensoredRouteFailoverCredits(
 export async function takeOpenUncensoredCharge(
   model: string | { provider: string },
   operation: UsageRequestType,
+  discardedResponse?: { id: string | null },
 ): Promise<OpenUncensoredCharge | null> {
   return model instanceof OpenUncensoredChatModel
-    ? model.takeCharge(operation)
+    ? model.takeCharge(operation, discardedResponse)
     : null;
 }
 
@@ -443,8 +444,25 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     return this.failover?.finishedCredits(operation) ?? 0;
   }
 
-  async takeCharge(operation: UsageRequestType): Promise<OpenUncensoredCharge> {
+  async takeCharge(
+    operation: UsageRequestType,
+    discardedResponse?: { id: string | null },
+  ): Promise<OpenUncensoredCharge> {
     const taken = this.attempts.take();
+    if (discardedResponse) {
+      // The response body can finish before the SDK consumer detects an
+      // echoed instruction. Its receipt still costs us, but no answer was
+      // delivered. Only the attempt that supplied that answer is absorbed.
+      const attempt = discardedResponse.id
+        ? taken.findLast(
+            (receipt) => receipt.requestId === discardedResponse.id,
+          )
+        : taken.at(-1);
+      if (attempt) {
+        attempt.abortReason = AbortReason.REPETITION_LOOP;
+        attempt.repetitionDeliveredShare = 0;
+      }
+    }
     const priced = await Promise.all(
       taken.map((attempt) => this.priceAttempt(attempt, operation)),
     );

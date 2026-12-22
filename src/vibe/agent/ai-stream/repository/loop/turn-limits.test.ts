@@ -139,8 +139,10 @@ function makeToolLoop(params: {
   turnStepLimit?: number;
   turnCreditLimit?: number;
   creditBalance: number;
+  searchFixture?: boolean;
   recording?: Array<{
     answer?: string;
+    finalAnswer?: string[];
     toolName?: string;
     args: Record<string, WidgetData> | string;
     additionalCalls?: { toolName: string; args: Record<string, WidgetData> }[];
@@ -231,11 +233,12 @@ function makeToolLoop(params: {
       step += 1;
       const recorded = params.recording?.[step - 1];
       const finished =
+        recorded?.finalAnswer !== undefined ||
         params.finalAnswerAfter === step ||
         (params.recording !== undefined && !recorded);
       const id = `fixture-${step}`;
       const delta = finished
-        ? { content: "Finished." }
+        ? { content: recorded?.finalAnswer ? "" : "Finished." }
         : {
             tool_calls: [
               {
@@ -264,20 +267,11 @@ function makeToolLoop(params: {
             ],
           };
       const chunks = [
-        ...(recorded?.answer
-          ? [
-              {
-                id,
-                choices: [
-                  {
-                    index: 0,
-                    delta: { content: recorded.answer },
-                    finish_reason: null,
-                  },
-                ],
-              },
-            ]
-          : []),
+        ...(recorded?.finalAnswer ?? (recorded?.answer ? [recorded.answer] : []))
+          .map((content) => ({
+            id,
+            choices: [{ index: 0, delta: { content }, finish_reason: null }],
+          })),
         { id, choices: [{ index: 0, delta, finish_reason: null }] },
         {
           id,
@@ -302,7 +296,7 @@ function makeToolLoop(params: {
       return new Response(
         `${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("")}data: [DONE]\n\n`,
         isOpenUncensored || typeof recorded?.args === "string"
-          ? { headers: { "content-type": "text/event-stream" } }
+          ? { headers: { "content-type": "text/event-stream", "x-request-id": id } }
           : undefined,
       );
     },
@@ -340,6 +334,9 @@ function makeToolLoop(params: {
     systemPrompt: "",
     tools: {
       fixture_tool: tool({ inputSchema: z.object({}), execute }),
+      ...(params.searchFixture && {
+        "web-search": tool({ inputSchema: z.object({ query: z.string() }), execute }),
+      }),
     },
     toolsConfig: new Map(),
     activeToolNames: null,
@@ -4328,6 +4325,80 @@ it("warns about and then pauses a repeated identical tool call", async () => {
       content: t("info.repeatedToolCall", { tool: "fixture_tool", count: "4" }),
     }),
   );
+});
+
+it("forces an answer using the existing evidence after three identical searches", async () => {
+  const modelConfig = chatModelOptionsPool.find(
+    (candidate) =>
+      candidate.id === ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED &&
+      candidate.apiProvider === ApiProvider.OPENUNCENSORED,
+  );
+  if (!modelConfig) {
+    expect.unreachable("missing OpenUncensored DeepSeek V4.1 Flash route");
+  }
+  const answer = "Use RP2040 for USB, ESP32-S3-WROOM-1-N8 for Wi-Fi, STM32G431CBT6 for motor control, nRF52840-QIAA for BLE, and ATSAMD21G18A-AU for data logging.";
+  const search = { toolName: "web-search", args: { query: "MCU part numbers" } };
+  const { loop, execute, replay, notice, requestBodies } = makeToolLoop({
+    creditBalance: 100_000,
+    modelConfig,
+    searchFixture: true,
+    recording: [
+      search,
+      search,
+      search,
+      { args: {}, finalAnswer: [answer] },
+    ],
+  });
+  execute.mockImplementation(async () => "RP2040 supports USB 1.1");
+  const published = spyOn(loop.p.ctx.dbWriter, "emitMessageCreated");
+  loop.p.messages = [{
+    role: "user",
+    content: "Suggest five different MCU designs with exact part numbers.",
+  }];
+
+  await loop.run();
+
+  expect(execute).toHaveBeenCalledTimes(3);
+  expect(replay).toHaveBeenCalledTimes(4);
+  expect(requestBodies[3]).toContain('"tool_choice":"none"');
+  expect(requestBodies[3]).toContain("RP2040 supports USB 1.1");
+  expect(published).toHaveBeenCalledWith(
+    expect.objectContaining({ content: answer }),
+  );
+  expect(notice).not.toHaveBeenCalled();
+});
+
+it("pauses without publishing a copied search instruction on consecutive turns", async () => {
+  const finalAnswer = [
+    '" You have now ',
+    'called "web-search" 3 times this turn with identical arguments and got ',
+    'the identical result each time. Calling it again will not change anything.',
+  ];
+
+  const openUncensored = chatModelOptionsPool.find(
+    (candidate) =>
+      candidate.id === ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED &&
+      candidate.apiProvider === ApiProvider.OPENUNCENSORED,
+  );
+  if (!openUncensored) {
+    expect.unreachable("missing OpenUncensored DeepSeek V4.1 Flash route");
+  }
+  for (const modelConfig of [undefined, openUncensored, openUncensored]) {
+    const { loop, notice, deduction } = makeToolLoop({
+      creditBalance: 100_000,
+      modelConfig,
+      recording: [{ args: {}, finalAnswer }],
+    });
+    const published = spyOn(loop.p.ctx.dbWriter, "emitMessageCreated");
+    await loop.run();
+    expect(published).not.toHaveBeenCalled();
+    expect(notice).toHaveBeenCalledTimes(1);
+    expect(notice).toHaveBeenCalledWith(
+      expect.objectContaining({ errorType: StreamErrorType.REPETITION_LOOP }),
+    );
+    expect(deduction).not.toHaveBeenCalled();
+    mock.restore();
+  }
 });
 
 // T-137 (prod 2026-12-18): a turn re-ran 9 different calls two or three

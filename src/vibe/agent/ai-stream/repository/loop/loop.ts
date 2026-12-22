@@ -40,6 +40,7 @@ import {
   RetryError,
   streamText as aiStreamText,
 } from "ai";
+import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
 import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
 import {
   type ErrorResponseType,
@@ -228,6 +229,7 @@ import {
   REPEATED_TOOL_CALLS_TURN_STOP_AT,
   REPEATED_TOOL_CALLS_TURN_WARN_AT,
   type RepeatedToolCall,
+  repeatedToolCallEcho,
   repeatedToolCallNote,
   repeatedToolCallsNote,
   turnRepeatTotals,
@@ -539,6 +541,7 @@ export class StreamLoop implements StreamLoopState {
     this.wireCharge ??= takeOpenUncensoredCharge(
       this.wireBillingModel,
       requestType,
+      this.absorbedRepeatNoteRequest,
     );
     return this.wireCharge;
   }
@@ -564,6 +567,8 @@ export class StreamLoop implements StreamLoopState {
   private stepSawText = false;
   /** This step's answer fell into a repetition loop: further text is dropped. */
   private stepAnswerLoopCut = false;
+  private repeatNoteAnswerStart: string | null = "";
+  private absorbedRepeatNoteRequest?: { id: string | null };
   /** Content length at the last repetition check (checks every few chars). */
   private answerLoopCheckedAt = 0;
   private answerLoopCheckedMessageId: string | null = null;
@@ -702,6 +707,16 @@ export class StreamLoop implements StreamLoopState {
         repeatedCalls: totals.repeatedCalls,
       };
       return true;
+    }
+    if (
+      worst.toolName === WEB_SEARCH_ALIAS &&
+      worst.count === REPEATED_TOOL_CALL_STOP_AT - 1 &&
+      !ctx.forcedAnswerStepUsed
+    ) {
+      // Another identical search adds no evidence. Give the model one
+      // tool-free step to synthesize the results it already has.
+      ctx.forceAnswerNextStep = true;
+      return false;
     }
     ctx.pendingRepeatedToolCallNote =
       totals.repeats >= REPEATED_TOOL_CALLS_TURN_WARN_AT
@@ -2333,6 +2348,7 @@ export class StreamLoop implements StreamLoopState {
       };
       this.stepSawText = false;
       this.stepAnswerLoopCut = false;
+      this.repeatNoteAnswerStart = "";
       ctx.stepLoopCutText = "";
       ctx.stepStreamedOutputChars = 0;
     } else if (part.type === "text-start" || part.type === "text-delta") {
@@ -2346,6 +2362,14 @@ export class StreamLoop implements StreamLoopState {
       await this.applyInlineThinkEvents(ctx.inlineThink.flushBuffer());
     } else if (part.type !== "text-delta" && part.type !== "text-start") {
       await this.applyInlineThinkEvents(ctx.inlineThink.flush());
+    }
+
+    if (part.type === "text-end" || part.type === "finish-step") {
+      const pendingText = this.repeatNoteAnswerStart;
+      if (pendingText) {
+        this.repeatNoteAnswerStart = null;
+        await this.handleTextDelta(pendingText);
+      }
     }
 
     if (part.type === "tool-input-start") {
@@ -2394,7 +2418,7 @@ export class StreamLoop implements StreamLoopState {
       }
       // Inline <think>…</think> in answer text becomes reasoning, for any model.
       await this.applyInlineThinkEvents(ctx.inlineThink.push(part.text));
-      return { shouldAbort: false };
+      return { shouldAbort: streamAbortController.signal.aborted };
     }
 
     if (part.type === "reasoning-start") {
@@ -3076,6 +3100,7 @@ export class StreamLoop implements StreamLoopState {
     ctx.lastProviderErrorRecorded = false;
     // Discard a half-parsed inline <think> of the dropped attempt.
     ctx.inlineThink.flush();
+    this.repeatNoteAnswerStart = "";
     // The dropped attempt is absorbed provider cost, not the cut-off step.
     ctx.stepStreamedOutputChars = 0;
     ctx.dbWriter.stepAttempt++;
@@ -3209,6 +3234,32 @@ export class StreamLoop implements StreamLoopState {
     const { ctx } = this.p;
     if (this.stepAnswerLoopCut) {
       return;
+    }
+    if (this.repeatNoteAnswerStart !== null) {
+      textContent = this.repeatNoteAnswerStart + textContent;
+      const verdict = repeatedToolCallEcho(textContent);
+      if (verdict === "pending") {
+        this.repeatNoteAnswerStart = textContent;
+        return;
+      }
+      this.repeatNoteAnswerStart = null;
+      if (verdict === "echo") {
+        this.stepAnswerLoopCut = true;
+        ctx.stepLoopCutText = textContent;
+        this.absorbedRepeatNoteRequest = { id: ctx.activeProviderRequestId };
+        this.p.logger.warn(
+          "[AI Stream] Model echoed a repeated tool call instruction",
+          {
+            threadId: this.p.threadId,
+            model: this.p.model,
+            providerRequestId: ctx.activeProviderRequestId,
+          },
+        );
+        const stop = new StreamAbortError(AbortReason.REPETITION_LOOP);
+        stop.repetitionDeliveredShare = 0;
+        this.p.streamAbortController.abort(stop);
+        return;
+      }
     }
     const result = await this.onTextDelta(textContent);
     ctx.currentAssistantMessageId = result.currentAssistantMessageId;

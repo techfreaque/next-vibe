@@ -59,6 +59,7 @@ import {
   TokenAccumulator,
   withoutFailoverTokens,
 } from "./token-accumulator";
+import { repeatedToolCallEcho } from "./tool-repetition";
 
 /**
  * Process finish-step event and handle tool confirmation checks.
@@ -1054,8 +1055,9 @@ export function onStepFinish(
   const { ctx, modelConfig } = state.p;
 
   // SDK-ordered endLoop decision (onStepFinish -> stopWhen -> prepareStep).
-  ctx.sdkTurnHasAnswerText ||=
-    splitInlineThink(stepResult.text).text.trim().length > 0;
+  const answer = splitInlineThink(stepResult.text).text;
+  const echoedRepeatNote = repeatedToolCallEcho(answer) === "echo";
+  ctx.sdkTurnHasAnswerText ||= !echoedRepeatNote && answer.trim().length > 0;
   trackEmptyStepAfterTools(state, stepResult);
   ctx.sdkEndLoopOnlyRename = stepResult.endLoopOnlyRename;
   if (stepResult.requestedEndLoop) {
@@ -1116,7 +1118,7 @@ export function onStepFinish(
   }
 
   const billStep = stepProducedOutput({
-    text: stepResult.text,
+    text: echoedRepeatNote ? "" : stepResult.text,
     toolCallCount: stepResult.toolCallCount,
     fileCount: stepResult.files?.length ?? 0,
   });
@@ -1150,8 +1152,19 @@ export function onStepFinish(
   // provider cost (provider-cut.ts). Its partial text and the error bubble
   // stay as they are. Native agent runs settle from their own run meter.
   // UncensoredAI also charges a flat fee for a completed empty step.
+  const completedEchoWithoutOutput = echoedRepeatNote && !billStep;
   if (
-    (stepResult.finishReason === "error" ||
+    completedEchoWithoutOutput &&
+    modelConfig.apiProvider === ApiProvider.OPENUNCENSORED
+  ) {
+    // The wire receipt is settled by OpenUncensored after the stream pump
+    // discards the copied note. Avoid counting it again from SDK usage.
+    ctx.stepImageCount = 0;
+    return;
+  }
+  if (
+    (completedEchoWithoutOutput ||
+      stepResult.finishReason === "error" ||
       meteredRefusal ||
       nanoGptRefusal ||
       meteredEmptyStop) &&
@@ -1174,8 +1187,9 @@ export function onStepFinish(
     absorbProviderCutStep(
       modelConfig,
       {
-        cause:
-          meteredRefusal || nanoGptRefusal
+        cause: completedEchoWithoutOutput
+          ? "repetition-loop"
+          : meteredRefusal || nanoGptRefusal
             ? "content-filter"
             : meteredEmptyStop
               ? "empty-stop"

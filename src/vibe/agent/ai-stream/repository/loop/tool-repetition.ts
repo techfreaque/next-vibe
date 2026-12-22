@@ -173,12 +173,40 @@ export function recordStepToolCalls(
   return worst;
 }
 
+const repeatNoteLead = 'You have now called "';
+const repeatNoteOpening =
+  /^You have now called "[^"\r\n]+" \d+ times this turn with identical arguments and got the identical result each time\./u;
+
+/**
+ * Recognize the opening sentence of a copied repeat note even when it came
+ * from older conversation history. The caller holds only the start of the
+ * answer, before any text is emitted or persisted.
+ */
+export function repeatedToolCallEcho(
+  text: string,
+): "pending" | "echo" | "answer" {
+  const opening = text.replace(/^[\s"'“‘>*`]+/u, "");
+  if (repeatNoteOpening.test(opening)) {
+    return "echo";
+  }
+  // An endpoint name and the opening sentence fit in this window. Release
+  // ordinary text promptly, including replies that start with a quotation.
+  if (
+    text.length < 240 &&
+    !opening.includes("\n") &&
+    (repeatNoteLead.startsWith(opening) || opening.startsWith(repeatNoteLead))
+  ) {
+    return "pending";
+  }
+  return "answer";
+}
+
 /** Model-facing note for the step after a repeated call. */
 export function repeatedToolCallNote(repeat: RepeatedToolCall): string {
   if (repeat.failure) {
     return `"${repeat.toolName}" failed ${repeat.count} times this turn with identical arguments (${repeat.failure}). Read the latest tool result for details. Stop retrying those arguments. Use the recovery suggested by the tool, or explain what blocked the task to the user.`;
   }
-  return `You have now called "${repeat.toolName}" ${repeat.count} times this turn with identical arguments and got the identical result each time. Calling it again will not change anything. Use the result you already have, change the arguments, or answer the user now. Repeating it again pauses the turn.`;
+  return `${repeatNoteLead}${repeat.toolName}" ${repeat.count} times this turn with identical arguments and got the identical result each time. Calling it again will not change anything. Use the result you already have, change the arguments, or answer the user now. Repeating it again pauses the turn.`;
 }
 
 /** Repeats of this turn so far, across all calls: (times seen - 1) summed. */
