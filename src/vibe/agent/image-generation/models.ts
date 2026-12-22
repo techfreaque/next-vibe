@@ -1365,7 +1365,7 @@ export const imageGenModelDefinitions: Record<
     // Black Forest Labs' FLUX.3.1 (OpenRouter 2026-12-03). Text or up to 10
     // reference images in (edit role). OpenRouter bills by quality and
     // resolution; our requests send neither, which bills high quality at 1K
-    // ($0.015). Smoke OK 2026-12-06 (1:1, $0.015 reported).
+    // (high_1k tier in the OpenRouter endpoint catalog).
     name: "FLUX.3.1",
     commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
     by: "blackForestLabs",
@@ -1380,7 +1380,7 @@ export const imageGenModelDefinitions: Record<
         id: ImageGenModelId.FLUX_3_1_IMAGE,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "black-forest-labs/flux-3-1-image",
-        creditCostPerImage: 1.5, // updated: 2026-12-06 from openrouter-api ($0.015/image, high quality at 1K)
+        creditCostPerImage: 2.25, // updated: 2026-12-22 from openrouter-api (high_1k)
         supportedSizes: [],
         supportedQualities: [],
       },

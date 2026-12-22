@@ -387,6 +387,9 @@ const SHORT_COMPARE_NAMES: Partial<Record<ChatModelId, string>> = {
   [ChatModelId.DEEPSEEK_V4_1_FLASH_CORALBRICKS]: "CoralBricks V4.1 Flash",
   [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED]:
     "DeepSeek Flash 1214 Uncensored",
+  [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE]:
+    "DeepSeek 1214 Uncensored TEE",
+  [ChatModelId.KIMI_K3_1_PRO_UNCENSORED_TEE]: "Kimi K3.1 Uncensored TEE",
   [ChatModelId.KIMI_K3_1_PRO_OBLITERATUS]: "Kimi K3.1 Pro Obliteratus",
   [ChatModelId.GEMMA_4_31B_GEMBRAIN_HERETIC]: "Gembrain 31B Heretic",
   [ChatModelId.GEMMA_4_31B_SDFT_HERETIC_RP]: "Gemma 31B SDFT RP",

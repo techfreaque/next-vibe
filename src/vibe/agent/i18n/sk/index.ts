@@ -1889,6 +1889,12 @@ export const translations: typeof enTranslations = {
           "Necenzurovaná verzia DeepSeek Flash od Abliteration AI prijíma obrázky a pri programovaní a analýze dokáže používať nástroje.",
         ling32FlashUncensored:
           "Ablovaná verzia Ling Flash od Lyberu rozumie obrázkom, používa nástroje a vracia štruktúrované výstupy. Uvažovanie sa dá vypnúť.",
+        kimiK31ProUncensoredTee:
+          "Kimi K3.1 Pro Uncensored TEE. Necenzurovaný model, ktorý dokáže uvažovať, analyzovať obrázky a volať nástroje. NanoGPT prevádzkuje túto verziu v dôveryhodnom prostredí vykonávania (TEE).",
+        deepseekV41Flash1214UncensoredTee:
+          "DeepSeek V4.1 Flash 1214 Uncensored TEE. Necenzurovaný model, ktorý dokáže uvažovať, analyzovať obrázky a volať nástroje. NanoGPT prevádzkuje túto verziu v dôveryhodnom prostredí vykonávania (TEE).",
+        subqSavant15:
+          "Model s dlhým kontextom na analýzu rozsiahlych zbierok dokumentov, sledovanie závislostí v kóde a používanie nástrojov pri viackrokových úlohách.",
         qwen4UncensoredTee:
           "Verzia Qwen4 doladená spoločnosťou Phala beží v izolovanom prostredí s atestáciou. Analyzuje obrázky aj videá a dokáže používať nástroje.",
         glm53FlashRoleplay:

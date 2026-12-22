@@ -144,14 +144,14 @@ describe("cheapest route per model", () => {
     }
   });
 
-  it("prefers OpenUncensored for GLM 5.3 Flash and DeepSeek V4.1 Flash when configured", () => {
+  it("prefers Venice's lower tariff for GLM 5.3 Flash and DeepSeek V4.1 Flash when configured", () => {
     for (const id of [
       ChatModelId.GLM_5_3_FLASH_UNCENSORED,
       ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
     ]) {
       expect(
         getChatModelForUser(id, publicUser, withOpenUncensored).apiProvider,
-      ).toBe(ApiProvider.OPENUNCENSORED);
+      ).toBe(ApiProvider.VENICE_AI);
     }
   });
 
@@ -253,11 +253,11 @@ describe("cheapest route per model", () => {
       },
       {
         id: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
-        provider: ApiProvider.OPENUNCENSORED,
+        provider: ApiProvider.VENICE_AI,
       },
       {
         id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-        provider: ApiProvider.OPENUNCENSORED,
+        provider: ApiProvider.VENICE_AI,
       },
       // Preferred route, though NanoGPT YetaLabs ($1.40 / $2.80) is cheaper.
       {

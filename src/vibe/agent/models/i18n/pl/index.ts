@@ -1083,6 +1083,10 @@ export const translations: typeof enTranslations = {
     DEEPSEEK_V4_1_FLASH_CORALBRICKS: "DeepSeek V4.1 Flash (CoralBricks)",
     ABLITERATED_LARGE_FLASH_V2: "Abliterated Large Flash v2",
     LING_3_2_FLASH_UNCENSORED: "Ling 3.2 Flash Uncensored (Lyber)",
+    KIMI_K3_1_PRO_UNCENSORED_TEE: "Kimi K3.1 Pro Uncensored TEE",
+    DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE:
+      "DeepSeek V4.1 Flash 1214 Uncensored TEE",
+    SUBQ_SAVANT_1_5: "SubQ Savant 1.5",
     QWEN4_UNCENSORED_TEE: "Qwen4 35B A3B Uncensored TEE",
     GLM_5_3_FLASH_ROLEPLAY: "GLM 5.3 Flash Uncensored Roleplay",
     GEMMA_4_ROUTERHUB: "Gemma 4 26B Uncensored (RouterHub)",

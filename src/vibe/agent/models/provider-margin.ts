@@ -213,6 +213,14 @@ export const MEDIA_MODEL_COST_EVIDENCE: readonly MediaModelCostEvidence[] = [
     source: "Venice wallet hours 2026-11-29..12-01 UTC: $0.01 per image",
   },
   {
+    modelId: "wan-3-0-uncensored",
+    apiProvider: ApiProvider.VENICE_AI,
+    units: 10,
+    resolution: "720p",
+    cashUsd: 1.3 * VENICE_WALLET_RATIO,
+    source: "Venice /video/quote: $0.13 per second at 720p on 2026-12-22",
+  },
+  {
     modelId: "grok-imagine-video-1.5-lite",
     apiProvider: ApiProvider.OPENROUTER,
     units: 5,

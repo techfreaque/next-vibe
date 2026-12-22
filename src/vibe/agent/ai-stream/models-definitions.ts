@@ -235,6 +235,9 @@ export enum ChatModelId {
   INKLING_2_MINI_UNCENSORED = "inkling-2-mini-uncensored",
   NEMOCHONK_NANO_95B_UNCENSORED = "nemochonk-nano-95b-a7b-uncensored",
   HY4_UNCENSORED = "hy4-uncensored",
+  KIMI_K3_1_PRO_UNCENSORED_TEE = "kimi-k3.1-pro-uncensored-tee",
+  DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE = "deepseek-v4.1-flash-1214-uncensored-tee",
+  SUBQ_SAVANT_1_5 = "subq-savant-1.5",
 }
 
 // No OpenRouter routes for first-party OpenAI, Anthropic or Google models:
@@ -394,8 +397,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "venice-uncensored-1-2",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.2, // updated: 2026-11-07 from venice-api
-        outputTokenCost: 0.9, // updated: 2026-11-07 from venice-api
+        inputTokenCost: 0.1, // updated: 2026-12-22 from venice-api
+        outputTokenCost: 0.45, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 8192, // updated: 2026-12-09 from venice-api
       },
       {
@@ -435,8 +438,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "venice-uncensored-role-play",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.5, // updated: 2026-11-07 from venice-api
-        outputTokenCost: 2, // updated: 2026-11-07 from venice-api
+        inputTokenCost: 0.25, // updated: 2026-12-22 from venice-api
+        outputTokenCost: 1, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 4096, // updated: 2026-12-09 from venice-api
       },
       {
@@ -512,6 +515,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
     ],
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.UNCENSORED,
       ModelUtility.CHAT,
       ModelUtility.FAST,
@@ -541,19 +545,19 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "qwen-3-6-plus",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.625, // updated: 2026-11-07 from venice-api
-        outputTokenCost: 3.75, // updated: 2026-11-07 from venice-api
+        inputTokenCost: 0.3125, // updated: 2026-12-22 from venice-api
+        outputTokenCost: 1.875, // updated: 2026-12-22 from venice-api
         pricingTiers: [
           {
             minPromptTokens: 256001,
-            inputTokenCost: 2.5,
-            outputTokenCost: 7.5,
-            cacheReadTokenCost: 0.0625,
-            cacheWriteTokenCost: 0.78,
+            inputTokenCost: 1.25,
+            outputTokenCost: 3.75,
+            cacheReadTokenCost: 0.03125,
+            cacheWriteTokenCost: 0.39,
           },
-        ], // updated: 2026-11-24 from venice-api
-        cacheReadTokenCost: 0.0625, // updated: 2026-11-07 from venice-api
-        cacheWriteTokenCost: 0.78, // updated: 2026-11-07 from venice-api
+        ], // updated: 2026-12-22 from venice-api
+        cacheReadTokenCost: 0.03125, // updated: 2026-12-22 from venice-api
+        cacheWriteTokenCost: 0.39, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 65536, // updated: 2026-12-09 from venice-api
       },
       {
@@ -603,9 +607,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "olafangensan-glm-4.7-flash-heretic",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.07, // updated: 2026-11-07 from venice-api
-        outputTokenCost: 0.4, // updated: 2026-11-07 from venice-api
-        cacheReadTokenCost: 0.035, // updated: 2026-11-07 from venice-api
+        inputTokenCost: 0.035, // updated: 2026-12-22 from venice-api
+        outputTokenCost: 0.2, // updated: 2026-12-22 from venice-api
+        cacheReadTokenCost: 0.0175, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 24000, // updated: 2026-12-09 from venice-api
       },
       {
@@ -741,9 +745,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "abliteration-abliterated-model-large-v2",
         creditCost: calculateCreditCost,
-        inputTokenCost: 3, // updated: 2026-11-07 from venice-api
-        outputTokenCost: 5, // updated: 2026-11-07 from venice-api
-        cacheReadTokenCost: 0.3, // updated: 2026-11-07 from venice-api
+        inputTokenCost: 1.5, // updated: 2026-12-22 from venice-api
+        outputTokenCost: 2.5, // updated: 2026-12-22 from venice-api
+        cacheReadTokenCost: 0.15, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 32768, // updated: 2026-12-09 from venice-api
       },
       {
@@ -802,9 +806,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "z-ai/glm-5.3-flash-uncensored",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.2, // updated: 2026-11-07 from nano-gpt-api
-        outputTokenCost: 0.8, // updated: 2026-11-07 from nano-gpt-api
-        cacheReadTokenCost: 0.07, // updated: 2026-11-07 from nano-gpt-api
+        inputTokenCost: 0.1568, // updated: 2026-12-22 from nano-gpt-api
+        outputTokenCost: 0.5225, // updated: 2026-12-22 from nano-gpt-api
+        cacheReadTokenCost: 0.03135, // updated: 2026-12-22 from nano-gpt-api
         maxOutputTokens: 32768, // updated: 2026-12-09 from nano-gpt-api
       },
       {
@@ -814,9 +818,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "glm-5-3-flash-uncensored",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.165, // updated: 2026-11-26 from venice-api
-        outputTokenCost: 0.55, // updated: 2026-11-26 from venice-api
-        cacheReadTokenCost: 0.033, // updated: 2026-11-26 from venice-api
+        inputTokenCost: 0.0825, // updated: 2026-12-22 from venice-api
+        outputTokenCost: 0.275, // updated: 2026-12-22 from venice-api
+        cacheReadTokenCost: 0.0165, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
       },
       {
@@ -2781,9 +2785,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "z-ai/glm-5.1",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.9394, // updated: 2026-12-12 from openrouter-endpoints
-        outputTokenCost: 2.9524, // updated: 2026-12-12 from openrouter-endpoints
-        cacheReadTokenCost: 0.17446, // updated: 2026-12-12 from openrouter-endpoints
+        inputTokenCost: 0.966, // updated: 2026-12-22 from openrouter-api
+        outputTokenCost: 3.036, // updated: 2026-12-22 from openrouter-api
+        cacheReadTokenCost: 0.1794, // updated: 2026-12-22 from openrouter-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -2823,9 +2827,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "z-ai/glm-5",
         creditCost: calculateCreditCost,
-        inputTokenCost: 1, // updated: 2026-11-07 from openrouter-api
-        outputTokenCost: 3.2, // updated: 2026-11-07 from openrouter-api
-        cacheReadTokenCost: 0.2, // updated: 2026-11-07 from openrouter-api
+        inputTokenCost: 0.6, // updated: 2026-12-22 from openrouter-api
+        outputTokenCost: 1.92, // updated: 2026-12-22 from openrouter-api
+        cacheReadTokenCost: 0.12, // updated: 2026-12-22 from openrouter-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -7464,9 +7468,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         // 2026-12-06: Wafer 0.253 / 8.1 / 0.18, Relace 0.2403 / 8.1523 / 0.2;
         // list the higher rate of each so either endpoint is covered.
-        inputTokenCost: 0.253, // updated: 2026-12-06 from openrouter-endpoints
-        outputTokenCost: 8.1523, // updated: 2026-12-06 from openrouter-endpoints
-        cacheReadTokenCost: 0.2, // updated: 2026-12-06 from openrouter-endpoints
+        inputTokenCost: 0.2298, // updated: 2026-12-22 from openrouter-api
+        outputTokenCost: 8.991, // updated: 2026-12-22 from openrouter-api
+        cacheReadTokenCost: 0.17205, // updated: 2026-12-22 from openrouter-api
         maxOutputTokens: 693000, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -7552,8 +7556,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         providerModel: "qwen/qwen3.8-flash",
         creditCost: calculateCreditCost,
         inputTokenCost: 0.15, // updated: 2026-12-12 from openrouter-endpoints
-        outputTokenCost: 0.5, // updated: 2026-12-12 from openrouter-endpoints
-        cacheReadTokenCost: 0.03, // updated: 2026-12-12 from openrouter-endpoints
+        outputTokenCost: 0.47, // updated: 2026-12-22 from openrouter-api
+        cacheReadTokenCost: 0.016, // updated: 2026-12-22 from openrouter-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -7594,8 +7598,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         providerModel: "z-ai/glm-5.3",
         creditCost: calculateCreditCost,
         inputTokenCost: 0.0697, // updated: 2026-12-03 from openrouter-api
-        outputTokenCost: 1.4, // updated: 2026-11-26 from openrouter-api
-        cacheReadTokenCost: 0.0689, // updated: 2026-11-26 from openrouter-api
+        outputTokenCost: 1.32, // updated: 2026-12-22 from openrouter-api
+        cacheReadTokenCost: 0.0703, // updated: 2026-12-22 from openrouter-api
         maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -8180,9 +8184,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "deepseek/deepseek-v4.1-flash-uncensored",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.33, // updated: 2026-11-07 from nano-gpt-api
-        outputTokenCost: 1.32, // updated: 2026-11-07 from nano-gpt-api
-        cacheReadTokenCost: 0.009, // updated: 2026-12-06 from nano-gpt-api
+        inputTokenCost: 0.3135, // updated: 2026-12-22 from nano-gpt-api
+        outputTokenCost: 1.254, // updated: 2026-12-22 from nano-gpt-api
+        cacheReadTokenCost: 0.00784, // updated: 2026-12-22 from nano-gpt-api
         maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       // Venice: the 2026-10-17 snapshot, Venice's default text model and the
@@ -8194,9 +8198,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "deepseek-v4-1-flash-1017-uncensored",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.33, // updated: 2026-11-13 from venice-api
-        outputTokenCost: 1.32, // updated: 2026-11-13 from venice-api
-        cacheReadTokenCost: 0.00825, // updated: 2026-11-13 from venice-api
+        inputTokenCost: 0.165, // updated: 2026-12-22 from venice-api
+        outputTokenCost: 0.66, // updated: 2026-12-22 from venice-api
+        cacheReadTokenCost: 0.004125, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
       },
       {
@@ -8214,9 +8218,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "abliteration-abliterated-model-large-flash",
         creditCost: calculateCreditCost,
-        inputTokenCost: 1.25, // updated: 2026-11-07 from venice-api
-        outputTokenCost: 2.5, // updated: 2026-11-07 from venice-api
-        cacheReadTokenCost: 0.125, // updated: 2026-11-07 from venice-api
+        inputTokenCost: 0.625, // updated: 2026-12-22 from venice-api
+        outputTokenCost: 1.25, // updated: 2026-12-22 from venice-api
+        cacheReadTokenCost: 0.0625, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
       },
       {
@@ -8246,9 +8250,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "deepseek/deepseek-v4.1-flash-1017-uncensored",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.33, // updated: 2026-12-18 from nano-gpt-api
-        outputTokenCost: 1.32, // updated: 2026-12-18 from nano-gpt-api
-        cacheReadTokenCost: 0.011, // updated: 2026-12-18 from nano-gpt-api
+        inputTokenCost: 0.3135, // updated: 2026-12-22 from nano-gpt-api
+        outputTokenCost: 1.254, // updated: 2026-12-22 from nano-gpt-api
+        cacheReadTokenCost: 0.01, // updated: 2026-12-22 from nano-gpt-api
         maxOutputTokens: 65536, // updated: 2026-12-18 from nano-gpt-api
       },
     ],
@@ -9533,6 +9537,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
     ],
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.UNCENSORED,
       ModelUtility.CHAT,
       ModelUtility.CREATIVE,
@@ -9567,6 +9572,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
     ],
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.UNCENSORED,
       ModelUtility.CODING,
       ModelUtility.ANALYSIS,
@@ -9604,9 +9610,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "abliteration-abliterated-model-large-flash-v2",
         creditCost: calculateCreditCost,
-        inputTokenCost: 1.25, // updated: 2026-12-17 from venice-api
-        outputTokenCost: 2.5, // updated: 2026-12-17 from venice-api
-        cacheReadTokenCost: 0.125, // updated: 2026-12-17 from venice-api
+        inputTokenCost: 0.625, // updated: 2026-12-22 from venice-api
+        outputTokenCost: 1.25, // updated: 2026-12-22 from venice-api
+        cacheReadTokenCost: 0.0625, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 131072, // updated: 2026-12-17 from venice-api
       },
     ],
@@ -9805,9 +9811,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "thinkingmachines/inkling-2-small",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.15, // updated: 2026-12-12 from nano-gpt-api
-        outputTokenCost: 0.5, // updated: 2026-12-12 from nano-gpt-api
-        cacheReadTokenCost: 0.03, // updated: 2026-12-12 from nano-gpt-api
+        inputTokenCost: 0.3, // updated: 2026-12-22 from nano-gpt-api
+        outputTokenCost: 1, // updated: 2026-12-22 from nano-gpt-api
+        cacheReadTokenCost: 0.0001, // updated: 2026-12-22 from nano-gpt-api
         maxOutputTokens: 131072, // updated: 2026-12-12 from nano-gpt-api
       },
     ],
@@ -9880,9 +9886,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "deepseek/deepseek-v4.1-flash-1214",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.036, // updated: 2026-12-16 from openrouter-endpoints
-        outputTokenCost: 0.5, // updated: 2026-12-16 from openrouter-endpoints
-        cacheReadTokenCost: 0.01, // updated: 2026-12-16 from openrouter-endpoints
+        inputTokenCost: 0.034, // updated: 2026-12-22 from openrouter-api
+        outputTokenCost: 0.46, // updated: 2026-12-22 from openrouter-api
+        cacheReadTokenCost: 0.009, // updated: 2026-12-22 from openrouter-api
         maxOutputTokens: 393216, // updated: 2026-12-16 from openrouter-endpoints
       },
       {
@@ -9900,8 +9906,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "deepseek/deepseek-v4.1-flash-1214",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.3, // updated: 2026-12-16 from nano-gpt-api
-        outputTokenCost: 1.2, // updated: 2026-12-16 from nano-gpt-api
+        inputTokenCost: 0.285, // updated: 2026-12-22 from nano-gpt-api
+        outputTokenCost: 1.14, // updated: 2026-12-22 from nano-gpt-api
         cacheReadTokenCost: 0.006, // updated: 2026-12-16 from nano-gpt-api
         maxOutputTokens: 393216, // updated: 2026-12-16 from nano-gpt-api
       },
@@ -10092,9 +10098,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "obliteratus-kimi-k3-1-pro",
         creditCost: calculateCreditCost,
-        inputTokenCost: 2, // updated: 2026-12-17 from venice-api
-        outputTokenCost: 10, // updated: 2026-12-17 from venice-api
-        cacheReadTokenCost: 0.2, // updated: 2026-12-17 from venice-api
+        inputTokenCost: 1, // updated: 2026-12-22 from venice-api
+        outputTokenCost: 5, // updated: 2026-12-22 from venice-api
+        cacheReadTokenCost: 0.1, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 131072, // updated: 2026-12-16 from venice-api
       },
       {
@@ -10976,6 +10982,101 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.KIMI_K3_1_PRO_UNCENSORED_TEE]: {
+    name: "Kimi K3.1 Pro Uncensored TEE",
+    by: "moonshotAI",
+    description: "chat.models.descriptions.kimiK31ProUncensoredTee",
+    parameterCount: undefined,
+    contextWindow: 1048576, // updated: 2026-12-22 from nano-gpt-api
+    icon: "si-kimi",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED_TEE,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "TEE/kimi-k3.1-pro-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 2, // updated: 2026-12-22 from nano-gpt-api
+        outputTokenCost: 10, // updated: 2026-12-22 from nano-gpt-api
+        cacheReadTokenCost: 0.2, // updated: 2026-12-22 from nano-gpt-api
+        maxOutputTokens: 1048576, // updated: 2026-12-22 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CODING,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE]: {
+    name: "DeepSeek V4.1 Flash 1214 Uncensored TEE",
+    by: "deepSeek",
+    description: "chat.models.descriptions.deepseekV41Flash1214UncensoredTee",
+    parameterCount: undefined,
+    contextWindow: 1048576, // updated: 2026-12-22 from nano-gpt-api
+    icon: "si-deepseek",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "TEE/deepseek-v4.1-flash-1214-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.55, // updated: 2026-12-22 from nano-gpt-api
+        outputTokenCost: 1.4, // updated: 2026-12-22 from nano-gpt-api
+        cacheReadTokenCost: 0.077, // updated: 2026-12-22 from nano-gpt-api
+        maxOutputTokens: 393216, // updated: 2026-12-22 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CODING,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.SUBQ_SAVANT_1_5]: {
+    name: "SubQ Savant 1.5",
+    by: "subquadratic",
+    description: "chat.models.descriptions.subqSavant15",
+    parameterCount: undefined,
+    contextWindow: 4194304, // updated: 2026-12-22 from openrouter-api
+    icon: "brain",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.SUBQ_SAVANT_1_5,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "subquadratic/subq-savant-1.5",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.05, // updated: 2026-12-22 from openrouter-api
+        outputTokenCost: 0.25, // updated: 2026-12-22 from openrouter-api
+        cacheReadTokenCost: 0.005, // updated: 2026-12-22 from openrouter-api
+        maxOutputTokens: 32768, // updated: 2026-12-22 from openrouter-api
+      },
+    ],
+    utilities: [
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.OPEN,
     features: { ...defaultFeatures, toolCalling: true },
   },
   [ChatModelId.HY4_UNCENSORED]: {

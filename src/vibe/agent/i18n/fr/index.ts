@@ -1893,6 +1893,12 @@ export const translations: typeof enTranslations = {
           "La version non censurée de DeepSeek Flash signée Abliteration AI accepte les images et peut appeler des outils pour coder et analyser.",
         ling32FlashUncensored:
           "Le Ling Flash ablaté de Lyber analyse les images, appelle des outils et produit des réponses structurées. Le raisonnement peut être désactivé.",
+        kimiK31ProUncensoredTee:
+          "Kimi K3.1 Pro Uncensored TEE. Modèle non censuré capable de raisonner, d’analyser des images et d’appeler des outils. NanoGPT héberge cette variante dans un environnement d’exécution de confiance (TEE).",
+        deepseekV41Flash1214UncensoredTee:
+          "DeepSeek V4.1 Flash 1214 Uncensored TEE. Modèle non censuré capable de raisonner, d’analyser des images et d’appeler des outils. NanoGPT héberge cette variante dans un environnement d’exécution de confiance (TEE).",
+        subqSavant15:
+          "Modèle de raisonnement à contexte étendu pour analyser de grands ensembles de documents, suivre les dépendances dans le code et appeler des outils en plusieurs étapes.",
         qwen4UncensoredTee:
           "Le Qwen4 adapté par Phala s’exécute dans une enclave attestée. Il analyse des images et des vidéos et peut appeler des outils.",
         glm53FlashRoleplay:

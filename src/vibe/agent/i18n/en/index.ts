@@ -1882,6 +1882,12 @@ export const translations = {
           "Abliteration AI’s uncensored edition of DeepSeek Flash accepts images and supports tool calling for coding and analysis.",
         ling32FlashUncensored:
           "Lyber’s abliterated Ling Flash reads images and can call tools or return structured output. You can turn reasoning off.",
+        kimiK31ProUncensoredTee:
+          "Kimi K3.1 Pro Uncensored TEE. Uncensored model with reasoning, image understanding, and tool calling. NanoGPT serves this variant in a trusted execution environment (TEE).",
+        deepseekV41Flash1214UncensoredTee:
+          "DeepSeek V4.1 Flash 1214 Uncensored TEE. Uncensored model with reasoning, image understanding, and tool calling. NanoGPT serves this variant in a trusted execution environment (TEE).",
+        subqSavant15:
+          "A long-context reasoning model for analyzing large document collections, tracing dependencies in codebases, and calling tools over multiple steps.",
         qwen4UncensoredTee:
           "Phala’s Qwen4 fine-tune runs in an attested enclave. It can read images and video, reason over them, and call tools.",
         glm53FlashRoleplay:

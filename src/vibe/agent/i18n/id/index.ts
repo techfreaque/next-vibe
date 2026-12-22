@@ -1897,6 +1897,12 @@ export const translations: typeof enTranslations = {
           "Versi DeepSeek Flash tanpa sensor dari Abliteration AI dapat menerima gambar dan menggunakan alat untuk menulis kode dan menganalisis.",
         ling32FlashUncensored:
           "Versi Ling Flash dari Lyber ini mengurangi mekanisme penolakan. Model dapat membaca gambar, memakai alat, dan menghasilkan jawaban terstruktur. Penalaran bisa dimatikan.",
+        kimiK31ProUncensoredTee:
+          "Kimi K3.1 Pro Uncensored TEE. Model tanpa sensor yang dapat menalar, memahami gambar, dan memanggil alat. NanoGPT menjalankan varian ini di lingkungan eksekusi tepercaya (TEE).",
+        deepseekV41Flash1214UncensoredTee:
+          "DeepSeek V4.1 Flash 1214 Uncensored TEE. Model tanpa sensor yang dapat menalar, memahami gambar, dan memanggil alat. NanoGPT menjalankan varian ini di lingkungan eksekusi tepercaya (TEE).",
+        subqSavant15:
+          "Model penalaran dengan konteks panjang untuk menganalisis kumpulan dokumen, menelusuri dependensi kode, dan menggunakan alat dalam beberapa langkah.",
         qwen4UncensoredTee:
           "Qwen4 yang disetel Phala berjalan di lingkungan terisolasi yang bisa diverifikasi. Model dapat menganalisis gambar dan video serta memakai alat.",
         glm53FlashRoleplay:
