@@ -117,6 +117,10 @@ const RUN_CODE_STOPPED = "[RunCode] Run stopped";
 const COMPACTING_SUMMARIZER_RUNNING = "[Compacting] Summarizer still running";
 const COMPACTING_OUTPUT_BUDGET =
   "[Compacting] Summary reached its output budget";
+const COMPACTING_SUMMARY_LOOPED =
+  "[Compacting] Summary looped - repeated text cut";
+const MID_STREAM_COMPACTING_FAILED =
+  "[MidStreamCompacting] Summary failed - continuing with the original context";
 const TASK_BUDGET_BREACH = "[TaskWatchdog] budget: ";
 const TASK_DURATION_BREACH = "[TaskWatchdog] timeout: ";
 const IMAGE_ALL_BLACK =
@@ -528,6 +532,30 @@ function getEvidence(
     const providerModel = field("providerModel");
     return typeof model === "string" && typeof apiProvider === "string"
       ? [model, apiProvider, providerModel]
+      : undefined;
+  }
+
+  if (message === COMPACTING_SUMMARY_LOOPED) {
+    const model = field("model");
+    const apiProvider = field("apiProvider");
+    const providerModel = field("providerModel");
+    return typeof model === "string" && typeof apiProvider === "string"
+      ? [model, apiProvider, providerModel]
+      : undefined;
+  }
+
+  if (message === MID_STREAM_COMPACTING_FAILED) {
+    const model = field("model");
+    const apiProvider = field("apiProvider");
+    const providerModel = field("providerModel");
+    return typeof model === "string" && typeof apiProvider === "string"
+      ? [
+          model,
+          apiProvider,
+          providerModel,
+          field("errorName"),
+          field("upstreamStatus"),
+        ]
       : undefined;
   }
 
@@ -2328,6 +2356,8 @@ export function fingerprintFromEvidence(
     message !== RUN_CODE_STOPPED &&
     message !== COMPACTING_SUMMARIZER_RUNNING &&
     message !== COMPACTING_OUTPUT_BUDGET &&
+    message !== COMPACTING_SUMMARY_LOOPED &&
+    message !== MID_STREAM_COMPACTING_FAILED &&
     message !== IMAGE_ROUTE_FAILOVER &&
     message !== INVALID_MODEL_TOOL_ARGS &&
     message !== TOOL_CALL_FAILED &&

@@ -2674,3 +2674,82 @@ it("groups Slow turn phase tool aliases under one canonical tool cause (prod yNv
   expect(pythonKebab).toBe(pythonSnake);
   expect(pythonSnake).not.toBe(shortAlias);
 });
+
+it("groups compacting loop cuts and mid-stream compacting failures by model and route", () => {
+  const looped = "[Compacting] Summary looped - repeated text cut";
+  const loopA = fingerprintFromEvidence("warn", null, looped, [
+    { locale: "en-US" },
+    {
+      model: "venice-uncensored",
+      apiProvider: "venice-ai",
+      providerModel: "venice-uncensored-1-2",
+      repeats: 5,
+      cutChars: 848,
+      keptChars: 760,
+      unitLength: 207,
+      elapsedMs: 6169,
+      estimatedInputTokens: 28522,
+      threadId: "thread-a",
+      compactingMessageId: "msg-a",
+    },
+  ]);
+  const loopB = fingerprintFromEvidence("warn", null, looped, [
+    { locale: "de-DE" },
+    {
+      model: "venice-uncensored",
+      apiProvider: "venice-ai",
+      providerModel: "venice-uncensored-1-2",
+      repeats: 12,
+      cutChars: 2400,
+      keptChars: 1100,
+      unitLength: 180,
+      elapsedMs: 9100,
+      estimatedInputTokens: 41000,
+      threadId: "thread-b",
+      compactingMessageId: "msg-b",
+    },
+  ]);
+  expect(loopA).toBeDefined();
+  expect(loopB).toBe(loopA);
+
+  const midStream =
+    "[MidStreamCompacting] Summary failed - continuing with the original context";
+  const midA = fingerprintFromEvidence("warn", null, midStream, [
+    { locale: "en-GLOBAL" },
+    {
+      model: "qwen4-35b-a3b-dealignai",
+      apiProvider: "nano-gpt",
+      providerModel: "dealignai/qwen4-35b-a3b-abliterated",
+      errorName: "AI_StreamProviderError",
+      upstreamStatus: null,
+      summaryChars: 0,
+      summaryRetries: 0,
+    },
+  ]);
+  const midB = fingerprintFromEvidence("warn", null, midStream, [
+    { locale: "en-US" },
+    {
+      model: "qwen4-35b-a3b-dealignai",
+      apiProvider: "nano-gpt",
+      providerModel: "dealignai/qwen4-35b-a3b-abliterated",
+      errorName: "AI_StreamProviderError",
+      upstreamStatus: null,
+      summaryChars: 120,
+      summaryRetries: 2,
+    },
+  ]);
+  expect(midA).toBeDefined();
+  expect(midB).toBe(midA);
+  expect(
+    fingerprintFromEvidence("warn", null, midStream, [
+      { locale: "en-GLOBAL" },
+      {
+        model: "qwen4-35b-a3b-dealignai",
+        apiProvider: "nano-gpt",
+        providerModel: "dealignai/qwen4-35b-a3b-abliterated",
+        errorName: "AI_StreamProviderError",
+        upstreamStatus: 502,
+      },
+    ]),
+  ).not.toBe(midA);
+});
