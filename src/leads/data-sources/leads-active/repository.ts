@@ -6,19 +6,17 @@
 
 import "server-only";
 
-import { and, count, eq, lt, notInArray } from "drizzle-orm";
+import { and, eq, notInArray } from "drizzle-orm";
 import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
-import { db } from "next-vibe/database";
 import type {
   DataPoint,
   Resolution,
   TimeRange,
 } from "next-vibe/dataflow/shared/fields";
-import { RESOLUTION_MS } from "next-vibe/dataflow/shared/fields";
-import { fillGaps } from "next-vibe/dataflow/shared/range";
+import { queryCumulativeBucketCounts } from "next-vibe/dataflow/shared/query-utils";
 import { leads } from "next-vibe/identity/lead/db";
 import { LeadStatus } from "next-vibe/identity/lead/enum";
 
@@ -34,34 +32,20 @@ export class QueryLeadsActiveRepository {
     }>
   > {
     const { resolution, range, lookback } = data;
-    const stepMs = RESOLUTION_MS[resolution];
-    const points: DataPoint[] = [];
-
-    let ts = range.from.getTime();
-    while (ts <= range.to.getTime()) {
-      const bucket = new Date(ts);
-      const next = new Date(ts + stepMs);
-
-      const [row] = await db
-        .select({ cnt: count() })
-        .from(leads)
-        .where(
-          and(
-            eq(leads.isBot, false),
-            lt(leads.createdAt, next),
-            notInArray(leads.status, [
-              LeadStatus.BOUNCED,
-              LeadStatus.UNSUBSCRIBED,
-              LeadStatus.INVALID,
-            ]),
-          ),
-        );
-
-      points.push({ timestamp: bucket, value: row?.cnt ?? 0 });
-      ts += stepMs;
-    }
-
-    const result = fillGaps(points, range, resolution);
+    const result = await queryCumulativeBucketCounts({
+      table: leads,
+      timestampCol: leads.createdAt,
+      resolution,
+      range,
+      where: and(
+        eq(leads.isBot, false),
+        notInArray(leads.status, [
+          LeadStatus.BOUNCED,
+          LeadStatus.UNSUBSCRIBED,
+          LeadStatus.INVALID,
+        ]),
+      ),
+    });
     return success({
       result,
       meta: {

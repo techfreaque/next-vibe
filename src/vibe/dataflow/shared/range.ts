@@ -104,11 +104,47 @@ export function fillGaps(
   );
 }
 
+export interface CumulativeBucketRow {
+  bucket: string | Date | null;
+  cnt: number | string;
+}
+
+/**
+ * Accumulate baseline (< first bucket) and per-bucket counts into a dense
+ * cumulative time series aligned to `buckets`.
+ */
+export function accumulateCumulativeBuckets(
+  rows: readonly CumulativeBucketRow[],
+  buckets: readonly number[],
+): DataPoint[] {
+  let running = 0;
+  const countsByBucket = new Map<number, number>();
+  for (const row of rows) {
+    const value = Number(row.cnt) || 0;
+    if (row.bucket === null) {
+      running += value;
+      continue;
+    }
+    const ts =
+      row.bucket instanceof Date
+        ? row.bucket.getTime()
+        : new Date(row.bucket).getTime();
+    if (!Number.isNaN(ts)) {
+      countsByBucket.set(ts, (countsByBucket.get(ts) ?? 0) + value);
+    }
+  }
+
+  return buckets.map((ts) => {
+    running += countsByBucket.get(ts) ?? 0;
+    return { timestamp: new Date(ts), value: running };
+  });
+}
+
 /**
  * Generate the series of bucket timestamps for a given range + resolution.
  * Matches PostgreSQL date_trunc / date_bin anchor logic used in resolutionBucketExpr.
  */
-function buildBucketTimestamps(
+export function buildBucketTimestamps(
   range: TimeRange,
   resolution: Resolution,
 ): number[] {
