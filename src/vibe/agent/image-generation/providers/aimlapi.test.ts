@@ -904,6 +904,7 @@ describe("generateWithAimlapi", () => {
   });
 
   test("returns an explicit model maintenance refusal without resubmitting", async () => {
+    using error = spyOn(logger, "error").mockImplementation(() => undefined);
     const { fetchImpl, calls } = scriptedFetch([
       json({ error: { message: "The model is under maintenance, please contact support." } }, 500),
     ]);
@@ -922,6 +923,11 @@ describe("generateWithAimlapi", () => {
       message: expect.stringContaining("The model is under maintenance"),
     });
     expect(calls).toHaveLength(1);
+    expect(error).toHaveBeenCalledWith(
+      "[AIMLAPI Images] API error",
+      expect.objectContaining({ status: 500, failureClass: "model-maintenance" }),
+    );
+    expect(aimlapiImageFailureClass(500, "Internal error")).toBe("http-500");
   });
 
   test("lets a configured alternate take over after a Nano Banana job returned no image", async () => {

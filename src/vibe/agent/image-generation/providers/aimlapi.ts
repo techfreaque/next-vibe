@@ -303,6 +303,9 @@ export function aimlapiImageFailureClass(
   status: number,
   errorMessage: string,
 ): string {
+  if (/\bthe model is under maintenance\b/i.test(errorMessage)) {
+    return "model-maintenance";
+  }
   if (/overloaded/i.test(errorMessage)) {
     return "overloaded";
   }
@@ -801,10 +804,13 @@ export async function generateWithAimlapi(params: {
       const imageUrl = data?.data?.find((item) => item.url)?.url ?? undefined;
       if (!response.ok || !data || !imageUrl) {
         const errorMessage = errorTextOf(data, text);
+        const failureClass = aimlapiImageFailureClass(
+          response.status,
+          errorMessage,
+        );
         // A model-wide maintenance refusal will also reject an immediate
         // resubmission. Return the failure to the repository's route selector.
-        const modelUnderMaintenance =
-          /\bthe model is under maintenance\b/i.test(errorMessage);
+        const modelUnderMaintenance = failureClass === "model-maintenance";
         const transientHttp5xx =
           !response.ok && response.status >= 500 && response.status < 600;
         // AI/ML API's gateway sometimes returns HTTP 200 with a JSON error body
@@ -860,9 +866,7 @@ export async function generateWithAimlapi(params: {
               providerJobId: providerJobId ?? null,
               hasReference: Boolean(inputMediaUrl),
               retryAfterMs,
-              ...(!transientHttp5xx && {
-                reason: aimlapiImageFailureClass(response.status, errorMessage),
-              }),
+              ...(!transientHttp5xx && { reason: failureClass }),
             },
           );
           await pollDelay(Math.max(retryDelayMs, retryAfterMs ?? 0), response);
@@ -1013,10 +1017,7 @@ export async function generateWithAimlapi(params: {
           logger.error("[AIMLAPI Images] No image URL in response", {
             model: providerModel,
             status: response.status,
-            failureClass: aimlapiImageFailureClass(
-              response.status,
-              errorMessage,
-            ),
+            failureClass,
             providerJobId: providerJobId ?? null,
             error: errorMessage.slice(0, 300),
           });
@@ -1039,7 +1040,7 @@ export async function generateWithAimlapi(params: {
         // edits succeed; after the single retry above, log both job IDs.
         logger.error("[AIMLAPI Images] API error", {
           status: response.status,
-          failureClass: aimlapiImageFailureClass(response.status, errorMessage),
+          failureClass,
           error: gatewayHtml
             ? `Gateway returned HTML (HTTP ${String(response.status)})`
             : detail.slice(0, 300),
