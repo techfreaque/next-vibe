@@ -1902,10 +1902,19 @@ def journal_diagnostic_receipt(entry, app_container):
                 details,
                 "ha-steal-shed.service",
             )
+        if "host CPU steal below" in msg:
+            # The controller removed its marker after the measured quiet
+            # period. DNS admission still depends on each authority's probe.
+            return (
+                "info",
+                "HA steal shed: DNS withdrawal request cleared after recovery",
+                {**details, "shedEnd": "quiet"},
+                "ha-steal-shed.service",
+            )
         return (
             "warn",
-            "HA steal shed: edge back in DNS after measured CPU steal",
-            {**details, "shedEnd": "operator" if "removed by an operator" in msg else "quiet"},
+            "HA steal shed: DNS withdrawal marker cleared outside automatic recovery",
+            {**details, "shedEnd": "operator" if "removed by an operator" in msg else "unknown"},
             "ha-steal-shed.service",
         )
 
@@ -2407,10 +2416,11 @@ def collect_journald(db, private, env, cfg, start, end):
         }
         if detail_items:
             metadata["hostRuntimeReceipt"] = dict(detail_items)
-        reporter.store_reports(
-            db,
-            [{"level": level, "message": message, "metadata": [metadata]}],
-        )
+        if level != "info":
+            reporter.store_reports(
+                db,
+                [{"level": level, "message": message, "metadata": [metadata]}],
+            )
         private.execute(
             "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
             (

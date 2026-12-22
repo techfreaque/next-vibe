@@ -274,7 +274,7 @@ def main():
             except FileNotFoundError:
                 pass
             print(
-                f"steal shed OFF: {node} edge back in DNS; host CPU steal below "
+                f"steal shed OFF: {node} cleared its DNS withdrawal request; host CPU steal below "
                 f"{shed.exit_pct:g}% for {shed.exit_quiet_s:g}s (last {pct}%); vendor={vendor}",
                 flush=True,
             )

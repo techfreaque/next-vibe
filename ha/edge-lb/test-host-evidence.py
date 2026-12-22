@@ -2342,6 +2342,12 @@ class Evidence(unittest.TestCase):
             {"_SYSTEMD_UNIT": "ha-steal-shed.service", "SYSLOG_IDENTIFIER": "python3",
              "__REALTIME_TIMESTAMP": str(110 * 1_000_000),
              "MESSAGE": "steal shed OFF: s1 edge back in DNS; host CPU steal below 15% for 900s (last 3%); vendor=ExampleHost"},
+            {"_SYSTEMD_UNIT": "ha-steal-shed.service", "SYSLOG_IDENTIFIER": "python3",
+             "__REALTIME_TIMESTAMP": str(111 * 1_000_000),
+             "MESSAGE": "steal shed OFF: s1 cleared its DNS withdrawal request; host CPU steal below 15% for 900s (last 2%); vendor=ExampleHost"},
+            {"_SYSTEMD_UNIT": "ha-steal-shed.service", "SYSLOG_IDENTIFIER": "python3",
+             "__REALTIME_TIMESTAMP": str(112 * 1_000_000),
+             "MESSAGE": "steal shed OFF: s1 marker removed by an operator; vendor=ExampleHost"},
         ]
         raw = "\n".join(json.dumps(e) for e in entries).encode()
         with closing(sqlite3.connect(":memory:")) as db, patch.object(
@@ -2351,16 +2357,21 @@ class Evidence(unittest.TestCase):
             db.execute("CREATE TABLE lines(day,source,line)")
             host.collect_journald(db, db, {"HA_APP_CONTAINER": "next-vibe-app"}, {"node": "s1"}, 100, 120)
             reports = [json.loads(r[0]) for r in db.execute("SELECT payload FROM reports ORDER BY id").fetchall()]
+            archived = [json.loads(r[0]) for r in db.execute("SELECT line FROM lines ORDER BY rowid")]
         self.assertEqual(
             [(r["level"], r["message"]) for r in reports],
             [
                 ("warn", "HA steal shed: edge withdrawn from DNS during measured CPU steal"),
-                ("warn", "HA steal shed: edge back in DNS after measured CPU steal"),
+                ("warn", "HA steal shed: DNS withdrawal marker cleared outside automatic recovery"),
             ],
         )
         on = reports[0]["metadata"][0]["hostRuntimeReceipt"]
         self.assertEqual(on, {"haService": "steal-shed", "shedNode": "s1", "lastStealPct": "66", "causeAttribution": "unverified"})
-        self.assertEqual(reports[1]["metadata"][0]["hostRuntimeReceipt"]["shedEnd"], "quiet")
+        self.assertEqual(reports[1]["metadata"][0]["hostRuntimeReceipt"]["shedEnd"], "operator")
+        self.assertEqual(
+            [(r["level"], r["hostRuntimeReceipt"]["shedEnd"]) for r in archived[1:]],
+            [("info", "quiet"), ("info", "quiet"), ("warn", "operator")],
+        )
         self.assertNotIn("ExampleHost", json.dumps(reports))
 
     def test_rollout_handoff_is_collected_from_ssh_scope(self):
