@@ -743256,7 +743256,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Ścieżka",
-          "description": "Który plik. Polskie korzenie: /wspomnienia/, /dokumenty/. Przykład: /dokumenty/notatki/pomysly.md. Zawsze pełna ścieżka do pliku od korzenia, nigdy folder (do folderów użyj cortex-list) ani sama nazwa pliku.",
+          "description": "Który plik. Polskie katalogi główne: /wspomnienia/, /dokumenty/. Przykład: /dokumenty/notatki/pomysly.md. Zawsze pełna ścieżka do pliku od katalogu głównego, nigdy folder (do folderów użyj cortex-list) ani sama nazwa pliku.",
           "columns": 12,
           "schema": {
             "def": {
@@ -764636,7 +764636,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Kod Pythona",
-          "description": "Kod źródłowy Pythona 3. Czytaj i zapisuj pliki Cortexu pod ich ścieżkami, wyniki zapisuj w /documents/. Jeśli narzędzie zwróci identyfikator zadania, poczekaj na wynik za pomocą await-task. W kodzie Pythona pomiń sleep i pętle odpytywania.",
+          "description": "Kod źródłowy Pythona 3. Czytaj i zapisuj pliki Cortexu pod ich ścieżkami, wyniki zapisuj w /documents/. Jeśli narzędzie zwróci identyfikator zadania, poczekaj na wynik za pomocą await-task. W kodzie Pythona nie używaj sleep ani pętli odpytywania.",
           "placeholder": "import pandas as pd\ndf = pd.read_csv(\"/documents/data.csv\")\ndf.to_excel(\"/documents/data.xlsx\", index=False)",
           "columns": 12,
           "schema": {
