@@ -654,12 +654,14 @@ function buildRow(
     collected.push(error);
   }
   collected.push(...extraMeta);
+  // Read the trusted server symbol before occurrence-evidence extraction
+  // copies only string keys. Otherwise refusals split by caller metadata.
+  const httpFingerprint = httpRefusalFingerprint(collected);
   // Per-occurrence signals go to recent_evidence, never into the fingerprint.
   const { meta: allMeta, evidence } = takeOccurrenceEvidence(collected);
 
   // Fingerprint includes stable context from metadata so the same error
   // from different code paths (e.g. different endpoints) gets separate rows.
-  const httpFingerprint = httpRefusalFingerprint(allMeta);
   const serializedMeta = httpFingerprint ? [] : allMeta.map(serializeLogValue);
   const stackTrace =
     extractStack(error) ??

@@ -250,6 +250,48 @@ describe("persistErrorLog", () => {
     );
   });
 
+  it("uses the same typed refusal fingerprint when occurrence evidence varies", async () => {
+    const message = "structured API payment refusal with occurrence evidence";
+    const request = new NextRequest("https://example.test/api/en-US/api-keys");
+    const caller = describeHttpCaller(request);
+    const refusal = httpRefusalMetadata(
+      "http-402:errorTypes.payment_required",
+      caller,
+      undefined,
+      ["api-keys", "POST", "api-key-no-qualifying-entitlement"],
+    );
+    const verification = httpRefusalMetadata(
+      "http-402:errorTypes.payment_required",
+      caller,
+      undefined,
+      ["api-keys", "POST", "api-key-payment-risk-verification"],
+    );
+    persistErrorLog("warn", message, undefined, [
+      { ...refusal, occurrenceEvidence: { userAgentFamily: "chrome" } },
+    ], "en-US");
+    persistErrorLog("warn", message, undefined, [
+      { ...refusal, occurrenceEvidence: { userAgentFamily: "safari" } },
+    ], "de-DE");
+    persistErrorLog("warn", message, undefined, [
+      { ...verification, occurrenceEvidence: { userAgentFamily: "chrome" } },
+    ], "en-US");
+
+    await settle(1300);
+
+    expect(fingerprintsFor(message)).toEqual(
+      new Set([refusal.httpRefusalGroup, verification.httpRefusalGroup]),
+    );
+    const entitlementRows = upserts.filter(
+      (row) => row.fingerprint === refusal.httpRefusalGroup,
+    );
+    expect(entitlementRows.reduce((count, row) => count + row.occurrences, 0)).toBe(2);
+    expect(
+      entitlementRows
+        .flatMap((row) => row.recentEvidence ?? [])
+        .map((evidence) => evidence["userAgentFamily"]),
+    ).toEqual(["chrome", "safari"]);
+  });
+
   it("coalesces a storm of one fingerprint into few upserts without losing counts", async () => {
     const message = "storm same fingerprint";
     for (let i = 0; i < 2000; i++) {
