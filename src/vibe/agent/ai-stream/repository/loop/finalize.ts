@@ -672,7 +672,7 @@ export async function complete(
       completion ? completion.response : streamResult.response,
       completion ? completion.finishReason : streamResult.finishReason,
     ]);
-  const upstream = readStepUpstreamCost(providerMeta);
+  const upstream = readStepUpstreamCost(providerMeta, modelConfig.apiProvider);
   const producedMedia =
     generatedFiles.length > 0 ||
     Boolean(state.p.ctx.dbWriter.lastGeneratedMediaUrl);
@@ -701,7 +701,16 @@ export async function complete(
   );
   const aggregateProviderJobId = recordBilledProviderRequestIds(
     state.p.provider,
-    withActiveProviderReceiptId(responseMeta, providerMeta),
+    withActiveProviderReceiptId(
+      responseMeta,
+      providerMeta,
+      finishReason === "error" ||
+        meteredRefusal ||
+        nanoGptRefusal ||
+        meteredEmptyStop
+        ? modelConfig.apiProvider
+        : undefined,
+    ),
     // Once step accounting has run, the aggregate response can name an
     // empty final step. Its id cannot establish a customer debit.
     state.p.ctx.tokenStepCount === 0 &&
@@ -790,6 +799,7 @@ export async function complete(
           modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
             ? reportedUncensoredCost(upstream)
             : upstream.costUsd,
+        reportedCostProvider: upstream.metadataProvider,
         ...(meteredRefusal || nanoGptRefusal
           ? {
               cachedInputTokens,

@@ -364,11 +364,12 @@ export function estimateCutOffStepCost(
 }
 
 /**
- * A step's real upstream usage.cost + serving endpoint from provider metadata
- * under the ApiProvider key. OpenRouter wins when several are present.
+ * A step's real upstream cost and endpoint. Prefer the serving route's
+ * metadata when a failover leaves multiple providers on the same step.
  */
 export function readStepUpstreamCost(
   providerMetadata: ProviderMetadata | undefined,
+  servingProvider?: ApiProvider,
 ): StepUpstreamCost {
   const gabCreditsUsed = providerMetadata?.[ApiProvider.GAB_AI]?.creditsUsed;
   const gabQuota =
@@ -377,9 +378,14 @@ export function readStepUpstreamCost(
     gabCreditsUsed >= 0
       ? { gabCreditsUsed }
       : {};
-  const costKey = [...UPSTREAM_COST_PROVIDERS].find(
-    (key) => providerMetadata?.[key]?.usage !== undefined,
-  );
+  const costKey =
+    servingProvider !== undefined &&
+    UPSTREAM_COST_PROVIDERS.has(servingProvider) &&
+    providerMetadata?.[servingProvider]?.usage !== undefined
+      ? servingProvider
+      : [...UPSTREAM_COST_PROVIDERS].find(
+          (key) => providerMetadata?.[key]?.usage !== undefined,
+        );
   const entry = costKey ? providerMetadata?.[costKey] : undefined;
   const provider =
     typeof entry?.provider === "string" && entry.provider !== ""
@@ -433,9 +439,7 @@ export function readStepUpstreamCost(
     reportedUsage,
     ...(proxyRequestId ? { proxyRequestId } : {}),
     ...(edgeRayId ? { edgeRayId } : {}),
-    ...(costs.length === 0 && costKey !== undefined
-      ? { metadataProvider: costKey }
-      : {}),
+    ...(costKey !== undefined ? { metadataProvider: costKey } : {}),
     ...failedOver,
   };
 }

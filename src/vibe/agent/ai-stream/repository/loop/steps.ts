@@ -1122,7 +1122,10 @@ export function onStepFinish(
     toolCallCount: stepResult.toolCallCount,
     fileCount: stepResult.files?.length ?? 0,
   });
-  const upstream = readStepUpstreamCost(stepResult.providerMetadata);
+  const upstream = readStepUpstreamCost(
+    stepResult.providerMetadata,
+    modelConfig.apiProvider,
+  );
   // AI/ML API can meter input on a content filter response without returning
   // an answer (prod 12-15 20:35 UTC, two Sonnet 5.5 requests, no customer debit).
   // Same for every provider whose attempts nobody else records.
@@ -1175,6 +1178,7 @@ export function onStepFinish(
       withActiveProviderReceiptId(
         stepResult.response,
         stepResult.providerMetadata,
+        modelConfig.apiProvider,
       ),
       undefined,
     );
@@ -1201,6 +1205,7 @@ export function onStepFinish(
           modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
             ? reportedUncensoredCost(upstream)
             : upstream.costUsd,
+        reportedCostProvider: upstream.metadataProvider,
         ...(meteredRefusal || nanoGptRefusal
           ? { cachedInputTokens, cacheWriteTokens, hourWriteTokens }
           : {}),

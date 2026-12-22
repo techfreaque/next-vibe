@@ -92,6 +92,8 @@ export interface ProviderCutStep {
   hourWriteTokens?: number;
   /** The provider's own cost for the step (its receipt), when reported. */
   reportedCostUsd: number | null;
+  /** Provider that supplied the receipt. The loop may already be on another route. */
+  reportedCostProvider?: ApiProvider;
   /** Characters the step streamed (text, reasoning, tool input). */
   streamedOutputChars: number;
   /** Prompt size of the step when no usage came back (last known prompt). */
@@ -191,13 +193,24 @@ export function absorbProviderCutStep(
 ): void {
   const refused = step.cause === "content-filter";
   const emptyStop = step.cause === "empty-stop";
+  const receiptAlreadyRecorded =
+    step.reportedCostUsd !== null &&
+    step.reportedCostProvider !== undefined &&
+    step.reportedCostProvider !== modelConfig.apiProvider &&
+    step.reportedCostProvider !== ApiProvider.VENICE_AI &&
+    recordsOwnAttempts(step.reportedCostProvider);
+  // A refusal failover can move the loop while the original receipt is
+  // still being finalized. That receipt already lives on the original
+  // provider's attempt (Dec 21: eight NanoGPT Sonnet receipts also booked
+  // as AI/ML API refusals under the same request IDs).
   const recordsOwn =
-    RECORDS_OWN_ATTEMPTS.has(modelConfig.apiProvider) &&
-    !(
-      modelConfig.apiProvider === ApiProvider.VENICE_AI &&
-      emptyStop &&
-      step.reportedCostUsd !== null
-    );
+    receiptAlreadyRecorded ||
+    (recordsOwnAttempts(modelConfig.apiProvider) &&
+      !(
+        modelConfig.apiProvider === ApiProvider.VENICE_AI &&
+        emptyStop &&
+        step.reportedCostUsd !== null
+      ));
   const price = priceProviderCutStep(modelConfig, step);
   logger.info(
     refused && !recordsOwn
@@ -211,6 +224,7 @@ export function absorbProviderCutStep(
       model: modelConfig.id,
       apiProvider: modelConfig.apiProvider,
       providerModel: modelConfig.providerModel,
+      reportedCostProvider: step.reportedCostProvider,
       cause: step.cause,
       providerRequestId:
         step.providerRequestId &&

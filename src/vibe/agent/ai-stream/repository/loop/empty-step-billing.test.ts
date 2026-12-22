@@ -1889,6 +1889,47 @@ describe("provider-cut steps are absorbed, never billed", () => {
     expect(harness.ctx.providerJobIds).toEqual(["gen-paid", "gen-answer"]);
   });
 
+  it("keeps a NanoGPT refusal on its own receipt after the loop switches to AI/ML API", () => {
+    const { loop, ctx, absorbedCharges } = setup(
+      ChatModelId.CLAUDE_SONNET_5_5,
+      ERROR_FRAME_BODY,
+      undefined,
+      ApiProvider.AIMLAPI,
+    );
+    const refusal = {
+      ...EMPTY_STEP,
+      finishReason: "content-filter",
+      providerMetadata: {
+        [ApiProvider.NANO_GPT]: {
+          usage: { cost: 0.04419 },
+          requestId: "fixture-nano-refusal",
+        },
+      },
+    };
+
+    onStepFinish(loop, refusal);
+
+    expect(ctx.providerCutSteps).toBe(1);
+    expect(absorbedCharges()).toEqual([]);
+
+    onStepFinish(loop, {
+      ...refusal,
+      providerMetadata: {
+        ...refusal.providerMetadata,
+        [ApiProvider.AIMLAPI]: { usage: { cost: 0.02 } },
+      },
+      response: { id: "fixture-aiml-refusal" },
+    });
+
+    expect(absorbedCharges()).toEqual([
+      expect.objectContaining({
+        apiProvider: ApiProvider.AIMLAPI,
+        providerJobId: "fixture-aiml-refusal",
+        costUsd: 0.02,
+      }),
+    ]);
+  });
+
   it("a cut step on a route without its own attempt rows is recorded once at the flat price", async () => {
     const model = ChatModelId.UNCENSORED_LM_V1_2;
     const flatCredits = getChatModelById(model).creditCost;

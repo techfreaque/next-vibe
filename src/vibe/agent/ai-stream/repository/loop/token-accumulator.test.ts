@@ -397,6 +397,7 @@ describe("readStepUpstreamCost", () => {
   it("reads usage.cost and the serving endpoint", () => {
     expect(readStepUpstreamCost(openRouterMeta(0.0042, "Modal"))).toEqual({
       costUsd: 0.0042,
+      metadataProvider: ApiProvider.OPENROUTER,
       provider: "Modal",
       reportedUsage: { cost: 0.0042 },
     });
@@ -1244,6 +1245,7 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
         readStepUpstreamCost({ [apiProvider]: { usage: { cost: 0.0123 } } }),
       ).toEqual({
         costUsd: 0.0123,
+        metadataProvider: apiProvider,
         provider: null,
         reportedUsage: { cost: 0.0123 },
       });

@@ -9,6 +9,8 @@
 
 import type { ProviderMetadata } from "ai";
 
+import { ApiProvider } from "../models/models";
+
 const DEFAULT_REQUEST_ID_HEADERS = [
   "x-generation-id",
   "x-venice-request-id",
@@ -102,11 +104,17 @@ interface LanguageModelResponseId {
 export function withActiveProviderReceiptId(
   response: LanguageModelResponseId | undefined,
   providerMetadata?: ProviderMetadata,
+  servingProvider?: ApiProvider,
 ): LanguageModelResponseId | undefined {
-  const nanoGptRequestId = providerMetadata?.["nano-gpt"]?.requestId;
+  const nanoGptRequestId =
+    servingProvider === undefined || servingProvider === ApiProvider.NANO_GPT
+      ? providerMetadata?.[ApiProvider.NANO_GPT]?.requestId
+      : undefined;
   const activeRequestId =
-    nanoGptRequestId === undefined
-      ? providerMetadata?.["uncensored-ai"]?.replacementRequestId
+    nanoGptRequestId === undefined &&
+    (servingProvider === undefined ||
+      servingProvider === ApiProvider.UNCENSORED_AI)
+      ? providerMetadata?.[ApiProvider.UNCENSORED_AI]?.replacementRequestId
       : nanoGptRequestId;
   if (typeof activeRequestId === "string") {
     return { headers: { "x-generation-id": activeRequestId } };
