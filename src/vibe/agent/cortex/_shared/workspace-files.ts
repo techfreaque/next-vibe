@@ -31,7 +31,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
-import { getStorageAdapter } from "../../chat/storage/index";
+import { bufferStoredFile, getStorageAdapter } from "../../chat/storage/index";
 import {
   buildStorageFilePath,
   parseStorageFileRef,
@@ -227,11 +227,8 @@ export async function loadWorkspaceFileBytes(
     if (!content) {
       return null;
     }
-    return {
-      bytes: Buffer.from(await new Response(content.body).arrayBuffer()),
-      mimeType: file.mimeType,
-      stored: true,
-    };
+    const bytes = await bufferStoredFile(content, logger);
+    return bytes ? { bytes, mimeType: file.mimeType, stored: true } : null;
   } catch (error) {
     logger.error("[CortexFile] Stored file read failed", {
       error: parseError(error).message,

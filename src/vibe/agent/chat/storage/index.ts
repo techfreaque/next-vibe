@@ -3,9 +3,13 @@
  * Supports both S3 and local filesystem storage
  */
 
+import { readBoundedRequestBody } from "next-vibe/core/route/body-limit";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
 import { agentEnv } from "../../env";
 import { LocalStorageAdapter } from "./local-adapter";
 import { storedFileOwnerIndex } from "./owner-index/index-store";
+import { logChatStorageReadFailure } from "./read-error";
 import { S3StorageAdapter } from "./s3-adapter";
 
 export interface ByteRange {
@@ -24,6 +28,24 @@ export interface StoredFileStat {
 export interface StoredFileContent {
   body: ReadableStream<Uint8Array<ArrayBuffer>>;
   length: number;
+}
+
+/** Assemble a stored stream for callers that require bytes, yielding between chunks. */
+export async function bufferStoredFile(
+  file: StoredFileContent,
+  logger: EndpointLogger,
+): Promise<Buffer | null> {
+  const result = await readBoundedRequestBody(file.body, file.length);
+  if (result.tooLarge || result.bytes.byteLength !== file.length) {
+    logChatStorageReadFailure(
+      "buffer-stored-file",
+      "CONTENT_LENGTH_MISMATCH",
+      logger,
+    );
+    return null;
+  }
+  const { bytes } = result;
+  return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 }
 
 // ─── File Storage Types ───────────────────────────────────────────────────────

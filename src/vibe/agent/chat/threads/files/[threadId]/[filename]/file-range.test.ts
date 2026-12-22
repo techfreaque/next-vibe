@@ -21,6 +21,8 @@ import {
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
+import * as actualAgentEnv from "../../../../../env";
+
 const threadId = "54f3349f-5d1b-4f8c-b063-eb9ab2971bb0";
 const leadId = "f03a097c-59aa-4ba6-8d30-b19fbe5ee563";
 const bytes = Buffer.from([0, 1, 2, 3, 4, 5, 6, 7, 8]);
@@ -55,13 +57,14 @@ const threadQuery = {
       ),
   }),
 };
-void mock.module("../../../../../env", () => ({ agentEnv: fixtureEnv }));
+void mock.module("../../../../../env", () => ({ ...actualAgentEnv, agentEnv: fixtureEnv }));
 void mock.module("next-vibe/database", () => ({
   ...database,
   retryPgliteOperation: async <T>(operation: () => PromiseLike<T>): Promise<T> =>
     operation(),
   db: {
     select: (): typeof threadQuery => threadQuery,
+    insert: () => ({ values: () => ({ onConflictDoUpdate: () => Promise.resolve() }) }),
   },
 }));
 void mock.module("next-vibe/identity/auth/repository", () => ({
@@ -132,6 +135,37 @@ afterAll(async () => {
     await fs.mkdir(destination, { recursive: true });
     await fs.rename(fixtureEnv.CHAT_STORAGE_PATH, path.join(destination, path.basename(fixtureEnv.CHAT_STORAGE_PATH)));
   }
+});
+
+test("buffers a stored file for in-process consumers without a single large copy turn", async () => {
+  const { bufferStoredFile } = await import("../../../../storage/index");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const content = new Uint8Array(5 * 1024 * 1024);
+  content[0] = 17;
+  content[content.byteLength - 1] = 29;
+  const body = new ReadableStream<Uint8Array<ArrayBuffer>>({
+    start(controller) {
+      controller.enqueue(content);
+      controller.close();
+    },
+  });
+  let yielded = false;
+  setImmediate(() => { yielded = true; });
+  const result = await bufferStoredFile({ body, length: content.byteLength }, logger);
+  expect(yielded).toBe(true);
+  expect(result?.equals(Buffer.from(content.buffer))).toBe(true);
+});
+
+test("returns the stored bytes to a permitted in-process caller", async () => {
+  const { ChatFileRepository } = await import("./repository");
+  const result = await ChatFileRepository.getFile(
+    { threadId, filename: storedFilename },
+    { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] },
+    createEndpointLogger(false, defaultLocale),
+    defaultLocale,
+  );
+  expect(result.failure).toBeUndefined();
+  expect(result.buffer.equals(bytes)).toBe(true);
 });
 
 test.each([
@@ -1050,5 +1084,8 @@ test("signed links are issued only for files the caller may read", async () => {
     defaultLocale,
     undefined,
   );
-  expect(stranger).toEqual({ success: true, data: { urls: [] } });
+  expect(stranger).toEqual({
+    success: true,
+    data: { urls: [], missingReasons: { "not-available": 1 } },
+  });
 });

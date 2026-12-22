@@ -50,7 +50,7 @@ import {
   type StoredFileSource,
 } from "../../../../storage/file-response";
 import type { FileMetadata } from "../../../../storage/index";
-import { getStorageAdapter } from "../../../../storage/index";
+import { bufferStoredFile, getStorageAdapter } from "../../../../storage/index";
 import { readInlineThreadImage } from "../../../../storage/inline-image";
 import { storedFileMetadataSchema } from "../../../../storage/local-adapter";
 import {
@@ -1125,10 +1125,11 @@ export class ChatFileRepository {
         source.filename,
       );
       if (file) {
-        return {
-          buffer: Buffer.from(await new Response(file.body).arrayBuffer()),
-          contentType: source.contentType,
-        };
+        const buffer = await bufferStoredFile(file, logger);
+        if (buffer) {
+          return { buffer, contentType: source.contentType };
+        }
+        failure = "attachment-content-read-failed";
       }
       // A file id never stored in a thread the caller may read: hand an
       // in-process tool (the AI) the caller's real files there, as the
