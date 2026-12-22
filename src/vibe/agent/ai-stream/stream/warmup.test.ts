@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
+import {
+  ENDPOINTS_META_LOADERS,
+  warmAllEndpointsMeta,
+} from "next-vibe/help-tool/repository/meta-loader";
 import { warmDefaultAiTools } from "next-vibe/platforms/ai/tools-loader";
 import {
   RENDERER_WARMUP_HEADER,
@@ -56,5 +60,7 @@ describe("ai-stream/stream boot warm-up GET", () => {
       .size;
     const warmedCount = await warmDefaultAiTools();
     expect(warmedCount).toBe(expectedCount);
+    const warmedMetaCount = await warmAllEndpointsMeta();
+    expect(warmedMetaCount).toBe(Object.keys(ENDPOINTS_META_LOADERS).length);
   });
 });

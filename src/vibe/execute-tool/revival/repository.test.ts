@@ -64,6 +64,7 @@ it("continues a parked tool batch once, using the existing leaf and remaining tu
     return { delivered: false, relayed: false, dropped: true };
   });
   const resume = Promise.withResolvers<void>();
+  const errorLog = spyOn(logger, "error");
   const fire = spyOn(revival, "fireWakeUpRevival").mockImplementation(async () => {
     await resume.promise;
     return fail({ message: t("errors.modelNotResolved"), errorType: ErrorResponseTypes.PAYMENT_REQUIRED });
@@ -97,11 +98,65 @@ it("continues a parked tool batch once, using the existing leaf and remaining tu
     });
     resume.resolve();
     await finish.promise;
+    expect(errorLog).not.toHaveBeenCalled();
     const [settled] = await db.select({ state: chatThreads.streamingState, claim: chatThreads.streamingRunId })
       .from(chatThreads).where(eq(chatThreads.id, threadId));
     expect(settled).toEqual({ state: ThreadStreamingState.IDLE, claim: null });
   } finally {
     resume.resolve();
+    errorLog.mockRestore();
+    fire.mockRestore();
+    emit.mockRestore();
+    await db.delete(cronTasks).where(eq(cronTasks.id, resumeTaskId));
+    await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
+  }
+});
+
+it("logs an error when deploy drain continuation fails with 5xx", async () => {
+  const threadId = crypto.randomUUID();
+  const leafMessageId = crypto.randomUUID();
+  const runId = crypto.randomUUID();
+  const resumeTaskId = drainHandoffTaskId(runId);
+  const drainHandoff = { runId, remainingSteps: 2, remainingCredits: 1 };
+  const finish = Promise.withResolvers<void>();
+  const emit = spyOn(revival, "emitStreamFinished").mockImplementation(async () => {
+    finish.resolve();
+    return { delivered: false, relayed: false, dropped: true };
+  });
+  const errorLog = spyOn(logger, "error").mockImplementation(() => undefined);
+  const fire = spyOn(revival, "fireWakeUpRevival").mockResolvedValue(
+    fail({ message: t("errors.modelNotResolved"), errorType: ErrorResponseTypes.INTERNAL_ERROR }),
+  );
+  try {
+    await db.insert(chatThreads).values({
+      id: threadId, title: "Drain 5xx fixture", userId: owner.id,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      streamingState: ThreadStreamingState.STREAMING,
+      streamingRunId: runId,
+    });
+    await db.insert(chatMessages).values({
+      id: leafMessageId, threadId, authorId: owner.id, role: ChatMessageRole.TOOL,
+      metadata: { toolCall: { toolCallId: "completed", toolName: "describe_video", args: {}, status: "completed" } },
+    });
+    expect(await parkDrainHandoff({
+      threadId, userId: owner.id, modelId: model, skillId: "default", leafMessageId, drainHandoff,
+    })).toBeInstanceOf(Date);
+    const result = await RevivalRepository.resume(
+      { threadId, drainHandoff, resumeTaskId, subAgentDepth: 0 },
+      owner, defaultLocale, logger, t, new AbortController().signal, 0,
+    );
+    expect(result.success && result.data.resumed).toBe(true);
+    await finish.promise;
+    expect(errorLog).toHaveBeenCalledWith(
+      "[Revival] Deploy drain continuation failed",
+      expect.objectContaining({
+        threadId,
+        runId,
+        errorType: ErrorResponseTypes.INTERNAL_ERROR.errorKey,
+      }),
+    );
+  } finally {
+    errorLog.mockRestore();
     fire.mockRestore();
     emit.mockRestore();
     await db.delete(cronTasks).where(eq(cronTasks.id, resumeTaskId));

@@ -71,9 +71,15 @@ async function loadCronRouteHandler(routeId: string): Promise<boolean> {
 
 export const DEFAULT_BOOT_WARMUPS: readonly BootWarmup[] = [
   {
-    label: "help-tool-metadata-en",
+    // Every locale's generated endpointsMeta chunk (~2 MB each) is dynamically
+    // imported on the first help-tool / credit-label lookup in that language
+    // (prod 5WGz73wRrA91Ubyc 2026-12-22 19:05:19Z, S2 uptime 81 s: 1,005 ms
+    // stall loading meta/de).
+    label: "help-tool-metadata",
     run: async (): Promise<void> => {
-      await import("@/generated/endpoints/meta/en");
+      const { warmAllEndpointsMeta } =
+        await import("../../help-tool/repository/meta-loader");
+      await warmAllEndpointsMeta();
     },
   },
   {

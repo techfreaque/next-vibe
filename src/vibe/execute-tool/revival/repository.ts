@@ -489,11 +489,35 @@ export class RevivalRepository {
               drainRevivalRunId: claimRunId,
             });
             if (!result.success) {
-              logger.error("[Revival] Deploy drain continuation failed", {
-                threadId,
-                runId: drainHandoff.runId,
-                errorType: result.errorType.errorKey,
-              });
+              if (
+                result.errorType.errorCode ===
+                ErrorResponseTypes.PAYMENT_REQUIRED.errorCode
+              ) {
+                // AiStreamRepository.createAiStream already logged
+                // OperationalOutcome.AI_STREAM_HEADLESS_CREDIT_REFUSED (info)
+                // and broadcast the credit message to the thread via
+                // emitSetupError.
+                logger.debug(
+                  "[Revival] Deploy drain continuation stopped: insufficient credits",
+                  {
+                    threadId,
+                    runId: drainHandoff.runId,
+                    errorType: result.errorType.errorKey,
+                  },
+                );
+              } else if (result.errorType.errorCode < 500) {
+                logger.warn("[Revival] Deploy drain continuation refused", {
+                  threadId,
+                  runId: drainHandoff.runId,
+                  errorType: result.errorType.errorKey,
+                });
+              } else {
+                logger.error("[Revival] Deploy drain continuation failed", {
+                  threadId,
+                  runId: drainHandoff.runId,
+                  errorType: result.errorType.errorKey,
+                });
+              }
             }
           } catch (error) {
             logger.error("[Revival] Deploy drain continuation failed", {

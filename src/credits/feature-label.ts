@@ -19,9 +19,9 @@ import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
 import { MUSIC_GEN_ALIAS } from "next-vibe/agent/music-generation/constants";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
 import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
-import type { EndpointMeta } from "next-vibe/core/definition/endpoints-meta";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import { loadEndpointsMeta } from "next-vibe/help-tool/repository/meta-loader";
 
 import { CreditFeature, type CreditFeatureValue } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -92,22 +92,6 @@ function isCreditFeature(value: string): value is typeof CreditFeatureValue {
   return CREDIT_FEATURES.includes(value);
 }
 
-const META_LOADERS: Record<
-  ReturnType<typeof getLanguageFromLocale>,
-  () => Promise<{ endpointsMeta: EndpointMeta[] }>
-> = {
-  en: () => import("@/generated/endpoints/meta/en"),
-  de: () => import("@/generated/endpoints/meta/de"),
-  pl: () => import("@/generated/endpoints/meta/pl"),
-  fr: () => import("@/generated/endpoints/meta/fr"),
-  it: () => import("@/generated/endpoints/meta/it"),
-  es: () => import("@/generated/endpoints/meta/es"),
-  sk: () => import("@/generated/endpoints/meta/sk"),
-  hi: () => import("@/generated/endpoints/meta/hi"),
-  pt: () => import("@/generated/endpoints/meta/pt"),
-  id: () => import("@/generated/endpoints/meta/id"),
-};
-
 /**
  * Display labels in `locale` for stored features (ids or legacy labels).
  * Endpoint ids resolve to the endpoint's title, CreditFeature ids to their
@@ -123,7 +107,7 @@ export async function creditFeatureLabels(
     (feature) => !isCreditFeature(normalizeCreditFeature(feature)),
   );
   const meta = needsMeta
-    ? (await META_LOADERS[getLanguageFromLocale(locale)]()).endpointsMeta
+    ? (await loadEndpointsMeta(getLanguageFromLocale(locale))).endpointsMeta
     : [];
   const labels: Record<string, string> = {};
   for (const feature of ids) {

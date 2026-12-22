@@ -93,6 +93,7 @@ import {
   resolveEffectiveUser,
   searchCatalog,
 } from "./repository/meta-filter";
+import { loadEndpointsMeta } from "./repository/meta-loader";
 import {
   COMPACT_CATEGORY_ONLY_THRESHOLD,
   COMPACT_DEFAULT_PAGE_SIZE,
@@ -349,25 +350,11 @@ export class HelpRepository {
     // Load only the locale we need.
     // Meta is generated per language; any country variant reads its language.
     const language = getLanguageFromLocale(locale);
-    const metadata: Record<
-      typeof language,
-      () => Promise<{ endpointsMeta: EndpointMeta[] }>
-    > = {
-      en: () => import("@/generated/endpoints/meta/en"),
-      de: () => import("@/generated/endpoints/meta/de"),
-      pl: () => import("@/generated/endpoints/meta/pl"),
-      fr: () => import("@/generated/endpoints/meta/fr"),
-      it: () => import("@/generated/endpoints/meta/it"),
-      es: () => import("@/generated/endpoints/meta/es"),
-      sk: () => import("@/generated/endpoints/meta/sk"),
-      hi: () => import("@/generated/endpoints/meta/hi"),
-      pt: () => import("@/generated/endpoints/meta/pt"),
-      id: () => import("@/generated/endpoints/meta/id"),
-    };
     const endMetadataLoad = RunningTaskRegistry.beginPhase(
       `help:metadata-import:${language}`,
     );
-    const metaModule = await metadata[language]().finally(endMetadataLoad);
+    const metaModule =
+      await loadEndpointsMeta(language).finally(endMetadataLoad);
     let allMeta = metaModule.endpointsMeta.filter(isAdminToolConfigured);
     if (platform === Platform.AI && toolExecutionContext) {
       const { resolveAgentContext } =
