@@ -46,7 +46,11 @@ import {
   unknownToolFields,
 } from "./tool-arguments";
 import { toolInputToJsonSchema } from "./tool-json-schema";
-import { loadTools, modelTargetIssues } from "./tools-loader";
+import {
+  formatShortImagePromptLimits,
+  loadTools,
+  modelTargetIssues,
+} from "./tools-loader";
 
 const dispatch = z.object({
   toolName: z.string(),
@@ -916,6 +920,21 @@ describe("model tool arguments", () => {
     );
     expect(privateTools.systemPrompt).toContain(
       'If you need to find an earlier image in this saved chat, call thread-media-list with type "image". Copy the returned url verbatim into fileUrl.',
+    );
+    expect(guestTools.systemPrompt).toContain(
+      "GET only: omit method, headers, and body. fetch-url only reads public web pages or files and cannot send custom HTTP/API requests.",
+    );
+    expect(guestTools.systemPrompt).toContain("Short prompt caps (");
+    expect(formatShortImagePromptLimits(new Set())).toContain("qwen-edit");
+    expect(formatShortImagePromptLimits(new Set())).toContain("1500 chars:");
+    expect(
+      formatShortImagePromptLimits(new Set([ImageGenModelId.QWEN_EDIT])),
+    ).not.toContain("qwen-edit");
+    expect(guestTools.systemPrompt).toContain(
+      "Always copy the full URL, chat attachment path, or Cortex path verbatim into input.frameReferences[].url: a bare file name alone is not a link.",
+    );
+    expect(privateTools.systemPrompt).toContain(
+      "call thread-media-list and copy the returned url verbatim into input.frameReferences[].url.",
     );
     expect(guestTools.tools?.["execute-tool"]?.description).toContain(
       EXECUTE_TOOL_ENVELOPE_HINT,
