@@ -214,20 +214,26 @@ export class DescribeImageRepository {
         user,
         availability,
       );
-      return fail({
-        message: pick
-          ? t("post.errors.pickedModelUnavailable", {
-              model: pick.name,
-              models: ModalityResolver.alternativeVisionModelNames(
-                "image",
-                pick.id,
-                user,
-                availability,
-              ),
-            })
-          : t("post.errors.noVisionModel"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: pick
+            ? t("post.errors.pickedModelUnavailable", {
+                model: pick.name,
+                models: ModalityResolver.alternativeVisionModelNames(
+                  "image",
+                  pick.id,
+                  user,
+                  availability,
+                ),
+              })
+            : t("post.errors.noVisionModel"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        "handler-result",
+        pick
+          ? "describe-image-picked-model-unavailable"
+          : "describe-image-no-vision-model",
+      );
     }
 
     // Check balance
@@ -240,22 +246,30 @@ export class DescribeImageRepository {
         locale,
       );
       if (!balanceResult.success) {
-        return fail({
-          message: t("post.errors.balanceCheckFailed"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.balanceCheckFailed"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          "handler-result",
+          "describe-image-balance-check-failed",
+        );
       }
       // Cost is only known after the call — refuse up front when the account
       // can't cover even the smallest description instead of going negative.
       balance = balanceResult.data.total;
       if (balance < VISION_MINIMUM_BALANCE) {
-        return fail({
-          message: t("post.errors.insufficientCredits", {
-            balance: formatCreditAmount(balance, locale),
-            minimum: formatCreditAmount(VISION_MINIMUM_BALANCE, locale),
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.insufficientCredits", {
+              balance: formatCreditAmount(balance, locale),
+              minimum: formatCreditAmount(VISION_MINIMUM_BALANCE, locale),
+            }),
+            errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
           }),
-          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-        });
+          "handler-result",
+          "describe-image-insufficient-credits",
+        );
       }
     }
 
@@ -386,25 +400,53 @@ export class DescribeImageRepository {
         }
         if (unresolvedHost || rejectedPublicLink) {
           const { t: tAgent } = agentScopedTranslation.scopedT(locale);
-          return fail({
-            message: tAgent("media.remoteImageMissing"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
+          return withRouteFailureSource(
+            fail({
+              message: tAgent("media.remoteImageMissing"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            }),
+            "handler-result",
+            unresolvedHost
+              ? "describe-image-remote-host-unresolved"
+              : "describe-image-remote-link-rejected",
+            {
+              disposition: evidence.disposition,
+              status: evidence.status ?? null,
+              host: evidence.host ?? null,
+            },
+          );
         }
         const rejectedApiLink =
           evidence.disposition === "http-failure" &&
           (evidence.status === 401 || evidence.status === 403) &&
           (evidence.terminalOwnPathKind === "api" ||
             (evidence.redirectHops === 0 && ownPath.ownPathKind === "api"));
+        const downloadEvidence = {
+          disposition: evidence.disposition,
+          status: evidence.status ?? null,
+          host: evidence.host ?? null,
+        };
         return evidence.disposition === "policy-refusal" || rejectedApiLink
-          ? fail({
-              message: t("post.errors.validation_failed.description"),
-              errorType: ErrorResponseTypes.VALIDATION_ERROR,
-            })
-          : fail({
-              message: t("post.errors.not_found.description"),
-              errorType: ErrorResponseTypes.NOT_FOUND,
-            });
+          ? withRouteFailureSource(
+              fail({
+                message: t("post.errors.validation_failed.description"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              }),
+              "handler-result",
+              rejectedApiLink
+                ? "describe-image-remote-api-link-rejected"
+                : "describe-image-remote-policy-refusal",
+              downloadEvidence,
+            )
+          : withRouteFailureSource(
+              fail({
+                message: t("post.errors.not_found.description"),
+                errorType: ErrorResponseTypes.NOT_FOUND,
+              }),
+              "handler-result",
+              "describe-image-remote-download-failed",
+              downloadEvidence,
+            );
       }
       if (downloaded?.ok && isPdfMedia(downloaded.mediaType, downloaded.data)) {
         return rejectPdfInImageTool("describe-image", locale, logger);
@@ -428,17 +470,29 @@ export class DescribeImageRepository {
           ...describeOwnMediaPath(remoteUrl),
         });
         const { t: tAgent } = agentScopedTranslation.scopedT(locale);
-        return fail({
-          message: tAgent("media.remoteImageMissing"),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: tAgent("media.remoteImageMissing"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          }),
+          "handler-result",
+          "describe-image-remote-non-image",
+          {
+            mimeType: downloaded.mediaType ?? null,
+            host: downloaded.evidence.host ?? null,
+          },
+        );
       }
       const mediaData = inlineFile?.data ?? downloaded?.data;
       if (!mediaData) {
-        return fail({
-          message: t("post.errors.not_found.description"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.not_found.description"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          "describe-image-media-empty",
+        );
       }
       const mimeType =
         inlineFile?.mimeType ??
