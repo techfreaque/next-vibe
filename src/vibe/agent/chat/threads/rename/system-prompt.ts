@@ -138,7 +138,7 @@ export const threadRenameFragment: SystemPromptFragment = {
       "Apply the user's latest rename request, including a standing rename instruction from this conversation or saved preferences when its condition is met. Set userRequested to true for that rename. The user does not need to repeat the request.";
 
     if (row.titleSetByUser) {
-      return `[USER-CHOSEN TITLE] Current title "${row.title}". Keep it unless a user request applies. ${userTitle} ${timing} Example: ${callShape}. Use the requested title or naming format. The tool uses the current thread.`;
+      return `[USER-CHOSEN TITLE] Current title "${row.title}". Keep this title when answering ordinary requests, including when the topic changes. Call the rename tool only when a user rename request applies. ${userTitle} For that request, finish the other work first and then apply the requested title or naming format silently. Example for an explicitly requested rename: ${callShape}. The tool uses the current thread.`;
     }
 
     const fields = `Example: ${callShape}. ${userTitle} Omit userRequested for automatic renames, and use title and description. Omit threadId and threadTitleChanged. This tool uses the current thread. For automatic renames, replace the example title and description with a title of up to eight words and a one-sentence summary of this conversation (under 300 characters).`;

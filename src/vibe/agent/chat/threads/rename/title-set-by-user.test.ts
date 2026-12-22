@@ -120,6 +120,13 @@ it("keeps a user-chosen title against model renames, on every path", async () =>
     const protectedPrompt = await prompt();
     expect(protectedPrompt).toContain("standing rename instruction");
     expect(protectedPrompt).toContain('"userRequested":true');
+    expect(protectedPrompt).toContain(
+      "Call the rename tool only when a user rename request applies.",
+    );
+    expect(protectedPrompt).toContain(
+      "Example for an explicitly requested rename:",
+    );
+    expect(protectedPrompt).not.toContain("If you already answered this turn");
     expect(protectedPrompt).not.toContain("[RENAME IF STALE]");
     expect(protectedPrompt).not.toContain("[MANDATORY THIS TURN");
 
