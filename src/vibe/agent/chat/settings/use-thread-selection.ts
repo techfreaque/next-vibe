@@ -26,6 +26,7 @@ import {
   composerSelectionSchema,
   ownsComposerSelection,
   resolveComposerSelection,
+  shouldRefetchThreadSelectionOnFocus,
   usesBrowserComposerSelection,
 } from "./thread-selection";
 
@@ -111,7 +112,8 @@ export function useThreadSelection(params: {
             !!threadId &&
             !provisional &&
             (!needsIncognitoCheck || incognitoExists),
-          refetchOnWindowFocus: true,
+          refetchOnWindowFocus:
+            shouldRefetchThreadSelectionOnFocus(rootFolderId),
         },
       },
     },
