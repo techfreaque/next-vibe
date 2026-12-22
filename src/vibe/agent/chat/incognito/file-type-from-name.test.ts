@@ -35,9 +35,39 @@ describe("withDeclaredFileType", () => {
   });
 
   it("only names types the server accepts", () => {
-    for (const ext of ["jpg", "png", "md", "csv", "c", "txt", "pdf", "docx", "xlsx", "m4a", "mov"]) {
+    for (const ext of [
+      "jpg",
+      "png",
+      "md",
+      "csv",
+      "c",
+      "cs",
+      "ts",
+      "py",
+      "go",
+      "rs",
+      "json",
+      "yaml",
+      "sql",
+      "txt",
+      "pdf",
+      "docx",
+      "xlsx",
+      "m4a",
+      "mov",
+    ]) {
       const type = mimeTypeFromFileName(`f.${ext}`);
       expect(type && isAllowedFileType(type)).toBe(true);
     }
+  });
+
+  it("maps typeless source code attachments like .cs to text/plain", () => {
+    const csFile = withDeclaredFileType(
+      new File(["namespace Demo {}"], "Program.cs"),
+    );
+    expect(csFile).toBeDefined();
+    expect(csFile?.type.split(";", 1)[0]).toBe("text/plain");
+    expect(csFile && isAllowedFileType(csFile.type)).toBe(true);
+    expect(csFile?.name).toBe("Program.cs");
   });
 });
