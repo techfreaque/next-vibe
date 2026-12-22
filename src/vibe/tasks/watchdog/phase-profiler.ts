@@ -292,8 +292,10 @@ export function summarizeTimerStall(
   possibleSamples: number;
   alignmentUncertaintyMs?: number;
   hotStacks: string;
+  possibleHotStacks?: string;
 } {
   const stacks = new Map<string, number>();
+  const possibleFrames: SamplingProfileStackFrame[][] = [];
   const first = traces[0]?.timestamp ?? 0;
   const last = traces.at(-1)?.timestamp ?? 0;
   let samples = 0;
@@ -311,11 +313,22 @@ export function summarizeTimerStall(
     }
     possibleSamples++;
     if (earliest < timer.startedAt || latest > timer.endedAt) {
+      if (trace.frames.length > 0) {
+        possibleFrames.push(trace.frames);
+      }
       continue;
     }
     samples++;
     if (trace.frames.length > 0) {
       bump(stacks, stackKey(trace.frames));
+    }
+  }
+  // When uncertainty prevents firm attribution, retain evidence from the
+  // possible timer window without mixing it with the session's busy streak.
+  const possibleStacks = new Map<string, number>();
+  if (samples === 0) {
+    for (const frames of possibleFrames) {
+      bump(possibleStacks, stackKey(frames));
     }
   }
   return {
@@ -329,6 +342,9 @@ export function summarizeTimerStall(
         )
       : undefined,
     hotStacks: topCounts(stacks, 3),
+    ...(possibleStacks.size > 0
+      ? { possibleHotStacks: topCounts(possibleStacks, 3) }
+      : {}),
   };
 }
 
@@ -817,6 +833,7 @@ export function describeStallProfile(
       timerStallAlignment?: {
         possibleSamples: number;
         uncertaintyMs?: number;
+        possibleHotStacks?: string;
       };
       profileWindowStartedAt?: string;
       profileWindowEndedAt?: string;
@@ -842,6 +859,7 @@ export function describeStallProfile(
     timerStallAlignment: timer && {
       possibleSamples: timer.possibleSamples,
       uncertaintyMs: timer.alignmentUncertaintyMs,
+      possibleHotStacks: timer.possibleHotStacks,
     },
     profileEvidence:
       profile.totalSamples === 0
