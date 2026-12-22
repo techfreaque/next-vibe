@@ -1553,3 +1553,38 @@ describe("renameToolFieldAliases: cortex-save-media (prod 2026-12-22 hBzoUFGo0aT
     });
   });
 });
+
+describe("renameToolFieldAliases: tool-help nested collision (prod 2026-12-22 63yZ97QX81IBIVmV)", () => {
+  it("maps toolNameArg to toolName and drops null toolName2", () => {
+    const out = normalizeExecuteToolArgs({
+      input: {
+        toolName: "tool-help",
+        toolName2: null,
+        toolNameArg: "fetch-url",
+      },
+    });
+    expect(out).toEqual({
+      toolName: "tool-help",
+      input: {
+        toolName: "fetch-url",
+      },
+    });
+  });
+
+  it("keeps non-null toolName2 so validation rejects ambiguous targets", () => {
+    const out = normalizeExecuteToolArgs({
+      input: {
+        toolName: "tool-help",
+        toolName2: "web-search",
+        toolNameArg: "fetch-url",
+      },
+    });
+    expect(out).toEqual({
+      toolName: "tool-help",
+      input: {
+        toolName: "fetch-url",
+        toolName2: "web-search",
+      },
+    });
+  });
+});

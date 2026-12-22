@@ -1174,6 +1174,12 @@ const TOOL_FIELD_ALIASES: Readonly<
   [CORTEX_SAVE_MEDIA_ALIAS]: {
     name: "title",
   },
+  // glm-5.3 put tool-help and its target in one flat input object and renamed
+  // the inner target key to avoid colliding with toolName (prod 2026-12-22
+  // 63yZ97QX81IBIVmV: { input: { toolName: "tool-help", toolNameArg, toolName2: null } }).
+  [TOOL_HELP_ALIAS]: {
+    toolNameArg: "toolName",
+  },
 };
 const ROOT_FOLDER_IDS = new Set<string>(Object.values(DefaultFolderId));
 
@@ -1247,6 +1253,17 @@ export function renameToolFieldAliases(
   ) {
     // Crop has no default ratio. Null keeps the requested crop's shape.
     result = without(result, "aspectRatio");
+  }
+  if (
+    toolName === TOOL_HELP_ALIAS &&
+    Object.hasOwn(result, "toolNameArg") &&
+    typeof result["toolNameArg"] === "string" &&
+    !Object.hasOwn(result, "toolName") &&
+    Object.hasOwn(result, "toolName2") &&
+    result["toolName2"] === null
+  ) {
+    // glm-5.3 emits a null placeholder sibling alongside toolNameArg (prod 63yZ97QX).
+    result = without(result, "toolName2");
   }
   if (
     isOptionalInputMediaTool(toolName) &&
