@@ -9,6 +9,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -48,6 +49,7 @@ import { withPendingVideoJob } from "./pending-job";
  */
 
 const AIMLAPI_VIDEO_URL = "https://api.aimlapi.com/v2/video/generations";
+export const AIMLAPI_VIDEO_ACCOUNT_POLICY = "aimlapi-video-account-policy";
 
 // Real interval always; pollDelay() collapses to 10ms on REPLAY.
 // Trial 2026-12-06: median 155 s, 494 s under load for a 5 s 480p clip.
@@ -488,6 +490,13 @@ export async function generateVideoWithAimlapi(params: {
     const submitData = parseAimlapiVideoResponse(submitText);
     if (!submitRes.ok) {
       const detail = aimlapiErrorText(submitData, submitText);
+      // The supplier can wrap the account notice inside a JSON problem
+      // response. Its three markers distinguish it from a prompt refusal.
+      const accountRestricted =
+        submitRes.status === 403 &&
+        /\busage policy restriction:/i.test(detail) &&
+        /\bfor this account\b/i.test(detail) &&
+        /\busage policy violations?\b/i.test(detail);
       // Rejected submissions have no job ID. Retain the gateway receipt so
       // the supplier can locate their access or policy decision.
       const requestId = extractHeaderRequestId(submitRes.headers, [
@@ -497,23 +506,41 @@ export async function generateVideoWithAimlapi(params: {
       const edgeRequestId = submitRes.headers
         .get("cf-ray")
         ?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
-      logger.error("[AIMLAPI Video] Submit failed", {
-        status: submitRes.status,
-        error: detail.slice(0, 300),
-        model: body.model,
-        resolution: resolution ?? null,
-        duration: durationSeconds,
-        ...(requestId || edgeRequestId
-          ? {
-              occurrenceEvidence: {
-                model: body.model,
-                status: submitRes.status,
-                requestId,
-                edgeRequestId,
-              },
-            }
-          : {}),
-      });
+      logger.error(
+        accountRestricted
+          ? "[AIMLAPI Video] Provider restricted video requests for the account"
+          : "[AIMLAPI Video] Submit failed",
+        {
+          status: submitRes.status,
+          model: body.model,
+          ...(!accountRestricted && {
+            error: detail.slice(0, 300),
+            resolution: resolution ?? null,
+            duration: durationSeconds,
+          }),
+          ...(requestId || edgeRequestId
+            ? {
+                occurrenceEvidence: {
+                  model: body.model,
+                  status: submitRes.status,
+                  requestId,
+                  edgeRequestId,
+                },
+              }
+            : {}),
+        },
+      );
+      if (accountRestricted) {
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.providerAccountUnavailable"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          "handler-result",
+          AIMLAPI_VIDEO_ACCOUNT_POLICY,
+          { model: body.model, status: submitRes.status },
+        );
+      }
       return aimlapiFailure(detail, t, body.model, submitRes.status);
     }
     if (!submitData) {

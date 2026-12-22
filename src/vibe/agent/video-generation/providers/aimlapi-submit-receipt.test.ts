@@ -1,5 +1,7 @@
 import { expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { agentEnv } from "../../env";
@@ -50,6 +52,58 @@ it("keeps the supplier receipt for a video submit rejected before a job exists",
         requestId: "aiml-video-fixture",
         edgeRequestId: "aabbccddeeff1234-FRA",
       },
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(onProviderJobId).not.toHaveBeenCalled();
+  } finally {
+    agentEnv.AIMLAPI_API_KEY = originalKey;
+  }
+});
+
+it("reports an account restriction without asking the user to change the prompt", async () => {
+  const originalKey = agentEnv.AIMLAPI_API_KEY;
+  agentEnv.AIMLAPI_API_KEY = "local-provider-fixture";
+  try {
+    const send = mock(async () =>
+      Response.json(
+        {
+          title: "Access restricted",
+          detail: {
+            message:
+              "Usage Policy Restriction: requests are disabled for this account after usage policy violations.",
+          },
+        },
+        { status: 403, headers: { "x-request-id": "aiml-account-fixture" } },
+      ),
+    );
+    const logger = createEndpointLogger(false, defaultLocale);
+    const error = mock<typeof logger.error>(() => undefined);
+    const onProviderJobId = mock(() => undefined);
+    const result = await generateVideoWithAimlapi({
+      providerModel: "google/veo-3.1-t2v",
+      prompt: "A paper kite moves across the sky",
+      safetyIdentifier: "a".repeat(64),
+      durationSeconds: 8,
+      locale: defaultLocale,
+      fetchImpl: Object.assign(send, { preconnect: fetch.preconnect }),
+      logger: { ...logger, error },
+      onProviderJobId,
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    if (!result.success) {
+      expect(result.message).toContain("You were not charged");
+      expect(result.message).not.toContain("usage policy violations");
+      expect(httpFailureSource(result)?.denialCode).toBe("aimlapi-video-account-policy");
+    }
+    expect(error.mock.calls[0]?.[0]).toBe(
+      "[AIMLAPI Video] Provider restricted video requests for the account",
+    );
+    expect(error.mock.calls[0]?.[1]).toMatchObject({
+      occurrenceEvidence: { requestId: "aiml-account-fixture", status: 403 },
     });
     expect(send).toHaveBeenCalledTimes(1);
     expect(onProviderJobId).not.toHaveBeenCalled();

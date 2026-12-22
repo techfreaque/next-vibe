@@ -124,7 +124,10 @@ import {
 } from "./models";
 import { billableVideoSeconds, readMp4DurationSeconds } from "./mp4-duration";
 import { getVideoPromptLimit } from "./prompt-limits";
-import { generateVideoWithAimlapi } from "./providers/aimlapi";
+import {
+  AIMLAPI_VIDEO_ACCOUNT_POLICY,
+  generateVideoWithAimlapi,
+} from "./providers/aimlapi";
 import { generateVideoWithModelsLab } from "./providers/modelslab";
 import {
   detectMediaKind,
@@ -284,6 +287,7 @@ function isVideoRouteOutage(
     !pendingVideoJobId(result) &&
     !signal?.aborted &&
     route.apiProvider !== ApiProvider.UNBOTTLED &&
+    httpFailureSource(result)?.denialCode !== AIMLAPI_VIDEO_ACCOUNT_POLICY &&
     result.errorType?.errorKey ===
       ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey &&
     (providerJobFailures(result) !== undefined ||
@@ -1326,7 +1330,11 @@ export class VideoGenerationRepository {
       });
 
       if (!generationResult.success) {
-        if (pendingVideoJobId(generationResult)) {
+        if (
+          pendingVideoJobId(generationResult) ||
+          httpFailureSource(generationResult)?.denialCode ===
+            AIMLAPI_VIDEO_ACCOUNT_POLICY
+        ) {
           return generationResult;
         }
         if (videoModel.apiProvider === ApiProvider.UNBOTTLED) {
