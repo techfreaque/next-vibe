@@ -1540,6 +1540,40 @@ describe("audio attachment listening choice", () => {
         path: "stt",
         reason: "llm-bridge-failed",
       });
+      // A provider error still logs at error level even when STT recovers.
+      expect(h.logs.error).toHaveBeenCalledWith(
+        "[GapFill] Audio-vision LLM bridge failed",
+        expect.objectContaining({
+          modality: "audio",
+          outcome: "failed",
+        }),
+      );
+    } finally {
+      h.restore();
+    }
+  });
+
+  test("empty audio description falls back to speech-to-text with a handoff warning (prod HZRvMuqPKKJAllB2)", async () => {
+    const h = harness(success(transcript("We ship on Monday.")), "");
+    try {
+      expect(await h.run(AudioAttachmentMode.EVERYTHING)).toContain(
+        "We ship on Monday.",
+      );
+      expect(h.bridgeCalls.length).toBeGreaterThan(0);
+      expect(h.transcribe).toHaveBeenCalledTimes(1);
+      expect(h.deduct).not.toHaveBeenCalled();
+      expect(h.meter.textSource).toMatchObject({
+        path: "stt",
+        reason: "llm-bridge-failed",
+      });
+      expect(h.logs.warn).toHaveBeenCalledWith(
+        "[GapFill] Audio-vision LLM bridge gave no description, trying speech-to-text",
+        expect.objectContaining({
+          modality: "audio",
+          outcome: "refused",
+        }),
+      );
+      expect(h.logs.error).not.toHaveBeenCalled();
     } finally {
       h.restore();
     }

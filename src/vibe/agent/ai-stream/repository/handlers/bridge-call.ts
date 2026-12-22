@@ -1483,6 +1483,11 @@ async function runBridgeCall(params: {
     label: string;
     run: (reason: string) => Promise<BridgeCallResult>;
   };
+  /**
+   * Caller-managed fallback that runs after this bridge call returns a
+   * failure (e.g., audio LLM bridge falling back to speech-to-text).
+   */
+  continuesWith?: string;
 }): Promise<BridgeCallResult> {
   const {
     model,
@@ -1573,7 +1578,7 @@ async function runBridgeCall(params: {
       logger,
       errorLabel,
       streamRunId: execution.streamRunId,
-      continuesWith: params.onChainFailed?.label,
+      continuesWith: params.onChainFailed?.label ?? params.continuesWith,
     });
     if (chain.kind === "aborted") {
       return null;
@@ -2249,6 +2254,7 @@ export class BridgeCall {
     const mode = audioModeOfPart(part);
     const describe = (
       evidence: Pick<BridgeTextSource, "reason" | "sttFallback">,
+      continuesWith?: string,
     ): Promise<BridgeCallResult> => {
       const audioVisionModel = ModalityResolver.resolveAudioVisionModel(
         bridgeContext,
@@ -2289,6 +2295,7 @@ export class BridgeCall {
         logger,
         errorLabel: "Audio-vision LLM",
         audioTextEvidence: evidence,
+        continuesWith,
       });
     };
 
@@ -2297,9 +2304,12 @@ export class BridgeCall {
     }
     let descriptionFailure: string | undefined;
     if (mode !== AudioAttachmentMode.WORDS) {
-      const described = await describe({
-        reason: mode ? "everything-selected" : "default",
-      });
+      const described = await describe(
+        {
+          reason: mode ? "everything-selected" : "default",
+        },
+        "speech-to-text",
+      );
       if (described === null || !isBridgeFail(described)) {
         return described;
       }
