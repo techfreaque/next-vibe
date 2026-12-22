@@ -121,6 +121,7 @@ interface PyodideFs {
 
 interface PyodideRuntime {
   FS: PyodideFs;
+  globals: { set: (name: string, value: string) => void };
   loadPackage: (
     names: string[],
     options: {
@@ -135,7 +136,7 @@ interface PyodideRuntime {
       errorCallback: (message: string) => void;
     },
   ) => Promise<{ name: string }[]>;
-  runPythonAsync: (code: string) => Promise<void>;
+  runPythonAsync: (code: string) => Promise<string | null | undefined>;
   runPython: (code: string) => void;
   setStdin: (options: { stdin: () => null }) => void;
   setStdout: (options: { batched: (line: string) => void }) => void;
@@ -166,6 +167,21 @@ import os, sys
 os.environ.clear()
 os.environ.update({"HOME": "/home/pyodide", "MPLBACKEND": "Agg", "TZ": "UTC"})
 sys.modules.pop("pyodide_js", None)
+`;
+
+// Pyodide runs the program as an asyncio task. An uncaught SystemExit reaches
+// the host rejection handler before the JavaScript await can catch it. Handle
+// script exit inside the executing Python task so its files can be collected.
+const RUN_USER_CODE = `
+async def __run_code_exec(source, namespace):
+    from pyodide.code import eval_code_async
+    try:
+        await eval_code_async(source, globals=namespace)
+    except SystemExit as exit:
+        if exit.code is not None and not (isinstance(exit.code, int) and exit.code == 0):
+            return "SystemExit: " + str(exit.code)
+    return None
+await globals().pop("__run_code_exec")(globals().pop("__run_code_source"), globals())
 `;
 
 /** Where a run is, so a run the parent stops at a limit names its phase. */
@@ -333,6 +349,7 @@ async function boot(): Promise<PyodideRuntime> {
  */
 type RunnerPhase = "boot" | "files" | "packages" | "code" | "collect";
 let runnerPhase: RunnerPhase = "boot";
+let rejectEscapedProgramExit: ((error: Error) => void) | undefined;
 
 async function run(
   runtime: PyodideRuntime,
@@ -388,9 +405,18 @@ async function run(
     runnerPhase = "code";
     send({ type: "phase", phase: "code", packages });
     runtime.runPython(PREAMBLE);
-    await runtime.runPythonAsync(request.code);
+    runtime.globals.set("__run_code_source", request.code);
+    const escapedProgramExit = Promise.withResolvers<never>();
+    rejectEscapedProgramExit = escapedProgramExit.reject;
+    error =
+      (await Promise.race([
+        runtime.runPythonAsync(RUN_USER_CODE),
+        escapedProgramExit.promise,
+      ])) ?? null;
   } catch (caught) {
     error = errorText(caught instanceof Error ? caught : String(caught));
+  } finally {
+    rejectEscapedProgramExit = undefined;
   }
   runnerPhase = "collect";
 
@@ -582,6 +608,18 @@ async function readRunRequest(
 // default fatal report can print a minified source line large enough to bury
 // the exception. Both paths write a bounded receipt and exit unsuccessfully.
 process.on("uncaughtException", (error, origin) => {
+  // A separate asyncio task can terminate outside the program wrapper.
+  // Report its Python error through the active run and collect its files.
+  if (
+    rejectEscapedProgramExit &&
+    origin === "unhandledRejection" &&
+    error instanceof Error &&
+    error.name === "PythonError" &&
+    pythonExceptionType(error) === "SystemExit"
+  ) {
+    rejectEscapedProgramExit(error);
+    return;
+  }
   reportFatal(error, origin);
 });
 void main().catch((error) => {

@@ -160,6 +160,51 @@ print(checks)
     }
   }, 120_000);
 
+  it("keeps stdout and files from a program that calls sys.exit(0)", async () => {
+    const outcome = await runInSandbox(
+      {
+        code: [
+          "import sys",
+          "from pathlib import Path",
+          "Path('/documents/done.txt').write_text('done')",
+          "print('finished')",
+          "sys.exit(0)",
+        ].join("\n"),
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+      },
+      logger,
+    );
+    expect(outcome.ok).toBe(true);
+    if (outcome.ok) {
+      expect(outcome.result.ok).toBe(true);
+      expect(outcome.result.error).toBeNull();
+      expect(outcome.result.stdout).toContain("finished");
+      expect(outcome.result.files).toMatchObject([
+        { path: "/documents/done.txt", data: Buffer.from("done").toString("base64") },
+      ]);
+    }
+  }, 60_000);
+
+  it("returns nonzero exits in the program and a separate asyncio task as Python errors", async () => {
+    const programs = [
+      "import asyncio, sys\nawait asyncio.sleep(0)\nsys.exit(3)",
+      "import asyncio, sys\nasync def main():\n    sys.exit(3)\nawait asyncio.create_task(main())",
+    ];
+    for (const code of programs) {
+      const outcome = await runInSandbox(
+        { code, cwd: "/work", files: [], writableRoots: ["/documents"] },
+        logger,
+      );
+      expect(outcome.ok).toBe(true);
+      if (outcome.ok) {
+        expect(outcome.result.ok).toBe(false);
+        expect(outcome.result.error).toContain("SystemExit: 3");
+      }
+    }
+  }, 60_000);
+
   it("writes byte-identical xlsx files under a fixture run's fixed clock", async () => {
     // openpyxl stamps created/modified into docProps/core.xml; with the real
     // clock the compressed size drifted (5309/5310/5311 bytes) and the
