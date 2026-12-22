@@ -42581,7 +42581,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Immagine URL",
-          "description": "URL dell'immagine per descrivere",
+          "description": "URL o percorso obbligatorio dell'immagine. Copia esattamente il percorso dell'allegato, il percorso Cortex, imageUrl o l'URL HTTP(S) diretto dell'immagine; non chiamare describe_image senza.",
           "columns": 12,
           "schema": {
             "def": {
@@ -42804,7 +42804,7 @@
     "toolName": "fetch-url-content",
     "title": "Leggi il contenuto di un URL",
     "titleShort": "Leggi URL",
-    "description": "Leggi il contenuto in Markdown o scarica il file originale da un indirizzo HTTP o HTTPS noto. Per trovare una pagina, usa prima web-search e inserisci qui l’URL del risultato. Il filtro facoltativo si applica al contenuto della pagina scelta. Per scaricare un file di dati dopo aver eseguito l’accesso (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, fino a 50 MB), passa saveTo con un percorso Cortex come /documents/data/ (mantiene il nome del file) o /documents/data/shops.csv: il file grezzo viene salvato senza modifiche. Link di download: mostra sempre ogni link come link markdown [nome file](url), mai tra backtick o in un blocco di codice. Il link funziona nel browser con la sessione dell'utente (cookie), con un clic o in una nuova scheda; non è pensato per strumenti fetch o altre sessioni.",
+    "description": "Leggi il contenuto in Markdown o scarica il file originale tramite GET da un indirizzo HTTP o HTTPS noto (non accetta method, headers o body). Per trovare una pagina, usa prima web-search e inserisci qui l’URL del risultato. Il filtro facoltativo si applica al contenuto della pagina scelta. Per scaricare un file di dati dopo aver eseguito l’accesso (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, fino a 50 MB), passa saveTo con un percorso Cortex come /documents/data/ (mantiene il nome del file) o /documents/data/shops.csv: il file grezzo viene salvato senza modifiche. Link di download: mostra sempre ogni link come link markdown [nome file](url), mai tra backtick o in un blocco di codice. Il link funziona nel browser con la sessione dell'utente (cookie), con un clic o in una nuova scheda; non è pensato per strumenti fetch o altre sessioni.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -104540,7 +104540,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Referenze dei frame",
-          "description": "Ogni riferimento ha il formato { url, role }. Indica URL diretti di file multimediali, percorsi di allegati della chat o percorsi caricati in Cortex, non link di pagine web. Usa l’URL di un’immagine con 'first' per il fotogramma iniziale o 'last' per quello finale. Controlla supportedFrameImages del modello scelto in models (modelType=video). Usa 'reference' o ometti il ruolo per fornire un’immagine, un file audio o un video di riferimento. Per audio e video, inputs deve includere rispettivamente 'audio' o 'video'.",
+          "description": "Ogni riferimento ha il formato { url, role }. Indica URL diretti di file multimediali, percorsi di allegati della chat o percorsi caricati in Cortex, non link di pagine web. Copia l’URL o il percorso completo alla lettera: un semplice nome di file non è un link. Usa l’URL di un’immagine con 'first' per il fotogramma iniziale o 'last' per quello finale. Controlla supportedFrameImages del modello scelto in models (modelType=video). Usa 'reference' o ometti il ruolo per fornire un’immagine, un file audio o un video di riferimento. Per audio e video, inputs deve includere rispettivamente 'audio' o 'video'.",
           "columns": 12,
           "placeholder": "https://example.com/first-frame.jpg",
           "schema": {

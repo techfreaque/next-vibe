@@ -383628,7 +383628,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL obrázka",
-          "description": "Adresa obrázka, ktorý chceš opísať",
+          "description": "Povinná adresa URL alebo cesta obrázka. Skopíruj presnú cestu prílohy, cestu Cortex, imageUrl alebo priamu HTTP(S) adresu obrázka; nevolaj describe_image bez adresy obrázka.",
           "columns": 12,
           "schema": {
             "def": {
@@ -383851,7 +383851,7 @@
     "toolName": "fetch-url-content",
     "title": "Získať obsah URL",
     "titleShort": "Načítať adresu URL",
-    "description": "Prečítaj si obsah vo formáte Markdown alebo stiahni pôvodný súbor zo známej adresy HTTP alebo HTTPS. Ak chceš stránku najprv nájsť, použi web-search a sem zadaj adresu URL z výsledkov. Voliteľný filter sa použije na obsah vybranej stránky. Ak si prihlásený a chceš stiahnuť dátový súbor (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), zadaj saveTo s cestou v Cortexe, napríklad /documents/data/ (ponechá názov súboru) alebo /documents/data/shops.csv: pôvodný súbor sa uloží bez zmien. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.",
+    "description": "Prečítaj si obsah vo formáte Markdown alebo stiahni pôvodný súbor cez GET zo známej adresy HTTP alebo HTTPS (neprijíma method, headers ani body). Ak chceš stránku najprv nájsť, použi web-search a sem zadaj adresu URL z výsledkov. Voliteľný filter sa použije na obsah vybranej stránky. Ak si prihlásený a chceš stiahnuť dátový súbor (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), zadaj saveTo s cestou v Cortexe, napríklad /documents/data/ (ponechá názov súboru) alebo /documents/data/shops.csv: pôvodný súbor sa uloží bez zmien. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -720744,7 +720744,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Referenčné zábery",
-          "description": "Každá predloha má tvar { url, role }. Zadaj priame URL adresy mediálnych súborov, cesty k prílohám z chatu alebo k súborom nahraným v Cortexe, nie odkazy na webové stránky. Pre úvodný záber použi adresu obrázka s rolou 'first', pre záverečný záber s rolou 'last'. Podporované zábery vybraného modelu nájdeš v models (modelType=video) v poli supportedFrameImages. Obrázok, zvuk alebo video môžeš použiť ako predlohu s rolou 'reference' alebo bez roly. Pri zvuku a videu musí pole inputs obsahovať 'audio' alebo 'video'.",
+          "description": "Každá predloha má tvar { url, role }. Zadaj priame URL adresy mediálnych súborov, cesty k prílohám z chatu alebo k súborom nahraným v Cortexe, nie odkazy na webové stránky. Skopíruj celú adresu URL alebo cestu doslovne: samotný názov súboru nie je odkaz. Pre úvodný záber použi adresu obrázka s rolou 'first', pre záverečný záber s rolou 'last'. Podporované zábery vybraného modelu nájdeš v models (modelType=video) v poli supportedFrameImages. Obrázok, zvuk alebo video môžeš použiť ako predlohu s rolou 'reference' alebo bez roly. Pri zvuku a videu musí pole inputs obsahovať 'audio' alebo 'video'.",
           "columns": 12,
           "placeholder": "https://example.com/first-frame.jpg",
           "schema": {

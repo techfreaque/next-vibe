@@ -383646,7 +383646,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL gambar",
-          "description": "URL gambar yang ingin dijelaskan",
+          "description": "URL atau path gambar yang wajib diisi. Salin persis path lampiran, path Cortex, imageUrl, atau URL HTTP(S) gambar langsung; jangan panggil describe_image tanpa URL atau path gambar.",
           "columns": 12,
           "schema": {
             "def": {
@@ -383869,7 +383869,7 @@
     "toolName": "fetch-url-content",
     "title": "Ambil konten URL",
     "titleShort": "Ambil URL",
-    "description": "Baca konten dalam Markdown atau unduh file asli dari alamat HTTP atau HTTPS yang sudah diketahui. Untuk menemukan halaman, gunakan web-search terlebih dahulu, lalu masukkan URL hasilnya di sini. Filter opsional hanya berlaku pada halaman yang dipilih. Setelah masuk, Anda bisa mengunduh file data (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hingga 50 MB). Isi saveTo dengan path Cortex seperti /documents/data/ (nama file tetap) atau /documents/data/shops.csv: file mentah disimpan apa adanya. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.",
+    "description": "Baca konten dalam Markdown atau unduh file asli melalui GET dari alamat HTTP atau HTTPS yang sudah diketahui (tidak menerima method, headers, atau body). Untuk menemukan halaman, gunakan web-search terlebih dahulu, lalu masukkan URL hasilnya di sini. Filter opsional hanya berlaku pada halaman yang dipilih. Setelah masuk, Anda bisa mengunduh file data (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hingga 50 MB). Isi saveTo dengan path Cortex seperti /documents/data/ (nama file tetap) atau /documents/data/shops.csv: file mentah disimpan apa adanya. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -720762,7 +720762,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Referensi bingkai",
-          "description": "Setiap referensi berformat { url, role }. Berikan URL file media langsung, path lampiran obrolan, atau path unggahan Cortex, bukan tautan halaman web. Gunakan URL gambar dengan peran 'first' untuk bingkai pembuka atau 'last' untuk bingkai penutup. Periksa supportedFrameImages untuk model pilihanmu di models (modelType=video). Gunakan 'reference' atau kosongkan role untuk gambar, audio, atau video acuan. Untuk acuan audio atau video, inputs model harus memuat 'audio' atau 'video' sesuai jenisnya.",
+          "description": "Setiap referensi berformat { url, role }. Berikan URL file media langsung, path lampiran obrolan, atau path unggahan Cortex, bukan tautan halaman web. Salin URL atau path lengkap secara persis: nama file saja bukan tautan. Gunakan URL gambar dengan peran 'first' untuk bingkai pembuka atau 'last' untuk bingkai penutup. Periksa supportedFrameImages untuk model pilihanmu di models (modelType=video). Gunakan 'reference' atau kosongkan role untuk gambar, audio, atau video acuan. Untuk acuan audio atau video, inputs model harus memuat 'audio' atau 'video' sesuai jenisnya.",
           "columns": 12,
           "placeholder": "https://example.com/first-frame.jpg",
           "schema": {

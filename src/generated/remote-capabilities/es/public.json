@@ -42581,7 +42581,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Imagen URL",
-          "description": "URL de la imagen para describir",
+          "description": "URL o ruta obligatoria de la imagen. Copia literalmente la ruta del archivo adjunto, la ruta de Cortex, imageUrl o la URL HTTP(S) directa de la imagen; no llames a describe_image sin una.",
           "columns": 12,
           "schema": {
             "def": {
@@ -42804,7 +42804,7 @@
     "toolName": "fetch-url-content",
     "title": "Leer el contenido de una URL",
     "titleShort": "Leer URL",
-    "description": "Lee el contenido en Markdown o descarga el archivo original desde una dirección HTTP o HTTPS conocida. Si necesitas encontrar una página, usa primero web-search y pasa aquí la URL del resultado. El filtro opcional se aplica a esa página. Si has iniciado sesión, puedes descargar un archivo de datos (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hasta 50 MB). Pasa saveTo con una ruta del Cortex como /documents/data/ (conserva el nombre del archivo) o /documents/data/shops.csv: el archivo original se guarda sin cambios. Enlaces de descarga: muestra siempre cada uno como enlace markdown [nombre del archivo](url), nunca entre comillas invertidas ni en un bloque de código. El enlace funciona en el navegador con la sesión iniciada del usuario (cookie), al hacer clic o en una pestaña nueva; no sirve para herramientas fetch ni otras sesiones.",
+    "description": "Lee el contenido en Markdown o descarga el archivo original mediante GET desde una dirección HTTP o HTTPS conocida (no acepta method, headers ni body). Si necesitas encontrar una página, usa primero web-search y pasa aquí la URL del resultado. El filtro opcional se aplica a esa página. Si has iniciado sesión, puedes descargar un archivo de datos (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hasta 50 MB). Pasa saveTo con una ruta del Cortex como /documents/data/ (conserva el nombre del archivo) o /documents/data/shops.csv: el archivo original se guarda sin cambios. Enlaces de descarga: muestra siempre cada uno como enlace markdown [nombre del archivo](url), nunca entre comillas invertidas ni en un bloque de código. El enlace funciona en el navegador con la sesión iniciada del usuario (cookie), al hacer clic o en una pestaña nueva; no sirve para herramientas fetch ni otras sesiones.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -104540,7 +104540,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Referencias del marco",
-          "description": "Cada referencia tiene el formato { url, role }. Pasa URL directas de archivos multimedia, rutas de archivos adjuntos del chat o rutas subidas a Cortex, no enlaces a páginas web. Usa una URL de imagen con 'first' para el fotograma inicial o con 'last' para el final. Consulta supportedFrameImages del modelo elegido en models (modelType=video). Usa 'reference' o deja el rol vacío para aportar una imagen, un audio o un vídeo de referencia. Para el audio y el vídeo, inputs debe incluir 'audio' o 'video', respectivamente.",
+          "description": "Cada referencia tiene el formato { url, role }. Pasa URL directas de archivos multimedia, rutas de archivos adjuntos del chat o rutas subidas a Cortex, no enlaces a páginas web. Copia la URL o ruta completa tal cual: un nombre de archivo por sí solo no es un enlace. Usa una URL de imagen con 'first' para el fotograma inicial o con 'last' para el final. Consulta supportedFrameImages del modelo elegido en models (modelType=video). Usa 'reference' o deja el rol vacío para aportar una imagen, un audio o un vídeo de referencia. Para el audio y el vídeo, inputs debe incluir 'audio' o 'video', respectivamente.",
           "columns": 12,
           "placeholder": "https://example.com/first-frame.jpg",
           "schema": {

@@ -383646,7 +383646,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Bild-URL",
-          "description": "URL des zu beschreibenden Bildes",
+          "description": "Erforderliche Bild-URL oder Pfad. Kopiere den genauen Anhangspfad, Cortex-Pfad, die imageUrl oder die direkte HTTP(S)-Bild-URL zeichengenau; rufe describe_image nicht ohne Bildadresse auf.",
           "columns": 12,
           "schema": {
             "def": {
@@ -383869,7 +383869,7 @@
     "toolName": "fetch-url-content",
     "title": "URL-Inhalt Abrufen",
     "titleShort": "URL abrufen",
-    "description": "Lies Inhalte als Markdown oder lade die Originaldatei von einer bekannten HTTP- oder HTTPS-Adresse herunter. Suche Seiten zuerst mit web-search und übergib dann die gefundene URL. Der optionale Suchausdruck filtert den Inhalt dieser Seite. Wenn du angemeldet bist, kannst du stattdessen eine Datendatei herunterladen (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, bis 50 MB). Gib dafür saveTo mit einem Cortex-Pfad wie /documents/data/ (behält den Dateinamen) oder /documents/data/shops.csv: Die Rohdatei wird unverändert gespeichert. Download-Links: Zeige jeden Link immer als Markdown-Link [Dateiname](url), nie in Backticks oder im Codeblock. Ein Link funktioniert im angemeldeten Browser des Nutzers (Cookie-Login), per Klick oder im neuen Tab; für Fetch-Tools oder andere Sitzungen ist er nicht gedacht.",
+    "description": "Lies Inhalte als Markdown oder lade die Originaldatei per GET von einer bekannten HTTP- oder HTTPS-Adresse herunter (nimmt kein method, headers oder body an). Suche Seiten zuerst mit web-search und übergib dann die gefundene URL. Der optionale Suchausdruck filtert den Inhalt dieser Seite. Wenn du angemeldet bist, kannst du stattdessen eine Datendatei herunterladen (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, bis 50 MB). Gib dafür saveTo mit einem Cortex-Pfad wie /documents/data/ (behält den Dateinamen) oder /documents/data/shops.csv: Die Rohdatei wird unverändert gespeichert. Download-Links: Zeige jeden Link immer als Markdown-Link [Dateiname](url), nie in Backticks oder im Codeblock. Ein Link funktioniert im angemeldeten Browser des Nutzers (Cookie-Login), per Klick oder im neuen Tab; für Fetch-Tools oder andere Sitzungen ist er nicht gedacht.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -720762,7 +720762,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Frame-Referenzen",
-          "description": "Jede Referenz hat die Form { url, role }. Gib direkte Mediendatei-URLs, Chat-Anhangspfade oder Cortex-Upload-Pfade an, keine Webseiten-Links. Verwende für das Anfangsbild ('first') oder das Schlussbild ('last') eine Bild-URL. Die unterstützten Bildtypen findest du in models (modelType=video) unter supportedFrameImages. Ein Bild, eine Audiodatei oder ein Video kann mit 'reference' oder ohne Rolle als Vorlage dienen. Bei Audio- und Videovorlagen muss unter inputs für das gewählte Modell 'audio' oder 'video' stehen.",
+          "description": "Jede Referenz hat die Form { url, role }. Gib direkte Mediendatei-URLs, Chat-Anhangspfade oder Cortex-Upload-Pfade an, keine Webseiten-Links. Kopiere die vollständige URL oder den Pfad wörtlich: Ein bloßer Dateiname ist kein Link. Verwende für das Anfangsbild ('first') oder das Schlussbild ('last') eine Bild-URL. Die unterstützten Bildtypen findest du in models (modelType=video) unter supportedFrameImages. Ein Bild, eine Audiodatei oder ein Video kann mit 'reference' oder ohne Rolle als Vorlage dienen. Bei Audio- und Videovorlagen muss unter inputs für das gewählte Modell 'audio' oder 'video' stehen.",
           "columns": 12,
           "placeholder": "https://beispiel.de/erster-frame.jpg",
           "schema": {

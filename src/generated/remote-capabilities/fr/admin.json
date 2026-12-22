@@ -747692,7 +747692,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL de l'image",
-          "description": "URL de l'image à décrire",
+          "description": "URL ou chemin obligatoire de l'image. Copiez exactement le chemin de pièce jointe, le chemin Cortex, imageUrl ou l'URL HTTP(S) directe de l'image ; n'appelez pas describe_image sans lien d'image.",
           "columns": 12,
           "schema": {
             "def": {
@@ -750628,7 +750628,7 @@
     "toolName": "fetch-url-content",
     "title": "Récupérer le contenu d'une URL",
     "titleShort": "Récupérer une URL",
-    "description": "Lisez le contenu en Markdown ou téléchargez le fichier original depuis une adresse HTTP ou HTTPS connue. Pour trouver une page, utilisez d’abord web-search, puis indiquez ici l’URL du résultat. Le filtre facultatif s’applique à cette page. Pour télécharger un fichier de données après vous être connecté (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, jusqu'à 50 Mo), passez saveTo avec un chemin Cortex comme /documents/data/ (garde le nom du fichier) ou /documents/data/shops.csv : le fichier brut est enregistré tel quel. Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
+    "description": "Lisez le contenu en Markdown ou téléchargez le fichier original en GET depuis une adresse HTTP ou HTTPS connue (n'accepte pas method, headers ni body). Pour trouver une page, utilisez d’abord web-search, puis indiquez ici l’URL du résultat. Le filtre facultatif s’applique à cette page. Pour télécharger un fichier de données après vous être connecté (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, jusqu'à 50 Mo), passez saveTo avec un chemin Cortex comme /documents/data/ (garde le nom du fichier) ou /documents/data/shops.csv : le fichier brut est enregistré tel quel. Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -1098425,7 +1098425,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Images de référence",
-          "description": "Chaque référence suit le format { url, role }. Indiquez des URL directes de fichiers multimédias, des chemins de pièces jointes du chat ou des chemins de fichiers envoyés dans Cortex, pas des liens de pages web. Utilisez une URL d’image avec 'first' pour l’image d’ouverture ou 'last' pour celle de fin. Vérifiez le champ supportedFrameImages du modèle choisi dans models (modelType=video). Utilisez 'reference' ou laissez le rôle vide pour fournir une image, un fichier audio ou une vidéo de référence. Pour l’audio ou la vidéo, le champ inputs doit contenir 'audio' ou 'video', respectivement.",
+          "description": "Chaque référence suit le format { url, role }. Indiquez des URL directes de fichiers multimédias, des chemins de pièces jointes du chat ou des chemins de fichiers envoyés dans Cortex, pas des liens de pages web. Copiez l’URL ou le chemin complet à l’identique : un simple nom de fichier ne constitue pas un lien. Utilisez une URL d’image avec 'first' pour l’image d’ouverture ou 'last' pour celle de fin. Vérifiez le champ supportedFrameImages du modèle choisi dans models (modelType=video). Utilisez 'reference' ou laissez le rôle vide pour fournir une image, un fichier audio ou une vidéo de référence. Pour l’audio ou la vidéo, le champ inputs doit contenir 'audio' ou 'video', respectivement.",
           "columns": 12,
           "placeholder": "https://example.com/first-frame.jpg",
           "schema": {

@@ -383634,7 +383634,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Image URL",
-          "description": "URL of the image to describe",
+          "description": "Required image URL or path. Copy the exact attachment path, Cortex path, imageUrl, or direct HTTP(S) image URL verbatim; do not call describe_image without one.",
           "columns": 12,
           "schema": {
             "def": {
@@ -383857,7 +383857,7 @@
     "toolName": "fetch-url-content",
     "title": "Fetch URL Content",
     "titleShort": "Fetch URL",
-    "description": "Read content as Markdown or download the original file from a known HTTP or HTTPS address. To find a page, use web-search first and pass the result’s URL here. The optional query filters the selected page. To download a data file while signed in (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, up to 50 MB), pass saveTo with a Cortex path such as /documents/data/ (keeps the file name) or /documents/data/shops.csv: the raw file is saved unchanged. Download links: always show each one as a markdown link [filename](url), never in backticks or a code block. A link opens in the user's own signed-in browser (cookie login) and works there when clicked or opened in a new tab; it is not meant for fetch tools or other sessions.",
+    "description": "Read content as Markdown or download the original file from a known HTTP or HTTPS address via GET (does not accept method, headers, or body). To find a page, use web-search first and pass the result’s URL here. The optional query filters the selected page. To download a data file while signed in (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, up to 50 MB), pass saveTo with a Cortex path such as /documents/data/ (keeps the file name) or /documents/data/shops.csv: the raw file is saved unchanged. Download links: always show each one as a markdown link [filename](url), never in backticks or a code block. A link opens in the user's own signed-in browser (cookie login) and works there when clicked or opened in a new tab; it is not meant for fetch tools or other sessions.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -720750,7 +720750,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Frame References",
-          "description": "Each reference has { url, role }. Pass direct media file URLs, chat attachment paths, or Cortex upload paths, not web page links. Use an image URL with role 'first' for the opening frame or 'last' for the closing frame. Check supportedFrameImages in models (modelType=video) for the selected model. Use 'reference' or omit role for a guiding image, audio file, or video. For audio and video references, the selected model's inputs must include 'audio' or 'video'.",
+          "description": "Each reference has { url, role }. Pass direct media file URLs, chat attachment paths, or Cortex upload paths, not web page links. Copy the full URL or path verbatim: a bare file name alone is not a link. Use an image URL with role 'first' for the opening frame or 'last' for the closing frame. Check supportedFrameImages in models (modelType=video) for the selected model. Use 'reference' or omit role for a guiding image, audio file, or video. For audio and video references, the selected model's inputs must include 'audio' or 'video'.",
           "columns": 12,
           "placeholder": "https://example.com/first-frame.jpg",
           "schema": {

@@ -747686,7 +747686,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL obrazu",
-          "description": "URL obrazu do opisania",
+          "description": "Wymagany adres URL lub ścieżka obrazu. Skopiuj dokładnie ścieżkę załącznika, ścieżkę Cortex, imageUrl albo bezpośredni adres HTTP(S) obrazu; nie wywołuj describe_image bez adresu obrazu.",
           "columns": 12,
           "schema": {
             "def": {
@@ -750622,7 +750622,7 @@
     "toolName": "fetch-url-content",
     "title": "Pobierz Zawartość URL",
     "titleShort": "Pobierz URL",
-    "description": "Odczytaj treść w formacie Markdown lub pobierz oryginalny plik ze znanego adresu HTTP lub HTTPS. Aby znaleźć stronę, użyj najpierw web-search, a potem podaj znaleziony adres URL. Opcjonalny filtr działa w obrębie wybranej strony. Po zalogowaniu możesz zamiast tego pobrać plik z danymi (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB). Podaj saveTo ze ścieżką Cortexu, np. /documents/data/ (zachowuje nazwę pliku) lub /documents/data/shops.csv: surowy plik zostanie zapisany bez zmian. Linki do pobrania: zawsze podawaj każdy jako link markdown [nazwa pliku](url), nigdy w backtickach ani w bloku kodu. Link działa w przeglądarce zalogowanego użytkownika (logowanie cookie), po kliknięciu lub w nowej karcie; nie jest przeznaczony dla narzędzi fetch ani innych sesji.",
+    "description": "Odczytaj treść w formacie Markdown lub pobierz oryginalny plik metodą GET ze znanego adresu HTTP lub HTTPS (nie obsługuje pól method, headers ani body). Aby znaleźć stronę, użyj najpierw web-search, a potem podaj znaleziony adres URL. Opcjonalny filtr działa w obrębie wybranej strony. Po zalogowaniu możesz zamiast tego pobrać plik z danymi (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB). Podaj saveTo ze ścieżką Cortexu, np. /documents/data/ (zachowuje nazwę pliku) lub /documents/data/shops.csv: surowy plik zostanie zapisany bez zmian. Linki do pobrania: zawsze podawaj każdy jako link markdown [nazwa pliku](url), nigdy w backtickach ani w bloku kodu. Link działa w przeglądarce zalogowanego użytkownika (logowanie cookie), po kliknięciu lub w nowej karcie; nie jest przeznaczony dla narzędzi fetch ani innych sesji.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -1098419,7 +1098419,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Referencje klatek",
-          "description": "Każda pozycja ma postać { url, role }. Podawaj bezpośrednie adresy URL plików multimedialnych, ścieżki załączników z czatu albo ścieżki przesłanych plików w Cortex, a nie linki do stron internetowych. Użyj adresu obrazu i roli 'first' dla pierwszej klatki lub 'last' dla ostatniej. Sprawdź supportedFrameImages wybranego modelu w models (modelType=video). Obraz, plik audio lub film może służyć za materiał referencyjny z rolą 'reference' lub bez roli. W przypadku dźwięku lub filmu pole inputs modelu musi zawierać odpowiednio 'audio' lub 'video'.",
+          "description": "Każda pozycja ma postać { url, role }. Podawaj bezpośrednie adresy URL plików multimedialnych, ścieżki załączników z czatu albo ścieżki przesłanych plików w Cortex, a nie linki do stron internetowych. Skopiuj pełny adres URL lub ścieżkę dokładnie znak po znaku: sama nazwa pliku nie jest linkiem. Użyj adresu obrazu i roli 'first' dla pierwszej klatki lub 'last' dla ostatniej. Sprawdź supportedFrameImages wybranego modelu w models (modelType=video). Obraz, plik audio lub film może służyć za materiał referencyjny z rolą 'reference' lub bez roli. W przypadku dźwięku lub filmu pole inputs modelu musi zawierać odpowiednio 'audio' lub 'video'.",
           "columns": 12,
           "placeholder": "https://przyklad.pl/pierwsza-klatka.jpg",
           "schema": {
