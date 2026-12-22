@@ -12,7 +12,12 @@
 # bound: never a public interface, so this is no open resolver.
 port=53
 listen-address=@@APP_DNS_GATEWAY@@
-bind-dynamic
+# Static bind on the Docker bridge gateway: bind-dynamic tears down and
+# recreates its listening sockets on netlink churn / ENOBUFS, briefly unbinding
+# port 53 so Docker's embedded resolver gets ICMP port-unreachable (connection
+# refused, dftHo6oy8mUn9W3D). Restart=always in dnsmasq-docker.service handles
+# boot ordering if the bridge is not up yet.
+bind-interfaces
 except-interface=eth0
 no-resolv
 no-hosts
