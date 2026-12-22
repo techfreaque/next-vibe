@@ -15,8 +15,15 @@ route {
 		vars edge_other_lane 127.0.0.1:19382
 		vars @peer_first edge_first_lane 127.0.0.1:19382
 		vars @peer_first edge_other_lane 127.0.0.1:19381
-		import /data/ha-routing/probe-admission.caddy {http.vars.edge_first_lane} {http.vars.edge_other_lane}
-		import /data/ha-routing/probe-admission.caddy {http.vars.edge_other_lane} {http.vars.edge_first_lane}
+		@shed_lane vars_regexp edge_shed_lane .+
+		import /data/ha-routing/probe-admission.caddy {http.vars.edge_first_lane} {http.vars.edge_other_lane} /_ha/admit
+		vars edge_other_probe /_ha/admit
+		vars @shed_lane edge_other_probe /_ha/ready
+		import /data/ha-routing/probe-admission.caddy {http.vars.edge_other_lane} {http.vars.edge_first_lane} {http.vars.edge_other_probe}
+		reverse_proxy @shed_lane {http.vars.edge_shed_lane} {
+			header_up X-Vibe-Edge-Last-Lane 1
+			stream_close_delay 10m
+		}
 		header X-HA-Request-Outcome pre-dispatch
 		header X-HA-Readiness {http.vars.edge_fresh_readiness}
 		header X-HA-Readiness-Detail {http.vars.edge_fresh_readiness_detail}

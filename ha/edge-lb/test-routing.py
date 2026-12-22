@@ -120,6 +120,8 @@ class App(BaseHTTPRequestHandler):
                 return
         self.send_response(status)
         self.send_header("X-HA-Upstream", server.name)
+        if probe and server.shedding:
+            self.send_header("X-HA-Shed", "host-cpu-steal")
         if status == 503 and self.path == "/api/en-GLOBAL/analytics/web-vitals":
             self.send_header("X-HA-Lead-Failure", "lookup:checkout")
         if not probe and status == 503 and server.pre_dispatch:
@@ -154,6 +156,7 @@ def backend(name):
     server.probe_disconnect = False
     server.probe_delay = 0
     server.steal_check_ready = False
+    server.shedding = False
     server.page_status = 200
     server.page_failures = 0
     server.pre_dispatch = False
@@ -511,6 +514,51 @@ https://:{h2_ingress} {{
             assert own.last_lane[-1] == ("/peer-preference-disabled", None), own.last_lane
             own.calls.clear()
             print("PASS: both edges prefer the writer for writes, the standby falls back once if the writer refuses, and peer preference still steers reads.")
+            own.calls.clear()
+            peer.calls.clear()
+            shed_writer = work / "shed.s1"
+            shed_writer.touch()
+            relay_headers = {"X-HA-Relay": "1", "Proxy-Authorization": "Bearer fixture"}
+            response, _ = request(
+                "/_ha/admit", port=peer_ingress, headers={
+                    **relay_headers, "X-HA-Admission-Selection": "1",
+                },
+            )
+            assert response.status == 200 and response.getheader("X-HA-Shed") == "host-cpu-steal"
+            response, _ = request("/_ha/admit", port=peer_ingress, headers=relay_headers)
+            assert response.status == 200 and response.getheader("X-HA-Shed") is None
+            response, _ = request("/_ha/ready", port=peer_ingress, headers=relay_headers)
+            assert response.status == 200 and response.getheader("X-HA-Shed") == "host-cpu-steal"
+            response, body = request("/api/en-US/checkout", "POST", "once", port=s1_ingress)
+            assert response.status == 200 and json.loads(body)[2] == "once"
+            assert peer.calls == [("POST", "/api/en-US/checkout")] and not own.calls
+            peer.calls.clear()
+            peer.ready = False
+            response, body = request("/api/en-US/checkout", "POST", "fallback-once", port=s1_ingress)
+            assert response.status == 200 and json.loads(body)[2] == "fallback-once"
+            assert own.calls == [("POST", "/api/en-US/checkout")] and not peer.calls
+            own.calls.clear()
+            peer.ready = True
+            shed_writer.unlink()
+            peer.shedding = True
+            response, body = request("/v1/chat/completions", "POST", "once")
+            assert response.status == 200 and json.loads(body)[2] == "once"
+            assert own.calls == [("POST", "/v1/chat/completions")] and not peer.calls
+            own.calls.clear()
+            own.ready = False
+            own.reason = "v1-readiness-companion-unreachable"
+            response, body = request("/v1/chat/completions", "POST", "fallback-once")
+            assert response.status == 200 and json.loads(body)[2] == "fallback-once"
+            assert peer.calls == [("POST", "/v1/chat/completions")] and not own.calls
+            peer.calls.clear()
+            response, body = request("/_fixture-admission-disconnect", "POST", "fresh-fallback-once")
+            assert response.status == 200 and json.loads(body)[2] == "fresh-fallback-once"
+            assert peer.calls == [("POST", "/_fixture-admission-disconnect")] and not own.calls
+            own.ready = True
+            own.reason = "v1-db-unavailable"
+            peer.shedding = False
+            peer.calls.clear()
+            print("PASS: both edges route away from a shed writer while a healthy origin exists and dispatch writes once.")
             # Soft drain: only NEW AI runs start on the peer; every other
             # request (including reads of the same path) stays local.
             ai_drain = work / "ai-drain.s1"

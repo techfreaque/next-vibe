@@ -24,6 +24,19 @@ reverse_proxy {args[0]} {args[1]} {
 		dial_timeout 500ms
 		response_header_timeout 1500ms
 	}
+	@shed_peer {
+		header X-HA-Shed host-cpu-steal
+		status 200
+	}
+	handle_response @shed_peer {
+		vars edge_selection_pending 0
+		import /data/ha-routing/probe-admission.caddy 127.0.0.1:19381 127.0.0.1:19382 /_ha/ready
+		# The shed peer passed admission. Use it if the local origin cannot.
+		reverse_proxy 127.0.0.1:19382 {
+			header_up X-Vibe-Edge-Last-Lane 1
+			stream_close_delay 10m
+		}
+	}
 	@own {
 		header X-HA-Upstream {args[2]}
 		status 200

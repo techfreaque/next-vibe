@@ -183,6 +183,24 @@ route {
 				import /data/ha-routing/unavailable.caddy
 			}
 			}
+			# Tell the authenticated selector to try its own origin before sending
+			# a request body here. Keep our readiness result for fallback.
+			@shed_selection {
+				vars edge_admission_probe 1
+				file {
+					root /data/ha-drain
+					try_files /shed.{args[2]}
+				}
+			}
+			header @shed_selection >X-HA-Shed host-cpu-steal
+			@shed_peer_readiness {
+				path /_ha/ready
+				file {
+					root /data/ha-drain
+					try_files /shed.{args[2]}
+				}
+			}
+			header @shed_peer_readiness >X-HA-Shed host-cpu-steal
 			handle {
 				vars edge_phase peer-relay
 				# The peer already chose this origin for a user request. A CPU
@@ -321,10 +339,25 @@ route {
 		log_append surface ai-drain
 		import /data/ha-routing/select.caddy 127.0.0.1:19382 127.0.0.1:19381 {args[0]}
 	}
+	@local_shed {
+		not path /api/en-US/credits /robots.txt
+		file {
+			root /data/ha-drain
+			try_files /shed.{args[2]}
+		}
+	}
+	handle @local_shed {
+		vars edge_phase peer-first-selection
+		import /data/ha-routing/probe-admission.caddy 127.0.0.1:19382 127.0.0.1:19381 /_ha/ready
+		reverse_proxy 127.0.0.1:19381 {
+			header_up X-Vibe-Edge-Last-Lane 1
+			stream_close_delay 10m
+		}
+	}
 	# In steady state S1 owns the writer. Prefer it for requests the edge
 	# cannot replay: loss of S2's DB tunnel can cancel a write after its
 	# body has been forwarded, even if S2 passed the admission probe.
-	# A handoff or a planned drain still takes precedence.
+	# CPU shed, a handoff and a planned drain take precedence.
 	@api_write {
 		path /api/* /v1/*
 		not method GET HEAD OPTIONS

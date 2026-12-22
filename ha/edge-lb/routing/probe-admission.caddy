@@ -1,13 +1,21 @@
-# No upstream health or cooldown here. The origin still runs its own
-# admission, including strict DB readiness, before dispatching data.
+# The origin checks admission again before dispatch. When moving a write away
+# from a shed origin, callers use strict readiness here as well: /_ha/admit
+# can fail open when the companion does not answer.
 reverse_proxy {args[0]} {
 	method GET
-	rewrite /_ha/admit?
+	rewrite {args[2]}?
 	header_up -*
 	header_up X-HA-Admission-Selection 1
 	transport http {
 		dial_timeout 500ms
 		response_header_timeout 2s
+	}
+	@shed {
+		header X-HA-Shed host-cpu-steal
+		status 200
+	}
+	handle_response @shed {
+		vars edge_shed_lane {args[0]}
 	}
 	@admitted status 200
 	handle_response @admitted {
