@@ -108,6 +108,9 @@ export const translations: typeof enTranslations = {
     label: "Arrêté : le modèle tournait en boucle",
     hint: "La réponse jusqu'à ce point est enregistrée. Relancez ou envoyez un nouveau message.",
   },
+  contentFiltered: {
+    label: "Filtre de contenu du fournisseur",
+  },
   errorFeedback: {
     autoReported: "Erreur signalée automatiquement",
     helpFix: "Aidez-nous à corriger ce problème",

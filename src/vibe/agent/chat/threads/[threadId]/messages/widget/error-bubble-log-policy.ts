@@ -180,3 +180,27 @@ export function classifyErrorBubbleLog({
     message: "Chat: Error message bubble shown to user",
   };
 }
+
+/**
+ * Resolve the user-facing header/code presentation for an error bubble.
+ * Provider content-policy refusals (`CONTENT_FILTERED`) surface their own
+ * refusal code and label instead of a generic HTTP 500 external-service crash.
+ */
+export function resolveErrorBubblePresentation(params: {
+  errorType: string | null | undefined;
+  structuredErrorCode: number | undefined;
+}): {
+  isContentFiltered: boolean;
+  displayErrorCode: string | number | undefined;
+  showAutoReported: boolean;
+} {
+  const isContentFiltered =
+    params.errorType === StreamErrorType.CONTENT_FILTERED;
+  return {
+    isContentFiltered,
+    displayErrorCode: isContentFiltered
+      ? StreamErrorType.CONTENT_FILTERED
+      : params.structuredErrorCode,
+    showAutoReported: !isContentFiltered,
+  };
+}

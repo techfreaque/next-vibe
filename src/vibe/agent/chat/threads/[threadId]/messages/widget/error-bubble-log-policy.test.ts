@@ -14,6 +14,7 @@ import {
   classifyErrorBubbleLog,
   findFailedTurnUserMessage,
   hasSavedOutputBeforeError,
+  resolveErrorBubblePresentation,
 } from "./error-bubble-log-policy";
 
 describe("classifyErrorBubbleLog", () => {
@@ -289,5 +290,33 @@ describe("failed turn ancestry", () => {
     expect(findFailedTurnUserMessage({ parentId: assistant.id }, [assistant], () => [
       unrelated,
     ])).toBeNull();
+  });
+});
+
+describe("resolveErrorBubblePresentation", () => {
+  it("surfaces CONTENT_FILTERED instead of HTTP 500 for provider content-policy refusals", () => {
+    expect(
+      resolveErrorBubblePresentation({
+        errorType: StreamErrorType.CONTENT_FILTERED,
+        structuredErrorCode: 500,
+      }),
+    ).toEqual({
+      isContentFiltered: true,
+      displayErrorCode: StreamErrorType.CONTENT_FILTERED,
+      showAutoReported: false,
+    });
+  });
+
+  it("keeps HTTP status codes and auto-reported notice for real stream errors", () => {
+    expect(
+      resolveErrorBubblePresentation({
+        errorType: StreamErrorType.STREAM_ERROR,
+        structuredErrorCode: 500,
+      }),
+    ).toEqual({
+      isContentFiltered: false,
+      displayErrorCode: 500,
+      showAutoReported: true,
+    });
   });
 });

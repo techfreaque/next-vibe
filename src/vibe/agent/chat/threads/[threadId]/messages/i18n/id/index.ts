@@ -106,6 +106,9 @@ export const translations: typeof enTranslations = {
     label: "Dihentikan: model terus mengulang kalimat yang sama",
     hint: "Jawaban sampai titik itu tersimpan. Coba lagi atau kirim pesan baru.",
   },
+  contentFiltered: {
+    label: "Filter konten penyedia",
+  },
   errorFeedback: {
     autoReported: "Galat dilaporkan secara otomatis",
     helpFix: "Bantu kami memperbaikinya",

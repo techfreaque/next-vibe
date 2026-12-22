@@ -107,6 +107,9 @@ export const translations: typeof enTranslations = {
     label: "Zatrzymano: model zaczął się powtarzać",
     hint: "Odpowiedź do momentu powtórek jest zapisana. Spróbuj ponownie albo napisz nową wiadomość.",
   },
+  contentFiltered: {
+    label: "Filtr treści dostawcy",
+  },
   errorFeedback: {
     autoReported: "Błąd zgłoszony automatycznie",
     helpFix: "Pomóż nam to naprawić",

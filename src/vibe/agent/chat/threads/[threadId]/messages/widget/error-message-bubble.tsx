@@ -62,6 +62,7 @@ import {
   classifyErrorBubbleLog,
   findFailedTurnUserMessage,
   hasSavedOutputBeforeError,
+  resolveErrorBubblePresentation,
 } from "./error-bubble-log-policy";
 import { useErrorContinue, useErrorRetry } from "./error-retry-context";
 import { MessageActionButton } from "./message-action-button";
@@ -538,8 +539,15 @@ function VisibleErrorMessageBubble({
   let displayContent = canResumeBusyResponse
     ? ts("errorActions.busyAfterOutput")
     : (errorData?.message ?? message.content ?? "");
+  const { isContentFiltered, displayErrorCode, showAutoReported } =
+    resolveErrorBubblePresentation({
+      errorType: message.errorType,
+      structuredErrorCode: errorData?.errorType?.errorCode,
+    });
   let errorTypeDisplay: string | null = null;
-  if (errorData?.errorType?.errorKey) {
+  if (isContentFiltered) {
+    errorTypeDisplay = ts("contentFiltered.label");
+  } else if (errorData?.errorType?.errorKey) {
     errorTypeDisplay = vibeT(errorData.errorType.errorKey);
   }
   if (errorData?.cause) {
@@ -619,9 +627,7 @@ function VisibleErrorMessageBubble({
       const errorBlock = [
         ts("errorFeedback.autoContext"),
         errorTypeDisplay ? `${ts("errorCode")}: ${errorTypeDisplay}` : null,
-        errorData?.errorType?.errorCode
-          ? `Code: ${errorData.errorType.errorCode}`
-          : null,
+        displayErrorCode ? `Code: ${displayErrorCode}` : null,
         contextLines.length > 0 ? contextLines.join("\n") : null,
       ]
         .filter(Boolean)
@@ -664,9 +670,9 @@ function VisibleErrorMessageBubble({
               <Div className="text-sm text-destructive-foreground whitespace-pre-wrap">
                 {displayContent}
               </Div>
-              {errorData?.errorType?.errorCode && (
+              {displayErrorCode && (
                 <Span className="text-xs text-destructive/80">
-                  {ts("errorCode")}: {errorData.errorType.errorCode}
+                  {ts("errorCode")}: {displayErrorCode}
                 </Span>
               )}
             </Div>
@@ -718,11 +724,15 @@ function VisibleErrorMessageBubble({
           <Div className="mt-3 pt-2 border-t border-destructive/10">
             {!contactEndpoint || !SupportForm ? (
               <Div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <CheckCircle2 className="h-3 w-3 text-muted-foreground/60 flex-shrink-0" />
-                <Span>{ts("errorFeedback.autoReported")}</Span>
-                <Span className="text-muted-foreground/40">
-                  {ts("errorFeedback.separator")}
-                </Span>
+                {showAutoReported && (
+                  <>
+                    <CheckCircle2 className="h-3 w-3 text-muted-foreground/60 flex-shrink-0" />
+                    <Span>{ts("errorFeedback.autoReported")}</Span>
+                    <Span className="text-muted-foreground/40">
+                      {ts("errorFeedback.separator")}
+                    </Span>
+                  </>
+                )}
                 <Span
                   className="text-muted-foreground/70 hover:text-foreground cursor-pointer transition-colors underline underline-offset-2"
                   onClick={handleReport}

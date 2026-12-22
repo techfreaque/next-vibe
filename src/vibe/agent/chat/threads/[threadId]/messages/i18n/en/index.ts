@@ -103,6 +103,9 @@ export const translations = {
     label: "Stopped: the model repeated itself",
     hint: "The answer up to the loop is saved. Retry or send a new message.",
   },
+  contentFiltered: {
+    label: "Provider content filter",
+  },
   errorFeedback: {
     autoReported: "Error reported automatically",
     helpFix: "Help us fix this",

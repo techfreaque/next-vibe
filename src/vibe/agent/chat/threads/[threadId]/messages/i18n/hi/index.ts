@@ -104,6 +104,9 @@ export const translations: typeof enTranslations = {
     label: "रोका गया: मॉडल एक ही बात दोहराने लगा",
     hint: "दोहराव से पहले तक का जवाब सेव है। दोबारा कोशिश करें या नया मैसेज भेजें।",
   },
+  contentFiltered: {
+    label: "प्रोवाइडर कंटेंट फ़िल्टर",
+  },
   errorFeedback: {
     autoReported: "एरर की रिपोर्ट अपने आप भेज दी गई",
     helpFix: "इसे ठीक करने में हमारी मदद करें",

@@ -107,6 +107,9 @@ export const translations: typeof enTranslations = {
     label: "Zastavené: model sa začal opakovať",
     hint: "Odpoveď po miesto opakovania je uložená. Skús znova alebo pošli novú správu.",
   },
+  contentFiltered: {
+    label: "Filter obsahu poskytovateľa",
+  },
   errorFeedback: {
     autoReported: "Chyba bola nahlásená automaticky",
     helpFix: "Pomôž nám chybu odstrániť",

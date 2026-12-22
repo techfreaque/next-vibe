@@ -106,6 +106,9 @@ export const translations: typeof enTranslations = {
     label: "Detenido: el modelo entró en bucle",
     hint: "Se guardó la respuesta hasta ese punto. Reintenta o envía otro mensaje.",
   },
+  contentFiltered: {
+    label: "Filtro de contenido del proveedor",
+  },
   errorFeedback: {
     autoReported: "Error reportado automáticamente",
     helpFix: "Ayúdanos a arreglar esto.",

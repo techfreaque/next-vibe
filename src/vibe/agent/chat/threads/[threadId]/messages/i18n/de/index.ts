@@ -107,6 +107,9 @@ export const translations: typeof enTranslations = {
     label: "Gestoppt: Das Modell drehte sich im Kreis",
     hint: "Alles bis zur Wiederholung ist gespeichert. Neu generieren oder einfach weiterschreiben.",
   },
+  contentFiltered: {
+    label: "Inhaltsfilter des Anbieters",
+  },
   errorFeedback: {
     autoReported: "Fehler wurde automatisch gemeldet",
     helpFix: "Hilf uns, das zu beheben",

@@ -106,6 +106,9 @@ export const translations: typeof enTranslations = {
     label: "Fermato: il modello si ripeteva a vuoto",
     hint: "La risposta fino a quel punto è salvata. Riprova o invia un nuovo messaggio.",
   },
+  contentFiltered: {
+    label: "Filtro contenuti del provider",
+  },
   errorFeedback: {
     autoReported: "Errore segnalato automaticamente",
     helpFix: "Aiutaci a risolvere questo problema",
