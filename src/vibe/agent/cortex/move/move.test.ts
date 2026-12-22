@@ -15,6 +15,7 @@ import { and, eq, like, or } from "drizzle-orm";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -243,6 +244,10 @@ describe("Cortex Move E2E", () => {
     expect(res.errorType?.errorCode).toBe(
       ErrorResponseTypes.CONFLICT.errorCode,
     );
+    expect(httpFailureSource(res)).toEqual({
+      stage: "handler-result",
+      denialCode: "cortex-move-destination-exists",
+    });
 
     // Both files untouched.
     expect(await readContent(from)).toBe("source");
@@ -266,6 +271,10 @@ describe("Cortex Move E2E", () => {
     expect(res.errorType?.errorCode).toBe(
       ErrorResponseTypes.NOT_FOUND.errorCode,
     );
+    expect(httpFailureSource(res)).toEqual({
+      stage: "handler-result",
+      denialCode: "cortex-move-source-not-found",
+    });
   });
 
   it("move from a read-only virtual mount (/threads) is rejected with FORBIDDEN", async () => {
@@ -287,6 +296,10 @@ describe("Cortex Move E2E", () => {
     expect(res.errorType?.errorCode).toBe(
       ErrorResponseTypes.FORBIDDEN.errorCode,
     );
+    expect(httpFailureSource(res)).toEqual({
+      stage: "handler-result",
+      denialCode: "cortex-move-unwritable-path",
+    });
   });
 
   it("preserves content (embedding follows the path) across a move", async () => {

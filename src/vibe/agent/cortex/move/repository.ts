@@ -19,6 +19,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
@@ -80,10 +81,14 @@ export class CortexMoveRepository {
     const to = normalizeToCanonicalPath(normalizePath(rawTo), locale);
 
     if (!isValidPath(from) || !isValidPath(to)) {
-      return fail({
-        message: t("post.errors.validation.title"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.validation.title"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "cortex-move-invalid-path",
+      );
     }
 
     // Virtual writable mount - both paths must share the same mount
@@ -92,16 +97,24 @@ export class CortexMoveRepository {
     if (isVirtualWritable(from) || isVirtualWritable(to)) {
       if (fromMount !== toMount) {
         // Cross-mount moves are forbidden
-        return fail({
-          message: t("post.errors.forbidden.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.forbidden.title"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "handler-result",
+          "cortex-move-cross-mount",
+        );
       }
       if (!fromMount || !isVirtualWritable(from)) {
-        return fail({
-          message: t("post.errors.forbidden.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.forbidden.title"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "handler-result",
+          "cortex-move-unwritable-virtual-mount",
+        );
       }
       try {
         const { resolveVirtualMove } = await import("../mounts/resolver");
@@ -112,10 +125,14 @@ export class CortexMoveRepository {
           fromMount,
         );
         if (!result) {
-          return fail({
-            message: t("post.errors.validation.title"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
+          return withRouteFailureSource(
+            fail({
+              message: t("post.errors.validation.title"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            }),
+            "handler-result",
+            "cortex-move-virtual-move-invalid",
+          );
         }
         return success({
           responseFrom: result.from,
@@ -135,17 +152,25 @@ export class CortexMoveRepository {
     }
 
     if (!isWritablePath(from, locale) || !isWritablePath(to, locale)) {
-      return fail({
-        message: t("post.errors.forbidden.title"),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.forbidden.title"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "handler-result",
+        "cortex-move-unwritable-path",
+      );
     }
 
     if (from === to) {
-      return fail({
-        message: t("post.errors.validation.title"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.validation.title"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "cortex-move-same-path",
+      );
     }
 
     // Check source exists. Platform templates shown by list/read have no row
@@ -158,19 +183,27 @@ export class CortexMoveRepository {
     const sourceExists =
       virtualSources.length > 0 || (await pathExists(userId, from));
     if (!sourceExists) {
-      return fail({
-        message: t("post.errors.notFound.title"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.notFound.title"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "handler-result",
+        "cortex-move-source-not-found",
+      );
     }
 
     // Check destination doesn't exist
     const destExists = await pathExists(userId, to);
     if (destExists) {
-      return fail({
-        message: t("post.errors.conflict.title"),
-        errorType: ErrorResponseTypes.CONFLICT,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.conflict.title"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        }),
+        "handler-result",
+        "cortex-move-destination-exists",
+      );
     }
 
     try {
