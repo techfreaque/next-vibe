@@ -58,7 +58,7 @@ route {
 	@peer_admission_selection {
 		vars edge_verified_relay 1
 		method GET
-		path /_ha/admit
+		path /_ha/admit /_ha/ready
 		header X-HA-Admission-Selection 1
 	}
 	vars @peer_admission_selection edge_admission_probe 1

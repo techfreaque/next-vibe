@@ -1105,6 +1105,10 @@ https://:{h2_ingress} {{
             selection_relay = {**relay, "X-HA-Admission-Selection": "1"}
             response, _ = request("/_ha/admit?fixture=tagged-selection", port=peer_ingress, headers=selection_relay)
             assert response.status == 204
+            response, _ = request("/_ha/ready?fixture=tagged-ready-selection", port=peer_ingress, headers=selection_relay)
+            assert response.status == 204
+            response, _ = request("/_ha/ready?fixture=untagged-ready", port=peer_ingress, headers=relay)
+            assert response.status == 503 and response.getheader("X-HA-Request-Outcome") == "pre-dispatch"
             response, _ = request("/_ha/admit?fixture=tagged-write", "POST", port=peer_ingress, headers=selection_relay)
             assert response.status == 503 and response.getheader("X-HA-Request-Outcome") == "pre-dispatch"
             response, _ = request("/payment?fixture=other-path", port=peer_ingress, headers=tagged_relay)
@@ -1352,6 +1356,8 @@ https://:{h2_ingress} {{
                 "/_ha/admit?fixture=health": "ha-admission-health",
                 "/_ha/admit?fixture=selection": None,
                 "/_ha/admit?fixture=tagged-selection": None,
+                "/_ha/ready?fixture=tagged-ready-selection": None,
+                "/_ha/ready?fixture=untagged-ready": None,
                 "/_ha/admit?fixture=tagged-write": None,
                 "/_ha/admit?fixture=selection-failed": None,
                 "/payment?fixture=other-path": None,
