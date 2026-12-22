@@ -1031,9 +1031,9 @@ describe("Unpaid signup series", () => {
       de("emails.firstChatSkills.subject"),
       de("emails.signupDay7.subject"),
     ]);
-    // Second pass after the series: FIRST_CHAT would repeat day 1 and 3.
+    // The full run still skips FIRST_CHAT after the signup series.
     await runLifecycle({
-      now: day(9), settings: live, logger, journeysOnly: true, dryRun: false,
+      now: day(9), settings: live, logger, dryRun: false,
       transport: mailer.transport, onlyEmails: [email],
     });
     const rows = await db
@@ -1044,7 +1044,50 @@ describe("Unpaid signup series", () => {
     expect(mailer.sent).toHaveLength(3);
   });
 
-  it("the journeys pass exits a step held back past the enroll window instead of sending it late", async () => {
+  it("shares the send budget by original due time and still sends transactional notices", async () => {
+    const signup = addr("queue-signup");
+    const firstChat = addr("queue-first-chat");
+    const billing = addr("queue-billing");
+    await seedSignup(signup);
+    const firstChatId = await makeUser(firstChat);
+    const billingId = await makeUser(billing);
+    await db.update(users)
+      .set({ createdAt: day(-8) })
+      .where(eq(users.id, firstChatId));
+    const now = new Date(day(1).getTime() + HOUR);
+    await db.insert(lifecycleEnrollments).values({
+      email: firstChat,
+      userId: firstChatId,
+      locale: defaultLocale,
+      journey: LifecycleJourney.FIRST_CHAT,
+      firstDueAt: day(-1),
+      nextDueAt: now,
+    });
+    await db.insert(subscriptions).values({
+      userId: billingId,
+      provider: PaymentProvider.WHOP,
+      status: SubscriptionStatus.PAST_DUE,
+      planId: SubscriptionPlan.SUBSCRIPTION,
+      paymentFailedAt: day(1),
+      gracePeriodEndsAt: day(7),
+    });
+
+    const mailer = recordingTransport();
+    const result = await runLifecycle({
+      now,
+      settings: { ...live, maxSendsPerRun: 1 },
+      logger,
+      dryRun: false,
+      transport: mailer.transport,
+      onlyEmails: [signup, firstChat, billing],
+    });
+
+    expect(result.sent).toBe(2);
+    expect(mailer.sent.map((mail) => mail.to)).toEqual([firstChat, billing]);
+    expect((await enrollmentFor(signup))?.nextStep).toBe(0);
+  });
+
+  it("exits a step held back past the enroll window instead of sending it late", async () => {
     const email = EXTRA.staleJourney;
     const userId = await makeUser(email);
     await makeChat(userId, new Date(NOW.getTime() - 40 * 24 * HOUR));
@@ -1058,7 +1101,7 @@ describe("Unpaid signup series", () => {
     });
     const mailer = recordingTransport();
     const result = await advanceDue({
-      now: NOW, settings: live, logger, journeysOnly: true,
+      now: NOW, settings: live, logger,
       transport: mailer.transport, onlyEmails: [email],
     });
     expect(result.exited).toBe(1);

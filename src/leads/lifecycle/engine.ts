@@ -22,7 +22,6 @@ import {
   eq,
   inArray,
   lte,
-  ne,
   notInArray,
   sql,
 } from "drizzle-orm";
@@ -563,8 +562,6 @@ export async function advanceDue(opts: {
   logger: EndpointLogger;
   onlyEmails?: readonly string[];
   signupOnly?: boolean;
-  /** Every journey except the signup series (the run's second pass). */
-  journeysOnly?: boolean;
   checkDomain?: CheckLifecycleDomain;
 }): Promise<AdvanceResult> {
   const result: AdvanceResult = { sent: 0, exited: 0, deferred: 0, failed: 0 };
@@ -576,8 +573,8 @@ export async function advanceDue(opts: {
   // One email per contact per run, even if the cap were 0.
   const handledEmails = new Set<string>();
   const capReached = (): boolean =>
-    result.sent + (opts.signupOnly ? result.failed : 0) >=
-    opts.settings.maxSendsPerRun;
+    result.sent + result.failed >= opts.settings.maxSendsPerRun;
+  const firstDue = sql`coalesce(${lifecycleEnrollments.firstDueAt}, ${lifecycleEnrollments.nextDueAt})`;
   // Rows that only get deferred (frequency cap) or exited leave the due set
   // without using the send budget. With one page of maxSendsPerRun * 4 rows,
   // a backlog of such rows at the head of the queue used whole runs (prod
@@ -599,15 +596,20 @@ export async function advanceDue(opts: {
           lte(lifecycleEnrollments.nextDueAt, opts.now),
           opts.signupOnly
             ? eq(lifecycleEnrollments.journey, LifecycleJourney.UNPAID_SIGNUP)
-            : opts.journeysOnly
-              ? ne(lifecycleEnrollments.journey, LifecycleJourney.UNPAID_SIGNUP)
-              : undefined,
+            : undefined,
           onlyEmails
             ? inArray(lifecycleEnrollments.email, onlyEmails)
             : undefined,
         ),
       )
-      .orderBy(asc(lifecycleEnrollments.nextDueAt))
+      // Among runnable steps, keep the original place across deferrals and
+      // share the budget across all journeys. A full signup queue used to
+      // take every slot before any other journey could be considered.
+      .orderBy(
+        asc(firstDue),
+        asc(lifecycleEnrollments.nextDueAt),
+        asc(lifecycleEnrollments.id),
+      )
       .limit(opts.settings.maxSendsPerRun * 4);
     if (due.length === 0) {
       break;
@@ -659,21 +661,16 @@ export async function advanceDue(opts: {
       // Waiting time counts from when the step was scheduled. next_due_at
       // moves on every hold (unreachable domain, failed send), so measuring
       // from it hid a held backlog.
-      oldest: sql<Date | null>`min(coalesce(${lifecycleEnrollments.firstDueAt}, ${lifecycleEnrollments.nextDueAt}))`,
+      oldest: sql<Date | null>`min(${firstDue})`,
     })
     .from(lifecycleEnrollments)
     .where(
       and(
         eq(lifecycleEnrollments.status, LifecycleEnrollmentStatus.ACTIVE),
-        lte(
-          sql`coalesce(${lifecycleEnrollments.firstDueAt}, ${lifecycleEnrollments.nextDueAt})`,
-          new Date(opts.now.getTime() - OVERDUE_ALERT_MS),
-        ),
+        lte(firstDue, new Date(opts.now.getTime() - OVERDUE_ALERT_MS)),
         opts.signupOnly
           ? eq(lifecycleEnrollments.journey, LifecycleJourney.UNPAID_SIGNUP)
-          : opts.journeysOnly
-            ? ne(lifecycleEnrollments.journey, LifecycleJourney.UNPAID_SIGNUP)
-            : undefined,
+          : undefined,
         onlyEmails
           ? inArray(lifecycleEnrollments.email, onlyEmails)
           : undefined,
@@ -1145,8 +1142,6 @@ export async function runLifecycle(opts: {
   settings?: SettingsValues;
   onlyEmails?: readonly string[];
   signupOnly?: boolean;
-  /** Every journey except the signup series, plus billing notices. */
-  journeysOnly?: boolean;
   checkDomain?: CheckLifecycleDomain;
 }): Promise<RunResult> {
   const settings = opts.settings ?? (await getSettings());
@@ -1162,13 +1157,21 @@ export async function runLifecycle(opts: {
   if (settings.paused || opts.dryRun) {
     return empty;
   }
-  const enrolled = await enrollNew({
+  const enrollmentOptions = {
     now,
     settings,
     onlyEmails: opts.onlyEmails,
-    signupOnly: opts.signupOnly,
     checkDomain: opts.checkDomain,
+  };
+  // Give the signup series first claim on new signups. Both enrollment
+  // passes populate one due queue, which gets a single send budget.
+  const signupEnrolled = await enrollNew({
+    ...enrollmentOptions,
+    signupOnly: true,
   });
+  const enrolled = opts.signupOnly
+    ? signupEnrolled
+    : signupEnrolled + (await enrollNew(enrollmentOptions));
   const transport = opts.transport ?? smtpLifecycleTransport;
   const advanced = await advanceDue({
     now,
@@ -1177,7 +1180,6 @@ export async function runLifecycle(opts: {
     logger: opts.logger,
     onlyEmails: opts.onlyEmails,
     signupOnly: opts.signupOnly,
-    journeysOnly: opts.journeysOnly,
     checkDomain: opts.checkDomain,
   });
   if (opts.signupOnly) {
