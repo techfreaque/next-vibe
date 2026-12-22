@@ -45,7 +45,7 @@ esac
 live=$(cat running)
 echo "$live" >> canaries
 case "$OUTCOME:$live" in
-  baseline:prior|reject:candidate|independent-reject:candidate|stopped-*:prior|stopped-reject:candidate) exit 1 ;;
+  baseline:prior|reject:candidate|independent-reject:candidate|stopped-*:prior|stopped-reject:candidate|stopped-s2-reject:candidate) exit 1 ;;
 esac
 """)
         write(root / "scripts/ha-node-drain.sh", '''
@@ -68,14 +68,17 @@ esac
         }
         if outcome == "sole-origin" or outcome.startswith("independent"):
             env["HA_NODE"] = "s2"
+        if outcome.startswith("stopped-s2-"):
+            env.update(HA_NODE="s2", HA_DRAIN_WAIT="0")
         proc = subprocess.run(["bash", SCRIPTS / driver], cwd=root, env=env, timeout=10,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         rolls = (root / "rolls").read_text().splitlines() if (root / "rolls").exists() else []
-        healthy = outcome in ("success", "same", "stopped-success", "independent")
+        healthy = outcome in ("success", "same", "stopped-success", "independent", "stopped-s2-success")
         expected = {"baseline": [], "shared-tag": [], "stage-failed": [], "success": ["candidate"], "reject": ["candidate", "prior"],
                     "same": ["candidate"], "stopped-success": ["candidate"], "stopped-reject": ["candidate"],
                     "stopped-old-tag": [], "sole-origin": [], "independent-lost-peer": [], "independent": ["candidate"],
-                    "independent-reject": ["candidate", "prior"]}[outcome]
+                    "independent-reject": ["candidate", "prior"], "stopped-s2-success": ["candidate"],
+                    "stopped-s2-reject": ["candidate"]}[outcome]
         assert rolls == expected and (proc.returncode == 0) == healthy, (driver, outcome, proc.stdout)
         if outcome == "sole-origin":
             assert (root / "drain-calls").read_text().splitlines() == ["require-serving-peer"]
@@ -96,6 +99,13 @@ esac
             return
         if outcome == "stopped-old-tag":
             assert "requires the transferred candidate image" in proc.stdout
+            return
+        if outcome.startswith("stopped-s2-"):
+            assert (root / "canaries").read_text().splitlines() == ["candidate"]
+            actions = ["stage-assets", "archive-app"]
+            if healthy:
+                actions.append("stage-running-assets")
+            assert (root / "drain-calls").read_text().splitlines() == actions, proc.stdout
             return
         if outcome.startswith("stopped-"):
             assert (root / "canaries").read_text().splitlines() == ["candidate"]
@@ -375,7 +385,7 @@ verify_canary()
 for driver in ("install-docker.sh", "deploy-ha-node.sh"):
     for outcome in ("baseline", "success", "reject", "same", "stage-failed"):
         verify(driver, outcome)
-for outcome in ("shared-tag", "sole-origin", "independent", "independent-reject", "independent-lost-peer"):
+for outcome in ("shared-tag", "sole-origin", "independent", "independent-reject", "independent-lost-peer", "stopped-s2-success", "stopped-s2-reject"):
     verify("deploy-ha-node.sh", outcome)
 verify("install-docker.sh", "stopped-success")
 verify("install-docker.sh", "stopped-reject")

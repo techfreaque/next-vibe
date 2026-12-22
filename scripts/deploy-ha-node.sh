@@ -46,15 +46,17 @@ edge_canary() {
 previous_image=$(docker inspect -f '{{.Image}}' "$APP" 2>/dev/null || true)
 independent_drain=0
 owned_drain=0
-if [ "${HA_NODE:-}" = s2 ] && [ -n "${HA_NEW_IMAGE_REF:-}" ] &&
-   [ "${HA_DRAIN_WAIT:-0}" != 1 ] && [ -n "$previous_image" ]; then
+recovering_stopped_app=0
+if [ "${HA_NODE:-}" = s2 ] && [ -n "${HA_NEW_IMAGE_REF:-}" ] && [ -n "$previous_image" ]; then
   state=$(docker inspect -f '{{.State.Status}}' "$APP")
-  if [ "$state" != exited ] && [ "$state" != dead ]; then
+  if [ "$state" = exited ] || [ "$state" = dead ]; then
+    recovering_stopped_app=1
+  elif [ "${HA_DRAIN_WAIT:-0}" != 1 ]; then
     bash scripts/ha-node-drain.sh require-serving-peer
     independent_drain=1
   fi
 fi
-if [ -n "$previous_image" ]; then
+if [ -n "$previous_image" ] && [ "$recovering_stopped_app" = 0 ]; then
   edge_canary || { log "current edge failed preflight; stopping before recreate"; exit 1; }
 fi
 
@@ -171,8 +173,8 @@ fi
 
 # 5. Roll back (skipped for a pure recreate, e.g. ha-failover switching the
 #    app to local backends: the previous image would not fix a config issue).
-if [ "${HA_NO_ROLLBACK:-0}" = "1" ]; then
-  log "ERROR: $APP unhealthy after recreate (HA_NO_ROLLBACK=1, leaving it as is)"
+if [ "${HA_NO_ROLLBACK:-0}" = "1" ] || [ "$recovering_stopped_app" = 1 ]; then
+  log "ERROR: $APP unhealthy after recreate; leaving the failed candidate in place"
   compose logs --tail=60 app || true
   exit 1
 fi
