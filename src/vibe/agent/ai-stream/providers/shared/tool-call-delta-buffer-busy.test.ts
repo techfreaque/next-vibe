@@ -5,11 +5,17 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { withBufferedToolCalls } from "./tool-call-delta-buffer";
 
-it("keeps the original and recovery receipts on a grouped NanoGPT busy frame", async () => {
+it.each([
+  {
+    kind: "upstream-busy",
+    errorMessage: "Service temporarily unavailable. Please try again later.",
+  },
+  { kind: "upstream-timeout", errorMessage: "Upstream provider timed out." },
+])("keeps the original and recovery receipts on a grouped NanoGPT $kind frame", async ({ kind, errorMessage }) => {
   const logger = createEndpointLogger(false, defaultLocale);
   const error = mock<typeof logger.error>();
   const unavailable = new Response(
-    'data: {"error":{"message":"Service temporarily unavailable. Please try again later."}}\n\n',
+    `data: ${JSON.stringify({ error: { message: errorMessage } })}\n\n`,
     {
       headers: {
         "content-type": "text/event-stream",
@@ -42,6 +48,7 @@ it("keeps the original and recovery receipts on a grouped NanoGPT busy frame", a
   expect(error).toHaveBeenCalledWith(
     "[NanoGPT] Upstream reported busy mid-stream",
     expect.objectContaining({
+      upstreamFailureKind: kind,
       occurrenceEvidence: {
         model: "fixture-model",
         providerRequestId: "req-busy-fixture",
@@ -53,10 +60,12 @@ it("keeps the original and recovery receipts on a grouped NanoGPT busy frame", a
   );
 });
 
-it("groups uncoded NanoGPT busy frames across models without merging a named upstream failure", () => {
+it.each(["upstream-busy", "upstream-timeout"])(
+  "groups uncoded NanoGPT %s across models without merging another failure kind",
+  (kind) => {
   const message = "[NanoGPT] Upstream reported busy mid-stream";
   const sample = {
-    upstreamFailureKind: "upstream-busy",
+    upstreamFailureKind: kind,
     upstreamReason: "errors.providerBusy",
     model: "fixture-first-model",
     providerRequestId: "req-fixture-first",
@@ -79,7 +88,7 @@ it("groups uncoded NanoGPT busy frames across models without merging a named ups
     { responseHost: "fixture-upstream" },
     { upstreamStatus: 429 },
     { upstreamErrorCode: "model_overloaded" },
-    { upstreamFailureKind: "upstream-timeout" },
+    { upstreamFailureKind: kind === "upstream-busy" ? "upstream-timeout" : "upstream-busy" },
   ]) {
     expect(
       fingerprintFromEvidence("error", null, message, [
@@ -87,4 +96,5 @@ it("groups uncoded NanoGPT busy frames across models without merging a named ups
       ]),
     ).not.toBe(group);
   }
-});
+  },
+);

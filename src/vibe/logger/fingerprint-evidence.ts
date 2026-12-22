@@ -878,15 +878,17 @@ function getEvidence(
   ) {
     if (
       message === NANO_GPT_WIRE_BUSY &&
-      attemptFailure === "upstream-busy" &&
+      (attemptFailure === "upstream-busy" ||
+        attemptFailure === "upstream-timeout") &&
       field("upstreamReason") === "errors.providerBusy" &&
       field("upstreamStatus") === null &&
       field("upstreamErrorCode") === null &&
       field("host") === null &&
       field("responseHost") === null
     ) {
-      // These frames report NanoGPT overload without naming an upstream
-      // host or a more specific cause. Model and recovery vary by request.
+      // These NanoGPT frames report overload or a timeout without naming
+      // an upstream host. Distinguish the two causes and keep each model
+      // and recovery outcome in the occurrence evidence.
       return [attemptFailure];
     }
     const route = [

@@ -948,7 +948,8 @@ async function* transformEvents(
       const keepOccurrence =
         evidence["occurrenceEvidence"] !== undefined ||
         (opts.provider === "NanoGPT" &&
-          evidence["upstreamFailureKind"] === "upstream-busy" &&
+          (evidence["upstreamFailureKind"] === "upstream-busy" ||
+            evidence["upstreamFailureKind"] === "upstream-timeout") &&
           evidence["upstreamReason"] === "errors.providerBusy" &&
           evidence["upstreamStatus"] === undefined &&
           evidence["upstreamErrorCode"] === undefined &&
@@ -960,7 +961,7 @@ async function* transformEvents(
         ...(failedTerminal && { terminal: failedTerminal }),
         recovered,
         ...(keepOccurrence && {
-          // A grouped outage can contain both successful and failed retries.
+          // A provider group can contain successful and failed replacements.
           // Keep the outcome tied to each original request beyond the last sample.
           occurrenceEvidence: {
             model: evidence["model"] ?? model,
