@@ -14,7 +14,10 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
-import { withRouteFailureSource } from "next-vibe/logger/security-event";
+import {
+  httpFailureSource,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
@@ -336,5 +339,76 @@ describe("same-model video route failover", () => {
     expect(aiml).toHaveBeenCalledTimes(1);
     expect(modelsLab).toHaveBeenCalledTimes(1);
     expect(deduct).toHaveBeenCalledTimes(1);
+  });
+
+  it("tags untagged video provider failures with a typed denial code and evidence", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    spyOn(logger, "error").mockImplementation(() => undefined);
+    spyOn(logger, "info").mockImplementation(() => undefined);
+    spyOn(UncensoredConsentRepository, "gate").mockResolvedValue(
+      success(undefined),
+    );
+    spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
+      ...(await envAvailability.getEnvAvailability()),
+      aimlApi: false,
+      modelsLab: true,
+      openRouter: false,
+      veniceAI: false,
+    });
+    const { t: tCredits } = creditsTranslation.scopedT("en-US");
+    const { t: tVideo } = scopedTranslation.scopedT("en-US");
+    spyOn(media, "checkMediaBalance").mockResolvedValue(
+      success({
+        tCredits,
+        holdId: "hold-veo-outage",
+        releaseHold: async (): Promise<void> => undefined,
+      }),
+    );
+    spyOn(modelsLabProvider, "generateVideoWithModelsLab").mockResolvedValue(
+      fail({
+        message: tVideo("post.errors.generationFailed", {
+          error: "HTTP 503 Service Unavailable",
+        }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+    );
+
+    const request = definition.POST.requestSchema.parse({
+      model: hailuo,
+      prompt: "Ocean waves at dusk",
+    });
+    const result = await VideoGenerationRepository.generateVideo(
+      request,
+      {
+        isPublic: false,
+        id: "22222222-2222-4222-8222-222222222222",
+        leadId: "11111111-1111-4111-8111-111111111111",
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      "en-US",
+      logger,
+      scopedTranslation.scopedT("en-US").t,
+      {
+        ...rootlessToolExecutionContext(),
+        callerToolCallId: "hailuo-provider-outage",
+      },
+      Platform.NEXT_API,
+    );
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errorType, result.message).toBe(
+        ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      );
+      expect(httpFailureSource(result)).toEqual({
+        stage: "handler-result",
+        denialCode: "video-provider-outage",
+        evidence: {
+          model: hailuo,
+          apiProvider: ApiProvider.MODELSLAB,
+          referenceCount: 0,
+        },
+      });
+    }
   });
 });

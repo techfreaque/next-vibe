@@ -221,21 +221,36 @@ function providerFailure(
       ...evidence,
       reason,
     });
-    return fail({
-      message: t("post.errors.providerAccountUnavailable"),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    });
+    return withRouteFailureSource(
+      fail({
+        message: t("post.errors.providerAccountUnavailable"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+      "handler-result",
+      "video-provider-balance-unavailable",
+      evidence,
+    );
   }
   if (kind === ImageProviderFailureKind.OUTAGE) {
-    return fail({
-      message: t("post.errors.providerOutage", { error: reason }),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    });
+    return withRouteFailureSource(
+      fail({
+        message: t("post.errors.providerOutage", { error: reason }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+      "handler-result",
+      "video-provider-outage",
+      evidence,
+    );
   }
-  return fail({
-    message: t("post.errors.generationFailed", { error: reason }),
-    errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-  });
+  return withRouteFailureSource(
+    fail({
+      message: t("post.errors.generationFailed", { error: reason }),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    }),
+    "handler-result",
+    "video-provider-generation-failed",
+    evidence,
+  );
 }
 
 function invalidBookend(
@@ -1519,10 +1534,20 @@ export class VideoGenerationRepository {
             deliveredSeconds,
           },
         );
-        return fail({
-          message: t("post.errors.generationFailedUnknown"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.generationFailedUnknown"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          "handler-result",
+          "video-delivered-clip-short",
+          {
+            model: videoModel.id,
+            apiProvider: videoModel.apiProvider,
+            requestedSeconds: durationSeconds,
+            deliveredSeconds,
+          },
+        );
       };
       const deliveryStartedAt = performance.now();
       try {
@@ -1638,10 +1663,20 @@ export class VideoGenerationRepository {
           reason: undelivered.reason,
           status: undelivered.status,
         });
-        return fail({
-          message: t("post.errors.generationFailedUnknown"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.generationFailedUnknown"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          "handler-result",
+          "video-delivery-failed",
+          {
+            model: videoModel.id,
+            apiProvider: videoModel.apiProvider,
+            reason: undelivered.reason,
+            status: undelivered.status,
+          },
+        );
       }
       // Byte results (Venice) have no URL to fall back to: never bill for a
       // video the user cannot open, never inline the bytes as a data: URI.
