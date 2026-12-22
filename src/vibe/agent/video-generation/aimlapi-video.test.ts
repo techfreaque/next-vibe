@@ -23,6 +23,8 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { z } from "zod";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
+import { CreditFundingType } from "@/credits/enum";
+import { toLedgerCredits } from "@/credits/precision";
 
 import {
   createE2ECreditUser,
@@ -33,7 +35,11 @@ import { seedFixtureThread } from "../ai-stream/testing/fixture-seed";
 import { fixtures } from "../ai-stream/testing/fixtures.db";
 import { agentEnv } from "../env";
 import * as envAvailability from "../env-availability";
-import { ApiProvider, resolveMediaCharge } from "../models/models";
+import {
+  ApiProvider,
+  getFreeTierCreditRatio,
+  resolveMediaCharge,
+} from "../models/models";
 import { scopedTranslation as consentScopedTranslation } from "../models/uncensored-consent/i18n";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import definition from "./definition";
@@ -72,6 +78,7 @@ async function usageSince(
 ): Promise<
   Array<{
     amount: number;
+    fundingType: typeof creditTransactions.$inferSelect.fundingType;
     modelId: string | null;
     metadata: typeof creditTransactions.$inferSelect.metadata;
   }>
@@ -85,6 +92,7 @@ async function usageSince(
   const rows = await db
     .select({
       amount: creditTransactions.amount,
+      fundingType: creditTransactions.fundingType,
       modelId: creditTransactions.modelId,
       metadata: creditTransactions.metadata,
     })
@@ -201,9 +209,23 @@ describe("AI/ML API Seedance 2.5 Flash Uncensored (recorded)", () => {
     const expected = resolveMediaCharge(spent, 0, ApiProvider.AIMLAPI).credits;
     expect(result.data.creditCost).toBe(expected);
 
-    // Ledger: the usage debit at that charge, carrying the provider's cost.
+    // The test account spends its signup allowance at the free tariff and
+    // covers the rest from the funded pack at the paid tariff.
     const debits = await usageSince(buyer.user.id, since);
-    expect(debits.reduce((sum, row) => sum - row.amount, 0)).toBe(expected);
+    const freeDebit = debits
+      .filter(
+        (row) =>
+          row.fundingType === CreditFundingType.FREE_ALLOWANCE ||
+          row.fundingType === CreditFundingType.FREE_BONUS,
+      )
+      .reduce((sum, row) => sum - row.amount, 0);
+    const totalDebit = debits.reduce((sum, row) => sum - row.amount, 0);
+    expect(freeDebit).toBeGreaterThan(0);
+    expect(totalDebit).toBeGreaterThan(freeDebit);
+    const freeRatio = getFreeTierCreditRatio(ApiProvider.AIMLAPI);
+    expect(
+      toLedgerCredits(totalDebit - freeDebit + freeDebit / freeRatio),
+    ).toBe(expected);
     expect(debits.map((row) => row.modelId)).toContain(
       VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED,
     );
