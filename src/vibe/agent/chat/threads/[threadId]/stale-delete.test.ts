@@ -8,6 +8,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { deliverStreamCancel } from "../../../ai-stream/cancel/cancel-signal";
 import { LocalStreamRuns } from "../../../ai-stream/repository/core/local-stream-runs";
 import { useAIStreamStore } from "../../../ai-stream/stream/hooks/store";
+import { ThreadStreamingState } from "../../enum";
 import { scopedTranslation } from "./i18n";
 import { isVerifiedLocalStreamingThreadDeleteAbort } from "./repository";
 import { handleThreadDeleteError } from "./stale-delete";
@@ -144,6 +145,53 @@ describe("thread-deleted delivery", () => {
       expect(
         isVerifiedLocalStreamingThreadDeleteAbort({
           relayed: false,
+          streamingState: ThreadStreamingState.STREAMING,
+          hasLoopInstance: false,
+          streamingRunId: runId,
+          cancellationEvidence: {
+            delivery: "dispatched",
+            localRunFound: false,
+            localRunMatchesDeletedRun: false,
+            localRunAbortedNow: false,
+          },
+        }),
+      ).toBe(false);
+
+      // Parked waiting threads without a loop instance (e.g. deploy drain
+      // handoff or pending confirmation) have no live local stream to abort.
+      expect(
+        isVerifiedLocalStreamingThreadDeleteAbort({
+          relayed: false,
+          streamingState: ThreadStreamingState.WAITING,
+          hasLoopInstance: false,
+          streamingRunId: runId,
+          cancellationEvidence: {
+            delivery: "dispatched",
+            localRunFound: false,
+            localRunMatchesDeletedRun: false,
+            localRunAbortedNow: false,
+          },
+        }),
+      ).toBe(true);
+      expect(
+        isVerifiedLocalStreamingThreadDeleteAbort({
+          relayed: false,
+          streamingState: ThreadStreamingState.WAITING,
+          hasLoopInstance: true,
+          streamingRunId: runId,
+          cancellationEvidence: {
+            delivery: "dispatched",
+            localRunFound: false,
+            localRunMatchesDeletedRun: false,
+            localRunAbortedNow: false,
+          },
+        }),
+      ).toBe(false);
+      expect(
+        isVerifiedLocalStreamingThreadDeleteAbort({
+          relayed: true,
+          streamingState: ThreadStreamingState.WAITING,
+          hasLoopInstance: false,
           streamingRunId: runId,
           cancellationEvidence: {
             delivery: "dispatched",

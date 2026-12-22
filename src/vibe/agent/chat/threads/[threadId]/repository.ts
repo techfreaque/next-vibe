@@ -23,6 +23,7 @@ import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
@@ -60,19 +61,34 @@ export interface StreamingDeleteCancellationEvidence {
 }
 
 /**
- * True only when a direct (non-relayed) delete aborted the exact local active
- * stream run owned by this thread on the current node. Relayed deletes, failed
- * cancel deliveries, and unmatched/missing local runs keep warning level.
+ * True when a direct (non-relayed) delete cleanly handled the thread's
+ * non-idle state on this node:
+ * - For `streaming`: aborted the exact local active stream run owned by this
+ *   thread on the current node.
+ * - For `waiting` without a loop instance (parked for tool confirmation,
+ *   async task, or deploy-drain handoff): no live local stream loop is running
+ *   to abort, and cancel dispatch succeeded cleanly (prod MVrm-1dwEDYofKaK).
+ * Relayed deletes, failed cancel deliveries, and unmatched/missing active
+ * stream runs keep warning level.
  */
 export function isVerifiedLocalStreamingThreadDeleteAbort(params: {
   relayed: boolean;
+  streamingState?: ThreadStreamingState;
+  hasLoopInstance?: boolean;
   streamingRunId: string | null;
   cancellationEvidence: StreamingDeleteCancellationEvidence;
 }): boolean {
+  if (params.relayed || params.cancellationEvidence.delivery !== "dispatched") {
+    return false;
+  }
+  if (
+    params.streamingState === ThreadStreamingState.WAITING &&
+    !params.hasLoopInstance
+  ) {
+    return true;
+  }
   return (
-    !params.relayed &&
     params.streamingRunId !== null &&
-    params.cancellationEvidence.delivery === "dispatched" &&
     params.cancellationEvidence.localRunFound === true &&
     params.cancellationEvidence.localRunMatchesDeletedRun === true &&
     params.cancellationEvidence.localRunAbortedNow === true
@@ -109,10 +125,14 @@ export class ThreadByIdRepository {
 
       // Check if thread exists
       if (!thread) {
-        return fail({
-          message: t("get.errors.notFound.title"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("get.errors.notFound.title"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          "chat-thread-not-found",
+        );
       }
 
       // Get folder for permission check
@@ -212,10 +232,14 @@ export class ThreadByIdRepository {
         .limit(1);
 
       if (!existingThread) {
-        return fail({
-          message: t("patch.errors.notFound.detail", { threadId }),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("patch.errors.notFound.detail", { threadId }),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          "chat-thread-not-found",
+        );
       }
 
       // Get folder if thread is in a folder (needed for permission check)
@@ -508,10 +532,14 @@ export class ThreadByIdRepository {
         .limit(1);
 
       if (!existingThread) {
-        return fail({
-          message: t("delete.errors.notFound.detail", { threadId }),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("delete.errors.notFound.detail", { threadId }),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          "chat-thread-not-found",
+        );
       }
 
       // Get folder for permission check (needed for moderator checks)
@@ -583,10 +611,14 @@ export class ThreadByIdRepository {
         };
       });
       if (!deletedThread) {
-        return fail({
-          message: t("delete.errors.notFound.detail", { threadId }),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("delete.errors.notFound.detail", { threadId }),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          "chat-thread-not-found",
+        );
       }
       // Stop queued speech in viewers of this thread as soon as the delete
       // commits. The stream may have already finished by the time they delete.
@@ -646,6 +678,8 @@ export class ThreadByIdRepository {
         // or failed cancel deliveries.
         const verifiedLocalAbort = isVerifiedLocalStreamingThreadDeleteAbort({
           relayed,
+          streamingState: deletedThread.streamingState,
+          hasLoopInstance: deletedThread.loopInstanceId !== null,
           streamingRunId: deletedThread.streamingRunId,
           cancellationEvidence,
         });
