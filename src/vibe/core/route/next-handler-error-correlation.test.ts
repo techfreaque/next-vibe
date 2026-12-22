@@ -18,7 +18,11 @@ import * as serverLogger from "../../logger/server";
 import { inFlightRequestCount } from "../../platforms/web/in-flight-requests";
 import { scopedTranslation } from "../i18n/shared";
 import { createNextHandler } from "./next-handler";
-import { ErrorResponseTypes, fail } from "./response.schema";
+import {
+  createStreamingResponse,
+  ErrorResponseTypes,
+  fail,
+} from "./response.schema";
 
 it.each([
   {
@@ -97,6 +101,64 @@ it.each([
           denialCode: null,
         },
       }),
+    );
+  } finally {
+    authMock.mockRestore();
+    loggerMock.mockRestore();
+  }
+});
+
+it.each([
+  { status: 502, expectedRequestId: "fixture-stream-502" },
+  { status: 200, expectedRequestId: null },
+])("preserves route error correlation on StreamingResponse HTTP $status", async ({
+  status,
+  expectedRequestId,
+}) => {
+  const locale = "en-US";
+  const leadId = "00000000-0000-4000-8000-000000000001";
+  const logger = serverLogger.createEndpointLogger(false, locale);
+  const loggerMock = spyOn(serverLogger, "createEndpointLogger").mockReturnValue(
+    { ...logger, info: mock(), warn: mock(), error: mock() },
+  );
+  const authMock = spyOn(
+    AuthRepository,
+    "getAuthMinimalUser",
+  ).mockResolvedValue({
+    isPublic: true,
+    leadId,
+    roles: [UserPermissionRole.PUBLIC],
+  });
+  const route = createNextHandler<CreateApiEndpointAny>({
+    endpoint: trackingDefinitions.POST,
+    handler: () =>
+      Promise.resolve(
+        createStreamingResponse(
+          new Response(JSON.stringify({ ok: status === 200 }), {
+            status,
+            headers: { "content-type": "application/json" },
+          }),
+        ),
+      ),
+  });
+  try {
+    const response = await route(
+      new NextRequest("https://example.test/api/en-US/leads/tracking", {
+        method: "POST",
+        headers: {
+          cookie: `${CSRF_TOKEN_COOKIE_NAME}=fixture-csrf; ${LEAD_ID_COOKIE_NAME}=${leadId}`,
+          [CSRF_TOKEN_HEADER_NAME]: "fixture-csrf",
+          [REQUEST_ID_HEADER_NAME]: "fixture-stream-502",
+          "content-type": "application/json",
+          "sec-fetch-site": "same-origin",
+        },
+        body: JSON.stringify({ engagementType: EngagementTypes.WEBSITE_VISIT }),
+      }),
+      { params: Promise.resolve({ locale }) },
+    );
+    expect(response.status).toBe(status);
+    expect(response.headers.get(REQUEST_ID_HEADER_NAME)).toBe(
+      expectedRequestId,
     );
   } finally {
     authMock.mockRestore();

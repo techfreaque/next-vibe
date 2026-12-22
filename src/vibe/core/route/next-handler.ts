@@ -698,19 +698,36 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       if (isStreamingResponse(result)) {
         responseStatus = result.response.status;
         logger.debug("Returning streaming response");
+        let streamResponse = result.response;
+        if (
+          responseStatus >= 500 &&
+          !streamResponse.headers.has(REQUEST_ID_HEADER_NAME)
+        ) {
+          const headers = new Headers(streamResponse.headers);
+          headers.set(REQUEST_ID_HEADER_NAME, requestId);
+          streamResponse = new Response(streamResponse.body, {
+            status: streamResponse.status,
+            statusText: streamResponse.statusText,
+            headers,
+          });
+        }
         if (request.method === "HEAD" || request.signal.aborted) {
           // Next does not pipe a HEAD body or a response whose socket already
           // closed. Cancel the unused body instead of tracking a stream that
           // will never be consumed.
-          void result.response.body?.cancel().catch((error) => {
+          void streamResponse.body?.cancel().catch((error) => {
             logger.error("Could not cancel an undeliverable HTTP response", {
               ...httpRequest,
               error: parseError(error),
             });
           });
-          return new Response(null, result.response);
+          return new Response(null, {
+            status: streamResponse.status,
+            statusText: streamResponse.statusText,
+            headers: streamResponse.headers,
+          });
         }
-        return trackStreamingResponse(result.response, httpRequest);
+        return trackStreamingResponse(streamResponse, httpRequest);
       }
 
       // Handle content responses - return content blocks as JSON

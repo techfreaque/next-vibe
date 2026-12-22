@@ -1276,6 +1276,8 @@ def runtime_diagnostic_receipt(role, line, domain):
                 return None
             if reporter.is_hosting_shed(event):
                 return None  # Counted by the app with its evidence.
+            if reporter.is_app_handled_outcome(event):
+                return None  # Logged and counted by the app and its proxy.
             if reporter.is_app_counted(event):
                 surface = "application capacity"
             elif event.get("edge_path") == "/_ha/admit":

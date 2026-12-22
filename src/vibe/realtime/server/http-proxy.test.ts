@@ -23,10 +23,12 @@ import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
 import {
+  EXTERNAL_SERVICE_ERROR_READINESS,
   HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
   HANDLED_OUTCOME_HEADER,
   HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD,
   LEAD_DATABASE_PHASE_HEADER,
+  PROVIDER_ACCOUNT_HOLD_READINESS,
   readProxyTimingHeader,
 } from "../core/proxy-timing";
 import {
@@ -86,6 +88,19 @@ beforeAll(() => {
             headers: {
               "Retry-After": "14536",
               [HANDLED_OUTCOME_HEADER]: HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD,
+            },
+          },
+        );
+      }
+      if (path === "/api/en-GLOBAL/v1/images/edits") {
+        const requestId = req.headers.get("x-request-id");
+        return Response.json(
+          { error: { type: "server_error", code: "upstream_error" } },
+          {
+            status: 502,
+            headers: {
+              [HANDLED_OUTCOME_HEADER]: HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
+              ...(requestId && { "x-request-id": requestId }),
             },
           },
         );
@@ -477,6 +492,9 @@ it("counts a /v1 503 the app marked as a provider account hold", async () => {
   expect(response.status).toBe(503);
   expect(response.headers.get("retry-after")).toBe("14536");
   expect(response.headers.has(HANDLED_OUTCOME_HEADER)).toBe(false);
+  expect(response.headers.get("x-ha-readiness")).toBe(
+    PROVIDER_ACCOUNT_HOLD_READINESS,
+  );
   await response.text();
   expect(error).not.toHaveBeenCalled();
   expect(info).toHaveBeenCalledWith(
@@ -503,11 +521,41 @@ it("counts an API 500 the app typed as an external-service failure", async () =>
   );
   expect(response.status).toBe(500);
   expect(response.headers.has(HANDLED_OUTCOME_HEADER)).toBe(false);
+  expect(response.headers.get("x-ha-readiness")).toBe(
+    EXTERNAL_SERVICE_ERROR_READINESS,
+  );
   await response.text();
   expect(error).not.toHaveBeenCalled();
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.EXTERNAL_SERVICE_FAILURE_RELAYED,
     expect.objectContaining({ source: "proxy", status: 500 }),
+  );
+});
+
+it("counts a /v1 502 external-service error and marks X-Ha-Readiness for the edge", async () => {
+  const error = mock<EndpointLogger["error"]>();
+  const info = mock<EndpointLogger["info"]>();
+  const response = await handleHttpProxy(
+    new Request("http://127.0.0.1:3000/api/en-GLOBAL/v1/images/edits", {
+      method: "POST",
+      body: "{}",
+    }),
+    {
+      nextPort,
+      logger: { ...logger, error, info },
+      isShuttingDown: (): boolean => false,
+    },
+  );
+  expect(response.status).toBe(502);
+  expect(response.headers.has(HANDLED_OUTCOME_HEADER)).toBe(false);
+  expect(response.headers.get("x-ha-readiness")).toBe(
+    EXTERNAL_SERVICE_ERROR_READINESS,
+  );
+  await response.text();
+  expect(error).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.EXTERNAL_SERVICE_FAILURE_RELAYED,
+    expect.objectContaining({ source: "proxy", status: 502 }),
   );
 });
 

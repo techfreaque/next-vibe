@@ -56,11 +56,13 @@ import {
   toolsDocumentLocale,
 } from "../../platforms/web/middleware/tools-document";
 import {
+  EXTERNAL_SERVICE_ERROR_READINESS,
   HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
   HANDLED_OUTCOME_HEADER,
   HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD,
   LEAD_CHECKOUT_DELAY_HEADER,
   LEAD_DATABASE_PHASE_HEADER,
+  PROVIDER_ACCOUNT_HOLD_READINESS,
   proxyTimingHeader,
   readEdgeRequestId,
   readLeadCheckoutDelayHeader,
@@ -792,6 +794,9 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
     // balance): the provider wrapper logged the episode once, /v1 counted
     // this request. Prod 2026-12-08 (ZkPp7r, 88 rows): each such 503 was
     // also a proxy error row.
+    if (!headers.has("x-ha-readiness")) {
+      headers.set("x-ha-readiness", PROVIDER_ACCOUNT_HOLD_READINESS);
+    }
     logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
       source: "proxy",
       requestId,
@@ -809,6 +814,9 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
     // failing call logged its evidence (prod 2026-12-11 08:23 7135458c:
     // fetch-url-content 500 after both scraper lanes failed, already a
     // "Fetch URL error" row and an "API Error" warning). Counted here.
+    if (!headers.has("x-ha-readiness")) {
+      headers.set("x-ha-readiness", EXTERNAL_SERVICE_ERROR_READINESS);
+    }
     logger.info(OperationalOutcome.EXTERNAL_SERVICE_FAILURE_RELAYED, {
       source: "proxy",
       requestId,

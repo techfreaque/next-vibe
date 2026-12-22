@@ -67,6 +67,13 @@ RECEIPTED_METHODS = {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS",
 # page from the peer. Reporting them again made one shed burst (2026-12-11
 # 09:37-09:52, 329 counted sheds) look like a 304-request edge outage.
 APP_COUNTED_READINESS = {"v1-anonymous-render-capacity"}
+# 5xx responses the app intentionally returned for an already-logged external
+# provider error or provider-account hold (`http-proxy.ts` sets X-Ha-Readiness
+# only when X-Vibe-Handled-Outcome and the request id match). Not an edge outage.
+APP_HANDLED_OUTCOME_READINESS = {
+    "v1-external-service-error",
+    "v1-provider-account-hold",
+}
 # A network-cap shed of a hosting/VPN ASN (the app's offline table): the cap
 # refusing a scraper is the defence working, so the app's counted outcome
 # (network, count, locales, ASN) is the record. A shed of any other network
@@ -184,6 +191,10 @@ def is_app_counted(event: dict) -> bool:
     return event.get("upstream_readiness") in APP_COUNTED_READINESS
 
 
+def is_app_handled_outcome(event: dict) -> bool:
+    return event.get("upstream_readiness") in APP_HANDLED_OUTCOME_READINESS
+
+
 def is_hosting_shed(event: dict) -> bool:
     return is_app_counted(event) and readiness_detail(event) == HOSTING_SHED_DETAIL
 
@@ -284,7 +295,7 @@ def collect(
             failure_lines.append((ts, line[start:]))
         if not is_reportable_failure(event):
             continue
-        if is_app_counted(event):
+        if is_app_counted(event) or is_app_handled_outcome(event):
             app_counted += 1
             continue
         key = group_key(event)

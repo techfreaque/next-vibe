@@ -75,6 +75,15 @@ export const HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD = "provider-account-hold";
  */
 export const HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR = "external-service-error";
 
+/**
+ * X-HA-Readiness tokens set by the Bun proxy when the app returned a handled
+ * 5xx outcome (already logged by the app and counted by the proxy), so the
+ * edge's 503 reporter and host-evidence do not re-report an external-provider
+ * error or provider-account hold as an edge/origin outage.
+ */
+export const PROVIDER_ACCOUNT_HOLD_READINESS = "v1-provider-account-hold";
+export const EXTERNAL_SERVICE_ERROR_READINESS = "v1-external-service-error";
+
 export function readLeadCheckoutDelayHeader(
   value: string | null,
 ): number | null {

@@ -1530,6 +1530,37 @@ class Evidence(unittest.TestCase):
         self.assertFalse(edge.is_hosting_shed(residential))
         self.assertTrue(edge.is_hosting_shed(hosting))
 
+    def test_app_handled_5xx_outcomes_are_not_re_reported_as_edge_outages(self):
+        domain = "example.test"
+        base = {
+            "level": "error",
+            "logger": edge.FAILURE_LOGGER,
+            "msg": "handled request",
+            "edge_phase": "local-first-selection",
+            "edge_path": "/api/fr-FR/v1/images/edits",
+            "edge_method": "POST",
+            "surface": "api",
+            "upstream": "127.0.0.1",
+            "edge_request_id": "9cff28ba-7bb5-451b-b5d1-b31c18438500",
+        }
+        for status, readiness in (
+            (502, "v1-external-service-error"),
+            (500, "v1-external-service-error"),
+            (503, "v1-provider-account-hold"),
+        ):
+            event = {**base, "status": status, "upstream_readiness": readiness}
+            self.assertTrue(edge.is_app_handled_outcome(event))
+            self.assertIsNone(
+                host.runtime_diagnostic("caddy", json.dumps(event), domain)
+            )
+            self.assertIsNone(
+                host.runtime_diagnostic_receipt("caddy", json.dumps(event), domain)
+            )
+        # Unmarked 502 stays a reportable edge failure.
+        unmarked = {**base, "status": 502, "upstream_readiness": ""}
+        self.assertFalse(edge.is_app_handled_outcome(unmarked))
+        self.assertTrue(edge.is_reportable_failure(unmarked))
+
     def test_relayed_readiness_is_reported_as_a_probe_failure(self):
         probe = {
             "level": "error",

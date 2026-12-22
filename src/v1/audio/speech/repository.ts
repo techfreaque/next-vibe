@@ -26,6 +26,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import {
+  HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
+  HANDLED_OUTCOME_HEADER,
+} from "next-vibe/realtime/core/proxy-timing";
 import { z } from "zod";
 
 import { recordKeySpend } from "@/api-keys/spend";
@@ -189,6 +193,8 @@ export class V1AudioSpeechRepository {
           t("media.errors.storageFailed"),
           "server_error",
           "upstream_error",
+          null,
+          { [HANDLED_OUTCOME_HEADER]: HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR },
         ),
       );
     }

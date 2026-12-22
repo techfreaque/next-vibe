@@ -67,6 +67,10 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import {
+  HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
+  HANDLED_OUTCOME_HEADER,
+} from "next-vibe/realtime/core/proxy-timing";
 
 import { ApiKeyAuth } from "@/api-keys/auth";
 import { recordRequestKeySpend, remainingKeyBudget } from "@/api-keys/spend";
@@ -1502,6 +1506,8 @@ export async function runV1Generate(
         t("openai.upstreamFailed", { error: message }),
         "server_error",
         "upstream_error",
+        null,
+        { [HANDLED_OUTCOME_HEADER]: HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR },
       ),
     };
   } finally {

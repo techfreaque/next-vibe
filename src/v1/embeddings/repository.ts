@@ -29,6 +29,10 @@ import type { StreamingResponse } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import {
+  HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
+  HANDLED_OUTCOME_HEADER,
+} from "next-vibe/realtime/core/proxy-timing";
 import { z } from "zod";
 
 import { API_KEY_UPSTREAM_RATE_LIMIT_RETRY_AFTER_SECONDS } from "@/api-keys/constants";
@@ -317,6 +321,8 @@ export class V1EmbeddingsRepository {
           t("openai.upstreamFailed", { error: parseError(error).message }),
           "server_error",
           "upstream_error",
+          null,
+          { [HANDLED_OUTCOME_HEADER]: HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR },
         ),
       );
     }
@@ -466,6 +472,8 @@ export class V1EmbeddingsRepository {
       t("openai.upstreamFailed", { error: message }),
       "server_error",
       "upstream_error",
+      null,
+      { [HANDLED_OUTCOME_HEADER]: HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR },
     );
   }
 }
