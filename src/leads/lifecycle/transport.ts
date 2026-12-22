@@ -15,11 +15,12 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { contactClientRepository } from "@/contact/repository-client";
 import { CampaignType } from "@/messenger/accounts/enum";
 import { scopedTranslation as smtpScopedTranslation } from "@/messenger/providers/email/smtp-client/i18n";
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
 import { PLATFORM_SENDER } from "@/messenger/system-mailbox/platform-send";
+
+import { lifecycleReplyAddress } from "./reply-address";
 
 export interface LifecycleMail {
   to: string;
@@ -60,7 +61,7 @@ export const smtpLifecycleTransport: LifecycleTransport = {
         text: mail.text,
         senderName: mail.senderName,
         unsubscribeUrl: mail.unsubscribeUrl ?? undefined,
-        replyTo: contactClientRepository.getSupportEmail(mail.locale),
+        replyTo: lifecycleReplyAddress(mail.locale),
         singleAttempt: mail.signup ? { fromEmail: PLATFORM_SENDER } : undefined,
         deliveryReportMessageId: mail.messageId,
         selectionCriteria: {

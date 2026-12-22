@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
           "© {{currentYear}} {{appName}}. Todos os direitos reservados.",
         feedbackHook: "Tem algo a dizer? Responda a este e-mail. A gente lê.",
         feedbackBody:
-          "Encontrou um erro, quer um recurso ou sentiu falta de algo? Sugestões que ajudam rendem {{credits}} créditos. É um mês por nossa conta.",
+          "Encontrou um erro, quer um recurso ou sentiu falta de algo? Sugestões que ajudam rendem até {{credits}} créditos.",
         feedbackLink: "Responder com uma sugestão →",
         footerSeparator: " · ",
         legalOperator: "{{owner}} opera {{companyName}} em {{address}}.",

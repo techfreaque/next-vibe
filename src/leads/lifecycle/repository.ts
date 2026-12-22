@@ -60,12 +60,34 @@ export class LifecycleRepository {
     t: LifecycleT,
   ): Promise<ResponseType<LifecycleRunPostResponseOutput>> {
     try {
-      const result = await runLifecycle({
+      const settings = await getSettings();
+      // Pass 1: the signup series (day 1 / 3 / 7 for unpaid signups).
+      const signup = await runLifecycle({
         dryRun: data.dryRun,
         logger,
+        settings,
         signupOnly: true,
       });
-      return success(result);
+      // Pass 2: every other journey plus billing notices, inside what is
+      // left of the per-run send budget.
+      const budgetLeft = settings.maxSendsPerRun - signup.sent - signup.failed;
+      if (budgetLeft <= 0) {
+        return success(signup);
+      }
+      const journeys = await runLifecycle({
+        dryRun: data.dryRun,
+        logger,
+        settings: { ...settings, maxSendsPerRun: budgetLeft },
+        journeysOnly: true,
+      });
+      return success({
+        paused: signup.paused,
+        enrolled: signup.enrolled + journeys.enrolled,
+        sent: signup.sent + journeys.sent,
+        exited: signup.exited + journeys.exited,
+        deferred: signup.deferred + journeys.deferred,
+        failed: signup.failed + journeys.failed,
+      });
     } catch (error) {
       this.logFailure(
         logger,

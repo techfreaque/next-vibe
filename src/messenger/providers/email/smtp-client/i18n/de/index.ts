@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
         feedbackHook:
           "Etwas zu sagen? Einfach antworten. Wir lesen es wirklich.",
         feedbackBody:
-          "Fehler melden, Funktion anfragen oder sagen, was fehlt. Nützliches Feedback bringt dir {{credits}} Credits. Ein ganzer Monat gratis.",
+          "Fehler melden, Funktion wünschen oder sagen, was fehlt. Nützliches Feedback bringt dir bis zu {{credits}} Credits.",
         feedbackLink: "Feedback senden →",
         footerSeparator: " · ",
         legalOperator:

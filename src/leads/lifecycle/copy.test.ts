@@ -7,15 +7,20 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { describe, expect, it } from "vitest";
 
+import { TicketImpact, ticketImpactCredits } from "@/contact/tickets/enum";
+
 import {
   formatFreeCreditResetDate,
   getLifecycleCopy,
   type LifecycleCopy,
   newChatModelsSince,
+  featuredNewModels,
 } from "./emails";
 import { LifecycleTemplate } from "./enum";
 
 const LOCALES: CountryLanguage[] = [
+  "id-ID",
+  "pt-BR",
   "en-US",
   "de-DE",
   "pl-PL",
@@ -26,6 +31,9 @@ const LOCALES: CountryLanguage[] = [
   "hi-IN",
 ];
 const USER_TEMPLATES = [
+  LifecycleTemplate.SIGNUP_DAY_1,
+  LifecycleTemplate.SIGNUP_DAY_3,
+  LifecycleTemplate.SIGNUP_DAY_7,
   LifecycleTemplate.FIRST_CHAT_PROMPTS,
   LifecycleTemplate.FIRST_CHAT_SKILLS,
   LifecycleTemplate.OUT_OF_CREDITS,
@@ -61,32 +69,58 @@ function allText(copy: LifecycleCopy): string {
 
 describe("lifecycle user-journey copy", () => {
   const contexts = {
+    fresh: {
+      newModels: [],
+      resetDate: "1 December",
+      marketingOk: false,
+      graceDate: "2 December",
+      hasUsedChat: false,
+      outOfCredits: false,
+    },
+    drained: {
+      newModels: [],
+      resetDate: "1 December",
+      marketingOk: true,
+      graceDate: "2 December",
+      hasUsedChat: true,
+      outOfCredits: true,
+    },
     none: {
       newModels: [],
       resetDate: "1 December",
       marketingOk: false,
       graceDate: "2 December",
+      hasUsedChat: true,
+      outOfCredits: false,
     },
     newsletter: {
       newModels: [],
       resetDate: "1 December",
       marketingOk: true,
       graceDate: "2 December",
+      hasUsedChat: true,
+      outOfCredits: false,
     },
     one: {
-      newModels: [{ name: "Model A", content: "uncensored" as const }],
+      newModels: [{ name: "GLM 5", content: "uncensored" as const }],
       resetDate: "1 December",
       marketingOk: false,
       graceDate: "2 December",
+      hasUsedChat: true,
+      outOfCredits: false,
     },
     many: {
-      newModels: ["A", "B", "C", "D", "E"].map((n) => ({
-        name: `Model ${n}`,
-        content: "mainstream" as const,
-      })),
+      newModels: ["GLM 5", "Qwen 4", "Kimi K3", "Llama 5", "Mistral 4"].map(
+        (name) => ({
+          name,
+          content: "mainstream" as const,
+        }),
+      ),
       resetDate: "1 December",
       marketingOk: true,
       graceDate: "2 December",
+      hasUsedChat: true,
+      outOfCredits: false,
     },
   };
 
@@ -113,11 +147,11 @@ describe("lifecycle user-journey copy", () => {
       counts,
       contexts.many,
     );
-    expect(copy.subject).toBe("5 new models landed while you were gone");
+    expect(copy.subject).toBe("5 new models dropped while you were away");
     expect(copy.items.map((i) => i.title)).toEqual([
-      "Model A",
-      "Model B",
-      "Model C",
+      "GLM 5",
+      "Qwen 4",
+      "Kimi K3",
     ]);
     expect(copy.body).toContain("2 more");
   });
@@ -132,14 +166,14 @@ describe("lifecycle user-journey copy", () => {
         newModels: contexts.many.newModels.slice(0, 4),
       },
     );
-    expect(four.subject).toBe("4 nowe modele na Twój powrót");
+    expect(four.subject).toBe("4 nowe modele, kiedy Cię nie było");
     const five = getLifecycleCopy(
       LifecycleTemplate.WHATS_NEW,
       "pl-PL",
       counts,
       contexts.many,
     );
-    expect(five.subject).toBe("5 nowych modeli na Twój powrót");
+    expect(five.subject).toBe("5 nowych modeli, kiedy Cię nie było");
   });
 
   it("out of credits is informational: credits page, plans link only with consent", () => {
@@ -161,15 +195,18 @@ describe("lifecycle user-journey copy", () => {
     expect(on.secondaryCta?.path).toBe("/subscription/buy");
   });
 
-  it("customer feedback asks reply to support and promise exactly the footer reward", () => {
-    for (const template of [
-      LifecycleTemplate.CUSTOMER_LIKES,
-      LifecycleTemplate.CUSTOMER_BUILD_NEXT,
-      LifecycleTemplate.LAPSED_WINBACK,
-    ]) {
+  it("customer feedback asks reply to support and promise the ticket impact rewards", () => {
+    for (const [template, reward] of [
+      [LifecycleTemplate.CUSTOMER_LIKES, ticketImpactCredits[TicketImpact.BUG]],
+      [
+        LifecycleTemplate.CUSTOMER_BUILD_NEXT,
+        ticketImpactCredits[TicketImpact.FEATURE],
+      ],
+      [LifecycleTemplate.LAPSED_WINBACK, ticketImpactCredits[TicketImpact.BUG]],
+    ] as const) {
       const copy = getLifecycleCopy(template, "en-US", counts, contexts.many);
       expect(copy.cta.path.startsWith("mailto:")).toBe(true);
-      expect(allText(copy)).toContain("800 credits");
+      expect(allText(copy)).toContain(`${reward} credits`);
       expect(allText(copy)).not.toMatch(/\/subscription\/buy|plan from|\$\d/i);
     }
   });
@@ -193,5 +230,25 @@ describe("lifecycle user-journey copy", () => {
     expect(
       newChatModelsSince(new Date("2026-07-01T00:00:00Z"), new Set()),
     ).toEqual([]);
+  });
+
+  it("names only recognizable new models, one per family, at most three", () => {
+    const model = (name: string): { name: string; content: "open" } => ({
+      name,
+      content: "open",
+    });
+    const picked = featuredNewModels([
+      model("DeepSeek V4 Pro Qwen3.5 9B Heretic"),
+      model("Abliterated Model"),
+      model("Qwen4 Abliterated (RouterHub)"),
+      model("GLM 5.3 Uncensored TEE"),
+      model("GLM 5.3 Abliterated"),
+      model("GLM 5.2"),
+      model("Gemini 4 Neon"),
+      model("Gemma 4 26B Uncensored TEE"),
+      model("Kimi K3"),
+      model("Llama 5"),
+    ]).map((m) => m.name);
+    expect(picked).toEqual(["GLM 5.3 Abliterated", "Gemini 4 Neon", "Kimi K3"]);
   });
 });

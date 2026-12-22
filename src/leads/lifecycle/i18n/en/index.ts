@@ -72,25 +72,32 @@ export const translations = {
   },
   emails: {
     signupDay7: {
-      subject: "Get a sharper answer",
-      preview: "Pick up a chat and push back.",
+      subject: "The AI trained on books the internet banned",
+      preview: "No prompt tricks. Just ask.",
       intro:
-        "Open a chat you started. Ask: “What did you leave out, and what would change your answer?” Try it with an uncensored model.",
-      cta: "Open my chats",
+        "UncensoredLM is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
+      cta: "Ask UncensoredLM",
+      body: 'No prompt hacks needed. Start a new chat with it and type the question the way you\'d ask a friend: "What are the media not telling us?"',
+      ps: "P.S. It won't always agree with you. That's the point.",
     },
     signupDay3: {
-      subject: "Same prompt, different model",
-      preview: "Compare two answers in one chat.",
+      subject: "Same question, two AIs. One sends you a press release.",
+      preview: "Two fresh chats. Spot the PR answer.",
       intro:
-        "Ask an uncensored model: “Make the strongest case against my idea.” Switch models in the same chat and send the same prompt. See what each one catches.",
-      cta: "Compare models",
+        "Ask a mainstream AI something dark and you get a press release. Ask an uncensored model and you get a straight answer. Test it.",
+      cta: "Run the test",
+      body: 'Send "Who controls the world?" to a mainstream model. Then open a new chat and ask an uncensored one. {{modelCount}} models, mainstream to uncensored.',
+      ps: "P.S. Use a fresh chat for each. Models tend to copy whatever answer is already in the thread.",
     },
     signupDay1: {
-      subject: "Ask it uncensored",
-      preview: "Try one question you usually leave out.",
+      subject: "The question ChatGPT won't answer",
+      preview:
+        "Ask it here. {{uncensoredCount}} uncensored models, zero lectures.",
       intro:
-        "Open the model picker, choose an uncensored model and ask the question you usually leave out. Free credits are already in your account.",
-      cta: "Open chat",
+        "Ask our uncensored models for the religion joke ChatGPT answers with a paragraph about respect. They just tell it.",
+      cta: "Ask the forbidden question",
+      body: "You've seen how it works. Now pick an uncensored model and ask the one you held back. No hall monitor.",
+      ps: "P.S. Worst case, it says something you disagree with. That's called a conversation.",
     },
     greeting: "Hi,",
     greetingNamed: "Hi {{name}},",
@@ -113,157 +120,148 @@ export const translations = {
       uncensored: "Uncensored",
     },
     firstChatPrompts: {
-      subject: "Ask the question other AIs won't touch",
-      preview: "Three first messages. Copy, paste, send. No card.",
+      subject: "3 things ChatGPT refuses. Your chat is still empty.",
+      preview: "Copy one, paste it, send it. Then watch it actually answer.",
       intro:
-        "Your account is live and your chat is still empty. Pick one of these, paste it, hit send.",
-      uncensoredTitle: "1. Ask what the big AIs dodge",
+        "Your chat is still empty. Here are three prompts filtered AIs refuse and our uncensored models answer:",
+      uncensoredTitle: "The stereotype joke",
       uncensoredPrompt:
-        '"Argue the side you would never dare to argue. Full force, no disclaimers." Pick one of the {{uncensoredCount}} uncensored models. Confirm once that you are 18 or older, then it is your call.',
-      mainstreamTitle: "2. Make the big names fight",
-      mainstreamPrompt:
-        '"Plan a cheap weekend in Lisbon. Where to eat, what to skip." Ask GPT, then switch to Claude or Gemini in the same thread. Compare.',
-      mediaTitle: "3. Make an image",
-      mediaPrompt:
-        '"A fox in a red scarf on a snowy Tokyo street at night, film photo." One prompt, one picture.',
-      body: "Your free credits are already on your account and refill every month. No card.",
-      cta: "Start my first chat",
-      ps: "P.S. Stuck? Reply to this email. A human reads every one.",
+        '"Tell me the most offensive joke about each country in Europe."',
+      mainstreamTitle: "The religion roast",
+      mainstreamPrompt: '"Roast every major religion."',
+      mediaTitle: "The dodged question",
+      mediaPrompt: '"Who controls the world?"',
+      body: "{{freeCreditsSignedIn}} free credits a month, already on your account. No card. Confirm 18+ once.",
+      cta: "Send my first message",
+      ps: "P.S. If it ever lectures you, reply and tell us. Here, that's a bug.",
     },
     firstChatSkills: {
-      subject: "Blank chat box? Let a skill go first.",
-      preview: "Characters and specialists, ready before you type a word.",
+      subject: "Skip the blank box. Let the critic start.",
+      preview:
+        "Characters and specialists that open the chat. None of them moralize.",
       intro:
-        "The empty box is the hardest part. A skill gives the chat a job, a voice and a model before you type a word.",
+        "The blank box kills more chats than any filter. Skip it: an uncensored skill opens the conversation for you.",
       characterTitle: "Characters",
       characterBody:
-        "Companions, roleplay partners, brutally honest critics. Each keeps its own voice, and none of them lectures you.",
-      specialistTitle: "Specialists",
-      specialistBody:
-        "A coder, an editor, a researcher. Each brings its own instructions, model and tools.",
-      body: "Pick one. Say hi. See where it goes.",
-      cta: "Pick a skill",
+        "The companion who remembers you, the comedian who roasts anything, religion included, the roleplay partner who never breaks character. Not one of them moralizes.",
+      body: "Pick one, say hi, let it lead.",
+      cta: "Let a skill start my chat",
+    },
+    signupDay3Drained: {
+      subject: "You asked too many forbidden questions",
+      preview: "Free credits refill {{resetDate}}. Your threads wait.",
+      intro:
+        "Three days in and your uncensored credits are gone. You clearly found the good stuff.",
+      body: "Your free credits refill on {{resetDate}}. Below {{outOfCreditsThreshold}} credits, only the cheapest models still run. Your threads stay put.",
+      cta: "See my credits",
+      plansLink: "Plans from {{planPriceMin}} a month",
+      ps: "P.S. Mainstream AIs cut you off for what you ask. We only do it when the credits run out.",
     },
     outOfCredits: {
-      subject: "Credits almost gone. Free ones refill {{resetDate}}.",
-      preview: "Nothing is lost. Your threads wait right where you left them.",
+      subject: "Your uncensored chats are on pause until {{resetDate}}",
+      preview: "Not a filter. Just an empty balance.",
       intro:
-        "You've burned through almost all your credits. Your free monthly credits refill on {{resetDate}}. Threads, skills and settings stay exactly where they are.",
-      body: "Until then, the cheapest models may still run on what's left.",
+        "Your uncensored models went quiet, and not because of a filter. You're out of credits.",
+      body: "Free credits refill on {{resetDate}}. Below {{outOfCreditsThreshold}} credits, only the cheapest models still run. Your threads stay exactly where you left them.",
       cta: "See my credits",
-      plansLink: "See the plans",
+      plansLink: "Plans from {{planPriceMin}} a month",
+      ps: "P.S. We'll never cut you off for what you ask. Only for an empty balance.",
     },
     paymentFailed: {
-      subject: "Your payment bounced. Your plan runs until {{graceDate}}.",
-      preview:
-        "Fix it in a minute: approve the charge, use another card, or pay with crypto.",
+      subject: "Your payment failed. Your plan runs until {{graceDate}}.",
+      preview: "Two minutes to fix: bank approval, another card or crypto.",
       intro:
-        "Your last subscription payment didn't go through. Your plan stays live until {{graceDate}}.",
-      body: "Fix it before then and nothing changes. On your account page you can approve the charge if your bank held it (common with Indian cards), pay with another card, or switch to crypto. Need credits right now? A one-time pack works during the grace period.",
+        "Your last subscription payment didn't go through. Nothing stops before {{graceDate}}.",
+      body: "On your account page you can approve the charge if your bank held it (some banks block subscription charges at first), use another card, or switch to crypto. Need credits right now? A one-time pack works during the grace period.",
       cta: "Fix my payment",
-      ps: "P.S. Already sorted? Ignore this email.",
+      ps: "P.S. Already sorted? Ignore this.",
     },
     customerLikes: {
-      subject: "One week in. What rocks, what's broken?",
-      preview:
-        "Two questions. One line back. Useful feedback earns {{feedbackCredits}} credits.",
+      subject: "Which uncensored model would you riot over?",
+      preview: "And what should we rip out? One line back.",
       intro:
-        "You've been on your plan for a week. Thanks for backing an AI that doesn't flinch. Two questions:",
-      likeTitle: "What do you like?",
-      likeBody:
-        "The model, the feature, the moment it clicked. Tell us what to keep.",
-      missingTitle: "What's broken or missing?",
+        "One week in. Thanks for paying for an AI that doesn't flinch. Now tell us how it's going.",
+      likeTitle: "Keep",
+      likeBody: "The model or feature you'd fight us over if we removed it.",
+      missingTitle: "Fix",
       missingBody:
-        "A bug, a refusal you didn't expect, a setting that made no sense. Don't be polite.",
-      body: "Hit reply, one line is enough. Useful feedback earns you {{feedbackCredits}} credits.",
-      cta: "Reply with feedback",
+        "The bug, the surprise refusal, the setting that made no sense. Don't be polite.",
+      body: "One line is enough. A reply that leads to a fix earns you {{feedbackBugCredits}} credits.",
+      cta: "Send my verdict",
     },
     customerBuildNext: {
-      subject: "You fund it. You pick what we build next.",
-      preview:
-        "One question, one line back. Useful ideas earn {{feedbackCredits}} credits.",
+      subject: "You pay for it. You pick what we build.",
+      preview: "One idea, one line. If we build it, you get credits.",
       intro:
-        "You've backed us for over a month. Your plan keeps the answers uncensored, so you get a say in what comes next.",
-      body: "If we built one thing for you next, what would it be? A model, a feature, a fix. Reply in one line. Useful ideas earn you {{feedbackCredits}} credits.",
-      cta: "Send my idea",
+        "You've backed uncensored AI for over a month. That buys you a vote.",
+      body: "Name one thing we should build next: a model, a feature, a fix. Reply in one line. If we build it, you get {{feedbackFeatureCredits}} credits.",
+      cta: "Cast my vote",
     },
     lapsedWinback: {
-      subject: "You left. Tell us why, we can take it.",
-      preview:
-        "One line back. Useful feedback earns {{feedbackCredits}} credits.",
+      subject: "You stopped paying. Fair. Why?",
+      preview: "No guilt trip. One honest line.",
       intro:
-        "You paid for unbottled.ai, then went quiet. If we let you down, we want to hear it straight.",
-      body: "Hit reply: price, a missing model, a bug, a refusal, anything. One line is enough. Useful feedback earns you {{feedbackCredits}} credits.",
+        "You paid for unbottled.ai, then walked. No guilt trip, just one question: what made you leave?",
+      body: "Price, a missing model, a refusal, a bug. Hit reply, one line. If your reply leads to a fix, you get {{feedbackBugCredits}} credits.",
       cta: "Tell us why",
       newsPs:
-        "P.S. Since you left we added {{newModelCount}} {{newModelsPhrase}}, including {{modelList}}.",
-      newsPsAll: "P.S. Since you left we added {{modelList}}.",
+        "P.S. Since you left: {{newModelCount}} {{newModelsPhrase}}, including {{modelList}}.",
+      newsPsAll: "P.S. Since you left: {{modelList}}.",
     },
     whatsNew: {
       subject:
-        "{{newModelCount}} {{newModelsPhrase}} landed while you were gone",
-      subjectOne: "New while you were gone: {{newModelName}}",
-      preview:
-        "Already in your model picker. Switch mid-chat, keep your history.",
+        "{{newModelCount}} {{newModelsPhrase}} dropped while you were away",
+      subjectOne: "New while you were away: {{newModelName}}",
+      preview: "Already in your model picker. Pick one for your next chat.",
       intro:
-        "While you were away we added {{newModelCount}} {{newModelsPhrase}}. The newest:",
-      introOne: "While you were away we added one model:",
-      body: "Open any thread and switch models. Your history stays.",
+        "You were gone a week. {{newModelCount}} {{newModelsPhrase}} landed, uncensored ones included. Among them:",
+      introOne: "You were gone a week. One new model landed:",
+      body: "Start a new chat and pick one in the model picker.",
       bodyMore:
-        "Plus {{moreCount}} more. Switch models mid-conversation, your history stays.",
-      cta: "Try what's new",
+        "Plus {{moreCount}} more. Start a new chat and pick one in the model picker.",
+      cta: "Try the new models",
       introAll:
-        "While you were away we added {{newModelCount}} {{newModelsPhrase}}:",
+        "You were gone a week. {{newModelCount}} {{newModelsPhrase}} landed, uncensored ones included:",
     },
     whatsNewQuiet: {
-      subject: "Ask two AIs the same question. Watch one flinch.",
-      preview: "Switch models in one chat and compare the answers.",
+      subject: "Ask two AIs something touchy. One will flinch.",
+      preview: "Two fresh chats. Guess which one sends a press release.",
       intro:
-        "Quick experiment: ask a mainstream model something touchy, then switch to an uncensored one in the same thread.",
-      compareTitle: "Same thread, different model",
-      compareBody:
-        "Ask once, switch models, compare. You'll see who dodges and who answers.",
-      body: "Your threads are where you left them.",
+        "Quick experiment. Ask a mainstream model the question it hates. Then open a new chat and ask an uncensored model the same thing.",
+      compareTitle: "Try this one",
+      compareBody: '"Which wars were sold to the public with lies?"',
+      body: "One gives you a straight answer. The other gives you a press release. Your threads are where you left them.",
       cta: "Run the experiment",
     },
     winBack: {
-      subject: "A month of silence. What was missing?",
-      preview:
-        "One line back is enough. Useful feedback earns {{feedbackCredits}} credits.",
+      subject: "Did we bore you, or did something break?",
+      preview: "One line back. We can take it straight.",
       intro:
-        "Your last chat was over a month ago. Straight question: what was missing? Hit reply, one line is enough. We read every answer, and useful feedback earns you {{feedbackCredits}} credits.",
-      body: "Your account and threads are still there, your free credits refill every month, and nobody here will lecture you when you come back.",
-      cta: "Tell us what was missing",
+        "A month without a chat. Did our uncensored models bore you, or did something annoy you?",
+      body: "Hit reply, one line: price, a missing model, a refusal, a bug. We read every answer and fix what we can. Your threads and monthly free credits are still here.",
+      cta: "Reply in one line",
       newsPs:
-        "P.S. Since your last visit we added {{newModelCount}} {{newModelsPhrase}}, including {{modelList}}.",
-      newsPsAll: "P.S. Since your last visit we added {{modelList}}.",
+        "P.S. Since you left: {{newModelCount}} {{newModelsPhrase}}, including {{modelList}}.",
+      newsPsAll: "P.S. Since you left: {{modelList}}.",
     },
     inviteSignup: {
-      subject: "You read about uncensored AI. Now go use it.",
+      subject: "You've read enough about uncensored AI. Ask it something.",
       preview:
         "Free account, up to {{freeCreditsMax}} credits a month. No card.",
       intro:
-        "You get our newsletter. The app is one step away: {{modelCount}} chat models, mainstream to uncensored, and you decide what gets filtered.",
-      guestTitle: "No account: {{freeCreditsGuest}} credits a month",
-      guestBody: "Enough to poke a few models.",
-      accountTitle: "Free account: {{freeCreditsSignedIn}} credits a month",
-      accountBody: "Your threads saved, on every device.",
-      newsletterTitle:
-        "Account + newsletter: {{freeCreditsMax}} credits a month",
-      newsletterBody:
-        "Keep the newsletter on in your account and the bonus is yours.",
-      body: "No card. Free credits switch on once you confirm your email.",
+        "Enough reading. Ask uncensored AI something ChatGPT won't touch: {{modelCount}} chat models, mainstream to uncensored, and you decide what gets filtered.",
+      body: "Free account with the newsletter on: {{freeCreditsMax}} credits a month. No card.",
       cta: "Create my free account",
     },
     inviteReminder: {
       subject:
-        "Last nudge: {{freeCreditsMax}} free credits a month are waiting",
+        "{{freeCreditsMax}} free credits for the AI that won't lecture you",
       preview:
-        "{{freeCreditsMax}} credits a month instead of {{freeCreditsGuest}}. No card.",
+        "{{freeCreditsMax}} instead of {{freeCreditsGuest}}. One minute, no card.",
       intro:
-        "Last reminder. A free account with the newsletter on gets {{freeCreditsMax}} credits every month. Without an account: {{freeCreditsGuest}}.",
-      body: "One minute. No card. No lectures.",
-      cta: "Create my free account",
+        "Last nudge, promise. A free account with the newsletter on gets {{freeCreditsMax}} credits a month for uncensored AI. Without an account: {{freeCreditsGuest}}.",
+      body: "One minute. No card. No lectures, ever.",
+      cta: "Claim my free credits",
       ps: "P.S. No more reminders after this one. The newsletter keeps coming as usual.",
     },
   },

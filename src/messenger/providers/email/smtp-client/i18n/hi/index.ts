@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
         allRightsReserved: "© {{currentYear}} {{appName}}। सर्वाधिकार सुरक्षित।",
         feedbackHook: "कुछ कहना है? जवाब दें। हम सच में पढ़ते हैं।",
         feedbackBody:
-          "बग बताएँ, फ़ीचर माँगें, या बताएँ क्या कमी है। काम के फ़ीडबैक पर आपको {{credits}} क्रेडिट मिलते हैं। यानी पूरा महीना हमारी तरफ़ से।",
+          "बग बताएँ, फ़ीचर माँगें, या बताएँ क्या कमी है। काम के फ़ीडबैक पर आपको {{credits}} तक क्रेडिट मिलते हैं।",
         feedbackLink: "फ़ीडबैक के साथ जवाब दें →",
         footerSeparator: " · ",
         legalOperator: "{{companyName}} का संचालन {{owner}} करते हैं, {{address}}।",

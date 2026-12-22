@@ -22,6 +22,7 @@ import {
   eq,
   inArray,
   lte,
+  ne,
   notInArray,
   sql,
 } from "drizzle-orm";
@@ -263,7 +264,16 @@ export async function planContacts(opts: {
       continue;
     }
     const seen = journeysByEmail.get(snapshot.email);
-    if (seen?.has(cls.journey) || activeEmails.has(snapshot.email)) {
+    // The signup series already sent first-chat help (day 1 prompts, day 3
+    // skills) to accounts that never chatted: FIRST_CHAT would repeat it.
+    const firstChatCovered =
+      cls.journey === LifecycleJourney.FIRST_CHAT &&
+      seen?.has(LifecycleJourney.UNPAID_SIGNUP) === true;
+    if (
+      seen?.has(cls.journey) ||
+      firstChatCovered ||
+      activeEmails.has(snapshot.email)
+    ) {
       counts.alreadyEnrolled += 1;
       continue;
     }
@@ -553,6 +563,8 @@ export async function advanceDue(opts: {
   logger: EndpointLogger;
   onlyEmails?: readonly string[];
   signupOnly?: boolean;
+  /** Every journey except the signup series (the run's second pass). */
+  journeysOnly?: boolean;
   checkDomain?: CheckLifecycleDomain;
 }): Promise<AdvanceResult> {
   const result: AdvanceResult = { sent: 0, exited: 0, deferred: 0, failed: 0 };
@@ -587,7 +599,9 @@ export async function advanceDue(opts: {
           lte(lifecycleEnrollments.nextDueAt, opts.now),
           opts.signupOnly
             ? eq(lifecycleEnrollments.journey, LifecycleJourney.UNPAID_SIGNUP)
-            : undefined,
+            : opts.journeysOnly
+              ? ne(lifecycleEnrollments.journey, LifecycleJourney.UNPAID_SIGNUP)
+              : undefined,
           onlyEmails
             ? inArray(lifecycleEnrollments.email, onlyEmails)
             : undefined,
@@ -657,7 +671,9 @@ export async function advanceDue(opts: {
         ),
         opts.signupOnly
           ? eq(lifecycleEnrollments.journey, LifecycleJourney.UNPAID_SIGNUP)
-          : undefined,
+          : opts.journeysOnly
+            ? ne(lifecycleEnrollments.journey, LifecycleJourney.UNPAID_SIGNUP)
+            : undefined,
         onlyEmails
           ? inArray(lifecycleEnrollments.email, onlyEmails)
           : undefined,
@@ -784,6 +800,17 @@ async function processEnrollment(
   // 2. Goal reached => quiet exit.
   if (isGoalMet(enrollment.journey, snapshot, enrollment.enrolledAt)) {
     await exitEnrollment(enrollment.id, LifecycleExitReason.GOAL_MET);
+    return "exited";
+  }
+  // 2b. A step overdue by more than the auto-enroll window was held back by a
+  // pause or an outage. Its copy ("a week without a chat") no longer fits:
+  // exit instead of releasing a backlog of stale mails when sending resumes.
+  if (
+    !signup &&
+    opts.now.getTime() - enrollment.nextDueAt.getTime() >
+      opts.settings.autoEnrollWindowDays * 24 * HOUR_MS
+  ) {
+    await exitEnrollment(enrollment.id, LifecycleExitReason.INELIGIBLE);
     return "exited";
   }
   // 3. Still lawful + still the right journey?
@@ -931,6 +958,8 @@ async function processEnrollment(
       baseUrl: coreEnv.NEXT_PUBLIC_APP_URL,
       lastActiveAt: snapshot.lastActivityAt,
       marketingOk: mayMentionPlans(snapshot),
+      hasUsedChat: snapshot.hasChatted || snapshot.lastActivityAt !== null,
+      outOfCredits: snapshot.outOfCreditsAt !== null,
       now: opts.now,
     });
     // A report for an earlier step can arrive while rendering this one.
@@ -1116,6 +1145,8 @@ export async function runLifecycle(opts: {
   settings?: SettingsValues;
   onlyEmails?: readonly string[];
   signupOnly?: boolean;
+  /** Every journey except the signup series, plus billing notices. */
+  journeysOnly?: boolean;
   checkDomain?: CheckLifecycleDomain;
 }): Promise<RunResult> {
   const settings = opts.settings ?? (await getSettings());
@@ -1146,6 +1177,7 @@ export async function runLifecycle(opts: {
     logger: opts.logger,
     onlyEmails: opts.onlyEmails,
     signupOnly: opts.signupOnly,
+    journeysOnly: opts.journeysOnly,
     checkDomain: opts.checkDomain,
   });
   if (opts.signupOnly) {

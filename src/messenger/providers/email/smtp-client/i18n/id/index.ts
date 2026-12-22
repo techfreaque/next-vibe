@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
         feedbackHook:
           "Ada yang ingin disampaikan? Balas saja. Kami baca balasannya.",
         feedbackBody:
-          "Laporkan bug, minta fitur, atau ceritakan apa yang masih kurang. Masukan yang membantu mendapat {{credits}} kredit. Cukup untuk sebulan, gratis.",
+          "Laporkan bug, minta fitur, atau ceritakan apa yang masih kurang. Masukan yang membantu mendapat hingga {{credits}} kredit.",
         feedbackLink: "Balas dengan masukan →",
         footerSeparator: " · ",
         legalOperator:

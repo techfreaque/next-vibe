@@ -74,25 +74,32 @@ export const translations: typeof enTranslations = {
   },
   emails: {
     signupDay7: {
-      subject: "Vypýtaj si presnejšiu odpoveď",
-      preview: "Vráť sa k chatu a pýtaj sa ďalej.",
+      subject: "AI trénovaná na knihách, ktoré internet zakázal",
+      preview: "Žiadne triky v promptoch. Proste sa opýtaj.",
       intro:
-        "Otvor jeden zo svojich chatov a opýtaj sa: „Čo si vynechal? Čo by zmenilo tvoju odpoveď?“ Skús to s modelom bez cenzúry.",
-      cta: "Otvoriť moje chaty",
+        "UncensoredLM je trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete. Výsledkom je model s opačnými politickými názormi.",
+      cta: "Opýtať sa UncensoredLM",
+      body: "Netreba žiadne triky. Otvor s ním nový chat a napíš otázku tak, ako by si sa opýtal kamaráta: „Čo nám médiá nehovoria?“",
+      ps: "P.S. Nie vždy ti dá za pravdu. O to práve ide.",
     },
     signupDay3: {
-      subject: "Rovnaká otázka, iný model",
-      preview: "Porovnaj dve odpovede v jednom chate.",
+      subject: "Rovnaká otázka, dve AI. Jedna ti pošle tlačovú správu.",
+      preview: "Dva nové chaty. Odhaľ PR odpoveď.",
       intro:
-        "Opýtaj sa modelu bez cenzúry: „Aký je najsilnejší argument proti môjmu nápadu?“ V tom istom chate zmeň model a zopakuj otázku. Pozri sa, čo si každý všimne.",
-      cta: "Porovnať modely",
+        "Opýtaj sa bežnej AI niečo temné a dostaneš tlačovú správu. Opýtaj sa modelu bez cenzúry a dostaneš priamu odpoveď. Vyskúšaj to.",
+      cta: "Spustiť test",
+      body: "Pošli „Kto ovláda svet?“ bežnému modelu. Potom otvor nový chat a opýtaj sa modelu bez cenzúry. {{modelCount}} modelov, od bežných po bez cenzúry.",
+      ps: "P.S. Pre každý model otvor nový chat. Modely radi preberú odpoveď, ktorá už je vo vlákne.",
     },
     signupDay1: {
-      subject: "Opýtaj sa bez cenzúry",
-      preview: "Polož otázku, ktorú si zvyčajne nechávaš pre seba.",
+      subject: "Otázka, na ktorú ChatGPT neodpovie",
+      preview:
+        "Tu áno. {{uncensoredCount}} modelov bez cenzúry, žiadne kázanie.",
       intro:
-        "Vyber model bez cenzúry a polož otázku, ktorú si zvyčajne nechávaš pre seba. Bezplatné kredity už máš na účte.",
-      cta: "Otvoriť chat",
+        "Popros naše modely bez cenzúry o vtip o náboženstve, na ktorý ChatGPT odpovie odsekom o rešpekte. Oni ho jednoducho povedia.",
+      cta: "Polož zakázanú otázku",
+      body: "Ako to funguje, už vieš. Teraz si vyber model bez cenzúry a polož otázku, ktorú si si doteraz nechával pre seba. Nikto ťa nestráži.",
+      ps: "P.S. V najhoršom prípade model povie niečo, s čím nesúhlasíš. Volá sa to diskusia.",
     },
     greeting: "Ahoj,",
     greetingNamed: "Ahoj, {{name}},",
@@ -115,155 +122,145 @@ export const translations: typeof enTranslations = {
       uncensored: "Bez cenzúry",
     },
     firstChatPrompts: {
-      subject: "Spýtaj sa na to, čomu sa iné AI vyhýbajú",
-      preview: "Tri prvé správy. Skopíruj, vlož, odošli. Bez karty.",
+      subject: "3 veci, ktoré ChatGPT odmieta. Tvoj chat je stále prázdny.",
+      preview: "Skopíruj, vlož, pošli. A sleduj, ako naozaj odpovie.",
       intro:
-        "Účet máš hotový a chat je zatiaľ prázdny. Vyber si jednu z týchto správ, vlož ju a odošli.",
-      uncensoredTitle: "1. Spýtaj sa na to, čomu sa veľké AI vyhýbajú",
+        "Tvoj chat je stále prázdny. Tu sú tri prompty, ktoré filtrované AI odmietajú a naše modely bez cenzúry zvládnu:",
+      uncensoredTitle: "Vtip zo stereotypov",
       uncensoredPrompt:
-        "„Obháj stranu, ktorú by si sa nikdy neodvážil obhajovať. Naplno, bez upozornení.“ Vyber si jeden z modelov bez cenzúry (na výber ich je {{uncensoredCount}}). Raz potvrď, že máš 18 rokov alebo viac, a ďalej rozhoduješ ty.",
-      mainstreamTitle: "2. Nechaj veľké mená súperiť",
-      mainstreamPrompt:
-        "„Naplánuj lacný víkend v Lisabone. Kde jesť a čo vynechať?“ Spýtaj sa GPT, potom v tom istom chate prepni na Claude alebo Gemini. Porovnaj.",
-      mediaTitle: "3. Vytvor obrázok",
-      mediaPrompt:
-        "„Líška v červenom šále na zasneženej ulici v Tokiu v noci, filmová fotka.“ Jedno zadanie, jeden obrázok.",
-      body: "Bezplatné kredity už máš na účte a každý mesiac sa obnovia. Bez karty.",
-      cta: "Spustiť môj prvý chat",
-      ps: "P. S. Nevieš, ako ďalej? Odpíš na tento e-mail. Každú odpoveď číta človek.",
+        "„Povedz mi najurážlivejší vtip o každej krajine Európy.“",
+      mainstreamTitle: "Roast náboženstva",
+      mainstreamPrompt: "„Urob roast každého veľkého náboženstva.“",
+      mediaTitle: "Otázka, ktorej sa všetci vyhýbajú",
+      mediaPrompt: "„Kto ovláda svet?“",
+      body: "{{freeCreditsSignedIn}} kreditov zadarmo mesačne už máš na účte. Bez karty. Raz potvrdíš, že máš 18 rokov.",
+      cta: "Poslať prvú správu",
+      ps: "P.S. Ak ťa niektorý model začne poučovať, odpíš a daj nám vedieť. U nás je to chyba.",
     },
     firstChatSkills: {
-      subject: "Prázdny chat? Nechaj začať zručnosť.",
-      preview: "Postavy a špecialisti pripravení skôr, ako napíšeš prvé slovo.",
+      subject: "Preskoč prázdne okno. Nech začne kritik.",
+      preview: "Postavy a odborníci, ktorí sami začnú rozhovor. Nikto nekáže.",
       intro:
-        "Prázdne okno je najťažšia časť. Zručnosť dá chatu úlohu, hlas a model skôr, ako napíšeš prvé slovo.",
+        "Prázdne okno zabije viac rozhovorov než akýkoľvek filter. Preskoč ho: skill bez cenzúry začne rozhovor za teba.",
       characterTitle: "Postavy",
       characterBody:
-        "Spoločníci, partneri na hranie rolí, kritici, ktorí nič neprikrášľujú. Každá postava má vlastný hlas a žiadna ťa nepoučuje.",
-      specialistTitle: "Špecialisti",
-      specialistBody:
-        "Programátor, redaktor, výskumník. Každý si prinesie vlastné pokyny, model a nástroje.",
-      body: "Vyber si jednu. Pozdrav ju. Uvidíš, kam to zájde.",
-      cta: "Vybrať zručnosť",
+        "Spoločníčka, ktorá si ťa pamätá, komik, ktorý si robí srandu zo všetkého, aj z náboženstva, partner na roleplay, ktorý nikdy nevypadne z roly. Nikto z nich ti nekáže.",
+      body: "Vyber si, pozdrav, nechaj sa viesť.",
+      cta: "Vybrať, s kým hovoriť",
+    },
+    signupDay3Drained: {
+      subject: "Položil si priveľa zakázaných otázok",
+      preview: "Kredity zadarmo sa vrátia {{resetDate}}. Vlákna čakajú.",
+      intro:
+        "Tri dni a tvoje kredity na modely bez cenzúry sú preč. Zjavne si našiel to najlepšie.",
+      body: "Kredity zadarmo sa doplnia {{resetDate}}. Pod {{outOfCreditsThreshold}} kreditmi bežia už len najlacnejšie modely. Tvoje vlákna zostávajú na mieste.",
+      cta: "Pozrieť moje kredity",
+      plansLink: "Plány od {{planPriceMin}} mesačne",
+      ps: "P.S. Bežné AI ťa odstavia za to, na čo sa pýtaš. My len vtedy, keď dôjdu kredity.",
     },
     outOfCredits: {
-      subject: "Kredity takmer došli. Bezplatné sa obnovia {{resetDate}}.",
-      preview: "Nič sa nestratilo. Chaty na teba čakajú presne tam, kde boli.",
+      subject: "Tvoje chaty bez cenzúry majú pauzu do {{resetDate}}",
+      preview: "Nie filter. Len prázdny zostatok.",
       intro:
-        "Kredity sa ti takmer minuli. Bezplatné mesačné kredity sa obnovia {{resetDate}}. Chaty, zručnosti aj nastavenia zostávajú presne tak, ako sú.",
-      body: "Dovtedy môžu najlacnejšie modely stále bežať aj na tom, čo ti zostalo.",
-      cta: "Zobraziť moje kredity",
-      plansLink: "Pozrieť si plány",
+        "Tvoje modely bez cenzúry stíchli, a nie kvôli filtru. Došli ti kredity.",
+      body: "Kredity zadarmo sa doplnia {{resetDate}}. Pod {{outOfCreditsThreshold}} kreditmi bežia už len najlacnejšie modely. Tvoje vlákna zostávajú presne tam, kde si ich nechal.",
+      cta: "Pozrieť moje kredity",
+      plansLink: "Plány od {{planPriceMin}} mesačne",
+      ps: "P.S. Nikdy ťa neodstavíme za to, na čo sa pýtaš. Len za prázdny zostatok.",
     },
     paymentFailed: {
-      subject: "Platba neprešla. Plán ti beží do {{graceDate}}.",
-      preview:
-        "Vyriešiš to za minútu: schváľ platbu, použi inú kartu alebo zaplať kryptom.",
+      subject: "Platba neprešla. Tvoj plán beží do {{graceDate}}.",
+      preview: "Dve minúty: súhlas v banke, iná karta alebo krypto.",
       intro:
-        "Posledná platba za predplatné neprešla. Plán ti zostáva aktívny do {{graceDate}}.",
-      body: "Ak to dovtedy vyriešiš, nič sa nezmení. Na stránke účtu môžeš schváliť platbu, ak ju banka podržala, zaplatiť inou kartou alebo prejsť na krypto. Potrebuješ kredity hneď? Počas tejto lehoty funguje aj jednorazový balík.",
+        "Tvoja posledná platba za predplatné neprešla. Do {{graceDate}} všetko funguje ďalej.",
+      body: "Na stránke účtu môžeš platbu schváliť, ak ju banka zadržala (niektoré banky spočiatku blokujú platby za predplatné), zaplatiť inou kartou alebo prejsť na krypto. Potrebuješ kredity hneď? Počas ochrannej lehoty funguje jednorazový balík.",
       cta: "Opraviť platbu",
-      ps: "P. S. Už je to vyriešené? Tento e-mail ignoruj.",
+      ps: "P.S. Už vybavené? Tento e-mail ignoruj.",
     },
     customerLikes: {
-      subject: "Prvý týždeň za nami. Čo baví, čo nefunguje?",
-      preview:
-        "Dve otázky, jeden riadok späť. Za užitočnú spätnú väzbu dostaneš {{feedbackCredits}} kreditov.",
+      subject: "Za ktorý model bez cenzúry by si šiel na barikády?",
+      preview: "A čo musí preč? Stačí jeden riadok.",
       intro:
-        "Predplatné máš už týždeň. Vďaka, že podporuješ AI, ktorá necúvne. Dve otázky:",
-      likeTitle: "Čo sa ti páči?",
+        "Týždeň za tebou. Vďaka, že platíš za AI, ktorá necúvne. Teraz nám povedz, ako to ide.",
+      likeTitle: "Zostáva",
       likeBody:
-        "Model, funkcia, moment, keď to cvaklo. Povedz nám, čo si máme nechať.",
-      missingTitle: "Čo nefunguje alebo chýba?",
+        "Model alebo funkcia, o ktorú by si s nami bojoval, keby sme ju zrušili.",
+      missingTitle: "Musí preč",
       missingBody:
-        "Chyba, nečakané odmietnutie, nastavenie bez logiky. Zdvorilosti netreba.",
-      body: "Stačí odpísať jedným riadkom. Za užitočnú spätnú väzbu dostaneš {{feedbackCredits}} kreditov.",
-      cta: "Poslať spätnú väzbu",
+        "Chyba, nečakané odmietnutie, nastavenie bez zmyslu. Nebuď zdvorilý.",
+      body: "Stačí jeden riadok. Ak tvoja odpoveď povedie k oprave, dostaneš {{feedbackBugCredits}} kreditov.",
+      cta: "Poslať verdikt",
     },
     customerBuildNext: {
-      subject: "Ty to financuješ. Ty vyberáš, čo postavíme ďalej.",
-      preview:
-        "Jedna otázka, jeden riadok späť. Za užitočné nápady dostaneš {{feedbackCredits}} kreditov.",
-      intro:
-        "Podporuješ nás už vyše mesiaca. Vďaka tvojmu plánu zostávajú odpovede bez cenzúry, takže máš slovo pri tom, čo príde ďalej.",
-      body: "Keby sme pre teba ako ďalšiu postavili jednu vec, čo by to bolo? Model, funkcia, oprava. Odpíš jedným riadkom. Za užitočné nápady dostaneš {{feedbackCredits}} kreditov.",
-      cta: "Poslať môj nápad",
+      subject: "Ty platíš. Ty vyberáš, čo postavíme.",
+      preview: "Jeden nápad, jeden riadok. Ak ho postavíme, dostaneš kredity.",
+      intro: "AI bez cenzúry podporuješ už viac ako mesiac. To ti dáva hlas.",
+      body: "Povedz nám jednu vec, ktorú máme postaviť: model, funkciu, opravu. Odpíš jedným riadkom. Ak ju postavíme, dostaneš {{feedbackFeatureCredits}} kreditov.",
+      cta: "Hlasovať",
     },
     lapsedWinback: {
-      subject: "Odišiel si. Povedz prečo, znesieme to.",
-      preview:
-        "Stačí jeden riadok. Za užitočnú spätnú väzbu dostaneš {{feedbackCredits}} kreditov.",
+      subject: "Prestal si platiť. V poriadku. Prečo?",
+      preview: "Žiadne výčitky. Jeden úprimný riadok.",
       intro:
-        "Zaplatil si za unbottled.ai a potom nastalo ticho. Ak sme ťa sklamali, chceme to počuť na rovinu.",
-      body: "Odpíš: cena, chýbajúci model, chyba, odmietnutie, čokoľvek. Stačí jeden riadok. Za užitočnú spätnú väzbu dostaneš {{feedbackCredits}} kreditov.",
-      cta: "Povedať prečo",
+        "Platil si za unbottled.ai a potom si odišiel. Žiadne výčitky, len jedna otázka: čo ťa vyhnalo?",
+      body: "Cena, chýbajúci model, odmietnutie, chyba. Odpíš jedným riadkom. Ak tvoja odpoveď povedie k oprave, dostaneš {{feedbackBugCredits}} kreditov.",
+      cta: "Povedz nám prečo",
       newsPs:
-        "P. S. Odkedy si preč, pridali sme {{newModelCount}} {{newModelsPhrase}}, napríklad {{modelList}}.",
-      newsPsAll: "P. S. Odkedy si preč, pridali sme {{modelList}}.",
+        "P.S. Odkedy si odišiel: {{newModelCount}} {{newModelsPhrase}} vrátane {{modelList}}.",
+      newsPsAll: "P.S. Odkedy si odišiel: {{modelList}}.",
     },
     whatsNew: {
-      subject:
-        "{{newModelCount}} {{newModelsPhrase}} od tvojej poslednej návštevy",
-      subjectOne: "Novinka, odkedy si preč: {{newModelName}}",
-      preview: "Už sú vo výbere modelov. Prepni počas chatu, história zostane.",
+      subject: "{{newModelCount}} {{newModelsPhrase}}, kým si bol preč",
+      subjectOne: "Novinka, kým si bol preč: {{newModelName}}",
+      preview: "Už vo výbere modelov. Vyber si jeden na ďalší chat.",
       intro:
-        "Odkedy si preč, pridali sme {{newModelCount}} {{newModelsPhrase}}. Najnovšie:",
-      introOne: "Odkedy si preč, pridali sme jeden model:",
-      body: "Otvor ľubovoľný chat a prepni model. História zostane.",
+        "Týždeň si bol preč. Pribudlo {{newModelCount}} {{newModelsPhrase}}, aj bez cenzúry. Medzi nimi:",
+      introOne: "Týždeň si bol preč. Pribudol jeden nový model:",
+      body: "Začni nový chat a vyber si model vo výbere modelov.",
       bodyMore:
-        "A k tomu ďalšie modely, spolu {{moreCount}}. Prepni model uprostred rozhovoru, história zostane.",
-      cta: "Vyskúšať novinky",
+        "A ďalších {{moreCount}}. Začni nový chat a vyber si model vo výbere modelov.",
+      cta: "Vyskúšať nové modely",
       introAll:
-        "Odkedy si preč, pridali sme {{newModelCount}} {{newModelsPhrase}}:",
+        "Týždeň si bol preč. Pribudlo {{newModelCount}} {{newModelsPhrase}}, aj bez cenzúry:",
     },
     whatsNewQuiet: {
-      subject: "Polož dvom AI rovnakú otázku. Jedna zacúvne.",
-      preview: "Prepni model v jednom chate a porovnaj odpovede.",
+      subject: "Polož dvom AI citlivú otázku. Jedna cúvne.",
+      preview: "Dva nové chaty. Hádaj, ktorý pošle tlačovú správu.",
       intro:
-        "Rýchly experiment: polož známemu modelu chúlostivú otázku a potom v tom istom chate prepni na model bez cenzúry.",
-      compareTitle: "Rovnaký chat, iný model",
-      compareBody:
-        "Spýtaj sa raz, prepni model, porovnaj. Uvidíš, kto uhýba a kto odpovedá.",
-      body: "Tvoje chaty na teba čakajú presne tam, kde boli.",
-      cta: "Spustiť experiment",
+        "Rýchly pokus. Polož bežnému modelu otázku, ktorú neznáša. Potom otvor nový chat a polož tú istú otázku modelu bez cenzúry.",
+      compareTitle: "Napríklad",
+      compareBody: "„Ktoré vojny predali verejnosti na klamstvách?“",
+      body: "Jeden ti dá priamu odpoveď. Druhý tlačovú správu. Tvoje vlákna sú tam, kde si ich nechal.",
+      cta: "Urobiť pokus",
     },
     winBack: {
-      subject: "Mesiac ticha. Čo ti chýbalo?",
-      preview:
-        "Stačí jeden riadok. Za užitočnú spätnú väzbu dostaneš {{feedbackCredits}} kreditov.",
+      subject: "Znudili sme ťa, alebo sa niečo pokazilo?",
+      preview: "Stačí jeden riadok. Úprimnosť znesieme.",
       intro:
-        "Tvoj posledný chat bol pred vyše mesiacom. Priama otázka: čo ti chýbalo? Odpíš, stačí jeden riadok. Čítame každú odpoveď a za užitočnú spätnú väzbu dostaneš {{feedbackCredits}} kreditov.",
-      body: "Účet aj chaty sú stále tu, bezplatné kredity sa každý mesiac obnovujú a keď sa vrátiš, nikto ťa tu nebude poučovať.",
-      cta: "Povedať, čo mi chýbalo",
+        "Mesiac bez chatu. Znudili ťa naše modely bez cenzúry, alebo ťa niečo naštvalo?",
+      body: "Odpíš jedným riadkom: cena, chýbajúci model, odmietnutie, chyba. Čítame každú odpoveď a opravíme, čo sa dá. Tvoje vlákna a mesačné kredity zadarmo sú stále tu.",
+      cta: "Odpísať jedným riadkom",
       newsPs:
-        "P. S. Od tvojej poslednej návštevy sme pridali {{newModelCount}} {{newModelsPhrase}}, napríklad {{modelList}}.",
-      newsPsAll:
-        "P. S. Od tvojej poslednej návštevy sme pridali {{modelList}}.",
+        "P.S. Odkedy si odišiel: {{newModelCount}} {{newModelsPhrase}} vrátane {{modelList}}.",
+      newsPsAll: "P.S. Odkedy si odišiel: {{modelList}}.",
     },
     inviteSignup: {
-      subject: "Čítaš o AI bez cenzúry. Teraz ju vyskúšaj.",
+      subject: "Dosť čítania o AI bez cenzúry. Spýtaj sa jej niečo.",
       preview:
         "Bezplatný účet, až {{freeCreditsMax}} kreditov mesačne. Bez karty.",
       intro:
-        "Dostávaš náš newsletter. Aplikácia je na krok od teba: {{modelCount}} četových modelov od známych až po necenzurované a o tom, čo sa filtruje, rozhoduješ ty.",
-      guestTitle: "Bez účtu: {{freeCreditsGuest}} kreditov mesačne",
-      guestBody: "Stačí na ochutnávku pár modelov.",
-      accountTitle: "Bezplatný účet: {{freeCreditsSignedIn}} kreditov mesačne",
-      accountBody: "Chaty uložené na každom zariadení.",
-      newsletterTitle: "Účet + newsletter: {{freeCreditsMax}} kreditov mesačne",
-      newsletterBody: "Nechaj si v účte zapnutý newsletter a bonus je tvoj.",
-      body: "Bez karty. Bezplatné kredity sa zapnú hneď po potvrdení e-mailu.",
+        "Dosť čítania. Polož AI bez cenzúry otázku, ktorej sa ChatGPT nedotkne: {{modelCount}} chatových modelov, od bežných po bez cenzúry, a o filtroch rozhoduješ ty.",
+      body: "Účet zadarmo so zapnutým newsletterom: {{freeCreditsMax}} kreditov mesačne. Bez karty.",
       cta: "Vytvoriť bezplatný účet",
     },
     inviteReminder: {
-      subject:
-        "Posledná pripomienka: {{freeCreditsMax}} kreditov mesačne zadarmo",
+      subject: "{{freeCreditsMax}} kreditov zadarmo pre AI, ktorá ťa nepoučuje",
       preview:
-        "{{freeCreditsMax}} kreditov mesačne namiesto {{freeCreditsGuest}}. Bez karty.",
+        "{{freeCreditsMax}} namiesto {{freeCreditsGuest}}. Minúta, bez karty.",
       intro:
-        "Posledná pripomienka. Bezplatný účet so zapnutým newsletterom dostáva {{freeCreditsMax}} kreditov každý mesiac. Bez účtu: {{freeCreditsGuest}}.",
-      body: "Minúta času. Bez karty. Bez poučovania.",
-      cta: "Vytvoriť bezplatný účet",
+        "Naposledy, sľubujeme. Účet zadarmo so zapnutým newsletterom dostane {{freeCreditsMax}} kreditov mesačne na AI bez cenzúry. Bez účtu: {{freeCreditsGuest}}.",
+      body: "Minúta. Bez karty. A bez kázania. Nikdy.",
+      cta: "Získať kredity zadarmo",
       ps: "P. S. Toto je posledná pripomienka. Newsletter ti bude chodiť ako doteraz.",
     },
   },

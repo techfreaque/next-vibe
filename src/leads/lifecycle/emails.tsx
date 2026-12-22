@@ -31,8 +31,7 @@ import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JSX } from "react";
 import React from "react";
 
-import { contactClientRepository } from "@/contact/repository-client";
-import { FEEDBACK_REWARD_CREDITS } from "@/credits/constants";
+import { TicketImpact, ticketImpactCredits } from "@/contact/tickets/enum";
 import { configScopedTranslation } from "@/env/i18n";
 import { MODEL_CHANGELOG_EVENTS } from "@/generated/model-changelog";
 import { HumanCTAButton } from "@/messenger/providers/email/smtp-client/components/human_cta_button.email";
@@ -52,7 +51,13 @@ import type { LifecycleTemplateValue } from "./enum";
 import { LifecycleTemplate } from "./enum";
 import type { LifecycleT } from "./i18n";
 import { scopedTranslation } from "./i18n";
-import { NEW_MODELS_LISTED, WHATS_NEW_AFTER_DAYS } from "./journeys";
+import {
+  NEW_MODELS_LISTED,
+  OUT_OF_CREDITS_THRESHOLD,
+  WHATS_NEW_AFTER_DAYS,
+} from "./journeys";
+import { lifecycleReplyAddress } from "./reply-address";
+import { LIFECYCLE_UTM_SOURCE } from "./utm";
 
 /** Where each CTA points (path after /{locale}). */
 const PATH = {
@@ -154,6 +159,13 @@ export function formatFreeCreditResetDate(
 
 /** Per-recipient facts the copy needs beyond the global params. */
 export interface LifecycleCopyContext {
+  /**
+   * The account has spent credits or opened a thread. Signup day 1 and day 3
+   * show first-message help instead when false (most signups never chat).
+   */
+  hasUsedChat: boolean;
+  /** Pool drained (paid balance + this month's free credits below the threshold). */
+  outOfCredits: boolean;
   /** Models added since the last chat (WHATS_NEW / WIN_BACK). */
   newModels: readonly NewChatModel[];
   /** Localized free-credit refill date (OUT_OF_CREDITS). */
@@ -178,7 +190,10 @@ function copyParams(
     freeCreditsNewsletterBonus: FREE_CREDIT_ALLOWANCE.newsletterBonus,
     freeCreditsMax: FREE_CREDIT_MAX_TOTAL,
     referralPercent: Math.round(REFERRAL_CONFIG.DIRECT_PERCENTAGE * 100),
-    feedbackCredits: FEEDBACK_REWARD_CREDITS,
+    // Feedback rewards are paid per ticket by impact once the fix ships.
+    feedbackBugCredits: ticketImpactCredits[TicketImpact.BUG],
+    feedbackFeatureCredits: ticketImpactCredits[TicketImpact.FEATURE],
+    outOfCreditsThreshold: OUT_OF_CREDITS_THRESHOLD,
     appName: configT("appName"),
     ...counts,
   };
@@ -195,12 +210,31 @@ interface CopyCta {
   path: string;
 }
 
-/** Full link for a CTA: app paths get the locale prefix, mailto stays as is. */
-function ctaHref(path: string, locale: CountryLanguage, baseUrl = ""): string {
-  return path.startsWith("mailto:") ? path : `${baseUrl}/${locale}${path}`;
+/**
+ * Full link for a CTA: app paths get the locale prefix and the mail's UTM tags
+ * (utm_campaign = copy id, so /track records which mail was clicked); mailto
+ * stays as is.
+ */
+function ctaHref(
+  path: string,
+  locale: CountryLanguage,
+  copyId: string,
+  baseUrl = "",
+): string {
+  if (path.startsWith("mailto:")) {
+    return path;
+  }
+  const query = new URLSearchParams({
+    utm_source: LIFECYCLE_UTM_SOURCE,
+    utm_medium: "email",
+    utm_campaign: copyId,
+  });
+  return `${baseUrl}/${locale}${path}?${query.toString()}`;
 }
 
 export interface LifecycleCopy {
+  /** Stable id of the rendered variant (utm_campaign, previews, tests). */
+  id: string;
   subject: string;
   preview: string;
   intro: string;
@@ -220,16 +254,72 @@ function tierLabel(t: LifecycleT, content: ModelChangelogContent): string {
   return labels[content]();
 }
 
-/** List up to NEW_MODELS_LISTED; never leave "plus 1 more", list that one too. */
-function listedModelCount(total: number): number {
-  return total <= NEW_MODELS_LISTED + 1 ? total : NEW_MODELS_LISTED;
+/**
+ * Model families readers recognize. A mail names a new model only when its
+ * name starts with one of these and names no second family: fine-tunes such
+ * as "DeepSeek V4 Pro Qwen3.5 9B Heretic" read like two glued names.
+ */
+const WELL_KNOWN_FAMILIES = [
+  "claude",
+  "deepseek",
+  "gemini",
+  "gemma",
+  "glm",
+  "gpt",
+  "grok",
+  "kimi",
+  "llama",
+  "minimax",
+  "mistral",
+  "qwen",
+] as const;
+/** Longer names are variant ids ("Gemma 4 26B Uncensored TEE"), not names. */
+const MAX_LISTED_NAME_WORDS = 4;
+/** Hosting and quantization tags: catalog ids, meaningless to a reader. */
+const VARIANT_TAGS = new Set(["tee", "fp4", "fp8", "awq", "gguf"]);
+
+function familyOf(word: string): string | null {
+  const lower = word.toLowerCase();
+  return WELL_KNOWN_FAMILIES.find((family) => lower.startsWith(family)) ?? null;
+}
+
+/**
+ * Up to NEW_MODELS_LISTED new models a reader recognizes, newest first, one
+ * per family. The rest are only counted.
+ */
+export function featuredNewModels(
+  models: readonly NewChatModel[],
+): NewChatModel[] {
+  const families = new Set<string>();
+  const out: NewChatModel[] = [];
+  for (const model of models) {
+    const words = model.name.split(/\s+/);
+    const family = familyOf(words[0] ?? "");
+    const otherFamily = words.slice(1).some((word) => familyOf(word));
+    if (
+      !family ||
+      otherFamily ||
+      model.name.includes("(") ||
+      words.some((word) => VARIANT_TAGS.has(word.toLowerCase())) ||
+      words.length > MAX_LISTED_NAME_WORDS ||
+      families.has(family)
+    ) {
+      continue;
+    }
+    families.add(family);
+    out.push(model);
+    if (out.length === NEW_MODELS_LISTED) {
+      break;
+    }
+  }
+  return out;
 }
 
 function newModelItems(
   t: LifecycleT,
   models: readonly NewChatModel[],
 ): CopyItem[] {
-  return models.slice(0, listedModelCount(models.length)).map((model) => ({
+  return models.map((model) => ({
     title: model.name,
     body: tierLabel(t, model.content),
   }));
@@ -264,14 +354,15 @@ function newsPs(
   models: readonly NewChatModel[],
   p: CopyParams,
 ): string | null {
-  if (models.length === 0) {
+  const featured = featuredNewModels(models);
+  if (featured.length === 0) {
     return null;
   }
   const names = new Intl.ListFormat(getLanguageFromLocale(locale), {
     type: "conjunction",
-  }).format(models.slice(0, NEW_MODELS_LISTED).map((m) => m.name));
+  }).format(featured.map((m) => m.name));
   const params = { ...p, modelList: names };
-  const more = models.length > NEW_MODELS_LISTED;
+  const more = models.length > featured.length;
   if (block === "winBack") {
     return more
       ? t("emails.winBack.newsPs", params)
@@ -280,6 +371,89 @@ function newsPs(
   return more
     ? t("emails.lapsedWinback.newsPs", params)
     : t("emails.lapsedWinback.newsPsAll", params);
+}
+
+/** First-message help: three paste-ready prompts (FIRST_CHAT step 1, signup day 1 for non-users). */
+function firstChatPromptsCopy(
+  id: string,
+  t: LifecycleT,
+  p: CopyParams,
+): LifecycleCopy {
+  return {
+    id,
+    subject: t("emails.firstChatPrompts.subject", p),
+    preview: t("emails.firstChatPrompts.preview", p),
+    intro: t("emails.firstChatPrompts.intro", p),
+    items: [
+      {
+        title: t("emails.firstChatPrompts.uncensoredTitle", p),
+        body: t("emails.firstChatPrompts.uncensoredPrompt", p),
+      },
+      {
+        title: t("emails.firstChatPrompts.mainstreamTitle", p),
+        body: t("emails.firstChatPrompts.mainstreamPrompt", p),
+      },
+      {
+        title: t("emails.firstChatPrompts.mediaTitle", p),
+        body: t("emails.firstChatPrompts.mediaPrompt", p),
+      },
+    ],
+    body: t("emails.firstChatPrompts.body", p),
+    cta: { text: t("emails.firstChatPrompts.cta", p), path: PATH.chat },
+    secondaryCta: null,
+    ps: t("emails.firstChatPrompts.ps", p),
+  };
+}
+
+/** Skills start the chat (FIRST_CHAT step 2, signup day 3 for non-users). */
+function firstChatSkillsCopy(
+  id: string,
+  t: LifecycleT,
+  p: CopyParams,
+): LifecycleCopy {
+  return {
+    id,
+    subject: t("emails.firstChatSkills.subject", p),
+    preview: t("emails.firstChatSkills.preview", p),
+    intro: t("emails.firstChatSkills.intro", p),
+    items: [
+      {
+        title: t("emails.firstChatSkills.characterTitle", p),
+        body: t("emails.firstChatSkills.characterBody", p),
+      },
+    ],
+    body: t("emails.firstChatSkills.body", p),
+    cta: { text: t("emails.firstChatSkills.cta", p), path: PATH.skills },
+    secondaryCta: null,
+    ps: null,
+  };
+}
+
+/**
+ * Account notice, not a sales email: when credits come back, and the credits
+ * page that already shows every option. Plans only as a plain link, and only
+ * for people who opted into marketing.
+ */
+function outOfCreditsCopy(
+  id: string,
+  block: "outOfCredits" | "signupDay3Drained",
+  t: LifecycleT,
+  p: CopyParams,
+  marketingOk: boolean,
+): LifecycleCopy {
+  return {
+    id,
+    subject: t(`emails.${block}.subject`, p),
+    preview: t(`emails.${block}.preview`, p),
+    intro: t(`emails.${block}.intro`, p),
+    items: [],
+    body: t(`emails.${block}.body`, p),
+    cta: { text: t(`emails.${block}.cta`, p), path: PATH.account },
+    secondaryCta: marketingOk
+      ? { text: t(`emails.${block}.plansLink`, p), path: PATH.buy }
+      : null,
+    ps: t(`emails.${block}.ps`, p),
+  };
 }
 
 function buildCopy(
@@ -294,98 +468,84 @@ function buildCopy(
     resetDate: ctx.resetDate,
     graceDate: ctx.graceDate,
     newModelCount: ctx.newModels.length,
-    newModelName: ctx.newModels[0]?.name ?? "",
+    newModelName: featuredNewModels(ctx.newModels)[0]?.name ?? "",
     newModelsPhrase: newModelsPhrase(t, locale, ctx.newModels.length),
   };
-  // Feedback asks: the CTA opens a reply to support (replies earn feedback
-  // credits by hand, exactly as the email footer promises).
+  // Feedback asks: the CTA opens a reply to support. Rewards follow the
+  // ticket impact rules once the fix ships.
   const feedbackCta = (text: string): CopyCta => ({
     text,
-    path: `mailto:${contactClientRepository.getSupportEmail(locale)}`,
+    path: `mailto:${lifecycleReplyAddress(locale)}`,
   });
   switch (template) {
     case LifecycleTemplate.SIGNUP_DAY_1:
+      // Most signups never send a first message: give them three to paste.
+      if (!ctx.hasUsedChat) {
+        return firstChatPromptsCopy("signup-day-1-first-chat", t, p);
+      }
+      return {
+        id: "signup-day-1",
+        subject: t("emails.signupDay1.subject", p),
+        preview: t("emails.signupDay1.preview", p),
+        intro: t("emails.signupDay1.intro", p),
+        items: [],
+        body: t("emails.signupDay1.body", p),
+        cta: { text: t("emails.signupDay1.cta", p), path: PATH.chat },
+        secondaryCta: null,
+        ps: t("emails.signupDay1.ps", p),
+      };
     case LifecycleTemplate.SIGNUP_DAY_3:
-    case LifecycleTemplate.SIGNUP_DAY_7: {
-      const key =
-        template === LifecycleTemplate.SIGNUP_DAY_1
-          ? "signupDay1"
-          : template === LifecycleTemplate.SIGNUP_DAY_3
-            ? "signupDay3"
-            : "signupDay7";
+      // Drained in the first days: when credits come back beats a tip they cannot use.
+      if (ctx.outOfCredits) {
+        return outOfCreditsCopy(
+          "signup-day-3-out-of-credits",
+          "signupDay3Drained",
+          t,
+          p,
+          ctx.marketingOk,
+        );
+      }
+      if (!ctx.hasUsedChat) {
+        return firstChatSkillsCopy("signup-day-3-skills", t, p);
+      }
       return {
-        subject: t(`emails.${key}.subject`),
-        preview: t(`emails.${key}.preview`),
-        intro: t(`emails.${key}.intro`),
+        id: "signup-day-3",
+        subject: t("emails.signupDay3.subject", p),
+        preview: t("emails.signupDay3.preview", p),
+        intro: t("emails.signupDay3.intro", p),
         items: [],
-        body: "",
-        cta: { text: t(`emails.${key}.cta`), path: PATH.chat },
+        body: t("emails.signupDay3.body", p),
+        cta: { text: t("emails.signupDay3.cta", p), path: PATH.chat },
         secondaryCta: null,
-        ps: null,
+        ps: t("emails.signupDay3.ps", p),
       };
-    }
+    case LifecycleTemplate.SIGNUP_DAY_7:
+      return {
+        id: "signup-day-7",
+        subject: t("emails.signupDay7.subject", p),
+        preview: t("emails.signupDay7.preview", p),
+        intro: t("emails.signupDay7.intro", p),
+        items: [],
+        body: t("emails.signupDay7.body", p),
+        cta: { text: t("emails.signupDay7.cta", p), path: PATH.chat },
+        secondaryCta: null,
+        ps: t("emails.signupDay7.ps", p),
+      };
     case LifecycleTemplate.FIRST_CHAT_PROMPTS:
-      return {
-        subject: t("emails.firstChatPrompts.subject", p),
-        preview: t("emails.firstChatPrompts.preview", p),
-        intro: t("emails.firstChatPrompts.intro", p),
-        items: [
-          {
-            title: t("emails.firstChatPrompts.uncensoredTitle", p),
-            body: t("emails.firstChatPrompts.uncensoredPrompt", p),
-          },
-          {
-            title: t("emails.firstChatPrompts.mainstreamTitle", p),
-            body: t("emails.firstChatPrompts.mainstreamPrompt", p),
-          },
-          {
-            title: t("emails.firstChatPrompts.mediaTitle", p),
-            body: t("emails.firstChatPrompts.mediaPrompt", p),
-          },
-        ],
-        body: t("emails.firstChatPrompts.body", p),
-        cta: { text: t("emails.firstChatPrompts.cta", p), path: PATH.chat },
-        secondaryCta: null,
-        ps: t("emails.firstChatPrompts.ps", p),
-      };
+      return firstChatPromptsCopy("first-chat-prompts", t, p);
     case LifecycleTemplate.FIRST_CHAT_SKILLS:
-      return {
-        subject: t("emails.firstChatSkills.subject", p),
-        preview: t("emails.firstChatSkills.preview", p),
-        intro: t("emails.firstChatSkills.intro", p),
-        items: [
-          {
-            title: t("emails.firstChatSkills.characterTitle", p),
-            body: t("emails.firstChatSkills.characterBody", p),
-          },
-          {
-            title: t("emails.firstChatSkills.specialistTitle", p),
-            body: t("emails.firstChatSkills.specialistBody", p),
-          },
-        ],
-        body: t("emails.firstChatSkills.body", p),
-        cta: { text: t("emails.firstChatSkills.cta", p), path: PATH.skills },
-        secondaryCta: null,
-        ps: null,
-      };
+      return firstChatSkillsCopy("first-chat-skills", t, p);
     case LifecycleTemplate.OUT_OF_CREDITS:
-      // Account notice, not a sales email: when credits come back, and the
-      // credits page that already shows every option. Plans only as a plain
-      // link, and only for people who opted into marketing.
-      return {
-        subject: t("emails.outOfCredits.subject", p),
-        preview: t("emails.outOfCredits.preview", p),
-        intro: t("emails.outOfCredits.intro", p),
-        items: [],
-        body: t("emails.outOfCredits.body", p),
-        cta: { text: t("emails.outOfCredits.cta", p), path: PATH.account },
-        secondaryCta: ctx.marketingOk
-          ? { text: t("emails.outOfCredits.plansLink", p), path: PATH.buy }
-          : null,
-        ps: null,
-      };
+      return outOfCreditsCopy(
+        "out-of-credits",
+        "outOfCredits",
+        t,
+        p,
+        ctx.marketingOk,
+      );
     case LifecycleTemplate.PAYMENT_FAILED:
       return {
+        id: "payment-failed",
         subject: t("emails.paymentFailed.subject", p),
         preview: t("emails.paymentFailed.preview", p),
         intro: t("emails.paymentFailed.intro", p),
@@ -397,6 +557,7 @@ function buildCopy(
       };
     case LifecycleTemplate.CUSTOMER_LIKES:
       return {
+        id: "customer-likes",
         subject: t("emails.customerLikes.subject", p),
         preview: t("emails.customerLikes.preview", p),
         intro: t("emails.customerLikes.intro", p),
@@ -417,6 +578,7 @@ function buildCopy(
       };
     case LifecycleTemplate.CUSTOMER_BUILD_NEXT:
       return {
+        id: "customer-build-next",
         subject: t("emails.customerBuildNext.subject", p),
         preview: t("emails.customerBuildNext.preview", p),
         intro: t("emails.customerBuildNext.intro", p),
@@ -428,6 +590,7 @@ function buildCopy(
       };
     case LifecycleTemplate.LAPSED_WINBACK:
       return {
+        id: "lapsed-winback",
         subject: t("emails.lapsedWinback.subject", p),
         preview: t("emails.lapsedWinback.preview", p),
         intro: t("emails.lapsedWinback.intro", p),
@@ -440,6 +603,7 @@ function buildCopy(
     case LifecycleTemplate.WHATS_NEW:
       if (ctx.newModels.length === 0) {
         return {
+          id: "whats-new-quiet",
           subject: t("emails.whatsNewQuiet.subject", p),
           preview: t("emails.whatsNewQuiet.preview", p),
           intro: t("emails.whatsNewQuiet.intro", p),
@@ -455,26 +619,25 @@ function buildCopy(
           ps: null,
         };
       }
+      const featured = featuredNewModels(ctx.newModels);
+      const moreCount = ctx.newModels.length - featured.length;
       return {
+        id: "whats-new",
         subject:
-          ctx.newModels.length === 1
+          ctx.newModels.length === 1 && featured.length === 1
             ? t("emails.whatsNew.subjectOne", p)
             : t("emails.whatsNew.subject", p),
         preview: t("emails.whatsNew.preview", p),
         intro:
           ctx.newModels.length === 1
             ? t("emails.whatsNew.introOne", p)
-            : ctx.newModels.length > listedModelCount(ctx.newModels.length)
+            : moreCount > 0
               ? t("emails.whatsNew.intro", p)
               : t("emails.whatsNew.introAll", p),
-        items: newModelItems(t, ctx.newModels),
+        items: newModelItems(t, featured),
         body:
-          ctx.newModels.length > listedModelCount(ctx.newModels.length)
-            ? t("emails.whatsNew.bodyMore", {
-                ...p,
-                moreCount:
-                  ctx.newModels.length - listedModelCount(ctx.newModels.length),
-              })
+          moreCount > 0
+            ? t("emails.whatsNew.bodyMore", { ...p, moreCount })
             : t("emails.whatsNew.body", p),
         cta: { text: t("emails.whatsNew.cta", p), path: PATH.chat },
         secondaryCta: null,
@@ -482,6 +645,7 @@ function buildCopy(
       };
     case LifecycleTemplate.WIN_BACK:
       return {
+        id: "win-back",
         subject: t("emails.winBack.subject", p),
         preview: t("emails.winBack.preview", p),
         intro: t("emails.winBack.intro", p),
@@ -493,23 +657,11 @@ function buildCopy(
       };
     case LifecycleTemplate.INVITE_SIGNUP:
       return {
+        id: "invite-signup",
         subject: t("emails.inviteSignup.subject", p),
         preview: t("emails.inviteSignup.preview", p),
         intro: t("emails.inviteSignup.intro", p),
-        items: [
-          {
-            title: t("emails.inviteSignup.guestTitle", p),
-            body: t("emails.inviteSignup.guestBody", p),
-          },
-          {
-            title: t("emails.inviteSignup.accountTitle", p),
-            body: t("emails.inviteSignup.accountBody", p),
-          },
-          {
-            title: t("emails.inviteSignup.newsletterTitle", p),
-            body: t("emails.inviteSignup.newsletterBody", p),
-          },
-        ],
+        items: [],
         body: t("emails.inviteSignup.body", p),
         cta: { text: t("emails.inviteSignup.cta", p), path: PATH.signup },
         secondaryCta: null,
@@ -517,6 +669,7 @@ function buildCopy(
       };
     case LifecycleTemplate.INVITE_REMINDER:
       return {
+        id: "invite-reminder",
         subject: t("emails.inviteReminder.subject", p),
         preview: t("emails.inviteReminder.preview", p),
         intro: t("emails.inviteReminder.intro", p),
@@ -549,11 +702,16 @@ export function buildCopyContext(opts: {
   currentIds: ReadonlySet<string> | null;
   marketingOk: boolean;
   graceEndsAt?: Date | null;
+  /** Default true: only the signup series branches on it. */
+  hasUsedChat?: boolean;
+  outOfCredits?: boolean;
 }): LifecycleCopyContext {
   const since =
     opts.lastActiveAt ??
     new Date(opts.now.getTime() - WHATS_NEW_AFTER_DAYS * DAY_MS);
   return {
+    hasUsedChat: opts.hasUsedChat ?? true,
+    outOfCredits: opts.outOfCredits ?? false,
     newModels: newChatModelsSince(since, opts.currentIds),
     resetDate: formatFreeCreditResetDate(opts.now, opts.locale),
     marketingOk: opts.marketingOk,
@@ -664,6 +822,7 @@ export function LifecycleEmail({
       locale={locale}
       recipientEmail={recipientEmail}
       tracking={tracking}
+      feedbackEmail={lifecycleReplyAddress(locale)}
       optOut={{
         unsubscribeUrl: footer === "billing" ? null : unsubscribeUrl,
         text:
@@ -688,14 +847,14 @@ export function LifecycleEmail({
       ))}
       {copy.body && <HumanText variant="body">{copy.body}</HumanText>}
       <HumanCTAButton
-        href={ctaHref(copy.cta.path, locale)}
+        href={ctaHref(copy.cta.path, locale, copy.id)}
         text={copy.cta.text}
         variant="brand"
         tracking={tracking}
       />
       {copy.secondaryCta && (
         <HumanCTAButton
-          href={ctaHref(copy.secondaryCta.path, locale)}
+          href={ctaHref(copy.secondaryCta.path, locale, copy.id)}
           text={copy.secondaryCta.text}
           variant="secondary"
           align="center"
@@ -724,6 +883,10 @@ export interface RenderLifecycleEmailInput {
   marketingOk: boolean;
   /** PAYMENT_FAILED: end of the grace period. */
   graceEndsAt?: Date | null;
+  /** Spent credits or opened a thread (default true). */
+  hasUsedChat?: boolean;
+  /** Pool drained below the out-of-credits threshold (default false). */
+  outOfCredits?: boolean;
   now: Date;
   /** Optional: reuse counts across a run. Loaded live when absent. */
   counts?: LifecycleModelCounts;
@@ -751,6 +914,8 @@ export async function renderLifecycleEmail(
     currentIds: await loadCurrentChatModelIds(),
     marketingOk: input.marketingOk,
     graceEndsAt: input.graceEndsAt ?? null,
+    hasUsedChat: input.hasUsedChat,
+    outOfCredits: input.outOfCredits,
   });
   const copy = getLifecycleCopy(input.template, input.locale, counts, context);
   const tracking = createTrackingContext(
@@ -766,7 +931,7 @@ export async function renderLifecycleEmail(
     input.email,
     input.leadId,
   );
-  const ctaUrl = ctaHref(copy.cta.path, input.locale, input.baseUrl);
+  const ctaUrl = ctaHref(copy.cta.path, input.locale, copy.id, input.baseUrl);
 
   const html = await render(
     <LifecycleEmail
@@ -794,7 +959,12 @@ export async function renderLifecycleEmail(
       ? [
           t("emails.ctaLine", {
             text: copy.secondaryCta.text,
-            url: ctaHref(copy.secondaryCta.path, input.locale, input.baseUrl),
+            url: ctaHref(
+              copy.secondaryCta.path,
+              input.locale,
+              copy.id,
+              input.baseUrl,
+            ),
           }),
         ]
       : []),

@@ -55,6 +55,11 @@ export const ticketImpactCredits = {
   [TicketImpact.NONE]: 0,
 };
 
+/** Highest reward one ticket can earn ("up to N credits" in mail footers). */
+export const TICKET_IMPACT_MAX_CREDITS = Math.max(
+  ...Object.values(ticketImpactCredits),
+);
+
 export const {
   enum: TicketFeedbackState,
   options: TicketFeedbackStateOptions,

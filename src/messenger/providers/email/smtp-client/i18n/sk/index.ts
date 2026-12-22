@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
         feedbackHook:
           "Chceš nám niečo povedať? Odpíš na tento e-mail. Čítame každú odpoveď.",
         feedbackBody:
-          "Nahlás chybu, navrhni funkciu alebo nám povedz, čo chýba. Za užitočnú spätnú väzbu získaš kredity na celý mesiac predplatného. Počet kreditov: {{credits}}.",
+          "Nahlás chybu, navrhni funkciu alebo nám povedz, čo chýba. Za užitočnú spätnú väzbu získaš až {{credits}} kreditov.",
         feedbackLink: "Poslať spätnú väzbu →",
         footerSeparator: " · ",
         legalOperator:

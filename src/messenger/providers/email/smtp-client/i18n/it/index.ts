@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
         feedbackHook:
           "Hai qualcosa da dire? Rispondete. L'abbiamo letto davvero.",
         feedbackBody:
-          "Segnala un bug, richiedi una funzione o dicci cosa manca. Il feedback utile si guadagna crediti {{credits}}. E' un mese intero per noi.",
+          "Segnala un bug, chiedi una funzione o dicci cosa manca. Un feedback utile ti fa guadagnare fino a {{credits}} crediti.",
         feedbackLink: "Rispondi con feedback →",
         footerSeparator: " · ",
         legalOperator: "{{companyName}} è gestito da {{owner}}, {{address}}.",

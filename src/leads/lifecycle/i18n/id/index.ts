@@ -74,25 +74,32 @@ export const translations: typeof enTranslations = {
   },
   emails: {
     signupDay7: {
-      subject: "Minta jawaban yang lebih tajam",
-      preview: "Buka chat lama dan uji jawabannya.",
+      subject: "AI yang dilatih dengan buku yang dilarang internet",
+      preview: "Tanpa trik prompt. Tanya saja.",
       intro:
-        "Buka salah satu chat kamu dan tanya: “Apa yang kamu lewatkan? Apa yang bisa mengubah jawabanmu?” Coba dengan model tanpa sensor.",
-      cta: "Buka chat saya",
+        "UncensoredLM dilatih dengan buku dan dokumen yang dilarang di internet mainstream. Hasilnya model dengan pandangan politik yang berlawanan arus.",
+      cta: "Tanya UncensoredLM",
+      body: 'Tidak perlu trik. Mulai chat baru dengannya dan ketik pertanyaan seperti kamu bertanya ke teman: "Apa yang tidak diberitahukan media kepada kita?"',
+      ps: "P.S. Dia tidak selalu setuju denganmu. Justru itu intinya.",
     },
     signupDay3: {
-      subject: "Pertanyaan sama, model berbeda",
-      preview: "Bandingkan dua jawaban dalam satu chat.",
+      subject: "Pertanyaan sama, dua AI. Satu mengirimimu siaran pers.",
+      preview: "Dua chat baru. Temukan jawaban ala PR.",
       intro:
-        "Tanya model tanpa sensor: “Apa argumen terkuat yang menentang ideku?” Ganti model di chat yang sama dan ulangi pertanyaannya. Lihat apa yang ditangkap masing-masing model.",
-      cta: "Bandingkan model",
+        "Tanyakan hal gelap ke AI mainstream dan kamu dapat siaran pers. Tanyakan ke model tanpa sensor dan kamu dapat jawaban lugas. Coba sendiri.",
+      cta: "Jalankan tesnya",
+      body: 'Kirim "Siapa yang mengendalikan dunia?" ke model mainstream. Lalu buka chat baru dan tanyakan ke model tanpa sensor. {{modelCount}} model, dari mainstream sampai tanpa sensor.',
+      ps: "P.S. Pakai chat baru untuk masing-masing. Model cenderung meniru jawaban yang sudah ada di thread.",
     },
     signupDay1: {
-      subject: "Tanya tanpa sensor",
-      preview: "Coba ajukan pertanyaan yang biasanya kamu simpan sendiri.",
+      subject: "Pertanyaan yang tidak mau dijawab ChatGPT",
+      preview:
+        "Di sini dijawab. {{uncensoredCount}} model tanpa sensor, tanpa ceramah.",
       intro:
-        "Pilih model tanpa sensor, lalu ajukan pertanyaan yang biasanya kamu simpan sendiri. Kredit gratis sudah ada di akunmu.",
-      cta: "Buka chat",
+        "Minta model tanpa sensor kami lelucon soal agama yang dijawab ChatGPT dengan satu paragraf soal rasa hormat. Mereka langsung menceritakannya.",
+      cta: "Ajukan pertanyaan terlarang",
+      body: "Kamu sudah tahu caranya. Sekarang pilih model tanpa sensor dan ajukan pertanyaan yang selama ini kamu tahan. Tidak ada yang mengawasi.",
+      ps: "P.S. Paling buruk, modelnya bilang sesuatu yang tidak kamu setujui. Itu namanya diskusi.",
     },
     greeting: "Halo,",
     greetingNamed: "Halo {{name}},",
@@ -115,163 +122,147 @@ export const translations: typeof enTranslations = {
       uncensored: "Tanpa sensor",
     },
     firstChatPrompts: {
-      subject: "Tanyakan hal yang dihindari AI lain",
-      preview: "Tiga pesan pertama. Salin, tempel, kirim. Tanpa kartu kredit.",
+      subject: "3 hal yang ditolak ChatGPT. Chat kamu masih kosong.",
+      preview: "Salin, tempel, kirim. Lalu lihat dia benar-benar menjawab.",
       intro:
-        "Akun Anda sudah aktif, tetapi obrolan masih kosong. Pilih salah satu prompt ini, tempel, lalu kirim.",
-      uncensoredTitle: "1. Tanyakan yang selalu dielakkan AI besar",
+        "Chat kamu masih kosong. Ini tiga prompt yang ditolak AI berfilter dan dijawab model tanpa sensor kami:",
+      uncensoredTitle: "Lelucon stereotip",
       uncensoredPrompt:
-        '"Bela sudut pandang yang tidak akan pernah berani Anda bela. Tanpa setengah hati, tanpa disclaimer." Pilih salah satu dari {{uncensoredCount}} model tanpa sensor. Konfirmasi sekali bahwa Anda berusia 18 tahun ke atas, sisanya di tangan Anda.',
-      mainstreamTitle: "2. Adu jawaban model-model besar",
-      mainstreamPrompt:
-        '"Susun rencana akhir pekan hemat di Lisbon. Tempat makan yang wajib dicoba dan yang sebaiknya dilewati." Tanya GPT, lalu ganti ke Claude atau Gemini di percakapan yang sama. Bandingkan hasilnya.',
-      mediaTitle: "3. Buat gambar",
-      mediaPrompt:
-        '"Seekor rubah bersyal merah di jalanan Tokyo bersalju pada malam hari, foto film." Satu prompt, satu gambar.',
-      body: "Kredit gratis sudah masuk ke akun Anda dan terisi ulang setiap bulan. Tanpa kartu kredit.",
-      cta: "Mulai obrolan pertama",
-      ps: "NB: Bingung? Balas saja email ini. Setiap balasan dibaca langsung oleh tim kami.",
+        '"Ceritakan lelucon paling ofensif tentang setiap negara di Eropa."',
+      mainstreamTitle: "Roasting agama",
+      mainstreamPrompt: '"Roasting semua agama besar."',
+      mediaTitle: "Pertanyaan yang dihindari semua orang",
+      mediaPrompt: '"Siapa yang mengendalikan dunia?"',
+      body: "{{freeCreditsSignedIn}} kredit gratis per bulan sudah ada di akunmu. Tanpa kartu. Cukup sekali konfirmasi usia 18+.",
+      cta: "Kirim pesan pertamaku",
+      ps: "P.S. Kalau ada model yang menceramahimu, balas dan beri tahu kami. Di sini itu dianggap bug.",
     },
     firstChatSkills: {
-      subject: "Bingung mau mulai obrolan? Biar skill yang membuka.",
+      subject: "Lewati kotak kosong. Biar si kritikus yang mulai.",
       preview:
-        "Karakter dan spesialis siap pakai sebelum Anda mengetik sepatah kata pun.",
+        "Karakter dan pakar yang memulai obrolan sendiri. Tidak ada yang berceramah.",
       intro:
-        "Kotak obrolan kosong memang bagian paling sulit. Skill langsung memberi peran, gaya bahasa, dan model yang pas sebelum Anda mulai mengetik.",
+        "Kotak chat kosong membunuh lebih banyak obrolan daripada filter mana pun. Lewati saja: skill tanpa sensor membuka obrolan untukmu.",
       characterTitle: "Karakter",
       characterBody:
-        "Teman ngobrol, partner roleplay, sampai kritikus yang blak-blakan. Masing-masing punya gaya sendiri, tanpa pernah menceramahi Anda.",
-      specialistTitle: "Spesialis",
-      specialistBody:
-        "Programmer, editor, hingga peneliti. Masing-masing hadir dengan instruksi, model, dan alatnya sendiri.",
-      body: "Pilih satu. Sapa saja. Lihat ke mana obrolannya mengalir.",
-      cta: "Pilih skill",
+        "Teman yang ingat kamu, komika yang me-roasting apa saja, agama juga, partner roleplay yang tidak pernah keluar dari peran. Tak satu pun menceramahimu.",
+      body: "Pilih satu, sapa, biarkan dia memimpin.",
+      cta: "Pilih teman bicara",
+    },
+    signupDay3Drained: {
+      subject: "Kamu terlalu banyak bertanya hal terlarang",
+      preview: "Kredit gratis kembali {{resetDate}}. Thread-mu menunggu.",
+      intro:
+        "Tiga hari dan kredit untuk model tanpa sensormu habis. Jelas kamu menemukan bagian terbaiknya.",
+      body: "Kredit gratismu terisi lagi pada {{resetDate}}. Di bawah {{outOfCreditsThreshold}} kredit, hanya model termurah yang masih jalan. Thread-mu tetap di tempatnya.",
+      cta: "Lihat kreditku",
+      plansLink: "Paket mulai {{planPriceMin}} per bulan",
+      ps: "P.S. AI mainstream memblokirmu karena pertanyaanmu. Kami hanya saat kreditmu habis.",
     },
     outOfCredits: {
-      subject: "Kredit hampir habis. Kredit gratis terisi ulang {{resetDate}}.",
-      preview:
-        "Tidak ada yang hilang. Semua percakapan Anda tetap tersimpan rapi.",
+      subject: "Chat tanpa sensormu berhenti sampai {{resetDate}}",
+      preview: "Bukan filter. Cuma saldo kosong.",
       intro:
-        "Kredit Anda hampir habis. Kredit gratis bulanan akan terisi ulang pada {{resetDate}}. Semua percakapan, skill, dan pengaturan Anda tetap aman.",
-      body: "Sambil menunggu, model yang paling hemat masih bisa dipakai dengan sisa kredit yang ada.",
-      cta: "Lihat kredit saya",
-      plansLink: "Lihat paket langganan",
+        "Model tanpa sensormu diam, dan bukan karena filter. Kreditmu habis.",
+      body: "Kredit gratis terisi lagi pada {{resetDate}}. Di bawah {{outOfCreditsThreshold}} kredit, hanya model termurah yang masih jalan. Thread-mu tetap persis di tempat kamu meninggalkannya.",
+      cta: "Lihat kreditku",
+      plansLink: "Paket mulai {{planPriceMin}} per bulan",
+      ps: "P.S. Kami tidak akan pernah memblokirmu karena apa yang kamu tanyakan. Hanya karena saldo kosong.",
     },
     paymentFailed: {
-      subject:
-        "Pembayaran gagal diproses. Langganan aktif sampai {{graceDate}}.",
-      preview:
-        "Bereskan dalam semenit: setujui tagihan, pakai kartu lain, atau bayar dengan kripto.",
+      subject: "Pembayaranmu gagal. Paketmu tetap aktif sampai {{graceDate}}.",
+      preview: "Dua menit: izin bank, kartu lain, atau kripto.",
       intro:
-        "Pembayaran langganan terakhir Anda gagal diproses. Paket Anda tetap aktif hingga {{graceDate}}.",
-      body: "Selesaikan sebelum tanggal tersebut agar semuanya berjalan seperti biasa. Di halaman akun, Anda bisa menyetujui transaksi jika sempat ditahan bank (sering terjadi pada kartu terbitan India), memakai kartu lain, atau beralih ke kripto. Butuh kredit sekarang juga? Paket sekali beli tetap bisa dipakai selama masa tenggang.",
+        "Pembayaran langganan terakhirmu tidak berhasil. Sampai {{graceDate}} semuanya tetap jalan.",
+      body: "Di halaman akunmu kamu bisa menyetujui tagihan kalau bank menahannya (beberapa bank memblokir tagihan langganan di awal), bayar dengan kartu lain, atau pindah ke kripto. Butuh kredit sekarang? Paket sekali beli berfungsi selama masa tenggang.",
       cta: "Perbaiki pembayaran",
-      ps: "NB: Sudah beres? Abaikan saja email ini.",
+      ps: "P.S. Sudah beres? Abaikan email ini.",
     },
     customerLikes: {
-      subject: "Seminggu berjalan. Apa yang mantap, apa yang masih kurang?",
-      preview:
-        "Dua pertanyaan. Cukup balas satu baris. Masukan yang berguna dapat {{feedbackCredits}} kredit.",
+      subject: "Model tanpa sensor mana yang akan kamu bela mati-matian?",
+      preview: "Dan apa yang harus dibuang? Satu baris cukup.",
       intro:
-        "Anda sudah berlangganan selama seminggu. Terima kasih telah mendukung AI yang tidak gampang menghindar. Ada dua pertanyaan singkat:",
-      likeTitle: "Apa yang Anda suka?",
-      likeBody:
-        "Modelnya, fiturnya, atau momen saat semuanya terasa pas. Beri tahu kami apa yang wajib dipertahankan.",
-      missingTitle: "Apa yang bermasalah atau kurang?",
+        "Seminggu berjalan. Terima kasih sudah membayar AI yang tidak mundur. Sekarang ceritakan bagaimana rasanya.",
+      likeTitle: "Pertahankan",
+      likeBody: "Model atau fitur yang akan kamu perjuangkan kalau kami hapus.",
+      missingTitle: "Buang",
       missingBody:
-        "Bug, penolakan yang tidak terduga, atau pengaturan yang membingungkan. Tidak perlu sungkan.",
-      body: "Balas saja email ini, satu baris pun cukup. Masukan yang berguna akan mendapat {{feedbackCredits}} kredit.",
-      cta: "Kirim masukan",
+        "Bug, penolakan tak terduga, pengaturan yang tidak masuk akal. Tidak usah sopan.",
+      body: "Satu baris cukup. Kalau balasanmu menghasilkan perbaikan, kamu dapat {{feedbackBugCredits}} kredit.",
+      cta: "Kirim penilaianku",
     },
     customerBuildNext: {
-      subject: "Anda yang mendanai. Anda juga menentukan fitur berikutnya.",
-      preview:
-        "Satu pertanyaan, cukup balas satu baris. Ide yang berguna dapat {{feedbackCredits}} kredit.",
+      subject: "Kamu yang bayar. Kamu yang pilih apa yang kami buat.",
+      preview: "Satu ide, satu baris. Kalau kami buat, kamu dapat kredit.",
       intro:
-        "Anda sudah mendukung kami lebih dari sebulan. Langganan Anda menjaga jawaban tetap tanpa sensor, jadi suara Anda penting untuk langkah kami selanjutnya.",
-      body: "Kalau kami bisa membangun satu hal untuk Anda berikutnya, apa yang Anda pilih? Model baru, fitur, atau perbaikan. Balas satu baris saja. Ide yang berguna mendapat {{feedbackCredits}} kredit.",
-      cta: "Kirim ide saya",
+        "Kamu sudah lebih dari sebulan mendukung AI tanpa sensor. Itu memberimu hak suara.",
+      body: "Sebutkan satu hal yang harus kami buat: model, fitur, perbaikan. Balas satu baris. Kalau kami buat, kamu dapat {{feedbackFeatureCredits}} kredit.",
+      cta: "Berikan suaraku",
     },
     lapsedWinback: {
-      subject:
-        "Anda berhenti berlangganan. Ceritakan alasannya, kami siap dengar.",
-      preview:
-        "Cukup balas satu baris. Masukan yang berguna dapat {{feedbackCredits}} kredit.",
+      subject: "Kamu berhenti bayar. Wajar. Kenapa?",
+      preview: "Tanpa menyalahkan. Satu baris jujur.",
       intro:
-        "Anda sempat berlangganan unbottled.ai, lalu berhenti. Kalau ada yang mengecewakan, kami ingin mendengarnya langsung dari Anda.",
-      body: "Balas email ini: soal harga, model yang belum ada, bug, penolakan jawaban, apa saja. Satu baris pun cukup. Masukan yang berguna mendapat {{feedbackCredits}} kredit.",
+        "Kamu pernah bayar unbottled.ai, lalu pergi. Tanpa menyalahkan, cuma satu pertanyaan: apa yang bikin kamu pergi?",
+      body: "Harga, model yang tidak ada, penolakan, bug. Balas satu baris. Kalau balasanmu menghasilkan perbaikan, kamu dapat {{feedbackBugCredits}} kredit.",
       cta: "Beri tahu alasannya",
       newsPs:
-        "NB: Sejak Anda berhenti, kami menambahkan {{newModelCount}} {{newModelsPhrase}}, termasuk {{modelList}}.",
-      newsPsAll: "NB: Sejak Anda berhenti, kami menambahkan {{modelList}}.",
+        "P.S. Sejak kamu pergi: {{newModelCount}} {{newModelsPhrase}}, termasuk {{modelList}}.",
+      newsPsAll: "P.S. Sejak kamu pergi: {{modelList}}.",
     },
     whatsNew: {
-      subject:
-        "{{newModelCount}} {{newModelsPhrase}} hadir saat Anda tidak aktif",
-      subjectOne: "Baru hadir saat Anda tidak aktif: {{newModelName}}",
-      preview:
-        "Sudah tersedia di pemilih model. Ganti di tengah obrolan tanpa kehilangan riwayat.",
+      subject: "{{newModelCount}} {{newModelsPhrase}} selama kamu pergi",
+      subjectOne: "Baru selama kamu pergi: {{newModelName}}",
+      preview: "Sudah ada di pemilih model. Pilih satu untuk chat berikutnya.",
       intro:
-        "Selama Anda tidak aktif, kami menambahkan {{newModelCount}} {{newModelsPhrase}}. Yang terbaru:",
-      introOne: "Selama Anda tidak aktif, kami menambahkan satu model baru:",
-      body: "Buka percakapan mana saja lalu ganti modelnya. Riwayat Anda tetap utuh.",
+        "Kamu pergi seminggu. {{newModelCount}} {{newModelsPhrase}} masuk, termasuk yang tanpa sensor. Di antaranya:",
+      introOne: "Kamu pergi seminggu. Satu model baru masuk:",
+      body: "Mulai chat baru dan pilih satu di pemilih model.",
       bodyMore:
-        "Ditambah {{moreCount}} model lainnya. Ganti model di tengah percakapan, riwayat tetap tersimpan.",
+        "Dan {{moreCount}} lagi. Mulai chat baru dan pilih satu di pemilih model.",
       cta: "Coba model baru",
       introAll:
-        "Selama Anda tidak aktif, kami menambahkan {{newModelCount}} {{newModelsPhrase}}:",
+        "Kamu pergi seminggu. {{newModelCount}} {{newModelsPhrase}} masuk, termasuk yang tanpa sensor:",
     },
     whatsNewQuiet: {
-      subject:
-        "Tanyakan hal yang sama ke dua AI. Lihat mana yang langsung menghindar.",
-      preview: "Ganti model dalam satu obrolan lalu bandingkan jawabannya.",
+      subject: "Tanyakan hal sensitif ke dua AI. Satu akan mundur.",
+      preview: "Dua chat baru. Tebak mana yang mengirim siaran pers.",
       intro:
-        "Eksperimen singkat: tanyakan topik sensitif ke model mainstream, lalu ganti ke model tanpa sensor di percakapan yang sama.",
-      compareTitle: "Satu percakapan, beda model",
-      compareBody:
-        "Tanya sekali, ganti model, lalu bandingkan. Anda akan langsung melihat mana yang mengelak dan mana yang menjawab.",
-      body: "Semua percakapan Anda masih menunggu di tempat terakhir Anda meninggalkannya.",
-      cta: "Coba eksperimennya",
+        "Eksperimen singkat. Tanyakan ke model mainstream pertanyaan yang dia benci. Lalu buka chat baru dan tanyakan hal yang sama ke model tanpa sensor.",
+      compareTitle: "Misalnya",
+      compareBody: '"Perang mana yang dijual ke publik dengan kebohongan?"',
+      body: "Satu memberimu jawaban lugas. Yang lain siaran pers. Thread-mu ada di tempat kamu meninggalkannya.",
+      cta: "Jalankan eksperimennya",
     },
     winBack: {
-      subject: "Sebulan tanpa kabar. Apa yang kurang?",
-      preview:
-        "Cukup balas satu baris. Masukan yang berguna dapat {{feedbackCredits}} kredit.",
+      subject: "Kami membosankan, atau ada yang rusak?",
+      preview: "Satu baris cukup. Kami siap dengar yang jujur.",
       intro:
-        "Obrolan terakhir Anda sudah lewat sebulan yang lalu. Langsung saja: apa yang kurang? Balas email ini, satu baris pun cukup. Kami membaca setiap balasan, dan masukan yang berguna mendapat {{feedbackCredits}} kredit.",
-      body: "Akun dan percakapan Anda masih ada, kredit gratis tetap terisi ulang tiap bulan, dan tidak ada yang akan menceramahi Anda saat kembali.",
-      cta: "Beri tahu yang kurang",
+        "Sebulan tanpa chat. Model tanpa sensor kami membosankan, atau ada yang bikin kesal?",
+      body: "Balas satu baris: harga, model yang tidak ada, penolakan, bug. Kami baca setiap balasan dan perbaiki yang bisa. Thread-mu dan kredit gratis bulananmu masih di sini.",
+      cta: "Balas satu baris",
       newsPs:
-        "NB: Sejak kunjungan terakhir Anda, kami menambahkan {{newModelCount}} {{newModelsPhrase}}, termasuk {{modelList}}.",
-      newsPsAll:
-        "NB: Sejak kunjungan terakhir Anda, kami menambahkan {{modelList}}.",
+        "P.S. Sejak kamu pergi: {{newModelCount}} {{newModelsPhrase}}, termasuk {{modelList}}.",
+      newsPsAll: "P.S. Sejak kamu pergi: {{modelList}}.",
     },
     inviteSignup: {
-      subject: "Sudah baca tentang AI tanpa sensor? Sekarang saatnya mencoba.",
+      subject: "Sudah cukup baca soal AI tanpa sensor. Tanyakan sesuatu.",
       preview:
         "Akun gratis, hingga {{freeCreditsMax}} kredit per bulan. Tanpa kartu kredit.",
       intro:
-        "Anda sudah menerima buletin kami. Aplikasinya tinggal selangkah lagi: {{modelCount}} model chat dari mainstream hingga tanpa sensor, dan Anda sendiri yang menentukan batas filternya.",
-      guestTitle: "Tanpa akun: {{freeCreditsGuest}} kredit per bulan",
-      guestBody: "Cukup untuk menjajal beberapa model.",
-      accountTitle: "Akun gratis: {{freeCreditsSignedIn}} kredit per bulan",
-      accountBody:
-        "Percakapan Anda tersimpan dan bisa dibuka di perangkat mana saja.",
-      newsletterTitle: "Akun + buletin: {{freeCreditsMax}} kredit per bulan",
-      newsletterBody:
-        "Biarkan buletin tetap aktif di akun Anda dan bonus kredit langsung jadi milik Anda.",
-      body: "Tanpa kartu kredit. Kredit gratis langsung aktif begitu email Anda dikonfirmasi.",
+        "Cukup membaca. Tanyakan ke AI tanpa sensor sesuatu yang tidak mau disentuh ChatGPT: {{modelCount}} model chat, dari mainstream sampai tanpa sensor, dan kamu yang tentukan apa yang difilter.",
+      body: "Akun gratis dengan newsletter aktif: {{freeCreditsMax}} kredit per bulan. Tanpa kartu.",
       cta: "Buat akun gratis",
     },
     inviteReminder: {
       subject:
-        "Pengingat terakhir: {{freeCreditsMax}} kredit gratis per bulan menunggu Anda",
+        "{{freeCreditsMax}} kredit gratis untuk AI yang tidak menceramahimu",
       preview:
-        "{{freeCreditsMax}} kredit per bulan, bukan {{freeCreditsGuest}}. Tanpa kartu kredit.",
+        "{{freeCreditsMax}}, bukan {{freeCreditsGuest}}. Satu menit, tanpa kartu.",
       intro:
-        "Pengingat terakhir. Akun gratis dengan buletin aktif mendapat {{freeCreditsMax}} kredit setiap bulan. Tanpa akun hanya {{freeCreditsGuest}}.",
-      body: "Cukup satu menit. Tanpa kartu kredit. Tanpa ceramah.",
-      cta: "Buat akun gratis",
+        "Terakhir kali, janji. Akun gratis dengan newsletter aktif dapat {{freeCreditsMax}} kredit per bulan untuk AI tanpa sensor. Tanpa akun: {{freeCreditsGuest}}.",
+      body: "Satu menit. Tanpa kartu. Dan tanpa ceramah. Tidak pernah.",
+      cta: "Ambil kredit gratisku",
       ps: "NB: Tidak akan ada pengingat lagi setelah ini. Buletin tetap dikirim seperti biasa.",
     },
   },

@@ -93,9 +93,33 @@ test.each(LanguagesArr)("signup series renders all three localized emails in %s"
     if (language !== "en") {
       expect(mail.subject).not.toBe(en(`emails.${key}.subject`));
     }
-    expect(mail.text).toContain(t(`emails.${key}.intro`));
+    expect(mail.text).toContain(t(`emails.${key}.cta`));
     expect(mail.text).not.toContain("—");
     expect(mail.unsubscribeUrl).toContain(`/${locale}/story/newsletter/unsubscribe/`);
-    expect(mail.ctaUrl).toBe(`${BASE_URL}/${locale}/threads`);
+    expect(mail.ctaUrl).toBe(
+      `${BASE_URL}/${locale}/threads?utm_source=lifecycle&utm_medium=email&utm_campaign=${template === LifecycleTemplate.SIGNUP_DAY_1 ? "signup-day-1" : template === LifecycleTemplate.SIGNUP_DAY_3 ? "signup-day-3" : "signup-day-7"}`,
+    );
   }
+});
+
+test("signup series switches to first-chat help and the credits notice by account state", async () => {
+  const base = {
+    locale: "en-US" as const, now: NOW, baseUrl: BASE_URL,
+    email: "alex@example.invalid", name: "Alex", userId: null, leadId: null,
+    lastActiveAt: null, marketingOk: false,
+  };
+  const { t } = scopedTranslation.scopedT("en-US");
+  const day1Fresh = await renderLifecycleEmail({ ...base, template: LifecycleTemplate.SIGNUP_DAY_1, hasUsedChat: false });
+  expect(day1Fresh.subject).toBe(t("emails.firstChatPrompts.subject"));
+  expect(day1Fresh.ctaUrl).toContain("utm_campaign=signup-day-1-first-chat");
+  const day3Fresh = await renderLifecycleEmail({ ...base, template: LifecycleTemplate.SIGNUP_DAY_3, hasUsedChat: false });
+  expect(day3Fresh.subject).toBe(t("emails.firstChatSkills.subject"));
+  expect(day3Fresh.ctaUrl).toBe(`${BASE_URL}/en-US/skills?utm_source=lifecycle&utm_medium=email&utm_campaign=signup-day-3-skills`);
+  const day3Drained = await renderLifecycleEmail({ ...base, template: LifecycleTemplate.SIGNUP_DAY_3, hasUsedChat: true, outOfCredits: true });
+  expect(day3Drained.ctaUrl).toContain("/subscription/overview?");
+  expect(day3Drained.ctaUrl).toContain("utm_campaign=signup-day-3-out-of-credits");
+  // No plans link without marketing consent.
+  expect(day3Drained.text).not.toContain("/subscription/buy");
+  const day7 = await renderLifecycleEmail({ ...base, template: LifecycleTemplate.SIGNUP_DAY_7, hasUsedChat: false });
+  expect(day7.subject).toBe(t("emails.signupDay7.subject"));
 });

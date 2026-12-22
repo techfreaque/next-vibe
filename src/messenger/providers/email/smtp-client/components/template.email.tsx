@@ -8,7 +8,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JSX, ReactNode } from "react";
 
 import { contactClientRepository } from "@/contact/repository-client";
-import { FEEDBACK_REWARD_CREDITS } from "@/credits/constants";
+import { TICKET_IMPACT_MAX_CREDITS } from "@/contact/tickets/enum";
 import { configScopedTranslation } from "@/env/i18n";
 
 import { scopedTranslation } from "../i18n";
@@ -34,6 +34,8 @@ interface EmailTemplateProps {
   tracking: TrackingContext;
   recipientEmail: string;
   showFeedback?: boolean;
+  /** Address of the footer's feedback link. Default: the public support address. */
+  feedbackEmail?: string;
   /**
    * Optional mail (journeys, check-ins, billing notices): the opt-out line
    * plus sender identification (operator, address, imprint). Omit for pure
@@ -55,6 +57,7 @@ export function EmailTemplate({
   tracking,
   optOut,
   showFeedback = true,
+  feedbackEmail,
 }: EmailTemplateProps): JSX.Element {
   const currentYear = getCurrentYear();
   const { t: globalT } = configScopedTranslation.scopedT(locale);
@@ -206,11 +209,11 @@ export function EmailTemplate({
                   }}
                 >
                   {t("components.email.footer.feedbackBody", {
-                    credits: FEEDBACK_REWARD_CREDITS,
+                    credits: TICKET_IMPACT_MAX_CREDITS,
                   })}
                 </div>
                 <TrackedLink
-                  href={`mailto:${contactClientRepository.getSupportEmail(locale)}`}
+                  href={`mailto:${feedbackEmail ?? contactClientRepository.getSupportEmail(locale)}`}
                   tracking={tracking}
                   style={{
                     color: "#2563eb",

@@ -102,6 +102,8 @@ const EXTRA = {
   signupHardBounce: addr("signup-hard-bounce"),
   signupDeletedDuringPlanning: addr("signup-deleted-during-planning"),
   signupKeptDuringPlanning: addr("signup-kept-during-planning"),
+  signupNeverChatted: addr("signup-never-chatted"),
+  staleJourney: addr("stale-journey"),
 };
 const dncDigest = createHash("sha256").update(EXTRA.signupDnc).digest("hex");
 
@@ -690,7 +692,7 @@ describe("lifecycle engine", () => {
     expect(sent[0].unsubscribeUrl).toBeNull();
     expect(sent[0].text).toContain("billing notice");
     expect(sent[0].html).not.toContain("/newsletter/unsubscribe");
-    expect(sent[0].subject).toContain("payment bounced");
+    expect(sent[0].subject).toContain("Your payment failed");
     // Retries of the same failed invoice: nothing new.
     const again = await sendPaymentFailedNotices({
       now: NOW,
@@ -935,7 +937,10 @@ describe("Unpaid signup series", () => {
     await run(day(0));
     expect(mailer.sent).toHaveLength(0);
     await Promise.all([run(day(1)), run(day(1))]);
-    expect(mailer.sent.map((mail) => mail.subject)).toEqual(["Frag unzensiert"]);
+    const { t: de } = scopedTranslation.scopedT("de-DE");
+    expect(mailer.sent.map((mail) => mail.subject)).toEqual([
+      de("emails.signupDay1.subject"),
+    ]);
     expect(mailer.sent[0].locale).toBe("de-DE");
     expect(mailer.sent[0].signup).toBe(true);
     expect(mailer.sent[0].unsubscribeUrl).toContain("/de-DE/story/newsletter/unsubscribe/");
@@ -949,10 +954,12 @@ describe("Unpaid signup series", () => {
     await run(day(7));
     await run(day(7));
     expect(mailer.sent.map((mail) => mail.subject)).toEqual([
-      "Frag unzensiert",
-      "Gleiche Frage, anderes Modell",
-      "Frag nach, bis es konkret wird",
+      de("emails.signupDay1.subject"),
+      de("emails.signupDay3.subject"),
+      de("emails.signupDay7.subject"),
     ]);
+    // The CTA names the mail for click tracking.
+    expect(mailer.sent[0].html).toMatch(/utm_campaign(=|%3D)signup-day-1/);
     expect((await enrollmentFor(email))?.status).toBe(LifecycleEnrollmentStatus.COMPLETED);
 
     const newAddress = addr("new-address");
@@ -1004,5 +1011,58 @@ describe("Unpaid signup series", () => {
     expect(enrollment?.exitReason).toBe(LifecycleExitReason.SEND_FAILED);
     const claims = await db.select().from(lifecycleSends).where(eq(lifecycleSends.email, email));
     expect(claims).toHaveLength(1);
+  });
+
+  it("never-chatted signups get first-chat help in the series and no FIRST_CHAT repeat afterwards", async () => {
+    const email = EXTRA.signupNeverChatted;
+    await seedSignup(email);
+    const mailer = recordingTransport();
+    const signupRun = (now: Date) => runLifecycle({
+      now, settings: live, logger, signupOnly: true, dryRun: false,
+      transport: mailer.transport, onlyEmails: [email],
+    });
+    await signupRun(day(0));
+    await signupRun(day(1));
+    await signupRun(day(3));
+    await signupRun(day(7));
+    const { t: de } = scopedTranslation.scopedT("de-DE");
+    expect(mailer.sent.map((mail) => mail.subject)).toEqual([
+      de("emails.firstChatPrompts.subject"),
+      de("emails.firstChatSkills.subject"),
+      de("emails.signupDay7.subject"),
+    ]);
+    // Second pass after the series: FIRST_CHAT would repeat day 1 and 3.
+    await runLifecycle({
+      now: day(9), settings: live, logger, journeysOnly: true, dryRun: false,
+      transport: mailer.transport, onlyEmails: [email],
+    });
+    const rows = await db
+      .select({ journey: lifecycleEnrollments.journey })
+      .from(lifecycleEnrollments)
+      .where(eq(lifecycleEnrollments.email, email));
+    expect(rows.map((row) => row.journey)).toEqual([LifecycleJourney.UNPAID_SIGNUP]);
+    expect(mailer.sent).toHaveLength(3);
+  });
+
+  it("the journeys pass exits a step held back past the enroll window instead of sending it late", async () => {
+    const email = EXTRA.staleJourney;
+    const userId = await makeUser(email);
+    await makeChat(userId, new Date(NOW.getTime() - 40 * 24 * HOUR));
+    await db.insert(lifecycleEnrollments).values({
+      email,
+      journey: LifecycleJourney.WIN_BACK,
+      userId,
+      locale: defaultLocale,
+      nextDueAt: new Date(NOW.getTime() - 20 * 24 * HOUR),
+      fromBackfill: false,
+    });
+    const mailer = recordingTransport();
+    const result = await advanceDue({
+      now: NOW, settings: live, logger, journeysOnly: true,
+      transport: mailer.transport, onlyEmails: [email],
+    });
+    expect(result.exited).toBe(1);
+    expect(mailer.sent).toHaveLength(0);
+    expect((await enrollmentFor(email))?.exitReason).toBe(LifecycleExitReason.INELIGIBLE);
   });
 });
