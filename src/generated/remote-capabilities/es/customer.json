@@ -392264,7 +392264,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Código Python",
-          "description": "Código fuente de Python 3. Lee y escribe archivos del Cortex en sus rutas y guarda los resultados en /documents/.",
+          "description": "Código fuente de Python 3. Lee y escribe archivos del Cortex en sus rutas y guarda los resultados en /documents/. Si una herramienta devuelve un ID de tarea, espera el resultado con await-task. Evita sleep y los bucles de consulta en el código Python.",
           "placeholder": "import pandas as pd\ndf = pd.read_csv(\"/documents/data.csv\")\ndf.to_excel(\"/documents/data.xlsx\", index=False)",
           "columns": 12,
           "schema": {

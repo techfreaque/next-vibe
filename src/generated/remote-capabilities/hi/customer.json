@@ -392214,7 +392214,7 @@
           "type": "form_field",
           "fieldType": "textarea",
           "label": "Python कोड",
-          "description": "Python 3 सोर्स। Cortex फ़ाइलों को उनके पाथ पर पढ़ें और लिखें, नतीजे /documents/ के नीचे सेव करें।",
+          "description": "Python 3 सोर्स। Cortex फ़ाइलों को उनके पाथ पर पढ़ें और लिखें, नतीजे /documents/ के नीचे सेव करें। अगर किसी टूल से टास्क ID मिले, तो नतीजे के लिए await-task का इस्तेमाल करें। Python कोड में sleep और बार-बार स्टेटस जाँचने वाले लूप से बचें।",
           "placeholder": "import pandas as pd\ndf = pd.read_csv(\"/documents/data.csv\")\ndf.to_excel(\"/documents/data.xlsx\", index=False)",
           "columns": 12,
           "schema": {
