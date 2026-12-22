@@ -18,6 +18,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -59,10 +60,16 @@ export class ThreadExportRepository {
         .where(eq(chatThreads.id, threadId))
         .limit(1);
       if (!thread || thread.rootFolderId === DefaultFolderId.INCOGNITO) {
-        return fail({
-          message: t("get.errors.notFound.title"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("get.errors.notFound.title"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          }),
+          "handler-result",
+          thread
+            ? "thread-export-incognito-not-stored"
+            : "thread-export-thread-not-found",
+        );
       }
 
       const publicAccess = await requirePublicFolderConsent(
