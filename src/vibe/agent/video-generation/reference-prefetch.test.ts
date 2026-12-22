@@ -13,6 +13,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import sharp from "sharp";
@@ -295,9 +296,15 @@ it.each([
     id: models.VideoGenModelId.SEEDANCE_2_5_FLASH,
     reason: "Content policy violation",
   },
+  {
+    provider: ApiProvider.VENICE_AI,
+    id: models.VideoGenModelId.SEEDANCE_2_5_FLASH,
+    reason: "Upstream render failed",
+    jobFailed: true,
+  },
 ])(
-  "preserves $provider policy decisions without re-probing the reference or billing",
-  async ({ provider, id, reason }) => {
+  "preserves the $provider decision for $reason without re-probing the reference or billing",
+  async ({ provider, id, reason, jobFailed }) => {
     const model = models.videoGenModelOptions.find(
       (option) => option.id === id && option.apiProvider === provider,
     );
@@ -331,7 +338,10 @@ it.each([
       .toBuffer();
     const providerPoll = mock(() =>
       isVenice
-        ? Response.json({ error: reason }, { status: 422 })
+        ? Response.json(
+            { error: reason, ...(jobFailed && { credits_refunded: true }) },
+            { status: 422 },
+          )
         : Response.json({ status: "error", error: { message: reason } }),
     );
     spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
@@ -390,6 +400,14 @@ it.each([
       expect(result.success).toBe(false);
       if (!result.success) {
         expect(result.message).toContain(reason);
+        if (jobFailed) {
+          expect(result.errorType.errorKey).toBe(
+            ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
+          );
+          expect(httpFailureSource(result)).toMatchObject({
+            denialCode: "venice-video-job-failed",
+          });
+        }
       }
       expect(providerPoll).toHaveBeenCalledTimes(1);
       expect(probe).not.toHaveBeenCalled();

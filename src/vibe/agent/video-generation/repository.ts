@@ -137,6 +137,7 @@ import { pendingVideoJobId } from "./providers/pending-job";
 import { generateVideoWithUnbottled } from "./providers/unbottled";
 import {
   generateVideoWithVenice,
+  VENICE_VIDEO_JOB_FAILED,
   VENICE_VIDEO_POLICY_REFUSAL,
 } from "./providers/venice";
 
@@ -282,12 +283,16 @@ function isVideoRouteOutage(
   route: VideoGenModelOption,
   signal: AbortSignal | undefined,
 ): boolean {
+  const denialCode = result.success
+    ? undefined
+    : httpFailureSource(result)?.denialCode;
   return (
     !result.success &&
     !pendingVideoJobId(result) &&
     !signal?.aborted &&
     route.apiProvider !== ApiProvider.UNBOTTLED &&
-    httpFailureSource(result)?.denialCode !== AIMLAPI_VIDEO_ACCOUNT_POLICY &&
+    denialCode !== AIMLAPI_VIDEO_ACCOUNT_POLICY &&
+    denialCode !== VENICE_VIDEO_JOB_FAILED &&
     result.errorType?.errorKey ===
       ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey &&
     (providerJobFailures(result) !== undefined ||
@@ -1330,10 +1335,11 @@ export class VideoGenerationRepository {
       });
 
       if (!generationResult.success) {
+        const denialCode = httpFailureSource(generationResult)?.denialCode;
         if (
           pendingVideoJobId(generationResult) ||
-          httpFailureSource(generationResult)?.denialCode ===
-            AIMLAPI_VIDEO_ACCOUNT_POLICY
+          denialCode === AIMLAPI_VIDEO_ACCOUNT_POLICY ||
+          denialCode === VENICE_VIDEO_JOB_FAILED
         ) {
           return generationResult;
         }
@@ -1351,8 +1357,7 @@ export class VideoGenerationRepository {
           return generationResult;
         }
         if (
-          httpFailureSource(generationResult)?.denialCode ===
-            VENICE_VIDEO_POLICY_REFUSAL ||
+          denialCode === VENICE_VIDEO_POLICY_REFUSAL ||
           (videoModel.apiProvider === ApiProvider.AIMLAPI &&
             generationResult.errorType?.errorKey ===
               ErrorResponseTypes.BAD_REQUEST.errorKey &&

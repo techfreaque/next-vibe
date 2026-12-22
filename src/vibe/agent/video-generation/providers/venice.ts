@@ -48,6 +48,7 @@ const VENICE_VIDEO_BASE_URL = "https://api.venice.ai/api/v1/video";
 const T2V_MARKER = "text-to-video";
 const I2V_MARKER = "image-to-video";
 export const VENICE_VIDEO_POLICY_REFUSAL = "venice-video-content-policy";
+export const VENICE_VIDEO_JOB_FAILED = "venice-video-job-failed";
 /** Text-to-video needs an aspect ratio; every Venice t2v model lists 16:9. */
 const VENICE_DEFAULT_ASPECT_RATIO = "16:9";
 
@@ -479,7 +480,8 @@ export async function generateVideoWithVenice(params: {
       if (!retrieveRes.ok) {
         // A failed job's receipt includes credits_refunded, even when the
         // upstream refund failed. A bare 503 or 429 can still be capacity.
-        const providerRefund = parseVeniceError(retrieveText)?.credits_refunded;
+        const providerError = parseVeniceError(retrieveText);
+        const providerRefund = providerError?.credits_refunded;
         if (
           providerRefund === undefined &&
           (retrieveRes.status === 503 || retrieveRes.status === 429)
@@ -499,6 +501,34 @@ export async function generateVideoWithVenice(params: {
           providerCreditsRefunded: providerRefund ?? null,
           ...pollEvidence,
         });
+        // Venice also uses 422 for a failed render. Its retrieve contract
+        // returns a string error and a refund flag for these jobs. Keep
+        // the moderation strings used by older responses on the refusal path.
+        if (
+          retrieveRes.status === 422 &&
+          providerRefund !== undefined &&
+          typeof providerError?.error === "string" &&
+          !/\b(?:moderat\w*|policy|content violation|prompt was rejected)\b/i.test(
+            providerError.error,
+          )
+        ) {
+          return withRouteFailureSource(
+            fail({
+              message: t("post.errors.providerError", {
+                error: veniceErrorText(retrieveText, retrieveRes.status),
+              }),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            }),
+            "handler-result",
+            VENICE_VIDEO_JOB_FAILED,
+            {
+              providerJobId,
+              providerModel: queueData.model ?? model,
+              httpStatus: retrieveRes.status,
+              providerCreditsRefunded: providerRefund,
+            },
+          );
+        }
         return veniceHttpFailure(retrieveText, retrieveRes.status, t);
       }
 
