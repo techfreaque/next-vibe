@@ -445,6 +445,18 @@ export function unknownToolFields(
         );
       } else if (
         path === "arguments" &&
+        key === "cortex_write" &&
+        innerTarget === CORTEX_WRITE_ALIAS &&
+        isRecord(innerInput) &&
+        properties &&
+        Object.hasOwn(properties, "toolName") &&
+        Object.hasOwn(properties, "input")
+      ) {
+        hints.push(
+          'Send both path and the complete file text in input. Remove the extra cortex_write field. Example: {"toolName":"cortex-write","input":{"path":"/documents/notes/plan.md","content":"Complete file text"}}',
+        );
+      } else if (
+        path === "arguments" &&
         key === "input" &&
         isRecord(entry) &&
         properties &&

@@ -551,6 +551,28 @@ describe("model tool arguments", () => {
     );
   });
 
+  it("places the file path and text together in a wrapped Cortex Write call", () => {
+    const schema = toolInputToJsonSchema(
+      z.object({ toolName: z.string(), input: z.record(z.string(), z.string()) }),
+    );
+    const path = "/documents/example.md";
+    const supplied = {
+      toolName: "cortex-write",
+      path,
+      input: { content: "Fixture text" },
+      cortex_write: { path },
+    };
+
+    expect(unknownToolFields(schema, supplied, "arguments")[0]).toContain(
+      "Send both path and the complete file text in input. Remove the extra cortex_write field",
+    );
+    expect(unknownToolFields(
+      schema,
+      { toolName: "cortex-write", input: { path, content: "Fixture text" } },
+      "arguments",
+    )).toEqual([]);
+  });
+
   it("advertises the dispatch envelope and available callback modes", async () => {
     const guest: JWTPublicPayloadType = {
       isPublic: true,
