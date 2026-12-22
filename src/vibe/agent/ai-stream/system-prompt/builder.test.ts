@@ -4,6 +4,7 @@ import {
   rootlessToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ChatFavoritesRepository } from "../../skills/favorites/repository";
@@ -165,6 +166,53 @@ describe("system prompt tool availability", () => {
     expect(accepting).toContain("To edit an image, set `inputMediaUrl`");
   });
 
+  it("says up front when the configured video model requires a start image", async () => {
+    // Prod 2026-12-22 (e-pqvneVeOY5cYj5, 36 occ): Wan 2.2 Enhanced Uncensored
+    // is image-to-video only; the media prompt told models to send only
+    // {"prompt":"..."} and never mentioned that a start image is required.
+    const media = {
+      nativeOutputs: ["text"],
+      imageGenModelName: null,
+      musicGenModelName: null,
+      videoGenModelName: "Wan 2.2 Enhanced Uncensored",
+      imageGenIsSameAsChatModel: false,
+      musicGenIsSameAsChatModel: false,
+      videoGenIsSameAsChatModel: false,
+    };
+    const { systemPrompt: i2vPrompt } = await buildSystemPrompt({
+      ...params,
+      mediaCapabilities: {
+        ...media,
+        videoGenCapabilities: {
+          requiresImage: true,
+          supportedFrameImages: ["first_frame"],
+        },
+      },
+    });
+    expect(i2vPrompt).toContain(
+      "The configured video model (Wan 2.2 Enhanced Uncensored) animates a start image and cannot generate from text alone.",
+    );
+    expect(i2vPrompt).toContain('"frameReferences":[{"url":"<exact image URL>","role":"first"}]');
+    expect(i2vPrompt).not.toContain(
+      'When calling the tool, send `{"prompt":"a description of the video"}` in `input`.',
+    );
+
+    const { systemPrompt: t2vPrompt } = await buildSystemPrompt({
+      ...params,
+      mediaCapabilities: {
+        ...media,
+        videoGenModelName: "Wan 2.2 Ultra",
+        videoGenCapabilities: {
+          requiresImage: false,
+        },
+      },
+    });
+    expect(t2vPrompt).toContain(
+      'When calling the tool, send `{"prompt":"a description of the video"}` in `input`.',
+    );
+    expect(t2vPrompt).not.toContain("animates a start image and cannot generate from text alone");
+  });
+
   it("names only tools the skill whitelist lets the model call", async () => {
     // Prod 2026-12-11: skills without describe_image followed the media and
     // web sections and were refused by the execute-tool permission cascade.
@@ -241,7 +289,7 @@ describe("system prompt tool availability", () => {
         isPublic: false,
         id: crypto.randomUUID(),
         leadId: params.user.leadId,
-        roles: [],
+        roles: [UserPermissionRole.CUSTOMER],
       },
       rootFolderId: DefaultFolderId.PRIVATE,
       callMode: false,
@@ -286,5 +334,47 @@ describe("system prompt tool availability", () => {
     } finally {
       loadFavorites.mockRestore();
     }
+  });
+
+  it("hides customer-only run_code from guests even when the skill whitelist includes it", async () => {
+    // Prod 2026-12-22 Ni1CVsKKvJJj_y9Y: promptToolFilter checked the skill
+    // whitelist without endpoint allowedRoles, so webFragment advertised
+    // run_code to guests on uncensored-coder and DeepSeek hit 403 insufficientRoles.
+    const guestDefault = await buildSystemPrompt({
+      ...params,
+      skillId: null,
+      toolExecutionContext: rootlessToolExecutionContext(),
+    });
+    expect(guestDefault.systemPrompt).not.toContain("`run_code`");
+    expect(guestDefault.systemPrompt).toContain(
+      "Making files (xlsx, docx, pdf, csv, charts) or running code needs a free account.",
+    );
+
+    const guestCoder = await buildSystemPrompt({
+      ...params,
+      skillId: "uncensored-coder__deepseek",
+      toolExecutionContext: rootlessToolExecutionContext(),
+    });
+    expect(guestCoder.systemPrompt).not.toContain("`run_code`");
+    expect(guestCoder.systemPrompt).toContain(
+      "Making files (xlsx, docx, pdf, csv, charts) or running code needs a free account.",
+    );
+
+    const customerCoder = await buildSystemPrompt({
+      ...params,
+      skillId: "uncensored-coder__deepseek",
+      user: {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: params.user.leadId,
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      rootFolderId: DefaultFolderId.PRIVATE,
+      toolExecutionContext: rootlessToolExecutionContext(),
+    });
+    expect(customerCoder.systemPrompt).toContain("`run_code`");
+    expect(customerCoder.systemPrompt).not.toContain(
+      "Making files (xlsx, docx, pdf, csv, charts) or running code needs a free account.",
+    );
   });
 });

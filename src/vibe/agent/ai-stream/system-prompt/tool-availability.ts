@@ -1,9 +1,31 @@
 import "server-only";
 
+import { getPreferredName } from "next-vibe/core/core-utils/path";
+import type { EndpointMeta } from "next-vibe/core/definition/endpoints-meta";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { ResolvedToolPermissions } from "next-vibe/execute-tool/repository/guards";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import type { SystemPromptServerParams } from "./types";
+
+let endpointMetaByNamePromise: Promise<Map<string, EndpointMeta>> | undefined;
+
+function getEndpointMetaByName(): Promise<Map<string, EndpointMeta>> {
+  endpointMetaByNamePromise ??= import("@/generated/endpoints/meta/en").then(
+    ({ endpointsMeta }) => {
+      const map = new Map<string, EndpointMeta>();
+      for (const meta of endpointsMeta) {
+        map.set(meta.toolName, meta);
+        map.set(getPreferredName(meta.toolName), meta);
+        for (const alias of meta.aliases) {
+          map.set(alias, meta);
+        }
+      }
+      return map;
+    },
+  );
+  return endpointMetaByNamePromise;
+}
 
 /**
  * Prompt fragments that name tools must name only tools this context may call.
@@ -52,10 +74,37 @@ export function resolvePromptToolPermissions(
 export async function promptToolFilter(
   params: SystemPromptServerParams,
 ): Promise<(toolAlias: string) => boolean> {
-  const [permissions, { ExecuteToolGuards }] = await Promise.all([
+  const [
+    permissions,
+    { ExecuteToolGuards },
+    { permissionsRegistry },
+    endpointMetaByName,
+  ] = await Promise.all([
     resolvePromptToolPermissions(params),
     import("next-vibe/execute-tool/repository/guards"),
+    import("next-vibe/core/permissions/registry"),
+    getEndpointMetaByName(),
   ]);
-  return (toolAlias) =>
-    ExecuteToolGuards.checkToolPermission(toolAlias, permissions) === null;
+  return (toolAlias) => {
+    // Check the endpoint's own allowedRoles just like ExecuteToolGuards.isToolCallable
+    // and the route layer: otherwise a guest on a skill whose whitelist includes a
+    // customer-only tool (e.g. uncensored-coder + run_code, prod Ni1CVsKKvJJj_y9Y)
+    // sees the tool advertised in the system prompt and hits 403 insufficientRoles.
+    const meta =
+      endpointMetaByName.get(toolAlias) ??
+      endpointMetaByName.get(getPreferredName(toolAlias));
+    if (
+      meta &&
+      !permissionsRegistry.validateEndpointAccess(
+        meta,
+        params.user,
+        Platform.AI,
+      ).allowed
+    ) {
+      return false;
+    }
+    return (
+      ExecuteToolGuards.checkToolPermission(toolAlias, permissions) === null
+    );
+  };
 }
