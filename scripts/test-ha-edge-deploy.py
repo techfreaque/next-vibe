@@ -1,4 +1,5 @@
 """Run the production release drivers with fixture Docker, HTTP and edge state."""
+import gzip
 import os
 from pathlib import Path
 import subprocess
@@ -52,6 +53,7 @@ echo "$1" >> drain-calls
 case "$OUTCOME:$1" in
   stage-failed:stage-assets|sole-origin:require-serving-peer|independent*:edge-drained) exit 1 ;;
   independent-lost-peer:require-serving-peer) [ "$(grep -c require-serving-peer drain-calls)" = 1 ] ;;
+  *:archive-app) mkdir -p "$LOG_ARCHIVE_DIR" ;;
 esac
 ''')
         env = {
@@ -80,12 +82,14 @@ esac
             assert (root / "rollback").read_text() == "older"
             return
         if outcome.startswith("independent"):
-            actions = ["require-serving-peer", "stage-assets", "edge-drained", "replacement-drain", "require-serving-peer"]
+            actions = ["require-serving-peer", "stage-assets", "edge-drained", "replacement-drain", "archive-app", "require-serving-peer"]
             if outcome == "independent-lost-peer":
                 actions.extend(["edge-off", "app-undrain"])
                 assert (root / "tag").read_text() == "prior"
                 assert (root / "rollback").read_text() == "older"
             else:
+                if not healthy:
+                    actions.append("archive-app")
                 actions.append("stage-running-assets" if healthy else "edge-off")
             assert (root / "drain-calls").read_text().splitlines() == actions, proc.stdout
             assert (root / "running").read_text() == ("candidate" if healthy else "prior")
@@ -100,6 +104,8 @@ esac
         assert (root / "canaries").read_text().splitlines() == [running, *expected]
         if outcome in ("success", "stage-failed"):
             stages = ["stage-assets", "stage-running-assets"] if healthy else ["stage-assets"]
+            if healthy and driver == "deploy-ha-node.sh":
+                stages.insert(1, "archive-app")
             assert (root / "drain-calls").read_text().splitlines() == stages
         assert (root / "running").read_text() == ("candidate" if healthy else "prior")
         assert (root / "rollback").read_text() == ("older" if outcome in ("baseline", "same", "shared-tag", "stage-failed") else "prior")
@@ -243,6 +249,35 @@ esac
         assert proc.returncode != 0 and "keeping s2 running" in proc.stdout, proc.stdout
 
 
+def verify_archive():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        write(root / "docker", '''
+case "$1" in
+  inspect) echo container-state ;;
+  logs) echo '2026-12-22T04:53:29Z stdout'; echo '2026-12-22T04:53:29Z stderr' >&2 ;;
+  *) exit 5 ;;
+esac
+''')
+        env = {
+            **os.environ, "PATH": str(root) + ":" + os.environ["PATH"],
+            "HA_NODE_ENV": "/nonexistent", "HA_NODE": "s2", "HA_PEER": "s1",
+            "HA_SELF_PUBLIC": "192.0.2.2", "HA_PEER_PUBLIC": "192.0.2.1",
+            "HA_APP_CONTAINER": "fixture-local", "LOG_ARCHIVE_DIR": str(root / "archive"),
+        }
+        proc = subprocess.run(
+            ["bash", SCRIPTS / "ha-node-drain.sh", "archive-app"],
+            env=env, cwd=root, capture_output=True, text=True, timeout=5,
+        )
+        assert proc.returncode == 0, proc.stderr
+        [archive] = list((root / "archive").glob("app-*.log.gz"))
+        with gzip.open(archive, "rt") as log:
+            assert log.read().splitlines()[1:] == [
+                "container-state", "2026-12-22T04:53:29Z stdout", "2026-12-22T04:53:29Z stderr",
+            ]
+        assert archive.stat().st_mode & 0o077 == 0
+
+
 def verify_manual_rollback(node, scenario):
     """Run the operator command from another cwd, with no exported HA settings."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -314,7 +349,7 @@ esac
             assert not (root / "recreated").exists()
             return
         if scenario == "lost-peer":
-            assert calls[4:] == ["require-serving-peer", f"edge-off {node}", "app-undrain"]
+            assert calls[4:] == ["archive-app", "require-serving-peer", f"edge-off {node}", "app-undrain"]
             assert not (root / "retagged").exists()
             assert not (root / "recreated").exists()
             return
@@ -324,8 +359,8 @@ esac
         assert ("-p fixture-project" in compose) == (node == "s2"), compose
         assert ("-f docker-compose.s2-ha.yml" in compose) == (node == "s2"), compose
         assert (root / "verified").read_text().strip() == "--wait"
-        assert calls[4] == "require-serving-peer"
-        assert calls[5:] == {
+        assert calls[4:6] == ["archive-app", "require-serving-peer"]
+        assert calls[6:] == {
             "success": ["stage-running-assets", f"edge-off {node}"],
             "existing-drain": ["stage-running-assets"],
             "failed-canary": [],
@@ -334,6 +369,7 @@ esac
 
 verify_preflight_settles()
 verify_required_peer()
+verify_archive()
 verify_swap_steal_window()
 verify_canary()
 for driver in ("install-docker.sh", "deploy-ha-node.sh"):

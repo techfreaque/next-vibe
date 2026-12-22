@@ -31,7 +31,6 @@ IMAGE_TAG="${HA_IMAGE_TAG:-ha}"
 ROLLBACK_TAG="${IMAGE_TAG}-rollback"
 HEALTH_URL="${HA_HEALTH_URL:-${HA_APP_LOCAL_URL:-http://127.0.0.1:3100}/robots.txt}"
 LOG_ARCHIVE_DIR="${LOG_ARCHIVE_DIR:-$PWD/logs}"
-LOG_ARCHIVE_KEEP="${LOG_ARCHIVE_KEEP:-30}"
 # shellcheck disable=SC2206
 FILES=(${HA_COMPOSE_FILES:--f docker-compose.prod.yml -f docker-compose.standalone.yml -f docker-compose.s2-ha.yml})
 
@@ -113,18 +112,7 @@ else
 fi
 
 archive_logs() {
-  mkdir -p "$LOG_ARCHIVE_DIR" 2>/dev/null || return 0
-  if docker inspect "$APP" >/dev/null 2>&1; then
-    local out; out="$LOG_ARCHIVE_DIR/app-$(date -u +%Y%m%d-%H%M%S).log"
-    {
-      printf '# archived_at=%s container=%s\n' "$(date -u +%FT%TZ)" "$APP"
-      docker inspect --format '# started_at={{.State.StartedAt}} status={{.State.Status}} restart_count={{.RestartCount}} oom_killed={{.State.OOMKilled}} exit_code={{.State.ExitCode}} revision={{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP" \
-        || printf '# container state capture failed\n'
-      docker logs --timestamps "$APP" || printf '# container log capture failed\n'
-    } > "$out" 2>&1
-    gzip -f "$out" 2>/dev/null || true
-    ls -1t "$LOG_ARCHIVE_DIR"/app-*.log.gz 2>/dev/null | tail -n +$((LOG_ARCHIVE_KEEP + 1)) | xargs -r rm -f || true
-  fi
+  bash scripts/ha-node-drain.sh archive-app || log "WARN: could not archive outgoing app logs"
 }
 
 health_wait() {
@@ -192,6 +180,7 @@ log "ERROR: new image unhealthy, rolling back to :${ROLLBACK_TAG}"
 compose logs --tail=60 app || true
 rollback_ref=${previous_image:-${IMAGE_NAME}:${ROLLBACK_TAG}}
 if docker image inspect "$rollback_ref" >/dev/null 2>&1; then
+  archive_logs
   docker tag "$rollback_ref" "${IMAGE_NAME}:${IMAGE_TAG}"
   compose up -d --no-deps --force-recreate app
   if health_wait; then

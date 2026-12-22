@@ -63,6 +63,7 @@ else
     drain replacement-drain
   fi
 
+  drain archive-app || echo "WARN: could not archive outgoing app logs" >&2
   receipt="${LOG_ARCHIVE_DIR:-$PWD/logs}/.app-replacement"
   mkdir -p "$(dirname "$receipt")"
   (umask 077; touch "$receipt")

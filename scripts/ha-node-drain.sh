@@ -740,6 +740,24 @@ cmd_app_undrain() {
   log "app: drain request removed"
 }
 
+archive_app_logs() (
+  umask 077
+  local dir="${LOG_ARCHIVE_DIR:-$PWD/logs}" keep="${LOG_ARCHIVE_KEEP:-30}" out
+  docker inspect "$APP" >/dev/null 2>&1 || return 0
+  mkdir -p "$dir" || return 1
+  out="$dir/app-$(date -u +%Y%m%d-%H%M%S).log"
+  # Never overwrite an earlier archive, including a replacement in the same second.
+  [ ! -e "$out.gz" ] && (set -o noclobber; : > "$out") || return 1
+  {
+    printf '# archived_at=%s container=%s\n' "$(date -u +%FT%TZ)" "$APP"
+    docker inspect --format '# started_at={{.State.StartedAt}} status={{.State.Status}} restart_count={{.RestartCount}} oom_killed={{.State.OOMKilled}} exit_code={{.State.ExitCode}} revision={{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP" ||
+      printf '# container state capture failed\n'
+    docker logs --timestamps "$APP" || printf '# container log capture failed\n'
+  } > "$out" 2>&1
+  gzip "$out" || return 1
+  ls -1t "$dir"/app-*.log.gz 2>/dev/null | tail -n +$((keep + 1)) | xargs -r rm -f
+)
+
 require_serving_peer() {
   peer_edge_serves_own_retry --required || die "$PEER is not serving its own traffic; keeping $NODE running"
   require_unshed "$PEER" --ready
@@ -787,6 +805,7 @@ preflight) cmd_preflight "${1:?node}" ;;
 require-serving-peer) require_serving_peer ;;
 edge-drained) test -f "$CADDY_DRAIN_DIR/$NODE" ;;
 replacement-drain) cmd_replacement_drain ;;
+archive-app) archive_app_logs ;;
 stage-assets) low_priority python3 scripts/ha-stage-next-assets.py "$APP" "${1:?release image}" "$(dirname "$CADDY_DRAIN_DIR")" ;;
 stage-running-assets) stage_running_assets ;;
 edge-on) cmd_edge_on "${1:?node}" ;;
@@ -802,5 +821,5 @@ app-wait) cmd_app_wait ;;
 app-undrain) cmd_app_undrain ;;
 probe) if probe "${1:?node}"; then echo ok; else echo fail; exit 1; fi ;;
 revision) docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP" ;;
-*) die "usage: $0 status|preflight <node>|require-serving-peer|edge-drained|replacement-drain|stage-assets <image>|stage-running-assets|rollback|soft-drain|soft-undrain|ai-drain-supported|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|soft-swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
+*) die "usage: $0 status|preflight <node>|require-serving-peer|edge-drained|replacement-drain|archive-app|stage-assets <image>|stage-running-assets|rollback|soft-drain|soft-undrain|ai-drain-supported|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|soft-swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
 esac
