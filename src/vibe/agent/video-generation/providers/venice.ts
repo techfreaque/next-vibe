@@ -490,18 +490,18 @@ export async function generateVideoWithVenice(params: {
       const contentType = retrieveRes.headers.get("content-type") ?? "";
 
       if (retrieveRes.ok && contentType.startsWith("video/")) {
-        const bytes = new Uint8Array(await retrieveRes.arrayBuffer());
-        if (bytes.byteLength === 0) {
+        const download = await readDeliveredMedia(retrieveRes);
+        if (!download.delivered) {
           return fail({
             message: t("post.errors.noVideoUrl"),
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
         }
         logger.debug("[Venice Video] Generation complete (inline bytes)", {
-          bytes: bytes.byteLength,
+          bytes: download.buffer.byteLength,
         });
         return success({
-          videoBytes: bytes,
+          videoBytes: download.buffer,
           mimeType: contentType.split(";")[0]?.trim() ?? "video/mp4",
           providerJobId,
           quotedUpstreamCostUsd: await quote,

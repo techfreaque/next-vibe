@@ -167,13 +167,13 @@ async function retrieveVenice(
     }
     return { state: "running", detail: state?.status ?? null };
   }
-  const bytes = Buffer.from(await response.arrayBuffer());
-  if (bytes.length === 0) {
+  const delivered = await readDeliveredMedia(response);
+  if (!delivered.delivered) {
     return { state: "failed", detail: "empty file" };
   }
   return {
     state: "ready",
-    bytes,
+    bytes: delivered.buffer,
     mimeType: contentType || (kind === "video" ? "video/mp4" : "audio/mpeg"),
   };
 }
