@@ -446,6 +446,28 @@ class Evidence(unittest.TestCase):
                     ),
                 )
 
+    def test_postgres_missing_connection_targets_have_distinct_redacted_receipts(self):
+        for target, sqlstate in (("database", None), ("role", "28000")):
+            with self.subTest(target=target):
+                state_prefix = f"sqlstate={sqlstate} " if sqlstate else ""
+                line = (
+                    f'[416] {state_prefix}private_user@private_db app=psql '
+                    f'FATAL: {target} "ambiguous "private" target" does not exist'
+                )
+                self.assertEqual(
+                    host.runtime_diagnostic_receipt("postgres", line, "example.test"),
+                    (
+                        "error",
+                        f"PostgreSQL FATAL: {target} does not exist",
+                        {
+                            "postgresApplication": "psql",
+                            **({"postgresSqlstate": sqlstate} if sqlstate else {}),
+                            "postgresBackendPid": 416,
+                        },
+                        None,
+                    ),
+                )
+
     def test_edge_upload_receipt_reports_an_upload_that_ended_early(self):
         domain = "example.test"
         request_id = "9f6b5a32-3637-4d51-ba3f-2c63c2a9496b"
@@ -619,6 +641,13 @@ class Evidence(unittest.TestCase):
         ):
             with self.subTest(error=error):
                 self.assert_archived_navigation_hops(error, phase)
+
+    def test_archives_both_hops_of_a_client_canceled_event_stream_after_fresh_admission(self):
+        for lane in ("first", "other", "shed"):
+            with self.subTest(lane=lane):
+                self.assert_archived_navigation_hops(
+                    "reading: context canceled", "reading", fresh_lane=lane,
+                )
 
     def test_public_disconnect_receipt_survives_the_collection_boundary(self):
         self.assert_archived_navigation_hops("writing: stream closed", "writing", split=True)
@@ -1006,28 +1035,38 @@ class Evidence(unittest.TestCase):
         self.assertEqual(level, "warn")
         self.assertNotIn("downstreamWriterClosed", evidence)
 
-    def assert_archived_navigation_hops(self, public_error, public_phase, *, split=False, relay_first=False):
+    def assert_archived_navigation_hops(
+        self, public_error, public_phase, *, split=False, relay_first=False, fresh_lane=None,
+    ):
         edge_id = "11111111-1111-4111-8111-111111111111"
         timestamp = "2026-12-16T07:44:16Z"
+        headers = {"X-Vibe-Edge-Request-Id": [edge_id], "Cookie": ["private-cookie"]}
+        upstream = "127.0.0.1:19381"
+        target_class = "origin-loopback"
+        uri = "/en-US/threads/private/example-thread?token=sample"
+        if fresh_lane:
+            upstream = "{http.vars.edge_" + fresh_lane + "_lane}"
+            target_class = "selected-loopback"
+            uri = "/ws/events?token=sample"
+        else:
+            headers.update({
+                "Sec-Fetch-Dest": ["document"],
+                "Sec-Fetch-Mode": ["navigate"],
+                "Sec-Fetch-User": ["?1"],
+            })
         public = {
             "logger": "http.handlers.reverse_proxy",
             "level": "warn",
             "msg": "aborting with incomplete response",
             "error": public_error,
-            "upstream": "127.0.0.1:19381",
+            "upstream": upstream,
             "request": {
                 "remote_ip": "203.0.113.10",
                 "proto": "HTTP/2.0",
                 "host": "example.test",
                 "method": "GET",
-                "uri": "/en-US/threads/private/example-thread?token=sample",
-                "headers": {
-                    "X-Vibe-Edge-Request-Id": [edge_id],
-                    "Sec-Fetch-Dest": ["document"],
-                    "Sec-Fetch-Mode": ["navigate"],
-                    "Sec-Fetch-User": ["?1"],
-                    "Cookie": ["private-cookie"],
-                },
+                "uri": uri,
+                "headers": headers,
             },
         }
         origin = {
@@ -1087,14 +1126,18 @@ class Evidence(unittest.TestCase):
             [(r["edgeRequestId"], r["edgeHop"], r["responsePhase"], r["targetClass"]) for r in records],
             [
                 (edge_id, "internal-loopback", "writing", "app-origin"),
-                (edge_id, "public-edge", public_phase, "origin-loopback"),
+                (edge_id, "public-edge", public_phase, target_class),
                 (edge_id, "internal-loopback", "reading", "app-origin"),
                 (edge_id, "internal-loopback", "reading", "app-origin"),
                 ("22222222-2222-4222-8222-222222222222", "internal-loopback", "writing", "app-origin"),
             ],
         )
         for record in records[:-1]:
-            self.assertEqual(record["requestTrigger"], "user-activated-navigation")
+            if fresh_lane:
+                self.assertEqual(record["requestClass"], "websocket")
+                self.assertNotIn("requestTrigger", record)
+            else:
+                self.assertEqual(record["requestTrigger"], "user-activated-navigation")
         self.assertCountEqual(
             [json.loads(row[0])["message"] for row in reports],
             ["Caddy incomplete response (eof)", "Caddy incomplete response (broken pipe)"],

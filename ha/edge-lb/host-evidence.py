@@ -315,6 +315,9 @@ PG_UNDEFINED_COLUMN_REFERENCE = re.compile(
     r"^column (?P<reference>.+?) does not exist(?:$|\s)"
 )
 PG_CAUSES = (
+    # These messages interpolate the connection target without SQL identifier escaping.
+    (r'^database ".*" does not exist\s*$', "database does not exist"),
+    (r'^role ".*" does not exist\s*$', "role does not exist"),
     (r"^column .* does not exist", "undefined column"),
     (r"^relation .* does not exist", "undefined relation"),
     (r"^function .* does not exist", "undefined function"),
@@ -478,6 +481,14 @@ def classify_upstream_target(upstream):
         return "origin-loopback"
     if upstream in ("127.0.0.1:19382", "[::1]:19382"):
         return "peer-loopback"
+    # Caddy logs the configured dial placeholder. Fresh admission chooses
+    # between the local and peer loopback listeners, including its shed fallback.
+    if upstream in (
+        "{http.vars.edge_first_lane}",
+        "{http.vars.edge_other_lane}",
+        "{http.vars.edge_shed_lane}",
+    ):
+        return "selected-loopback"
     if upstream.endswith(":443"):
         return "peer-edge"
     if upstream.endswith(":3000"):
@@ -714,7 +725,7 @@ def response_read_canceled(logger, details, error):
         and "edgeHop" in details
         and details.get("requestClass") != "admission-probe"
         and details.get("targetClass") in (
-            "origin-loopback", "peer-loopback", "peer-edge", "app-origin",
+            "origin-loopback", "peer-loopback", "selected-loopback", "peer-edge", "app-origin",
         )
         # Every client protocol cancels the request context when the client
         # goes away; HTTP/1.0 scanners leaving a page after its headers were
@@ -961,6 +972,7 @@ def runtime_diagnostic_receipt(role, line, domain):
             details = {"postgresApplication": app_class}
             if pid and cause in (
                 "connection terminated", "statement canceled", "recovery conflict", "undefined column",
+                "database does not exist", "role does not exist",
             ):
                 details["postgresBackendPid"] = int(pid)
             if sqlstate:
