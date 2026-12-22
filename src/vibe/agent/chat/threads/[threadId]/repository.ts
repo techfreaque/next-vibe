@@ -69,6 +69,9 @@ export interface StreamingDeleteCancellationEvidence {
  * non-idle state on this node:
  * - For `streaming`: aborted the exact local active stream run owned by this
  *   thread on the current node.
+ * - For `aborting`: found the exact local run already winding down on this
+ *   node (its controller was already aborted, so `localRunAbortedNow` is
+ *   `false`; prod MwRVQG5WfxzcFljm).
  * - For `waiting` without a loop instance (parked for tool confirmation,
  *   async task, or deploy-drain handoff): no live local stream loop is running
  *   to abort, and cancel dispatch succeeded cleanly (prod MVrm-1dwEDYofKaK).
@@ -95,7 +98,8 @@ export function isVerifiedLocalStreamingThreadDeleteAbort(params: {
     params.streamingRunId !== null &&
     params.cancellationEvidence.localRunFound === true &&
     params.cancellationEvidence.localRunMatchesDeletedRun === true &&
-    params.cancellationEvidence.localRunAbortedNow === true
+    (params.cancellationEvidence.localRunAbortedNow === true ||
+      params.streamingState === ThreadStreamingState.ABORTING)
   );
 }
 

@@ -157,6 +157,52 @@ describe("thread-deleted delivery", () => {
         }),
       ).toBe(false);
 
+      // Already-aborting local run whose controller was already aborted
+      // before delete (prod MwRVQG5WfxzcFljm): matching local run confirms
+      // this node owns the winding-down run.
+      expect(
+        isVerifiedLocalStreamingThreadDeleteAbort({
+          relayed: false,
+          streamingState: ThreadStreamingState.ABORTING,
+          hasLoopInstance: false,
+          streamingRunId: runId,
+          cancellationEvidence: {
+            delivery: "dispatched",
+            localRunFound: true,
+            localRunMatchesDeletedRun: true,
+            localRunAbortedNow: false,
+          },
+        }),
+      ).toBe(true);
+      expect(
+        isVerifiedLocalStreamingThreadDeleteAbort({
+          relayed: false,
+          streamingState: ThreadStreamingState.ABORTING,
+          hasLoopInstance: false,
+          streamingRunId: runId,
+          cancellationEvidence: {
+            delivery: "dispatched",
+            localRunFound: false,
+            localRunMatchesDeletedRun: false,
+            localRunAbortedNow: false,
+          },
+        }),
+      ).toBe(false);
+      expect(
+        isVerifiedLocalStreamingThreadDeleteAbort({
+          relayed: false,
+          streamingState: ThreadStreamingState.STREAMING,
+          hasLoopInstance: false,
+          streamingRunId: runId,
+          cancellationEvidence: {
+            delivery: "dispatched",
+            localRunFound: true,
+            localRunMatchesDeletedRun: true,
+            localRunAbortedNow: false,
+          },
+        }),
+      ).toBe(false);
+
       // Parked waiting threads without a loop instance (e.g. deploy drain
       // handoff or pending confirmation) have no live local stream to abort.
       expect(
