@@ -1561,7 +1561,7 @@ export class AiStreamRepository {
       turnSettings?.turnCreditLimit ??
       DEFAULT_TURN_CREDIT_LIMIT;
 
-    if (!relayReceiver && !backgroundLease.claim) {
+    if (!relayReceiver && !backgroundLease.claim && !drainRevivalRunId) {
       const relayResult = await timing.timeAccessStage("relayResolution", () =>
         runRelayBranch({
           data,
@@ -2968,12 +2968,16 @@ export class AiStreamRepository {
             model: data.model,
             skill: data.skill,
             isIncognito,
+            // Event fan-out resolves a relay context even for local threads.
+            // Only actual remote execution uses a different database.
             canCheckpointForDrain:
               !isIncognito &&
               !!userId &&
-              !awaitResult &&
+              (!awaitResult || !!drainRevivalRunId) &&
               !nativeModel &&
-              !resolvedRelayContext &&
+              !relayReceiver &&
+              !inboundRemoteLoad &&
+              !originInstanceId &&
               !backgroundLease.claim &&
               !ttsHandler,
             userId,
@@ -3036,7 +3040,11 @@ export class AiStreamRepository {
               ...ctx.drainHandoffBudget,
             };
           }
-          if (!ctx.dbWriter.lastAssistantMessageId && awaitResult) {
+          if (
+            !ctx.dbWriter.lastAssistantMessageId &&
+            awaitResult &&
+            !capturedDrainHandoff
+          ) {
             // The pre-generated assistant ID never reached the DB. Find a
             // committed ID for callers that chain follow-up messages.
             const lastCommitted = isIncognito
@@ -3278,6 +3286,7 @@ export class AiStreamRepository {
             rootFolderId: data.rootFolderId,
             logger,
             user,
+            resolvedRelayContext,
           });
         }
         const clearResult: ClearStreamingResult = handoffAt
@@ -3607,6 +3616,7 @@ export class AiStreamRepository {
           !userId ||
           isIncognito ||
           isRevival ||
+          capturedDrainHandoff ||
           !threadResultThreadId ||
           !capturedAssistantMessageWritten ||
           !capturedLastAiMessageId ||

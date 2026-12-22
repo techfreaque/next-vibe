@@ -656,7 +656,7 @@ export async function setStreamingStateAborting(
   user: JwtPayloadType,
   /** The claim the cancel read: ABORTING is written only while it still holds. */
   expected: { state: ThreadStreamingState; runId: string | null },
-): Promise<void> {
+): Promise<boolean> {
   // The cancel aborts a local run before this write, and an aborted run may
   // settle its claim at once. Writing ABORTING over that IDLE would leave the
   // thread ABORTING with no run (the orphan reap keys on the old run id), so
@@ -686,7 +686,7 @@ export async function setStreamingStateAborting(
       threadId,
       runId: expected.runId,
     });
-    return;
+    return false;
   }
   // Fan ABORTING out on all three channels: the cancel path relies on this
   // for immediate "cancelling..." feedback in every view.
@@ -699,6 +699,7 @@ export async function setStreamingStateAborting(
     subFolderId: row.folderId,
     updatedAt: row.updatedAt,
   });
+  return true;
 }
 
 export interface ClearStreamingResult {
@@ -771,12 +772,15 @@ export async function clearStreamingState(
   // in-flight remote calls (no task rows — see remote-call/spec.md).
   // DETACH tasks run fire-and-forget — they never revive the thread, so a
   // still-running DETACH goroutine must NOT keep the thread in "waiting".
+  // Drain tasks use the parked owner token instead. Their cron execution may
+  // still be acknowledging the claim when the resumed stream finishes.
   const [activeTask] = await db
     .select({ id: cronTasks.id })
     .from(cronTasks)
     .where(
       and(
         sql`${cronTasks.taskInput}->>'threadId' = ${threadId}`,
+        sql`${cronTasks.taskInput}->>'drainHandoff' IS NULL`,
         eq(cronTasks.lastExecutionStatus, CronTaskStatus.RUNNING),
       ),
     )
@@ -794,6 +798,7 @@ export async function clearStreamingState(
         eq(cronTasks.enabled, true),
         like(cronTasks.routeId, "resume-stream%"),
         sql`${cronTasks.taskInput}->>'threadId' = ${threadId}`,
+        sql`${cronTasks.taskInput}->>'drainHandoff' IS NULL`,
       ),
     )
     .limit(1);
@@ -985,6 +990,9 @@ export async function releaseRevivalSlot(
       and(
         eq(chatThreads.id, threadId),
         eq(chatThreads.streamingRunId, claimRunId),
+        // A resumed turn may itself have parked during the next node drain.
+        // Its token is now the next worker's permit to claim the checkpoint.
+        ne(chatThreads.streamingState, ThreadStreamingState.WAITING),
       ),
     )
     .returning({

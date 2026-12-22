@@ -262,12 +262,22 @@ export class cancelRepository {
       // Mark as aborting in DB (gives cross-process visibility + frontend feedback)
       if (!isRepeatCancel) {
         const transitionStartedAt = performance.now();
-        await setStreamingStateAborting(threadId, logger, user, {
-          state: thread.streamingState,
-          runId: thread.streamingRunId,
-        }).finally(() => {
+        const markedAborting = await setStreamingStateAborting(
+          threadId,
+          logger,
+          user,
+          {
+            state: thread.streamingState,
+            runId: thread.streamingRunId,
+          },
+        ).finally(() => {
           markAbortingMs = Math.round(performance.now() - transitionStartedAt);
         });
+        // A peer may have claimed a parked turn since this read. Only the
+        // winner of the waiting-state transition may clear the parked claim.
+        if (isWaiting && !markedAborting) {
+          return success({ cancelled: false });
+        }
       }
 
       if (isStreaming) {
@@ -437,7 +447,15 @@ export class cancelRepository {
 
         // Emit STREAM_FINISHED so the frontend stops showing the streaming
         // state - without this the client stays stuck in aborting/isStreaming.
-        await clearStreamingState(threadId, logger, user, undefined);
+        const cleared = await clearStreamingState(
+          threadId,
+          logger,
+          user,
+          thread.streamingRunId ?? undefined,
+        );
+        if (cleared.superseded) {
+          return success({ cancelled: false });
+        }
 
         const emit = createMessagesEmitter(logger, user, {
           threadId,

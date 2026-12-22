@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { ChatModelId } from "../../agent/ai-stream/models";
 import * as modalityResolver from "../../agent/ai-stream/repository/core/modality-resolver";
 import { ownedRunIds, releaseOwnedRun } from "../../agent/ai-stream/repository/core/run-heartbeat";
+import { releaseRevivalSlot } from "../../agent/ai-stream/repository/core/stream";
 import * as revival from "../../agent/ai-stream/repository/revival/revival";
 import { drainHandoffTaskId, parkDrainHandoff } from "../../agent/ai-stream/repository/revival/drain-handoff";
 import { chatMessages, chatThreads } from "../../agent/chat/db";
@@ -81,6 +82,9 @@ it("continues a parked tool batch once, using the existing leaf and remaining tu
     const config = { threadId, userId: owner.id, modelId: model, skillId: "default", leafMessageId };
     expect(await parkDrainHandoff({ ...config, drainHandoff: { ...drainHandoff, runId: crypto.randomUUID() } })).toBeNull();
     expect(await parkDrainHandoff({ ...config, drainHandoff })).toBeInstanceOf(Date);
+    // On the second node drain, the previous revival's finally block still
+    // holds this run ID, but the next peer now owns the right to claim it.
+    expect(await releaseRevivalSlot(threadId, runId, logger, owner)).toBeNull();
     expect(await parkDrainHandoff({ ...config, drainHandoff })).toBeNull();
     const contenders = await Promise.all([0, 1].map(() => RevivalRepository.resume(
       { threadId, drainHandoff, resumeTaskId, subAgentDepth: 0 },
