@@ -384,6 +384,42 @@ it("keeps any other 403 on the route", async () => {
   expect(nextRoute).not.toHaveBeenCalled();
 });
 
+it("uses the same model's alternate route after a typed HTTP 400 model rejection", async () => {
+  const { runV1Stream } = await import("./execution");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { logger } = fixtureLogger();
+  const fallback = fixtureCall(route(ApiProvider.OPENUNCENSORED), logger, undefined);
+  const primary = fixtureCall(
+    route(ApiProvider.NANO_GPT),
+    logger,
+    mock(() => Promise.resolve<V1Call | undefined>(fallback)),
+  );
+  const message = "Model unsupported on the provider endpoint.";
+  const rejection = new APICallError({
+    message,
+    url: "https://upstream.example.com/v1/chat/completions",
+    requestBodyValues: {},
+    statusCode: 400,
+    responseBody: JSON.stringify({
+      error: { code: "model_not_supported", param: "model", message },
+    }),
+  });
+  const runner = streamRunner((apiProvider) =>
+    apiProvider === ApiProvider.NANO_GPT
+      ? [{ type: "error", message, errorClass: upstreamErrorClass(rejection) }]
+      : answer,
+  );
+
+  const output = await runV1Stream(primary, runner, encoder, {
+    renderError: openAiErrorResponse,
+    t,
+    onDone: () => undefined,
+  });
+
+  expect(await output.response.text()).toBe("Served|done");
+  expect(runner.routes).toEqual([ApiProvider.NANO_GPT, ApiProvider.OPENUNCENSORED]);
+});
+
 it("never fails over once output reached the caller", async () => {
   const { runV1Stream } = await import("./execution");
   const { t } = scopedTranslation.scopedT(defaultLocale);

@@ -286,6 +286,7 @@ export function logRouteRefusalOutcome(
   }
   if (
     (outcome.kind === "insufficient-balance" ||
+      outcome.kind === "model-unavailable" ||
       outcome.kind === "upstream-empty-response") &&
     outcome.ending === "next-route-failed" &&
     refusedFailureLogged &&
@@ -337,6 +338,13 @@ export function logRouteRefusalOutcome(
   if (outcome.kind === "model-family-restricted") {
     context.logger.error(
       "[Route failover] Provider paused the model family",
+      metadata,
+    );
+    return;
+  }
+  if (outcome.kind === "model-unavailable") {
+    context.logger.error(
+      "[Route failover] Provider does not serve the model on this route",
       metadata,
     );
     return;

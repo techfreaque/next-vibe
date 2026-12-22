@@ -1252,6 +1252,7 @@ function isUpstreamAvailabilityFailure(
   return (
     failureClass !== undefined &&
     (/^upstream_(?:stream_)?http_5\d\d$/.test(failureClass) ||
+      failureClass === "upstream_model_unavailable" ||
       failureClass === "upstream_stream_busy" ||
       isRegionRefusal(failureClass, message)) &&
     providerErrorTranslationKey(message) !== "errors.contentFiltered"

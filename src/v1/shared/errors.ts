@@ -5,6 +5,7 @@
  */
 
 import { APICallError, RetryError, StreamProviderError } from "ai";
+import { isUnsupportedModelRoute } from "next-vibe/agent/ai-stream/providers/content-refusal-failover";
 import { isProviderFailureLogged } from "next-vibe/agent/ai-stream/providers/shared/provider-failure-receipt";
 import {
   PROVIDER_REQUEST_CONTEXT_CODE,
@@ -187,6 +188,9 @@ export function upstreamErrorClass(error: Error | undefined): string {
   const apiError = findApiCallError(error);
   if (apiError instanceof ProviderRequestContextError) {
     return PROVIDER_REQUEST_CONTEXT_CODE;
+  }
+  if (isUnsupportedModelRoute(apiError?.statusCode, apiError?.responseBody)) {
+    return "upstream_model_unavailable";
   }
   if (apiError?.statusCode !== undefined) {
     return `upstream_http_${apiError.statusCode}`;

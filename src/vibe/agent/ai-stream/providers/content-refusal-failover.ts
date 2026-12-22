@@ -43,6 +43,13 @@ const contentPolicyErrorSchema = z.object({
   error: z.object({ code: z.literal("content_policy_violation") }),
 });
 
+const unsupportedModelErrorSchema = z.object({
+  error: z.object({
+    code: z.literal("model_not_supported"),
+    param: z.literal("model"),
+  }),
+});
+
 const familyRestrictionErrorSchema = z.object({
   error: z.object({
     message: z.string().nullish().catch(null),
@@ -84,6 +91,7 @@ export const REPEATED_EMPTY_RESPONSE_HEADER = "x-vibe-empty-response-repeated";
 export type RouteRefusalKind =
   | "content-policy"
   | "model-family-restricted"
+  | "model-unavailable"
   | "upstream-overloaded"
   | "upstream-empty-response"
   | "insufficient-balance"
@@ -158,6 +166,22 @@ export function isRegionRefusal(
   }
   try {
     return regionRestrictedErrorSchema.safeParse(JSON.parse(body)).success;
+  } catch {
+    return false;
+  }
+}
+
+// The provider rejected the selected model at its endpoint, even when its
+// catalog listed that route. Another route for the same model can still serve.
+export function isUnsupportedModelRoute(
+  status: number | undefined,
+  body: string | undefined,
+): boolean {
+  if (status !== 400 || body === undefined) {
+    return false;
+  }
+  try {
+    return unsupportedModelErrorSchema.safeParse(JSON.parse(body)).success;
   } catch {
     return false;
   }
@@ -251,6 +275,9 @@ export function classifyRouteRefusal(
   }
   if (error.statusCode !== 400) {
     return null;
+  }
+  if (isUnsupportedModelRoute(error.statusCode, error.responseBody)) {
+    return "model-unavailable";
   }
   try {
     return contentPolicyErrorSchema.safeParse(JSON.parse(error.responseBody))

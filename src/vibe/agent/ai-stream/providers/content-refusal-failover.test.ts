@@ -225,6 +225,32 @@ describe("content-policy failover", () => {
     expect(isRegionRefusal(451, "Service is not available in your region.")).toBe(false);
   });
 
+  it("tries an alternate route when the provider rejects the selected model", async () => {
+    const body = JSON.stringify({
+      error: { code: "model_not_supported", param: "model" },
+    });
+    const primary = fakeModel("primary", [apiError(400, body)]);
+    const alternate = fakeModel("alternate", ["ok"]);
+    const resolve = mock(() =>
+      Promise.resolve({ model: alternate, onFailover: () => undefined }),
+    );
+    const model = withContentRefusalFailover(primary, resolve);
+
+    await model.doStream(options);
+
+    expect(resolve).toHaveBeenCalledWith("model-unavailable", options);
+    expect(primary.calls).toBe(1);
+    expect(alternate.calls).toBe(1);
+    expect(classifyRouteRefusal(apiError(403, body))).toBeNull();
+    expect(
+      classifyRouteRefusal(
+        apiError(400, JSON.stringify({
+          error: { code: "model_not_supported", param: "tools" },
+        })),
+      ),
+    ).toBeNull();
+  });
+
   it("sends a refused request once to the next route and stays there", async () => {
     const nano = fakeModel("nano", [contentPolicy()]);
     const gab = fakeModel("gab", []);
