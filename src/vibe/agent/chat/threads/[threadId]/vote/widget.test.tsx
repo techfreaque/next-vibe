@@ -3,12 +3,20 @@
 
 import { expect, it, mock } from "bun:test";
 import { JSDOM } from "jsdom";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 
 const readVote = mock((threadId: string): string => threadId);
+let mockUser: { isPublic: boolean } = { isPublic: false };
+let mockRootFolderId: DefaultFolderId = DefaultFolderId.PUBLIC;
 
 void mock.module("next-vibe/unified-ui/_shared/use-widget-context", () => ({
-  useWidgetContext: () => ({}),
+  useWidgetContext: () => ({ user: mockUser }),
   useWidgetNavigation: () => ({ push: () => undefined }),
+}));
+void mock.module("../../../hooks/use-chat-navigation-store", () => ({
+  useChatNavigationStore: <T,>(
+    selector: (state: { currentRootFolderId: DefaultFolderId }) => T,
+  ): T => selector({ currentRootFolderId: mockRootFolderId }),
 }));
 void mock.module("../../../../models/uncensored-consent/hooks", () => ({
   refreshPublicFolderConsent: () => undefined,
@@ -91,6 +99,47 @@ it("never reads votes of a thread this tab knows was deleted", async () => {
     });
     expect(readVote).not.toHaveBeenCalled();
   } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    dom.window.close();
+  }
+});
+
+it("never reads votes of a private thread for a public guest (prod rQv3kay2zekeeVJp)", async () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", {
+    url: "http://localhost",
+  });
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    navigator: dom.window.navigator,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+  const { act } = await import("react");
+  const { createRoot } = await import("react-dom/client");
+  const { ThreadHeaderVote } = await import("./widget");
+  const root = createRoot(dom.window.document.createElement("div"));
+  const threadId = crypto.randomUUID();
+  readVote.mockClear();
+  mockUser = { isPublic: true };
+  mockRootFolderId = DefaultFolderId.PRIVATE;
+
+  try {
+    await act(async () => {
+      root.render(<ThreadHeaderVote threadId={threadId} />);
+    });
+    expect(readVote).not.toHaveBeenCalled();
+
+    // Switching to PUBLIC allows the guest vote read.
+    mockRootFolderId = DefaultFolderId.PUBLIC;
+    await act(async () => {
+      root.render(<ThreadHeaderVote threadId={threadId} />);
+    });
+    expect(readVote.mock.calls).toEqual([[threadId]]);
+  } finally {
+    mockUser = { isPublic: false };
+    mockRootFolderId = DefaultFolderId.PUBLIC;
     await act(async () => {
       root.unmount();
     });

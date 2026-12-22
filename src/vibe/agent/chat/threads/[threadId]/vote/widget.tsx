@@ -1,5 +1,6 @@
 "use client";
 
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";
@@ -18,6 +19,7 @@ import { type JSX, useRef, useState } from "react";
 
 import { refreshPublicFolderConsent } from "../../../../models/uncensored-consent/hooks";
 import { useChatStore } from "../../../hooks/store";
+import { useChatNavigationStore } from "../../../hooks/use-chat-navigation-store";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -174,6 +176,13 @@ export function ThreadHeaderVote({
   const isDeleted = useChatStore((state) =>
     state.deletedThreadIds.has(threadId),
   );
+  const rootFolderId = useChatNavigationStore(
+    (state) => state.currentRootFolderId,
+  );
+  // Guests cannot read private threads (prod rQv3kay2zekeeVJp): skip the vote
+  // request instead of firing an automatic 404 on a logged-out private URL.
+  const isPrivateForGuest =
+    user.isPublic && rootFolderId === DefaultFolderId.PRIVATE;
   const votes = useEndpoint(
     { GET: definition.GET },
     {
@@ -182,7 +191,7 @@ export function ThreadHeaderVote({
         queryOptions: {
           // Sending the first message adopts a provisional ID before the
           // server creates the thread. The vote read needs the persisted row.
-          enabled: !isPendingCreate && !isDeleted,
+          enabled: !isPendingCreate && !isDeleted && !isPrivateForGuest,
           staleTime: 0,
           onError: ({ error }) => {
             // Deleted elsewhere (another tab or device) while this tab
@@ -205,7 +214,7 @@ export function ThreadHeaderVote({
     user,
   );
   const data = votes.read.data;
-  if (isPendingCreate || isDeleted || !data) {
+  if (isPendingCreate || isDeleted || isPrivateForGuest || !data) {
     return null;
   }
 
