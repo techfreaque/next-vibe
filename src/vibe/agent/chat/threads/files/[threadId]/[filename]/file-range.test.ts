@@ -34,7 +34,10 @@ const waveHeader = Buffer.from(
 const waveBytes = Buffer.concat([waveHeader, pcmBytes]);
 const cacheControl = "private, no-cache";
 const fixtureEnv = { CHAT_STORAGE_TYPE: "filesystem", CHAT_STORAGE_PATH: "" };
-type QueryRow = { leadId: string } | { convertedUserId: string | null };
+type QueryRow =
+  | { leadId: string }
+  | { userId: string }
+  | { convertedUserId: string | null };
 type QueryResult = Promise<QueryRow[]> & {
   limit: () => Promise<QueryRow[]>;
 };
@@ -43,7 +46,7 @@ function queryResult(rows: QueryRow[]): QueryResult {
     limit: (): Promise<QueryRow[]> => Promise.resolve(rows),
   });
 }
-let linkedLeadResult: Array<{ leadId: string }> = [];
+let linkedLeadResult: Array<{ leadId: string } | { userId: string }> = [];
 let fileLeadResult: Array<{ convertedUserId: string | null }> = [];
 const threadQuery = {
   from: (table: PgTable): { where: () => QueryResult } => ({
@@ -1088,4 +1091,63 @@ test("signed links are issued only for files the caller may read", async () => {
     success: true,
     data: { urls: [], missingReasons: { "not-available": 1 } },
   });
+});
+
+test("records whether a guest caller's lead links to an account-owned file owner (prod h_Kv9XhlWiAEuW3q)", async () => {
+  const { ChatFileRepository } = await import("./repository");
+  const { scopedTranslation } = await import("./i18n");
+  const { getStorageAdapter } = await import("../../../../storage");
+
+  const accountThreadId = crypto.randomUUID();
+  const ownerAccountId = "44444444-4444-4444-8444-444444444444";
+  const guestLeadId = "55555555-5555-4555-8555-555555555555";
+  const uploaded = await getStorageAdapter().uploadFile(bytes, {
+    filename: "studio.webp",
+    mimeType: "image/webp",
+    threadId: accountThreadId,
+    userId: ownerAccountId,
+  });
+  const accountFilename = path.basename(uploaded.url);
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+
+  try {
+    linkedLeadResult = [{ userId: ownerAccountId }];
+    const request = new NextRequest(`http://localhost${uploaded.url}`, {
+      headers: {
+        referer: "http://localhost/en-GLOBAL/create",
+        "sec-fetch-dest": "image",
+        "sec-fetch-site": "same-origin",
+      },
+    });
+    const denied = await ChatFileRepository.getFileResponse(
+      { threadId: accountThreadId, filename: accountFilename },
+      {
+        isPublic: true,
+        leadId: guestLeadId,
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      logger,
+      scopedTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
+      request,
+    );
+    expect(denied).toMatchObject({ success: false });
+    expect(error).toHaveBeenCalledWith(
+      "Chat file owner mismatch without a server thread",
+      expect.objectContaining({
+        isPublic: true,
+        hasFileLeadId: false,
+        hasFileUploadedBy: true,
+        refusalDetail: expect.objectContaining({
+          refererPage: "create",
+          destination: "image",
+          guestCallerAccountRelation: "linked-to-owner",
+        }),
+      }),
+    );
+  } finally {
+    linkedLeadResult = [];
+    error.mockRestore();
+  }
 });

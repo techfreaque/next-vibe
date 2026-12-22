@@ -21,7 +21,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { leadLeadLinks, leads } from "next-vibe/identity/lead/db";
+import {
+  leadLeadLinks,
+  leads,
+  userLeadLinks,
+} from "next-vibe/identity/lead/db";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
@@ -408,6 +412,51 @@ export class ChatFileRepository {
         )
         .limit(1);
       return link?.reason ?? "none";
+    } catch {
+      return "lookup-failed";
+    }
+  }
+
+  /**
+   * How a guest caller's lead relates to an account-owned file (prod
+   * h_Kv9XhlWiAEuW3q: guests on /create requesting signed-in images).
+   * Diagnostic only: never grants access.
+   */
+  private static async describeGuestCallerAccountRelation(
+    fileUploadedBy: string | undefined,
+    callerLeadId: string | undefined,
+  ): Promise<string | null> {
+    if (
+      !fileUploadedBy ||
+      !callerLeadId ||
+      !isThreadNamespaceCandidate(fileUploadedBy) ||
+      !isThreadNamespaceCandidate(callerLeadId)
+    ) {
+      return null;
+    }
+    try {
+      const links = await db
+        .select({ userId: userLeadLinks.userId })
+        .from(userLeadLinks)
+        .where(eq(userLeadLinks.leadId, callerLeadId))
+        .limit(5);
+      if (links.some(({ userId }) => userId === fileUploadedBy)) {
+        return "linked-to-owner";
+      }
+      if (links.length > 0) {
+        return "linked-to-other";
+      }
+      const [lead] = await db
+        .select({ convertedUserId: leads.convertedUserId })
+        .from(leads)
+        .where(eq(leads.id, callerLeadId))
+        .limit(1);
+      if (!lead?.convertedUserId) {
+        return "unlinked";
+      }
+      return lead.convertedUserId === fileUploadedBy
+        ? "converted-to-owner"
+        : "converted-to-other";
     } catch {
       return "lookup-failed";
     }
@@ -835,6 +884,13 @@ export class ChatFileRepository {
                 user.leadId,
               )
             : null;
+          const guestCallerAccountRelation =
+            user.isPublic && !fileMetadata.leadId && fileMetadata.uploadedBy
+              ? await ChatFileRepository.describeGuestCallerAccountRelation(
+                  fileMetadata.uploadedBy,
+                  user.leadId,
+                )
+              : null;
           logger.error("Chat file owner mismatch without a server thread", {
             isPublic: user.isPublic,
             hasFileLeadId: !!fileMetadata.leadId,
@@ -855,6 +911,9 @@ export class ChatFileRepository {
               linkedLeadMatchesFile,
               ...(fileLeadAccountState ? { fileLeadAccountState } : {}),
               ...(guestFileLeadRelation ? { guestFileLeadRelation } : {}),
+              ...(guestCallerAccountRelation
+                ? { guestCallerAccountRelation }
+                : {}),
               ...(request
                 ? {}
                 : {
