@@ -152,10 +152,17 @@ export class CortexWriteRepository {
           pathDepth,
           refusalDetail: pathDetail,
         });
-        return fail({
-          message: t("post.errors.forbidden.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+        const refusal = withRouteFailureSource(
+          fail({
+            message: t("post.errors.forbidden.title"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "handler-result",
+          "cortex-write-unrecognized-virtual-mount",
+          { pathDepth },
+        );
+        markHttpRefusalReported(refusal);
+        return refusal;
       }
       try {
         const { resolveVirtualRead, resolveVirtualWrite } =
@@ -267,11 +274,16 @@ export class CortexWriteRepository {
               documentsRoot: `${roots.documents}/`,
               memoriesRoot: `${roots.memories}/`,
             });
+      const denialCode =
+        reason === "read-only-mount"
+          ? "cortex-write-read-only-mount"
+          : "cortex-write-outside-mounts";
+      const pathDepth = path.split("/").length - 1;
       const logContext = {
         endpoint: "cortex-write",
         mount: mountPrefix ?? undefined,
         relayed,
-        pathDepth: path.split("/").length - 1,
+        pathDepth,
         refusalDetail: pathDetail,
         reason,
       };
@@ -284,18 +296,30 @@ export class CortexWriteRepository {
           OperationalOutcome.CORTEX_WRITE_UNWRITABLE_PATH_REFUSED,
           logContext,
         );
-        const refusal = fail({
-          message,
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+        const refusal = withRouteFailureSource(
+          fail({
+            message,
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "handler-result",
+          denialCode,
+          { pathDepth },
+        );
         markHttpRefusalReported(refusal);
         return refusal;
       }
       logger.warn("Cortex write denied", logContext);
-      return fail({
-        message,
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+      const refusal = withRouteFailureSource(
+        fail({
+          message,
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "handler-result",
+        denialCode,
+        { pathDepth },
+      );
+      markHttpRefusalReported(refusal);
+      return refusal;
     }
 
     // Don't allow writing to root prefixes directly

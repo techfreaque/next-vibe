@@ -134,3 +134,48 @@ it("answers a skill file write for a missing skill with a counted not-found", as
     { endpoint: "cortex-write", pathDepth: 2, relayed: false },
   );
 });
+
+it("tags outside-mounts refusals with a typed denial code and marks the HTTP refusal reported", async () => {
+  const { CortexWriteRepository } = await import("./repository");
+  const { hasReportedHttpRefusal, httpFailureSource } =
+    await import("next-vibe/logger/security-event");
+  const warn = mock<EndpointLogger["warn"]>();
+  const logger = { ...createEndpointLogger(false, defaultLocale), warn };
+  const userId = "c8d910af-b361-4b3d-9374-e894d0a17929";
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const result = await CortexWriteRepository.writeFile({
+    userId,
+    user: {
+      id: userId,
+      isPublic: false,
+      leadId: "bc23e53d-cfb2-4023-b73e-92c384f90e2e",
+      roles: [UserPermissionRole.CUSTOMER],
+    },
+    locale: defaultLocale,
+    path: "bare-note.md",
+    content: "fixture",
+    logger,
+    t,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
+  });
+  expect(httpFailureSource(result)).toMatchObject({
+    denialCode: "cortex-write-outside-mounts",
+    evidence: { pathDepth: 1 },
+  });
+  if (!result.success) {
+    expect(hasReportedHttpRefusal(result)).toBe(true);
+  }
+  expect(warn).toHaveBeenCalledWith(
+    "Cortex write denied",
+    expect.objectContaining({
+      endpoint: "cortex-write",
+      reason: "outside-mounts",
+      pathDepth: 1,
+    }),
+  );
+});
