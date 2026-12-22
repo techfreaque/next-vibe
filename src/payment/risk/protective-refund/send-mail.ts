@@ -120,6 +120,7 @@ export async function sendProtectiveRefundNotice(
     if (!result.ok) {
       logger.error("Protective refund notice could not be confirmed", {
         caseId,
+        detail: result.detail,
       });
       return "unconfirmed";
     }

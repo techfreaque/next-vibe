@@ -1,6 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { render } from "@react-email/render";
-import { afterAll, beforeAll, expect, it, mock } from "bun:test";
+import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -25,6 +25,7 @@ void mock.module("../../refund/ops-mail", () => ({
     return Promise.resolve();
   },
 }));
+let nextMailResult: PlatformMailResult = { ok: true, detail: "sent" };
 void mock.module("@/messenger/system-mailbox/platform-send", () => ({
   PLATFORM_SENDER: "billing@example.test",
   isProductionMailer: (): boolean => false,
@@ -32,7 +33,7 @@ void mock.module("@/messenger/system-mailbox/platform-send", () => ({
     message: PlatformMailInput,
   ): Promise<PlatformMailResult> => {
     messages.push(message);
-    return Promise.resolve({ ok: true, detail: "sent" });
+    return Promise.resolve(nextMailResult);
   },
 }));
 
@@ -87,4 +88,36 @@ it("claims one grouped customer notice and shows the confirmed GBP amounts", asy
   expect(body).toContain("Appeal with ID check");
   expect(body).toContain("ended the plan it paid for");
   expect(body).not.toContain("reply to this email");
+});
+
+it("records the platform mailer failure detail when the notice cannot be confirmed", async () => {
+  const { sendProtectiveRefundNotice } = await import("./send-mail");
+  const failedCaseId = crypto.randomUUID();
+  await pg.exec(
+    `INSERT INTO payment_protective_refund_cases (id, user_id) VALUES ('${failedCaseId}', '${owner}');`,
+  );
+  nextMailResult = {
+    ok: false,
+    detail: "SMTP 421 temporary relay refusal",
+  };
+  const errorSpy = spyOn(logger, "error").mockImplementation(() => undefined);
+  try {
+    const outcome = await sendProtectiveRefundNotice(
+      failedCaseId,
+      owner,
+      [{ amountMinor: 500, currency: "EUR" }],
+      logger,
+    );
+    expect(outcome).toBe("unconfirmed");
+    expect(errorSpy).toHaveBeenCalledWith(
+      "Protective refund notice could not be confirmed",
+      {
+        caseId: failedCaseId,
+        detail: "SMTP 421 temporary relay refusal",
+      },
+    );
+  } finally {
+    nextMailResult = { ok: true, detail: "sent" };
+    errorSpy.mockRestore();
+  }
 });
