@@ -2777,6 +2777,17 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
   expect((await middleware(beacon("203.0.113.145", true), options)).status).toBe(401);
   expect((await middleware(beacon("203.0.113.146", false), options)).status).toBe(401);
 
+  // A client-log POST with the document receipt header alone (no build id,
+  // no document-lead header, prod 2026-12-22 06:57 CUkIka1o6I-MdYkE) is also
+  // proven to come from our own page after cookies were dropped.
+  const receiptOnlyHeaders = appRead("203.0.113.149", false).headers;
+  receiptOnlyHeaders.set(DOCUMENT_EDGE_REQUEST_HEADER, crypto.randomUUID());
+  const receiptOnlyClientLog = new NextRequest(
+    new URL(`/api/${defaultLocale}/vibe/logger/error-monitor/client-log`, "https://example.test"),
+    { method: "POST", headers: receiptOnlyHeaders },
+  );
+  expect((await middleware(receiptOnlyClientLog, options)).status).toBe(401);
+
   // Firefox reports mode "same-origin" for the page's lead-tracking beacon
   // (prod 2026-12-10 13:15, CUkIka1o6I-MdYkE): still our own page.
   const sameOriginModeHeaders = appRead("203.0.113.147", true).headers;
@@ -2810,6 +2821,14 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
         method: "POST",
         telemetryEndpoint: "analytics/web-vitals",
         httpCaller: expect.objectContaining({ ip: "203.0.113.145" }),
+      }),
+    ],
+    [
+      OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+      expect.objectContaining({
+        method: "POST",
+        telemetryEndpoint: "vibe/logger/error-monitor/client-log",
+        httpCaller: expect.objectContaining({ ip: "203.0.113.149" }),
       }),
     ],
     [

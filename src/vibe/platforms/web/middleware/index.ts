@@ -1387,13 +1387,16 @@ export async function middleware(
         refererMatchesPublicApp === true &&
         (request.headers.has(PAGE_BUILD_HEADER_NAME) ||
           (cookielessTelemetry !== null &&
-            request.headers.has(DOCUMENT_LEAD_HEADER)))
+            (request.headers.has(DOCUMENT_LEAD_HEADER) ||
+              request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER))))
       ) {
-        // A telemetry POST may lack the build header when the page could not
-        // read its build id (prod 2026-12-09 08:27 CUkIka1o6I: Edge story page
-        // web-vitals, document lead state "cookie-set", no Cookie header, no
-        // build header). The document-lead header is stamped by the same
-        // client block, so it proves our SPA sent the beacon just as well.
+        // A telemetry POST may lack both the build header and document-lead
+        // header when the page could not read its build id or lead state
+        // (prod 2026-12-09 08:27 CUkIka1o6I: Edge story page web-vitals with
+        // document-lead header; prod 2026-12-22 06:57 CUkIka1o6I: Chrome
+        // threads client-log with document receipt header only). Both headers
+        // are stamped by the same client block, so either proves our SPA sent
+        // the beacon just as well.
         // Our own SPA (it stamps the page build header on every same-origin
         // call) reading after the browser dropped every cookie of this site.
         // The document that booted the page always set the 10-year lead
