@@ -379626,7 +379626,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Jalur",
-          "description": "File yang ingin dibuka. Gunakan root bahasa Anda (mis. /erinnerungen/ untuk DE, /wspomnienia/ untuk PL). Contoh: /documents/notes/ideas.md. Selalu jalur lengkap dari root, jangan hanya nama file.",
+          "description": "File yang ingin dibuka. Gunakan root bahasa Anda (mis. /erinnerungen/ untuk DE, /wspomnienia/ untuk PL). Contoh: /documents/notes/ideas.md. Selalu jalur lengkap ke file dari root, bukan folder (gunakan cortex-list untuk folder) atau hanya nama file.",
           "columns": 12,
           "schema": {
             "def": {

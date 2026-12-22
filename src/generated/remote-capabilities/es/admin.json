@@ -743266,7 +743266,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Ruta",
-          "description": "Qué archivo. Usa la raíz de tu idioma (por ejemplo /erinnerungen/ para DE, /wspomnienia/ para PL). Ejemplo: /documentos/notas/ideas.md. Siempre la ruta completa desde la raíz, nunca solo el nombre del archivo.",
+          "description": "Qué archivo. Usa la raíz de tu idioma (por ejemplo /erinnerungen/ para DE, /wspomnienia/ para PL). Ejemplo: /documentos/notas/ideas.md. Siempre la ruta completa de un archivo desde la raíz, nunca una carpeta (usa cortex-list para carpetas) ni solo el nombre del archivo.",
           "columns": 12,
           "schema": {
             "def": {

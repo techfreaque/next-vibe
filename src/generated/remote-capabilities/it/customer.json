@@ -379649,7 +379649,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Percorso",
-          "description": "Quale file. Usa la radice della tua lingua (ad esempio /erinnerungen/ per DE, /wspomnienia/ per PL). Esempio: /documents/notes/ideas.md. Sempre il percorso completo dalla radice, mai solo il nome del file.",
+          "description": "Quale file. Usa la radice della tua lingua (ad esempio /erinnerungen/ per DE, /wspomnienia/ per PL). Esempio: /documents/notes/ideas.md. Sempre il percorso completo di un file dalla radice, mai una cartella (usa cortex-list per le cartelle) né solo il nome del file.",
           "columns": 12,
           "schema": {
             "def": {

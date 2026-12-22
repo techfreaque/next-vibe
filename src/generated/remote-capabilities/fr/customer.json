@@ -379649,7 +379649,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Chemin",
-          "description": "Quel fichier. Racines françaises : /memoires/, /documents/. Exemple : /documents/notes/idees.md. Toujours le chemin complet depuis la racine, jamais le seul nom du fichier.",
+          "description": "Quel fichier. Racines françaises : /memoires/, /documents/. Exemple : /documents/notes/idees.md. Toujours le chemin complet d'un fichier depuis la racine, jamais un dossier (utilisez cortex-list pour les dossiers) ni le seul nom du fichier.",
           "columns": 12,
           "schema": {
             "def": {

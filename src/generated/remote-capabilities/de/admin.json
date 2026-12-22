@@ -743233,7 +743233,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Pfad",
-          "description": "Welche Datei. Deutsche Wurzel: /erinnerungen/, /dokumente/. Beispiel: /dokumente/notizen/ideen.md. Immer der volle Pfad ab der Wurzel, nie nur der Dateiname.",
+          "description": "Welche Datei. Deutsche Wurzel: /erinnerungen/, /dokumente/. Beispiel: /dokumente/notizen/ideen.md. Immer der volle Dateipfad ab der Wurzel, nie ein Ordner (dafür cortex-list nutzen) oder nur der Dateiname.",
           "columns": 12,
           "schema": {
             "def": {
