@@ -101,7 +101,10 @@ class StealShed(unittest.TestCase):
             self.assertRaises(KeyboardInterrupt),
         ):
             shed_mod.main()
-        self.assertIn("host cpu busy 25% (steal 65%), vCPUs: app 1", output.getvalue())
+        self.assertIn(
+            "host cpu busy 25% (steal 65%), scheduler-charged vCPUs: app 1",
+            output.getvalue(),
+        )
         self.assertNotIn("host cpu busy 30%", output.getvalue())
 
     def test_container_cpu_names_who_held_the_cpus(self):

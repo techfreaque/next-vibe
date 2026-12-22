@@ -603,7 +603,7 @@ describe("describeHostContainerCpu", () => {
 
   it("names the containers that held the CPUs around the lag window", () => {
     expect(describeHostContainerCpu(raw, at - 1000, at + 500)).toBe(
-      "17:04:05 busy 68% steal 7%: prod-postgres 1.2, next-vibe-app 0.8 vCPU",
+      "17:04:05 busy 68% steal 7%, scheduler-charged vCPUs: prod-postgres 1.2, next-vibe-app 0.8",
     );
   });
 

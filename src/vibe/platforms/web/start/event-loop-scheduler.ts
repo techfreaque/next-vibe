@@ -677,9 +677,8 @@ export function isLagBeforeTraffic(
 
 /**
  * Host-written ring of per-container CPU (ha/edge-lb/steal-shed.py, every
- * 5 s, bind-mounted read-only). Names who held the CPUs when a lag row says
- * other host processes saturated them (prod y37fecNU3E 2026-12-19 17:04 S1:
- * 68% host busy, 2.3 s host CPU pressure vs 0.8 s in this container).
+ * 5 s, bind-mounted read-only). Shows scheduler charges alongside measured
+ * guest busy and steal when investigating lag.
  */
 export const HOST_CONTAINER_CPU_FILE = "/run/ha-host-cpu/host-cpu.json";
 
@@ -694,7 +693,7 @@ const hostContainerCpuSchema = z.object({
   ),
 });
 
-/** Samples overlapping [fromMs - 5 s, toMs + 5 s], e.g. "17:04:05 busy 68% steal 7%: prod-postgres 1.2 vCPU, ...". */
+/** Samples overlapping [fromMs - 5 s, toMs + 5 s]. Container scheduler charges can include steal. */
 export function describeHostContainerCpu(
   raw: string,
   fromMs: number,
@@ -719,7 +718,7 @@ export function describeHostContainerCpu(
       const containers = Object.entries(sample.containers)
         .map(([name, vcpus]) => `${name} ${String(vcpus)}`)
         .join(", ");
-      return `${time} busy ${String(sample.busyPct)}% steal ${String(sample.stealPct)}%: ${containers} vCPU`;
+      return `${time} busy ${String(sample.busyPct)}% steal ${String(sample.stealPct)}%, scheduler-charged vCPUs: ${containers}`;
     });
   return lines.length > 0 ? lines.join("; ") : undefined;
 }

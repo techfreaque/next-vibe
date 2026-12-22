@@ -105,7 +105,11 @@ def container_name(container, cache, directory=DOCKER_CONTAINERS_DIR):
 
 
 def container_cpu_sample(previous, current, elapsed_s, names):
-    """vCPUs each container used between two usage readings, busiest first."""
+    """Scheduler-charged vCPUs between readings, highest first.
+
+    On kernels without PARAVIRT_TIME_ACCOUNTING these charges can include
+    stolen time. The aggregate /proc/stat counters measure guest busy and steal.
+    """
     if elapsed_s <= 0:
         return []
     used = []
@@ -238,7 +242,8 @@ def main():
         if busy_pct >= CONTAINER_CPU_BUSY_PCT or pct >= shed.enter_pct:
             top = ", ".join(f"{name} {vcpus:g}" for name, vcpus in containers[:5])
             print(
-                f"host cpu busy {busy_pct}% (steal {pct}%), vCPUs: {top or 'unmeasured'}",
+                f"host cpu busy {busy_pct}% (steal {pct}%), "
+                f"scheduler-charged vCPUs: {top or 'unmeasured'}",
                 flush=True,
             )
         event = shed.observe(now, pct)
