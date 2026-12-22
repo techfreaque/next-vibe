@@ -327,6 +327,8 @@ export class LoginRepository {
               ? await readDeliveryPolicyReceipt(
                   pending.email,
                   pending.messageId,
+                  pending.id,
+                  logger,
                 )
               : null;
           const response = withRouteFailureSource(

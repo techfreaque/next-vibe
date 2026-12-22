@@ -995,12 +995,14 @@ export class NOWPaymentsProvider implements PaymentProvider {
     retryDelaysMs: readonly number[] = NOWPaymentsProvider.STATUS_RETRY_DELAYS_MS,
   ): Promise<ResponseType<NOWPaymentsPaymentStatus>> {
     const { t } = scopedTranslation.scopedT(locale);
-    const context = { paymentId, expectedInvoiceId, apiUrl: this.apiUrl };
+    const context = { provider: "NOWPayments", paymentId, expectedInvoiceId };
+    let attempts = 0;
     try {
       let response: Response | undefined;
       let lastErrorText = "";
       const maxAttempts = retryDelaysMs.length + 1;
       for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        attempts = attempt + 1;
         // oxlint-disable-next-line restricted/no-raw-fetch -- external API
         response = await fetch(`${this.apiUrl}/payment/${paymentId}`, {
           method: "GET",
@@ -1011,12 +1013,22 @@ export class NOWPaymentsProvider implements PaymentProvider {
         if (response.ok) {
           break;
         }
-        lastErrorText = await response.text();
         const isTransient =
           response.status === 429 ||
           (response.status >= 500 && response.status <= 599);
         const delayMs = retryDelaysMs[attempt];
-        if (!isTransient || delayMs === undefined) {
+        const willRetry = isTransient && delayMs !== undefined;
+        const ray = response.headers.get("cf-ray");
+        logger.error("NOWPayments payment status request failed", {
+          ...context,
+          status: response.status,
+          attempt: attempts,
+          maxAttempts,
+          willRetry,
+          cfRay: ray && /^[a-f0-9]{16}(?:-[A-Z]{3})?$/.test(ray) ? ray : null,
+        });
+        lastErrorText = await response.text();
+        if (!willRetry) {
           break;
         }
         await new Promise<void>((resolve) => {
@@ -1035,11 +1047,6 @@ export class NOWPaymentsProvider implements PaymentProvider {
             )
           : { isHtmlPage: false, summary: lastErrorText };
         const detail = upstream.isHtmlPage ? upstream.summary : lastErrorText;
-        logger.error("NOWPayments payment status request failed", {
-          ...context,
-          status,
-          error: detail,
-        });
         return fail({
           message: t("errors.paymentStatusFailed.detail", { error: detail }),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
@@ -1066,6 +1073,12 @@ export class NOWPaymentsProvider implements PaymentProvider {
       }
       const paymentStatus = parsedStatus.data;
 
+      if (attempts > 1) {
+        logger.info("NOWPayments payment status request recovered", {
+          ...context,
+          attempts,
+        });
+      }
       logger.debug("Retrieved NOWPayments payment status", {
         paymentId,
         status: paymentStatus.payment_status,
@@ -1075,7 +1088,8 @@ export class NOWPaymentsProvider implements PaymentProvider {
     } catch (error) {
       logger.error("Failed to get NOWPayments payment status", {
         ...context,
-        error: parseError(error),
+        attempt: attempts,
+        errorType: error instanceof Error ? error.name : "UnknownError",
       });
       return fail({
         message: t("errors.paymentStatusFailed.detail", {

@@ -7,6 +7,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { isFinanceProductionInstance } from "../../env";
@@ -36,6 +37,13 @@ export async function maintainBankFeeds(
       .where(eq(bankFeedMappings.daily, true))
       .orderBy(asc(bankFeedMappings.id));
     for (const feed of feeds) {
+      const evidence = {
+        provider: "enable-banking",
+        operation: "daily-feed-sync",
+        mappingId: feed.id,
+        companyId: feed.companyId,
+        accountId: feed.accountId,
+      };
       try {
         const result = await syncBankFeed(
           feed.actorId,
@@ -53,9 +61,17 @@ export async function maintainBankFeeds(
           completed++;
         } else {
           failed++;
+          logger.error("Daily bank feed sync failed", {
+            ...evidence,
+            errorKey: result.errorType.errorKey,
+          });
         }
-      } catch {
+      } catch (error) {
         failed++;
+        logger.error("Daily bank feed sync rejected", {
+          ...evidence,
+          ...(error instanceof Error ? databaseFailureDiagnostics(error) : {}),
+        });
       }
     }
   }

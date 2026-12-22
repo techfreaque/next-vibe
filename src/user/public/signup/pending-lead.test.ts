@@ -1458,7 +1458,7 @@ it("keeps an explicit sender block on the dispatch without adding recipient supp
     },
     receivedAt, mailbox, null, defaultLocale, t, logger,
   )).toBe(1);
-  expect(await readDeliveryPolicyReceipt(recipient, messageId)).toEqual({
+  expect(await readDeliveryPolicyReceipt(recipient, messageId, crypto.randomUUID(), logger)).toEqual({
     provider: "example.com", smtpStatus: "5.7.1", block: "sender-blocklisted",
   });
   expect((await pg.query(

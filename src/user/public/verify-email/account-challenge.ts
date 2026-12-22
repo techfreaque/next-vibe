@@ -162,11 +162,19 @@ export async function requestAccountChallenge(
   }
 
   const delivery = await deliver(user, { code, token }, locale, logger).catch(
-    () => ({
-      messageId: null,
-      bounced: false,
-      errorKey: ErrorResponseTypes.EMAIL_ERROR.errorKey,
-    }),
+    (error: Error) => {
+      logger.error("Account verification email dispatch rejected", {
+        userId: user.id,
+        mode,
+        provider: "smtp",
+        errorType: error instanceof Error ? error.name : "UnknownError",
+      });
+      return {
+        messageId: null,
+        bounced: false,
+        errorKey: ErrorResponseTypes.EMAIL_ERROR.errorKey,
+      };
+    },
   );
   const { messageId, bounced } = delivery;
   // The send layer held the mail back for its destination's pace

@@ -594,7 +594,16 @@ export class SignupRepository {
           .from(pendingSignups)
           .where(eq(pendingSignups.id, data.pendingId))
           .limit(1)
-          .catch(() => null);
+          .catch((error: Error) => {
+            logger.warn(
+              "Signup confirmation could not check pending row existence",
+              {
+                pendingId: data.pendingId,
+                ...databaseFailureDiagnostics(error),
+              },
+            );
+            return null;
+          });
         let lastPendingEvent:
           | (typeof signupEvents.$inferSelect)["type"]
           | null = null;
@@ -617,7 +626,16 @@ export class SignupRepository {
             )
             .orderBy(desc(signupEvents.occurredAt))
             .limit(1)
-            .catch(() => null);
+            .catch((error: Error) => {
+              logger.warn(
+                "Signup confirmation could not read the latest signup event",
+                {
+                  pendingId: data.pendingId,
+                  ...databaseFailureDiagnostics(error),
+                },
+              );
+              return null;
+            });
           lastPendingEvent = events?.[0]?.type ?? null;
           lastPendingEventAgeMs = events?.[0]
             ? Date.now() - events[0].occurredAt.getTime()

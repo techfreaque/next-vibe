@@ -3,6 +3,7 @@ import "server-only";
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { errorLogAlertState } from "next-vibe/logger/error-monitor/alert/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -56,6 +57,8 @@ function deliveryPolicyIdentity(
 export async function readDeliveryPolicyReceipt(
   email: string,
   messageId: string,
+  pendingId: string,
+  logger: EndpointLogger,
 ): Promise<{
   provider: string;
   smtpStatus: string;
@@ -79,7 +82,14 @@ export async function readDeliveryPolicyReceipt(
       ),
     )
     .limit(2)
-    .catch(() => []);
+    .catch((error: Error) => {
+      logger.warn("Could not read the signup delivery policy receipt", {
+        pendingId,
+        provider: identity.provider,
+        ...databaseFailureDiagnostics(error),
+      });
+      return [];
+    });
   const error = rows.length === 1 ? rows[0]?.error : null;
   const match = error?.startsWith(identity.prefix)
     ? /^(5\.7\.\d{1,3})(?: (S3150|sender-blocklisted))?$/.exec(

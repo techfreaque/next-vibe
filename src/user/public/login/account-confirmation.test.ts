@@ -48,6 +48,27 @@ const loginT = scopedTranslation.scopedT(defaultLocale).t;
 const verifyT = verifyTranslation.scopedT(defaultLocale).t;
 const cleanup: Array<{ id: string; email: string }> = [];
 
+it("reports a rejected verification dispatch without exposing the recipient", async () => {
+  const { user, email } = await legacyAccount();
+  const error = vi.fn<typeof logger.error>();
+  const result = await requestAccountChallenge(
+    { ...user, email, privateName: "Fixture" },
+    "notice",
+    defaultLocale,
+    { ...logger, error },
+    () => Promise.reject(new TypeError(`SMTP failure for ${email}`)),
+  );
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.EMAIL_ERROR,
+  });
+  expect(error).toHaveBeenCalledWith(
+    "Account verification email dispatch rejected",
+    { userId: user.id, mode: "notice", provider: "smtp", errorType: "TypeError" },
+  );
+  expect(JSON.stringify(error.mock.calls)).not.toContain(email);
+});
+
 afterEach(async () => {
   for (const { id, email } of cleanup.splice(0)) {
     resetPaidCache(id);
