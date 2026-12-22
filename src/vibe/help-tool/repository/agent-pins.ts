@@ -286,13 +286,21 @@ export async function resolveAgentPins(params: {
       filteredMeta,
     };
   } catch (error) {
+    const databaseFailure =
+      stage === "read-user-settings" && error instanceof Error
+        ? (
+            await import("../../database/error-diagnostics")
+          ).databaseFailureDiagnostics(error)
+        : undefined;
     logger.warn("Unable to load tool preferences", {
       stage,
       filter: statsFilter,
       viewAsRole: viewAsRole !== undefined,
       hasChatSkill: Boolean(chatContext?.chatSkillId),
       hasChatFavorite: Boolean(chatContext?.chatFavoriteId),
-      message: error instanceof Error ? error.message : String(error),
+      ...(databaseFailure
+        ? { databaseFailure }
+        : { message: error instanceof Error ? error.message : String(error) }),
     });
     // Favorite fetch failed - fall through with unfiltered list
     return fallback;
