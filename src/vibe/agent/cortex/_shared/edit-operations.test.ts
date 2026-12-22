@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { applyTolerantFindReplace, closestLines } from "./edit-operations";
+import {
+  applyTolerantFindReplace,
+  closestLines,
+  diagnoseFindMiss,
+} from "./edit-operations";
 
 describe("applyTolerantFindReplace", () => {
   it("keeps exact replace-all", () => {
@@ -30,6 +34,55 @@ describe("applyTolerantFindReplace", () => {
       applyTolerantFindReplace("one  two\none two", "one\ttwo", "x")
         .replacements,
     ).toBe(0);
+  });
+
+  it("accepts a unique match that differs only in typographic dashes", () => {
+    const file = "# Notes\n\n- status — draft\n";
+    const result = applyTolerantFindReplace(
+      file,
+      "status - draft",
+      "status - final",
+    );
+    expect(result).toEqual({
+      content: "# Notes\n\n- status - final\n",
+      replacements: 1,
+      tolerant: true,
+    });
+  });
+
+  it("strips copied line-number prefixes from closestLines when uniquely matching", () => {
+    const file = ["# Profile", "Name: Sam", "Likes green tea", "Lives in Graz"].join("\n");
+    const result = applyTolerantFindReplace(
+      file,
+      "2: Name: Sam\n3: Likes green tea",
+      "Name: Sam\nLikes black tea",
+    );
+    expect(result).toEqual({
+      content: ["# Profile", "Name: Sam", "Likes black tea", "Lives in Graz"].join("\n"),
+      replacements: 1,
+      tolerant: true,
+    });
+  });
+
+  it("diagnoses find misses structurally without exposing text", () => {
+    expect(diagnoseFindMiss("one  two\none two", "one\ttwo")).toEqual({
+      findChars: 7,
+      findLines: 1,
+      contentChars: 16,
+      contentLines: 2,
+      tolerantMatches: 2,
+      hasPreviewDot: false,
+      hasLineNumberPrefix: false,
+    });
+    expect(diagnoseFindMiss("hello", "1: preview · snippet")).toEqual({
+      findChars: 20,
+      findLines: 1,
+      contentChars: 5,
+      contentLines: 1,
+      tolerantMatches: 0,
+      hasPreviewDot: true,
+      hasLineNumberPrefix: true,
+    });
   });
 });
 

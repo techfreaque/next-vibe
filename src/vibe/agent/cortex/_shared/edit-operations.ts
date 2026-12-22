@@ -22,24 +22,72 @@ export function applyFindReplace(
   };
 }
 
-/** Typographic quotes a model may write for their plain forms (and back). */
-const QUOTE_CLASS: Readonly<Record<string, string>> = {
+/** Typographic quotes and dashes a model may write for their plain forms (and back). */
+const TYPOGRAPHIC_CLASS: Readonly<Record<string, string>> = {
   "'": "['\u2018\u2019]",
   "\u2018": "['\u2018\u2019]",
   "\u2019": "['\u2018\u2019]",
   '"': '["\u201C\u201D]',
   "\u201C": '["\u201C\u201D]',
   "\u201D": '["\u201C\u201D]',
+  "-": "[-\u2013\u2014]",
+  "\u2013": "[-\u2013\u2014]",
+  "\u2014": "[-\u2013\u2014]",
 };
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+const LINE_NUMBER_PREFIX = /^\s*\d+:\s?/;
+
+/**
+ * True when every non-empty line in `text` starts with a `12: ` line-number
+ * prefix (e.g. copied verbatim from `closestLines` error output).
+ */
+export function hasLineNumberPrefixes(text: string): boolean {
+  const nonEmpty = text.split("\n").filter((line) => line.trim().length > 0);
+  return (
+    nonEmpty.length > 0 &&
+    nonEmpty.every((line) => LINE_NUMBER_PREFIX.test(line))
+  );
+}
+
+function stripLineNumberPrefixes(text: string): string {
+  return text
+    .split("\n")
+    .map((line) =>
+      line.trim().length > 0 ? line.replace(LINE_NUMBER_PREFIX, "") : line,
+    )
+    .join("\n");
+}
+
+function buildTolerantPattern(trimmed: string): RegExp {
+  const pattern = trimmed
+    .split(/\s+/)
+    .map((token) =>
+      escapeRegExp(token).replace(
+        /['"\u2018\u2019\u201C\u201D\-\u2013\u2014]/g,
+        (char) => TYPOGRAPHIC_CLASS[char] ?? char,
+      ),
+    )
+    .join("\\s+");
+  return new RegExp(pattern, "g");
+}
+
+function matchTolerant(content: string, candidate: string): RegExpMatchArray[] {
+  const trimmed = candidate.trim();
+  if (trimmed.length === 0) {
+    return [];
+  }
+  return [...content.matchAll(buildTolerantPattern(trimmed))];
+}
+
 /**
  * Find-and-replace that also accepts the model's text when it differs from
- * the file only in whitespace (spaces, tabs, line endings, indentation) or
- * typographic quotes, and only when that tolerant text occurs exactly once.
+ * the file only in whitespace (spaces, tabs, line endings, indentation),
+ * typographic quotes/dashes, or `N: ` line-number prefixes copied from
+ * `closestLines`, and only when that tolerant text occurs exactly once.
  * Prod 2026-12-19: 3 of 27 "Text not found" cortex-edit calls matched the
  * file once whitespace was normalized. Exact matches keep replace-all.
  */
@@ -52,20 +100,10 @@ export function applyTolerantFindReplace(
   if (exact.replacements > 0) {
     return { ...exact, tolerant: false };
   }
-  const trimmed = find.trim();
-  if (trimmed.length === 0) {
-    return { content, replacements: 0, tolerant: false };
+  let matches = matchTolerant(content, find);
+  if (matches.length === 0 && hasLineNumberPrefixes(find)) {
+    matches = matchTolerant(content, stripLineNumberPrefixes(find));
   }
-  const pattern = trimmed
-    .split(/\s+/)
-    .map((token) =>
-      escapeRegExp(token).replace(
-        /['"\u2018\u2019\u201C\u201D]/g,
-        (char) => QUOTE_CLASS[char] ?? char,
-      ),
-    )
-    .join("\\s+");
-  const matches = [...content.matchAll(new RegExp(pattern, "g"))];
   const only = matches.length === 1 ? matches[0] : undefined;
   if (only?.index === undefined) {
     return { content, replacements: 0, tolerant: false };
@@ -77,6 +115,42 @@ export function applyTolerantFindReplace(
       content.slice(only.index + only[0].length),
     replacements: 1,
     tolerant: true,
+  };
+}
+
+/**
+ * Structural, content-free diagnostics explaining why `find` did not match
+ * `content` (e.g. ambiguous tolerant match, copied preview `·`, or line-number
+ * prefixes). Never includes file or query text.
+ */
+export function diagnoseFindMiss(
+  content: string,
+  find: string,
+): {
+  findChars: number;
+  findLines: number;
+  contentChars: number;
+  contentLines: number;
+  tolerantMatches: number;
+  hasPreviewDot: boolean;
+  hasLineNumberPrefix: boolean;
+} {
+  const hasPrefix = hasLineNumberPrefixes(find);
+  let tolerantMatches = matchTolerant(content, find).length;
+  if (tolerantMatches === 0 && hasPrefix) {
+    tolerantMatches = matchTolerant(
+      content,
+      stripLineNumberPrefixes(find),
+    ).length;
+  }
+  return {
+    findChars: find.length,
+    findLines: find.length === 0 ? 0 : find.split("\n").length,
+    contentChars: content.length,
+    contentLines: content.length === 0 ? 0 : content.split("\n").length,
+    tolerantMatches,
+    hasPreviewDot: find.includes("\u00B7"),
+    hasLineNumberPrefix: hasPrefix,
   };
 }
 

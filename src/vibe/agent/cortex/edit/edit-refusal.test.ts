@@ -203,9 +203,19 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
         expect(httpFailureSource(result)).toEqual({
           stage: "handler-result",
           denialCode: reason,
-          ...(reason === "cortex-edit-target-not-found" && {
-            evidence: { reason: "no-filename-match", byName: true, suggestedFileCount: 0 },
-          }),
+          evidence:
+            reason === "cortex-edit-target-not-found"
+              ? { reason: "no-filename-match", byName: true, suggestedFileCount: 0 }
+              : {
+                  findChars: 22,
+                  findLines: 1,
+                  contentChars: 16,
+                  contentLines: 1,
+                  tolerantMatches: 0,
+                  hasPreviewDot: false,
+                  hasLineNumberPrefix: false,
+                  hasClosestMatch: true,
+                },
         });
       }
     }

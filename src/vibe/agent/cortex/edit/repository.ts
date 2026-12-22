@@ -40,6 +40,7 @@ import {
   applyLineReplace,
   applyTolerantFindReplace,
   closestLines,
+  diagnoseFindMiss,
 } from "../_shared/edit-operations";
 import { serializeCortexPath } from "../_shared/path-serializer";
 import { CORTEX_LIST_ALIAS, CORTEX_WRITE_ALIAS } from "../constants";
@@ -149,6 +150,10 @@ export class CortexEditRepository {
           })
         : t("patch.errors.findNotFound", { snippet, path }),
       "cortex-edit-text-not-found",
+      {
+        ...diagnoseFindMiss(content, find),
+        hasClosestMatch: closest !== null,
+      },
     );
   }
 
@@ -395,10 +400,14 @@ export class CortexEditRepository {
     }
 
     if (node.nodeType === CortexNodeType.DIR) {
-      return fail({
-        message: t("patch.errors.validation.title"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("patch.errors.validation.title"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "cortex-edit-target-is-directory",
+      );
     }
 
     // Read, edit and write under a row lock: parallel edits of one file in
