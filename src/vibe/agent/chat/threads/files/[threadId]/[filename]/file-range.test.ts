@@ -1075,6 +1075,20 @@ test.each([
   expect(response?.status).toBe(403);
 });
 
+test("an expired signed link falls back to the caller's own cookie identity, while tampered links stay 403", async () => {
+  const expiredQuery = signedQuery(Math.floor(Date.now() / 1000) - 7 * 60 * 60);
+  const owned = await requestFile("GET", { Range: "bytes=2-4" }, true, expiredQuery);
+  expect(owned?.status).toBe(206);
+  expect(await owned?.bytes()).toEqual(new Uint8Array(bytes.subarray(2, 5)));
+
+  const tamperedQuery = signedQuery().replace(
+    /fileSig=([0-9a-f])/,
+    (_m, c: string) => `fileSig=${c === "0" ? "1" : "0"}`,
+  );
+  const tampered = await requestFile("GET", { Range: "bytes=0-1" }, true, tamperedQuery);
+  expect(tampered?.status).toBe(403);
+});
+
 test("signed links are issued only for files the caller may read", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
   const { SignedChatFileUrlsRepository } = await import("../../signed-urls/repository");

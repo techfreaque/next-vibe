@@ -662,6 +662,7 @@ export class ChatFileRepository {
     locale: CountryLanguage,
     request?: Request,
     inProcessCaller?: string,
+    suppressDenialLog = false,
   ): Promise<
     | { source: StoredFileSource }
     | {
@@ -690,7 +691,9 @@ export class ChatFileRepository {
       // Check if user has permission to view the thread (and therefore its files)
       // Note: user can be a public user (isPublic=true) or authenticated user
       if (!user) {
-        logger.error("User object not provided for file access");
+        if (!suppressDenialLog) {
+          logger.error("User object not provided for file access");
+        }
         return { source: null, denialCode: "attachment-no-identity" };
       }
 
@@ -730,11 +733,12 @@ export class ChatFileRepository {
           // getFileResponse as MISSING_THREAD_ATTACHMENT_NAVIGATED + HTML 404.
           let ownNamespaceFiles: FileMetadata[] | null = null;
           if (
-            !request ||
-            !isMissingAttachmentNavigation(
-              "attachment-no-thread-or-metadata",
-              request,
-            )
+            !suppressDenialLog &&
+            (!request ||
+              !isMissingAttachmentNavigation(
+                "attachment-no-thread-or-metadata",
+                request,
+              ))
           ) {
             const targetUrl =
               request?.url ??
@@ -926,6 +930,9 @@ export class ChatFileRepository {
             ? null
             : await hasLinkedStorageFileLead(fileMetadata.leadId, user);
         if (!directOwner && linkedLeadMatchesFile !== true) {
+          if (suppressDenialLog) {
+            return { source: null, denialCode: "attachment-owner-mismatch" };
+          }
           const requestEvidence = describeAttachmentRequest(
             request,
             data.threadId,
@@ -1060,6 +1067,12 @@ export class ChatFileRepository {
         );
 
         if (!hasAccess) {
+          if (suppressDenialLog) {
+            return {
+              source: null,
+              denialCode: "attachment-thread-access-denied",
+            };
+          }
           const accessDeniedMeta = {
             userId: user.id || "public",
             isPublic: user.isPublic,
@@ -1328,21 +1341,49 @@ export class ChatFileRepository {
       });
     if (request) {
       const requestQuery = new URL(request.url).searchParams;
-      const lookup = hasSignedFileParams(requestQuery)
-        ? await ChatFileRepository.lookupSignedFileSource(
-            urlPathParams,
-            requestQuery,
-            request.url,
-            logger,
-            t,
-          )
-        : await ChatFileRepository.lookupFileSource(
+      let lookup:
+        | { source: StoredFileSource }
+        | { source: null; denialCode: string; refusal?: ErrorResponseType };
+      if (hasSignedFileParams(requestQuery)) {
+        lookup = await ChatFileRepository.lookupSignedFileSource(
+          urlPathParams,
+          requestQuery,
+          request.url,
+          logger,
+          t,
+        );
+        // Signed links let cookieless fetchers read a file for 6 h; cookie
+        // access still stands (signed-file-url.ts). When a genuinely signed
+        // link has only expired (prod tpWXuW0OebEvVB1r: a signed-in Safari
+        // mobile user reloading an opened image tab an hour after expiry),
+        // fall back to the caller's session/lead identity before answering 403.
+        if (
+          lookup.source === null &&
+          lookup.denialCode === "attachment-signed-link-expired" &&
+          user !== undefined
+        ) {
+          const identityLookup = await ChatFileRepository.lookupFileSource(
             urlPathParams,
             user,
             logger,
             locale,
             request,
+            undefined,
+            true,
           );
+          if (identityLookup.source !== null) {
+            lookup = identityLookup;
+          }
+        }
+      } else {
+        lookup = await ChatFileRepository.lookupFileSource(
+          urlPathParams,
+          user,
+          logger,
+          locale,
+          request,
+        );
+      }
       if (lookup.source === null) {
         if (lookup.refusal) {
           return lookup.refusal;
