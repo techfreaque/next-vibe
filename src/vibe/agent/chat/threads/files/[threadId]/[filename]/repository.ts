@@ -797,36 +797,63 @@ export class ChatFileRepository {
                 ),
               ].slice(0, 5),
             };
-            logger.error(
-              "Chat file not found: no thread row and no file metadata",
-              {
-                storageType: agentEnv.CHAT_STORAGE_TYPE,
-                isPublic: user.isPublic,
-                isSkillAvatarNamespace:
-                  data.threadId === SKILL_AVATAR_STORAGE_NAMESPACE,
-                referencedByStoredRecord,
-                namespaceListing: namespaceEvidence ?? "failed",
-                namespaceIsCallerLead:
-                  !!user.leadId &&
-                  data.threadId.toLowerCase() === user.leadId.toLowerCase(),
-                refusalDetail: {
-                  ...describeAttachmentRequest(request),
-                  attachmentTargetTag: await attachmentTargetTag(
-                    targetUrl,
-                    targetUrl,
-                  ),
-                  threadIdIsUuid: isThreadNamespaceCandidate(data.threadId),
-                  namespaceReferenceLookup:
-                    namespaceReferences === undefined
-                      ? "not-applicable"
-                      : namespaceReferences === null
-                        ? "failed"
-                        : "completed",
-                  ...(request ? {} : { inProcessCaller: boundedCaller }),
+            const requestEvidence = describeAttachmentRequest(request);
+            const isExpiredIncognitoImageLoad =
+              request !== undefined &&
+              data.threadId !== SKILL_AVATAR_STORAGE_NAMESPACE &&
+              requestEvidence.fetchSite === "same-origin" &&
+              requestEvidence.destination === "image" &&
+              requestEvidence.refererPage === "threads" &&
+              requestEvidence.refererIsIncognito === true &&
+              namespaceFiles !== null &&
+              namespaceFiles.length === 0 &&
+              referencedByStoredRecord === false;
+            if (isExpiredIncognitoImageLoad) {
+              // Incognito threads live only in browser storage and leave no
+              // server tombstone when their stored files expire or are purged.
+              // A same-origin <img> load from /threads/incognito/ targeting an
+              // empty namespace with no DB references is an expired incognito
+              // image, not a server error (prod huZS_ggDR3kLCqKv).
+              logger.info(
+                OperationalOutcome.INCOGNITO_EXPIRED_IMAGE_LOAD_REFUSED,
+                {
+                  storageType: agentEnv.CHAT_STORAGE_TYPE,
+                  isPublic: user.isPublic,
                   fileExtension: knownFileExtension(data.filename),
                 },
-              },
-            );
+              );
+            } else {
+              logger.error(
+                "Chat file not found: no thread row and no file metadata",
+                {
+                  storageType: agentEnv.CHAT_STORAGE_TYPE,
+                  isPublic: user.isPublic,
+                  isSkillAvatarNamespace:
+                    data.threadId === SKILL_AVATAR_STORAGE_NAMESPACE,
+                  referencedByStoredRecord,
+                  namespaceListing: namespaceEvidence ?? "failed",
+                  namespaceIsCallerLead:
+                    !!user.leadId &&
+                    data.threadId.toLowerCase() === user.leadId.toLowerCase(),
+                  refusalDetail: {
+                    ...requestEvidence,
+                    attachmentTargetTag: await attachmentTargetTag(
+                      targetUrl,
+                      targetUrl,
+                    ),
+                    threadIdIsUuid: isThreadNamespaceCandidate(data.threadId),
+                    namespaceReferenceLookup:
+                      namespaceReferences === undefined
+                        ? "not-applicable"
+                        : namespaceReferences === null
+                          ? "failed"
+                          : "completed",
+                    ...(request ? {} : { inProcessCaller: boundedCaller }),
+                    fileExtension: knownFileExtension(data.filename),
+                  },
+                },
+              );
+            }
           }
           // An in-process tool (the AI) gets the exact paths of the files the
           // caller owns in this namespace, newest first, so its next call

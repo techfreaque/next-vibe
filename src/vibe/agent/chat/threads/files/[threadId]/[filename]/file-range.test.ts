@@ -13,6 +13,7 @@ import {
 } from "next-vibe/identity/lead/db";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   hasReportedHttpRefusal,
   httpFailureSource,
@@ -1148,6 +1149,53 @@ test("records whether a guest caller's lead links to an account-owned file owner
     );
   } finally {
     linkedLeadResult = [];
+    error.mockRestore();
+  }
+});
+
+test("counts a same-origin image load from an expired incognito thread with an empty namespace (prod huZS_ggDR3kLCqKv)", async () => {
+  const { ChatFileRepository } = await import("./repository");
+  const { scopedTranslation } = await import("./i18n");
+
+  const emptyIncognitoThreadId = crypto.randomUUID();
+  const logger = createEndpointLogger(false, defaultLocale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+
+  try {
+    const request = new NextRequest(
+      `http://localhost/api/en-GLOBAL/vibe/agent/chat/threads/files/${emptyIncognitoThreadId}/expired.webp`,
+      {
+        headers: {
+          referer: `http://localhost/en-GLOBAL/threads/incognito/${emptyIncognitoThreadId}`,
+          "sec-fetch-dest": "image",
+          "sec-fetch-site": "same-origin",
+        },
+      },
+    );
+    const denied = await ChatFileRepository.getFileResponse(
+      { threadId: emptyIncognitoThreadId, filename: "expired.webp" },
+      {
+        isPublic: true,
+        leadId,
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      logger,
+      scopedTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
+      request,
+    );
+    expect(denied).toMatchObject({ success: false });
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.INCOGNITO_EXPIRED_IMAGE_LOAD_REFUSED,
+      expect.objectContaining({
+        isPublic: true,
+        fileExtension: ".webp",
+      }),
+    );
+    expect(error).not.toHaveBeenCalled();
+  } finally {
+    info.mockRestore();
     error.mockRestore();
   }
 });
