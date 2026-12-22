@@ -295,7 +295,7 @@ export function summarizeTimerStall(
   possibleHotStacks?: string;
 } {
   const stacks = new Map<string, number>();
-  const possibleFrames: SamplingProfileStackFrame[][] = [];
+  const possibleStacks = new Map<string, number>();
   const first = traces[0]?.timestamp ?? 0;
   const last = traces.at(-1)?.timestamp ?? 0;
   let samples = 0;
@@ -313,22 +313,16 @@ export function summarizeTimerStall(
     }
     possibleSamples++;
     if (earliest < timer.startedAt || latest > timer.endedAt) {
+      // An aligned sample does not settle what the unsampled part of the
+      // delay was doing. Keep these candidates separate from exact stacks.
       if (trace.frames.length > 0) {
-        possibleFrames.push(trace.frames);
+        bump(possibleStacks, stackKey(trace.frames));
       }
       continue;
     }
     samples++;
     if (trace.frames.length > 0) {
       bump(stacks, stackKey(trace.frames));
-    }
-  }
-  // When uncertainty prevents firm attribution, retain evidence from the
-  // possible timer window without mixing it with the session's busy streak.
-  const possibleStacks = new Map<string, number>();
-  if (samples === 0) {
-    for (const frames of possibleFrames) {
-      bump(possibleStacks, stackKey(frames));
     }
   }
   return {
