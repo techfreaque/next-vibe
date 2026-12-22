@@ -8,6 +8,7 @@ import { uaFingerprintSql } from "@/leads/analytics/bot-sql";
 
 import { isPrivateAddress } from "../../core/utils/ssrf-guard";
 import { db } from "../../database";
+import { databaseFailureDiagnostics } from "../../database/error-diagnostics";
 import type { EndpointLogger } from "../../logger/types";
 import { leads, userLeadLinks } from "../lead/db";
 import { ipPoolKey } from "../lead/ip-key";
@@ -108,9 +109,12 @@ export function watchForAccessRevocation(
           cancel();
         }
       } catch (error) {
-        logger.error("Account access recheck failed", {
-          code: error instanceof Error ? error.name : typeof error,
-        });
+        logger.error(
+          "Account access recheck failed",
+          error instanceof Error
+            ? databaseFailureDiagnostics(error)
+            : { errorType: typeof error },
+        );
       } finally {
         checking = false;
       }
