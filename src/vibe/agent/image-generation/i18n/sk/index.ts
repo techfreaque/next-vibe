@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     inputMediaUrl: {
       label: "URL referenčného obrázka",
       description:
-        "Adresa obrázka, ktorý má model upraviť alebo štylizovať. Funguje iba s modelmi, ktoré prijímajú obrázky.",
+        "Voliteľná adresa existujúceho obrázka na úpravu alebo zmenu štýlu. Pri generovaní z textu ju nechaj prázdnu a nikdy si nevymýšľaj zástupnú URL. Funguje iba s modelmi, ktoré prijímajú obrázky.",
       placeholder: "https://example.com/image.jpg",
     },
     download: "Stiahnuť",

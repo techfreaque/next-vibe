@@ -55,7 +55,7 @@ export const translations = {
     inputMediaUrl: {
       label: "Reference Image URL",
       description:
-        "Image URL for image-to-image generation. The model edits or restyles this image. Only works with models that support image input.",
+        "Optional image URL for editing or restyling an existing image. Leave blank for text-to-image generation and never invent a placeholder URL. Only works with models that support image input.",
       placeholder: "https://example.com/image.jpg",
     },
     download: "Download",

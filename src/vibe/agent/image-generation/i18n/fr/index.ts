@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     inputMediaUrl: {
       label: "URL de l'image de référence",
       description:
-        "URL d'image pour la génération image vers image. Le modèle modifie ou restyle cette image. Fonctionne uniquement avec les modèles qui acceptent une image en entrée.",
+        "URL facultative d'une image existante à modifier ou restyler. Laissez ce champ vide pour une génération à partir de texte et n'inventez jamais d'URL fictive. Fonctionne uniquement avec les modèles qui acceptent une image en entrée.",
       placeholder: "https://example.com/image.jpg",
     },
     download: "Télécharger",

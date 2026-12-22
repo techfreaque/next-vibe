@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     inputMediaUrl: {
       label: "URL gambar acuan",
       description:
-        "URL gambar acuan yang akan diedit atau diberi gaya baru oleh model. Hanya tersedia untuk model yang mendukung masukan gambar.",
+        "URL opsional dari gambar yang sudah ada untuk diedit atau diubah gayanya. Kosongkan saat membuat gambar dari teks dan jangan pernah mengarang URL contoh. Hanya tersedia untuk model yang mendukung masukan gambar.",
       placeholder: "https://example.com/image.jpg",
     },
     download: "Unduh",

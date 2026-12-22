@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     inputMediaUrl: {
       label: "URL obrazu referencyjnego",
       description:
-        "Obraz źródłowy do generowania obraz-na-obraz. Model użyje go jako punktu wyjścia.",
+        "Opcjonalny adres URL istniejącego obrazu do edycji lub zmiany stylu. Zostaw puste przy generowaniu z samego tekstu i nigdy nie wymyślaj przykładowego adresu URL. Działa tylko z modelami obsługującymi obraz wejściowy.",
       placeholder: "https://przyklad.pl/obraz.jpg",
     },
     download: "Pobierz",

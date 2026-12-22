@@ -54,9 +54,9 @@ export const translations: typeof enTranslations = {
         "Rapporto dell'aspetto di uscita: 16:9 o 21:9 paesaggio, 9:16 ritratto, 4:3, 3:4, 3:2, 2:3, 1:1. Lascia vuoto per usare il predefinito salvato nello Studio; \"auto\" non invia alcun rapporto e decide il modello. Ogni modello ottiene il rapporto più vicino che supporta; il risultato riporta la larghezza reale, l'altezza e il rapporto, quindi descrivere l'immagine da quelli, mai da quello che hai chiesto. Qwen Edit lo ignora quando modifica un'immagine di riferimento e ne mantiene il formato: in quel caso lascialo vuoto.",
     },
     inputMediaUrl: {
-      label: "Immagine di riferimento URL",
+      label: "URL immagine di riferimento",
       description:
-        "Immagine URL per la generazione immagine-immagine. Il modello modifica o ridisegna questa immagine. Funziona solo con modelli che supportano l'ingresso dell'immagine.",
+        "URL facoltativo di un'immagine esistente da modificare o rielaborare. Lascia vuoto per generare da testo e non inventare mai un URL segnaposto. Funziona solo con i modelli che supportano immagini in ingresso.",
       placeholder: "https://example.com/image.jpg",
     },
     download: "Scarica",

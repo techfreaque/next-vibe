@@ -55,9 +55,9 @@ export const translations: typeof enTranslations = {
         'Relación de aspecto de salida: 16:9 o 21:9 paisaje, 9:16 retrato, 4:3, 3:4, 3:2, 2:3, 1:1. Déjalo en blanco para usar el predeterminado guardado en el Studio; "auto" no envía proporción y decide el modelo. Cada modelo obtiene la relación más cercana que soporta; el resultado reporta la anchura real, la altura y la relación, así que describir la imagen por aquellos, nunca por lo que pidió. Qwen Edit lo ignora al editar una imagen de referencia y conserva su formato, así que en ese caso déjalo vacío.',
     },
     inputMediaUrl: {
-      label: "Imagen de referencia URL",
+      label: "URL de imagen de referencia",
       description:
-        "Imagen URL para generación de imagen a imagen. El modelo edita o reestilo esta imagen. Sólo funciona con modelos que soportan la entrada de imagen.",
+        "URL opcional de una imagen existente para editarla o cambiar su estilo. Déjala vacía al generar desde texto y nunca inventes una URL de ejemplo. Solo funciona con modelos que admiten imágenes de entrada.",
       placeholder: "https://example.com/image.jpg",
     },
     download: "Descargar",

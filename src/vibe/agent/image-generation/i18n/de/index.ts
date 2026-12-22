@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     inputMediaUrl: {
       label: "Referenzbild-URL",
       description:
-        "Quellbild für Bild-zu-Bild-Generierung. Das Modell nutzt dies als Ausgangspunkt.",
+        "Optionale Bild-URL zum Bearbeiten oder Umgestalten eines vorhandenen Bildes. Bei reiner Text-zu-Bild-Generierung leer lassen und niemals eine Platzhalter-URL erfinden. Funktioniert nur mit Modellen, die Bildeingaben unterstützen.",
       placeholder: "https://beispiel.de/bild.jpg",
     },
     download: "Herunterladen",

@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     inputMediaUrl: {
       label: "URL da imagem de referência",
       description:
-        "URL da imagem que o modelo vai editar ou estilizar. Funciona só com modelos que aceitam imagens como entrada.",
+        "URL opcional de uma imagem existente para editar ou reestilizar. Deixe em branco ao gerar a partir de texto e nunca invente uma URL de exemplo. Funciona só com modelos que aceitam imagens como entrada.",
       placeholder: "https://example.com/image.jpg",
     },
     download: "Baixar",
