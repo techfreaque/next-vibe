@@ -16,10 +16,14 @@ const pg = new PGlite();
 const fixtureDb = drizzle(pg);
 const baseLogger = createEndpointLogger(false, defaultLocale);
 const loggedErrors: string[] = [];
+const deleteFailures = mock((..._args: Parameters<typeof baseLogger.error>) => undefined);
 const logger: typeof baseLogger = {
   ...baseLogger,
   error: (message, ...rest) => {
     loggedErrors.push(message);
+    if (message === "[StoragePurge] Delete failed") {
+      deleteFailures(message, ...rest);
+    }
     baseLogger.error(message, ...rest);
   },
 };
@@ -214,6 +218,12 @@ test("a failed delete keeps the job pending with its owners", async () => {
   expect(row?.leadIds).toEqual([lead]);
   expect(row?.attempts).toBe(1);
   expect(row?.lastError).toContain("fixture storage unavailable");
+  expect(deleteFailures).toHaveBeenLastCalledWith(
+    "[StoragePurge] Delete failed",
+    expect.objectContaining({
+      refusalDetail: { phase: "content", errorName: "Error", interruptedBy: null },
+    }),
+  );
 });
 
 test("the next routine run completes an indexed owner purge after retry", async () => {

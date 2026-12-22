@@ -390,12 +390,13 @@ export class StoragePurgeRepository {
           : 0;
       } else {
         progress.failed++;
-        progress.lastError = deleteError;
+        progress.lastError = deleteError.message;
         logger.error("[StoragePurge] Delete failed", {
           jobId,
           fileId: file.id,
           threadId: file.threadId,
-          error: deleteError,
+          error: deleteError.message,
+          refusalDetail: deleteError.detail,
         });
       }
     }
@@ -403,22 +404,55 @@ export class StoragePurgeRepository {
 
   /**
    * Content first: a lost metadata delete leaves a listable, retryable file.
-   * Resolves to null on success, else to the failure message.
+   * Resolves to null on success, else to the failure and the phase it reached.
    */
   private static async deleteFile(
     adapter: StorageAdapter,
     file: FileMetadata,
     abortSignal: AbortSignal | undefined,
-  ): Promise<string | null> {
+  ): Promise<{
+    message: string;
+    detail: {
+      phase: "content" | "metadata";
+      errorName: string;
+      interruptedBy: "caller" | "content-deadline" | null;
+    };
+  } | null> {
     const timeout = AbortSignal.timeout(10_000);
-    return adapter
-      .deleteFileContent(
-        file,
-        abortSignal ? AbortSignal.any([abortSignal, timeout]) : timeout,
-      )
-      .then(() => adapter.deleteFileMetadata(file))
-      .then(() => null)
-      .catch((error: Error) => parseError(error).message);
+    const signal = abortSignal
+      ? AbortSignal.any([abortSignal, timeout])
+      : timeout;
+    try {
+      await adapter.deleteFileContent(file, signal);
+    } catch (error) {
+      const parsed = parseError(error);
+      return {
+        message: parsed.message,
+        detail: {
+          phase: "content",
+          errorName: parsed.name,
+          interruptedBy: signal.aborted
+            ? signal.reason === timeout.reason && timeout.aborted
+              ? "content-deadline"
+              : "caller"
+            : null,
+        },
+      };
+    }
+    try {
+      await adapter.deleteFileMetadata(file);
+      return null;
+    } catch (error) {
+      const parsed = parseError(error);
+      return {
+        message: parsed.message,
+        detail: {
+          phase: "metadata",
+          errorName: parsed.name,
+          interruptedBy: null,
+        },
+      };
+    }
   }
 
   private static async saveProgress(
