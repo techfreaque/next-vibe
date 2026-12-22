@@ -514,7 +514,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
               ),
               mc.imageGenReference && !mc.imageGenReference.accepted
                 ? ""
-                : "To edit an image, set `inputMediaUrl` to its exact returned `imageUrl`, an absolute HTTP(S) image URL, or a storage or Cortex upload path.",
+                : "To edit an image, set `inputMediaUrl` to its exact returned `imageUrl`, a direct HTTP(S) image file URL (not a web page link; if you only have a web page, find the direct image URL or ask the user to upload it), or a storage or Cortex upload path.",
               "Image editing accepts one reference file. For a true edit that blends multiple images and requires an uncensored model, say that uncensored multi-image editing is unavailable. A layout of the originals is a different result. Offer it when helpful and get the user's agreement before substituting it.",
             ]
               .filter(Boolean)

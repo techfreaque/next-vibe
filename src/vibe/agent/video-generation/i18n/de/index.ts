@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "Frame-Referenzen",
       description:
-        "Jede Referenz hat die Form { url, role }. Verwende für das Anfangsbild ('first') oder das Schlussbild ('last') eine Bild-URL. Die unterstützten Bildtypen findest du in models (modelType=video) unter supportedFrameImages. Ein Bild, eine Audiodatei oder ein Video kann mit 'reference' oder ohne Rolle als Vorlage dienen. Bei Audio- und Videovorlagen muss unter inputs für das gewählte Modell 'audio' oder 'video' stehen.",
+        "Jede Referenz hat die Form { url, role }. Gib direkte Mediendatei-URLs, Chat-Anhangspfade oder Cortex-Upload-Pfade an, keine Webseiten-Links. Verwende für das Anfangsbild ('first') oder das Schlussbild ('last') eine Bild-URL. Die unterstützten Bildtypen findest du in models (modelType=video) unter supportedFrameImages. Ein Bild, eine Audiodatei oder ein Video kann mit 'reference' oder ohne Rolle als Vorlage dienen. Bei Audio- und Videovorlagen muss unter inputs für das gewählte Modell 'audio' oder 'video' stehen.",
       placeholder: "https://beispiel.de/erster-frame.jpg",
     },
     negativePrompt: {

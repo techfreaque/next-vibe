@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "Referensi bingkai",
       description:
-        "Setiap referensi berformat { url, role }. Gunakan URL gambar dengan peran 'first' untuk bingkai pembuka atau 'last' untuk bingkai penutup. Periksa supportedFrameImages untuk model pilihanmu di models (modelType=video). Gunakan 'reference' atau kosongkan role untuk gambar, audio, atau video acuan. Untuk acuan audio atau video, inputs model harus memuat 'audio' atau 'video' sesuai jenisnya.",
+        "Setiap referensi berformat { url, role }. Berikan URL file media langsung, path lampiran obrolan, atau path unggahan Cortex, bukan tautan halaman web. Gunakan URL gambar dengan peran 'first' untuk bingkai pembuka atau 'last' untuk bingkai penutup. Periksa supportedFrameImages untuk model pilihanmu di models (modelType=video). Gunakan 'reference' atau kosongkan role untuk gambar, audio, atau video acuan. Untuk acuan audio atau video, inputs model harus memuat 'audio' atau 'video' sesuai jenisnya.",
       placeholder: "https://example.com/first-frame.jpg",
     },
     negativePrompt: {

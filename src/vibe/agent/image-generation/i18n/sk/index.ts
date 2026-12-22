@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     inputMediaUrl: {
       label: "URL referenčného obrázka",
       description:
-        "Voliteľná adresa existujúceho obrázka na úpravu alebo zmenu štýlu. Pri generovaní z textu ju nechaj prázdnu a nikdy si nevymýšľaj zástupnú URL. Funguje iba s modelmi, ktoré prijímajú obrázky.",
+        "Voliteľná priama URL adresa obrazového súboru (PNG, JPEG, WebP alebo GIF), cesta k prílohe z chatu alebo k súboru nahranému v Cortexe na úpravu či zmenu štýlu existujúceho obrázka. Zadaj priamy obrazový súbor, nie odkaz na webovú stránku. Pri generovaní z textu ju nechaj prázdnu a nikdy si nevymýšľaj zástupnú URL. Funguje iba s modelmi, ktoré prijímajú obrázky.",
       placeholder: "https://example.com/image.jpg",
     },
     download: "Stiahnuť",

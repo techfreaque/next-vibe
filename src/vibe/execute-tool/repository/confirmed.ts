@@ -227,10 +227,12 @@ export class ConfirmedExecution {
       };
       // The handler already counted this refusal as its operational outcome
       // (e.g. a video provider's structured content-policy decision, prod
-      // eZW6zD 12-08: OPENROUTER/MODELSLAB_VIDEO_POLICY_REFUSED) or marked a
-      // 4xx input refusal as expected (e.g. image-reference-not-media, prod
-      // ZLa0BwRcpj15iASn 12-22), and the model gets the refusal as the tool
-      // result. One decision, one count: never an error row for it.
+      // eZW6zD 12-08: OPENROUTER/MODELSLAB_VIDEO_POLICY_REFUSED) and the model
+      // gets the refusal as the tool result. One decision, one count: never a
+      // second row at error level for it. Uncounted 4xx refusals (including
+      // handler-marked `expected: true` input errors such as
+      // image-reference-not-media) stay at error level so model mistakes are
+      // fixed at the root.
       if (isToolCreditRefusal(execResult)) {
         logToolCallFailure({
           logger,
@@ -241,10 +243,7 @@ export class ConfirmedExecution {
           model: toolMessage.model ?? "",
         });
         markToolFailureLogged(toolCall.toolCallId);
-      } else if (
-        hasReportedHttpRefusal(execResult) ||
-        (execResult.expected === true && execResult.errorType.errorCode < 500)
-      ) {
+      } else if (hasReportedHttpRefusal(execResult)) {
         logger.info(
           "[ConfirmedExecution] Confirmed tool call refused by its handler",
           failureMeta,

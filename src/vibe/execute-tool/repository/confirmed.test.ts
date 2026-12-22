@@ -104,16 +104,16 @@ describe("ConfirmedExecution failure logging", () => {
     );
   });
 
-  test("an expected 4xx handler refusal logs info instead of an error row (prod ZLa0BwRcpj15iASn)", async () => {
+  test("an expected 4xx model-mistake refusal keeps its error row (prod ZLa0BwRcpj15iASn)", async () => {
     nextResult = fail({
       message: t("post.errors.providerPolicyRefusedTool"),
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
       expected: true,
     });
     const { info, error } = await confirm();
-    expect(error).not.toHaveBeenCalled();
-    expect(info).toHaveBeenCalledWith(
-      "[ConfirmedExecution] Confirmed tool call refused by its handler",
+    expect(info).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith(
+      "[ConfirmedExecution] Tool execution failed",
       expect.objectContaining({
         targetToolName: "generate_video",
         errorKey: ErrorResponseTypes.VALIDATION_ERROR.errorKey,

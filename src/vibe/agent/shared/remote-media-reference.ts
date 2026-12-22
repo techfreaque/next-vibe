@@ -72,7 +72,7 @@ export function directShareMediaUrl(url: URL | null): URL | null {
   return url;
 }
 
-const PAGE_IMAGE_SCAN_BYTES = 256 * 1024;
+export const PAGE_IMAGE_SCAN_BYTES = 256 * 1024;
 const META_TAG = /<meta\b[^>]*>/gi;
 const PAGE_IMAGE_KEYS = new Set([
   "og:image",

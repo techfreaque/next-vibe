@@ -274,6 +274,64 @@ describe("inlineExternalReference", () => {
     });
   });
 
+  test("a Drive share page URL rewrites to its direct download link before fetching", async () => {
+    const requested: string[] = [];
+    const bytes = bodyOf(PNG_HEAD, 256);
+    const result = await inlineExternalReference({
+      url: "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp_q-r/view?usp=sharing",
+      expected: "image",
+      fetchImpl: Object.assign(
+        async (input: RequestInfo | URL): Promise<Response> => {
+          requested.push(String(input));
+          return new Response(bytes, {
+            headers: { "content-type": "image/png" },
+          });
+        },
+        { preconnect: (): void => undefined },
+      ),
+    });
+    expect(requested).toEqual([
+      "https://drive.google.com/uc?export=download&id=1AbCdEfGhIjKlMnOp_q-r",
+    ]);
+    expect(result).toEqual({
+      kind: "inline",
+      mimeType: "image/png",
+      data: Buffer.from(bytes),
+    });
+  });
+
+  test("an HTML share page follows og:image once and rejects a private og:image", async () => {
+    const originalEnvironment = coreEnv.NODE_ENV;
+    const originalPreviewMode = coreEnv.IS_PREVIEW_MODE;
+    coreEnv.NODE_ENV = Environment.PRODUCTION;
+    coreEnv.IS_PREVIEW_MODE = false;
+    const requested: string[] = [];
+    try {
+      const result = await inlineExternalReference({
+        url: PAGE,
+        expected: "image",
+        fetchImpl: Object.assign(
+          async (input: RequestInfo | URL): Promise<Response> => {
+            requested.push(String(input));
+            return new Response(
+              '<html><head><meta property="og:image" content="http://169.254.169.254/secret.png"></head></html>',
+              { headers: { "content-type": "text/html; charset=utf-8" } },
+            );
+          },
+          { preconnect: (): void => undefined },
+        ),
+      });
+      expect(result).toMatchObject({
+        kind: "refused",
+        failure: { reason: "notMedia", probeStage: "content-type" },
+      });
+      expect(requested).toEqual([PAGE]);
+    } finally {
+      coreEnv.NODE_ENV = originalEnvironment;
+      coreEnv.IS_PREVIEW_MODE = originalPreviewMode;
+    }
+  });
+
   test("a redirect to the metadata address is refused without fetching it", async () => {
     const originalEnvironment = coreEnv.NODE_ENV;
     const originalPreviewMode = coreEnv.IS_PREVIEW_MODE;

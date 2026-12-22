@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "Images de référence",
       description:
-        "Chaque référence suit le format { url, role }. Utilisez une URL d’image avec 'first' pour l’image d’ouverture ou 'last' pour celle de fin. Vérifiez le champ supportedFrameImages du modèle choisi dans models (modelType=video). Utilisez 'reference' ou laissez le rôle vide pour fournir une image, un fichier audio ou une vidéo de référence. Pour l’audio ou la vidéo, le champ inputs doit contenir 'audio' ou 'video', respectivement.",
+        "Chaque référence suit le format { url, role }. Indiquez des URL directes de fichiers multimédias, des chemins de pièces jointes du chat ou des chemins de fichiers envoyés dans Cortex, pas des liens de pages web. Utilisez une URL d’image avec 'first' pour l’image d’ouverture ou 'last' pour celle de fin. Vérifiez le champ supportedFrameImages du modèle choisi dans models (modelType=video). Utilisez 'reference' ou laissez le rôle vide pour fournir une image, un fichier audio ou une vidéo de référence. Pour l’audio ou la vidéo, le champ inputs doit contenir 'audio' ou 'video', respectivement.",
       placeholder: "https://example.com/first-frame.jpg",
     },
     negativePrompt: {

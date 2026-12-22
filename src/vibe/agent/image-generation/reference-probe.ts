@@ -43,6 +43,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { DIRECT_FILE_DEADLINE_MS } from "../fetch-url-content/direct-fetch";
 import { readBoundedBody } from "../shared/fixture-download";
 import type { ResolvedMediaSource } from "../shared/media-generation";
+import {
+  directShareMediaUrl,
+  PAGE_IMAGE_SCAN_BYTES,
+  sharePageImageUrl,
+} from "../shared/remote-media-reference";
 import { describeAudioContainer } from "../speech-to-text/audio-container";
 
 export type ReferenceProbeResult =
@@ -302,8 +307,11 @@ function headerMediaKind(
   return null;
 }
 
-/** First bytes of a body without downloading the rest. */
-async function readSignature(response: Response): Promise<Uint8Array> {
+/** First `maxBytes` of a body without downloading the rest. */
+async function readPrefix(
+  response: Response,
+  maxBytes: number,
+): Promise<Uint8Array> {
   const reader = response.body?.getReader();
   if (!reader) {
     return new Uint8Array(0);
@@ -311,7 +319,7 @@ async function readSignature(response: Response): Promise<Uint8Array> {
   const chunks: Uint8Array[] = [];
   let length = 0;
   try {
-    while (length < SIGNATURE_BYTES) {
+    while (length < maxBytes) {
       const { done, value } = await reader.read();
       if (done) {
         break;
@@ -323,13 +331,18 @@ async function readSignature(response: Response): Promise<Uint8Array> {
     await reader.cancel().catch(() => undefined);
     reader.releaseLock();
   }
-  const head = new Uint8Array(length);
+  const size = Math.min(length, maxBytes);
+  const head = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) {
-    head.set(chunk, offset);
-    offset += chunk.byteLength;
+    const take = Math.min(chunk.byteLength, size - offset);
+    head.set(chunk.subarray(0, take), offset);
+    offset += take;
+    if (offset >= size) {
+      break;
+    }
   }
-  return head.subarray(0, SIGNATURE_BYTES);
+  return head;
 }
 
 export type ReferenceInlineResult =
@@ -344,6 +357,7 @@ export type ReferenceInlineResult =
       kind: "keep";
       reason: "not-http" | "verified-link";
       mediaKind?: ReferenceMediaKind;
+      resolvedUrl?: string;
     }
   /** No media behind the link: refuse before the provider call. */
   | {
@@ -355,19 +369,25 @@ export type ReferenceInlineResult =
 /**
  * Load a third-party reference link ourselves (SSRF-guarded, fixture-aware
  * fetchImpl, fetch-url's download deadline) and check it is the media it
- * should be (see the file header). A specific header type decides the kind
- * checked; a generic or missing one falls back to `expected`.
+ * should be (see the file header). Cloud-drive share links rewrite to their
+ * direct download URL, and an HTML share page for an image follows its
+ * og:image / twitter:image preview once through the same guard. A specific
+ * header type decides the kind checked; a generic or missing one falls back
+ * to `expected`.
  */
 export async function inlineExternalReference(params: {
   url: string;
   fetchImpl: typeof globalThis.fetch;
   expected: ReferenceMediaKind;
+  allowSharePageFollow?: boolean;
 }): Promise<ReferenceInlineResult> {
-  const { url, fetchImpl, expected } = params;
+  const { url, fetchImpl, expected, allowSharePageFollow = true } = params;
   if (!/^https?:\/\//i.test(url)) {
     return { kind: "keep", reason: "not-http" };
   }
-  const host = hostOf(url);
+  const parsedUrl = URL.parse(url);
+  const fetchUrl = directShareMediaUrl(parsedUrl)?.href ?? url;
+  const host = hostOf(fetchUrl);
   const refused = (
     mediaKind: ReferenceMediaKind,
     failure: Omit<
@@ -384,7 +404,7 @@ export async function inlineExternalReference(params: {
   let guardRefusal: string | null = null;
   try {
     response = await fetchPublicUrl(
-      url,
+      fetchUrl,
       fetchImpl,
       { method: "GET", signal },
       (outcome) => {
@@ -428,7 +448,37 @@ export async function inlineExternalReference(params: {
     contentType !== null &&
     !GENERIC_CONTENT_TYPES.has(contentType)
   ) {
-    void response.body?.cancel().catch(() => undefined);
+    if (
+      expected === "image" &&
+      allowSharePageFollow &&
+      isHtmlReferenceContentType(contentType)
+    ) {
+      const pageUrl = URL.parse(response.url || fetchUrl) ?? parsedUrl;
+      if (pageUrl) {
+        let htmlBytes: Uint8Array | null = null;
+        try {
+          htmlBytes = await readPrefix(response, PAGE_IMAGE_SCAN_BYTES);
+        } catch {
+          htmlBytes = null;
+        }
+        const previewUrl = htmlBytes
+          ? sharePageImageUrl(htmlBytes, pageUrl)
+          : null;
+        if (previewUrl) {
+          const followed = await inlineExternalReference({
+            url: previewUrl.href,
+            fetchImpl,
+            expected: "image",
+            allowSharePageFollow: false,
+          });
+          if (followed.kind !== "refused") {
+            return followed;
+          }
+        }
+      }
+    } else {
+      void response.body?.cancel().catch(() => undefined);
+    }
     return refused(expected, {
       reason: "notMedia",
       status: response.status,
@@ -450,7 +500,7 @@ export async function inlineExternalReference(params: {
     // the container from the first bytes only.
     let head: Uint8Array;
     try {
-      head = await readSignature(response);
+      head = await readPrefix(response, SIGNATURE_BYTES);
     } catch {
       return refused(mediaKind, {
         reason: "unreachable",
@@ -461,7 +511,12 @@ export async function inlineExternalReference(params: {
       });
     }
     return hasMediaSignature(head, mediaKind)
-      ? { kind: "keep", reason: "verified-link", mediaKind }
+      ? {
+          kind: "keep",
+          reason: "verified-link",
+          mediaKind,
+          ...(fetchUrl !== url && { resolvedUrl: fetchUrl }),
+        }
       : notMedia();
   }
 
@@ -480,7 +535,12 @@ export async function inlineExternalReference(params: {
   if (body.tooLarge) {
     // Too large to inline: a real image stays a link the provider fetches.
     return hasMediaSignature(body.head, "image")
-      ? { kind: "keep", reason: "verified-link", mediaKind }
+      ? {
+          kind: "keep",
+          reason: "verified-link",
+          mediaKind,
+          ...(fetchUrl !== url && { resolvedUrl: fetchUrl }),
+        }
       : notMedia();
   }
   const mimeType = sniffReferenceImageType(body.data);
@@ -531,13 +591,14 @@ export async function prepareExternalReference(params: {
     };
   }
   if (result.kind === "keep") {
+    const keptUrl = result.resolvedUrl ?? url;
     if (result.reason !== "not-http") {
       logger.debug(`[${logTag}] Third-party reference link verified`, {
-        host: hostOf(url),
+        host: hostOf(keptUrl),
         mediaKind: result.mediaKind ?? null,
       });
     }
-    return { usable: true, source: { kind: "remote", url } };
+    return { usable: true, source: { kind: "remote", url: keptUrl } };
   }
   const { failure, mediaKind } = result;
   if (failure.guardRefusal === UNKNOWN_HOST_REFUSAL) {

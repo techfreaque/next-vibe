@@ -248,6 +248,61 @@ describe("image generation reference links", () => {
     expect(releaseCalls).toEqual([false]);
   });
 
+  it("follows og:image on an HTML share page and sends the image bytes to the provider", async () => {
+    const pngBytes = await sharp({
+      create: { width: 32, height: 32, channels: 3, background: "#0af" },
+    })
+      .png()
+      .toBuffer();
+    const { calls, provider, deduct } = await setup((url) =>
+      url === LOOKASIDE
+        ? new Response(
+            `<!doctype html><html><head><meta property="og:image" content="${SIGNED_CDN}"></head><body>Share page</body></html>`,
+            { headers: { "content-type": "text/html; charset=utf-8" } },
+          )
+        : new Response(new Uint8Array(pngBytes), {
+            headers: { "content-type": "image/png" },
+          }),
+    );
+    const result = await run(LOOKASIDE);
+    expect(result.success, JSON.stringify(result)).toBe(true);
+    expect(calls.map((call) => call.url)).toEqual([
+      LOOKASIDE,
+      SIGNED_CDN,
+      PROVIDER_IMAGE,
+    ]);
+    expect(provider).toHaveBeenCalledTimes(1);
+    expect(provider.mock.calls[0]?.[0].inputMediaUrl).toBe(
+      `data:image/png;base64,${pngBytes.toString("base64")}`,
+    );
+    expect(deduct).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an HTML share page whose og:image is also HTML without looping", async () => {
+    const { calls, provider, deduct, releaseCalls } = await setup((url) =>
+      url === LOOKASIDE
+        ? new Response(
+            `<html><head><meta property="og:image" content="${SIGNED_CDN}"></head></html>`,
+            { headers: { "content-type": "text/html; charset=utf-8" } },
+          )
+        : new Response(
+            `<html><head><meta property="og:image" content="${LOOKASIDE}"></head></html>`,
+            { headers: { "content-type": "text/html; charset=utf-8" } },
+          ),
+    );
+    const result = await run(LOOKASIDE);
+    expect(result.success).toBe(false);
+    expect(httpFailureSource(result)).toEqual({
+      stage: "handler-result",
+      denialCode: "image-reference-not-media",
+      evidence: { publicHttpStatus: 200, probeStage: "content-type" },
+    });
+    expect(calls.map((call) => call.url)).toEqual([LOOKASIDE, SIGNED_CDN]);
+    expect(provider).not.toHaveBeenCalled();
+    expect(deduct).not.toHaveBeenCalled();
+    expect(releaseCalls).toEqual([false]);
+  });
+
   it("sends a fetchable third-party image to the provider as bytes", async () => {
     const pngBytes = await sharp({
       create: { width: 32, height: 32, channels: 3, background: "#fff" },

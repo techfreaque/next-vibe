@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     inputMediaUrl: {
       label: "URL da imagem de referência",
       description:
-        "URL opcional de uma imagem existente para editar ou reestilizar. Deixe em branco ao gerar a partir de texto e nunca invente uma URL de exemplo. Funciona só com modelos que aceitam imagens como entrada.",
+        "URL direta opcional de um arquivo de imagem (PNG, JPEG, WebP ou GIF), caminho de anexo do chat ou caminho enviado ao Cortex para editar ou reestilizar uma imagem existente. Informe um arquivo de imagem direto, não o link de uma página da web. Deixe em branco ao gerar a partir de texto e nunca invente uma URL de exemplo. Funciona só com modelos que aceitam imagens como entrada.",
       placeholder: "https://example.com/image.jpg",
     },
     download: "Baixar",

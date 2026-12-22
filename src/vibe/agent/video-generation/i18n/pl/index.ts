@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     frameReferences: {
       label: "Referencje klatek",
       description:
-        "Każda pozycja ma postać { url, role }. Użyj adresu obrazu i roli 'first' dla pierwszej klatki lub 'last' dla ostatniej. Sprawdź supportedFrameImages wybranego modelu w models (modelType=video). Obraz, plik audio lub film może służyć za materiał referencyjny z rolą 'reference' lub bez roli. W przypadku dźwięku lub filmu pole inputs modelu musi zawierać odpowiednio 'audio' lub 'video'.",
+        "Każda pozycja ma postać { url, role }. Podawaj bezpośrednie adresy URL plików multimedialnych, ścieżki załączników z czatu albo ścieżki przesłanych plików w Cortex, a nie linki do stron internetowych. Użyj adresu obrazu i roli 'first' dla pierwszej klatki lub 'last' dla ostatniej. Sprawdź supportedFrameImages wybranego modelu w models (modelType=video). Obraz, plik audio lub film może służyć za materiał referencyjny z rolą 'reference' lub bez roli. W przypadku dźwięku lub filmu pole inputs modelu musi zawierać odpowiednio 'audio' lub 'video'.",
       placeholder: "https://przyklad.pl/pierwsza-klatka.jpg",
     },
     negativePrompt: {
