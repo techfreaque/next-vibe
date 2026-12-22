@@ -11,6 +11,8 @@ ExecStart=/usr/local/sbin/ha-path-trace follow-dns
 Restart=always
 RestartSec=10
 Nice=10
+CPUWeight=1
+IOWeight=1
 MemoryMax=128M
 
 [Install]

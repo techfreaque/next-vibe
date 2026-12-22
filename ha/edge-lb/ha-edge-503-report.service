@@ -7,6 +7,8 @@ Requires=docker.service
 [Service]
 Type=oneshot
 Nice=10
+CPUWeight=1
+IOWeight=1
 IOSchedulingClass=best-effort
 IOSchedulingPriority=7
 # Reads /etc/ha-failover/ha.env (HA_NODE, HA_SELF_WG). State, including the

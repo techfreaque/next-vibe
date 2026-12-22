@@ -10,5 +10,7 @@ ExecStart=/usr/local/sbin/ha-edge-smoke run
 SuccessExitStatus=1
 TimeoutStartSec=4min
 Nice=15
+CPUWeight=1
+IOWeight=1
 IOSchedulingClass=idle
 MemoryMax=1280M
