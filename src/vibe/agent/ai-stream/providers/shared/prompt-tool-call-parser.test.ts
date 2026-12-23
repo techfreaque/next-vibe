@@ -766,5 +766,73 @@ describe("echoed stored call rows (prod 2026-11-30, thread 117f0875)", () => {
         },
       },
     ]);
+
+    // 4 adjacent objects where middle objects are under-closed (missing a `}` before stray `]`, prod 2026-12-23 35b4mJKBV7NsqGip).
+    const fourUnderClosed =
+      '<tool_calls>execute-tool{"toolName":"rename-thread","input":{"title":"Research notes","description":"Collect 3 facts from web search"}}]{"toolName":"execute-tool","input":{"toolName":"web-search","input":{"query":"first topic query","maxResults":"5"}}]{"toolName":"execute-tool","input":{"toolName":"web-search","input":{"query":"second topic query","maxResults":"5"}}]{"toolName":"execute-tool","input":{"toolName":"web-search","input":{"query":"3rd topic query","maxResults":"5"}}]</tool_calls>';
+    const parsedFour = parseToolCalls(fourUnderClosed, logger, tools);
+    expect(parsedFour.toolCalls).toEqual([
+      {
+        name: "execute-tool",
+        arguments: {
+          toolName: "rename-thread",
+          input: {
+            title: "Research notes",
+            description: "Collect 3 facts from web search",
+          },
+        },
+      },
+      {
+        name: "execute-tool",
+        arguments: {
+          toolName: "execute-tool",
+          input: {
+            toolName: "web-search",
+            input: { query: "first topic query", maxResults: "5" },
+          },
+        },
+      },
+      {
+        name: "execute-tool",
+        arguments: {
+          toolName: "execute-tool",
+          input: {
+            toolName: "web-search",
+            input: { query: "second topic query", maxResults: "5" },
+          },
+        },
+      },
+      {
+        name: "execute-tool",
+        arguments: {
+          toolName: "execute-tool",
+          input: {
+            toolName: "web-search",
+            input: { query: "3rd topic query", maxResults: "5" },
+          },
+        },
+      },
+    ]);
+
+    // Legitimate JSON arrays inside adjacent objects keep their `]` intact.
+    const withArrays =
+      '<tool_calls>execute-tool{"toolName":"concat_image","input":{"imageUrls":["/a.png","/b.png"]}}]{"toolName":"rename-thread","input":{"title":"Collage","description":"Side by side"}}]</tool_calls>';
+    const parsedWithArrays = parseToolCalls(withArrays, logger, tools);
+    expect(parsedWithArrays.toolCalls).toEqual([
+      {
+        name: "execute-tool",
+        arguments: {
+          toolName: "concat_image",
+          input: { imageUrls: ["/a.png", "/b.png"] },
+        },
+      },
+      {
+        name: "execute-tool",
+        arguments: {
+          toolName: "rename-thread",
+          input: { title: "Collage", description: "Side by side" },
+        },
+      },
+    ]);
   });
 });

@@ -1677,6 +1677,7 @@ function splitAdjacentJsonObjects(raw: string): JSONRecord[] | null {
   const chunks: string[] = [];
   let objStart: number | null = 0;
   let depth = 0;
+  let bracketDepth = 0;
   let inString = false;
   let escaped = false;
 
@@ -1686,6 +1687,7 @@ function splitAdjacentJsonObjects(raw: string): JSONRecord[] | null {
       if (ch === "{") {
         objStart = i;
         depth = 1;
+        bracketDepth = 0;
       } else if (ch === "]" || ch === "," || /\s/.test(ch)) {
         continue;
       } else {
@@ -1705,6 +1707,20 @@ function splitAdjacentJsonObjects(raw: string): JSONRecord[] | null {
     }
     if (ch === '"') {
       inString = true;
+    } else if (ch === "[") {
+      bracketDepth += 1;
+    } else if (ch === "]") {
+      if (bracketDepth > 0) {
+        bracketDepth -= 1;
+      } else {
+        // A stray `]` with no open `[` inside the current object ends an
+        // under-closed object before the next `{` (prod 2026-12-23
+        // 35b4mJKBV7NsqGip: 4 adjacent objects where middle ones are missing a
+        // closing `}` before `]`).
+        chunks.push(trimmed.slice(objStart, i));
+        objStart = null;
+        depth = 0;
+      }
     } else if (ch === "{") {
       depth += 1;
     } else if (ch === "}") {
@@ -1712,6 +1728,7 @@ function splitAdjacentJsonObjects(raw: string): JSONRecord[] | null {
       if (depth === 0) {
         chunks.push(trimmed.slice(objStart, i + 1));
         objStart = null;
+        bracketDepth = 0;
       }
     }
   }
