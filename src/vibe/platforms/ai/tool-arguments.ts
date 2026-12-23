@@ -396,7 +396,7 @@ export function unknownToolFields(
       )
     ) {
       return [
-        `${path}: Add startLine and endLine to use newContent in a line edit, or send find and replace for a text edit. To create or replace a whole file, use a write tool listed in the tool catalog.`,
+        `${path}: Add startLine and endLine to use newContent in a line edit, or send find and replace for a text edit. To replace the whole file, call ${CORTEX_WRITE_ALIAS} with path and content (the complete file text) instead of ${CORTEX_EDIT_ALIAS}.`,
       ];
     }
     if (

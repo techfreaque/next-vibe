@@ -1111,6 +1111,9 @@ describe("model tool arguments", () => {
         expect(malformedEdit.error.message).toContain(
           "Add startLine and endLine to use newContent in a line edit",
         );
+        expect(malformedEdit.error.message).toContain(
+          "call cortex-write with path and content",
+        );
       }
       expect(await modelTargetIssues("cortex-edit", editInput, account)).toEqual([
         expect.stringContaining("Add startLine and endLine to use newContent in a line edit"),
