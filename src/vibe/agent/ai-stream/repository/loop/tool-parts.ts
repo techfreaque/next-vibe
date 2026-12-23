@@ -25,7 +25,10 @@ import {
   OperationalOutcome,
   type OperationalOutcomeName,
 } from "next-vibe/logger/operational-outcomes";
-import { httpFailureSource } from "next-vibe/logger/security-event";
+import {
+  httpFailureSource,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import type { LoggerMetadata } from "next-vibe/logger/types";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
@@ -1426,10 +1429,17 @@ export async function onToolError(
       },
     );
 
-    const disabledError = fail({
-      message: t("errors.toolDisabledByUser"),
-      errorType: ErrorResponseTypes.FORBIDDEN,
-    });
+    const disabledError = withRouteFailureSource(
+      fail({
+        message: t("errors.toolDisabledByUser"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      }),
+      "endpoint-access",
+      "tool-disabled-by-user",
+      {
+        toolName: part.toolName,
+      },
+    );
     await settleFallbackOutput(state, part.toolCallId, disabledError);
 
     const toolCallWithError: ToolCall = {

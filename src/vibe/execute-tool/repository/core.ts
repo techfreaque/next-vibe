@@ -127,12 +127,20 @@ export class RouteExecutionExecutor {
             "[Route Execution Executor] Tool not part of this server build",
             { toolName: params.toolName, platform: params.platform },
           );
-          return fail({
-            message: t("cli.vibe.errors.routeUnavailableOnServer", {
-              toolName: params.toolName,
+          return withRouteFailureSource(
+            fail({
+              message: t("cli.vibe.errors.routeUnavailableOnServer", {
+                toolName: params.toolName,
+              }),
+              errorType: ErrorResponseTypes.FORBIDDEN,
             }),
-            errorType: ErrorResponseTypes.FORBIDDEN,
-          });
+            "endpoint-access",
+            "tool-route-unavailable-on-server",
+            {
+              toolName: params.toolName,
+              platform: params.platform,
+            },
+          );
         }
         // 8 attempts x 100ms backoff (2800ms total window). More, shorter
         // retries beat fewer, longer ones here: the partial-namespace window is

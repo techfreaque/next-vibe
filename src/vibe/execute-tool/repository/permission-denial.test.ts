@@ -19,8 +19,11 @@ import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { httpFailureSource } from "../../logger/security-event";
 import { createEndpointLogger } from "../../logger/server";
 import { scopedTranslation as aiTranslation } from "../../platforms/ai/i18n";
+import { CLI_BYPASS_USER_ID } from "../../platforms/cli/auth/cli-bypass-user";
 import { Platform } from "../../platforms/platforms";
+import { CallbackMode } from "../constants";
 import { ExecuteToolGuards } from "./guards";
+import { RouteExecuteRepository } from "./index";
 
 const user: JwtPrivatePayloadType = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -337,4 +340,39 @@ it("attaches route failure source denialCode and evidence to permission-cascade 
   } finally {
     whitelistPerms.mockRestore();
   }
+});
+
+it("attaches structured denialCode and evidence when privateFileFields blocks remote or async dispatch", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const blocked = await RouteExecuteRepository.execute(
+    {
+      toolName: "mail-read-attachment",
+      input: {},
+      callbackMode: CallbackMode.DETACH,
+    },
+    {
+      ...user,
+      id: CLI_BYPASS_USER_ID,
+      roles: [UserPermissionRole.ADMIN],
+    },
+    defaultLocale,
+    logger,
+    aiTranslation.scopedT(defaultLocale).t,
+    {
+      ...makeHeadlessContext(undefined, undefined, "UTC"),
+      remoteInbound: true,
+    },
+    Platform.MCP,
+  );
+  expect(blocked.success).toBe(false);
+  expect(blocked.success ? null : httpFailureSource(blocked)).toMatchObject({
+    stage: "endpoint-access",
+    denialCode: "tool-private-file-fields-blocked",
+    evidence: {
+      toolName: "mail-read-attachment",
+      platform: Platform.MCP,
+      callbackMode: CallbackMode.DETACH,
+      remoteInbound: true,
+    },
+  });
 });

@@ -36,6 +36,7 @@ import { parseError } from "../../core/utils/parse-error";
 import { isAgentAccessSuspended } from "../../identity/auth/account-access";
 import { scopedTranslation as authTranslation } from "../../identity/auth/i18n";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import { withRouteFailureSource } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import type { AiT } from "../../platforms/ai/i18n";
 import { CLI_BYPASS_USER_ID } from "../../platforms/cli/auth/cli-bypass-user";
@@ -164,10 +165,20 @@ export class RouteExecuteRepository {
             callbackMode !== CallbackMode.END_LOOP)) &&
         (await getEndpoint(toolName))?.cli?.privateFileFields?.length
       ) {
-        return fail({
-          message: t("executeTool.post.errors.forbidden.description"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("executeTool.post.errors.forbidden.description"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "endpoint-access",
+          "tool-private-file-fields-blocked",
+          {
+            toolName,
+            platform,
+            callbackMode: callbackMode ?? null,
+            remoteInbound: toolExecutionContext.remoteInbound === true,
+          },
+        );
       }
 
       // Model cascade — only remote/WAKE_UP need it, so it resolves behind the
