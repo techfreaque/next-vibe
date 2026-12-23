@@ -77,6 +77,7 @@ const yepApiResponseSchema: z.ZodType<YepApiResponse> = z.object({
  */
 export class YepSearchRepository {
   private static readonly TIMEOUT = 10000; // 10 seconds
+  private static readonly MAX_RETRY_AFTER_SECONDS = 5;
   private static readonly MAX_QUERY_LENGTH = 400;
   private static readonly DEFAULT_MAX_RESULTS = 5;
   private static readonly API_URL = "https://platform.yep.com/api/v1/search";
@@ -260,104 +261,163 @@ export class YepSearchRepository {
     logger: EndpointLogger,
     t: YepT,
     fetchImpl: typeof globalThis.fetch,
+    sleepImpl: (ms: number) => Promise<void> = (ms) =>
+      new Promise((resolve) => {
+        setTimeout(resolve, ms);
+      }),
   ): Promise<ResponseType<{ results: YepSearchResult[] }>> {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => {
-      controller.abort();
-    }, this.TIMEOUT);
+    const requestBody = JSON.stringify(this.buildRequestBody(query, config));
+    let firstFailure: {
+      status: number;
+      retryAfterSeconds: number;
+      upstreamRequestId: string | null;
+      reason: string | null;
+    } | null = null;
 
-    try {
-      const response = await fetchImpl(this.API_URL, {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify(this.buildRequestBody(query, config)),
-        signal: controller.signal,
-      });
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => {
+        controller.abort();
+      }, this.TIMEOUT);
 
-      if (!response.ok) {
-        const reported = await this.readFailure(response);
-        const requestId = z
-          .uuid()
-          .safeParse(response.headers.get("x-request-id"));
-        const retryAfter = response.headers.get("retry-after");
-        logger.error("Yep Search API error", {
-          status: response.status,
-          phases: {
-            upstreamRequestId: requestId.data ?? reported?.request_id ?? null,
-            reason: reported?.reason ?? null,
-            validationFields:
-              reported?.validation?.issues.map(({ path }) =>
-                /^\/(?:query|limit|filter|lang|ranking|max_results_per_domain|select)(?:\/\d{1,2})?$/.test(
-                  path,
-                )
-                  ? path
-                  : path === ""
-                    ? "body"
-                    : "other",
-              ) ?? [],
-            validationTruncated: reported?.validation?.truncated ?? null,
-            validationShape: reported
-              ? (reported.validation?.shape ?? "omitted")
-              : "unreadable",
-            retryAfterSeconds:
-              retryAfter && /^\d{1,9}$/.test(retryAfter)
-                ? Number(retryAfter)
-                : null,
-            queryLength: query.length,
-            ...(reported?.reason === "malformed_request" && {
-              queryUtf8Bytes: Buffer.byteLength(query),
-              queryHasOuterWhitespace: query.trim() !== query,
-              queryHasControlCharacters: /\p{Cc}/u.test(query),
-            }),
-            maxResults: config.maxResults ?? this.DEFAULT_MAX_RESULTS,
-            freshness: config.freshness ?? null,
+      let retryDelayMs: number | null = null;
+
+      try {
+        const response = await fetchImpl(this.API_URL, {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
           },
+          body: requestBody,
+          signal: controller.signal,
         });
+
+        if (!response.ok) {
+          const reported = await this.readFailure(response);
+          const requestId = z
+            .uuid()
+            .safeParse(response.headers.get("x-request-id"));
+          const retryAfter = response.headers.get("retry-after");
+          const retryAfterSeconds =
+            retryAfter && /^\d{1,9}$/.test(retryAfter)
+              ? Number(retryAfter)
+              : null;
+          const upstreamRequestId =
+            requestId.data ?? reported?.request_id ?? null;
+
+          if (
+            attempt === 0 &&
+            (response.status === 503 || response.status === 429) &&
+            retryAfterSeconds !== null &&
+            retryAfterSeconds <= this.MAX_RETRY_AFTER_SECONDS
+          ) {
+            firstFailure = {
+              status: response.status,
+              retryAfterSeconds,
+              upstreamRequestId,
+              reason: reported?.reason ?? null,
+            };
+            retryDelayMs = retryAfterSeconds * 1000;
+          } else {
+            logger.error("Yep Search API error", {
+              status: response.status,
+              phases: {
+                upstreamRequestId,
+                reason: reported?.reason ?? null,
+                validationFields:
+                  reported?.validation?.issues.map(({ path }) =>
+                    /^\/(?:query|limit|filter|lang|ranking|max_results_per_domain|select)(?:\/\d{1,2})?$/.test(
+                      path,
+                    )
+                      ? path
+                      : path === ""
+                        ? "body"
+                        : "other",
+                  ) ?? [],
+                validationTruncated: reported?.validation?.truncated ?? null,
+                validationShape: reported
+                  ? (reported.validation?.shape ?? "omitted")
+                  : "unreadable",
+                retryAfterSeconds,
+                retried: attempt > 0,
+                queryLength: query.length,
+                ...(reported?.reason === "malformed_request" && {
+                  queryUtf8Bytes: Buffer.byteLength(query),
+                  queryHasOuterWhitespace: query.trim() !== query,
+                  queryHasControlCharacters: /\p{Cc}/u.test(query),
+                }),
+                maxResults: config.maxResults ?? this.DEFAULT_MAX_RESULTS,
+                freshness: config.freshness ?? null,
+              },
+            });
+            return fail({
+              message: t("get.errors.searchFailed.title"),
+              errorType:
+                response.status >= 500 || response.status === 429
+                  ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR
+                  : ErrorResponseTypes.INTERNAL_ERROR,
+            });
+          }
+        } else {
+          const parsedData = yepApiResponseSchema.safeParse(
+            await response.json(),
+          );
+          if (!parsedData.success) {
+            logger.error("Yep Search API invalid response", { query });
+            return fail({
+              message: t("get.errors.searchFailed.title"),
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            });
+          }
+          const data = parsedData.data;
+          const results = this.parseResults(data, logger);
+          if (firstFailure !== null) {
+            logger.info(
+              "Yep Search API recovered after Retry-After retry",
+              firstFailure,
+            );
+          }
+          config.observeSupplier?.({
+            status: response.status,
+            resultSectionPresent: Array.isArray(data.results),
+            suppliedCount: data.results?.length ?? 0,
+            acceptedCount: results.length,
+          });
+          return success({ results });
+        }
+      } catch (error) {
+        const isTimeout = error instanceof Error && error.name === "AbortError";
+        const errorMessage =
+          error instanceof Error ? error.message : "Unknown error";
+        logger.error("Yep Search fetch error", {
+          error: errorMessage,
+          retried: attempt > 0,
+        });
+        if (isTimeout) {
+          return fail({
+            message: t("get.errors.timeout.title"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
         return fail({
           message: t("get.errors.searchFailed.title"),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });
+      } finally {
+        clearTimeout(timeoutId);
       }
 
-      const parsedData = yepApiResponseSchema.safeParse(await response.json());
-      if (!parsedData.success) {
-        logger.error("Yep Search API invalid response", { query });
-        return fail({
-          message: t("get.errors.searchFailed.title"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-        });
+      if (retryDelayMs !== null && retryDelayMs > 0) {
+        await sleepImpl(retryDelayMs);
       }
-      const data = parsedData.data;
-      const results = this.parseResults(data, logger);
-      config.observeSupplier?.({
-        status: response.status,
-        resultSectionPresent: Array.isArray(data.results),
-        suppliedCount: data.results?.length ?? 0,
-        acceptedCount: results.length,
-      });
-      return success({ results });
-    } catch (error) {
-      const isTimeout = error instanceof Error && error.name === "AbortError";
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-      logger.error("Yep Search fetch error", { error: errorMessage });
-      if (isTimeout) {
-        return fail({
-          message: t("get.errors.timeout.title"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
-      }
-      return fail({
-        message: t("get.errors.searchFailed.title"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
-    } finally {
-      clearTimeout(timeoutId);
     }
+
+    return fail({
+      message: t("get.errors.searchFailed.title"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
   }
 
   private static async readFailure(

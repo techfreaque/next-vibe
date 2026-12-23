@@ -7,6 +7,7 @@ import "server-only";
 
 import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -224,6 +225,169 @@ describe("Yep response parsing", () => {
         );
       }
       expect(JSON.stringify(errors.mock.calls)).not.toContain("secret");
+    } finally {
+      errors.mockRestore();
+    }
+  });
+
+  it("retries once after honoring Retry-After on HTTP 503 dependency_unavailable and succeeds without logging an error", async () => {
+    const upstreamRequestId = "01a2a276-a663-7f51-8f83-2739e940cc55";
+    const sleeps: number[] = [];
+    let attempt = 0;
+    const impl: typeof globalThis.fetch = Object.assign(
+      () => {
+        attempt += 1;
+        if (attempt === 1) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                reason: "dependency_unavailable",
+                request_id: upstreamRequestId,
+              }),
+              {
+                status: 503,
+                headers: { "retry-after": "1" },
+              },
+            ),
+          );
+        }
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              results: [
+                {
+                  rank: 1,
+                  fields: {
+                    url: "https://recovered.example/",
+                    title: "Recovered",
+                    description: "ok",
+                  },
+                },
+              ],
+            }),
+            { status: 200 },
+          ),
+        );
+      },
+      { preconnect: (): void => undefined },
+    );
+    const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+    const infos = spyOn(logger, "info").mockImplementation(() => undefined);
+    try {
+      const result = await YepSearchRepository.fetchResults(
+        "test query",
+        { freshness: "past_week", maxResults: 5 },
+        "unused-test-key",
+        logger,
+        t,
+        impl,
+        (ms) => {
+          sleeps.push(ms);
+          return Promise.resolve();
+        },
+      );
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.results).toHaveLength(1);
+        expect(result.data.results[0]?.url).toBe("https://recovered.example/");
+      }
+      expect(attempt).toBe(2);
+      expect(sleeps).toEqual([1000]);
+      expect(errors).not.toHaveBeenCalled();
+      expect(infos).toHaveBeenCalledWith(
+        "Yep Search API recovered after Retry-After retry",
+        expect.objectContaining({
+          status: 503,
+          retryAfterSeconds: 1,
+          upstreamRequestId,
+          reason: "dependency_unavailable",
+        }),
+      );
+    } finally {
+      errors.mockRestore();
+      infos.mockRestore();
+    }
+  });
+
+  it("logs Yep Search API error with retried=true and EXTERNAL_SERVICE_ERROR when the Retry-After retry also returns 503", async () => {
+    const sleeps: number[] = [];
+    const { impl, calls } = fakeFetch(
+      { reason: "dependency_unavailable" },
+      { status: 503, headers: { "retry-after": "2" } },
+    );
+    const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const result = await YepSearchRepository.fetchResults(
+        "test query",
+        {},
+        "unused-test-key",
+        logger,
+        t,
+        impl,
+        (ms) => {
+          sleeps.push(ms);
+          return Promise.resolve();
+        },
+      );
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.errorType).toBe(ErrorResponseTypes.EXTERNAL_SERVICE_ERROR);
+      }
+      expect(calls).toHaveLength(2);
+      expect(sleeps).toEqual([2000]);
+      expect(errors).toHaveBeenCalledWith(
+        "Yep Search API error",
+        expect.objectContaining({
+          status: 503,
+          phases: expect.objectContaining({
+            reason: "dependency_unavailable",
+            retryAfterSeconds: 2,
+            retried: true,
+          }),
+        }),
+      );
+    } finally {
+      errors.mockRestore();
+    }
+  });
+
+  it("does not wait when Retry-After exceeds 5 seconds so failover runs promptly", async () => {
+    const sleeps: number[] = [];
+    const { impl, calls } = fakeFetch(
+      { reason: "rate_limit_exceeded" },
+      { status: 429, headers: { "retry-after": "30" } },
+    );
+    const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const result = await YepSearchRepository.fetchResults(
+        "test query",
+        {},
+        "unused-test-key",
+        logger,
+        t,
+        impl,
+        (ms) => {
+          sleeps.push(ms);
+          return Promise.resolve();
+        },
+      );
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.errorType).toBe(ErrorResponseTypes.EXTERNAL_SERVICE_ERROR);
+      }
+      expect(calls).toHaveLength(1);
+      expect(sleeps).toEqual([]);
+      expect(errors).toHaveBeenCalledWith(
+        "Yep Search API error",
+        expect.objectContaining({
+          status: 429,
+          phases: expect.objectContaining({
+            reason: "rate_limit_exceeded",
+            retryAfterSeconds: 30,
+            retried: false,
+          }),
+        }),
+      );
     } finally {
       errors.mockRestore();
     }
