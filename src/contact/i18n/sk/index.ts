@@ -409,13 +409,15 @@ export const translations: typeof enTranslations = {
     },
     // User confirmation email
     user_confirmation: {
-      title: "Správa prišla",
-      subject: "Vaša správa je u nás",
-      previewText: "Vaša správa prišla. Odpoveď príde e-mailom.",
+      title: "Vašu požiadavku sme prijali",
+      subject: "{{tag}}Vašu požiadavku na podporu sme prijali",
+      previewText: "Keď bude odpoveď hotová, pošleme ju e-mailom.",
       greeting: "Dobrý deň, {{name}},",
       thankYou: "ďakujeme, že ste napísali tímu {{appName}}.",
       confirmation:
-        "Vaša správa prišla. Odpovieme e-mailom na túto adresu. Ak chcete niečo doplniť, odpovedzte na tento e-mail.",
+        "Hneď ako bude odpoveď hotová, dáme vám vedieť e-mailom na túto adresu. Ak chcete niečo doplniť, odpovedzte na tento e-mail.",
+      overviewTitle: "Vaša požiadavka v skratke",
+      ticketLabel: "Číslo tiketu",
       yourMessage: "Vaša správa",
       subject_label: "Predmet",
       message_label: "Správa",

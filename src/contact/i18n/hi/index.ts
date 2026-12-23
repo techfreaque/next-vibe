@@ -392,13 +392,15 @@ export const translations: typeof enTranslations = {
     },
     // User confirmation email
     user_confirmation: {
-      title: "मैसेज मिल गया",
-      subject: "आपका मैसेज हमारे पास है",
-      previewText: "आपका मैसेज मिल गया। जवाब ईमेल से आएगा।",
+      title: "हमें आपका अनुरोध मिल गया",
+      subject: "{{tag}}हमें आपका सपोर्ट अनुरोध मिल गया",
+      previewText: "जवाब तैयार होते ही ईमेल से बताएँगे।",
       greeting: "नमस्ते {{name}},",
       thankYou: "{{appName}} से संपर्क करने के लिए शुक्रिया!",
       confirmation:
-        "आपका मैसेज हमारे पास पहुँच गया है। हम इसी पते पर ईमेल से जवाब देंगे। कुछ जोड़ना हो तो इसी ईमेल का जवाब दें।",
+        "जवाब तैयार होते ही हम इसी पते पर ईमेल से बता देंगे। कुछ जोड़ना हो तो इसी ईमेल का जवाब दें।",
+      overviewTitle: "आपका अनुरोध एक नज़र में",
+      ticketLabel: "टिकट नंबर",
       yourMessage: "आपका मैसेज",
       subject_label: "विषय",
       message_label: "मैसेज",

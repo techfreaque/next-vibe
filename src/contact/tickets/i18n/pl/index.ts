@@ -496,8 +496,6 @@ export const translations: typeof enTranslations = {
       title: "Odpowiedź na Twoje zgłoszenie do supportu ({{ticketRef}})",
       previewText: "Nowa odpowiedź: {{title}}",
       greeting: "Cześć {{name}},",
-      intro:
-        "Nasz support odpowiedział na Twoje zgłoszenie „{{title}}” ({{ticketRef}}). Nasza odpowiedź:",
       cta: "Zobacz odpowiedź supportu",
       answerHint:
         "Masz jeszcze pytania? Odpisz na tego maila albo na stronie zgłoszenia. Numer {{ticketRef}} zostaje w temacie, dzięki temu Twoja odpowiedź trafi do właściwego zgłoszenia.",

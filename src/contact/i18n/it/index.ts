@@ -414,13 +414,15 @@ export const translations: typeof enTranslations = {
     },
     // User confirmation email
     user_confirmation: {
-      title: "Messaggio ricevuto",
-      subject: "Il tuo messaggio è arrivato",
-      previewText: "Il tuo messaggio è arrivato. La risposta arriva via mail.",
+      title: "Abbiamo ricevuto la tua richiesta",
+      subject: "{{tag}}Abbiamo ricevuto la tua richiesta di assistenza",
+      previewText: "Appena c'è una risposta, ti scriviamo via mail.",
       greeting: "Ciao {{name}},",
       thankYou: "Grazie per aver scritto a {{appName}}!",
       confirmation:
-        "Il tuo messaggio è arrivato. Ti rispondiamo via mail a questo indirizzo. Per aggiungere dettagli, rispondi a questa mail.",
+        "Appena c'è una risposta, ti avvisiamo via mail a questo indirizzo. Per aggiungere dettagli, rispondi a questa mail.",
+      overviewTitle: "La tua richiesta in breve",
+      ticketLabel: "Numero del ticket",
       yourMessage: "Il tuo messaggio",
       subject_label: "Oggetto",
       message_label: "Messaggio",

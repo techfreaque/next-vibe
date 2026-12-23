@@ -154,16 +154,10 @@ function TicketReplyEmail({
       {bodyOpensWithGreeting(props.body) ? null : (
         <Text>{t("email.reply.greeting", { name: props.name })}</Text>
       )}
-      <Text>
-        {t("email.reply.intro", {
-          ticketRef: props.ticketRef,
-          title: props.title,
-        })}
-      </Text>
       <MessageBlock body={props.body} />
       <TicketButton href={props.ticketUrl} label={t("email.reply.cta")} />
       <Text style={{ color: "#6b7280", fontSize: "13px" }}>
-        {t("email.reply.answerHint")}
+        {t("email.reply.answerHint", { ticketRef: props.ticketRef })}
       </Text>
     </EmailTemplate>
   );

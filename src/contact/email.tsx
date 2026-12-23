@@ -66,10 +66,12 @@ function ContactMessage({
   rows,
   message,
   t,
+  heading,
 }: {
   rows: [string, ReactNode][];
   message: string;
   t: ContactT;
+  heading?: string;
 }): ReactElement {
   return (
     <Section
@@ -79,6 +81,9 @@ function ContactMessage({
         borderRadius: "8px",
       }}
     >
+      {heading ? (
+        <Text style={{ fontWeight: 700, margin: "0 0 8px" }}>{heading}</Text>
+      ) : null}
       <table style={{ borderCollapse: "collapse", fontSize: "14px" }}>
         <tbody>
           {rows.map(([label, value]) => (
@@ -133,12 +138,15 @@ function contactRows(
 
 function ContactConfirmationEmail({
   props,
+  ticketRef,
   t,
   locale,
   recipientEmail,
   tracking,
 }: {
   props: ContactFormProps;
+  /** "T-n" once the submission opened a ticket. */
+  ticketRef?: string;
   t: ContactT;
   locale: CountryLanguage;
   recipientEmail: string;
@@ -156,7 +164,15 @@ function ContactConfirmationEmail({
       <Text>{t("email.user_confirmation.greeting", { name: props.name })}</Text>
       <Text>{t("email.user_confirmation.confirmation")}</Text>
       <ContactMessage
-        rows={contactRows(props, t)}
+        heading={t("email.user_confirmation.overviewTitle")}
+        rows={[
+          ...(ticketRef
+            ? ([
+                [t("email.user_confirmation.ticketLabel"), ticketRef],
+              ] satisfies [string, ReactNode][])
+            : []),
+          ...contactRows(props, t),
+        ]}
         message={props.message}
         t={t}
       />
@@ -358,18 +374,24 @@ export const contactFormEmailTemplate: EmailTemplateDefinition<
         reason: "contact form submitted without an email address",
       });
     }
-    const { t: configT } = configScopedTranslation.scopedT(locale);
 
     return success({
       toEmail: email,
       toName: name,
       subject: t("email.user_confirmation.subject", {
-        appName: configT("appName"),
+        tag:
+          requestData.ticketNumber === undefined
+            ? ""
+            : `${formatTicketSubjectTag(requestData.ticketNumber)} `,
       }),
       replyToEmail: contactClientRepository.getSupportEmail(locale),
       leadId: user.leadId,
       jsx: ContactConfirmationEmail({
         props: { ...requestData, email },
+        ticketRef:
+          requestData.ticketNumber === undefined
+            ? undefined
+            : formatTicketRef(requestData.ticketNumber),
         t,
         locale,
         recipientEmail: email,

@@ -17,7 +17,12 @@ interface ThreadsRootPageProps {
   params: Promise<{
     locale: CountryLanguage;
   }>;
+  /** Prefill links (mails, model pages) must survive the redirect. */
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
+
+/** Query params the chat page reads on arrival (see use-query-prefill). */
+const FORWARDED_PARAMS = ["q", "model", "skill", "ref"] as const;
 
 export interface ThreadsRootPageData {
   locale: CountryLanguage;
@@ -25,6 +30,7 @@ export interface ThreadsRootPageData {
 
 export async function tanstackLoader({
   params,
+  searchParams,
 }: ThreadsRootPageProps): Promise<never> {
   const { locale } = await params;
   const logger = createEndpointLogger(false, locale);
@@ -38,7 +44,17 @@ export async function tanstackLoader({
   );
   const user = userResponse.success ? userResponse.data : undefined;
   const folder = user?.isPublic ? "incognito" : "private";
-  redirect(`/${locale}/threads/${folder}/new`);
+  const incoming = (await searchParams) ?? {};
+  const forwarded = new URLSearchParams();
+  for (const key of FORWARDED_PARAMS) {
+    const value = incoming[key];
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first) {
+      forwarded.set(key, first);
+    }
+  }
+  const query = forwarded.size > 0 ? `?${forwarded.toString()}` : "";
+  redirect(`/${locale}/threads/${folder}/new${query}`);
 }
 
 export function TanstackPage(): JSX.Element | null {
@@ -47,6 +63,7 @@ export function TanstackPage(): JSX.Element | null {
 
 export default async function ThreadsRootPage({
   params,
+  searchParams,
 }: ThreadsRootPageProps): Promise<never> {
-  return tanstackLoader({ params });
+  return tanstackLoader({ params, searchParams });
 }

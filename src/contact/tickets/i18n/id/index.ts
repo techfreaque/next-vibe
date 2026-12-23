@@ -499,8 +499,6 @@ export const translations: typeof enTranslations = {
       title: "Jawaban atas permintaan dukungan Anda ({{ticketRef}})",
       previewText: "Balasan baru untuk: {{title}}",
       greeting: "Halo {{name}},",
-      intro:
-        'Tim dukungan kami telah menjawab permintaan Anda "{{title}}" ({{ticketRef}}). Jawaban kami:',
       cta: "Lihat jawaban dukungan",
       answerHint:
         "Masih ada pertanyaan? Balas email ini atau tulis di halaman tiket. Nomor tiket {{ticketRef}} tetap ada di subjek, sehingga balasan Anda masuk ke tiket yang benar.",

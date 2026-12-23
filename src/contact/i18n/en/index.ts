@@ -395,13 +395,15 @@ export const translations = {
     },
     // User confirmation email
     user_confirmation: {
-      title: "Message received",
-      subject: "We got your message",
-      previewText: "Your message is in. The answer comes by mail.",
+      title: "We received your request",
+      subject: "{{tag}}We received your support request",
+      previewText: "The answer comes by mail as soon as it is ready.",
       greeting: "Hi {{name}},",
       thankYou: "Thank you for reaching out to {{appName}}!",
       confirmation:
-        "Your message is in. We answer by mail at this address. To add details, just reply to this mail.",
+        "We will email you at this address as soon as there is an answer. To add details, just reply to this mail.",
+      overviewTitle: "Your request at a glance",
+      ticketLabel: "Ticket number",
       yourMessage: "Your Message",
       subject_label: "Subject",
       message_label: "Message",

@@ -408,13 +408,15 @@ export const translations: typeof enTranslations = {
     },
     // User confirmation email
     user_confirmation: {
-      title: "Pesan diterima",
-      subject: "Pesan Anda sudah sampai",
-      previewText: "Pesan Anda sudah sampai. Jawaban datang lewat email.",
+      title: "Permintaan Anda sudah kami terima",
+      subject: "{{tag}}Permintaan dukungan Anda sudah kami terima",
+      previewText: "Begitu ada jawaban, kami kabari lewat email.",
       greeting: "Halo {{name}},",
       thankYou: "Terima kasih sudah menghubungi {{appName}}!",
       confirmation:
-        "Pesan Anda sudah sampai. Kami menjawab lewat email ke alamat ini. Untuk menambah detail, balas saja email ini.",
+        "Begitu ada jawaban, kami kabari lewat email ke alamat ini. Untuk menambah detail, balas saja email ini.",
+      overviewTitle: "Ringkasan permintaan Anda",
+      ticketLabel: "Nomor tiket",
       yourMessage: "Pesan Anda",
       subject_label: "Subjek",
       message_label: "Pesan",

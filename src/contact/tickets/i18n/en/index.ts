@@ -488,8 +488,6 @@ export const translations = {
       title: "Answer to your support request ({{ticketRef}})",
       previewText: "New reply on: {{title}}",
       greeting: "Hi {{name}},",
-      intro:
-        'Our support team answered your request "{{title}}" ({{ticketRef}}). Our answer:',
       cta: "View the support answer",
       answerHint:
         "Any questions left? Reply to this mail or on the ticket page. Ticket number {{ticketRef}} stays in the subject, so your reply lands in the right ticket.",

@@ -487,8 +487,6 @@ export const translations: typeof enTranslations = {
       title: "आपके सपोर्ट अनुरोध का जवाब ({{ticketRef}})",
       previewText: "नया जवाब: {{title}}",
       greeting: "नमस्ते {{name}},",
-      intro:
-        'हमारी सपोर्ट टीम ने आपके अनुरोध "{{title}}" ({{ticketRef}}) का जवाब दिया है। हमारा जवाब:',
       cta: "सपोर्ट का जवाब देखें",
       answerHint:
         "कोई और सवाल है? इसी ईमेल का जवाब दें या टिकट पेज पर लिखें। टिकट नंबर {{ticketRef}} सब्जेक्ट में रहता है, इसलिए आपका जवाब सही टिकट में पहुँचता है।",

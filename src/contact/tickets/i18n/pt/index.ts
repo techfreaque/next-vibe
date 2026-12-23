@@ -499,8 +499,6 @@ export const translations: typeof enTranslations = {
       title: "Resposta à sua solicitação de suporte ({{ticketRef}})",
       previewText: "Nova resposta em: {{title}}",
       greeting: "Oi, {{name}},",
-      intro:
-        'Nossa equipe de suporte respondeu à sua solicitação "{{title}}" ({{ticketRef}}). Nossa resposta:',
       cta: "Ver a resposta do suporte",
       answerHint:
         "Ficou com dúvida? Responda a este e-mail ou na página do chamado. O número {{ticketRef}} fica no assunto, assim sua resposta cai no chamado certo.",

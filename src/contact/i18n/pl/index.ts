@@ -398,13 +398,15 @@ export const translations: typeof enTranslations = {
     },
     // User confirmation email
     user_confirmation: {
-      title: "Wiadomość dotarła",
-      subject: "Twoja wiadomość jest u nas",
-      previewText: "Wiadomość dotarła. Odpowiedź przyjdzie mailem.",
+      title: "Otrzymaliśmy Twoje zgłoszenie",
+      subject: "{{tag}}Otrzymaliśmy Twoje zgłoszenie do supportu",
+      previewText: "Gdy odpowiedź będzie gotowa, wyślemy ją mailem.",
       greeting: "Cześć {{name}},",
       thankYou: "Dziękujemy za skontaktowanie się z {{appName}}!",
       confirmation:
-        "Twoja wiadomość dotarła. Odpowiemy mailem na ten adres. Chcesz coś dodać? Odpowiedz na tego maila.",
+        "Gdy tylko pojawi się odpowiedź, damy Ci znać mailem na ten adres. Chcesz coś dodać? Odpowiedz na tego maila.",
+      overviewTitle: "Twoje zgłoszenie w skrócie",
+      ticketLabel: "Numer zgłoszenia",
       yourMessage: "Twoja wiadomość",
       subject_label: "Temat",
       message_label: "Wiadomość",

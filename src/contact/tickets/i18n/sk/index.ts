@@ -493,8 +493,6 @@ export const translations: typeof enTranslations = {
       title: "Odpoveď na vašu požiadavku na podporu ({{ticketRef}})",
       previewText: "Nová odpoveď k: {{title}}",
       greeting: "Dobrý deň, {{name}},",
-      intro:
-        "Náš tím podpory odpovedal na vašu požiadavku „{{title}}“ ({{ticketRef}}). Naša odpoveď:",
       cta: "Zobraziť odpoveď podpory",
       answerHint:
         "Máte ďalšie otázky? Odpovedzte na tento e-mail alebo na stránke tiketu. Číslo {{ticketRef}} zostáva v predmete, vaša odpoveď tak príde do správneho tiketu.",

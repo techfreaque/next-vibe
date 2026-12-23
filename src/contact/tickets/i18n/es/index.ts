@@ -500,8 +500,6 @@ export const translations: typeof enTranslations = {
       title: "Respuesta a tu solicitud de soporte ({{ticketRef}})",
       previewText: "Nueva respuesta en: {{title}}",
       greeting: "Hola, {{name}}:",
-      intro:
-        "Nuestro equipo de soporte ha respondido a tu solicitud «{{title}}» ({{ticketRef}}). Nuestra respuesta:",
       cta: "Ver la respuesta de soporte",
       answerHint:
         "¿Te quedan dudas? Responde a este correo o en la página del ticket. El número {{ticketRef}} va en el asunto, así tu respuesta llega al ticket correcto.",
