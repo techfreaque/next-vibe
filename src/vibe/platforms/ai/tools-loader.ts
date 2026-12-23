@@ -1923,12 +1923,12 @@ function buildToolCatalog(
       }
       lines.push(
         e.native
-          ? 'Call cortex-read with {"path":"/documents/notes/plan.md"}. For an excerpt, set startLine to the first line to read, counting from 1, and use maxLines to limit the result.'
+          ? 'Call cortex-read with {"path":"/documents/notes/plan.md"} to read the whole file. For an excerpt, set startLine to the first line to read, counting from 1, and use maxLines (at least 1) to limit the result. Omit maxLines to read the whole file.'
           : 'Send the tool name and path in one call. Example: {"toolName":"cortex-read","input":{"path":"/documents/notes/plan.md"}}.',
       );
       if (!e.native) {
         lines.push(
-          "Send the complete file path in input.path. Use startLine for the first line and maxLines to limit how many lines are returned.",
+          "Send the complete file path in input.path. Use startLine for the first line and maxLines to limit how many lines are returned. Omit maxLines to read the whole file.",
         );
       }
       if (

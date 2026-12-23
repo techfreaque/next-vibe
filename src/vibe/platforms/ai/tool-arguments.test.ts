@@ -1051,7 +1051,7 @@ describe("model tool arguments", () => {
       '{"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
     );
     expect(accountTools.systemPrompt).toContain(
-      "Use startLine for the first line and maxLines to limit how many lines are returned.",
+      "Use startLine for the first line and maxLines to limit how many lines are returned. Omit maxLines to read the whole file.",
     );
     expect(accountTools.systemPrompt).toContain(
       "send the smaller line number as startLine and the larger line number as endLine",
@@ -2454,6 +2454,29 @@ describe("model tool arguments", () => {
       const message = result.error.issues[0]?.message ?? "";
       expect(message).toContain("description: string (10–500 characters)");
       expect(message).toContain("name: string (2–100 characters)");
+    }
+  });
+
+  it("guides cortex-read callers to omit maxLines instead of sending 0 (prod 3ve3X3yWmGZx6KkF)", () => {
+    const schema = z.object({
+      path: z.string(),
+      startLine: z.coerce.number().int().min(1).optional(),
+      maxLines: z.coerce.number().int().min(1).max(10000).optional(),
+    });
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
+    const result = validator.safeParse({
+      path: "/documents/notes/plan.md",
+      maxLines: 0,
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const message = result.error.issues[0]?.message ?? "";
+      expect(message).toContain(
+        "Omit maxLines to read the whole file, or set maxLines to at least 1.",
+      );
     }
   });
 });

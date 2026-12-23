@@ -935,6 +935,20 @@ export function rawToolArgumentSchema(
             issue.origin === "string" &&
             typeof field === "string" &&
             blankAt(args, issue.path);
+          // glm-5.3 sent cortex-read { path, maxLines: 0 } (prod 2026-12-23
+          // 3ve3X3yWmGZx6KkF) expecting 0 to mean "whole file".
+          if (
+            !hint &&
+            issue.code === "too_small" &&
+            issue.origin === "number" &&
+            field === "maxLines" &&
+            schema.properties &&
+            Object.hasOwn(schema.properties, "maxLines") &&
+            Object.hasOwn(schema.properties, "path")
+          ) {
+            hint =
+              " Omit maxLines to read the whole file, or set maxLines to at least 1.";
+          }
           ctx.addIssue({
             code: "custom",
             path: issue.path,
