@@ -247,3 +247,17 @@ export function parseEventStreamPostBody(
   }
   return { ok: true, frames: parsed.data };
 }
+
+const BODY_READ_ABORT_PATTERN =
+  /abort|connection closed|econnreset|socket closed|stream closed|unexpected eof/i;
+
+/**
+ * True when `req.text()` failed because the client closed or aborted the
+ * `POST /ws/events` request before the body finished arriving.
+ */
+export function isEventStreamBodyReadAbort(
+  signalAborted: boolean,
+  errorMessage: string,
+): boolean {
+  return signalAborted || BODY_READ_ABORT_PATTERN.test(errorMessage);
+}

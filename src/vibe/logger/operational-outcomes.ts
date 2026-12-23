@@ -131,6 +131,8 @@ export const OperationalOutcome = {
     "[WS] Page rendered for another account denied its channel and told to reload identity",
   WS_PUBLIC_RULES_CONSENT_REQUIRED:
     "[WS] Public folder replay denied until public rules are accepted and page told to reload",
+  WS_EVENT_STREAM_POST_ABORTED:
+    "[WS] Event stream frame post aborted by client before body completed",
   MALFORMED_SERVER_ACTION_REFUSED:
     "[Proxy] Request with a malformed Next-Action id refused before the renderer",
   ATTACHMENT_LOGIN_REDIRECT: "Attachment document redirected to sign in",

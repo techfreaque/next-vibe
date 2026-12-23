@@ -68,6 +68,7 @@ import {
   EVENT_STREAM_LONG_POLL_PARAM,
   EVENT_STREAM_PATH,
   EVENT_STREAM_UNKNOWN,
+  isEventStreamBodyReadAbort,
   LONG_POLL_HOLD_MS,
   LONG_POLL_IDLE_MS,
   type LongPollResponse,
@@ -1195,7 +1196,18 @@ async function postEventStreamFrames(
   let text: string;
   try {
     text = await req.text();
-  } catch {
+  } catch (err) {
+    const errorMessage = parseError(err).message;
+    if (isEventStreamBodyReadAbort(req.signal.aborted, errorMessage)) {
+      logger.info(OperationalOutcome.WS_EVENT_STREAM_POST_ABORTED, {
+        requestId: peer.data.requestId,
+        contentLength,
+        contentType: req.headers.get("content-type"),
+        signalAborted: req.signal.aborted,
+        error: errorMessage,
+      });
+      return new Response("Client aborted", { status: 499 });
+    }
     logger.warn("[WS] Ignored malformed event stream frame post", {
       requestId: peer.data.requestId,
       contentLength,
@@ -1203,6 +1215,8 @@ async function postEventStreamFrames(
       reason: "body-read",
       schemaIssue: null,
       contentType: req.headers.get("content-type"),
+      signalAborted: req.signal.aborted,
+      error: errorMessage,
     });
     return new Response("Malformed frames", { status: 400 });
   }

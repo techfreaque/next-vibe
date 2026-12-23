@@ -7,6 +7,7 @@ import {
   encodeEventStreamOpen,
   EVENT_STREAM_PADDING,
   eventStreamPostBodySchema,
+  isEventStreamBodyReadAbort,
   MAX_EVENT_STREAM_FRAMES_PER_POST,
   parseEventStreamClose,
   parseEventStreamOpen,
@@ -88,5 +89,17 @@ describe("event stream wire", () => {
       receivedBytes: 2,
       schemaIssue: "too_small",
     });
+  });
+
+  it("distinguishes client-aborted body reads from unexpected body-read failures", () => {
+    expect(isEventStreamBodyReadAbort(true, "")).toBe(true);
+    expect(isEventStreamBodyReadAbort(false, "Connection closed")).toBe(true);
+    expect(isEventStreamBodyReadAbort(false, "The operation was aborted")).toBe(
+      true,
+    );
+    expect(isEventStreamBodyReadAbort(false, "read ECONNRESET")).toBe(true);
+    expect(
+      isEventStreamBodyReadAbort(false, "Invalid UTF-8 byte sequence"),
+    ).toBe(false);
   });
 });
