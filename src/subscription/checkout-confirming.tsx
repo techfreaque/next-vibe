@@ -14,6 +14,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { Div } from "next-vibe/ui/components/div";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Span } from "next-vibe/ui/components/span";
+import { addDocumentListener, getVisibilityState } from "next-vibe/ui/lib/dom";
 import type { JSX } from "react";
 import { useEffect, useState } from "react";
 
@@ -48,20 +49,72 @@ export function CheckoutConfirming({
       return undefined;
     }
     const startedAt = Date.now();
-    const interval = setInterval(() => {
-      if (Date.now() - startedAt >= CONFIRMING_MAX_MS) {
-        clearInterval(interval);
-        setTimedOut(true);
-        logger.warn("Held card payment still unconfirmed after polling", {
-          component: "CheckoutConfirming",
-          operation: "confirmPoll",
-          maxMs: CONFIRMING_MAX_MS,
-        });
+    const state = { cancelled: false, pollCount: 0, finalizing: false };
+
+    const triggerRefetch = (): Promise<void> => {
+      state.pollCount += 1;
+      return Promise.resolve(refetch()).then(
+        () => undefined,
+        () => undefined,
+      );
+    };
+
+    const finalizeTimeout = async (): Promise<void> => {
+      if (state.finalizing || state.cancelled) {
         return;
       }
-      void refetch();
+      state.finalizing = true;
+      clearInterval(interval);
+      // Run one final read before giving up: if the tab was hidden during
+      // 3DS / bank verification (prod xjN6w617CU68BHhB), timers were throttled
+      // and the payment may already have cleared.
+      await triggerRefetch();
+      if (state.cancelled) {
+        return;
+      }
+      setTimedOut(true);
+      logger.warn("Held card payment still unconfirmed after polling", {
+        component: "CheckoutConfirming",
+        operation: "confirmPoll",
+        maxMs: CONFIRMING_MAX_MS,
+        pollCount: state.pollCount,
+        elapsedMs: Date.now() - startedAt,
+      });
+    };
+
+    const interval = setInterval(() => {
+      if (Date.now() - startedAt >= CONFIRMING_MAX_MS) {
+        void finalizeTimeout();
+        return;
+      }
+      if (getVisibilityState() === "visible") {
+        void triggerRefetch();
+      }
     }, CONFIRMING_POLL_MS);
-    return (): void => clearInterval(interval);
+
+    const removeVisibilityListener = addDocumentListener(
+      "visibilitychange",
+      () => {
+        if (
+          state.cancelled ||
+          state.finalizing ||
+          getVisibilityState() !== "visible"
+        ) {
+          return;
+        }
+        if (Date.now() - startedAt >= CONFIRMING_MAX_MS) {
+          void finalizeTimeout();
+          return;
+        }
+        void triggerRefetch();
+      },
+    );
+
+    return (): void => {
+      state.cancelled = true;
+      clearInterval(interval);
+      removeVisibilityListener();
+    };
   }, [refetch, logger]);
 
   return (
