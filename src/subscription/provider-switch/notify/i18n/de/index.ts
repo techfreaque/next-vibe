@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     title: "Hinweis zum Planwechsel",
     titleShort: "Planwechsel-Hinweis",
     description:
-      "Einmalige Mail an alle Kartenabonnenten: Plan zum neuen Zahlungsanbieter umziehen. Der Testlauf listet die Empfänger und rendert eine Vorschau. Ein echter Lauf schreibt jeden Nutzer genau einmal an und startet erst, wenn der neue Anbieter live ist.",
+      "Einmalige Mail an alle Kartenabonnenten: Abo zum neuen Zahlungsanbieter umziehen. Der Testlauf listet die Empfänger und rendert eine Vorschau. Ein echter Lauf schreibt jeden Nutzer genau einmal an und startet erst, wenn der neue Anbieter live ist.",
     container: {
       title: "Hinweis zum Planwechsel",
       description:
@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       alreadyNotified: "Bereits angeschrieben",
       pending: "Noch anzuschreiben",
       planNotSupported:
-        "Plan beim neuen Anbieter nicht verfügbar (übersprungen)",
+        "Abo beim neuen Anbieter nicht verfügbar (übersprungen)",
       hourlyBudget: "Verbleibendes Stundenbudget",
       sent: "Gesendet",
       failed: "Fehlgeschlagen",
@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
   emailTemplate: {
     name: "Hinweis zum Planwechsel",
     description:
-      "Einmalige Mail, die Kartenabonnenten bittet, ihren Plan zum neuen Zahlungsanbieter umzuziehen",
+      "Einmalige Mail, die Kartenabonnenten bittet, ihr Abo zum neuen Zahlungsanbieter umzuziehen",
     category: "Abonnements",
     preview: {
       privateName: {
@@ -122,8 +122,8 @@ export const translations: typeof enTranslations = {
         description: "Vorname des Abonnenten",
       },
       planName: {
-        label: "Plan",
-        description: "Name des Plans",
+        label: "Abo",
+        description: "Name des Abos",
       },
       deadline: {
         label: "Frist",
@@ -134,37 +134,37 @@ export const translations: typeof enTranslations = {
 
   email: {
     subject:
-      "Handlungsbedarf: Zieh deinen {{appName}}-Plan bis zum {{deadline}} um",
+      "Handlungsbedarf: Zieh dein {{appName}}-Abo bis zum {{deadline}} um",
     subjectPastDue:
-      "Handlungsbedarf: Deine {{appName}}-Verlängerung ist fehlgeschlagen. Zieh deinen Plan jetzt um",
+      "Handlungsbedarf: Deine {{appName}}-Verlängerung ist fehlgeschlagen. Zieh dein Abo jetzt um",
     subjectNoDate:
-      "Handlungsbedarf: Zieh deinen {{appName}}-Plan um, damit er bleibt",
+      "Handlungsbedarf: Zieh dein {{appName}}-Abo um, damit es bleibt",
     previewText:
-      "Kartenzahlungen gestoppt. Ein Klick zieht deinen {{planName}}-Plan um. Deine Credits bleiben.",
-    headline: "Kartenzahlungen gestoppt. Zieh deinen Plan um, damit er bleibt.",
+      "Kartenzahlungen gestoppt. Ein Klick zieht dein {{planName}}-Abo um. Deine Credits bleiben.",
+    headline: "Kartenzahlungen gestoppt. Zieh dein Abo um, damit es bleibt.",
     greeting: "Hallo {{privateName}},",
     intro:
-      "Unser Kartenzahlungsanbieter nimmt für uns keine Zahlungen mehr an, also zieh deinen {{planName}}-Plan bis zum {{deadline}} mit einem Klick um. Sonst endet der Plan am {{deadline}}, deine Credits bleiben aber auf deinem Konto.",
+      "Unser Kartenzahlungsanbieter nimmt für uns keine Zahlungen mehr an, also zieh dein {{planName}}-Abo bis zum {{deadline}} mit einem Klick um. Sonst endet das Abo am {{deadline}}, deine Credits bleiben aber auf deinem Konto.",
     introPastDue:
-      "Unser Kartenzahlungsanbieter nimmt für uns keine Zahlungen mehr an, deshalb ist deine letzte Verlängerung fehlgeschlagen. Zieh deinen {{planName}}-Plan jetzt mit einem Klick um, sonst endet er und nur deine Credits bleiben auf deinem Konto.",
+      "Unser Kartenzahlungsanbieter nimmt für uns keine Zahlungen mehr an, deshalb ist deine letzte Verlängerung fehlgeschlagen. Zieh dein {{planName}}-Abo jetzt mit einem Klick um, sonst endet es und nur deine Credits bleiben auf deinem Konto.",
     introNoDate:
-      "Unser Kartenzahlungsanbieter nimmt für uns keine Zahlungen mehr an, also zieh deinen {{planName}}-Plan mit einem Klick um, damit er bleibt. Sonst endet der Plan mit der bezahlten Laufzeit, deine Credits bleiben aber auf deinem Konto.",
+      "Unser Kartenzahlungsanbieter nimmt für uns keine Zahlungen mehr an, also zieh dein {{planName}}-Abo mit einem Klick um, damit es bleibt. Sonst endet das Abo mit der bezahlten Laufzeit, deine Credits bleiben aber auf deinem Konto.",
     carry:
-      "Beim Umziehen wird jetzt ein voller Monat berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Der Monat kommt nach deinem aktuellen dazu, dein Plan läuft bis zum {{newEnd}}.",
+      "Beim Umziehen wird jetzt ein voller Monat berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Der Monat kommt nach deinem aktuellen dazu, dein Abo läuft bis zum {{newEnd}}.",
     carryYear:
-      "Beim Umziehen wird jetzt ein volles Jahr berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Das Jahr kommt nach deinem aktuellen dazu, dein Plan läuft bis zum {{newEnd}}.",
+      "Beim Umziehen wird jetzt ein volles Jahr berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Das Jahr kommt nach deinem aktuellen dazu, dein Abo läuft bis zum {{newEnd}}.",
     carryNoDate:
       "Beim Umziehen wird jetzt ein voller Monat berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Der Monat kommt nach deinem aktuellen dazu.",
     carryNoDateYear:
       "Beim Umziehen wird jetzt ein volles Jahr berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Das Jahr kommt nach deinem aktuellen dazu.",
     carryPastDue:
-      "Beim Umziehen wird jetzt ein Monat berechnet, und ab diesem Tag läuft dein Plan einen vollen Monat.",
+      "Beim Umziehen wird jetzt ein Monat berechnet, und ab diesem Tag läuft dein Abo einen vollen Monat.",
     carryPastDueYear:
-      "Beim Umziehen wird jetzt ein Jahr berechnet, und ab diesem Tag läuft dein Plan ein volles Jahr.",
-    cta: "Meinen Plan umziehen",
+      "Beim Umziehen wird jetzt ein Jahr berechnet, und ab diesem Tag läuft dein Abo ein volles Jahr.",
+    cta: "Mein Abo umziehen",
     methods: "Karte oder Krypto: Du wählst im nächsten Schritt.",
     reassurance:
-      "Gleicher Plan, gleicher Preis. Bereits bezahlte Tage werden übernommen. Doppelt zahlst du nie, und jedes Credit auf deinem Konto ist sicher.",
+      "Gleiches Abo, gleicher Preis. Bereits bezahlte Tage werden übernommen. Doppelt zahlst du nie, und jedes Credit auf deinem Konto ist sicher.",
     stance:
       "Eine KI, die frei antwortet, passt ihnen nicht. Uns schon. Dir auch.",
     help: "Fragen? Antworte einfach auf diese Mail. Ein Mensch liest jede einzelne.",

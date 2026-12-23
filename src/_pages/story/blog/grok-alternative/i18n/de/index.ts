@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "Kann ich Grok und unzensierte Modelle über eine API nutzen?",
-      a: "Ja. OpenAI- und Anthropic-kompatible Endpunkte, ein Schlüssel für Grok, Claude, GPT und die unzensierten Modelle. Dein erster Kauf schaltet API-Schlüssel frei, Pläne gibt es ab {{apiSubPrice}} im Monat.",
+      a: "Ja. OpenAI- und Anthropic-kompatible Endpunkte, ein Schlüssel für Grok, Claude, GPT und die unzensierten Modelle. Dein erster Kauf schaltet API-Schlüssel frei, Abos gibt es ab {{apiSubPrice}} im Monat.",
     },
     imagine: {
       q: "Kann ich hier Bilder und Videos mit Grok Imagine machen?",

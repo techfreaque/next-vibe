@@ -186,7 +186,7 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "Kann ich die Modelle in eigenen Tools nutzen?",
-      a: "Ja. Jeder bezahlte Plan enthält eine OpenAI-kompatible API. Ein Key, jedes Modell, die unzensierten eingeschlossen.",
+      a: "Ja. Jedes bezahlte Abo enthält eine OpenAI-kompatible API. Ein Key, jedes Modell, die unzensierten eingeschlossen.",
     },
     openSource: {
       q: "Ist {{appName}} Open Source?",

@@ -139,9 +139,8 @@ export const translations: typeof enTranslations = {
         "Ungültiger NOWPayments API-Schlüssel. Bitte überprüfen Sie Ihre Konfiguration und stellen Sie sicher, dass Sie einen gültigen API-Schlüssel von https://nowpayments.io/app/dashboard haben",
     },
     planCreationFailed: {
-      title: "Plan-Erstellung fehlgeschlagen",
-      description:
-        "NOWPayments-Abo-Plan konnte nicht erstellt werden: {{error}}",
+      title: "Abo-Erstellung fehlgeschlagen",
+      description: "NOWPayments-Abo konnte nicht erstellt werden: {{error}}",
     },
     subscriptionCreationFailed: {
       title: "Abo-Erstellung fehlgeschlagen",

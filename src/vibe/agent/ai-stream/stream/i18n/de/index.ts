@@ -872,7 +872,7 @@ export const translations: typeof enTranslations = {
       lighterFits: "Für {{model}} reicht das heutige Limit noch.",
       pickLighter: "Leichteres Modell wählen",
       guestPlan:
-        "Keine Lust zu warten? Für einen Plan brauchst du ein kostenloses Konto. Bezahlte Credits wirken sofort.",
+        "Keine Lust zu warten? Für ein Abo brauchst du ein kostenloses Konto. Bezahlte Credits wirken sofort.",
     },
     slotFull: {
       title: "Gratis-Kontingent wieder ab {{time}}",
@@ -912,9 +912,9 @@ export const translations: typeof enTranslations = {
       shortDescription:
         "Noch {{balance}} Credits. Lange Chats kosten pro Nachricht mehr: neuen Chat starten oder günstigeres Modell wählen. Oder aufladen:",
       description:
-        "Gratis-Credits kommen am {{date}} wieder. Oder Plan wählen und sofort weitermachen:",
+        "Gratis-Credits kommen am {{date}} wieder. Oder Abo wählen und sofort weitermachen:",
       subscriberDescription:
-        "Plan-Credits kommen am {{date}} wieder. Vorher mehr nötig? Aufladen oder größeren Plan nehmen:",
+        "Abo-Credits kommen am {{date}} wieder. Vorher mehr nötig? Aufladen oder größeres Abo nehmen:",
       orTopUp: "Oder ohne Warten weiter:",
       newsletter: {
         title: "+{{bonus}} Gratis-Credits jeden Monat",

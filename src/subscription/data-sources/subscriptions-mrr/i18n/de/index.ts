@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     title: "MRR (USD)",
     titleShort: "MRR",
     description:
-      "Monatlich wiederkehrender Umsatz in ca. USD am Ende jedes Zeitraums. Jedes laufende Abo zählt mit seiner letzten bezahlten Abo-Zahlung, Jahrespläne mit 1/12. Ohne Admin-Konten.",
+      "Monatlich wiederkehrender Umsatz in ca. USD am Ende jedes Zeitraums. Jedes laufende Abo zählt mit seiner letzten bezahlten Abo-Zahlung, Jahresabos mit 1/12. Ohne Admin-Konten.",
     fields: {
       resolution: {
         label: "Auflösung",

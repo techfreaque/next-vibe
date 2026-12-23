@@ -104,10 +104,10 @@ export const translations: typeof enTranslations = {
       "Ohne Konto: {{guestCredits}} Gratis-Credits im Monat, genug, um R1 mit seinen Nachfolgern zu vergleichen.",
     free: "Kostenloses Konto: {{freeCredits}} Credits im Monat, {{maxCredits}} mit Newsletter.",
     plans:
-      "Pläne: {{planList}} im Monat. Jeder Plan enthält jedes DeepSeek-Modell.",
+      "Abos: {{planList}} im Monat. Jedes Abo enthält jedes DeepSeek-Modell.",
     consent:
       "Unzensierte Builds verlangen vor der ersten Nachricht eine einmalige 18+-Bestätigung.",
-    pricingLink: "Pläne und Credit-Preise ansehen",
+    pricingLink: "Abos und Credit-Preise ansehen",
     modelLink: "{{model}}: Daten und Live-Preis",
   },
   faq: {

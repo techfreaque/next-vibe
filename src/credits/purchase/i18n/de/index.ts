@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       removePack: "Ein Paket abziehen",
       qtyCredits: "{{count}} Credits",
       title: "Credit-Paket",
-      description: "Lädt deinen Plan auf. Credits verfallen nie.",
+      description: "Lädt dein Abo auf. Credits verfallen nie.",
       perPack: "/ Paket",
       features: {
         credits: "{{count}} Credits enthalten",
@@ -68,14 +68,14 @@ export const translations: typeof enTranslations = {
       },
       totalSummary: "{{totalCredits}} Credits gesamt · {{totalPrice}} gesamt",
       planRequired: {
-        title: "Pakete laden einen Plan auf",
-        body: "Erst Plan starten, dann nachladen, wann immer es knapp wird. Pläne ab {{price}} im Monat.",
-        cta: "Pläne ansehen",
+        title: "Pakete laden ein Abo auf",
+        body: "Erst Abo starten, dann nachladen, wann immer es knapp wird. Abos ab {{price}} im Monat.",
+        cta: "Abos ansehen",
       },
       logIn: "Anmelden",
       signUp: "Registrieren",
       signInToBuy:
-        "Pakete laden einen Plan auf. Leg ein Gratis-Konto an und starte zuerst einen Plan.",
+        "Pakete laden ein Abo auf. Leg ein Gratis-Konto an und starte zuerst ein Abo.",
     },
     submit: {
       text: "Credit-Paket kaufen",
@@ -96,9 +96,9 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       planRequired: {
-        title: "Plan erforderlich",
+        title: "Abo erforderlich",
         description:
-          "Credit-Pakete laden einen aktiven Plan auf. Wähle zuerst einen Plan, dann jederzeit Pakete dazu.",
+          "Credit-Pakete laden ein aktives Abo auf. Wähle zuerst ein Abo, dann jederzeit Pakete dazu.",
       },
       validation: {
         title: "Validierungsfehler",

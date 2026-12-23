@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
     p2: "Basis ist der Starter-Tarif für {{planPrice}}/Monat. Bei {{directPct}} Direktprovision sind das {{planEarn}}/Monat pro Empfehlung. Aber hier ändert sich die Rechnung:",
     powerUserTitle: "Der Power-User-Multiplikator",
     powerUserBody:
-      "Entwickler und KI-Vielnutzer fahren Agenten, die API sowie Bild- und Videogenerierung zusätzlich zum Plan und kaufen Credit-Pakete nach. Ein Power User mit {{powerSpend}}/Monat bringt dir {{powerEarn}}/Monat, wiederkehrend. So viel wie {{powerVsPlan}} Plan-Empfehlungen auf einmal.",
+      "Entwickler und KI-Vielnutzer fahren Agenten, die API sowie Bild- und Videogenerierung zusätzlich zum Abo und kaufen Credit-Pakete nach. Ein Power User mit {{powerSpend}}/Monat bringt dir {{powerEarn}}/Monat, wiederkehrend. So viel wie {{powerVsPlan}} Abo-Empfehlungen auf einmal.",
     floorTitle: "ARPU wächst mit der Plattform",
     floorBody:
       "Jedes Mal, wenn {{appName}} neue Modelle, Features oder Modalitäten hinzufügt, geben bestehende Abonnenten mehr aus. Empfehlungen von vor sechs Monaten sind heute mehr wert als damals, ohne zusätzliche Arbeit deinerseits.",

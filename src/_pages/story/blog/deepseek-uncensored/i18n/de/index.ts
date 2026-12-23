@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "Kann ich unzensiertes DeepSeek per API nutzen?",
-      a: "Ja. Dieselben Builds laufen über OpenAI- und Anthropic-kompatible Endpunkte. Dein erster Kauf schaltet API-Schlüssel frei, Pläne gibt es ab {{apiSubPrice}} im Monat.",
+      a: "Ja. Dieselben Builds laufen über OpenAI- und Anthropic-kompatible Endpunkte. Dein erster Kauf schaltet API-Schlüssel frei, Abos gibt es ab {{apiSubPrice}} im Monat.",
     },
     free: {
       q: "Kann ich es kostenlos testen?",

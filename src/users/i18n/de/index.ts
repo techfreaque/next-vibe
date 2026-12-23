@@ -2024,7 +2024,7 @@ export const translations: typeof enTranslations = {
     payment: {
       stripeCustomerId: "Stripe-Kunden-ID",
       activeSubscription: "Aktives Abonnement",
-      subscriptionPlan: "Plan",
+      subscriptionPlan: "Abo",
       subscriptionStatus: "Abonnementstatus",
       nextBilling: "Nächste Abrechnung",
     },

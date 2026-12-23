@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "{{modelCount}} Bildmodelle von {{labCount}} Anbietern auf einem Guthaben, {{uncensoredCount}} davon unzensiert. Was jedes kann, was ein Bild kostet und wo die Grenzen liegen.",
   },
   intro: {
-    lead: "{{appName}} betreibt {{uncensoredCount}} unzensierte KI-Bildmodelle neben {{openCount}} offenen und {{mainstreamCount}} Mainstream-Modellen, ab {{uncensoredPrice}} pro unzensiertem Bild. Kein Weichzeichner. Teste sie im Browser mit {{guestCredits}} Gratis-Credits im Monat, ganz ohne Anmeldung, oder nutze dieselben Modelle über die /v1-Bild-API, mit jedem Plan ab {{subPrice}} im Monat. Im Chat laufen auf demselben Guthaben abliterierte Modelle und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
+    lead: "{{appName}} betreibt {{uncensoredCount}} unzensierte KI-Bildmodelle neben {{openCount}} offenen und {{mainstreamCount}} Mainstream-Modellen, ab {{uncensoredPrice}} pro unzensiertem Bild. Kein Weichzeichner. Teste sie im Browser mit {{guestCredits}} Gratis-Credits im Monat, ganz ohne Anmeldung, oder nutze dieselben Modelle über die /v1-Bild-API, mit jedem Abo ab {{subPrice}} im Monat. Im Chat laufen auf demselben Guthaben abliterierte Modelle und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
     p2: "Welchen solltest du nehmen? Chroma für unzensierte Bilder in jedem Kunststil, Lustify für fotorealistische Körper, Qwen Edit Uncensored, um ein vorhandenes Foto zu ändern. Weiter unten: alle Live-Modelle im direkten Vergleich mit Filterstufe und echtem Preis pro Bild, die Empfehlung je Aufgabe und wie du ein Bild im Chat oder auf der Seite des Bildgenerators erzeugst oder bearbeitest.",
   },
   exists: {
@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "Kann ich Bilder über die API erzeugen?",
-      a: "Ja. Die OpenAI-kompatible API bedient dieselben Bildmodelle über POST /v1/images/generations und POST /v1/images/edits, die unzensierten eingeschlossen, nach einer einmaligen 18+-Bestätigung. Jeder Kauf schaltet API-Schlüssel frei, Pläne ab {{subPrice}} im Monat.",
+      a: "Ja. Die OpenAI-kompatible API bedient dieselben Bildmodelle über POST /v1/images/generations und POST /v1/images/edits, die unzensierten eingeschlossen, nach einer einmaligen 18+-Bestätigung. Jeder Kauf schaltet API-Schlüssel frei, Abos ab {{subPrice}} im Monat.",
     },
     videoLink: "Unzensierter KI-Videogenerator? Alle Videomodelle im Vergleich",
     abliteratedLink: "Abliterierte Modelle online: direkt im Browser testen",

@@ -7,12 +7,12 @@ export const translations: typeof enTranslations = {
     admin: "admin",
   },
   post: {
-    title: "Jahrespläne: Monatliche Credits",
+    title: "Jahresabos: Monatliche Credits",
     titleShort: "Jahres-Credits",
     description:
-      "Gibt jedem Jahresplan die Credits des laufenden Monats. Läuft täglich; jeder Monat wird einmal gutgeschrieben und verfällt am Monatsende.",
+      "Gibt jedem Jahresabo die Credits des laufenden Monats. Läuft täglich; jeder Monat wird einmal gutgeschrieben und verfällt am Monatsende.",
     response: {
-      scanned: "Geprüfte Jahrespläne",
+      scanned: "Geprüfte Jahresabos",
       granted: "Jetzt gutgeschriebene Monate",
       credits: "Gutgeschriebene Credits",
     },
@@ -20,16 +20,16 @@ export const translations: typeof enTranslations = {
       hint: "Läuft täglich von selbst. Manuell ausführen ist sicher: kein Monat wird doppelt gutgeschrieben.",
       submit: "Diesen Monat gutschreiben",
       summary:
-        "{{scanned}} Jahrespläne geprüft, {{granted}} Monate gutgeschrieben, {{credits}} Credits",
+        "{{scanned}} Jahresabos geprüft, {{granted}} Monate gutgeschrieben, {{credits}} Credits",
     },
   },
   task: {
-    description: "Schreibt Jahresplänen ihre monatlichen Credits gut",
+    description: "Schreibt Jahresabosn ihre monatlichen Credits gut",
     periodStartDescription:
-      "Startet umgezogene Pläne pünktlich: Credits kommen, sobald der übertragene Zeitraum beginnt",
+      "Startet umgezogene Abos pünktlich: Credits kommen, sobald der übertragene Zeitraum beginnt",
   },
   backfill: {
-    title: "Jahrespläne: Verpasste Monate nachtragen",
+    title: "Jahresabos: Verpasste Monate nachtragen",
     titleShort: "Jahres-Nachtrag",
     description:
       "Monate des laufenden Jahreszeitraums ohne monatliche Credits. Der Testlauf listet sie; ohne Testlauf werden sie einmalig als ein Paket gutgeschrieben, gültig bis zum Ende des Zeitraums.",
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
       rows: "Abos",
       subscriptionId: "Abo",
       userEmail: "Nutzer",
-      plan: "Plan",
+      plan: "Abo",
       periodStart: "Zeitraum ab",
       periodEnd: "Zeitraum bis",
       currentMonth: "Aktueller Monat",
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Nur für Admins",
-      description: "Nur Admins schreiben Plan-Credits gut",
+      description: "Nur Admins schreiben Abo-Credits gut",
     },
     notFound: {
       title: "Nicht gefunden",

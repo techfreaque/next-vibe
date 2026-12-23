@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
   intro:
     "Du bekommst jeden Monat {{guestCredits}} Gratis-Credits als Gast. Starte direkt im Browser, ohne Download oder Konto. Unten siehst du die Kosten pro Nachricht für Modelle, die seltener ablehnen. Unzensiert gibt es hier in zwei Formen: Mainstream-Modelle, denen die Verweigerungen herausgeschnitten wurden, und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
   introFallback:
-    "Hier chattest du gratis online mit abliterierten KI-Modellen, direkt im Browser auf {{appName}}: keine GPU, keine Anmeldung. Gäste bekommen {{guestCredits}} Gratis-Credits im Monat, bezahlte Pläne gibt es ab {{subPrice}} im Monat. Unzensiert gibt es hier in zwei Formen: Mainstream-Modelle, denen die Verweigerungen herausgeschnitten wurden, und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
+    "Hier chattest du gratis online mit abliterierten KI-Modellen, direkt im Browser auf {{appName}}: keine GPU, keine Anmeldung. Gäste bekommen {{guestCredits}} Gratis-Credits im Monat, bezahlte Abos gibt es ab {{subPrice}} im Monat. Unzensiert gibt es hier in zwei Formen: Mainstream-Modelle, denen die Verweigerungen herausgeschnitten wurden, und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
   compareTableCta: "Modelle und Preise vergleichen",
   models: "Abliterierte KI-Modelle für den Online-Chat im Vergleich",
   estimate:
@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
   tiers: {
     title: "Credits, Tarife und API-Zugang",
     intro:
-      "Als Gast {{guestCredits}} Gratis-Credits im Monat, mit kostenlosem Konto {{freeCredits}}, mit Newsletter {{maxCredits}}. API-Schlüssel gibt es mit jedem bezahlten Plan.",
+      "Als Gast {{guestCredits}} Gratis-Credits im Monat, mit kostenlosem Konto {{freeCredits}}, mit Newsletter {{maxCredits}}. API-Schlüssel gibt es mit jedem bezahlten Abo.",
     colTier: "Tarif",
     colPrice: "Preis",
     colCredits: "Credits / Monat",
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "Kann ich abliterierte Modelle per API nutzen?",
-      a: "Ja. Dieselben Modelle gibt es über eine OpenAI- und Anthropic-kompatible API, dein bestehendes SDK funktioniert also. Jeder Kauf schaltet API-Schlüssel frei, Pläne gibt es ab {{subPrice}} im Monat. Gratis- und Bonus-Credits reichen dafür nicht.",
+      a: "Ja. Dieselben Modelle gibt es über eine OpenAI- und Anthropic-kompatible API, dein bestehendes SDK funktioniert also. Jeder Kauf schaltet API-Schlüssel frei, Abos gibt es ab {{subPrice}} im Monat. Gratis- und Bonus-Credits reichen dafür nicht.",
     },
     spelling: {
       q: "Abliterated oder obliterated: was stimmt?",

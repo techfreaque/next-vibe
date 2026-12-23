@@ -20,12 +20,12 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Öffne {{appName}} und tipp los. Keine E-Mail, keine Handynummer, keine Karte. Gäste bekommen {{guestCredits}} Gratis-Credits im Monat für alle {{modelCount}} Chat-Modelle, {{uncensored}} davon unzensiert nach einer einmaligen 18+-Bestätigung. Der Inkognito-Verlauf bleibt in deinem Browser. Unzensiert gibt es hier in zwei Formen: Mainstream-Modelle, denen die Verweigerungen herausgeschnitten wurden, und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
-    p2: "Weiter unten: Gast-Credits, kostenloses Konto und bezahlte Pläne live aus unserer Konfiguration, die günstigsten Einstiegsmodelle je Inhaltsstufe, was anonym hier ehrlich bedeutet und wann sich ein Konto lohnt.",
+    p2: "Weiter unten: Gast-Credits, kostenloses Konto und bezahlte Abos live aus unserer Konfiguration, die günstigsten Einstiegsmodelle je Inhaltsstufe, was anonym hier ehrlich bedeutet und wann sich ein Konto lohnt.",
   },
   tiers: {
-    title: "Ohne Anmeldung vs. kostenloses Konto vs. Pläne",
+    title: "Ohne Anmeldung vs. kostenloses Konto vs. Abos",
     intro:
-      "Credits und Pläne kommen live aus unserer Preiskonfiguration. Starte als Gast. Ein Konto lohnt sich, wenn du mehr Credits oder einen synchronisierten Verlauf willst, ein Plan, wenn du API-Schlüssel brauchst.",
+      "Credits und Abos kommen live aus unserer Preiskonfiguration. Starte als Gast. Ein Konto lohnt sich, wenn du mehr Credits oder einen synchronisierten Verlauf willst, ein Abo, wenn du API-Schlüssel brauchst.",
     colTier: "Tarif",
     colPrice: "Preis",
     colCredits: "Credits / Monat",

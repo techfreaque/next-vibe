@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Bonus für Empfehlungscode",
     titleShort: "Code-Bonus",
     description:
-      "Lege die einmaligen Bonus-Credits fest, die ein Empfehlungscode neuen Nutzern gibt. Ausgezahlt beim ersten bezahlten Plan, nie bei der Gratis-Anmeldung. 0 entfernt den Bonus.",
+      "Lege die einmaligen Bonus-Credits fest, die ein Empfehlungscode neuen Nutzern gibt. Ausgezahlt beim ersten bezahlten Abo, nie bei der Gratis-Anmeldung. 0 entfernt den Bonus.",
     fields: {
       code: {
         label: "Empfehlungscode",
@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       },
       bonusCredits: {
         label: "Bonus-Credits",
-        description: "Einmalig mit dem ersten bezahlten Plan. 0 = kein Bonus.",
+        description: "Einmalig mit dem ersten bezahlten Abo. 0 = kein Bonus.",
         placeholder: "100",
       },
     },
@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       back: "Zurück",
       hint: 'Erscheint bei der Anmeldung als "+N Bonus-Credits mit deinem ersten Abo". Einmal pro Nutzer.',
       submit: "Bonus speichern",
-      set: "{{code}} ({{owner}}): +{{credits}} Credits mit dem ersten Plan (vorher {{previous}}).",
+      set: "{{code}} ({{owner}}): +{{credits}} Credits mit dem ersten Abo (vorher {{previous}}).",
       cleared: "{{code}} ({{owner}}): kein Bonus (vorher {{previous}}).",
     },
   },

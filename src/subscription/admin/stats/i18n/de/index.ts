@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
     creditsSoldHint:
       "Abo- und gekaufte Pakete. Gutschriften und Empfehlungsprovisionen ausgenommen.",
     pastDueHint: "Zahlung fehlgeschlagen, zählt noch als Abonnent",
-    yearlyShare: "Jahrespläne",
+    yearlyShare: "Jahresabos",
     yearlyShareHint:
       "Anteil aktiver, Test- und überfälliger Abos mit jährlicher Abrechnung",
     showLegacy: "Alten Umsatz-Überblick zeigen",

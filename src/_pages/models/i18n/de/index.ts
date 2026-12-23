@@ -192,7 +192,7 @@ export const translations: typeof enTranslations = {
     uncensoredKind: "Unzensiert-Variante",
     apiId: "API-Modell-ID",
     apiIdHint:
-      "API kompatibel mit OpenAI und Anthropic. Braucht ein bezahltes Konto: jeder Plan.",
+      "API kompatibel mit OpenAI und Anthropic. Braucht ein bezahltes Konto: jedes Abo.",
     apiIdLegacy: "Nicht mehr in der API. Nimm {{successor}}.",
     apiIdLegacyNoSuccessor: "Nicht mehr in der API.",
     notListed: "Keine Angabe",
@@ -393,9 +393,9 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "Kann ich {{model}} per API nutzen?",
-      a: "Ja. Ruf es als {{id}} über die {{appName}}-API auf, kompatibel mit den Formaten von OpenAI und Anthropic. Die API braucht ein bezahltes Konto: jeder Plan.",
+      a: "Ja. Ruf es als {{id}} über die {{appName}}-API auf, kompatibel mit den Formaten von OpenAI und Anthropic. Die API braucht ein bezahltes Konto: jedes Abo.",
       legacy:
-        "{{model}} ist veraltet und nicht mehr in der API gelistet. Nimm stattdessen {{successor}} ({{id}}). Die API braucht ein bezahltes Konto: jeder Plan.",
+        "{{model}} ist veraltet und nicht mehr in der API gelistet. Nimm stattdessen {{successor}} ({{id}}). Die API braucht ein bezahltes Konto: jedes Abo.",
       legacyNoSuccessor:
         "{{model}} ist veraltet und nicht mehr in der API gelistet. GET /v1/models zeigt jedes Modell, das du aufrufen kannst.",
     },
@@ -654,8 +654,8 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "Kann ich {{a}} und {{b}} per API nutzen?",
-      both: "Ja. Ruf {{idA}} oder {{idB}} über die {{appName}}-API auf, kompatibel mit den Formaten von OpenAI und Anthropic. Ein Schlüssel für beide. Die API braucht ein bezahltes Konto: jeder Plan.",
-      one: "{{model}} ist als {{id}} über die API verfügbar (bezahltes Konto, jeder Plan).",
+      both: "Ja. Ruf {{idA}} oder {{idB}} über die {{appName}}-API auf, kompatibel mit den Formaten von OpenAI und Anthropic. Ein Schlüssel für beide. Die API braucht ein bezahltes Konto: jedes Abo.",
+      one: "{{model}} ist als {{id}} über die API verfügbar (bezahltes Konto, jedes Abo).",
     },
     try: {
       q: "Wie teste ich {{a}} und {{b}}?",

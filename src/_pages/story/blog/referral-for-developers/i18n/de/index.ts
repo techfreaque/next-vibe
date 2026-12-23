@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
         skill: "{{powerSkillEarn}}/Monat",
       },
     ],
-    note: "Ein Power User über deinen Link bringt dir {{powerEarn}}/Monat. So viel wie {{powerVsPlan}} Plan-Abonnenten zusammen. Entwickler zahlen längst für KI-Tools. Sie konvertieren schnell und kündigen selten.",
+    note: "Ein Power User über deinen Link bringt dir {{powerEarn}}/Monat. So viel wie {{powerVsPlan}} Abonnenten zusammen. Entwickler zahlen längst für KI-Tools. Sie konvertieren schnell und kündigen selten.",
     growthNote:
       "Da {{appName}} Modelle und Features hinzufügt, steigt der ARPU. Empfehlungen, die du heute machst, bringen dir nächstes Jahr mehr, ohne zusätzliche Arbeit.",
   },

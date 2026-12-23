@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
     formats:
       "Formate: OpenAI Chat Completions, die OpenAI Responses API und die Anthropic Messages API. Jedes SDK und jeder Coding-Agent zeigt auf eine einzige Base-URL.",
     billing:
-      "Abrechnung: ein Credit-Guthaben, unser Aufschlag von {{markup}} % auf unseren Einkaufspreis. Dein erster Kauf schaltet API-Schlüssel frei, Pläne gibt es ab {{apiSubPrice}} im Monat.",
+      "Abrechnung: ein Credit-Guthaben, unser Aufschlag von {{markup}} % auf unseren Einkaufspreis. Dein erster Kauf schaltet API-Schlüssel frei, Abos gibt es ab {{apiSubPrice}} im Monat.",
     chat: "Chat: dieselben Modelle in einem Web-Chat mit Ordnern, Tools sowie Bild-, Video- und Musikgenerierung. Auch die Nicht-Entwickler im Team kommen an die Modelle.",
     openRouter:
       "OpenRouter inklusive: {{openRouterModels}} unserer Modelle laufen über OpenRouter. Gleiche Modelle, ein Konto mit den unzensierten.",

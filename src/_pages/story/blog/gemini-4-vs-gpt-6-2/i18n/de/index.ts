@@ -127,9 +127,9 @@ export const translations: typeof enTranslations = {
     guest:
       "Ohne Konto: {{guestCredits}} Gratis-Credits im Monat, genug, um die günstigeren Modelle ein paar Mal zu testen.",
     free: "Kostenloses Konto: {{freeCredits}} Credits im Monat, {{maxCredits}} mit Newsletter.",
-    plans: "Pläne: {{planList}} im Monat. Jeder Plan enthält jedes Modell.",
+    plans: "Abos: {{planList}} im Monat. Jedes Abo enthält jedes Modell.",
     api: "Jeder Kauf schaltet API-Schlüssel frei: dieselben Modelle über einen OpenAI-kompatiblen Endpunkt.",
-    pricingLink: "Pläne und Credit-Preise ansehen",
+    pricingLink: "Abos und Credit-Preise ansehen",
     compareLink: "{{a}} vs. {{b}}: direkt verglichen",
   },
   faq: {

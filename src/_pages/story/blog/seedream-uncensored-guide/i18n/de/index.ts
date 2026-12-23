@@ -91,10 +91,10 @@ export const translations: typeof enTranslations = {
     guest:
       "Ohne Konto: {{guestCredits}} Gratis-Credits im Monat, genug für ein paar Testbilder.",
     free: "Kostenloses Konto: {{freeCredits}} Credits im Monat, {{maxCredits}} mit Newsletter.",
-    plans: "Pläne: {{planList}} im Monat. Jeder Plan enthält jedes Bildmodell.",
+    plans: "Abos: {{planList}} im Monat. Jedes Abo enthält jedes Bildmodell.",
     consent:
       "Unzensierte Modelle verlangen vor der ersten Nutzung eine einmalige 18+-Bestätigung.",
-    pricingLink: "Pläne und Credit-Preise ansehen",
+    pricingLink: "Abos und Credit-Preise ansehen",
     modelLink: "{{model}}: Daten und Live-Preis",
   },
   faq: {

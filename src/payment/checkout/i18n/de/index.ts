@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
     description: "Checkout-Sitzungsparameter konfigurieren",
     fields: {
       planId: {
-        label: "Abonnement-Plan",
-        description: "Abonnement-Plan auswählen",
-        placeholder: "Plan auswählen",
+        label: "Abo",
+        description: "Abo auswählen",
+        placeholder: "Abo auswählen",
       },
       billingInterval: {
         label: "Abrechnungsintervall",
@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
         description: "Ungültige Checkout-Parameter",
         reason: {
           yearlyNotAvailable:
-            "Jährliche Abrechnung gibt es nur für den Plan {{plan}}. Wähle monatlich.",
+            "Jährliche Abrechnung gibt es nur für das Abo {{plan}}. Wähle monatlich.",
         },
       },
       network: {
@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
     nowpaymentsCardDescription:
       "Visa, Mastercard, Apple Pay, Google Pay oder Bitcoin, Ethereum u.v.m.",
     cryptoAmountBelowMinimum:
-      "Der Betrag liegt unter dem Krypto-Minimum. Nimm ein Paket mehr oder einen größeren Plan.",
+      "Der Betrag liegt unter dem Krypto-Minimum. Nimm ein Paket mehr oder ein größeres Abo.",
     providerFailedError:
       "Die Kartenzahlung antwortet gerade nicht. Versuch es in einer Minute erneut oder zahl mit Krypto.",
   },
@@ -293,8 +293,8 @@ export const translations: typeof enTranslations = {
     packMethods:
       "Karte klappt nicht? Auf derselben Bezahlseite gehen auch Apple Pay, Google Pay und in manchen Ländern SEPA-Lastschrift.",
     planMethods:
-      "Pläne verlängern sich jede Periode, deshalb brauchen sie Karte oder Krypto.",
-    seePlans: "Pläne ansehen",
+      "Abos verlängern sich jede Periode, deshalb brauchen sie Karte oder Krypto.",
+    seePlans: "Abos ansehen",
     seePacks: "Credits kaufen",
     dismiss: "Später",
     opening: "Checkout wird geöffnet",

@@ -210,7 +210,7 @@ export const translations: typeof enTranslations = {
     },
     image: {
       heading: "Unzensierter KI-Bildgenerator: Modelle, Stufen und Preise",
-      lead: "{{appName}} betreibt {{uncensoredCount}} unzensierte KI-Bildmodelle neben offenen und Mainstream-Modellen, {{modelCount}} insgesamt, ab {{uncensoredPrice}} pro unzensiertem Bild. Kein Weichzeichner. Starte als Gast mit {{guestCredits}} Gratis-Credits im Monat, ganz ohne Anmeldung, oder nutze dieselben Modelle über die /v1-Bild-API, mit jedem Plan ab {{subPrice}} im Monat. Im Chat laufen auf demselben Guthaben abliterierte Modelle und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
+      lead: "{{appName}} betreibt {{uncensoredCount}} unzensierte KI-Bildmodelle neben offenen und Mainstream-Modellen, {{modelCount}} insgesamt, ab {{uncensoredPrice}} pro unzensiertem Bild. Kein Weichzeichner. Starte als Gast mit {{guestCredits}} Gratis-Credits im Monat, ganz ohne Anmeldung, oder nutze dieselben Modelle über die /v1-Bild-API, mit jedem Abo ab {{subPrice}} im Monat. Im Chat laufen auf demselben Guthaben abliterierte Modelle und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
       tableTitle: "Alle {{modelCount}} Live-Bildmodelle im Vergleich",
       guideLink:
         "Der komplette Ratgeber zum unzensierten KI-Bildgenerator, mit Empfehlungen je Aufgabe",
@@ -225,7 +225,7 @@ export const translations: typeof enTranslations = {
         },
         api: {
           q: "Sind diese Bildmodelle über eine API verfügbar?",
-          a: "Ja. Dieselben Bildmodelle laufen über unsere OpenAI-kompatiblen Endpunkte /v1/images/generations und /v1/images/edits. Jeder Kauf schaltet API-Schlüssel frei, Pläne ab {{subPrice}} im Monat.",
+          a: "Ja. Dieselben Bildmodelle laufen über unsere OpenAI-kompatiblen Endpunkte /v1/images/generations und /v1/images/edits. Jeder Kauf schaltet API-Schlüssel frei, Abos ab {{subPrice}} im Monat.",
         },
       },
     },
@@ -246,7 +246,7 @@ export const translations: typeof enTranslations = {
         },
         api: {
           q: "Kann ich Videos über die API erzeugen?",
-          a: "Ja. Dieselben Videomodelle laufen asynchron über POST /v1/videos, abgerechnet vom selben Guthaben. Jeder Kauf schaltet API-Schlüssel frei, Pläne ab {{subPrice}} im Monat.",
+          a: "Ja. Dieselben Videomodelle laufen asynchron über POST /v1/videos, abgerechnet vom selben Guthaben. Jeder Kauf schaltet API-Schlüssel frei, Abos ab {{subPrice}} im Monat.",
         },
       },
     },

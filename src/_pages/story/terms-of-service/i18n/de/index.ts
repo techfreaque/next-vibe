@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
       billing: {
         title: "Abrechnung",
         content:
-          "Abonnements werden monatlich oder jährlich abgerechnet; Jahrespläne erhalten ihre monatlichen Credits jeden Monat. Credit-Pakete sind einmalige Aufstockungen für aktive Abonnenten und laufen nie ab. Neue Kartenzahlungen werden über Whop abgewickelt, Zahlungen mit Kryptowährung über NOWPayments. Früher über Stripe abgeschlossene Abonnements werden weiterhin über Stripe abgerechnet, bis sie enden oder auf Whop umgestellt werden.",
+          "Abonnements werden monatlich oder jährlich abgerechnet; Jahresabos erhalten ihre monatlichen Credits jeden Monat. Credit-Pakete sind einmalige Aufstockungen für aktive Abonnenten und laufen nie ab. Neue Kartenzahlungen werden über Whop abgewickelt, Zahlungen mit Kryptowährung über NOWPayments. Früher über Stripe abgeschlossene Abonnements werden weiterhin über Stripe abgerechnet, bis sie enden oder auf Whop umgestellt werden.",
       },
       cancellation: {
         title: "Kündigung",

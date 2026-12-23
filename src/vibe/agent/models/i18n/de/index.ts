@@ -298,7 +298,7 @@ export const translations: typeof enTranslations = {
     },
     creditValue: "1 Credit = {{value}}",
     freePlanMessages:
-      "Gratis-Plan ({{credits}} Credits/Monat): ≈ {{count}} Nachrichten",
+      "Gratis-Tarif ({{credits}} Credits/Monat): ≈ {{count}} Nachrichten",
   },
   modelUtilities: {
     adultExplicit: "Explizite Erwachseneninhalte",

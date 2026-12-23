@@ -60,13 +60,13 @@ export const translations: typeof enTranslations = {
     title: "Realistische Erwartungen: kein Hype",
     p1: "Hier die ehrliche Rechnung:",
     scenario1Label: "Starter-Abonnent",
-    scenario1Spend: "{{planPrice}}/Monat Plan",
+    scenario1Spend: "{{planPrice}}/Monat Abo",
     scenario1Earn: "= {{planEarn}}/Monat pro Empfehlung",
     scenario2Label: "Power User (Agenten, API, Bild und Video)",
     scenario2Spend:
-      "{{planPrice}} Plan + {{powerPacks}} Credit-Pakete à {{packPrice}} = {{powerSpend}}/Monat",
+      "{{planPrice}} Abo + {{powerPacks}} Credit-Pakete à {{packPrice}} = {{powerSpend}}/Monat",
     scenario2Earn: "= {{powerEarn}}/Monat pro Empfehlung",
-    note: "Ein Power User bringt dir so viel wie {{powerVsPlan}} Plan-Abonnenten. Entwickler mit Agenten und API verbrauchen Credits schnell und kündigen selten. Genau diese Zielgruppe zählt.",
+    note: "Ein Power User bringt dir so viel wie {{powerVsPlan}} Abonnenten. Entwickler mit Agenten und API verbrauchen Credits schnell und kündigen selten. Genau diese Zielgruppe zählt.",
     example:
       "10 Starter-Abonnenten geworben: {{tenPlanEarn}}/Monat für dich. Kein Vermögen. Aber Geld für etwas, das du sowieso erzählt hättest.",
   },

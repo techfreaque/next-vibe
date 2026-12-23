@@ -20,11 +20,11 @@ export const translations: typeof enTranslations = {
       "{{count}} unzensierte Builds von DeepSeek V4.1 Flash hinter einem OpenAI-kompatiblen Schlüssel. Exakte IDs, ein Request zum Kopieren und die Fehler, an denen erste Aufrufe meist scheitern.",
   },
   intro: {
-    lead: "Unzensiertes DeepSeek läuft über die {{appName}}-API unter der Modell-ID {{modelId}}. Jeder Plan ab {{subPrice}} im Monat schaltet die API frei. Einmal 18+ bestätigen, Schlüssel anlegen, im OpenAI-SDK die Base-URL tauschen. Mehr Einrichtung gibt es nicht.",
+    lead: "Unzensiertes DeepSeek läuft über die {{appName}}-API unter der Modell-ID {{modelId}}. Jedes Abo ab {{subPrice}} im Monat schaltet die API frei. Einmal 18+ bestätigen, Schlüssel anlegen, im OpenAI-SDK die Base-URL tauschen. Mehr Einrichtung gibt es nicht.",
     p2: "Diese Seite ist der Schnellstart: die drei Einrichtungsschritte, die exakten Modell-IDs, ein funktionierender Request in curl und Python, die Abrechnung und eine Tabelle der häufigsten Fehler samt Lösung. Den Überblick über alle unzensierten Modelle der API liefert unser Guide zur Uncensored-LLM-API.",
     access:
-      "Vorab: Gratis-Credits gelten nicht für die API. Jeder Plan ab {{subPrice}} im Monat schaltet sie frei.",
-    accessLink: "Pläne ansehen",
+      "Vorab: Gratis-Credits gelten nicht für die API. Jedes Abo ab {{subPrice}} im Monat schaltet sie frei.",
+    accessLink: "Abos ansehen",
   },
   setup: {
     title: "Drei Schritte vor dem ersten Request",
@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
       "Jeder Schritt gehört zu genau einem Fehlercode. Fehlt einer, siehst du ihn.",
     unlockTitle: "API per Kauf freischalten",
     unlock:
-      "Jeder Plan, ab {{subPrice}} im Monat. Bis dahin antwortet jeder Aufruf mit 402 und dem Code paid_plan_required.",
+      "Jedes Abo, ab {{subPrice}} im Monat. Bis dahin antwortet jeder Aufruf mit 402 und dem Code paid_plan_required.",
     consentTitle: "Einmal 18+ bestätigen",
     consent:
       "Unzensierte Modelle sind nur für Erwachsene. Bestätige das einmal auf der Seite mit den API-Schlüsseln. Ohne Bestätigung liefert ein Request an ein unzensiertes Modell 403 uncensored_consent_required und kostet nichts.",
@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
       "Abgerechnet wird pro Token, Eingabe und Ausgabe, aus deinen Credits. Der Tabellenpreis ist eine Referenz-Nachricht zum Vergleichen.",
     usage: "Jede Antwort nennt die genaue Belastung in",
     cap: "Jeder Schlüssel kann ein monatliches Ausgabenlimit tragen. Ist es aufgebraucht, bekommt dieser Schlüssel 402, bis der Monat wechselt oder du das Limit anhebst.",
-    free: "Gratis- und Bonus-Credits bezahlen keine API-Aufrufe. Ein kostenloses Konto darf einen Schlüssel anlegen, aber Aufrufe liefern 402 paid_plan_required bis zum ersten Kauf (Pläne ab {{subPrice}} im Monat).",
+    free: "Gratis- und Bonus-Credits bezahlen keine API-Aufrufe. Ein kostenloses Konto darf einen Schlüssel anlegen, aber Aufrufe liefern 402 paid_plan_required bis zum ersten Kauf (Abos ab {{subPrice}} im Monat).",
     output:
       "Keine eigene Ausgabegrenze: Ein Request darf das volle Ausgabelimit des Modells ausschöpfen. Ein knappes Guthaben senkt die Grenze: Die API erzeugt nur, was deine Credits bezahlen.",
   },
@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
     paid: {
       symptom: "402 paid_plan_required",
       cause: "Das Konto hat nur Gratis- oder Bonus-Credits.",
-      fix: "Einen beliebigen Plan kaufen, ab {{subPrice}} im Monat.",
+      fix: "Ein beliebiges Abo kaufen, ab {{subPrice}} im Monat.",
     },
     consent: {
       symptom: "403 uncensored_consent_required",
@@ -176,7 +176,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Gibt es eine kostenlose unzensierte DeepSeek-API?",
-      a: "Hier nicht. Gratis-Credits gelten in der Chat-App, nie für die API. Jeder Plan ab {{subPrice}} im Monat schaltet API-Schlüssel frei.",
+      a: "Hier nicht. Gratis-Credits gelten in der Chat-App, nie für die API. Jedes Abo ab {{subPrice}} im Monat schaltet API-Schlüssel frei.",
     },
     anthropic: {
       q: "Geht das auch mit dem Anthropic SDK oder Claude Code?",
@@ -190,7 +190,7 @@ export const translations: typeof enTranslations = {
       q: "Verweigert die unzensierte DeepSeek-API nie?",
       a: "Viel seltener, aber nicht nie. Abliteration entfernt den antrainierten Verweigerungsreflex, nicht die Fehler des Modells. Teste mit deinen echten Prompts.",
     },
-    apiLink: "Uncensored LLM API: alle Modelle, Pläne und Anbieter",
+    apiLink: "Uncensored LLM API: alle Modelle, Abos und Anbieter",
     deepseekLink: "DeepSeek unzensiert: Was den Filter wirklich entfernt",
     abliteratedLink: "Abliterierte und unzensierte Modelle im Vergleich",
     codingToolsLink: "Die API in Coding-Tools nutzen",

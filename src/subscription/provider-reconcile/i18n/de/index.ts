@@ -10,16 +10,16 @@ export const translations: typeof enTranslations = {
     container: {
       title: "Abos abgleichen",
       description:
-        "Pläne nach Kündigungsdatum oder Periodenende werden beim Anbieter geprüft",
+        "Abos nach Kündigungsdatum oder Periodenende werden beim Anbieter geprüft",
     },
     fields: {
       graceHours: {
         label: "Karenz (Stunden)",
-        description: "Nur Pläne, die mindestens so lange überfällig sind",
+        description: "Nur Abos, die mindestens so lange überfällig sind",
       },
       limit: {
-        label: "Max. Pläne",
-        description: "Obergrenze der Pläne pro Lauf",
+        label: "Max. Abos",
+        description: "Obergrenze der Abos pro Lauf",
       },
       dryRun: {
         label: "Probelauf",
@@ -27,9 +27,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
-      checkedCount: "Geprüfte Pläne",
-      endedCount: "Beendete Pläne",
-      updatedCount: "Aktualisierte Pläne",
+      checkedCount: "Geprüfte Abos",
+      endedCount: "Beendete Abos",
+      updatedCount: "Aktualisierte Abos",
       failedCount: "Fehlgeschlagene Abfragen",
       dryRun: "Probelauf",
     },
@@ -57,12 +57,12 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Abos abgeglichen",
-      description: "Überfällige Pläne wurden bei Stripe und Whop geprüft",
+      description: "Überfällige Abos wurden bei Stripe und Whop geprüft",
     },
   },
   task: {
     name: "Abos abgleichen",
     description:
-      "Täglich: Stripe- und Whop-Pläne, die nach ihrem Enddatum noch aktiv sind, werden beim Anbieter neu gelesen",
+      "Täglich: Stripe- und Whop-Abos, die nach ihrem Enddatum noch aktiv sind, werden beim Anbieter neu gelesen",
   },
 };

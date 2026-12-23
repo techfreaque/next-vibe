@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
     chatLink: "Mit {{model}} chatten",
     apiTitle: "Beide per API aufrufen",
     apiIntro:
-      "Derselbe Prompt an beide IDs, dann Antwort und Token-Verbrauch vergleichen. Dein erster Kauf schaltet API-Schlüssel frei, Pläne ab {{apiSubPrice}} im Monat.",
+      "Derselbe Prompt an beide IDs, dann Antwort und Token-Verbrauch vergleichen. Dein erster Kauf schaltet API-Schlüssel frei, Abos ab {{apiSubPrice}} im Monat.",
     apiPrompt:
       "Erkläre in fünf Stichpunkten, wie ein DNS-Resolver die IP-Adresse zu einer Domain findet, und nenne dann eine häufige Fehlkonfiguration.",
     docsLink: "API-Doku: Endpunkte, Schlüssel, Parameter",
@@ -173,7 +173,7 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "Gibt es eine API für GLM 5.3 unzensiert?",
-      a: "Ja. Beide IDs laufen auf {{appName}} an OpenAI- und Anthropic-kompatiblen Endpunkten. Dein erster Kauf schaltet API-Schlüssel frei, Pläne ab {{apiSubPrice}} im Monat.",
+      a: "Ja. Beide IDs laufen auf {{appName}} an OpenAI- und Anthropic-kompatiblen Endpunkten. Dein erster Kauf schaltet API-Schlüssel frei, Abos ab {{apiSubPrice}} im Monat.",
     },
     free: {
       q: "Kann ich es kostenlos testen?",

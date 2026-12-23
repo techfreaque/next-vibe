@@ -310,18 +310,18 @@ export const translations: typeof enTranslations = {
       description: "Dein aktuelles Credit-Guthaben im Detail",
     },
     balance: {
-      subscribe: "Pläne ansehen",
+      subscribe: "Abos ansehen",
       freePlanHint:
-        "{{count}} Gratis-Credits pro Monat, mit Newsletter {{max}}. Pläne ab {{planPrice}} für {{subCredits}} Credits im Monat.",
+        "{{count}} Gratis-Credits pro Monat, mit Newsletter {{max}}. Abos ab {{planPrice}} für {{subCredits}} Credits im Monat.",
       lowBalance: {
         title: "Noch {{count}} Credits",
         emptyTitle: "Deine Credits sind aufgebraucht",
         hint: "Unten aufladen: {{packCredits}} Credits für {{packPrice}}, verfallen nie.",
         hintPlans:
-          "Wähl unten einen Plan. Die Credits sind sofort nach der Zahlung da.",
+          "Wähl unten ein Abo. Die Credits sind sofort nach der Zahlung da.",
         offersHint:
           "Aufladen, in Sekunden geht es weiter. Paket-Credits verfallen nie.",
-        offersHintPlans: "Plan wählen, in Sekunden geht es weiter.",
+        offersHintPlans: "Abo wählen, in Sekunden geht es weiter.",
       },
       packNudge: {
         title: "Guthaben wird knapp: noch {{count}} Credits",
@@ -330,7 +330,7 @@ export const translations: typeof enTranslations = {
         buyTabDescription:
           "Unten einmalig zubuchen: {{packCredits}} dauerhafte Credits für {{packPrice}}. Verfallen nie, kein automatischer Kauf.",
       },
-      freePlan: "Du nutzt den Gratis-Plan",
+      freePlan: "Du nutzt den Gratis-Tarif",
       noPlanWithCredits: "Kein aktives Abo",
       noPlanWithCreditsHint:
         "Deine {{count}} Abo-Credits bleiben bis zu ihrem Ablauf. Ein Abo füllt sie jeden Monat wieder auf, ab {{planPrice}}.",
@@ -347,7 +347,7 @@ export const translations: typeof enTranslations = {
       credits: "{{count}} Credits",
       expiring: {
         title: "Ablaufende Credits",
-        description: "Plan-Credits, jeden Abrechnungszyklus neu",
+        description: "Abo-Credits, jeden Abrechnungszyklus neu",
         descriptionNoPlan: "Befristet. Gerade füllt kein Abo sie auf",
         adminDescription: "Zeitlich begrenzte Credits (Abonnementzyklus)",
       },

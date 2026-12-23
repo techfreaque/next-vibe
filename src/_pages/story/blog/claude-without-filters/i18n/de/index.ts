@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "Kann ich Claude und unzensierte Modelle über eine API aufrufen?",
-      a: "Ja. OpenAI- und Anthropic-kompatible Endpunkte, ein Schlüssel für Claude und die unzensierten Modelle. Dein erster Kauf schaltet API-Schlüssel frei, Pläne gibt es ab {{apiSubPrice}} im Monat.",
+      a: "Ja. OpenAI- und Anthropic-kompatible Endpunkte, ein Schlüssel für Claude und die unzensierten Modelle. Dein erster Kauf schaltet API-Schlüssel frei, Abos gibt es ab {{apiSubPrice}} im Monat.",
     },
     free: {
       q: "Kann ich es kostenlos testen?",

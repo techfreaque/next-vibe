@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
           id: "ID",
           userEmail: "E-Mail",
           userName: "Name",
-          planId: "Plan",
+          planId: "Abo",
           billingInterval: "Intervall",
           status: "Status",
           createdAt: "Gestartet",

@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       label: "Bezeichnung",
       noLabel: "Keine Bezeichnung",
       bonus: "Anmeldebonus",
-      bonusValue: "+{{credits}} Credits mit dem ersten Plan",
+      bonusValue: "+{{credits}} Credits mit dem ersten Abo",
       noBonus: "Keiner",
       status: "Status",
       active: "Aktiv",

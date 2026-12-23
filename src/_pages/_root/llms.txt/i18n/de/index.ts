@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     models:
       "Modelle: {{modelCount}} Chat-Modelle ({{currentCount}} aktuell: {{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert; dazu {{legacyCount}} ältere) von {{providerCount}} Laboren, dazu {{mediaCount}} Modelle für Bild, Video, Musik, Sprachausgabe und Transkription.",
     free: "Gratis-Credits jeden Monat: {{guest}} ohne Konto, {{signedIn}} mit kostenlosem Konto, {{max}} mit kostenlosem Konto und bestätigtem Newsletter-Abo. Keine Karte nötig.",
-    paid: "Bezahlte Tarife: {{plans}}. Jeder Plan geht auch jährlich zum Preis von {{yearMonths}} Monaten (Starter: {{subYearPrice}} im Jahr). Abonnenten stocken mit einem einmaligen Credit-Paket für {{packPrice}} um {{packCredits}} Credits auf. Paket-Credits verfallen nie.",
+    paid: "Bezahlte Tarife: {{plans}}. Jedes Abo geht auch jährlich zum Preis von {{yearMonths}} Monaten (Starter: {{subYearPrice}} im Jahr). Abonnenten stocken mit einem einmaligen Credit-Paket für {{packPrice}} um {{packCredits}} Credits auf. Paket-Credits verfallen nie.",
     planItem: "{{name}} {{price}} im Monat für {{credits}} Credits",
     credit:
       "1 Credit = {{creditValue}}. Jede Modellseite nennt den Preis pro Nachricht.",

@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
   // Credit pack product
   creditPack: {
     name: "Credit-Paket",
-    description: "Dein Plan zum Nachladen. Credits laufen nie ab.",
+    description: "Dein Abo zum Nachladen. Credits laufen nie ab.",
     longDescription:
       "Credits knapp vor der Verlängerung? Paket dazu. Pakete kommen zu deinen Monats-Credits hinzu und laufen nie ab.",
     features: {

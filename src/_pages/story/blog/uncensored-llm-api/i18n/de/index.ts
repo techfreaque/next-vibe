@@ -20,17 +20,17 @@ export const translations: typeof enTranslations = {
       "{{count}} unzensierte Modelle hinter einem OpenAI- und Anthropic-kompatiblen Schlüssel. Modell-IDs, Tarife, Kontext und Preise live aus unserer Konfiguration.",
   },
   intro: {
-    lead: "{{appName}} betreibt eine unzensierte KI-API: {{count}} unzensierte Chatmodelle über OpenAI- und Anthropic-kompatible /v1-Endpunkte, dazu Bild-, Video- und Audiomodelle auf demselben Schlüssel. Jeder Kauf schaltet API-Schlüssel frei, Pläne gibt es ab {{subPrice}} im Monat. Gratis-Credits gelten in der App, nie für die API. Unzensiert gibt es hier in zwei Formen: abliterierte Modelle, denen die Verweigerungen herausgeschnitten wurden, und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
-    p2: "Base-URL ändern, OpenAI- oder Anthropic-SDK behalten, unzensierte Modell-ID wählen. Weiter unten: Pläne und API-Zugang live, alle per API aufrufbaren unzensierten Modelle, lauffähiger curl- und Python-Code, Preise neben anderen Hosts, was die großen Clouds erlauben und die ehrlichen Grenzen.",
+    lead: "{{appName}} betreibt eine unzensierte KI-API: {{count}} unzensierte Chatmodelle über OpenAI- und Anthropic-kompatible /v1-Endpunkte, dazu Bild-, Video- und Audiomodelle auf demselben Schlüssel. Jeder Kauf schaltet API-Schlüssel frei, Abos gibt es ab {{subPrice}} im Monat. Gratis-Credits gelten in der App, nie für die API. Unzensiert gibt es hier in zwei Formen: abliterierte Modelle, denen die Verweigerungen herausgeschnitten wurden, und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
+    p2: "Base-URL ändern, OpenAI- oder Anthropic-SDK behalten, unzensierte Modell-ID wählen. Weiter unten: Abos und API-Zugang live, alle per API aufrufbaren unzensierten Modelle, lauffähiger curl- und Python-Code, Preise neben anderen Hosts, was die großen Clouds erlauben und die ehrlichen Grenzen.",
     access:
-      "Vorab: Die API braucht einen Kauf. Jeder Plan ab {{subPrice}} im Monat schaltet sie frei. Gratis- und Bonus-Credits nicht.",
+      "Vorab: Die API braucht einen Kauf. Jedes Abo ab {{subPrice}} im Monat schaltet sie frei. Gratis- und Bonus-Credits nicht.",
     accessLink: "API freischalten",
     ranking:
       "Für deine App findest du Empfehlungen zur Modellwahl im Vergleich zum",
     rankingLink: "besten unzensierten LLM",
   },
   plans: {
-    title: "Pläne und API-Zugang im Überblick",
+    title: "Abos und API-Zugang im Überblick",
     intro:
       "Preise und Credits kommen live aus unserer Preiskonfiguration. Ein Guthaben deckt Chat, Medien und jeden /v1-Endpunkt ab.",
     colPlan: "Tarif",

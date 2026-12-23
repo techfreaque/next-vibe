@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  buyHeading: "Pläne und Credit-Pakete",
+  buyHeading: "Abos und Credit-Pakete",
   subscription: {
     title: "Credits & Abonnement",
     description: "Verwalten Sie Ihre Credits und monatliches Abonnement",
@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       nextExpiration: "Nächster Ablauf",
       expiring: {
         title: "Abonnement-Credits",
-        description: "Aus deinem Monatsplan",
+        description: "Aus deinem Monatsabo",
       },
       permanent: {
         title: "Permanente Credits",
@@ -63,16 +63,16 @@ export const translations: typeof enTranslations = {
       howItWorks: {
         title: "So funktionieren Credits",
         description:
-          "Eine Währung für jedes Modell. Plan wählen, aufladen oder gratis starten.",
+          "Eine Währung für jedes Modell. Abo wählen, aufladen oder gratis starten.",
         expiring: {
           title: "Monatspläne",
           description:
-            "Pläne von {{minPrice}} bis {{maxPrice}} im Monat, bis zu {{maxCredits}} Credits. Alle {{modelCount}} Modelle.",
+            "Abos von {{minPrice}} bis {{maxPrice}} im Monat, bis zu {{maxCredits}} Credits. Alle {{modelCount}} Modelle.",
         },
         permanent: {
           title: "Credit-Pakete",
           description:
-            "Lädt jeden Plan auf: {{packPrice}} für {{packCredits}} Credits. Beliebig viele Pakete. Verfallen nie.",
+            "Lädt jedes Abo auf: {{packPrice}} für {{packCredits}} Credits. Beliebig viele Pakete. Verfallen nie.",
         },
         free: {
           title: "Gratis-Credits",
@@ -81,8 +81,8 @@ export const translations: typeof enTranslations = {
         },
       },
       plans: {
-        title: "Abo-Pläne",
-        chooseLink: "Pläne vergleichen und buchen",
+        title: "Abos",
+        chooseLink: "Abos vergleichen und buchen",
         perMonth: "{{price}} / Monat",
         creditsPerMonth: "{{credits}} Credits / Monat",
         perYear: "oder {{price}} / Jahr",
@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
       },
       pack: {
         title: "Credit-Pakete",
-        description: "Lädt deinen Plan auf. Credits verfallen nie.",
+        description: "Lädt dein Abo auf. Credits verfallen nie.",
         badge: "Aufladung",
         perPack: "/Paket",
         quantity: "Menge",
@@ -215,7 +215,7 @@ export const translations: typeof enTranslations = {
       adminBuy: "Credits verwalten",
       billing: "Abrechnung",
       history: "Verlauf",
-      plans: "Pläne",
+      plans: "Abos",
       remote: "Cloud-Sync",
     },
     admin: {
@@ -247,9 +247,9 @@ export const translations: typeof enTranslations = {
       },
     },
     purchaseSuccess: {
-      planHeadline: "Dein Plan ist aktiv",
+      planHeadline: "Dein Abo ist aktiv",
       packHeadline: "Deine Credits sind da",
-      plan: "Plan",
+      plan: "Abo",
       credits: "Credits",
       creditsMonthly: "{{credits}} Credits pro Monat",
       creditsAdded: "Auf deinem Konto",
@@ -288,12 +288,12 @@ export const translations: typeof enTranslations = {
       title: "Unzensierte KI Abo & Preise | {{appName}}",
       heading: "Unzensierte KI: Abo & Preise",
       description:
-        "Bis zu {{freeCredits}} Gratis-Credits im Monat, ohne Karte. Pläne ab {{subPrice}} ({{subCredits}} bis {{maxCredits}} Credits) für {{modelCount}} unzensierte & Top-KI-Modelle.",
+        "Bis zu {{freeCredits}} Gratis-Credits im Monat, ohne Karte. Abos ab {{subPrice}} ({{subCredits}} bis {{maxCredits}} Credits) für {{modelCount}} unzensierte & Top-KI-Modelle.",
     },
     buyCredits: {
-      title: "Pläne und Credit-Pakete | {{appName}}",
+      title: "Abos und Credit-Pakete | {{appName}}",
       description:
-        "Pläne ab {{subPrice}} für {{subCredits}} Credits im Monat, bis zu {{maxCredits}}. Pakete laden jeden Plan auf und verfallen nie. Karte oder Krypto. {{modelCount}} KI-Modelle.",
+        "Abos ab {{subPrice}} für {{subCredits}} Credits im Monat, bis zu {{maxCredits}}. Pakete laden jedes Abo auf und verfallen nie. Karte oder Krypto. {{modelCount}} KI-Modelle.",
     },
     history: {
       title: "Credit-Verlauf | {{appName}}",

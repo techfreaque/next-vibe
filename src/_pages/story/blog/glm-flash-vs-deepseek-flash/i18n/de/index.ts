@@ -136,10 +136,10 @@ export const translations: typeof enTranslations = {
     guest:
       "Ohne Konto: {{guestCredits}} Gratis-Credits im Monat, genug, um beide zu testen.",
     free: "Kostenloses Konto: {{freeCredits}} Credits im Monat, {{maxCredits}} mit Newsletter.",
-    plans: "Pläne: {{planList}} im Monat. Jeder Plan enthält beide Modelle.",
+    plans: "Abos: {{planList}} im Monat. Jedes Abo enthält beide Modelle.",
     consent:
       "Unzensierte Modelle verlangen vor der ersten Nachricht eine einmalige 18+-Bestätigung.",
-    pricingLink: "Pläne und Credit-Preise ansehen",
+    pricingLink: "Abos und Credit-Preise ansehen",
     modelLink: "{{model}}: Daten und Live-Preis",
     compareLink: "{{a}} vs. {{b}}: der ganze Vergleich",
   },

@@ -55,10 +55,10 @@ export const translations: typeof enTranslations = {
     intro:
       "Mainstream- und unzensierte Modelle über eine API. Sie spricht OpenAI Chat Completions und Responses sowie Anthropic Messages. Dein Code braucht drei Änderungen: Base-URL, Schlüssel und Modell-ID.",
     step1: {
-      title: "Plan buchen, Schlüssel erstellen",
+      title: "Abo buchen, Schlüssel erstellen",
       description:
-        "Jeder Plan ab {{subPrice}} im Monat enthält die API. Dann API-Schlüssel öffnen, Schlüssel benennen, kopieren. Er wird nur einmal angezeigt.",
-      ctaPlans: "Pläne ansehen",
+        "Jedes Abo ab {{subPrice}} im Monat enthält die API. Dann API-Schlüssel öffnen, Schlüssel benennen, kopieren. Er wird nur einmal angezeigt.",
+      ctaPlans: "Abos ansehen",
       ctaKeys: "API-Schlüssel öffnen",
     },
     step2: {
@@ -85,10 +85,10 @@ export const translations: typeof enTranslations = {
   },
   pricing: {
     title: "Was es kostet",
-    unlockPlan: "Freigeschaltet mit jedem Plan, ab {{subPrice}} im Monat",
+    unlockPlan: "Freigeschaltet mit jedem Abo, ab {{subPrice}} im Monat",
     unlockGrant: "Oder mit Credits, die wir dir gutschreiben, etwa als Tester",
     never:
-      "Nicht der Gratis-Tarif. Ohne Plan oder vergebene Credits antwortet `/v1` mit 402 `paid_plan_required`.",
+      "Nicht der Gratis-Tarif. Ohne Abo oder vergebene Credits antwortet `/v1` mit 402 `paid_plan_required`.",
     bill: "Provider-Kosten plus unser Aufschlag, abgerechnet in Credits pro Aufruf. `GET /v1/models` listet den Preis jedes Modells.",
     topup:
       "Brauchst du mehr? Abonnenten laden mit Credit-Paketen ab {{packPrice}} nach. Paket-Credits verfallen nie.",
@@ -247,7 +247,7 @@ export const translations: typeof enTranslations = {
     title: "Häufige Fragen",
     free: {
       q: "Gibt es einen Gratis-Tarif für die API?",
-      a: "Nein. Die API schaltet sich mit jedem Plan ab {{subPrice}} im Monat frei, oder mit Credits, die unser Team vergibt. Das kostenlose Chat-Kontingent schaltet sie nicht frei.",
+      a: "Nein. Die API schaltet sich mit jedem Abo ab {{subPrice}} im Monat frei, oder mit Credits, die unser Team vergibt. Das kostenlose Chat-Kontingent schaltet sie nicht frei.",
     },
     sdks: {
       q: "Welche SDKs und Tools funktionieren?",

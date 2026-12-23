@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
   claudeCode: {
     intro:
       "Der Terminal-Agent von Anthropic. Plant, editiert, startet Tests, schickt Subagents los.",
-    p1: "Claude Code liest sein Gateway aus Umgebungsvariablen. ANTHROPIC_BASE_URL ist die Basis-URL ohne /v1. ANTHROPIC_MODEL setzt das Hauptmodell. Die OPUS- und SONNET-Vorgaben decken Modellauswahl und Plan-Modus ab, die HAIKU-Vorgabe schiebt Hintergrundjobs wie Sitzungstitel auf ein günstiges Modell, und CLAUDE_CODE_SUBAGENT_MODEL gilt für Subagents. CLAUDE_CODE_MAX_CONTEXT_TOKENS nennt Claude Code die echte Kontextgröße eines Nicht-Claude-Modells, damit es an der richtigen Stelle kompaktiert.",
+    p1: "Claude Code liest sein Gateway aus Umgebungsvariablen. ANTHROPIC_BASE_URL ist die Basis-URL ohne /v1. ANTHROPIC_MODEL setzt das Hauptmodell. Die OPUS- und SONNET-Vorgaben decken Modellauswahl und Abo-Modus ab, die HAIKU-Vorgabe schiebt Hintergrundjobs wie Sitzungstitel auf ein günstiges Modell, und CLAUDE_CODE_SUBAGENT_MODEL gilt für Subagents. CLAUDE_CODE_MAX_CONTEXT_TOKENS nennt Claude Code die echte Kontextgröße eines Nicht-Claude-Modells, damit es an der richtigen Stelle kompaktiert.",
     p2: "Lieber Claude selbst? Lass die Modellzeilen weg. Claude Code fragt seine üblichen Claude-IDs an, und wir leiten sie auf unser passendes Claude-Modell, abgerechnet in Credits.",
     p3: "Claude Code schickt einen großen Systemprompt, über 30k Input-Tokens selbst für eine Trivialaufgabe. Ein günstiges Standardmodell hält das bezahlbar.",
   },

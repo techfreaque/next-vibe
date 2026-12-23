@@ -21,9 +21,9 @@ export const translations: typeof enTranslations = {
       description: "Checkout-Sitzungsparameter konfigurieren",
       fields: {
         planId: {
-          label: "Abonnement-Plan",
-          description: "Abonnement-Plan auswählen",
-          placeholder: "Plan auswählen",
+          label: "Abo",
+          description: "Abo auswählen",
+          placeholder: "Abo auswählen",
         },
         billingInterval: {
           label: "Abrechnungsintervall",
@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
           description: "Ungültige Checkout-Parameter",
           reason: {
             enterpriseCustomPricing:
-              "ENTERPRISE-Plan erfordert individuelle Preisgestaltung",
+              "ENTERPRISE-Abo erfordert individuelle Preisgestaltung",
           },
         },
         network: {
@@ -194,16 +194,16 @@ export const translations: typeof enTranslations = {
   // Subscription plans
   plans: {
     starter: {
-      title: "Starter-Plan",
+      title: "Starter-Abo",
     },
     professional: {
-      title: "Professional-Plan",
+      title: "Professional-Abo",
     },
     premium: {
-      title: "Premium-Plan",
+      title: "Premium-Abo",
     },
     enterprise: {
-      title: "Enterprise-Plan",
+      title: "Enterprise-Abo",
     },
   },
 
@@ -231,7 +231,7 @@ export const translations: typeof enTranslations = {
     description: "Ein neues Abonnement erstellen",
     form: {
       title: "Abonnement-Erstellung",
-      description: "Ein neues Abonnement mit dem gewählten Plan erstellen",
+      description: "Ein neues Abonnement mit dem gewählten Abo erstellen",
     },
     errors: {
       validation: {
@@ -251,9 +251,8 @@ export const translations: typeof enTranslations = {
         description: "Du hast keine Berechtigung, ein Abo abzuschließen",
       },
       notFound: {
-        title: "Plan nicht gefunden",
-        description:
-          "Der ausgewählte Abonnement-Plan konnte nicht gefunden werden",
+        title: "Abo nicht gefunden",
+        description: "Das ausgewählte Abo konnte nicht gefunden werden",
       },
       server: {
         title: "Ein Fehler ist aufgetreten",
@@ -286,7 +285,7 @@ export const translations: typeof enTranslations = {
     description: "Vorhandenes Abonnement aktualisieren",
     form: {
       title: "Abonnement-Update",
-      description: "Plan oder Abrechnungsintervall deines Abos ändern",
+      description: "Abo oder Abrechnungsintervall deines Abos ändern",
     },
     errors: {
       validation: {
@@ -404,9 +403,9 @@ export const translations: typeof enTranslations = {
   form: {
     fields: {
       planId: {
-        label: "Abonnement-Plan",
-        description: "Wähl deinen Plan",
-        placeholder: "Plan wählen",
+        label: "Abo",
+        description: "Wähl dein Abo",
+        placeholder: "Abo wählen",
       },
       billingInterval: {
         label: "Abrechnungsintervall",
@@ -451,7 +450,7 @@ export const translations: typeof enTranslations = {
     id: "Abonnement-ID",
     userId: "Benutzer-ID",
     status: "Abonnement-Status",
-    planId: "Plan-ID",
+    planId: "Abo-ID",
     billingInterval: "Abrechnungsintervall",
     currentPeriodStart: "Aktuelle Periode Start",
     currentPeriodEnd: "Aktuelle Periode Ende",
@@ -485,10 +484,9 @@ export const translations: typeof enTranslations = {
   // Error types
   errors: {
     tierChange: {
-      notActive:
-        "Dein Plan ist nicht aktiv. Starte stattdessen einen neuen Plan.",
+      notActive: "Dein Abo ist nicht aktiv. Starte stattdessen ein neues Abo.",
       cryptoNotSupported:
-        "Krypto-Pläne lassen sich nicht mitten im Zeitraum wechseln. Wähle den neuen Plan, wenn dieser endet.",
+        "Krypto-Abos lassen sich nicht mitten im Zeitraum wechseln. Wähle das neue Abo, wenn dieser endet.",
       paymentRequired:
         "Deine Bank will das Upgrade bestätigen. Öffne die Rechnung, um es abzuschließen: {{url}}",
       failed: "Planwechsel fehlgeschlagen: {{error}}",
@@ -497,12 +495,12 @@ export const translations: typeof enTranslations = {
       changed: "Gewechselt zu {{plan}}.",
       downgraded:
         "Wechsel zu {{plan}} ab der nächsten Verlängerung. Bis dahin behältst du deine Credits.",
-      unchanged: "Du nutzt diesen Plan bereits.",
+      unchanged: "Du nutzt dieses Abo bereits.",
       yearlyAtRenewal:
-        "Jahrespläne wechseln zur Verlängerung, damit kein bezahlter Monat verloren geht. Wähl deinen neuen Plan zum Ende des Jahres oder schreib dem Support, wenn es früher sein soll.",
+        "Jahresabos wechseln zur Verlängerung, damit kein bezahlter Monat verloren geht. Wähl dein neues Abo zum Ende des Jahres oder schreib dem Support, wenn es früher sein soll.",
       cardUnavailable:
-        "Die Kartenzahlung ist gerade nicht erreichbar. Versuch es später noch einmal oder schreib dem Support, dann stellen wir deinen Plan um.",
-      checkoutOpened: "Checkout für deinen neuen Plan wird geöffnet...",
+        "Die Kartenzahlung ist gerade nicht erreichbar. Versuch es später noch einmal oder schreib dem Support, dann stellen wir dein Abo um.",
+      checkoutOpened: "Checkout für dein neues Abo wird geöffnet...",
     },
     validation: {
       title: "Validierungsfehler",
@@ -652,7 +650,7 @@ export const translations: typeof enTranslations = {
           description: "Die zugehörige Lead-Kennung",
         },
         planName: {
-          label: "Plan-Name",
+          label: "Abo-Name",
           description: "Der Name des Abonnementplans",
         },
       },
@@ -724,7 +722,7 @@ export const translations: typeof enTranslations = {
     title: "Kein aktives Abo",
     description:
       "Ein Abo bringt dir jeden Monat Credits für alle Modelle. Vorhandene Credits bleiben bis zu ihrem Ablauf.",
-    cta: "Pläne ansehen",
+    cta: "Abos ansehen",
   },
   manage: {
     nowpayments: {
@@ -819,14 +817,14 @@ export const translations: typeof enTranslations = {
         "Du zahlst jetzt die Differenz für den Rest dieses Zeitraums. Die zusätzlichen Credits sind sofort da.",
       confirmButton: "Jetzt upgraden",
       confirmCheckout:
-        "Der Karten-Checkout für den neuen Plan öffnet sich. Er startet heute mit allen Credits, deine vorhandenen Credits bleiben.",
+        "Der Karten-Checkout für das neue Abo öffnet sich. Er startet heute mit allen Credits, deine vorhandenen Credits bleiben.",
       cancel: "Abbrechen",
       working: "Upgrade läuft...",
     },
     opening: "Checkout wird geöffnet...",
     secure: "Karte oder Krypto.",
     secureCard: "Zahlung per Karte, in Sekunden erledigt.",
-    allPlans: "Alle Pläne und Krypto",
+    allPlans: "Alle Abos und Krypto",
     moreOptions: "Krypto und weitere Optionen",
     error: "Checkout ließ sich nicht öffnen. Bitte erneut versuchen.",
   },
@@ -848,12 +846,12 @@ export const translations: typeof enTranslations = {
       unused: {
         question: "Was passiert mit ungenutzten Credits?",
         answer:
-          "Plan-Credits gelten für deinen Abrechnungsmonat und werden bei der Verlängerung neu aufgefüllt. Credit-Pakete verfallen nie.",
+          "Abo-Credits gelten für deinen Abrechnungsmonat und werden bei der Verlängerung neu aufgefüllt. Credit-Pakete verfallen nie.",
       },
       cancel: {
         question: "Kann ich kündigen?",
         answer:
-          "Ja, jederzeit, direkt hier. Plan und Credits bleiben dir bis zum Ende des bezahlten Zeitraums.",
+          "Ja, jederzeit, direkt hier. Abo und Credits bleiben dir bis zum Ende des bezahlten Zeitraums.",
       },
       free: {
         question: "Was bleibt kostenlos?",
@@ -861,9 +859,9 @@ export const translations: typeof enTranslations = {
           "Gäste bekommen {{freeCreditsGuest}} Credits im Monat. Ein kostenloses Konto bekommt {{freeCreditsSignedIn}}, mit bestätigtem Newsletter {{freeCreditsMax}}. Ohne Karte.",
       },
       api: {
-        question: "Schaltet ein Plan die API frei?",
+        question: "Schaltet ein Abo die API frei?",
         answer:
-          "Ja. Jeder Plan und jedes Credit-Paket schaltet API-Schlüssel für OpenAI- und Anthropic-kompatible Clients frei. Gratis-Credits nicht.",
+          "Ja. Jedes Abo und jedes Credit-Paket schaltet API-Schlüssel für OpenAI- und Anthropic-kompatible Clients frei. Gratis-Credits nicht.",
       },
       pay: {
         question: "Wie kann ich bezahlen?",
@@ -871,13 +869,13 @@ export const translations: typeof enTranslations = {
       },
       more: "Mehr Antworten im Hilfe-Center",
     },
-    heading: "Wähl deinen Plan",
+    heading: "Wähl dein Abo",
     subheading:
       "Jeden Monat frische Credits für alle {{modelCount}} Modelle. Jederzeit kündbar.",
-    changeHeading: "Plan wechseln",
+    changeHeading: "Abo wechseln",
     changeSubheading: "Du hast {{plan}}: {{credits}} Credits im Monat.",
     recommended: "Empfohlen",
-    current: "Dein Plan",
+    current: "Dein Abo",
     perMonth: "/ Monat",
     perYear: "/ Jahr",
     creditsPerMonth: "Credits / Monat",
@@ -891,9 +889,9 @@ export const translations: typeof enTranslations = {
       downgrade: "Zur Verlängerung auf {{plan}} wechseln",
       intervalYearly: "Zu {{plan}} jährlich wechseln",
       intervalMonthly: "Zu {{plan}} monatlich wechseln",
-      current: "Dein aktueller Plan",
+      current: "Dein aktuelles Abo",
     },
-    signInHint: "Leg ein Gratis-Konto an, um einen Plan zu starten.",
+    signInHint: "Leg ein Gratis-Konto an, um ein Abo zu starten.",
     cryptoHint:
       "Mit Krypto zahlen? Plus, Pro und Ultra monatlich oder jährlich, Starter jährlich.",
     confirm: {
@@ -903,28 +901,28 @@ export const translations: typeof enTranslations = {
       upgradeButton: "Zahlen und upgraden",
       downgradeTitle: "Zu {{plan}} wechseln?",
       downgradeBody:
-        "Gilt ab deiner nächsten Verlängerung am {{date}}. Bis dahin behältst du deinen Plan und deine Credits. Danach: {{price}} im Monat für {{credits}} Credits.",
+        "Gilt ab deiner nächsten Verlängerung am {{date}}. Bis dahin behältst du dein Abo und deine Credits. Danach: {{price}} im Monat für {{credits}} Credits.",
       downgradeButton: "Zur Verlängerung wechseln",
       intervalTitle: "Abrechnung ändern?",
       intervalBody:
-        "Dein Abrechnungszeitraum startet heute neu, Stripe verrechnet die Differenz anteilig. Neuer Plan: {{plan}}, {{price}}{{period}}, {{credits}} Credits im Monat.",
+        "Dein Abrechnungszeitraum startet heute neu, Stripe verrechnet die Differenz anteilig. Neues Abo: {{plan}}, {{price}}{{period}}, {{credits}} Credits im Monat.",
       intervalButton: "Abrechnung wechseln",
       checkoutNowBody:
-        "Der Karten-Checkout für {{plan}} öffnet sich: {{price}} {{period}}. Der neue Plan startet heute mit {{credits}} Credits im Monat. Deine vorhandenen Credits bleiben bis zu ihrem Ablauf, dein bisheriger Plan verlängert sich nicht mehr.",
+        "Der Karten-Checkout für {{plan}} öffnet sich: {{price}} {{period}}. Das neue Abo startet heute mit {{credits}} Credits im Monat. Deine vorhandenen Credits bleiben bis zu ihrem Ablauf, dein bisheriges Abo verlängert sich nicht mehr.",
       checkoutLaterBody:
-        "Der Karten-Checkout für {{plan}} öffnet sich: {{price}} {{period}}. Du zahlst jetzt, der neue Plan startet am {{date}}, wenn dein aktueller Zeitraum endet. Bis dahin behältst du Plan und Credits. Kein Tag wird doppelt berechnet.",
+        "Der Karten-Checkout für {{plan}} öffnet sich: {{price}} {{period}}. Du zahlst jetzt, das neue Abo startet am {{date}}, wenn dein aktueller Zeitraum endet. Bis dahin behältst du Abo und Credits. Kein Tag wird doppelt berechnet.",
       checkoutButton: "Weiter zum Checkout",
       cancel: "Jetzt nicht",
       working: "Wird gewechselt...",
     },
     packsLocked: {
       title: "Credit-Pakete: {{price}} für {{credits}} Credits",
-      body: "Pakete laden einen aktiven Plan auf. Erst Plan starten, dann jederzeit nachladen. Sie verfallen nie.",
+      body: "Pakete laden ein aktives Abo auf. Erst Abo starten, dann jederzeit nachladen. Sie verfallen nie.",
     },
     topUp: {
       heading: "Aufladen",
       subheading:
-        "Vor der Verlängerung knapp? Pakete kommen auf deinen Plan obendrauf und verfallen nie.",
+        "Vor der Verlängerung knapp? Pakete kommen auf dein Abo obendrauf und verfallen nie.",
     },
   },
   buy: {
@@ -934,7 +932,7 @@ export const translations: typeof enTranslations = {
       nowpayments: "Krypto (NowPayments)",
       nowpaymentsDescription: "Mit Bitcoin, Ethereum u.v.m. bezahlen",
       cryptoAmountTooLow:
-        "Der Betrag liegt unter dem Krypto-Minimum. Wähle jährliche Zahlung oder einen größeren Plan.",
+        "Der Betrag liegt unter dem Krypto-Minimum. Wähle jährliche Zahlung oder ein größeres Abo.",
     },
     login: "Anmelden",
     signup: "Kostenlos registrieren",

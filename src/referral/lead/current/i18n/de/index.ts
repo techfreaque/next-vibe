@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   response: {
     referralCode: "Empfehlungscode",
     referralLabel: "Empfehlungsbezeichnung",
-    subscriptionBonusCredits: "Bonus-Credits mit deinem ersten Plan",
+    subscriptionBonusCredits: "Bonus-Credits mit deinem ersten Abo",
   },
   errors: {
     validation: {

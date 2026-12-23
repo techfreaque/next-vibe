@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Stripe-Preise anlegen",
     titleShort: "Stripe-Preise",
     description:
-      "Legt jeden Plan- und Credit-Paket-Preis im verbundenen Stripe-Konto an (pro Währung und Sprache), gefunden per Lookup-Key. Idempotent, keine Preis-IDs in der .env. Der Testlauf zeigt, was existiert und was fehlt.",
+      "Legt jedes Abo- und Credit-Paket-Preis im verbundenen Stripe-Konto an (pro Währung und Sprache), gefunden per Lookup-Key. Idempotent, keine Preis-IDs in der .env. Der Testlauf zeigt, was existiert und was fehlt.",
     fields: {
       dryRun: {
         label: "Testlauf",

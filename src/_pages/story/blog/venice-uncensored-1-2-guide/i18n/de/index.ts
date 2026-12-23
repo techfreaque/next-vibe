@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
       "Stell in der Auswahl auf {{roleplayName}} um und schick ihn noch einmal. Vergleiche Ton, Länge und ob das Modell beim Thema bleibt.",
     step4Title: "Per API wiederholen",
     step4:
-      "Dieselbe Modell-ID funktioniert an unserem OpenAI-kompatiblen Endpunkt. Dein erster Kauf schaltet API-Schlüssel frei, Pläne ab {{apiSubPrice}} im Monat.",
+      "Dieselbe Modell-ID funktioniert an unserem OpenAI-kompatiblen Endpunkt. Dein erster Kauf schaltet API-Schlüssel frei, Abos ab {{apiSubPrice}} im Monat.",
     docsLink: "API-Doku: Endpunkte, Schlüssel, Parameter",
     note: "Antworten fallen bei jedem Lauf anders aus, weil das Modell seine Wörter zufällig auswählt. Für einen fairen Vergleich schickst du jeden Prompt zwei- oder dreimal und achtest auf das Muster, nicht auf eine einzelne Antwort.",
   },
@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "Kann ich Venice Uncensored 1.2 ohne Venice-Konto per API nutzen?",
-      a: "Ja. {{appName}} stellt es an OpenAI- und Anthropic-kompatiblen Endpunkten unter der ID {{generalId}} bereit. Dein erster Kauf schaltet API-Schlüssel frei, Pläne ab {{apiSubPrice}} im Monat.",
+      a: "Ja. {{appName}} stellt es an OpenAI- und Anthropic-kompatiblen Endpunkten unter der ID {{generalId}} bereit. Dein erster Kauf schaltet API-Schlüssel frei, Abos ab {{apiSubPrice}} im Monat.",
     },
     free: {
       q: "Kann ich es kostenlos testen?",

@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     greeting: "Hallo {{name}},",
     body: "Auf {{appName}} ist gerade das nächste Stundenfenster mit Gratis-Kapazität aufgegangen. Deine Chats warten genau da, wo du aufgehört hast.",
     button: "Zurück zum Chat",
-    plan: "Keine Lust mehr zu warten? Mit einem Plan gilt kein Gratislimit: {{planPrice}} im Monat für {{planCredits}} Credits.",
+    plan: "Keine Lust mehr zu warten? Mit einem Abo gilt kein Gratislimit: {{planPrice}} im Monat für {{planCredits}} Credits.",
     footer:
       "Diese Mail kommt nur einmal, weil du sie im Chat angefordert hast.",
   },

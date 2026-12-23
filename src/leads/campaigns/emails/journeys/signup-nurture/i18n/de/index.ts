@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     community:
       "Wir würden gerne wissen, was du bisher denkst. Was funktioniert? Was nicht? Du kannst direkt auf diese E-Mail antworten.",
     upgrade:
-      "Wenn du den kostenlosen Plan nutzt und an Grenzen stößt, schalten unsere bezahlten Pläne höhere Nutzungslimits und priorisierten Modellzugang frei.",
+      "Wenn du den kostenlosen Tarif nutzt und an Grenzen stößt, schalten unsere bezahlten Abos höhere Nutzungslimits und priorisierten Modellzugang frei.",
     signature: "Das unbottled.ai-Team",
   },
   nurture: {

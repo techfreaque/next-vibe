@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Whop-Katalog abgleichen",
     titleShort: "Whop-Katalog",
     description:
-      "Legt jeden Plan und jedes Credit-Paket im verbundenen Whop-Konto an: ein Produkt pro Plan, eine Variante pro Intervall, Währung und Preis, gefunden über unseren Schlüssel in den Metadaten. Idempotent. Der Testlauf zeigt, was existiert und was fehlt.",
+      "Legt jedes Abo und jedes Credit-Paket im verbundenen Whop-Konto an: ein Produkt pro Abo, eine Variante pro Intervall, Währung und Preis, gefunden über unseren Schlüssel in den Metadaten. Idempotent. Der Testlauf zeigt, was existiert und was fehlt.",
     fields: {
       dryRun: {
         label: "Testlauf",

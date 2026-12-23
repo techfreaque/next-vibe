@@ -569,7 +569,7 @@ export const translations: typeof enTranslations = {
       subscription: "Abonnement",
       subscriptionHint: "Abonniere für monatliche Credits.",
       manageSubscription: "Verwalten",
-      noSubscription: "Gratis-Plan",
+      noSubscription: "Gratis-Tarif",
       upgrade: "Upgraden",
       addresses: "Rechnungsadressen",
       addressCount: "{{count}} gespeichert",

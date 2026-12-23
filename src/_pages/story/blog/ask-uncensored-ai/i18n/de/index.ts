@@ -147,11 +147,10 @@ export const translations: typeof enTranslations = {
     guest:
       "Ohne Konto: {{guestCredits}} Gratis-Credits im Monat. Inkognito-Chats bleiben in deinem Browser.",
     free: "Kostenloses Konto: {{freeCredits}} Credits im Monat, {{maxCredits}} mit Newsletter. Chats synchronisieren sich über alle Geräte.",
-    plans:
-      "Pläne: {{planList}} im Monat. Jeder Plan schaltet alle Modelle frei.",
+    plans: "Abos: {{planList}} im Monat. Jedes Abo schaltet alle Modelle frei.",
     consent:
       "Unzensierte Modelle verlangen vor der ersten Nachricht eine einmalige 18+-Bestätigung.",
-    pricingLink: "Pläne und Credit-Preise ansehen",
+    pricingLink: "Abos und Credit-Preise ansehen",
     modelLink: "{{model}}: Preis, Kontext und Daten",
     modelsLink: "Alle {{modelCount}} Modelle im Vergleich",
   },
