@@ -2017,3 +2017,268 @@ it("reports confirmed prompt-format tool-call tail chunks as tool-input wire eve
     }),
   );
 });
+
+it("recovers a 1024-char gateway-truncated <tool_calls> block leaked into function.name (prod DZWEvd3gIKMqjcpw)", async () => {
+  const prefix = `${"Reasoning about /documents/note.md.\n".repeat(24)}<tool_calls>\n[{"name":"execute-tool","arguments":{"toolName":"cortex-write","input":{"path":"/documents/note.md","content":"`;
+  const leakedName = `${prefix}${"x".repeat(Math.max(0, 1024 - prefix.length))}`.slice(
+    0,
+    1024,
+  );
+  expect(leakedName).toHaveLength(1024);
+
+  const chunks = [
+    {
+      choices: [
+        {
+          index: 0,
+          delta: {
+            content: "",
+            tool_calls: [
+              {
+                id: "chatcmpl-tool-1",
+                type: "function",
+                index: 0,
+                function: { name: leakedName, arguments: "" },
+              },
+            ],
+          },
+          finish_reason: null,
+        },
+      ],
+    },
+    {
+      choices: [
+        { index: 0, delta: { content: "" }, finish_reason: "tool_calls" },
+      ],
+    },
+  ];
+  const response = new Response(
+    `${chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("")}data: [DONE]\n\n`,
+  );
+  const tools: OpenAITool[] = [
+    {
+      type: "function",
+      function: {
+        name: "execute-tool",
+        description: "Execute tool",
+        parameters: {
+          type: "object",
+          properties: {
+            toolName: { type: "string" },
+            input: { type: "object" },
+          },
+        },
+      },
+    },
+  ];
+  const processed = await processStreamingResponseWithToolCalls(
+    response,
+    logger,
+    "Venice",
+    true,
+    undefined,
+    true,
+    tools,
+  );
+  const result = await processed.text();
+
+  expect(result).toContain('"name":"execute-tool"');
+  expect(result).not.toContain("Reasoning about /documents/note.md");
+  expect(result).toContain('"finish_reason":"tool_calls"');
+});
+
+it("recovers a closed <tool_call> naming an unoffered tool leaked into gateway function.name via execute-tool", async () => {
+  const leakedName =
+    'Let me generate that image now.\n<tool_call>\n{"name":"generate_image","arguments":{"prompt":"sunset over mountains"}}\n</tool_call>';
+  const chunks = [
+    {
+      choices: [
+        {
+          index: 0,
+          delta: {
+            content: "",
+            tool_calls: [
+              {
+                id: "chatcmpl-tool-1",
+                type: "function",
+                index: 0,
+                function: { name: leakedName, arguments: "" },
+              },
+            ],
+          },
+          finish_reason: null,
+        },
+      ],
+    },
+    {
+      choices: [
+        { index: 0, delta: { content: "" }, finish_reason: "tool_calls" },
+      ],
+    },
+  ];
+  const response = new Response(
+    `${chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("")}data: [DONE]\n\n`,
+  );
+  const tools: OpenAITool[] = [
+    {
+      type: "function",
+      function: {
+        name: "execute-tool",
+        description: "Execute tool",
+        parameters: {
+          type: "object",
+          properties: {
+            toolName: { type: "string" },
+            input: { type: "object" },
+          },
+        },
+      },
+    },
+  ];
+  const processed = await processStreamingResponseWithToolCalls(
+    response,
+    logger,
+    "Venice",
+    true,
+    undefined,
+    true,
+    tools,
+  );
+  const result = await processed.text();
+
+  expect(result).toContain('"name":"execute-tool"');
+  expect(result).toContain('\\"toolName\\":\\"generate_image\\"');
+  expect(result).toContain('\\"prompt\\":\\"sunset over mountains\\"');
+  expect(result).not.toContain("Let me generate that image now");
+});
+
+it("preserves gateway function.arguments when <tool_call> in function.name carries only the tool name", async () => {
+  const leakedName = "Thinking aloud.\n<tool_call>\nexecute-tool";
+  const chunks = [
+    {
+      choices: [
+        {
+          index: 0,
+          delta: {
+            content: "",
+            tool_calls: [
+              {
+                id: "chatcmpl-tool-1",
+                type: "function",
+                index: 0,
+                function: {
+                  name: leakedName,
+                  arguments: '{"toolName":"cortex-list","input":{"path":"/"}}',
+                },
+              },
+            ],
+          },
+          finish_reason: null,
+        },
+      ],
+    },
+    {
+      choices: [
+        { index: 0, delta: { content: "" }, finish_reason: "tool_calls" },
+      ],
+    },
+  ];
+  const response = new Response(
+    `${chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("")}data: [DONE]\n\n`,
+  );
+  const tools: OpenAITool[] = [
+    {
+      type: "function",
+      function: {
+        name: "execute-tool",
+        description: "Execute tool",
+        parameters: {
+          type: "object",
+          properties: {
+            toolName: { type: "string" },
+            input: { type: "object" },
+          },
+        },
+      },
+    },
+  ];
+  const processed = await processStreamingResponseWithToolCalls(
+    response,
+    logger,
+    "Venice",
+    true,
+    undefined,
+    true,
+    tools,
+  );
+  const result = await processed.text();
+
+  expect(result).toContain('"name":"execute-tool"');
+  expect(result).toContain('\\"toolName\\":\\"cortex-list\\"');
+  expect(result).not.toContain("Thinking aloud");
+});
+
+it("recovers a closing-tag-only gateway function.name when the opening <tool_call> was stripped", async () => {
+  const leakedName =
+    'Checking the folder first.\n{"name":"generate_image","arguments":{"prompt":"red fox"}}\n</tool_call>';
+  const chunks = [
+    {
+      choices: [
+        {
+          index: 0,
+          delta: {
+            content: "",
+            tool_calls: [
+              {
+                id: "chatcmpl-tool-1",
+                type: "function",
+                index: 0,
+                function: { name: leakedName, arguments: "" },
+              },
+            ],
+          },
+          finish_reason: null,
+        },
+      ],
+    },
+    {
+      choices: [
+        { index: 0, delta: { content: "" }, finish_reason: "tool_calls" },
+      ],
+    },
+  ];
+  const response = new Response(
+    `${chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("")}data: [DONE]\n\n`,
+  );
+  const tools: OpenAITool[] = [
+    {
+      type: "function",
+      function: {
+        name: "execute-tool",
+        description: "Execute tool",
+        parameters: {
+          type: "object",
+          properties: {
+            toolName: { type: "string" },
+            input: { type: "object" },
+          },
+        },
+      },
+    },
+  ];
+  const processed = await processStreamingResponseWithToolCalls(
+    response,
+    logger,
+    "Venice",
+    true,
+    undefined,
+    true,
+    tools,
+  );
+  const result = await processed.text();
+
+  expect(result).toContain('"name":"execute-tool"');
+  expect(result).toContain('\\"toolName\\":\\"generate_image\\"');
+  expect(result).toContain('\\"prompt\\":\\"red fox\\"');
+  expect(result).not.toContain("Checking the folder first");
+});

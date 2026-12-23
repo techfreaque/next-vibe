@@ -549,6 +549,123 @@ function readStreamTraceId(value: string | null): string | null {
  * - Cutting a runaway tool-call block off at MAX_TOOL_CALL_MARKUP_CHARS
  * - Including usage data in final chunk (if available)
  */
+function mergeGatewayArgsIfEmpty(
+  recovered: ParsedToolCall[],
+  call: { name: string; args: string },
+  logger: EndpointLogger,
+  toolIndex: PromptToolIndex | null,
+): ParsedToolCall[] {
+  const trimmedArgs = call.args.trim();
+  if (
+    recovered.length === 1 &&
+    Object.keys(recovered[0].arguments).length === 0 &&
+    recovered[0].rawArguments === undefined &&
+    trimmedArgs.startsWith("{") &&
+    trimmedArgs !== "{}"
+  ) {
+    return (
+      normalizePromptToolCalls(
+        { name: recovered[0].name, arguments: call.args },
+        logger,
+        toolIndex,
+      ) ?? recovered
+    );
+  }
+  return recovered;
+}
+
+/**
+ * Extract a call from a gateway-corrupted tool-call tag body that failed full
+ * parsing (e.g. Venice truncating `function.name` at 1024 chars mid-JSON, or a
+ * `<tool_call>` block naming an unoffered tool while `execute-tool` is offered;
+ * prod 2026-12-23 DZWEvd3gIKMqjcpw).
+ */
+function recoverUnparsedGatewayBody(
+  rawBody: string,
+  call: { name: string; args: string },
+  logger: EndpointLogger,
+  toolIndex: PromptToolIndex | null,
+): ParsedToolCall[] | null {
+  const body = rawBody.trim();
+  if (body.length === 0) {
+    return null;
+  }
+  const nameMatch = /"name"\s*:\s*"([^"\\\n]{1,128})"/.exec(body);
+  const candidateForUnparsed =
+    nameMatch && !body.startsWith("{") && !body.startsWith("[")
+      ? ((): string => {
+          const objStart = body.lastIndexOf("{", nameMatch.index);
+          const arrStart = objStart > 0 ? body.lastIndexOf("[", objStart) : -1;
+          const jsonStart =
+            arrStart >= 0 && body.slice(arrStart + 1, objStart).trim() === ""
+              ? arrStart
+              : objStart;
+          return jsonStart >= 0 ? body.slice(jsonStart) : body;
+        })()
+      : body;
+  const unparsed = explainUnparsedToolCall(
+    candidateForUnparsed,
+    toolIndex,
+  ).call;
+  if (unparsed) {
+    if (unparsed.rawArguments === undefined) {
+      return [unparsed];
+    }
+    const finished = unfinishedToolCall(candidateForUnparsed);
+    if (finished && finished.rawArguments === undefined) {
+      const normalizedFinishedName = finished.name.replace(/^functions\./, "");
+      if (!toolIndex || toolIndex.has(normalizedFinishedName)) {
+        return [{ ...finished, name: normalizedFinishedName }];
+      }
+      if (toolIndex.has(EXECUTE_TOOL_ALIAS)) {
+        return [
+          {
+            name: EXECUTE_TOOL_ALIAS,
+            arguments: {
+              toolName: normalizedFinishedName,
+              input: finished.arguments,
+            },
+          },
+        ];
+      }
+    }
+    return [unparsed];
+  }
+  // Truncated execute-tool shorthand (`{"toolName": "...", "input": ...`) cut
+  // off before closing braces so JSON parsing could not complete.
+  if (toolIndex?.has(EXECUTE_TOOL_ALIAS)) {
+    const toolNameMatch = /"toolName"\s*:\s*"([^"\\\n]{1,128})"/.exec(body);
+    const inputMatch = /"input"\s*:\s*/.exec(body);
+    if (toolNameMatch && inputMatch && inputMatch.index > toolNameMatch.index) {
+      const objStart = body.lastIndexOf("{", toolNameMatch.index);
+      if (objStart >= 0) {
+        return [
+          {
+            name: EXECUTE_TOOL_ALIAS,
+            arguments: {},
+            rawArguments: body.slice(objStart),
+          },
+        ];
+      }
+    }
+  }
+  if (toolIndex && call.args.trimStart().startsWith("{")) {
+    const afterTagToken = /^([\w.:-]+)(?:[\s<]|$)/.exec(
+      body.replace(/^functions\./, ""),
+    )?.[1];
+    if (afterTagToken && toolIndex.has(afterTagToken)) {
+      return (
+        normalizePromptToolCalls(
+          { name: afterTagToken, arguments: call.args },
+          logger,
+          toolIndex,
+        ) ?? null
+      );
+    }
+  }
+  return null;
+}
+
 function recoverGatewayNativeToolCall(
   call: { name: string; args: string },
   logger: EndpointLogger,
@@ -565,7 +682,7 @@ function recoverGatewayNativeToolCall(
     if (call.name.includes("<")) {
       const embedded = parseToolCalls(call.name, logger, toolIndex).toolCalls;
       if (embedded && embedded.length > 0) {
-        return embedded;
+        return mergeGatewayArgsIfEmpty(embedded, call, logger, toolIndex);
       }
       // Same-line JSON or unwrapped GLM XML after `</think>` (no newline, so
       // scanToolCalls's line-start matcher could not see `{`/`[` inside the
@@ -577,7 +694,7 @@ function recoverGatewayNativeToolCall(
           toolIndex,
         ).toolCalls;
         if (postThink && postThink.length > 0) {
-          return postThink;
+          return mergeGatewayArgsIfEmpty(postThink, call, logger, toolIndex);
         }
         if (afterThink.includes("<")) {
           const wrappedPostThink = parseToolCalls(
@@ -586,7 +703,12 @@ function recoverGatewayNativeToolCall(
             toolIndex,
           ).toolCalls;
           if (wrappedPostThink && wrappedPostThink.length > 0) {
-            return wrappedPostThink;
+            return mergeGatewayArgsIfEmpty(
+              wrappedPostThink,
+              call,
+              logger,
+              toolIndex,
+            );
           }
         }
       }
@@ -598,7 +720,49 @@ function recoverGatewayNativeToolCall(
         toolIndex,
       ).toolCalls;
       if (wrapped && wrapped.length > 0) {
-        return wrapped;
+        return mergeGatewayArgsIfEmpty(wrapped, call, logger, toolIndex);
+      }
+      // Gateway truncated `<tool_calls>`/`<tool_call>` at 1024 chars mid-JSON,
+      // wrapped an unoffered tool in `<tool_call>` while `execute-tool` is
+      // offered, or stripped the opening tag leaving only `</tool_call>` (prod
+      // 2026-12-23 DZWEvd3gIKMqjcpw on Venice GLM 5.3 Flash).
+      let lastOpenEnd = -1;
+      for (const match of call.name.matchAll(
+        /<\|?(?:tool_calls?|function_calls?)(?:_start|_begin|_section_begin)?\|?>/gi,
+      )) {
+        lastOpenEnd = match.index + match[0].length;
+      }
+      if (lastOpenEnd >= 0) {
+        const bodyAfterTag = call.name
+          .slice(lastOpenEnd)
+          .replace(/<\/(?:tool_calls?|function_calls?)\s*[>\]]\s*$/i, "");
+        const recovered = recoverUnparsedGatewayBody(
+          bodyAfterTag,
+          call,
+          logger,
+          toolIndex,
+        );
+        if (recovered && recovered.length > 0) {
+          return recovered;
+        }
+      } else {
+        let lastCloseStart = -1;
+        for (const match of call.name.matchAll(
+          /<\/(?:tool_calls?|function_calls?)\s*[>\]]/gi,
+        )) {
+          lastCloseStart = match.index;
+        }
+        if (lastCloseStart > 0) {
+          const recovered = recoverUnparsedGatewayBody(
+            call.name.slice(0, lastCloseStart),
+            call,
+            logger,
+            toolIndex,
+          );
+          if (recovered && recovered.length > 0) {
+            return recovered;
+          }
+        }
       }
     }
     // Gateway already parsed JSON arguments into `function.arguments`, while
