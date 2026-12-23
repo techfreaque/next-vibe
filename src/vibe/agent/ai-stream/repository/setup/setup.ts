@@ -18,8 +18,13 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { withRouteFailureSource } from "next-vibe/logger/security-event";
+import {
+  httpCallerForLogger,
+  httpValidationEvidence,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -820,15 +825,32 @@ async function prepareAiStream(
   // Server threads read their history from the database; only incognito
   // chats carry it in the request. The real client never sends it for a
   // server thread, so this is a crafted request (prod 2026-12-03: one
-  // signed-in prober). Answer it as a typed 400 instead of a thrown 500.
+  // signed-in prober; prod 2026-12-23 RhuI3j_kBPgynDwY: 23 scripted POSTs).
+  // Answer it as a typed 400 instead of a thrown 500; foreign scripts are
+  // counted via foreignScriptRejectionOutcome while real clients keep warn.
   if (!isIncognito && (data.messageHistory?.length ?? 0) > 0) {
-    logger.warn("[Setup] Message history refused for a server thread", {
+    const scriptedOutcome = foreignScriptRejectionOutcome(
+      httpCallerForLogger(logger),
+    );
+    const metadata = {
       operation: data.operation,
       rootFolderId: data.rootFolderId,
       refusalDetail: {
         messageHistoryLength: data.messageHistory?.length ?? 0,
       },
-    });
+      ...httpValidationEvidence(logger),
+    };
+    if (scriptedOutcome === null) {
+      logger.warn(
+        "[Setup] Message history refused for a server thread",
+        metadata,
+      );
+    } else {
+      logger.info(scriptedOutcome, {
+        reason: "[Setup] Message history refused for a server thread",
+        ...metadata,
+      });
+    }
     return withRouteFailureSource(
       fail({
         message: aiStreamT("route.errors.invalidRequestData", {

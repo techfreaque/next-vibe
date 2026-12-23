@@ -26,7 +26,9 @@ import { CallbackMode } from "next-vibe/execute-tool/constants";
 import { runEndpointByName } from "next-vibe/execute-tool/repository/run-endpoint-by-name";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { httpCallerForLogger } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { withLogContext } from "next-vibe/logger/with-log-context";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
@@ -1746,13 +1748,23 @@ export class AiStreamRepository {
       // Keep relay-receiver, non-402 failures and 5xx errors at warn/error.
       const isHeadlessCreditRefusal =
         isCreditRefusal && awaitResult && !cronTaskId && !relayReceiver;
+      // Foreign scripts hitting ai-stream with rejected 4xx input (prod
+      // LapEGHC_TmY62AUD 2026-12-23: 23 scripted POSTs with messageHistory on
+      // a private thread) are counted under their script outcome, matching
+      // next-response.ts and request-access.ts. Real clients, API-key callers,
+      // cron, relay receivers, and 5xx failures keep warn/error.
+      const scriptedOutcome =
+        errorCode < 500 && !cronTaskId && !relayReceiver
+          ? foreignScriptRejectionOutcome(httpCallerForLogger(logger))
+          : null;
       const logLevel =
         errorCode >= 500
           ? "error"
           : isCronCreditSkip
             ? "debug"
             : (isCreditRefusal && isPersonTurn && !cronTaskId) ||
-                isHeadlessCreditRefusal
+                isHeadlessCreditRefusal ||
+                scriptedOutcome !== null
               ? "info"
               : "warn";
       const occurrence = {
@@ -1781,23 +1793,28 @@ export class AiStreamRepository {
       // thread and translated amounts go under refusalDetail (outside the
       // fingerprint). 2026-11-27: 47 rows for one refusal class. The gate's
       // own row ("[PublicCap] <kind>", same requestId) carries the pool math.
-      logger[logLevel](
-        isHeadlessCreditRefusal
-          ? OperationalOutcome.AI_STREAM_HEADLESS_CREDIT_REFUSED
-          : "[AiStream] Setup failed",
-        {
-          errorType: errorCode,
-          errorKey: setupResult.errorType.errorKey,
-          operation: data.operation,
-          userKind: user.isPublic ? "public" : "user",
-          isCron: Boolean(cronTaskId),
-          refusalDetail: {
-            ...(isCreditRefusal ? occurrence : {}),
-            setupPhases: timing.snapshot().phases,
-          },
-          ...(isCreditRefusal ? {} : occurrence),
+      const setupLogMessage = isHeadlessCreditRefusal
+        ? OperationalOutcome.AI_STREAM_HEADLESS_CREDIT_REFUSED
+        : scriptedOutcome !== null && !isCronCreditSkip
+          ? scriptedOutcome
+          : "[AiStream] Setup failed";
+      logger[logLevel](setupLogMessage, {
+        ...(scriptedOutcome !== null &&
+        !isHeadlessCreditRefusal &&
+        !isCronCreditSkip
+          ? { reason: "[AiStream] Setup failed" }
+          : {}),
+        errorType: errorCode,
+        errorKey: setupResult.errorType.errorKey,
+        operation: data.operation,
+        userKind: user.isPublic ? "public" : "user",
+        isCron: Boolean(cronTaskId),
+        refusalDetail: {
+          ...(isCreditRefusal ? occurrence : {}),
+          setupPhases: timing.snapshot().phases,
         },
-      );
+        ...(isCreditRefusal ? {} : occurrence),
+      });
       // Conversion wall (admin funnel): a person was refused for credits.
       // The client's own guard reports the refusals it catches before
       // sending; this is the rest (stale balance). Fire-and-forget.

@@ -16,8 +16,11 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { setHttpSecurityContext } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import * as inferenceState from "next-vibe/remote-connection/inference-state";
+import { NextRequest } from "next-vibe/ui/lib/request";
 
 import * as modelCredit from "./model-credit-phase";
 
@@ -204,3 +207,87 @@ it.each([
     }
   },
 );
+
+it("counts foreign script messageHistory refusals on server threads at info instead of warn", async () => {
+  const { setupAiStream } = await import("./setup");
+  const scriptLogger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(scriptLogger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(scriptLogger, "info").mockImplementation(() => undefined);
+  const request = new NextRequest(
+    "https://example.test/api/en-GLOBAL/vibe/agent/ai-stream/stream",
+    {
+      method: "POST",
+      headers: {
+        "user-agent": "python-requests/2.32.0",
+      },
+    },
+  );
+  setHttpSecurityContext(scriptLogger, request.headers, undefined, request);
+  const leadId = crypto.randomUUID();
+  const userId = crypto.randomUUID();
+  const t = scopedTranslation.scopedT(defaultLocale).t;
+  const data = streamDefinition.POST.requestSchema.parse({
+    ...streamDefinition.POST.examples?.requests?.default,
+    skill: NO_SKILL_ID,
+    rootFolderId: DefaultFolderId.PRIVATE,
+    messageHistory: [
+      {
+        id: crypto.randomUUID(),
+        threadId: crypto.randomUUID(),
+        role: "user",
+        content: "scripted history",
+        parentId: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    ],
+  });
+  const inference = spyOn(
+    inferenceState,
+    "getInstanceInferenceState",
+  ).mockResolvedValue({ hasSystem: false, forceSystem: false });
+  try {
+    const result = await setupAiStream({
+      data,
+      locale: defaultLocale,
+      logger: scriptLogger,
+      aiStreamT: t,
+      leadId,
+      user: {
+        isPublic: false,
+        id: userId,
+        leadId,
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      userId,
+      ipAddress: undefined,
+      request,
+      onCreditRefusal: () => undefined,
+      extraInstructions: undefined,
+      excludeMemories: undefined,
+      headless: undefined,
+      allowGuestBackgroundCreation: false,
+      subAgentDepth: 0,
+      isRevival: undefined,
+      favoriteIdOverride: undefined,
+      timing: new TurnTiming(performance.now()),
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errorType).toEqual(ErrorResponseTypes.VALIDATION_ERROR);
+    }
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.HTTP_TOOL_REQUEST_REJECTED,
+      expect.objectContaining({
+        reason: "[Setup] Message history refused for a server thread",
+        operation: "send",
+        rootFolderId: DefaultFolderId.PRIVATE,
+      }),
+    );
+  } finally {
+    warn.mockRestore();
+    info.mockRestore();
+    inference.mockRestore();
+  }
+});
