@@ -2282,3 +2282,92 @@ it("recovers a closing-tag-only gateway function.name when the opening <tool_cal
   expect(result).toContain('\\"prompt\\":\\"red fox\\"');
   expect(result).not.toContain("Checking the folder first");
 });
+
+it("recovers tagless name>{json} and single-line prose+<tag>+{json} leaked into gateway function.name (prod DZWEvd3gIKMqjcpw)", async () => {
+  const tools: OpenAITool[] = [
+    {
+      type: "function",
+      function: {
+        name: "execute-tool",
+        description: "Execute tool",
+        parameters: {
+          type: "object",
+          properties: {
+            toolName: { type: "string" },
+            input: { type: "object" },
+          },
+        },
+      },
+    },
+  ];
+  const cases = [
+    {
+      label: "offered name>{json} without <",
+      leakedName:
+        'execute-tool>{"toolName":"web-search","input":{"query":"weather vienna"}}',
+      expectedNeedle: '\\"query\\":\\"weather vienna\\"',
+    },
+    {
+      label: "unoffered name>{json} without <",
+      leakedName: 'generate_image>{"prompt":"red fox in snow"}',
+      expectedNeedle: '\\"prompt\\":\\"red fox in snow\\"',
+    },
+    {
+      label: "single-line prose + non-tool angle tag + execute-tool shorthand JSON",
+      leakedName:
+        'Searching now <result> {"toolName":"web-search","input":{"query":"alpine trail"}}</result>',
+      expectedNeedle: '\\"query\\":\\"alpine trail\\"',
+    },
+    {
+      label: "single-line prose + angle tag + name/arguments JSON",
+      leakedName:
+        'Running tool <call> {"name":"generate_image","arguments":{"prompt":"blue jay"}}',
+      expectedNeedle: '\\"prompt\\":\\"blue jay\\"',
+    },
+  ];
+
+  for (const testCase of cases) {
+    const chunks = [
+      {
+        choices: [
+          {
+            index: 0,
+            delta: {
+              content: "",
+              tool_calls: [
+                {
+                  id: "chatcmpl-tool-1",
+                  type: "function",
+                  index: 0,
+                  function: { name: testCase.leakedName, arguments: "" },
+                },
+              ],
+            },
+            finish_reason: null,
+          },
+        ],
+      },
+      {
+        choices: [
+          { index: 0, delta: { content: "" }, finish_reason: "tool_calls" },
+        ],
+      },
+    ];
+    const response = new Response(
+      `${chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("")}data: [DONE]\n\n`,
+    );
+    const processed = await processStreamingResponseWithToolCalls(
+      response,
+      logger,
+      "Venice",
+      true,
+      undefined,
+      true,
+      tools,
+    );
+    const result = await processed.text();
+    expect(result, testCase.label).toContain('"name":"execute-tool"');
+    expect(result, testCase.label).toContain(testCase.expectedNeedle);
+    expect(result, testCase.label).toContain('"finish_reason":"tool_calls"');
+  }
+});

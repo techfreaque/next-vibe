@@ -631,26 +631,63 @@ function recoverUnparsedGatewayBody(
     }
     return [unparsed];
   }
-  // Truncated execute-tool shorthand (`{"toolName": "...", "input": ...`) cut
-  // off before closing braces so JSON parsing could not complete.
+  // Prefix prose/tag before `name>{json}` or unoffered `name>{json}` via
+  // execute-tool when the gateway stripped `<tool_call>`/`</tool_call>` (prod
+  // 2026-12-23 DZWEvd3gIKMqjcpw on Venice GLM 5.3 Flash).
+  const nameAngleMatch =
+    /(?:^|[\s>])([a-zA-Z][\w.:-]{1,127})\s*>\s*(\{[\s\S]*)$/.exec(body);
+  if (nameAngleMatch) {
+    const rawTargetName = nameAngleMatch[1].replace(/^functions\./, "");
+    const rawJsonTail = nameAngleMatch[2];
+    if (!toolIndex || toolIndex.has(rawTargetName)) {
+      const angleWrapped = parseToolCalls(
+        `<tool_call>${rawTargetName}>${rawJsonTail}</tool_call>`,
+        logger,
+        toolIndex,
+      ).toolCalls;
+      if (angleWrapped && angleWrapped.length > 0) {
+        return angleWrapped;
+      }
+    } else if (toolIndex.has(EXECUTE_TOOL_ALIAS)) {
+      const wrappedUnoffered = unofferedCallViaExecuteTool(
+        `{"name":${JSON.stringify(rawTargetName)},"arguments":${rawJsonTail}}`,
+        rawTargetName,
+      );
+      if (wrappedUnoffered) {
+        return [wrappedUnoffered];
+      }
+    }
+  }
+  // Complete or truncated execute-tool shorthand (`{"toolName": "...",
+  // "input": ...`) leaked into `function.name` without `<tool_call>` tags or
+  // cut off before closing braces so JSON parsing could not complete.
   if (toolIndex?.has(EXECUTE_TOOL_ALIAS)) {
     const toolNameMatch = /"toolName"\s*:\s*"([^"\\\n]{1,128})"/.exec(body);
     const inputMatch = /"input"\s*:\s*/.exec(body);
     if (toolNameMatch && inputMatch && inputMatch.index > toolNameMatch.index) {
       const objStart = body.lastIndexOf("{", toolNameMatch.index);
       if (objStart >= 0) {
+        const candidate = body.slice(objStart);
+        const parsedShorthand = parseToolCalls(
+          candidate,
+          logger,
+          toolIndex,
+        ).toolCalls;
+        if (parsedShorthand && parsedShorthand.length > 0) {
+          return parsedShorthand;
+        }
         return [
           {
             name: EXECUTE_TOOL_ALIAS,
             arguments: {},
-            rawArguments: body.slice(objStart),
+            rawArguments: candidate,
           },
         ];
       }
     }
   }
   if (toolIndex && call.args.trimStart().startsWith("{")) {
-    const afterTagToken = /^([\w.:-]+)(?:[\s<]|$)/.exec(
+    const afterTagToken = /^([\w.:-]+)(?:[\s<>{]|$)/.exec(
       body.replace(/^functions\./, ""),
     )?.[1];
     if (afterTagToken && toolIndex.has(afterTagToken)) {
@@ -679,7 +716,11 @@ function recoverGatewayNativeToolCall(
       lastThinkClose >= 0
         ? call.name.slice(lastThinkClose + "</think>".length).trim()
         : "";
-    if (call.name.includes("<")) {
+    if (
+      call.name.includes("<") ||
+      call.name.includes(">") ||
+      call.name.includes("{")
+    ) {
       const embedded = parseToolCalls(call.name, logger, toolIndex).toolCalls;
       if (embedded && embedded.length > 0) {
         return mergeGatewayArgsIfEmpty(embedded, call, logger, toolIndex);
@@ -696,7 +737,7 @@ function recoverGatewayNativeToolCall(
         if (postThink && postThink.length > 0) {
           return mergeGatewayArgsIfEmpty(postThink, call, logger, toolIndex);
         }
-        if (afterThink.includes("<")) {
+        if (afterThink.includes("<") || afterThink.includes(">")) {
           const wrappedPostThink = parseToolCalls(
             `<tool_call>${afterThink}</tool_call>`,
             logger,
@@ -764,12 +805,25 @@ function recoverGatewayNativeToolCall(
           }
         }
       }
+      // Gateway stripped both `<tool_call>` and `</tool_call>` leaving prose
+      // or non-tool tags before `{...}` or `name>{...}` on a single line.
+      if (call.name.includes("{")) {
+        const recovered = recoverUnparsedGatewayBody(
+          call.name,
+          call,
+          logger,
+          toolIndex,
+        );
+        if (recovered && recovered.length > 0) {
+          return mergeGatewayArgsIfEmpty(recovered, call, logger, toolIndex);
+        }
+      }
     }
     // Gateway already parsed JSON arguments into `function.arguments`, while
     // `function.name` has stray reasoning glued onto a known tool name (either
     // before or after `</think>`).
     if (toolIndex && call.args.trimStart().startsWith("{")) {
-      const leadingToken = /^([\w.:-]+)(?:[\s<]|$)/.exec(
+      const leadingToken = /^([\w.:-]+)(?:[\s<>{]|$)/.exec(
         normalizedName.trimStart(),
       )?.[1];
       if (leadingToken && toolIndex.has(leadingToken)) {
@@ -782,7 +836,7 @@ function recoverGatewayNativeToolCall(
         );
       }
       if (afterThink.length > 0) {
-        const postThinkToken = /^([\w.:-]+)(?:[\s<]|$)/.exec(
+        const postThinkToken = /^([\w.:-]+)(?:[\s<>{]|$)/.exec(
           afterThink.replace(/^functions\./, ""),
         )?.[1];
         if (postThinkToken && toolIndex.has(postThinkToken)) {
