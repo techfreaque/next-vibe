@@ -871,6 +871,18 @@ export class SystemMailboxRepository {
         shared.value === null ||
         outreach.status === "rejected"
       ) {
+        logger.error("System mailbox suppression check unavailable", {
+          sharedList:
+            shared.status === "rejected"
+              ? `lookup failed: ${parseError(shared.reason).message}`
+              : shared.value === null
+                ? "rule table is empty (not synced)"
+                : "ok",
+          outreachOptOut:
+            outreach.status === "rejected"
+              ? `lookup failed: ${parseError(outreach.reason).message}`
+              : "ok",
+        });
         return fail({
           message: t("errors.suppressionUnavailable"),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
