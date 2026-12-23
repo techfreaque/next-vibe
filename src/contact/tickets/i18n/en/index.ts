@@ -251,6 +251,7 @@ export const translations = {
     repliesFiled: "Replies filed",
     answersFiled: "Customer answers filed",
     alreadyOnTicket: "Already on the ticket",
+    unsubscribed: "Unsubscribed from reply",
     ticketRefs: "Tickets",
     failedMailboxes: "Mailboxes not reachable",
     success: {

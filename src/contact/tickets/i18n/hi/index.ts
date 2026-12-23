@@ -251,6 +251,7 @@ export const translations: typeof enTranslations = {
     repliesFiled: "जोड़े गए जवाब",
     answersFiled: "जोड़े गए ग्राहक जवाब",
     alreadyOnTicket: "टिकट में पहले से",
+    unsubscribed: "जवाब से अनसब्सक्राइब",
     ticketRefs: "टिकट",
     failedMailboxes: "न पहुंचे मेलबॉक्स",
     success: {

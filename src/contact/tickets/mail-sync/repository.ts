@@ -55,6 +55,10 @@ import {
   supportMailboxes,
 } from "./mailboxes";
 import { findOriginalHeader } from "./original";
+import {
+  isInboundUnsubscribeRequest,
+  processInboundUnsubscribe,
+} from "./unsubscribe";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Clock skew between mail servers and the database. */
@@ -439,6 +443,7 @@ export class SupportTicketMailSyncRepository {
       repliesFiled: 0,
       answersFiled: 0,
       alreadyOnTicket: 0,
+      unsubscribed: 0,
       failedMailboxes: 0,
     };
     const ticketRefs = new Set<string>();
@@ -600,6 +605,46 @@ export class SupportTicketMailSyncRepository {
               deps.visit,
             )) ?? header;
         }
+        const messageId = header.messageId || mail.messageId;
+        if (data.dryRun && seenInDryRun.has(messageId)) {
+          return;
+        }
+        if (
+          folder === "inbox" &&
+          mail.fromAddress &&
+          !ownAddresses.has(mail.fromAddress) &&
+          !reviewedMatches &&
+          isInboundUnsubscribeRequest({
+            subject: header.subject,
+            body: mail.body,
+          })
+        ) {
+          const outcome = await processInboundUnsubscribe(
+            {
+              email: mail.fromAddress,
+              messageId,
+              mailbox: mailbox.address,
+              subject: header.subject,
+              dryRun: data.dryRun,
+            },
+            call.user,
+            logger,
+          );
+          if (outcome.status === "failed") {
+            run.failure = new Error(outcome.error);
+            return;
+          }
+          if (
+            outcome.status === "unsubscribed" ||
+            outcome.status === "wouldUnsubscribe"
+          ) {
+            if (data.dryRun) {
+              seenInDryRun.add(messageId);
+            }
+            counts.unsubscribed++;
+          }
+          return;
+        }
         let contact = picked.get(outer.uid);
         if (folder === "inbox") {
           const threads = await extendTicketIndex(index, [header]);
@@ -611,10 +656,6 @@ export class SupportTicketMailSyncRepository {
             ownAddresses,
             intake || original !== null,
           );
-        }
-        const messageId = header.messageId || mail.messageId;
-        if (data.dryRun && seenInDryRun.has(messageId)) {
-          return;
         }
         if (
           reviewedMatches &&
@@ -742,7 +783,10 @@ export class SupportTicketMailSyncRepository {
       });
     }
     const filed =
-      counts.repliesFiled + counts.answersFiled + counts.alreadyOnTicket;
+      counts.repliesFiled +
+      counts.answersFiled +
+      counts.alreadyOnTicket +
+      counts.unsubscribed;
     if (filed > 0) {
       logger.info("Support ticket mail sync", {
         ...counts,

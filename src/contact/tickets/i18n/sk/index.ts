@@ -254,6 +254,7 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Uložené odpovede",
     answersFiled: "Uložené reakcie zákazníkov",
     alreadyOnTicket: "Už v tikete",
+    unsubscribed: "Odhlásení z odpovede",
     ticketRefs: "Tikety",
     failedMailboxes: "Nedostupné schránky",
     success: {

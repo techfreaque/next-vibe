@@ -111,6 +111,11 @@ const { POST } = createEndpoint({
         label: "mailSync.alreadyOnTicket",
         schema: z.number().int(),
       }),
+      unsubscribed: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "mailSync.unsubscribed",
+        schema: z.number().int(),
+      }),
       ticketRefs: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "mailSync.ticketRefs",
@@ -140,6 +145,7 @@ const { POST } = createEndpoint({
         repliesFiled: 2,
         answersFiled: 1,
         alreadyOnTicket: 3,
+        unsubscribed: 0,
         ticketRefs: ["T-10", "T-14"],
         failedMailboxes: 0,
       },
@@ -149,6 +155,7 @@ const { POST } = createEndpoint({
         repliesFiled: 31,
         answersFiled: 9,
         alreadyOnTicket: 38,
+        unsubscribed: 1,
         ticketRefs: ["T-10", "T-14", "T-29"],
         failedMailboxes: 0,
       },

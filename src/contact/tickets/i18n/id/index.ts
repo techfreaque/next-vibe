@@ -258,6 +258,7 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Balasan dimasukkan",
     answersFiled: "Tanggapan pelanggan dimasukkan",
     alreadyOnTicket: "Sudah ada di tiket",
+    unsubscribed: "Berhenti langganan dari balasan",
     ticketRefs: "Tiket",
     failedMailboxes: "Kotak surat tak terjangkau",
     success: {

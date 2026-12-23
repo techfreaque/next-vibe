@@ -257,6 +257,7 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Respostas registradas",
     answersFiled: "Respostas de clientes registradas",
     alreadyOnTicket: "Já estavam no chamado",
+    unsubscribed: "Descadastrados por resposta",
     ticketRefs: "Chamados",
     failedMailboxes: "Caixas inacessíveis",
     success: {

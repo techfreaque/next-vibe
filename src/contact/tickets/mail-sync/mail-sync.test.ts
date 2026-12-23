@@ -48,11 +48,19 @@ import {
 
 import { creditPacks, creditWallets } from "@/credits/db";
 import { CreditGrantReason } from "@/credits/enum";
+import { lifecycleEnrollments } from "@/leads/lifecycle/db";
+import {
+  LifecycleEnrollmentStatus,
+  LifecycleExitReason,
+  LifecycleJourney,
+} from "@/leads/lifecycle/enum";
 import { messengerEnv } from "@/messenger/env";
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
 import { scopedTranslation as mailboxScopedTranslation } from "@/messenger/system-mailbox/i18n";
 import { parseMailHeaderInfo } from "@/messenger/system-mailbox/imap-ops";
 import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
+import { newsletterSubscriptions } from "@/newsletter/db";
+import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 
 import { contacts } from "../../db";
 import { ContactStatus, ContactSubject } from "../../enum";
@@ -897,6 +905,134 @@ describe("support ticket mail sync", () => {
     expect(second.success, JSON.stringify(second)).toBe(true);
     expect(second.success && second.data.repliesFiled).toBe(0);
     expect(await thread(id)).toHaveLength(2);
+  });
+
+  it("opts senders out on inbound unsubscribe replies without opening a ticket, and leaves billing inquiries as tickets", async () => {
+    withoutSystemMailbox();
+    stubSmtp();
+    const unsubEmail = `unsub-reply-${stamp}@example.invalid`;
+    const billingEmail = `billing-reply-${stamp}@example.invalid`;
+    try {
+      await db.insert(newsletterSubscriptions).values({
+        email: unsubEmail,
+        status: NewsletterSubscriptionStatus.SUBSCRIBED,
+        marketingConsent: true,
+        subscriptionDate: new Date(),
+        source: "website",
+      });
+      await db.insert(lifecycleEnrollments).values({
+        email: unsubEmail,
+        journey: LifecycleJourney.UNPAID_SIGNUP,
+        locale: defaultLocale,
+        nextDueAt: new Date(Date.now() + 3_600_000),
+      });
+
+      const unsubReply = rawMail({
+        from: unsubEmail,
+        to: "support@example.com",
+        subject: "Re: You're in. unbottled.ai is ready for you",
+        messageId: `<unsub-reply-${stamp}@example.invalid>`,
+        date: minutesFromNow(1),
+        body: "Unsubscribe\n\nOn Tue, 22 Dec 2026, 22:52 Unbottled.ai <hi@unbottled.ai> wrote:\n> Hey, your account is ready.",
+      });
+      const billingInquiry = rawMail({
+        from: billingEmail,
+        to: "support@example.com",
+        subject: "Re: Your subscription",
+        messageId: `<billing-reply-${stamp}@example.invalid>`,
+        date: minutesFromNow(2),
+        body: "Please unsubscribe me from my Pro plan and refund my payment.",
+      });
+      fakeMailboxes(
+        {
+          "support@example.com": {
+            sent: [],
+            inbox: [unsubReply, billingInquiry],
+          },
+        },
+        { intake: true },
+      );
+
+      const dry = await SupportTicketMailSyncRepository.run(
+        { days: 2, dryRun: true },
+        adminCall(),
+        logger,
+        t,
+      );
+      expect(dry.success, JSON.stringify(dry)).toBe(true);
+      expect(dry.success && dry.data).toMatchObject({
+        unsubscribed: 1,
+        answersFiled: 1,
+      });
+
+      const [subAfterDry] = await db
+        .select()
+        .from(newsletterSubscriptions)
+        .where(eq(newsletterSubscriptions.email, unsubEmail));
+      expect(subAfterDry?.status).toBe(NewsletterSubscriptionStatus.SUBSCRIBED);
+
+      const run = await SupportTicketMailSyncRepository.run(
+        { days: 2, dryRun: false },
+        adminCall(),
+        logger,
+        t,
+      );
+      expect(run.success, JSON.stringify(run)).toBe(true);
+      expect(run.success && run.data).toMatchObject({
+        unsubscribed: 1,
+        answersFiled: 1,
+      });
+
+      const [subAfterRun] = await db
+        .select()
+        .from(newsletterSubscriptions)
+        .where(eq(newsletterSubscriptions.email, unsubEmail));
+      expect(subAfterRun?.status).toBe(
+        NewsletterSubscriptionStatus.UNSUBSCRIBED,
+      );
+      expect(subAfterRun?.marketingConsent).toBe(false);
+
+      const [enrollmentAfterRun] = await db
+        .select()
+        .from(lifecycleEnrollments)
+        .where(eq(lifecycleEnrollments.email, unsubEmail));
+      expect(enrollmentAfterRun?.status).toBe(LifecycleEnrollmentStatus.EXITED);
+      expect(enrollmentAfterRun?.exitReason).toBe(
+        LifecycleExitReason.UNSUBSCRIBED,
+      );
+
+      const unsubTickets = await db
+        .select()
+        .from(contacts)
+        .where(eq(contacts.email, unsubEmail));
+      expect(unsubTickets).toHaveLength(0);
+
+      const billingTickets = await db
+        .select()
+        .from(contacts)
+        .where(eq(contacts.email, billingEmail));
+      createdContactIds.push(...billingTickets.map(({ id }) => id));
+      expect(billingTickets).toHaveLength(1);
+
+      const again = await SupportTicketMailSyncRepository.run(
+        { days: 2, dryRun: false },
+        adminCall(),
+        logger,
+        t,
+      );
+      expect(again.success, JSON.stringify(again)).toBe(true);
+      expect(again.success && again.data).toMatchObject({
+        unsubscribed: 0,
+        answersFiled: 0,
+      });
+    } finally {
+      await db
+        .delete(lifecycleEnrollments)
+        .where(eq(lifecycleEnrollments.email, unsubEmail));
+      await db
+        .delete(newsletterSubscriptions)
+        .where(eq(newsletterSubscriptions.email, unsubEmail));
+    }
   });
 
   it("fails clearly when no support mailbox is set up", async () => {
