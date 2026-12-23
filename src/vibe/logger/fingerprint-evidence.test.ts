@@ -2790,3 +2790,47 @@ it("groups compacting loop cuts and mid-stream compacting failures by model and 
     ]),
   ).not.toBe(midA);
 });
+
+it("groups localStorage/sessionStorage/cookie failures by platform, area, errorName, quota and security without splitting per key", () => {
+  const msg = "[client] [storage] localStorage.get failed";
+  const a = fingerprintFromEvidence("warn", null, msg, [
+    { locale: "es-ES" },
+    {
+      key: "theme_v2",
+      platform: "web",
+      storageArea: "localStorage",
+      errorName: "UnknownError",
+      errorMessage:
+        '[Exception... "Failure" nsresult: "0x80004005 (NS_ERROR_FAILURE)" location: "JS frame :: https://unbottled.ai/_next/static/chunks/703045-aaa.js :: I :: line 1"]',
+      quotaExceeded: false,
+      securityBlocked: false,
+    },
+  ]);
+  const b = fingerprintFromEvidence("warn", null, msg, [
+    { locale: "es-ES" },
+    {
+      key: "incognito_threads",
+      platform: "web",
+      storageArea: "localStorage",
+      errorName: "UnknownError",
+      errorMessage:
+        '[Exception... "Failure" nsresult: "0x80004005 (NS_ERROR_FAILURE)" location: "JS frame :: https://unbottled.ai/_next/static/chunks/703045-bbb.js :: I :: line 1"]',
+      quotaExceeded: false,
+      securityBlocked: false,
+    },
+  ]);
+  const quota = fingerprintFromEvidence("warn", null, msg, [
+    { locale: "es-ES" },
+    {
+      key: "theme_v2",
+      platform: "web",
+      storageArea: "localStorage",
+      errorName: "QuotaExceededError",
+      quotaExceeded: true,
+      securityBlocked: false,
+    },
+  ]);
+  expect(a).toBeDefined();
+  expect(b).toBe(a);
+  expect(quota).not.toBe(a);
+});

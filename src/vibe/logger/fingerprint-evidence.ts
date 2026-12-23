@@ -260,6 +260,8 @@ const MODELSLAB_RETRY_EXHAUSTED =
 const STT_UPSTREAM_ERROR = "[STT] Transcription API error";
 const INDEXED_DB_FAILURE =
   /^\[client\] \[storage\] indexedDB\.(?:get|set|remove|migrate) failed$/;
+const WEB_STORAGE_FAILURE =
+  /^\[client\] \[storage\] (?:localStorage|sessionStorage|cookie)\.(?:get|set|remove|list|parse|open|migrate) failed$/;
 const OPENUNCENSORED_ATTEMPT_ESTIMATE =
   "[OpenUncensored] Chat attempt billed from estimated usage or tariff";
 const OPENUNCENSORED_STEP_ESTIMATES = new Set([
@@ -1566,6 +1568,20 @@ function getEvidence(
       : undefined;
   }
 
+  if (WEB_STORAGE_FAILURE.test(message)) {
+    const storageArea = field("storageArea");
+    const errorName = field("errorName");
+    return typeof storageArea === "string" && typeof errorName === "string"
+      ? [
+          field("platform"),
+          storageArea,
+          errorName,
+          field("quotaExceeded") === true,
+          field("securityBlocked") === true,
+        ]
+      : undefined;
+  }
+
   if (message === NOWPAYMENTS_SIGNATURE_FAILURE) {
     const failure = field("verificationFailure");
     return typeof failure === "string" ? [failure] : undefined;
@@ -2395,6 +2411,7 @@ export function fingerprintFromEvidence(
     message !== UPSTREAM_STEP_ESTIMATE &&
     !OPENUNCENSORED_STEP_ESTIMATES.has(message) &&
     !INDEXED_DB_FAILURE.test(message) &&
+    !WEB_STORAGE_FAILURE.test(message) &&
     message !== NOWPAYMENTS_SIGNATURE_FAILURE &&
     message !== PAYMENT_REVERSAL_UNRECOVERED &&
     message !== PROTECTIVE_REFUND_WHOP_NON_OK &&
