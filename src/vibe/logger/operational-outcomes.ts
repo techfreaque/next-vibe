@@ -125,6 +125,8 @@ export const OperationalOutcome = {
     "[WS] Cookieless upgrade without our page's build stamp refused (script, not our page)",
   WS_STALE_GUEST_PAGE_REFRESHED:
     "[WS] Stale guest page denied its old lead channel and told to reload identity",
+  WS_SIGNED_IN_GUEST_PAGE_REFRESHED:
+    "[WS] Guest page whose browser signed in denied its lead channel and told to reload identity",
   WS_SWITCHED_ACCOUNT_PAGE_REFRESHED:
     "[WS] Page rendered for another account denied its channel and told to reload identity",
   WS_PUBLIC_RULES_CONSENT_REQUIRED:

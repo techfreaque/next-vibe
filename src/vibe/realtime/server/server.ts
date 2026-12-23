@@ -118,6 +118,7 @@ import {
   authenticateWsRequest,
   authorizeWsChannel,
   canRegisterConnectorSocket,
+  classifyHandledSubscribeRefreshOutcome,
   describeCookieNames,
   describeGuestLeadMismatch,
   describeSubscribeIdentity,
@@ -808,37 +809,20 @@ async function handleClientFrame(
           ws.data.user.leadId
             ? await describeGuestLeadMismatch(ws.data.user.leadId, msg.channel)
             : {};
-        // A guest page rendered for a lead cookie the browser has since
-        // replaced (site data cleared, another tab minted a new guest)
-        // keeps asking for the old lead's channels. Denying them is the
-        // correct answer and the notice above makes the page reload its
-        // identity (replay: zero-api-1206i BROWSER-ACCEPTANCE). Only a
-        // notice that could not be sent leaves the page stuck on a warn.
-        const handledStaleGuestPage =
-          shouldRefreshGuestIdentity &&
-          guestIdentityRefreshNotice !== "dropped";
-        // Same for a page rendered for the account this browser
-        // switched away from: the notice reloads its identity.
-        const handledSwitchedAccountPage =
-          shouldRefreshSignedInPage &&
-          identity.identityMismatch === "foreign" &&
-          guestIdentityRefreshNotice !== "dropped";
-        const handledPublicRulesConsentPage =
-          publicRulesConsentReplay && guestIdentityRefreshNotice !== "dropped";
-        logger[
-          handledStaleGuestPage ||
-          handledSwitchedAccountPage ||
-          handledPublicRulesConsentPage
-            ? "info"
-            : "warn"
-        ](
-          handledStaleGuestPage
-            ? OperationalOutcome.WS_STALE_GUEST_PAGE_REFRESHED
-            : handledSwitchedAccountPage
-              ? OperationalOutcome.WS_SWITCHED_ACCOUNT_PAGE_REFRESHED
-              : handledPublicRulesConsentPage
-                ? OperationalOutcome.WS_PUBLIC_RULES_CONSENT_REQUIRED
-                : "[WS] Subscribe denied - socket identity may not join channel",
+        // A guest page whose lead rotated, a guest tab whose browser signed in,
+        // or a tab rendered for another account after an account switch gets
+        // denied its stale channel and sent a refresh notice so it reloads its
+        // identity. Only a dropped notice or an ineligible denial stays a warn.
+        const handledRefreshOutcome = classifyHandledSubscribeRefreshOutcome({
+          shouldRefreshGuestIdentity,
+          shouldRefreshSignedInPage,
+          publicRulesConsentReplay,
+          identityMismatch: identity.identityMismatch,
+          guestIdentityRefreshNotice,
+        });
+        logger[handledRefreshOutcome ? "info" : "warn"](
+          handledRefreshOutcome ??
+            "[WS] Subscribe denied - socket identity may not join channel",
           {
             channel: msg.channel,
             endpoint: msg.descriptor

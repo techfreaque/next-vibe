@@ -44,6 +44,7 @@ import {
   authenticateWsRequest,
   authorizeWsChannel,
   canRegisterConnectorSocket,
+  classifyHandledSubscribeRefreshOutcome,
   describeCookieNames,
   describeGuestLeadMismatch,
   describeSubscribeIdentity,
@@ -1043,6 +1044,40 @@ describe("describeSubscribeIdentity", () => {
     const foreign = describeSubscribeIdentity(loggedIn, `user/${OTHER}/ws-credits-GET`);
     expect(foreign.identityMismatch).toBe("foreign");
     expect(shouldRefreshSignedInSocketPage("browser-session", foreign.identityMismatch, true, true)).toBe(true);
+  });
+
+  it("classifies a signed-in guest page whose refresh notice was delivered as an operational outcome", () => {
+    expect(
+      classifyHandledSubscribeRefreshOutcome({
+        shouldRefreshGuestIdentity: false,
+        shouldRefreshSignedInPage: true,
+        publicRulesConsentReplay: false,
+        identityMismatch: "client-guest-socket-user",
+        guestIdentityRefreshNotice: "sent",
+      }),
+    ).toBe(
+      "[WS] Guest page whose browser signed in denied its lead channel and told to reload identity",
+    );
+    expect(
+      classifyHandledSubscribeRefreshOutcome({
+        shouldRefreshGuestIdentity: false,
+        shouldRefreshSignedInPage: true,
+        publicRulesConsentReplay: false,
+        identityMismatch: "client-guest-socket-user",
+        guestIdentityRefreshNotice: "dropped",
+      }),
+    ).toBeNull();
+    expect(
+      classifyHandledSubscribeRefreshOutcome({
+        shouldRefreshGuestIdentity: false,
+        shouldRefreshSignedInPage: true,
+        publicRulesConsentReplay: false,
+        identityMismatch: "foreign",
+        guestIdentityRefreshNotice: "already-sent",
+      }),
+    ).toBe(
+      "[WS] Page rendered for another account denied its channel and told to reload identity",
+    );
   });
 
   it("flags a guest-state tab whose socket is logged in", () => {

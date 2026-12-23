@@ -31,6 +31,7 @@ import type { ChannelDecision } from "../../core/route/handler-realtime";
 import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
 import { buildUserWsChannel, buildWsChannel } from "../core/channel";
@@ -569,6 +570,41 @@ export function shouldRefreshSignedInSocketPage(
     return refreshRequested || renderedBrowserListener;
   }
   return mismatch === "foreign" && refreshRequested && renderedBrowserListener;
+}
+
+/**
+ * Classifies a denied subscribe whose page was already instructed to reload
+ * its identity (or accept public rules) via a delivered refresh notice.
+ * Returns null when the denial stays a warning (e.g. refresh notice dropped,
+ * or not eligible for automatic page refresh).
+ */
+export function classifyHandledSubscribeRefreshOutcome(params: {
+  shouldRefreshGuestIdentity: boolean;
+  shouldRefreshSignedInPage: boolean;
+  publicRulesConsentReplay: boolean;
+  identityMismatch: ReturnType<
+    typeof describeSubscribeIdentity
+  >["identityMismatch"];
+  guestIdentityRefreshNotice: string;
+}): string | null {
+  if (params.guestIdentityRefreshNotice === "dropped") {
+    return null;
+  }
+  if (params.shouldRefreshGuestIdentity) {
+    return OperationalOutcome.WS_STALE_GUEST_PAGE_REFRESHED;
+  }
+  if (params.shouldRefreshSignedInPage) {
+    if (params.identityMismatch === "client-guest-socket-user") {
+      return OperationalOutcome.WS_SIGNED_IN_GUEST_PAGE_REFRESHED;
+    }
+    if (params.identityMismatch === "foreign") {
+      return OperationalOutcome.WS_SWITCHED_ACCOUNT_PAGE_REFRESHED;
+    }
+  }
+  if (params.publicRulesConsentReplay) {
+    return OperationalOutcome.WS_PUBLIC_RULES_CONSENT_REQUIRED;
+  }
+  return null;
 }
 
 /**
