@@ -3717,6 +3717,7 @@ export class StreamLoop implements StreamLoopState {
       apiProvider: modelConfig.apiProvider,
       providerModel: modelConfig.providerModel,
       upstreamProvider: ctx.upstreamProvider ?? null,
+      loopKind: loop.kind ?? "repeat",
       unitLength: loop.unitLength,
       repeats: loop.repeats,
       keptChars: ctx.currentAssistantContent.length,

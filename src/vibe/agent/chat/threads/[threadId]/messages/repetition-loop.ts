@@ -175,6 +175,72 @@ export interface TrailingRepetitionLoop {
   readonly keepLength: number;
   readonly unitLength: number;
   readonly repeats: number;
+  /** "wordSalad": a drift into unpunctuated near-synonym words, no exact repeat. */
+  readonly kind?: "wordSalad";
+}
+
+/**
+ * Word salad: the model drifts into a stream of related single words with no
+ * punctuation, doubled and glued together ("GeminiGemini Geometric
+ * Proportions Proportionality Ratio Ratio RatiosRationale ..."; prod
+ * 2026-12-23: GLM 5.3 Uncensored, T-213). No unit repeats back to back, so
+ * the phrase and block checks never see it. Prose and lists carry
+ * punctuation within a few hundred chars; a salad is letters and spaces only
+ * and a quarter or more of its words echo a neighbour.
+ */
+const SALAD_SCAN_CHARS = 6000;
+const SALAD_MIN_WORDS = 60;
+const SALAD_MIN_MARKER_SHARE = 0.25;
+const LETTER_OR_SPACE_RE = /^[\p{L}\p{M}\s]$/u;
+const GLUED_CASE_RE = /\p{Ll}\p{Lu}/u;
+
+/** Words that echo the word before them: same stem, or a glued case join. */
+function saladMarkers(words: readonly string[]): number {
+  let markers = 0;
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i] ?? "";
+    if (GLUED_CASE_RE.test(word)) {
+      markers++;
+      continue;
+    }
+    const prev = (words[i - 1] ?? "").toLowerCase();
+    const lower = word.toLowerCase();
+    if (
+      prev.length >= 3 &&
+      lower.length >= 3 &&
+      (lower.startsWith(prev.slice(0, 4)) || prev.startsWith(lower.slice(0, 4)))
+    ) {
+      markers++;
+    }
+  }
+  return markers;
+}
+
+function findTrailingWordSalad(content: string): TrailingRepetitionLoop | null {
+  const scanStart = Math.max(0, content.length - SALAD_SCAN_CHARS);
+  // The salad is the stretch after the last character that is not a letter,
+  // mark or whitespace: prose and code carry punctuation or digits.
+  let start = content.length;
+  while (
+    start > scanStart &&
+    LETTER_OR_SPACE_RE.test(content[start - 1] ?? "")
+  ) {
+    start--;
+  }
+  const run = content.slice(start);
+  const words = run.split(/\s+/u).filter(Boolean);
+  if (
+    words.length < SALAD_MIN_WORDS ||
+    saladMarkers(words) / words.length < SALAD_MIN_MARKER_SHARE
+  ) {
+    return null;
+  }
+  return {
+    keepLength: start,
+    unitLength: run.length,
+    repeats: words.length,
+    kind: "wordSalad",
+  };
 }
 
 /**
@@ -194,7 +260,9 @@ export function findTrailingRepetitionLoop(
   const match = TRAILING_LOOP_RE.exec(window);
   const unit = match?.[1];
   if (!match || unit === undefined || !isLoopUnit(unit)) {
-    return findTrailingBlockLoop(content, userText);
+    return (
+      findTrailingBlockLoop(content, userText) ?? findTrailingWordSalad(content)
+    );
   }
   // The loop can reach back before the window.
   let start = windowStart + match.index;

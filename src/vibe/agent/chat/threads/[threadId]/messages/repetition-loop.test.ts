@@ -7,6 +7,58 @@ import {
 
 const intro = "The rename is not needed in the visible answer. ";
 
+/** The salad from support ticket T-213 (GLM 5.3 Uncensored, 2026-12-23). */
+const SALAD = `GeminiGemini
+GeometricProportions Proportionality
+Ratio Ratio RatiosRationale
+Rational RationaleReasonReasoning Reasoning
+Reasons Reasons Causes
+CausesCausesCauses Effects Effects
+EffectsEffects influence Influences
+influencesInfluencesImpact
+ImpactImpactEffects Affects Affect effects
+affects AffectAffect EffectsFX FXStudiesStudy
+StudyStudies AnnualAnnual yearlyCycle
+CycleCycles CyclesCycles Cyclical cyclicalk
+SeasonalSeasons SeasonsSeasons occasion
+occasionsOccasionsEventsEvent Event
+EventsOccurrence OccurrenceOccurrences
+Trend Trends TrendsTrendFashion Fashion
+FashionStyles Styles StyleStylesMode
+ModeModes Modal ModalModalityModality
+Modality MoodMoods Moods Moods Hum
+HumHumor HumorHu HumeSaturday
+Saturday Saturday Weekendweekend`;
+
+describe("findTrailingRepetitionLoop word salad", () => {
+  it("cuts an unpunctuated word salad back to the last real sentence", () => {
+    const answer = "The wiring is done. Next I check the SPI pins.";
+    const content = `${answer}\n\n${SALAD}`;
+    const loop = findTrailingRepetitionLoop(content, "continue");
+    expect(loop?.kind).toBe("wordSalad");
+    expect(content.slice(0, loop?.keepLength)).toBe(answer);
+  });
+
+  it("catches a salad that streams in as one long line", () => {
+    const content = `Done.\n${SALAD.replace(/\n/g, " ")}`;
+    expect(findTrailingRepetitionLoop(content, "")?.kind).toBe("wordSalad");
+  });
+
+  it("leaves prose, short word lists and code alone", () => {
+    const prose =
+      "The model explains the ratio and the rationale behind each cycle of the seasonal trend without any punctuation at all in this very long run of ordinary words that keeps going and going for a while ".repeat(
+        6,
+      );
+    expect(findTrailingRepetitionLoop(prose, "")).toBeNull();
+    expect(
+      findTrailingRepetitionLoop(`Done.\n${SALAD.slice(0, 200)}`, ""),
+    ).toBeNull();
+    expect(
+      findTrailingRepetitionLoop(`\`\`\`\n${SALAD}`, ""),
+    ).toBeNull();
+  });
+});
+
 describe("findTrailingRepetitionLoop", () => {
   it("cuts a looping phrase back to one occurrence (prod 2026-12-06)", () => {
     const content = `<think>plan</think>${intro}${"Done. ".repeat(60)}`;
