@@ -385,6 +385,8 @@ function deepMerge(target: MergedObject, source: MergedObject): MergedObject {
   return result;
 }
 
+const FORM_PAIR_BODY = /^\s*[A-Za-z][\w.\-%+]*=/;
+
 export const MALFORMED_REQUEST_BODY = Symbol("malformed-request-body");
 
 /**
@@ -499,7 +501,15 @@ export async function parseRequestBody(
 
     // Handle application/x-www-form-urlencoded (e.g. RFC 8058 one-click
     // unsubscribe POST: `List-Unsubscribe=One-Click`)
-    if (contentTypeFamily === "urlencoded") {
+    // Some mail providers POST that body without the urlencoded content type
+    // (prod ayJ7cVAu: a 26 character `List-Unsubscribe=One-Click` body under
+    // another type got a 400 "malformed body"). A body that is clearly
+    // `key=value` pairs and not JSON is read as a form whatever the header
+    // says; JSON starts with `{`, `[`, a quote or a literal, never `name=`.
+    const sniffedUrlEncoded =
+      (contentTypeFamily === "other" || contentTypeFamily === "none") &&
+      FORM_PAIR_BODY.test(new TextDecoder().decode(bodyBytes.subarray(0, 64)));
+    if (contentTypeFamily === "urlencoded" || sniffedUrlEncoded) {
       bodyStage = "decode-urlencoded";
       const bodyText = new TextDecoder().decode(bodyBytes);
       receivedCharacters = bodyText.length;

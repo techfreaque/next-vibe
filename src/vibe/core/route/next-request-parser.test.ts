@@ -529,6 +529,24 @@ describe("request parsing never pollutes prototypes", () => {
     expect(Object.getPrototypeOf(body)).toBe(null);
     assertClean();
   });
+
+  it("reads a bare List-Unsubscribe=One-Click body under another content type as a form", async () => {
+    for (const headers of [new Headers({ "content-type": "text/plain" }), new Headers()]) {
+      const req = new NextRequest(url, {
+        method: "POST",
+        headers,
+        body: "List-Unsubscribe=One-Click",
+      });
+      const body = await parseRequestBody(req, silentLogger);
+      expect(body).toEqual({ "List-Unsubscribe": "One-Click" });
+    }
+    const json = new NextRequest(url, {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: '{"a":1}',
+    });
+    expect(await parseRequestBody(json, silentLogger)).toEqual({ a: 1 });
+  });
 });
 
 /**
