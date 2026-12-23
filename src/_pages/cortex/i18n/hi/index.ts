@@ -36,6 +36,21 @@ export const translations: typeof enTranslations = {
     quickOpenSearch: 'कंटेंट में "{{query}}" खोजें',
     emptyTitle: "कोई फ़ाइल खुली नहीं है",
     emptyMessage: "ट्री से कोई फ़ाइल चुनें या सीधे पहुँचने के लिए {{shortcut}} दबाएँ।",
+    newFile: "नई फ़ाइल",
+    newFileTitle: "नई फ़ाइल का पाथ",
+    newFileMessage:
+      "यादें ({{memories}}) वह हैं जो आपका AI आपके बारे में जानता है और हर चैट में इस्तेमाल करता है। दस्तावेज़ ({{documents}}) आपके नोट्स और प्रोजेक्ट फ़ाइलें हैं। इनमें से किसी एक के अंदर का पाथ लिखें।",
+    newFileInvalid:
+      "पाथ {{memories}} या {{documents}} के अंदर की फ़ाइल होना चाहिए।",
+    newFileFailed: "फ़ाइल नहीं बन सकी: {{message}}",
+    newFileCreate: "बनाएँ",
+    cancel: "रद्द करें",
+    delete: "हटाएँ",
+    deleteTitle: "{{name}} हटाएँ?",
+    deleteMessage: "फ़ाइल आपके Cortex से हट जाएगी और आपका AI उसे फिर नहीं देखेगा।",
+    deleteFailed: "हटाया नहीं जा सका: {{message}}",
+    emptyGuide:
+      "यादें वह हैं जो आपका AI हर चैट में आपके बारे में याद रखता है। दस्तावेज़ आपके नोट्स और प्रोजेक्ट फ़ाइलें हैं। थ्रेड, स्किल, अपलोड और बाकी फ़ोल्डर आपकी चैट से बनते हैं और यहाँ सिर्फ़ पढ़ने के लिए हैं। अपनी सामग्री जोड़ने के लिए {{memories}} या {{documents}} में फ़ाइल बनाएँ।",
     save: "सेव करें",
     saving: "सेव हो रहा है",
     saveFailed: "सेव नहीं हुआ: {{message}}",

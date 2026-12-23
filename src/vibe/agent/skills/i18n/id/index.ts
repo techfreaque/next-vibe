@@ -3305,7 +3305,7 @@ export const translations: typeof enTranslations = {
     icon: {
       label: "Ikon skill",
       description:
-        "Nama ikon untuk skill ini, misalnya 'brain', 'technologist', atau 'zap'. Jalankan vibe help --toolName=icon-list untuk melihat nama yang tersedia.",
+        "Klik ikon untuk memilih yang mewakili skill kamu. Ikon muncul di mana pun skill ditampilkan.",
     },
     skillDescription: {
       label: "Deskripsi skill",

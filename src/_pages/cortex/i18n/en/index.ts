@@ -37,6 +37,22 @@ export const translations = {
     emptyTitle: "No file open",
     emptyMessage:
       "Pick a file in the tree or press {{shortcut}} to jump to one.",
+    newFile: "New file",
+    newFileTitle: "New file path",
+    newFileMessage:
+      "Memories ({{memories}}) are what your AI knows about you and uses in every chat. Documents ({{documents}}) are your notes and project files. Enter a path under one of them.",
+    newFileInvalid:
+      "The path must be a file under {{memories}} or {{documents}}.",
+    newFileFailed: "Could not create the file: {{message}}",
+    newFileCreate: "Create",
+    cancel: "Cancel",
+    delete: "Delete",
+    deleteTitle: "Delete {{name}}?",
+    deleteMessage:
+      "The file is removed from your Cortex and your AI will no longer see it.",
+    deleteFailed: "Could not delete: {{message}}",
+    emptyGuide:
+      "Memories are what your AI remembers about you in every chat. Documents are your notes and project files. Threads, skills, uploads and the other folders are built from your chats and stay read-only here. Create a file under {{memories}} or {{documents}} to add your own.",
     save: "Save",
     saving: "Saving",
     saveFailed: "Not saved: {{message}}",

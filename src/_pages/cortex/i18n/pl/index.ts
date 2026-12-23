@@ -39,6 +39,22 @@ export const translations: typeof enTranslations = {
     emptyTitle: "Brak otwartego pliku",
     emptyMessage:
       "Wybierz plik z drzewa albo wciśnij {{shortcut}}, żeby od razu do niego przejść.",
+    newFile: "Nowy plik",
+    newFileTitle: "Ścieżka nowego pliku",
+    newFileMessage:
+      "Wspomnienia ({{memories}}) to to, co twoja AI wie o tobie i wykorzystuje w każdej rozmowie. Dokumenty ({{documents}}) to twoje notatki i pliki projektów. Podaj ścieżkę w jednym z tych folderów.",
+    newFileInvalid:
+      "Ścieżka musi wskazywać plik w {{memories}} lub {{documents}}.",
+    newFileFailed: "Nie udało się utworzyć pliku: {{message}}",
+    newFileCreate: "Utwórz",
+    cancel: "Anuluj",
+    delete: "Usuń",
+    deleteTitle: "Usunąć {{name}}?",
+    deleteMessage:
+      "Plik zniknie z twojego Cortexu, a twoja AI przestanie go widzieć.",
+    deleteFailed: "Nie udało się usunąć: {{message}}",
+    emptyGuide:
+      "Wspomnienia to to, co AI pamięta o tobie w każdej rozmowie. Dokumenty to twoje notatki i pliki projektów. Wątki, skille, przesłane pliki i pozostałe foldery powstają z twoich rozmów i są tu tylko do odczytu. Utwórz plik w {{memories}} lub {{documents}}, żeby dodać własne treści.",
     save: "Zapisz",
     saving: "Zapisywanie",
     saveFailed: "Nie zapisano: {{message}}",

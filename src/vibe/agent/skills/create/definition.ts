@@ -277,7 +277,7 @@ const { POST } = createEndpoint({
         },
       }),
       category: requestField(scopedTranslation, {
-        schema: z.enum(SkillCategoryDB),
+        schema: z.enum(SkillCategoryDB).default(SkillCategory.ASSISTANT),
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
         label: "post.category.label" as const,
@@ -290,7 +290,7 @@ const { POST } = createEndpoint({
         },
       }),
       isPublic: requestField(scopedTranslation, {
-        schema: z.boolean(),
+        schema: z.boolean().default(false),
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
         label: "post.isPublic.label" as const,

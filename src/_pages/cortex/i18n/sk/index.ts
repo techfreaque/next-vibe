@@ -39,6 +39,22 @@ export const translations: typeof enTranslations = {
     emptyTitle: "Nie je otvorený žiadny súbor",
     emptyMessage:
       "Vyber súbor v strome alebo stlač {{shortcut}} a skoč priamo naň.",
+    newFile: "Nový súbor",
+    newFileTitle: "Cesta k novému súboru",
+    newFileMessage:
+      "Spomienky ({{memories}}) sú to, čo tvoja AI o tebe vie a používa v každom chate. Dokumenty ({{documents}}) sú tvoje poznámky a projektové súbory. Zadaj cestu v jednom z nich.",
+    newFileInvalid:
+      "Cesta musí viesť k súboru v {{memories}} alebo {{documents}}.",
+    newFileFailed: "Súbor sa nepodarilo vytvoriť: {{message}}",
+    newFileCreate: "Vytvoriť",
+    cancel: "Zrušiť",
+    delete: "Odstrániť",
+    deleteTitle: "Odstrániť {{name}}?",
+    deleteMessage:
+      "Súbor sa odstráni z tvojho Cortexu a tvoja AI ho už neuvidí.",
+    deleteFailed: "Odstránenie zlyhalo: {{message}}",
+    emptyGuide:
+      "Spomienky sú to, čo si tvoja AI o tebe pamätá v každom chate. Dokumenty sú tvoje poznámky a projektové súbory. Vlákna, skilly, nahrané súbory a ostatné priečinky vznikajú z tvojich chatov a sú tu len na čítanie. Vytvor súbor v {{memories}} alebo {{documents}} a pridaj vlastný obsah.",
     save: "Uložiť",
     saving: "Ukladá sa",
     saveFailed: "Neuložené: {{message}}",

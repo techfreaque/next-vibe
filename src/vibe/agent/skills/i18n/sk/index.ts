@@ -3257,7 +3257,7 @@ export const translations: typeof enTranslations = {
     icon: {
       label: "Ikona zručnosti",
       description:
-        "Názov ikony zručnosti, napríklad 'brain', 'technologist' alebo 'zap'. Dostupné názvy zobrazíte príkazom vibe help --toolName=icon-list.",
+        "Klikni na ikonu a vyber tú, ktorá predstavuje tvoju zručnosť. Zobrazuje sa všade, kde sa zručnosť objaví.",
     },
     skillDescription: {
       label: "Opis zručnosti",

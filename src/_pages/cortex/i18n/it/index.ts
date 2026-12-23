@@ -39,6 +39,22 @@ export const translations: typeof enTranslations = {
     emptyTitle: "Nessun file aperto",
     emptyMessage:
       "Scegli un file dall'albero o premi {{shortcut}} per raggiungerlo subito.",
+    newFile: "Nuovo file",
+    newFileTitle: "Percorso del nuovo file",
+    newFileMessage:
+      "I ricordi ({{memories}}) sono ciò che la tua IA sa di te e usa in ogni chat. I documenti ({{documents}}) sono le tue note e i file di progetto. Inserisci un percorso in una delle due cartelle.",
+    newFileInvalid:
+      "Il percorso deve essere un file in {{memories}} o {{documents}}.",
+    newFileFailed: "Impossibile creare il file: {{message}}",
+    newFileCreate: "Crea",
+    cancel: "Annulla",
+    delete: "Elimina",
+    deleteTitle: "Eliminare {{name}}?",
+    deleteMessage:
+      "Il file viene rimosso dal tuo Cortex e la tua IA non lo vedrà più.",
+    deleteFailed: "Impossibile eliminare: {{message}}",
+    emptyGuide:
+      "I ricordi sono ciò che la tua IA ricorda di te in ogni chat. I documenti sono le tue note e i file di progetto. Thread, skill, upload e le altre cartelle nascono dalle tue chat e qui sono in sola lettura. Crea un file in {{memories}} o {{documents}} per aggiungere i tuoi contenuti.",
     save: "Salva",
     saving: "Salvataggio",
     saveFailed: "Non salvato: {{message}}",

@@ -39,6 +39,22 @@ export const translations: typeof enTranslations = {
     emptyTitle: "Aucun fichier ouvert",
     emptyMessage:
       "Choisissez un fichier dans l'arborescence ou appuyez sur {{shortcut}} pour y aller directement.",
+    newFile: "Nouveau fichier",
+    newFileTitle: "Chemin du nouveau fichier",
+    newFileMessage:
+      "Les souvenirs ({{memories}}) sont ce que votre IA sait de vous et utilise dans chaque chat. Les documents ({{documents}}) sont vos notes et fichiers de projet. Saisissez un chemin dans l'un des deux.",
+    newFileInvalid:
+      "Le chemin doit être un fichier dans {{memories}} ou {{documents}}.",
+    newFileFailed: "Impossible de créer le fichier : {{message}}",
+    newFileCreate: "Créer",
+    cancel: "Annuler",
+    delete: "Supprimer",
+    deleteTitle: "Supprimer {{name}} ?",
+    deleteMessage:
+      "Le fichier est retiré de votre Cortex et votre IA ne le verra plus.",
+    deleteFailed: "Suppression impossible : {{message}}",
+    emptyGuide:
+      "Les souvenirs sont ce que votre IA retient de vous dans chaque chat. Les documents sont vos notes et fichiers de projet. Les fils, skills, envois et les autres dossiers viennent de vos chats et restent en lecture seule ici. Créez un fichier dans {{memories}} ou {{documents}} pour ajouter vos propres contenus.",
     save: "Enregistrer",
     saving: "Enregistrement",
     saveFailed: "Non enregistré : {{message}}",

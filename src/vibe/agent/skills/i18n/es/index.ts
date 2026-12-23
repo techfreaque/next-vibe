@@ -3260,7 +3260,7 @@ export const translations: typeof enTranslations = {
     icon: {
       label: "Icono de la habilidad",
       description:
-        "Nombre del icono de la habilidad, por ejemplo 'brain', 'technologist' o 'zap'. Usa vibe help --toolName=icon-list para ver los nombres disponibles.",
+        "Haz clic en el icono para elegir el que represente tu habilidad. Aparece allí donde se muestra la habilidad.",
     },
     skillDescription: {
       label: "Descripción de la habilidad",

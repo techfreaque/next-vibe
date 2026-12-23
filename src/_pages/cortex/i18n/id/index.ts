@@ -39,6 +39,22 @@ export const translations: typeof enTranslations = {
     emptyTitle: "Belum ada file yang dibuka",
     emptyMessage:
       "Pilih file di pohon atau tekan {{shortcut}} untuk langsung ke file.",
+    newFile: "File baru",
+    newFileTitle: "Path file baru",
+    newFileMessage:
+      "Kenangan ({{memories}}) adalah apa yang AI kamu tahu tentang kamu dan dipakai di setiap chat. Dokumen ({{documents}}) adalah catatan dan file proyekmu. Masukkan path di salah satunya.",
+    newFileInvalid:
+      "Path harus berupa file di dalam {{memories}} atau {{documents}}.",
+    newFileFailed: "File tidak bisa dibuat: {{message}}",
+    newFileCreate: "Buat",
+    cancel: "Batal",
+    delete: "Hapus",
+    deleteTitle: "Hapus {{name}}?",
+    deleteMessage:
+      "File dihapus dari Cortex kamu dan AI kamu tidak akan melihatnya lagi.",
+    deleteFailed: "Gagal menghapus: {{message}}",
+    emptyGuide:
+      "Kenangan adalah yang diingat AI kamu tentang kamu di setiap chat. Dokumen adalah catatan dan file proyekmu. Thread, skill, unggahan, dan folder lain berasal dari chat kamu dan hanya bisa dibaca di sini. Buat file di {{memories}} atau {{documents}} untuk menambah isi sendiri.",
     save: "Simpan",
     saving: "Menyimpan",
     saveFailed: "Belum tersimpan: {{message}}",

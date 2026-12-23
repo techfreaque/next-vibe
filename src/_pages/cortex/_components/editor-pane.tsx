@@ -17,6 +17,7 @@ import { History } from "next-vibe/ui/components/icons/History";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Lock } from "next-vibe/ui/components/icons/Lock";
 import { Save } from "next-vibe/ui/components/icons/Save";
+import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { Textarea } from "next-vibe/ui/components/textarea";
@@ -42,6 +43,7 @@ interface EditorPaneProps {
   /** undefined = back to the saved content (tab is clean again). */
   onDraftChange: (path: string, draft: string | undefined) => void;
   onSave: (path: string) => void;
+  onDelete: () => void;
   onToggleHistory: () => void;
 }
 
@@ -60,6 +62,7 @@ export function EditorPane({
   historyOpen,
   onDraftChange,
   onSave,
+  onDelete,
   onToggleHistory,
 }: EditorPaneProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -137,6 +140,18 @@ export function EditorPane({
               <Download className="h-3.5 w-3.5" />
               {readT("get.download.label")}
             </ExternalLink>
+          </Button>
+        ) : null}
+        {data && !data.readonly ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={onDelete}
+            className="gap-1.5"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            {t("workspace.delete")}
           </Button>
         ) : null}
         {editable ? (

@@ -40,6 +40,22 @@ export const translations: typeof enTranslations = {
     emptyTitle: "Keine Datei geöffnet",
     emptyMessage:
       "Wähle links eine Datei oder springe mit {{shortcut}} direkt hin.",
+    newFile: "Neue Datei",
+    newFileTitle: "Pfad der neuen Datei",
+    newFileMessage:
+      "Erinnerungen ({{memories}}) sind das, was deine KI über dich weiß und in jedem Chat nutzt. Dokumente ({{documents}}) sind deine Notizen und Projektdateien. Gib einen Pfad unter einem der beiden an.",
+    newFileInvalid:
+      "Der Pfad muss eine Datei unter {{memories}} oder {{documents}} sein.",
+    newFileFailed: "Datei konnte nicht erstellt werden: {{message}}",
+    newFileCreate: "Erstellen",
+    cancel: "Abbrechen",
+    delete: "Löschen",
+    deleteTitle: "{{name}} löschen?",
+    deleteMessage:
+      "Die Datei wird aus deinem Kortex entfernt und deine KI sieht sie nicht mehr.",
+    deleteFailed: "Löschen fehlgeschlagen: {{message}}",
+    emptyGuide:
+      "Erinnerungen sind das, was sich deine KI in jedem Chat über dich merkt. Dokumente sind deine Notizen und Projektdateien. Threads, Skills, Uploads und die übrigen Ordner entstehen aus deinen Chats und sind hier schreibgeschützt. Lege unter {{memories}} oder {{documents}} eine Datei an, um eigene Inhalte hinzuzufügen.",
     save: "Speichern",
     saving: "Speichert",
     saveFailed: "Nicht gespeichert: {{message}}",

@@ -3176,7 +3176,7 @@ export const translations = {
     icon: {
       label: "Skill Icon",
       description:
-        "Icon name for this skill (e.g. 'brain', 'technologist', 'zap'). Use vibe help --toolName=icon-list to browse available names.",
+        "Click the icon to pick one that represents your skill. It shows wherever the skill appears.",
     },
     skillDescription: {
       label: "Skill Description",

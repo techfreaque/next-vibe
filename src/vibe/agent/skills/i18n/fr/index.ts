@@ -3249,7 +3249,7 @@ export const translations: typeof enTranslations = {
     icon: {
       label: "Icône de la compétence",
       description:
-        "Nom de l'icône de cette compétence (ex. 'brain', 'technologist', 'zap'). Utilisez vibe help --toolName=icon-list pour parcourir les noms disponibles.",
+        "Cliquez sur l'icône pour choisir celle qui représente votre compétence. Elle s'affiche partout où la compétence apparaît.",
     },
     skillDescription: {
       label: "Description de la compétence",

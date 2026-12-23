@@ -1,5 +1,7 @@
 "use client";
 
+import { getLocaleRootsSync } from "next-vibe/agent/cortex/_shared/roots";
+import deleteDefinitions from "next-vibe/agent/cortex/delete/definition";
 import cortexListDefinitions from "next-vibe/agent/cortex/list/definition";
 import searchDefinitions from "next-vibe/agent/cortex/search/definition";
 import writeDefinitions from "next-vibe/agent/cortex/write/definition";
@@ -18,6 +20,7 @@ import {
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { FilePlus } from "next-vibe/ui/components/icons/FilePlus";
 import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { FolderTree } from "next-vibe/ui/components/icons/FolderTree";
 import { PanelLeft } from "next-vibe/ui/components/icons/PanelLeft";
@@ -121,6 +124,19 @@ export function CortexWorkspace({
     user,
     writeDefinitions.POST.options?.mutationOptions ?? {},
   );
+
+  const remove = useApiMutation(
+    deleteDefinitions.DELETE,
+    logger,
+    user,
+    deleteDefinitions.DELETE.options?.mutationOptions ?? {},
+  );
+  const roots = getLocaleRootsSync(locale);
+  const [newFileOpen, setNewFileOpen] = useState(false);
+  const [newFilePath, setNewFilePath] = useState("");
+  const [newFileError, setNewFileError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadFolder = useCallback(
     async (path: string): Promise<void> => {
@@ -273,6 +289,64 @@ export function CortexWorkspace({
     );
   };
 
+  const openNewFile = (): void => {
+    setNewFilePath(`${roots.memories}/`);
+    setNewFileError(null);
+    setNewFileOpen(true);
+  };
+
+  const createFile = async (): Promise<void> => {
+    const path = `/${newFilePath.trim().replace(/^\/+/, "")}`;
+    const inRoot = [roots.memories, roots.documents].some((root) =>
+      path.startsWith(`${root}/`),
+    );
+    if (!inRoot || path.endsWith("/")) {
+      setNewFileError(
+        t("workspace.newFileInvalid", {
+          memories: roots.memories,
+          documents: roots.documents,
+        }),
+      );
+      return;
+    }
+    const result = await write.mutateAsync({
+      requestData: { path, content: "", createParents: true },
+    });
+    if (!result.success) {
+      setNewFileError(
+        t("workspace.newFileFailed", { message: result.message }),
+      );
+      return;
+    }
+    setNewFileOpen(false);
+    refreshTree();
+    const parts = path.split("/").slice(0, -1);
+    setExpanded((prev) => {
+      const next = { ...prev };
+      for (let i = 2; i <= parts.length; i += 1) {
+        next[parts.slice(0, i).join("/")] = true;
+      }
+      return next;
+    });
+    for (let i = 2; i <= parts.length; i += 1) {
+      void loadFolder(parts.slice(0, i).join("/"));
+    }
+    openFile(path);
+  };
+
+  const deleteFile = async (path: string): Promise<void> => {
+    const result = await remove.mutateAsync({
+      requestData: { path, recursive: false },
+    });
+    if (!result.success) {
+      setDeleteError(t("workspace.deleteFailed", { message: result.message }));
+      return;
+    }
+    setPendingDelete(null);
+    closeTab(path, true);
+    refreshTree();
+  };
+
   const runSearch = async (text: string): Promise<void> => {
     const query = text.trim();
     if (query.length === 0) {
@@ -397,6 +471,19 @@ export function CortexWorkspace({
             variant="ghost"
             size="icon"
             className="ml-auto h-7 w-7"
+            onClick={openNewFile}
+            aria-label={t("workspace.newFile")}
+            title={t("workspace.newFile")}
+          >
+            <FilePlus className="h-3.5 w-3.5" />
+          </Button>
+        ) : null}
+        {sidebarMode === "files" ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
             onClick={refreshTree}
             aria-label={t("workspace.refresh")}
             title={t("workspace.refresh")}
@@ -570,17 +657,31 @@ export function CortexWorkspace({
                 historyOpen={historyOpen}
                 onDraftChange={setDraft}
                 onSave={(path) => void save(path)}
+                onDelete={() => {
+                  setDeleteError(null);
+                  setPendingDelete(activeTab.path);
+                }}
                 onToggleHistory={() => setHistoryOpen((open) => !open)}
               />
             ) : (
-              <Div className="flex h-full items-center justify-center p-6">
+              <Div className="flex h-full flex-col items-center justify-center p-6">
                 <EmptyBlock
                   icon={<FileText className="h-8 w-8" />}
                   title={t("workspace.emptyTitle")}
                   message={t("workspace.emptyMessage", {
                     shortcut: QUICK_OPEN_SHORTCUT,
                   })}
+                  action={{
+                    label: t("workspace.newFile"),
+                    onClick: openNewFile,
+                  }}
                 />
+                <Div className="mt-2 max-w-md text-center text-xs text-muted-foreground">
+                  {t("workspace.emptyGuide", {
+                    memories: roots.memories,
+                    documents: roots.documents,
+                  })}
+                </Div>
               </Div>
             )}
           </Div>
@@ -663,6 +764,78 @@ export function CortexWorkspace({
             >
               {t("workspace.discard")}
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={newFileOpen} onOpenChange={setNewFileOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("workspace.newFileTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("workspace.newFileMessage", {
+                memories: roots.memories,
+                documents: roots.documents,
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <Input
+            type="text"
+            value={newFilePath}
+            aria-label={t("workspace.newFileTitle")}
+            onChangeText={(text) => {
+              setNewFilePath(text);
+              setNewFileError(null);
+            }}
+            className="font-mono text-sm"
+          />
+          {newFileError ? (
+            <Div className="text-xs text-destructive">{newFileError}</Div>
+          ) : null}
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("workspace.cancel")}</AlertDialogCancel>
+            <Button type="button" onClick={() => void createFile()}>
+              {t("workspace.newFileCreate")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingDelete(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t("workspace.deleteTitle", {
+                name: pendingDelete ? baseName(pendingDelete) : "",
+              })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("workspace.deleteMessage")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {deleteError ? (
+            <Div className="text-xs text-destructive">{deleteError}</Div>
+          ) : null}
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("workspace.cancel")}</AlertDialogCancel>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                if (pendingDelete) {
+                  void deleteFile(pendingDelete);
+                }
+              }}
+            >
+              {t("workspace.delete")}
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

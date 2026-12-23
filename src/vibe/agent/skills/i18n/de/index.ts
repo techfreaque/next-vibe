@@ -3204,7 +3204,8 @@ export const translations: typeof enTranslations = {
     },
     icon: {
       label: "Symbol",
-      description: "Ein Emoji-Symbol für das Skill",
+      description:
+        "Klicke auf das Symbol, um eines für dein Skill zu wählen. Es erscheint überall, wo das Skill angezeigt wird.",
     },
     systemPrompt: {
       label: "System-Prompt",
