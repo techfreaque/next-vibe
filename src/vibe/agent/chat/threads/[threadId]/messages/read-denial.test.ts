@@ -983,3 +983,54 @@ it("answers tombstoned private thread-get with gone and counts it as OWN_DELETED
     info.mockRestore();
   }
 });
+
+it("counts foreign script missing-thread message list probes at info instead of warn", async () => {
+  const { MessagesRepository } = await import("./repository");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const request = new NextRequest(
+    "https://example.test/api/en-GLOBAL/vibe/agent/chat/threads/missing/messages",
+    {
+      headers: {
+        "user-agent": "curl/8.5.0",
+      },
+    },
+  );
+  setHttpSecurityContext(logger, request.headers, undefined, request);
+  limit.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+  try {
+    const result = await MessagesRepository.listMessages(
+      {
+        threadId: crypto.randomUUID(),
+        rootFolderId: DefaultFolderId.PRIVATE,
+      },
+      {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        roles: [],
+      },
+      scopedTranslation.scopedT(defaultLocale).t,
+      logger,
+      defaultLocale,
+      { platform: Platform.NEXT_API, request },
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.HTTP_TOOL_REQUEST_REJECTED,
+      expect.objectContaining({
+        reason: "[Chat] Thread missing for message request",
+        operation: "list-messages",
+        actor: "authenticated",
+      }),
+    );
+  } finally {
+    warn.mockRestore();
+    info.mockRestore();
+  }
+});

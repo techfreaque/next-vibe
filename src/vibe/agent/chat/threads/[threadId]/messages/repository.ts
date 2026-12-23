@@ -1566,17 +1566,33 @@ export class MessagesRepository {
                 /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?threads\/[^/]+\/([0-9a-f-]{36})\/?$/i,
               )?.[1]
             : undefined;
-          refusalLog("[Chat] Thread missing for message request", {
-            operation: "list-messages",
-            actor: user.isPublic ? "guest" : "authenticated",
-            refusalDetail: {
-              ...refusalDetail,
-              refererThreadMatch: referringThread
-                ? referringThread.toLowerCase() === data.threadId.toLowerCase()
-                : null,
-              refererPresent: request?.headers.has("referer") ?? false,
+          // Foreign scripts probing nonexistent thread ids (prod
+          // K4LG7XX232rUITQz 2026-12-23: script UA, no referer, no page build
+          // header) are counted under their script outcome; our clients and
+          // API-key callers keep the warning.
+          const scriptedOutcome = foreignScriptRejectionOutcome(
+            httpCallerForLogger(logger),
+          );
+          (scriptedOutcome === null
+            ? refusalLog
+            : (
+                reason: string,
+                metadata: Record<string, LoggerMetadata>,
+              ): void => logger.info(scriptedOutcome, { reason, ...metadata }))(
+            "[Chat] Thread missing for message request",
+            {
+              operation: "list-messages",
+              actor: user.isPublic ? "guest" : "authenticated",
+              refusalDetail: {
+                ...refusalDetail,
+                refererThreadMatch: referringThread
+                  ? referringThread.toLowerCase() ===
+                    data.threadId.toLowerCase()
+                  : null,
+                refererPresent: request?.headers.has("referer") ?? false,
+              },
             },
-          });
+          );
         }
         const failure = withRouteFailureSource(
           fail({
@@ -1873,11 +1889,23 @@ export class MessagesRepository {
             refusalDetail,
           });
         } else {
-          logger.warn("[Chat] Thread missing for message request", {
-            operation: "create-message",
-            actor: user.isPublic ? "guest" : "authenticated",
-            refusalDetail,
-          });
+          const scriptedOutcome = foreignScriptRejectionOutcome(
+            httpCallerForLogger(logger),
+          );
+          if (scriptedOutcome === null) {
+            logger.warn("[Chat] Thread missing for message request", {
+              operation: "create-message",
+              actor: user.isPublic ? "guest" : "authenticated",
+              refusalDetail,
+            });
+          } else {
+            logger.info(scriptedOutcome, {
+              reason: "[Chat] Thread missing for message request",
+              operation: "create-message",
+              actor: user.isPublic ? "guest" : "authenticated",
+              refusalDetail,
+            });
+          }
         }
         const failure = fail({
           message: t("post.errors.notFound.title"),
