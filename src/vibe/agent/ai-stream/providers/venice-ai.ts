@@ -135,14 +135,13 @@ export function createVeniceAI(
     errorStructure: veniceErrorStructure,
     heldResponse: heldModelResponse,
     observeHttpError: holdOverloadedModel,
-    // Obliteratus stopped after reasoning, Venice Uncensored echoed a tool
-    // result, and GLM 5.3 Flash stopped after announcing a tool call when
-    // system notes followed the user/tool turn. Move those notes ahead of the
-    // user turn so the tool format reminder can attach to it.
-    placeTrailingSystemBeforeUser: (modelId) =>
-      modelId === "obliteratus-kimi-k3-1-pro" ||
-      modelId === "venice-uncensored-1-2" ||
-      modelId === "glm-5-3-flash-uncensored",
+    // Every prompt-engineered Venice model (non-Claude) expects the final
+    // message to be the user/tool turn so chat templates do not terminate in a
+    // trailing system block and stop after reasoning or echo tool results
+    // (seen on Obliteratus, Venice Uncensored, GLM 5.3 Flash, and Abliterated
+    // Large Flash v2). Moving trailing system notes ahead of the last user
+    // turn also lets injectToolInstructions attach the tool format reminder.
+    placeTrailingSystemBeforeUser: (modelId) => !isVeniceClaude55(modelId),
     // Venice reports each call's real cost (cost.usd): bill it x markup.
     upstreamCostProvider: ApiProvider.VENICE_AI,
     // A stream that ends without that cost (stopped, cut) is still billed.
