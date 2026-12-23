@@ -131559,6 +131559,33 @@
           },
           "schemaType": "primitive"
         },
+        "unsubscribed": {
+          "type": "text",
+          "label": "Désabonnés par réponse",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "ticketRefs": {
           "type": "text",
           "label": "Tickets",
