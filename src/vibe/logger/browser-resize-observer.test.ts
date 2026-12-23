@@ -176,6 +176,12 @@ describe("ResizeObserver delivery diagnostics", () => {
       observation: "settled",
       animationFrames: 3,
       surfaceChanges: { popper: "resized" },
+      resizedBoxes: {
+        popper: {
+          before: { width: 200, height: 100 },
+          after: { width: 200, height: 140 },
+        },
+      },
     });
     expect(isSettledResizeObserverDelivery(reports[0] as Delivery)).toBe(true);
   });

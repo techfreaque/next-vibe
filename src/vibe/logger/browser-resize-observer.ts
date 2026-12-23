@@ -16,6 +16,7 @@ const SAMPLED_SURFACES = [
 
 type Surface = (typeof SAMPLED_SURFACES)[number][0];
 type SurfaceBox = { element: Element; width: number; height: number };
+type BoxSize = { width: number; height: number };
 type SurfaceChange = "appeared" | "removed" | "replaced" | "resized" | "stable";
 type ObservationEnd =
   | "repeat"
@@ -58,6 +59,13 @@ export type ResizeObserverDeliveryEvidence = {
   repeatCount?: number;
   animationFrames?: number;
   surfaceChanges?: Partial<Record<Surface, SurfaceChange>>;
+  /**
+   * Exact sizes (0.1 px) of every surface reported "resized". Prod
+   * `jk1JHbwyiLOJY2PQ` 12-23 (24 notices in 7 min, one frame in 767 ms):
+   * the popper wrapper counted as resized while the dialog inside kept the
+   * same rounded 623x471, so the size that moved was not recorded.
+   */
+  resizedBoxes?: Partial<Record<Surface, { before: BoxSize; after: BoxSize }>>;
   modelPicker?: { before: ModelPickerSize; after: ModelPickerSize | null };
   dialogPopper?: {
     before: DialogPopperLayout;
@@ -319,6 +327,13 @@ function boxesWithinSubpixelTolerance(
   );
 }
 
+function tenthPx({ width, height }: SurfaceBox): BoxSize {
+  return {
+    width: Math.round(width * 10) / 10,
+    height: Math.round(height * 10) / 10,
+  };
+}
+
 function surfaceChange(
   previous: SurfaceBox | null,
   current: SurfaceBox | null,
@@ -392,10 +407,20 @@ export function observeResizeObserverDelivery(
       episodeRepeatCount = 0;
     }
     const surfaceChanges: Partial<Record<Surface, SurfaceChange>> = {};
+    const resizedBoxes: Partial<
+      Record<Surface, { before: BoxSize; after: BoxSize }>
+    > = {};
     for (const { key, selector, box } of before) {
-      const change = surfaceChange(box, surfaceBox(selector));
+      const afterBox = surfaceBox(selector);
+      const change = surfaceChange(box, afterBox);
       if (change) {
         surfaceChanges[key] = change;
+      }
+      if (change === "resized" && box && afterBox) {
+        resizedBoxes[key] = {
+          before: tenthPx(box),
+          after: tenthPx(afterBox),
+        };
       }
     }
     const dialogPopperAfter = dialogPopperBefore ? dialogPopperLayout() : null;
@@ -406,6 +431,7 @@ export function observeResizeObserverDelivery(
       ...(repeatCount > 0 ? { episodeElapsedMs, repeatCount } : {}),
       animationFrames,
       surfaceChanges,
+      ...(Object.keys(resizedBoxes).length > 0 ? { resizedBoxes } : {}),
       ...(modelPickerBefore
         ? {
             modelPicker: {
