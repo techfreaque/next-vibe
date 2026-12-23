@@ -210,8 +210,10 @@ export function getReadAliasHint(toolName: string): string | null {
  * Diagnostic for a registered alias with text glued to its end, e.g. a name
  * copied out of source with its `as const` (prod 2026-12-18:
  * "support-ticket-admin-updateasconst"). Returns the longest registered alias
- * the name starts with when the rest starts with a letter or digit (a "-" or
- * "_" tail is a different tool name, not glued text). Never used for dispatch.
+ * the name starts with when the rest starts with a letter or digit and has no
+ * "-" or "_" segment separator (a "-" or "_" anywhere in the tail, e.g.
+ * "projects-tasks-create" after "projects-task" -> "s-create", is a different
+ * multi-segment tool name, not glued text). Never used for dispatch.
  */
 export function getGluedSuffixAliasHint(toolName: string): string | null {
   const aliases = getAliasMap();
@@ -224,7 +226,7 @@ export function getGluedSuffixAliasHint(toolName: string): string | null {
       name.length >= 3 &&
       name.length < toolName.length &&
       toolName.startsWith(name) &&
-      /^[a-z0-9]/iu.test(toolName.slice(name.length)) &&
+      /^[a-z0-9][^_-]*$/iu.test(toolName.slice(name.length)) &&
       (best === null || name.length > best.length)
     ) {
       best = name;

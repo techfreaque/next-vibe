@@ -62,6 +62,8 @@ describe("getGluedSuffixAliasHint", () => {
       "support-ticket-admin-update",
       "support-ticket-admin-update-x",
       "support-ticket-admin_x",
+      "projects-tasks-create",
+      "projects-tasks_POST",
       "zzz-not-a-tool",
     ]) {
       expect(getGluedSuffixAliasHint(name)).toBeNull();
