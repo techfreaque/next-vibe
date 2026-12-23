@@ -12,6 +12,7 @@ import {
   canSendBillingNotice,
   capAllows,
   classifyContact,
+  classifyUnpaidSignup,
   HeldReason,
   isGoalMet,
   isSuppressed,
@@ -64,6 +65,20 @@ const confirmed = {
   confirmedAt: new Date("2026-11-02T00:00:00Z"),
   marketingConsent: true,
 };
+
+describe("classifyUnpaidSignup", () => {
+  it("does not hold a Microsoft consumer mailbox now that SES delivers to Microsoft", () => {
+    const c = classifyUnpaidSignup(
+      snapshot({
+        email: "someone@outlook.com",
+        userId: "u",
+        user: goodUser,
+      }),
+    );
+    expect(c.held).not.toBe(HeldReason.MICROSOFT_DELIVERY_HOLD);
+    expect(c.held).toBeNull();
+  });
+});
 
 describe("classifyContact", () => {
   it("registered user who never chatted -> FIRST_CHAT anchored on signup", () => {

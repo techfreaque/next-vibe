@@ -372,7 +372,7 @@ describe("lifecycle due pages", () => {
     ).toEqual([]);
   }, 60_000);
 
-  it("counts an Outlook signup under its own held reason while Microsoft delivery is on hold", async () => {
+  it("does not hold an Outlook signup now that Microsoft delivery is released", async () => {
     const [user] = await db
       .insert(users)
       .values({
@@ -395,7 +395,7 @@ describe("lifecycle due pages", () => {
       signupOnly: true,
       checkDomain: async () => "reachable",
     });
-    expect(plan.held.microsoftDeliveryHold).toBe(1);
+    expect(plan.held.microsoftDeliveryHold).toBe(0);
     expect(plan.held.suppressed).toBe(0);
   }, 60_000);
 

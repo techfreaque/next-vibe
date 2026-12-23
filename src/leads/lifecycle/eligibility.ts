@@ -130,14 +130,15 @@ export const HeldReason = {
 } as const;
 
 /**
- * Signup series to Microsoft consumer mailboxes (Outlook, Hotmail, Live,
- * MSN) is on hold. Since 12-16 (brief-lifecycle-1216: "skip until
- * delisted"): our IP was on Microsoft's S3150 block list. Since 12-19
- * Microsoft mail leaves through the S2 relay, and the hosting provider's
- * outbound filter is holding it. Set to false once that relay delivers again.
- * Held signups are counted under their own reason, never as suppressed.
+ * Switch for holding the signup series to Microsoft consumer mailboxes
+ * (Outlook, Hotmail, Live, MSN). Held since 12-16 (brief-lifecycle-1216:
+ * "skip until delisted"): our IP was on Microsoft's S3150 block list. Released
+ * 12-23: since 12-22 the mail server hands every Microsoft recipient to SES
+ * (24 of 24 sends accepted, 0 S3150 rejects since). Set to true again only if
+ * Microsoft delivery breaks. A held signup is counted under its own reason,
+ * never as suppressed.
  */
-export const MICROSOFT_DELIVERY_HOLD = true;
+export const MICROSOFT_DELIVERY_HOLD = false;
 export type HeldReasonValue = (typeof HeldReason)[keyof typeof HeldReason];
 
 export type Classification =
