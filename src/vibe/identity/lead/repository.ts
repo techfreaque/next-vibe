@@ -2595,37 +2595,56 @@ export class LeadsRepository {
         Date.now() - windowDays * 24 * 60 * 60 * 1000,
       );
 
-      // Generate each pair in UUID order so the batch can stop at the limit
-      // without sorting or deduplicating the full same-IP join.
+      // Connect same-IP guest leads as a linear chain (O(N) via LAG) rather
+      // than an O(N^2) all-pairs self-join: shared/CGNAT IPs can carry tens
+      // of thousands of leads in 30 days, where a self-join produces >1B pairs
+      // and hits statement_timeout while also bloating lead_lead_links.
+      // Ordering by (created_at, id) appends new leads at the tail of each IP
+      // chain, and eligibility matches middleware-ops.ts (non-bot, anonymous,
+      // unconverted, not linked to a user).
       const pairs = await db.execute<{
         lead_id1: string;
         lead_id2: string;
         ip_address: string;
       }>(
         sql`
+          WITH ordered AS (
+            SELECT
+              l.id,
+              l.ip_address,
+              LAG(l.id) OVER (
+                PARTITION BY l.ip_address
+                ORDER BY l.created_at, l.id
+              ) AS prev_id
+            FROM leads l
+            WHERE l.ip_address IS NOT NULL
+              AND l.status = ${LeadStatus.WEBSITE_USER}
+              AND l.is_bot = false
+              AND l.email IS NULL
+              AND l.converted_user_id IS NULL
+              AND l.created_at > ${windowStart}
+              AND COALESCE(l.metadata->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'
+              AND NOT EXISTS (
+                SELECT 1 FROM user_lead_links ull
+                WHERE ull.lead_id = l.id
+              )
+          )
           SELECT
-            l1.id AS lead_id1,
-            l2.id AS lead_id2,
-            l1.ip_address
-          FROM leads l1
-          JOIN leads l2 ON l1.ip_address = l2.ip_address AND l1.id < l2.id
-          WHERE l1.ip_address IS NOT NULL
-            AND l1.status = ${LeadStatus.WEBSITE_USER}
-            AND l2.status = ${LeadStatus.WEBSITE_USER}
-            AND l1.created_at > ${windowStart}
-            AND l2.created_at > ${windowStart}
-            AND COALESCE(l1.metadata->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'
-            AND COALESCE(l2.metadata->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'
+            LEAST(o.prev_id, o.id) AS lead_id1,
+            GREATEST(o.prev_id, o.id) AS lead_id2,
+            o.ip_address
+          FROM ordered o
+          WHERE o.prev_id IS NOT NULL
             -- Live provisioning may have written either orientation.
             AND NOT EXISTS (
               SELECT 1 FROM lead_lead_links lll
-              WHERE lll.lead_id_1 = l1.id
-                AND lll.lead_id_2 = l2.id
+              WHERE lll.lead_id_1 = o.prev_id
+                AND lll.lead_id_2 = o.id
             )
             AND NOT EXISTS (
               SELECT 1 FROM lead_lead_links lll
-              WHERE lll.lead_id_1 = l2.id
-                AND lll.lead_id_2 = l1.id
+              WHERE lll.lead_id_1 = o.id
+                AND lll.lead_id_2 = o.prev_id
             )
           LIMIT 1000
         `,
@@ -2668,8 +2687,18 @@ export class LeadsRepository {
         WHERE l1.ip_address = l2.ip_address
           AND l1.status = ${LeadStatus.WEBSITE_USER}
           AND l2.status = ${LeadStatus.WEBSITE_USER}
+          AND l1.is_bot = false
+          AND l2.is_bot = false
+          AND l1.email IS NULL
+          AND l2.email IS NULL
+          AND l1.converted_user_id IS NULL
+          AND l2.converted_user_id IS NULL
           AND COALESCE(l1.metadata->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'
           AND COALESCE(l2.metadata->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'
+          AND NOT EXISTS (
+            SELECT 1 FROM ${userLeadLinks} ull
+            WHERE ull.lead_id = l1.id OR ull.lead_id = l2.id
+          )
         ORDER BY l1.id, l2.id
         ON CONFLICT (lead_id_1, lead_id_2) DO NOTHING
         RETURNING 1
