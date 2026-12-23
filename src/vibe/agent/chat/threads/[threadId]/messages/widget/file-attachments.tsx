@@ -24,7 +24,6 @@ import {
   useWidgetLogger,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
-import { useState } from "react";
 
 import {
   inlineAttachmentMimeType,
