@@ -1298,7 +1298,11 @@ function isIndexedDbFileUnavailable(failure: LargeStoreFailure): boolean {
     failure.stage === "open-request" &&
     typeof failure.error !== "string" &&
     failure.error.name === "UnknownError" &&
-    /unable to open database file on disk/i.test(failure.error.message)
+    (/unable to open database file on disk/i.test(failure.error.message) ||
+      (failure.openRequest?.upgradeStarted === false &&
+        /operation failed for reasons unrelated to the database itself/i.test(
+          failure.error.message,
+        )))
   );
 }
 
@@ -2073,18 +2077,18 @@ export function createLargeStorage(
           writeVersions.get(key) === version &&
           ((removed.stage === "write-request" &&
             typeof removed.error !== "string" &&
-            removed.error.name === "AbortError" &&
-            removed.transaction?.connectionState === "closed") ||
+            removed.error.name === "AbortError") ||
             (removed.stage === "transaction-abort" &&
               typeof removed.error !== "string" &&
               removed.error.name === "UnknownError" &&
               /transaction aborted/i.test(removed.error.message)))
         ) {
           // Idle Chromium Android tabs close the cached IDB connection mid-delete
-          // (prod XxLMNN3pUUrq6QGt), and iOS WebKit can abort the delete
-          // transaction with UnknownError("transaction aborted") even after the
-          // request succeeded (prod zQ4g6C_WSbDu5V5A). Retry once while this
-          // remove is still the latest mutation for the key.
+          // and Firefox can abort an open-connection delete transaction with
+          // AbortError (prod XxLMNN3pUUrq6QGt), while iOS WebKit can abort the
+          // delete transaction with UnknownError("transaction aborted") even
+          // after the request succeeded (prod zQ4g6C_WSbDu5V5A). Retry once
+          // while this remove is still the latest mutation for the key.
           const retried = await backend.delete(key);
           if (retried.ok) {
             logger.info(OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED);

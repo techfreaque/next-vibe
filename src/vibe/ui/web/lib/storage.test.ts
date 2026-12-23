@@ -2412,6 +2412,106 @@ describe("hidden-tab IndexedDB open AbortError recovery (prod Sm4R8jqe_DSwzOl4)"
     expect(calls).toEqual([]);
   });
 
+  it("retries removeItem once when Firefox aborts a delete write-request on an open connection (prod XxLMNN3pUUrq6QGt)", async () => {
+    const local = new FakeLocalStorage();
+    installLocalStorage(local);
+    const { backend, data } = createMemoryBackend();
+    data.set("chat-draft:incognito:new", "old draft");
+    const originalDelete = backend.delete;
+    let deleteAttempts = 0;
+    backend.delete = async (key): ReturnType<LargeStoreBackend["delete"]> => {
+      deleteAttempts += 1;
+      if (deleteAttempts === 1) {
+        return {
+          ok: false,
+          stage: "write-request",
+          error: new DOMException(
+            "A request was aborted, for example through a call to IDBTransaction.abort.",
+            "AbortError",
+          ),
+          transaction: {
+            requestSucceeded: false,
+            connectionState: "open",
+            connectionAgeMs: 76_818,
+            elapsedMs: 76,
+            durability: "default",
+            databaseVersion: 1,
+            pageVisibility: "visible",
+          },
+        };
+      }
+      return originalDelete(key);
+    };
+    const outcomes: string[] = [];
+    const calls: Array<{ level: string; message: string }> = [];
+    const logger: EndpointLogger = {
+      debug: () => undefined,
+      info: (message) => {
+        outcomes.push(message);
+      },
+      warn: (message) => {
+        calls.push({ level: "warn", message });
+      },
+      error: (message) => {
+        calls.push({ level: "error", message });
+      },
+      vibe: () => undefined,
+      isDebugEnabled: false,
+    };
+    const store = createLargeStorage(() => backend);
+
+    await store.removeItem("chat-draft:incognito:new", logger);
+    expect(deleteAttempts).toBe(2);
+    expect(data.has("chat-draft:incognito:new")).toBe(false);
+    expect(outcomes).toEqual([OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED]);
+    expect(calls).toEqual([]);
+  });
+
+  it("counts persistent Firefox UnknownError open-request failures on getItem after retry without warning (prod RQk3YKC_7feCqwJE)", async () => {
+    const local = new FakeLocalStorage();
+    local.setItem("incognito_threads", "[]");
+    installLocalStorage(local);
+    const { backend } = createMemoryBackend();
+    backend.get = async () => ({
+      ok: false,
+      stage: "open-request",
+      openRetried: true,
+      openRetryCount: 1,
+      openRequest: {
+        elapsedMs: 441,
+        upgradeStarted: false,
+        hiddenDuringRequest: false,
+      },
+      error: new DOMException(
+        "The operation failed for reasons unrelated to the database itself and not covered by any other error code.",
+        "UnknownError",
+      ),
+    });
+    const outcomes: string[] = [];
+    const calls: Array<{ level: string; message: string }> = [];
+    const logger: EndpointLogger = {
+      debug: () => undefined,
+      info: (message) => {
+        outcomes.push(message);
+      },
+      warn: (message) => {
+        calls.push({ level: "warn", message });
+      },
+      error: (message) => {
+        calls.push({ level: "error", message });
+      },
+      vibe: () => undefined,
+      isDebugEnabled: false,
+    };
+    const store = createLargeStorage(() => backend);
+
+    expect(await store.getItem("incognito_threads", logger)).toBe("[]");
+    expect(outcomes).toEqual([
+      OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE,
+    ]);
+    expect(calls).toEqual([]);
+  });
+
   it("counts persistent WebKit open-file failures on getItem after retry without warning (prod RQk3YKC_7feCqwJE)", async () => {
     const local = new FakeLocalStorage();
     local.setItem("chat-draft", "fallback draft");
