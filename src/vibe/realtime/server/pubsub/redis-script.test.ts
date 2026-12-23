@@ -9,7 +9,11 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import {
+  buildPublishBatchArgs,
+  MAX_REDIS_PUBLISH_BATCH,
+  PUBLISH_BATCH,
   PUBLISHER_OPTIONS,
+  RedisPublishBatcher,
   type ReplayScript,
   runReplayScript,
   type ScriptClient,
@@ -79,5 +83,88 @@ describe("runReplayScript", () => {
   it("coalesces a burst into one write per tick", () => {
     expect(PUBLISHER_OPTIONS.enableAutoPipelining).toBe(true);
     expect(PUBLISHER_OPTIONS.maxRetriesPerRequest).toBe(1);
+  });
+});
+
+describe("RedisPublishBatcher", () => {
+  const limits = { windowMs: 60_000, maxEvents: 50, stateTtlMs: 120_000 };
+
+  it("deduplicates channel replay keys in buildPublishBatchArgs", () => {
+    const packed = buildPublishBatchArgs(
+      [
+        { channel: "ch-a", body: '"event":"a","data":{}}' },
+        { channel: "ch-b", body: '"event":"b","data":{}}' },
+        { channel: "ch-a", body: '"event":"c","data":{}}' },
+      ],
+      limits,
+    );
+    // 1 seq key + 2 keys per unique channel (ch-a, ch-b) = 5 keys
+    expect(packed.numKeys).toBe(5);
+    expect(packed.args.slice(0, 5)).toEqual([
+      "vibe:ws:rb:seq",
+      "vibe:ws:rb:ev:ch-a",
+      "vibe:ws:rb:st:ch-a",
+      "vibe:ws:rb:ev:ch-b",
+      "vibe:ws:rb:st:ch-b",
+    ]);
+    // ARGV: limits (3) + 3 events * 3 fields (chIdx, channel, body)
+    expect(packed.args.slice(5)).toEqual([
+      60_000,
+      50,
+      120_000,
+      1,
+      "ch-a",
+      '"event":"a","data":{}}',
+      2,
+      "ch-b",
+      '"event":"b","data":{}}',
+      1,
+      "ch-a",
+      '"event":"c","data":{}}',
+    ]);
+  });
+
+  it("coalesces same-tick publishes into a single PUBLISH_BATCH EVALSHA", async () => {
+    const { client, calls } = fakeClient(true);
+    const enqueueSamples: number[] = [];
+    const batcher = new RedisPublishBatcher(
+      () => client,
+      limits,
+      (ms) => {
+        enqueueSamples.push(ms);
+      },
+    );
+
+    for (let i = 0; i < 20; i++) {
+      batcher.enqueue({ channel: "ch-stream", body: `"i":${String(i)}}` });
+    }
+    expect(calls).toHaveLength(0);
+
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve);
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain(`evalsha ${PUBLISH_BATCH.sha} 3 `);
+    expect(enqueueSamples).toHaveLength(1);
+  });
+
+  it("flushes immediately at MAX_REDIS_PUBLISH_BATCH and drains remainder on flush()", () => {
+    const { client, calls } = fakeClient(true);
+    const batcher = new RedisPublishBatcher(
+      () => client,
+      limits,
+      () => undefined,
+    );
+
+    const total = MAX_REDIS_PUBLISH_BATCH + 12;
+    for (let i = 0; i < total; i++) {
+      batcher.enqueue({ channel: "ch-burst", body: `"i":${String(i)}}` });
+    }
+    // First 64 flushed synchronously on reaching the cap; 12 queued for setImmediate.
+    expect(calls).toHaveLength(1);
+
+    // Explicit flush() (used before prepareReplay) drains the remaining 12 synchronously.
+    batcher.flush();
+    expect(calls).toHaveLength(2);
   });
 });

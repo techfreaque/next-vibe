@@ -155,4 +155,36 @@ describe("Redis replay buffer (shared by S1 and S2)", () => {
     const unknown = await s2.prepareReplay(`ch-${run}-unknown`, cursor);
     expect(unknown.complete).toBe(false);
   });
+
+  it("RR-4: multi-channel coalesced burst preserves order and flushes ahead of prepareReplay", async () => {
+    if (!available) {
+      return;
+    }
+    const chA = `ch-${run}-batch-a`;
+    const chB = `ch-${run}-batch-b`;
+    const startA = await s1.prepareReplay(chA, undefined);
+    const startB = await s1.prepareReplay(chB, undefined);
+
+    // 40 interleaved events per channel (80 total > MAX_REDIS_PUBLISH_BATCH = 64).
+    for (let i = 0; i < 40; i++) {
+      s1.publish(chA, "__event__", tokenEnvelope(i));
+      s1.publish(chB, "__event__", tokenEnvelope(100 + i));
+    }
+
+    // Immediate prepareReplay on the same adapter must see all 40 events in order.
+    const replayA = await s1.prepareReplay(chA, startA.cursor);
+    const replayB = await s1.prepareReplay(chB, startB.cursor);
+    expect(replayA.complete).toBe(true);
+    expect(replayB.complete).toBe(true);
+    expect(replayA.events.map((e) => tokenOf(e.data))).toEqual([
+      ...Array.from({ length: 40 }).keys(),
+    ]);
+    expect(replayB.events.map((e) => tokenOf(e.data))).toEqual(
+      [...Array.from({ length: 40 }).keys()].map((i) => 100 + i),
+    );
+    const seqsA = replayA.events.map((e) => e.seq);
+    const seqsB = replayB.events.map((e) => e.seq);
+    expect(seqsA).toEqual(seqsA.toSorted((a, b) => a - b));
+    expect(seqsB).toEqual(seqsB.toSorted((a, b) => a - b));
+  });
 });

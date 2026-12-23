@@ -150,6 +150,13 @@ export function recordWsRedisPublish(
   w.redisSlowestEnqueueMs = Math.max(w.redisSlowestEnqueueMs, enqueueMs);
 }
 
+/** Time spent enqueuing a coalesced Redis publish batch command. */
+export function recordWsRedisPublishEnqueue(enqueueMs: number): void {
+  const w = current();
+  w.redisPublishEnqueueMs += enqueueMs;
+  w.redisSlowestEnqueueMs = Math.max(w.redisSlowestEnqueueMs, enqueueMs);
+}
+
 /**
  * Compact summary of the window, then reset it. Undefined when the hub was
  * idle, so idle rows stay short.

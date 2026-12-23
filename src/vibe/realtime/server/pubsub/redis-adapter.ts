@@ -36,6 +36,7 @@ import {
   recordWsRedisDelivery,
   recordWsRedisFrame,
   recordWsRedisPublish,
+  recordWsRedisPublishEnqueue,
 } from "../activity";
 import {
   DEFAULT_REPLAY_LIMITS,
@@ -57,47 +58,84 @@ const eventsKey = (channel: string): string => `vibe:ws:rb:ev:${channel}`;
 const stateKey = (channel: string): string => `vibe:ws:rb:st:${channel}`;
 
 /**
- * KEYS: seq, events(zset seq -> message), state(hash ev/last)
- * ARGV: channel, message JSON minus its leading "{", windowMs, maxEvents, stateTtlMs
- * Returns the assigned seq. The stored and published message is the same
- * string with "seq" prepended.
+ * KEYS: seq, then for each unique channel c (1..K): events(c), state(c).
+ * ARGV: windowMs, maxEvents, stateTtlMs, then 3 args per event:
+ *   chIdx (1..K), channel, message JSON minus its leading "{".
+ * Assigns strictly monotonic seqs in event order, appends to each channel's
+ * replay zset when that channel has replay state, publishes every message in
+ * order, and trims/expires each touched channel once at the end.
+ * Coalescing a burst into one EVALSHA avoids per-event ioredis Command,
+ * autoPipelining Promise, diagnostics_channel trace, and Redis script setup
+ * overhead (prod 5UNrcYvCAyAOhAvx / xbQJLn5rAWJZhlfm / lCRQ0fCh2ymRkTSm).
  */
-const PUBLISH_SCRIPT = `
+const PUBLISH_BATCH_SCRIPT = `
 local t = redis.call('TIME')
 local nowMs = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
 local last = tonumber(redis.call('GET', KEYS[1]) or '0')
-local seq = nowMs * 1000
-if seq <= last then seq = last + 1 end
-local seqStr = string.format('%.0f', seq)
-redis.call('SET', KEYS[1], seqStr)
-local msg = '{"seq":' .. seqStr .. ',' .. ARGV[2]
-if redis.call('EXISTS', KEYS[3]) == 1 then
-  local evicted = tonumber(redis.call('HGET', KEYS[3], 'ev') or '0')
-  if redis.call('EXISTS', KEYS[2]) == 0 then
-    local stLast = tonumber(redis.call('HGET', KEYS[3], 'last') or '0')
-    if stLast > evicted then evicted = stLast end
+local windowMs = tonumber(ARGV[1])
+local maxEvents = tonumber(ARGV[2])
+local stateTtlMs = ARGV[3]
+local hasState = {}
+local evictedByCh = {}
+local lastByCh = {}
+local touchedCh = {}
+local lastSeqStr = string.format('%.0f', last)
+for i = 4, #ARGV, 3 do
+  local chIdx = tonumber(ARGV[i])
+  local channel = ARGV[i + 1]
+  local body = ARGV[i + 2]
+  local seq = nowMs * 1000
+  if seq <= last then seq = last + 1 end
+  last = seq
+  lastSeqStr = string.format('%.0f', seq)
+  local msg = '{"seq":' .. lastSeqStr .. ',' .. body
+  local stExists = hasState[chIdx]
+  if stExists == nil then
+    local evKey = KEYS[2 * chIdx]
+    local stKey = KEYS[2 * chIdx + 1]
+    stExists = redis.call('EXISTS', stKey) == 1
+    hasState[chIdx] = stExists
+    if stExists then
+      local evicted = tonumber(redis.call('HGET', stKey, 'ev') or '0')
+      if redis.call('EXISTS', evKey) == 0 then
+        local stLast = tonumber(redis.call('HGET', stKey, 'last') or '0')
+        if stLast > evicted then evicted = stLast end
+      end
+      evictedByCh[chIdx] = evicted
+      touchedCh[#touchedCh + 1] = chIdx
+    end
   end
-  redis.call('ZADD', KEYS[2], seq, msg)
-  local cutoff = '(' .. string.format('%.0f', (nowMs - tonumber(ARGV[3])) * 1000)
-  local top = redis.call('ZREVRANGEBYSCORE', KEYS[2], cutoff, '-inf', 'WITHSCORES', 'LIMIT', 0, 1)
+  if stExists then
+    redis.call('ZADD', KEYS[2 * chIdx], seq, msg)
+    lastByCh[chIdx] = lastSeqStr
+  end
+  redis.call('PUBLISH', channel, msg)
+end
+redis.call('SET', KEYS[1], lastSeqStr)
+local cutoff = '(' .. string.format('%.0f', (nowMs - windowMs) * 1000)
+for j = 1, #touchedCh do
+  local chIdx = touchedCh[j]
+  local evKey = KEYS[2 * chIdx]
+  local stKey = KEYS[2 * chIdx + 1]
+  local evicted = evictedByCh[chIdx]
+  local top = redis.call('ZREVRANGEBYSCORE', evKey, cutoff, '-inf', 'WITHSCORES', 'LIMIT', 0, 1)
   if #top == 2 then
     local s = tonumber(top[2])
     if s > evicted then evicted = s end
-    redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', cutoff)
+    redis.call('ZREMRANGEBYSCORE', evKey, '-inf', cutoff)
   end
-  local over = redis.call('ZCARD', KEYS[2]) - tonumber(ARGV[4])
+  local over = redis.call('ZCARD', evKey) - maxEvents
   if over > 0 then
-    local r = redis.call('ZRANGE', KEYS[2], over - 1, over - 1, 'WITHSCORES')
+    local r = redis.call('ZRANGE', evKey, over - 1, over - 1, 'WITHSCORES')
     local s = tonumber(r[2])
     if s > evicted then evicted = s end
-    redis.call('ZREMRANGEBYRANK', KEYS[2], 0, over - 1)
+    redis.call('ZREMRANGEBYRANK', evKey, 0, over - 1)
   end
-  redis.call('HSET', KEYS[3], 'ev', string.format('%.0f', evicted), 'last', seqStr)
-  redis.call('PEXPIRE', KEYS[3], ARGV[5])
-  redis.call('PEXPIRE', KEYS[2], ARGV[3])
+  redis.call('HSET', stKey, 'ev', string.format('%.0f', evicted), 'last', lastByCh[chIdx])
+  redis.call('PEXPIRE', stKey, stateTtlMs)
+  redis.call('PEXPIRE', evKey, ARGV[1])
 end
-redis.call('PUBLISH', ARGV[1], msg)
-return seqStr
+return lastSeqStr
 `;
 
 /**
@@ -134,8 +172,93 @@ function replayScript(source: string): ReplayScript {
   return { source, sha: createHash("sha1").update(source).digest("hex") };
 }
 
-const PUBLISH = replayScript(PUBLISH_SCRIPT);
+export const PUBLISH_BATCH = replayScript(PUBLISH_BATCH_SCRIPT);
 const PREPARE = replayScript(PREPARE_SCRIPT);
+
+/** Maximum events coalesced into a single PUBLISH_BATCH EVALSHA call. */
+export const MAX_REDIS_PUBLISH_BATCH = 64;
+
+export interface PendingRedisPublish {
+  readonly channel: string;
+  readonly body: string;
+}
+
+/**
+ * Pack a batch of serialized publishes into the KEYS + ARGV layout expected by
+ * PUBLISH_BATCH_SCRIPT, deduplicating channel replay keys across the batch.
+ */
+export function buildPublishBatchArgs(
+  entries: readonly PendingRedisPublish[],
+  limits: ReplayBufferLimits,
+): { numKeys: number; args: (string | number)[] } {
+  const channelIndex = new Map<string, number>();
+  const keys: string[] = [SEQ_KEY];
+  const argv: (string | number)[] = [
+    limits.windowMs,
+    limits.maxEvents,
+    limits.stateTtlMs,
+  ];
+  for (const entry of entries) {
+    let idx = channelIndex.get(entry.channel);
+    if (idx === undefined) {
+      idx = channelIndex.size + 1;
+      channelIndex.set(entry.channel, idx);
+      keys.push(eventsKey(entry.channel), stateKey(entry.channel));
+    }
+    argv.push(idx, entry.channel, entry.body);
+  }
+  return { numKeys: keys.length, args: [...keys, ...argv] };
+}
+
+/**
+ * Coalesces same-tick Redis publishes into multi-event PUBLISH_BATCH EVALSHA
+ * calls (up to MAX_REDIS_PUBLISH_BATCH per call) so bursts avoid per-event
+ * ioredis Command/autoPipelining construction and per-event Lua setup.
+ */
+export class RedisPublishBatcher<TReply> {
+  private readonly pending: PendingRedisPublish[] = [];
+  private flushScheduled = false;
+
+  constructor(
+    private readonly getClient: () => ScriptClient<TReply> | null,
+    private readonly limits: ReplayBufferLimits,
+    private readonly onEnqueueMs: (elapsedMs: number) => void,
+  ) {}
+
+  enqueue(entry: PendingRedisPublish): void {
+    this.pending.push(entry);
+    if (!this.getClient()) {
+      return;
+    }
+    if (this.pending.length >= MAX_REDIS_PUBLISH_BATCH) {
+      this.flush();
+      return;
+    }
+    if (!this.flushScheduled) {
+      this.flushScheduled = true;
+      setImmediate(() => {
+        this.flushScheduled = false;
+        this.flush();
+      });
+    }
+  }
+
+  flush(): void {
+    const client = this.getClient();
+    if (!client || this.pending.length === 0) {
+      return;
+    }
+    while (this.pending.length > 0) {
+      const batch = this.pending.splice(0, MAX_REDIS_PUBLISH_BATCH);
+      const { numKeys, args } = buildPublishBatchArgs(batch, this.limits);
+      const enqueueStartedAt = performance.now();
+      runReplayScript(client, PUBLISH_BATCH, numKeys, args).catch(
+        () => undefined,
+      ); // never rejects; a failure is Redis unreachable
+      this.onEnqueueMs(performance.now() - enqueueStartedAt);
+    }
+  }
+}
 
 /**
  * The two scripting calls the adapter needs (ioredis `Redis` satisfies it);
@@ -268,11 +391,20 @@ export class RedisPubSubAdapter implements PubSubAdapter {
   /** Per channel: resolves once Redis acked the SUBSCRIBE. */
   private subscribed = new Map<string, Promise<void>>();
   private connecting: Promise<void> | null = null;
+  private readonly publishBatcher: RedisPublishBatcher<
+    Awaited<ReturnType<Redis["evalsha"]>>
+  >;
 
   constructor(
     private readonly redisUrl: string,
     private readonly replayLimits: ReplayBufferLimits = DEFAULT_REPLAY_LIMITS,
-  ) {}
+  ) {
+    this.publishBatcher = new RedisPublishBatcher(
+      () => this.publisher,
+      this.replayLimits,
+      recordWsRedisPublishEnqueue,
+    );
+  }
 
   /**
    * One error line per outage and role (not one per reconnect attempt), and
@@ -373,46 +505,23 @@ export class RedisPubSubAdapter implements PubSubAdapter {
     event: string,
     data: AnyEndpointEventEnvelope,
   ): void {
-    if (!this.publisher) {
-      // Queue the connection setup, then publish
-      void this.ensureConnected().then(() => {
-        this.publishSync(channel, event, data);
-        return undefined;
-      });
-      return;
-    }
-    this.publishSync(channel, event, data);
-  }
-
-  private publishSync(
-    channel: string,
-    event: string,
-    data: AnyEndpointEventEnvelope,
-  ): void {
-    if (!this.publisher) {
-      return;
-    }
     // `{"event":…,"data":…}` minus the leading "{": the script prepends the
     // seq it assigns, so the stored and the published message are one string.
     const serializeStartedAt = performance.now();
     const body = JSON.stringify({ event, data }).slice(1);
-    const enqueueStartedAt = performance.now();
-    // Rejected only while Redis is unreachable; the watch() line reports it.
-    runReplayScript(this.publisher, PUBLISH, 3, [
-      SEQ_KEY,
-      eventsKey(channel),
-      stateKey(channel),
-      channel,
-      body,
-      this.replayLimits.windowMs,
-      this.replayLimits.maxEvents,
-      this.replayLimits.stateTtlMs,
-    ]).catch(() => undefined); // never rejects; a failure is Redis unreachable
     recordWsRedisPublish(
       body.length,
-      enqueueStartedAt - serializeStartedAt,
-      performance.now() - enqueueStartedAt,
+      performance.now() - serializeStartedAt,
+      0,
     );
+    this.publishBatcher.enqueue({ channel, body });
+    if (!this.publisher) {
+      // Queue the connection setup, then flush everything buffered so far.
+      void this.ensureConnected().then(() => {
+        this.publishBatcher.flush();
+        return undefined;
+      });
+    }
   }
 
   subscribe(channel: string, handler: PubSubMessageHandler): void {
@@ -450,6 +559,9 @@ export class RedisPubSubAdapter implements PubSubAdapter {
     if (!this.publisher) {
       return { cursor: 0, complete: since === undefined, events: [] };
     }
+    // Flush any same-tick publishes before reading the replay buffer so
+    // pipelined order matches caller order.
+    this.publishBatcher.flush();
     const run = await runReplayScript(this.publisher, PREPARE, 3, [
       SEQ_KEY,
       eventsKey(channel),
