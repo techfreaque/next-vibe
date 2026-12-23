@@ -264,12 +264,11 @@ export const translations: typeof enTranslations = {
     },
     inviteReminder: {
       subject:
-        "{{freeCreditsMax}} Gratis-Credits für die KI, die dich nicht belehrt",
-      preview:
-        "{{freeCreditsMax}} statt {{freeCreditsGuest}}. Eine Minute, ohne Karte.",
+        "{{freeCreditsMax}} Gratis-Credits im Monat für die KI, die dich nicht belehrt",
+      preview: "Jeden Monat neu. Eine Minute, ohne Kreditkarte.",
       intro:
-        "Ein letztes Mal, versprochen. Ein Gratis-Konto mit aktivem Newsletter bekommt {{freeCreditsMax}} Credits im Monat für unzensierte KI. Ohne Konto: {{freeCreditsGuest}}.",
-      body: "Eine Minute. Keine Karte. Und keine Moralpredigten. Nie.",
+        "Stell die Fragen, die andere KIs verweigern, und bekomm Antworten ohne erhobenen Zeigefinger. Mit einem Gratis-Konto und dem Newsletter bekommst du jeden Monat {{freeCreditsMax}} Credits.",
+      body: "Du brauchst keine Kreditkarte, und die Anmeldung dauert eine Minute. Den Newsletter bestätigst du mit einem Klick in der Mail.",
       cta: "Gratis-Credits abholen",
       ps: "P.S. Danach kommt keine Erinnerung mehr. Der Newsletter läuft ganz normal weiter.",
     },

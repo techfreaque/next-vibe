@@ -255,10 +255,9 @@ export const translations: typeof enTranslations = {
     },
     inviteReminder: {
       subject: "{{freeCreditsMax}} kreditov zadarmo pre AI, ktorá ťa nepoučuje",
-      preview:
-        "{{freeCreditsMax}} namiesto {{freeCreditsGuest}}. Minúta, bez karty.",
+      preview: "{{freeCreditsMax}} kreditov mesačne. Minúta, bez karty.",
       intro:
-        "Naposledy, sľubujeme. Účet zadarmo so zapnutým newsletterom dostane {{freeCreditsMax}} kreditov mesačne na AI bez cenzúry. Bez účtu: {{freeCreditsGuest}}.",
+        "Naposledy, sľubujeme. Účet zadarmo so zapnutým newsletterom dostane {{freeCreditsMax}} kreditov mesačne na AI bez cenzúry.",
       body: "Minúta. Bez karty. A bez kázania. Nikdy.",
       cta: "Získať kredity zadarmo",
       ps: "P. S. Toto je posledná pripomienka. Newsletter ti bude chodiť ako doteraz.",

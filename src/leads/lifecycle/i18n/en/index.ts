@@ -256,10 +256,9 @@ export const translations = {
     inviteReminder: {
       subject:
         "{{freeCreditsMax}} free credits for the AI that won't lecture you",
-      preview:
-        "{{freeCreditsMax}} instead of {{freeCreditsGuest}}. One minute, no card.",
+      preview: "{{freeCreditsMax}} credits a month. One minute, no card.",
       intro:
-        "Last nudge, promise. A free account with the newsletter on gets {{freeCreditsMax}} credits a month for uncensored AI. Without an account: {{freeCreditsGuest}}.",
+        "Last nudge, promise. A free account with the newsletter on gets {{freeCreditsMax}} credits a month for uncensored AI.",
       body: "One minute. No card. No lectures, ever.",
       cta: "Claim my free credits",
       ps: "P.S. No more reminders after this one. The newsletter keeps coming as usual.",

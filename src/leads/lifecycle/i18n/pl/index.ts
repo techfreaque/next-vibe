@@ -258,10 +258,9 @@ export const translations: typeof enTranslations = {
     inviteReminder: {
       subject:
         "{{freeCreditsMax}} darmowych kredytów na AI, które Cię nie poucza",
-      preview:
-        "{{freeCreditsMax}} zamiast {{freeCreditsGuest}}. Minuta, bez karty.",
+      preview: "{{freeCreditsMax}} kredytów miesięcznie. Minuta, bez karty.",
       intro:
-        "Ostatni raz, obiecujemy. Darmowe konto z włączonym newsletterem dostaje {{freeCreditsMax}} kredytów miesięcznie na AI bez cenzury. Bez konta: {{freeCreditsGuest}}.",
+        "Ostatni raz, obiecujemy. Darmowe konto z włączonym newsletterem dostaje {{freeCreditsMax}} kredytów miesięcznie na AI bez cenzury.",
       body: "Minuta. Bez karty. I bez kazań. Nigdy.",
       cta: "Odbierz darmowe kredyty",
       ps: "P.S. To ostatnie przypomnienie. Newsletter przychodzi dalej jak zwykle.",

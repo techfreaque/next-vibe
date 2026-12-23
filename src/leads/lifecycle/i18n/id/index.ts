@@ -257,10 +257,9 @@ export const translations: typeof enTranslations = {
     inviteReminder: {
       subject:
         "{{freeCreditsMax}} kredit gratis untuk AI yang tidak menceramahimu",
-      preview:
-        "{{freeCreditsMax}}, bukan {{freeCreditsGuest}}. Satu menit, tanpa kartu.",
+      preview: "{{freeCreditsMax}} kredit per bulan. Satu menit, tanpa kartu.",
       intro:
-        "Terakhir kali, janji. Akun gratis dengan newsletter aktif dapat {{freeCreditsMax}} kredit per bulan untuk AI tanpa sensor. Tanpa akun: {{freeCreditsGuest}}.",
+        "Terakhir kali, janji. Akun gratis dengan newsletter aktif dapat {{freeCreditsMax}} kredit per bulan untuk AI tanpa sensor.",
       body: "Satu menit. Tanpa kartu. Dan tanpa ceramah. Tidak pernah.",
       cta: "Ambil kredit gratisku",
       ps: "NB: Tidak akan ada pengingat lagi setelah ini. Buletin tetap dikirim seperti biasa.",
