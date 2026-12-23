@@ -5,6 +5,7 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { getRuntimeTimeZone } from "next-vibe/core/utils/time-zone";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -370,7 +371,7 @@ export async function createAndSendUserMessage(
     };
 
     // Get user's timezone from browser
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const timezone = getRuntimeTimeZone();
 
     // Wait for an earlier send in this thread so the server commits it
     // before this message names it as parent (see userSendsInFlight).

@@ -13,6 +13,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { normalizeTimeZone } from "next-vibe/core/utils/time-zone";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -635,7 +636,10 @@ const { POST: postEndpoint } = createEndpoint({
         columns: 6,
         // Older callers omit the timezone. Scheduling and prompt dates fall
         // back to UTC until a caller supplies its own timezone.
-        schema: z.string().default("UTC"),
+        schema: z
+          .string()
+          .default("UTC")
+          .transform((value) => normalizeTimeZone(value)),
       }),
 
       // === GENERATIVE MEDIA SETTINGS (image/audio models) ===

@@ -4,6 +4,7 @@
  */
 
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { getRuntimeTimeZone } from "next-vibe/core/utils/time-zone";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
@@ -104,7 +105,7 @@ export async function answerAsAI(
     }
 
     // Get user's timezone from browser
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const timezone = getRuntimeTimeZone();
 
     // Start AI stream
     await startStream({
