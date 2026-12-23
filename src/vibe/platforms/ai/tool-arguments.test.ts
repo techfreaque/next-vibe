@@ -2188,6 +2188,30 @@ describe("model tool arguments", () => {
     expect(validator.safeParse(input).success).toBe(true);
   });
 
+  it("guides models callers to omit unsupported pagination fields (prod 93s-qzbQ2Q9Peqhe)", () => {
+    const schema = z.object({
+      query: z.string().optional(),
+      modelType: z.enum(["text", "image", "video", "audio"]).optional(),
+      contentLevel: z.enum(["mainstream", "open", "uncensored"]).optional(),
+      intelligence: z.enum(["quick", "smart", "brilliant"]).optional(),
+    });
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
+    const invalid = validator.safeParse({
+      query: "uncensored",
+      modelType: "text",
+      pageSize: 60,
+    });
+    expect(invalid.error?.issues[0]?.message).toContain(
+      "Omit pageSize. models returns all matching models in one call; narrow with query, modelType, contentLevel, or intelligence",
+    );
+    expect(
+      validator.safeParse({ query: "uncensored", modelType: "text" }).success,
+    ).toBe(true);
+  });
+
   it("checks nested objects and arrays while allowing free-form record keys", () => {
     const schema = toolInputToJsonSchema(
       z.object({

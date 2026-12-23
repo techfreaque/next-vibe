@@ -608,6 +608,15 @@ export function unknownToolFields(
         Object.hasOwn(properties, "toolName")
       ) {
         hints.push("Use toolName with one exact tool name per call");
+      } else if (
+        (key === "pageSize" || key === "page" || key === "limit") &&
+        properties &&
+        Object.hasOwn(properties, "modelType") &&
+        Object.hasOwn(properties, "contentLevel")
+      ) {
+        hints.push(
+          `Omit ${key}. models returns all matching models in one call; narrow with query, modelType, contentLevel, or intelligence`,
+        );
       } else if (key === "result") {
         hints.push("Omit result. The tool returns its result after the call");
       } else if (
