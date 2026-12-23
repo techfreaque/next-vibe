@@ -111,6 +111,9 @@ describe("llms.txt", () => {
     expect(text).toContain(`${hubLineup} uncensored; plus`);
     if (hubLineup > 0) {
       expect(text).toContain(`Uncensored models live right now (${hubLineup},`);
+      for (const model of faqData.models) {
+        expect(text).toContain(`/models/${model.slug})`);
+      }
     }
   }, 120_000);
 

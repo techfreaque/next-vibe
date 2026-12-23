@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       "Potwierdzenie 18+ i filtry: przy pierwszym modelu bez cenzury {{appName}} pyta raz, czy użytkownik ma ukończone 18 lat i akceptuje, że te modele mogą pisać treści obraźliwe lub nieprawdziwe. Odpowiedź trafia na konto (u gościa do sesji, dopóki nie założy konta) i obowiązuje w czacie, przy generowaniu obrazów i w API. Popularne i otwarte modele nie wymagają potwierdzenia. {{appName}} nie nakłada na modele bez cenzury własnej warstwy odmów ani filtra treści.",
     uncensoredLineup:
       "Modele bez cenzury dostępne teraz ({{count}}, od najtańszego): {{models}}.",
-    lineupItem: "{{name}} ({{credits}} kredytów za wiadomość)",
+    lineupItem: "[{{name}}]({{url}}) ({{credits}} kredytów za wiadomość)",
     selfHost:
       "Własny hosting: sklonuj repozytorium, zainstaluj przez Bun i uruchom. Konfiguracja odbywa się w przeglądarce. Poradnik: {{url}}",
     openSource:

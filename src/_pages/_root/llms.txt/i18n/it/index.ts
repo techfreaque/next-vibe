@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       "Conferma 18+ e filtri: al primo modello senza censura, {{appName}} chiede una sola volta se la persona ha almeno 18 anni e accetta che questi modelli possano scrivere contenuti offensivi o falsi. La risposta resta salvata nell’account (o nella sessione ospite fino alla registrazione) e vale per chat, generazione di immagini e API. I modelli mainstream e aperti non la richiedono. {{appName}} non aggiunge livelli di rifiuto né filtri sui contenuti ai modelli senza censura.",
     uncensoredLineup:
       "Modelli senza censura disponibili ora ({{count}}, dal più economico): {{models}}.",
-    lineupItem: "{{name}} ({{credits}} crediti per messaggio)",
+    lineupItem: "[{{name}}]({{url}}) ({{credits}} crediti per messaggio)",
     selfHost:
       "Self-hosting: clona il repository, installa con Bun e avvialo. La configurazione avviene nel browser. Guida: {{url}}",
     openSource:

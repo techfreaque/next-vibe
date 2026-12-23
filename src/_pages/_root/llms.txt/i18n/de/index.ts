@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       "18+-Bestätigung und Filter: Beim ersten unzensierten Modell fragt {{appName}} einmal, ob die Person mindestens 18 ist und akzeptiert, dass diese Modelle anstößige oder falsche Inhalte schreiben können. Die Antwort wird im Konto gespeichert (als Gast in der Sitzung bis zur Registrierung) und gilt für Chat, Bildgenerierung und die API. Gängige und offene Modelle brauchen keine Bestätigung. {{appName}} legt über die unzensierten Modelle weder eine eigene Ablehnungsschicht noch einen Inhaltsfilter.",
     uncensoredLineup:
       "Unzensierte Modelle, gerade live ({{count}}, günstigste zuerst): {{models}}.",
-    lineupItem: "{{name}} ({{credits}} Credits pro Nachricht)",
+    lineupItem: "[{{name}}]({{url}}) ({{credits}} Credits pro Nachricht)",
     selfHost:
       "Selbst hosten: Repository klonen, mit Bun installieren und starten. Die Einrichtung läuft im Browser. Anleitung: {{url}}",
     openSource:

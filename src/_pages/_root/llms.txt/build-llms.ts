@@ -224,7 +224,8 @@ export async function buildLlmsTxt(
             models: faqData.models
               .map((model) =>
                 t("facts.lineupItem", {
-                  name: model.name,
+                  name: model.name.trim(),
+                  url: page(`/models/${model.slug}`),
                   credits: formatNumber(model.creditsPerMessage, locale),
                 }),
               )

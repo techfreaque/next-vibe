@@ -19,7 +19,7 @@ export const translations = {
       "18+ confirmation and filters: the first time a person picks an uncensored model, {{appName}} asks once whether they are 18 or older and accept that these models can write offensive or false content. The answer is saved to the account (or the guest session until sign-up) and covers chat, image generation and the API. Mainstream and open models need no confirmation. {{appName}} adds no refusal layer or content filter of its own on top of uncensored models.",
     uncensoredLineup:
       "Uncensored models live right now ({{count}}, cheapest first): {{models}}.",
-    lineupItem: "{{name}} ({{credits}} credits per message)",
+    lineupItem: "[{{name}}]({{url}}) ({{credits}} credits per message)",
     selfHost:
       "Self-hosting: clone the repository, install with Bun and start it. Setup happens in the browser. Guide: {{url}}",
     openSource:

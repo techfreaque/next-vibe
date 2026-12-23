@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       "Konfirmasi 18+ dan filter: saat model tanpa sensor pertama dipilih, {{appName}} bertanya sekali apakah pengguna berusia 18 tahun ke atas dan menerima bahwa model ini bisa menulis konten yang menyinggung atau keliru. Jawabannya tersimpan di akun (atau di sesi tamu sampai mendaftar) dan berlaku untuk chat, pembuatan gambar, dan API. Model mainstream dan terbuka tidak memerlukannya. {{appName}} tidak menambahkan lapisan penolakan atau filter konten sendiri di atas model tanpa sensor.",
     uncensoredLineup:
       "Model tanpa sensor yang aktif sekarang ({{count}}, termurah dulu): {{models}}.",
-    lineupItem: "{{name}} ({{credits}} kredit per pesan)",
+    lineupItem: "[{{name}}]({{url}}) ({{credits}} kredit per pesan)",
     selfHost:
       "Host sendiri: clone repositori, instal dengan Bun, lalu jalankan. Penyiapan dilakukan di browser. Panduan: {{url}}",
     openSource:
