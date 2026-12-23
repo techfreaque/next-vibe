@@ -95,6 +95,9 @@ export const translations: typeof enTranslations = {
     continue: "जारी रखें",
     /** Sent as the user message when Continue is pressed */
     continuePrompt: "जारी रखें",
+    /** Sent instead when the turn ended right after tools: no replay */
+    continueAfterToolsPrompt:
+      "आपने पिछला टर्न टूल चलाने के तुरंत बाद खत्म कर दिया। उनके नतीजे ऊपर सेव हैं। उन्हें दोबारा न चलाएं। उन्हीं नतीजों से जवाब दें, फिर अगले कदम पर बढ़ें।",
   },
   streamInterrupted: {
     label: "जनरेशन रुक गया",

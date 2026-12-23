@@ -98,6 +98,9 @@ export const translations: typeof enTranslations = {
     continue: "Pokračovať",
     /** Sent as the user message when Continue is pressed */
     continuePrompt: "Pokračovať",
+    /** Sent instead when the turn ended right after tools: no replay */
+    continueAfterToolsPrompt:
+      "Posledné kolo si ukončil hneď po spustení nástrojov. Ich výsledky sú uložené vyššie. Nespúšťaj ich znova. Odpovedz na základe týchto výsledkov a pokračuj ďalším krokom.",
   },
   streamInterrupted: {
     label: "Generovanie sa zastavilo",

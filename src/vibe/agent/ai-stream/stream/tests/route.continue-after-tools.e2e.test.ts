@@ -163,7 +163,7 @@ describe("Continue after a saved tool result", () => {
               operation: z.literal("send"),
               parentMessageId: z.literal(noticeId),
               userMessageId: z.uuid(),
-              content: z.literal(chatT("errorActions.continuePrompt")),
+              content: z.literal(chatT("errorActions.continueAfterToolsPrompt")),
             })
             .safeParse(route.request().postDataJSON());
           if (!input.success || requests.length > 0) {

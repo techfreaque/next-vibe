@@ -700,6 +700,22 @@ it("shows Continue at the saved endLoop boundary after completed tools", async (
   expect(settled).toHaveBeenCalledTimes(1);
 });
 
+it("shows no Continue when the endLoop step itself wrote the answer (T-216)", async () => {
+  const work = { toolName: "self-instance-id", input: {}, callbackMode: "wait" };
+  const { loop, notice } = makeRenameReplay([
+    { answer: "I started the audit.", args: work },
+    { args: work },
+    {
+      answer: "The audit is complete. Paste the output when you have it.",
+      args: { ...work, callbackMode: "endLoop" },
+    },
+  ]);
+  loop.p.toolExecutionContext.headless = false;
+  await loop.run();
+
+  expect(notice).not.toHaveBeenCalled();
+});
+
 it("delivers a refused generate_image call made next to a direct rename with endLoop", async () => {
   // Prod T3WgBpmNrUKzS7oA 12-19: Uncensored LM answered, called
   // generate_image through execute-tool with a relative inputMediaUrl and

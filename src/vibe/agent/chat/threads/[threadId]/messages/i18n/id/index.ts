@@ -97,6 +97,9 @@ export const translations: typeof enTranslations = {
     continue: "Lanjutkan",
     /** Sent as the user message when Continue is pressed */
     continuePrompt: "Lanjutkan",
+    /** Sent instead when the turn ended right after tools: no replay */
+    continueAfterToolsPrompt:
+      "Giliran terakhirmu berakhir tepat setelah menjalankan alat. Hasilnya sudah tersimpan di atas. Jangan jalankan lagi. Jawab berdasarkan hasil itu, lalu lanjut ke langkah berikutnya.",
   },
   streamInterrupted: {
     label: "Pembuatan respons terhenti",

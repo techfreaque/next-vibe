@@ -260,11 +260,20 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   /** Error bubble "Continue": a short user message under the error row picks
    *  up a reply that broke off (what users typed by hand before). */
   const continueAfterError = useCallback(
-    async (errorMessageId: string): Promise<void> => {
+    async (
+      errorMessageId: string,
+      endedAfterTools?: boolean,
+    ): Promise<void> => {
+      // After completed tools the plain "Continue" made models re-run the
+      // whole turn (T-216): tell them the results are saved.
       await sendMessage({
         content: scopedTranslation
           .scopedT(locale)
-          .t("errorActions.continuePrompt"),
+          .t(
+            endedAfterTools
+              ? "errorActions.continueAfterToolsPrompt"
+              : "errorActions.continuePrompt",
+          ),
         parentId: errorMessageId,
         attachments: [],
       });

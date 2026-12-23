@@ -410,7 +410,10 @@ function VisibleErrorMessageBubble({
   // call, restart): Continue picks it up, Retry would start over.
   const handleContinue = (): void => {
     if (continueAfterError) {
-      void continueAfterError(message.id);
+      void continueAfterError(
+        message.id,
+        message.errorType === StreamErrorType.TURN_ENDED_AFTER_TOOLS,
+      );
     }
   };
 

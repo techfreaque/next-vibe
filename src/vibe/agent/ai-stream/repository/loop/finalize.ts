@@ -548,6 +548,9 @@ export async function runAbortHandler(
     isStreamAbort(error) &&
     error.reason === AbortReason.LOOP_STOP &&
     ctx.sdkLastStepCalledTools &&
+    // The same step wrote the answer and ended the loop (T-216: answer text
+    // plus a memory write): nothing is owed, so no Continue notice.
+    !ctx.sdkLastStepWroteAnswer &&
     ctx.pendingToolMessages.size === 0 &&
     ctx.lastParentId &&
     endLoopNeedsAnswerStep(toolExecutionContext) &&

@@ -94,6 +94,9 @@ export const translations = {
     continue: "Continue",
     /** Sent as the user message when Continue is pressed */
     continuePrompt: "Continue",
+    /** Sent instead when the turn ended right after tools: no replay */
+    continueAfterToolsPrompt:
+      "You ended your last turn right after running tools. Their results are saved above. Do not run them again. Answer from those results, then continue with the next step.",
   },
   streamInterrupted: {
     label: "Generation stopped",

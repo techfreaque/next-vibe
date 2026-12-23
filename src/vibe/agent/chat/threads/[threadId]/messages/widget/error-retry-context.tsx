@@ -23,7 +23,10 @@ export type ErrorRetryFn = (
  * same thing users typed by hand. Retry would regenerate the whole answer
  * and hit the same wall.
  */
-export type ErrorContinueFn = (errorMessageId: string) => Promise<void>;
+export type ErrorContinueFn = (
+  errorMessageId: string,
+  endedAfterTools?: boolean,
+) => Promise<void>;
 
 export interface ErrorActions {
   retryMessage: ErrorRetryFn;

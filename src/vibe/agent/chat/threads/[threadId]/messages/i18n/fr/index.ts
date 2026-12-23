@@ -99,6 +99,9 @@ export const translations: typeof enTranslations = {
     continue: "Continuer",
     /** Sent as the user message when Continue is pressed */
     continuePrompt: "Continue",
+    /** Sent instead when the turn ended right after tools: no replay */
+    continueAfterToolsPrompt:
+      "Tu as terminé ton dernier tour juste après avoir lancé des outils. Leurs résultats sont enregistrés plus haut. Ne les relance pas. Réponds à partir de ces résultats, puis passe à l'étape suivante.",
   },
   streamInterrupted: {
     label: "Génération interrompue",

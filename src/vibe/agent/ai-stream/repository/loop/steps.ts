@@ -1062,6 +1062,7 @@ export function onStepFinish(
   const answer = splitInlineThink(stepResult.text).text;
   const echoedRepeatNote = repeatedToolCallEcho(answer) === "echo";
   ctx.sdkTurnHasAnswerText ||= !echoedRepeatNote && answer.trim().length > 0;
+  ctx.sdkLastStepWroteAnswer = !echoedRepeatNote && answer.trim().length > 0;
   const followedToolResults =
     ctx.sdkLastStepCalledTools ||
     ctx.sdkLastStepHousekeepingAfterAnswer !== null;
