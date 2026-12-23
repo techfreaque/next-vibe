@@ -467,6 +467,47 @@ it("sends still frames alone when the prepared clip exceeds the inline budget", 
   expect(deduct).toHaveBeenCalledTimes(1);
 });
 
+it("sends still frames directly for sub-2s clips on Qwen video models (prod oOrAS5MAg8cAgKw2)", async () => {
+  spyOn(videoCompaction, "compactVideoForVision").mockImplementation(
+    async (bytes, mimeType) => ({
+      bytes,
+      mimeType,
+      compacted: false,
+      transcodeMs: 0,
+      durationSeconds: 0.85,
+    }),
+  );
+  const { result, send, bodies, deduct, info, error } = await describeClip(() =>
+    Response.json({
+      choices: [
+        {
+          message: { content: "A brief flash of colour bars." },
+          finish_reason: "stop",
+        },
+      ],
+      usage: { prompt_tokens: 10, completion_tokens: 8, total_tokens: 18 },
+    }),
+  );
+  expect(result).toMatchObject({
+    success: true,
+    data: { model: VideoVisionModelId.QWEN_3_8_FLASH },
+  });
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(bodies[0]).not.toContain("data:video/");
+  expect(bodies[0]?.match(/data:image\/jpeg;base64,/g)).toHaveLength(
+    VIDEO_FRAME_COUNT,
+  );
+  expect(error).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.VIDEO_DESCRIBED_FROM_FRAMES,
+    expect.objectContaining({
+      imageModelId: ImageVisionModelId.QWEN_3_8_FLASH,
+      frameCount: VIDEO_FRAME_COUNT,
+    }),
+  );
+  expect(deduct).toHaveBeenCalledTimes(1);
+});
+
 it("tags remote download failures with a typed denial code and evidence", async () => {
   const locale = "en-US";
   const logger = createEndpointLogger(false, locale);

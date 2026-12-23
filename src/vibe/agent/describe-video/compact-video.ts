@@ -145,6 +145,8 @@ export interface CompactVideoResult {
   readonly transcodeMs: number;
   readonly videoProbeMs?: number;
   readonly workspaceWaitMs?: number;
+  /** Probed video duration in seconds, when ffprobe reported one. */
+  readonly durationSeconds?: number;
   /** The returned video is known to exceed the inline vision budget. */
   readonly inlineLimitExceeded?: true;
   /**
@@ -152,6 +154,46 @@ export interface CompactVideoResult {
    * model can describe it, so callers refuse it instead of paying for a call.
    */
   readonly unplayable?: UnplayableVideoReason;
+}
+
+/**
+ * Alibaba / Qwen video-vision endpoints reject clips shorter than 2 seconds
+ * with HTTP 400 ("The video file is too short.") — prod 2026-12-23 oOrAS5MAg8cAgKw2.
+ */
+export const QWEN_VIDEO_MIN_DURATION_SECONDS = 2;
+
+/**
+ * True when the probed clip is shorter than the picked video model's
+ * documented minimum duration, so sending the raw video would fail with a
+ * guaranteed HTTP 400 before falling back to still frames.
+ */
+export function isVideoTooShortForModel(
+  model: { readonly providerModel: string },
+  durationSeconds: number | undefined,
+): boolean {
+  if (
+    durationSeconds === undefined ||
+    !Number.isFinite(durationSeconds) ||
+    durationSeconds <= 0
+  ) {
+    return false;
+  }
+  return (
+    durationSeconds < QWEN_VIDEO_MIN_DURATION_SECONDS &&
+    /\bqwen/i.test(model.providerModel)
+  );
+}
+
+/** Reason string for frame fallback when a clip is shorter than the video model's minimum. */
+export function shortVideoFramesReason(
+  modelId: string,
+  durationSeconds: number | undefined,
+): string {
+  const durationText =
+    durationSeconds !== undefined && Number.isFinite(durationSeconds)
+      ? `${durationSeconds.toFixed(2)}s`
+      : "unknown";
+  return `video duration ${durationText} is below ${QWEN_VIDEO_MIN_DURATION_SECONDS}s minimum for ${modelId}`;
 }
 
 export type UnplayableVideoReason =
@@ -204,6 +246,16 @@ export async function compactVideoForVision(
   }
   const unplayable = unplayableVideoReason(probed);
   const probe = probed.probe;
+  const rawDurationSeconds =
+    probe?.video && probe.video.durationSeconds > 0
+      ? probe.video.durationSeconds
+      : probe && probe.durationSeconds > 0
+        ? probe.durationSeconds
+        : undefined;
+  const durationMeta =
+    rawDurationSeconds !== undefined
+      ? { durationSeconds: rawDurationSeconds }
+      : {};
   const plan = planVideoCompaction(rawBytes.byteLength, probe, mimeType);
   if (unplayable || !plan.shouldCompact) {
     return {
@@ -212,6 +264,7 @@ export async function compactVideoForVision(
       compacted: false,
       transcodeMs: 0,
       videoProbeMs,
+      ...durationMeta,
       ...(unplayable ? { unplayable } : {}),
     };
   }
@@ -277,6 +330,7 @@ export async function compactVideoForVision(
             transcodeMs,
             videoProbeMs,
             workspaceWaitMs,
+            ...durationMeta,
             inlineLimitExceeded: true,
           };
         }
@@ -294,6 +348,7 @@ export async function compactVideoForVision(
           transcodeMs,
           videoProbeMs,
           workspaceWaitMs,
+          ...durationMeta,
           ...(originalOverBudget && { inlineLimitExceeded: true }),
         };
       }
@@ -306,6 +361,7 @@ export async function compactVideoForVision(
           transcodeMs,
           videoProbeMs,
           workspaceWaitMs,
+          ...durationMeta,
           ...(originalOverBudget && { inlineLimitExceeded: true }),
         };
       }
@@ -336,6 +392,7 @@ export async function compactVideoForVision(
         transcodeMs,
         videoProbeMs,
         workspaceWaitMs,
+        ...durationMeta,
         ...((exceedsRawBudget || exceedsDecodedBudget) && {
           inlineLimitExceeded: true,
         }),

@@ -33,6 +33,8 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { fetchStorageFileAsBase64 } from "../../../chat/storage/url-utils";
 import {
   compactVideoForVision,
+  isVideoTooShortForModel,
+  shortVideoFramesReason,
   type UnplayableVideoReason,
 } from "../../../describe-video/compact-video";
 import {
@@ -2449,6 +2451,7 @@ export class BridgeCall {
       return bridgeFail("video data unavailable");
     }
     const inlineVideoBytes = inlineDataToBuffer(fileData.data);
+    let probedDurationSeconds: number | undefined;
     if (inlineVideoBytes) {
       const compacted = await compactVideoForVision(
         inlineVideoBytes,
@@ -2462,6 +2465,7 @@ export class BridgeCall {
       if (compacted.unplayable) {
         return bridgeFail(unplayableVideoBridgeReason(compacted.unplayable));
       }
+      probedDurationSeconds = compacted.durationSeconds;
       if (compacted.compacted) {
         fileData = {
           type: "file",
@@ -2472,6 +2476,26 @@ export class BridgeCall {
     }
 
     const videoData = fileData.data;
+    if (isVideoTooShortForModel(videoVisionModel, probedDurationSeconds)) {
+      return bridgeVideoFromFrames({
+        videoData,
+        videoReason: shortVideoFramesReason(
+          videoVisionModel.id,
+          probedDurationSeconds,
+        ),
+        videoModelId: videoVisionModel.id,
+        availability,
+        toolExecutionContext: params.toolExecutionContext,
+        abortSignal: params.abortSignal,
+        chatMessageId,
+        attachmentId: attachmentIdOfPart(part),
+        bridgeType,
+        modality,
+        dbWriter,
+        user,
+        logger,
+      });
+    }
     return runBridgeCall({
       model: videoVisionModel,
       routes: bridgeRoutes("video", user, availability),
@@ -2607,6 +2631,7 @@ export class BridgeCall {
         : modality === "video"
           ? "video/mp4"
           : "audio/mpeg";
+    let probedDurationSeconds: number | undefined;
     if (modality === "image") {
       const prepared = await prepareBridgeImage(
         Buffer.from(base64Data, "base64"),
@@ -2631,6 +2656,7 @@ export class BridgeCall {
       if (compacted.unplayable) {
         return bridgeFail(unplayableVideoBridgeReason(compacted.unplayable));
       }
+      probedDurationSeconds = compacted.durationSeconds;
       if (compacted.compacted) {
         mediaData = compacted.bytes;
         mediaType = compacted.mimeType;
@@ -2648,6 +2674,31 @@ export class BridgeCall {
         messageId: chatMessageId,
         bridgeType: "vision",
         modality,
+      });
+    }
+
+    if (
+      modality === "video" &&
+      isVideoTooShortForModel(visionModel, probedDurationSeconds)
+    ) {
+      return bridgeVideoFromFrames({
+        videoData: mediaData,
+        videoReason: shortVideoFramesReason(
+          visionModel.id,
+          probedDurationSeconds,
+        ),
+        videoModelId: visionModel.id,
+        availability,
+        toolExecutionContext: params.toolExecutionContext,
+        abortSignal,
+        chatMessageId,
+        attachmentId: undefined,
+        bridgeType: "vision",
+        modality,
+        billWithoutMessage: true,
+        dbWriter,
+        user,
+        logger,
       });
     }
 

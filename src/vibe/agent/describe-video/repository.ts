@@ -68,7 +68,11 @@ import {
   resolveActiveFavoriteConfig,
   resolveFavoriteConfig,
 } from "../skills/favorites/repository";
-import { compactVideoForVision } from "./compact-video";
+import {
+  compactVideoForVision,
+  isVideoTooShortForModel,
+  shortVideoFramesReason,
+} from "./compact-video";
 import { DESCRIBE_VIDEO_ALIAS } from "./constants";
 import type {
   DescribeVideoPostRequestOutput,
@@ -442,66 +446,74 @@ export class DescribeVideoRepository {
       const videoOutcome: VisionDescribeOutcome<DescribeVisionModel> =
         compacted.inlineLimitExceeded
           ? { ok: false, reason: t("post.errors.inlineVideoSizeLimit") }
-          : await describeWithVisionFallback({
-              model: visionModel,
-              mediaSource,
-              mediaContext: {
-                inlineVideo: {
-                  inputBytes: rawBytes.byteLength,
-                  submittedBytes: compacted.bytes.byteLength,
-                  compacted: compacted.compacted,
-                },
-                remoteHost: remoteUrl?.hostname,
-                urlExt: remoteUrl
-                  ? (/\.([a-z0-9]{2,6})$/i
-                      .exec(remoteUrl.pathname)?.[1]
-                      ?.toLowerCase() ?? null)
-                  : undefined,
-              },
-              readMediaDownload: () =>
-                downloaded && {
-                  ...downloaded.evidence,
-                  requestedMimeType: declaredMimeType,
-                },
-              checkCredits: (model) =>
-                balance === null
-                  ? Promise.resolve(success(Number.POSITIVE_INFINITY))
-                  : protectedBalance(
-                      user.id,
-                      user.leadId,
-                      model.id,
-                      balance,
-                      VISION_MINIMUM_BALANCE,
-                      tCredits,
-                      locale,
-                    ),
-              resolveFallback: (tried) =>
-                ModalityResolver.nextSameModelRoute(
-                  visionModel,
-                  tried,
-                  user,
-                  availability,
-                  ModalityResolver.isVideoVisionRoute,
+          : isVideoTooShortForModel(visionModel, compacted.durationSeconds)
+            ? {
+                ok: false,
+                reason: shortVideoFramesReason(
+                  visionModel.id,
+                  compacted.durationSeconds,
                 ),
-              logger,
-              logTag: "[DescribeVideo]",
-              continuesWith: "still frames",
-              callerSignal: toolExecutionContext.abortSignal,
-              run: (model, abortSignal) =>
-                callVision(model, abortSignal, [
-                  {
-                    type: "file" as const,
-                    data: mediaData,
-                    mediaType: declaredMimeType,
+              }
+            : await describeWithVisionFallback({
+                model: visionModel,
+                mediaSource,
+                mediaContext: {
+                  inlineVideo: {
+                    inputBytes: rawBytes.byteLength,
+                    submittedBytes: compacted.bytes.byteLength,
+                    compacted: compacted.compacted,
                   },
-                  {
-                    type: "text" as const,
-                    text: data.context
-                      ? `${data.context}\n\nDescribe this video in detail.`
-                      : "Describe this video in detail. Include scene descriptions, actions, objects, and any text or audio content visible.",
+                  remoteHost: remoteUrl?.hostname,
+                  urlExt: remoteUrl
+                    ? (/\.([a-z0-9]{2,6})$/i
+                        .exec(remoteUrl.pathname)?.[1]
+                        ?.toLowerCase() ?? null)
+                    : undefined,
+                },
+                readMediaDownload: () =>
+                  downloaded && {
+                    ...downloaded.evidence,
+                    requestedMimeType: declaredMimeType,
                   },
-                ]),
-            });
+                checkCredits: (model) =>
+                  balance === null
+                    ? Promise.resolve(success(Number.POSITIVE_INFINITY))
+                    : protectedBalance(
+                        user.id,
+                        user.leadId,
+                        model.id,
+                        balance,
+                        VISION_MINIMUM_BALANCE,
+                        tCredits,
+                        locale,
+                      ),
+                resolveFallback: (tried) =>
+                  ModalityResolver.nextSameModelRoute(
+                    visionModel,
+                    tried,
+                    user,
+                    availability,
+                    ModalityResolver.isVideoVisionRoute,
+                  ),
+                logger,
+                logTag: "[DescribeVideo]",
+                continuesWith: "still frames",
+                callerSignal: toolExecutionContext.abortSignal,
+                run: (model, abortSignal) =>
+                  callVision(model, abortSignal, [
+                    {
+                      type: "file" as const,
+                      data: mediaData,
+                      mediaType: declaredMimeType,
+                    },
+                    {
+                      type: "text" as const,
+                      text: data.context
+                        ? `${data.context}\n\nDescribe this video in detail.`
+                        : "Describe this video in detail. Include scene descriptions, actions, objects, and any text or audio content visible.",
+                    },
+                  ]),
+              });
       const outcome =
         videoOutcome.ok ||
         videoOutcome.creditRefusal ||

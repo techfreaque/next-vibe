@@ -16,7 +16,9 @@ import {
   DESCRIBE_VIDEO_MAX_DIMENSION,
   DESCRIBE_VIDEO_MAX_RAW_BYTES,
   estimateDecodedVideoRgbBytes,
+  isVideoTooShortForModel,
   planVideoCompaction,
+  QWEN_VIDEO_MIN_DURATION_SECONDS,
 } from "./compact-video";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -172,6 +174,22 @@ describe("compactVideoForVision", () => {
     expect(result.mimeType).toBe("video/mp4");
     expect(result.transcodeMs).toBe(0);
     expect(result.unplayable).toBeUndefined();
+    expect(result.durationSeconds).toBeCloseTo(1, 1);
+  });
+
+  it("identifies clips shorter than Qwen's 2s minimum for direct video calls (prod oOrAS5MAg8cAgKw2)", () => {
+    const qwen = { providerModel: "qwen/qwen3.8-flash" };
+    const gemini = { providerModel: "google/gemini-3.0-flash" };
+    expect(isVideoTooShortForModel(qwen, 0.8)).toBe(true);
+    expect(
+      isVideoTooShortForModel(qwen, QWEN_VIDEO_MIN_DURATION_SECONDS - 0.01),
+    ).toBe(true);
+    expect(
+      isVideoTooShortForModel(qwen, QWEN_VIDEO_MIN_DURATION_SECONDS),
+    ).toBe(false);
+    expect(isVideoTooShortForModel(gemini, 0.8)).toBe(false);
+    expect(isVideoTooShortForModel(qwen, undefined)).toBe(false);
+    expect(isVideoTooShortForModel(qwen, 0)).toBe(false);
   });
 
   it("does not reserve an encode slot for a larger clip within both inline budgets", async () => {
