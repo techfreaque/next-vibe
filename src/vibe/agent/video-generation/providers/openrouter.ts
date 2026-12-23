@@ -773,9 +773,10 @@ export async function generateVideoWithOpenRouter(params: {
         // from the failed poll even when /generation records the charge.
         const wanInputRefusal =
           providerModel.startsWith("alibaba/wan-") &&
-          /\brejected\b.{0,30}\(input\)\s+the flagged content is\b/i.test(
+          (/\brejected\b.{0,30}\(input\)\s+the flagged content is\b/i.test(
             reason ?? "",
-          );
+          ) ||
+            /\bgreen\s+net\s+check\s+rejected\b/i.test(reason ?? ""));
         const moderationRefusal =
           wanInputRefusal ||
           (reason !== undefined &&
