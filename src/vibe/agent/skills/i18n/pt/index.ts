@@ -297,7 +297,7 @@ export const translations: typeof enTranslations = {
       description: {
         label: "Descrição da habilidade",
         description:
-          "Conte o que sua habilidade faz e em que ela pode ajudar. Dê detalhes.",
+          "Resumo curto do que esta habilidade faz e em que ela ajuda (de 10 a 500 caracteres).",
         placeholder: "Descreva o objetivo e os recursos da sua habilidade",
         validation: {
           minLength: "A descrição precisa ter pelo menos 10 caracteres.",
@@ -3306,7 +3306,7 @@ export const translations: typeof enTranslations = {
     skillDescription: {
       label: "Descrição da habilidade",
       description:
-        "Conte o que sua habilidade faz e em que ela pode ajudar. Dê detalhes.",
+        "Resumo curto do que esta habilidade faz e em que ela ajuda (de 10 a 500 caracteres).",
       placeholder: "Descreva o objetivo e os recursos da sua habilidade",
       validation: {
         minLength: "A descrição precisa ter pelo menos 10 caracteres.",

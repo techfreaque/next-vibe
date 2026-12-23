@@ -827,7 +827,7 @@ export function rawToolArgumentSchema(
       error: () =>
         isDispatcher
           ? EXECUTE_TOOL_ENVELOPE_HINT
-          : `Expected a JSON object matching ${toolSchemaSummary(schema)}`,
+          : `Expected a JSON object matching ${toolSchemaSummary(schema, { showTextBounds: true })}`,
     })
     .superRefine((raw, ctx) => {
       const args = normalize?.(raw) ?? raw;
@@ -880,7 +880,7 @@ export function rawToolArgumentSchema(
             callbackModes.length > 0
               ? `Set it at the top level: ${callbackModes.join("|")}.`
               : "Omit callbackMode for this call."
-          } Expected ${toolSchemaSummary(schema)}`,
+          } Expected ${toolSchemaSummary(schema, { showTextBounds: true })}`,
         });
       }
       const parsed = validator.safeParse(args);
@@ -916,7 +916,7 @@ export function rawToolArgumentSchema(
           ctx.addIssue({
             code: "custom",
             path: issue.path,
-            message: `${blank ? `${field} is empty. Send the ${field} itself` : issue.message}. Expected ${toolSchemaSummary(schema)}${hint}`,
+            message: `${blank ? `${field} is empty. Send the ${field} itself` : issue.message}. Expected ${toolSchemaSummary(schema, { showTextBounds: true })}${hint}`,
           });
         }
       }

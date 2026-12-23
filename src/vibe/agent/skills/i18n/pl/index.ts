@@ -281,7 +281,7 @@ export const translations: typeof enTranslations = {
       },
       description: {
         label: "Opis",
-        description: "Krótki opis skilla",
+        description: "Krótki opis skilla (od 10 do 500 znaków).",
         placeholder: "Opisz cel i możliwości skilla",
         validation: {
           minLength: "Opis musi mieć co najmniej 10 znaków",
@@ -3167,7 +3167,7 @@ export const translations: typeof enTranslations = {
     },
     skillDescription: {
       label: "Opis",
-      description: "Krótki opis skilla",
+      description: "Krótki opis skilla (od 10 do 500 znaków).",
       placeholder: "Opisz cel i możliwości skilla",
       validation: {
         minLength: "Opis musi mieć co najmniej 10 znaków",

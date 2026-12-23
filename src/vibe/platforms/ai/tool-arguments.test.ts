@@ -2392,6 +2392,27 @@ describe("model tool arguments", () => {
     };
     expect(normalizeExecuteToolArgs(escapedQuote)).toEqual(escapedQuote);
   });
+
+  it("includes string length bounds in validation Expected summaries (prod DfQuFVYHP8LDLcd4)", () => {
+    const schema = z.object({
+      name: z.string().min(2).max(100),
+      description: z.string().min(10).max(500),
+    });
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
+    const result = validator.safeParse({
+      name: "Helper",
+      description: "x".repeat(501),
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const message = result.error.issues[0]?.message ?? "";
+      expect(message).toContain("description: string (10–500 characters)");
+      expect(message).toContain("name: string (2–100 characters)");
+    }
+  });
 });
 
 describe("matchEnumKeyValues", () => {

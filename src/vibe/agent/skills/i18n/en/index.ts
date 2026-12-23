@@ -295,7 +295,7 @@ export const translations = {
       description: {
         label: "skill Description",
         description:
-          "Describe what makes this skill unique. What's their role? What can they help with? Be specific and detailed.",
+          "Concise summary of what this skill does and how it helps (10 to 500 characters).",
         placeholder: "Describe your skill's purpose and capabilities",
         validation: {
           minLength: "Description must be at least 10 characters",
@@ -3181,7 +3181,7 @@ export const translations = {
     skillDescription: {
       label: "Skill Description",
       description:
-        "Describe what makes this skill unique. What's their role? What can they help with? Be specific and detailed.",
+        "Concise summary of what this skill does and how it helps (10 to 500 characters).",
       placeholder: "Describe your skill's purpose and capabilities",
       validation: {
         minLength: "Description must be at least 10 characters",

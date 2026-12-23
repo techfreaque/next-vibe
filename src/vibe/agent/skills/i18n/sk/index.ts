@@ -295,7 +295,7 @@ export const translations: typeof enTranslations = {
       description: {
         label: "Opis zručnosti",
         description:
-          "Opíš, akú úlohu má zručnosť plniť a s čím pomáha. Uveď konkrétne príklady alebo podrobnosti.",
+          "Stručné zhrnutie, čo táto zručnosť robí a s čím pomáha (10 až 500 znakov).",
         placeholder: "Opíš účel zručnosti a čo dokáže",
         validation: {
           minLength: "Opis musí mať aspoň 10 znakov.",
@@ -3262,7 +3262,7 @@ export const translations: typeof enTranslations = {
     skillDescription: {
       label: "Opis zručnosti",
       description:
-        "Opíš, akú úlohu má zručnosť plniť a s čím pomáha. Uveď konkrétne príklady alebo podrobnosti.",
+        "Stručné zhrnutie, čo táto zručnosť robí a s čím pomáha (10 až 500 znakov).",
       placeholder: "Opíš účel zručnosti a čo dokáže",
       validation: {
         minLength: "Opis musí mať aspoň 10 znakov.",

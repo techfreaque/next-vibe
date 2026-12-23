@@ -586,7 +586,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           message: sharedScopedTranslation
             .scopedT(locale)
             .t("errors.invalidRequestDataDetail", {
-              error: `${validationResult.message}. Expected input ${toolSchemaSummary(toolInputToJsonSchema(modelSchema))}`,
+              error: `${validationResult.message}. Expected input ${toolSchemaSummary(toolInputToJsonSchema(modelSchema), { showTextBounds: true })}`,
             }),
           errorType: validationResult.errorType,
         });

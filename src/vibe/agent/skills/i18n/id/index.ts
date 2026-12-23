@@ -297,7 +297,7 @@ export const translations: typeof enTranslations = {
       description: {
         label: "Deskripsi skill",
         description:
-          "Jelaskan peran skill ini, tugas yang bisa dibantunya, dan apa yang membuatnya berbeda. Sertakan detail yang konkret.",
+          "Ringkasan singkat tentang peran skill ini dan cara kerjanya (10 sampai 500 karakter).",
         placeholder: "Jelaskan tujuan dan kemampuan skill",
         validation: {
           minLength: "Deskripsi minimal 10 karakter",
@@ -3310,7 +3310,7 @@ export const translations: typeof enTranslations = {
     skillDescription: {
       label: "Deskripsi skill",
       description:
-        "Jelaskan peran skill ini, tugas yang bisa dibantunya, dan apa yang membuatnya berbeda. Sertakan detail yang konkret.",
+        "Ringkasan singkat tentang peran skill ini dan cara kerjanya (10 sampai 500 karakter).",
       placeholder: "Jelaskan tujuan dan kemampuan skill",
       validation: {
         minLength: "Deskripsi minimal 10 karakter",

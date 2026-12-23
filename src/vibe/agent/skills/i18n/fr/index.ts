@@ -300,7 +300,7 @@ export const translations: typeof enTranslations = {
       description: {
         label: "Description de la compétence",
         description:
-          "Décrivez ce qui rend cette compétence unique. Quel est son rôle ? En quoi peut-elle aider ? Soyez précis et détaillé.",
+          "Résumé court de ce que fait cette compétence et de son utilité (10 à 500 caractères).",
         placeholder: "Décrivez l'objectif et les capacités de votre compétence",
         validation: {
           minLength: "La description doit contenir au moins 10 caractères",
@@ -3254,7 +3254,7 @@ export const translations: typeof enTranslations = {
     skillDescription: {
       label: "Description de la compétence",
       description:
-        "Décrivez ce qui rend cette compétence unique. Quel est son rôle ? En quoi peut-elle aider ? Soyez précis et détaillé.",
+        "Résumé court de ce que fait cette compétence et de son utilité (10 à 500 caractères).",
       placeholder: "Décrivez l'objectif et les capacités de votre compétence",
       validation: {
         minLength: "La description doit contenir au moins 10 caractères",
