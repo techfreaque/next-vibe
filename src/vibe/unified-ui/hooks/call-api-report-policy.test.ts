@@ -62,25 +62,33 @@ describe("client failure report policy", () => {
     ).toBe(false);
   });
 
-  it("uses the login route's warning for a received email challenge", () => {
-    const challenge = {
-      endpointPath: "user/public/login",
-      errorKey: ErrorResponseTypes.EMAIL_CONFIRMATION_REQUIRED.errorKey,
-      errorCode: 202,
-      isPublicUser: true,
-      publicRoleDenial: false,
-      answeredWithRequestId: true,
-    };
-    expect(serverLoggedPublicRefusal(challenge)).toBe(true);
-    expect(
-      serverLoggedPublicRefusal({ ...challenge, answeredWithRequestId: false }),
-    ).toBe(false);
-    expect(
-      serverLoggedPublicRefusal({
-        ...challenge,
-        endpointPath: "user/public/signup",
-      }),
-    ).toBe(false);
+  it("uses the login route's handling for received 202 sign-in challenges", () => {
+    for (const challengeType of [
+      ErrorResponseTypes.EMAIL_CONFIRMATION_REQUIRED,
+      ErrorResponseTypes.TWO_FACTOR_REQUIRED,
+    ]) {
+      const challenge = {
+        endpointPath: "user/public/login",
+        errorKey: challengeType.errorKey,
+        errorCode: 202,
+        isPublicUser: true,
+        publicRoleDenial: false,
+        answeredWithRequestId: true,
+      };
+      expect(serverLoggedPublicRefusal(challenge)).toBe(true);
+      expect(
+        serverLoggedPublicRefusal({
+          ...challenge,
+          answeredWithRequestId: false,
+        }),
+      ).toBe(false);
+      expect(
+        serverLoggedPublicRefusal({
+          ...challenge,
+          endpointPath: "user/public/signup",
+        }),
+      ).toBe(false);
+    }
   });
 
   it("keeps empty 200 responses without app and edge evidence unattributed", () => {

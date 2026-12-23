@@ -60,13 +60,18 @@ export function serverLoggedPublicRefusal(params: {
     ((params.errorCode >= 400 &&
       params.errorCode < 500 &&
       PUBLIC_EXPECTED_ERROR_KEYS.has(params.errorKey)) ||
-      // The login route records the 202 challenge: a sent code at debug, a
-      // delivery error or cooldown at warn.
+      // The login route records both 202 sign-in challenges (email confirmation
+      // and 2FA): a normal prompt at debug, delivery errors or cooldowns at warn
+      // (prod YXm0KF28Dj1REmdN: 202 two_factor_required logged "Error in submitForm").
       (params.endpointPath === "user/public/login" &&
-        params.errorCode ===
+        ((params.errorCode ===
           ErrorResponseTypes.EMAIL_CONFIRMATION_REQUIRED.errorCode &&
-        params.errorKey ===
-          ErrorResponseTypes.EMAIL_CONFIRMATION_REQUIRED.errorKey))
+          params.errorKey ===
+            ErrorResponseTypes.EMAIL_CONFIRMATION_REQUIRED.errorKey) ||
+          (params.errorCode ===
+            ErrorResponseTypes.TWO_FACTOR_REQUIRED.errorCode &&
+            params.errorKey ===
+              ErrorResponseTypes.TWO_FACTOR_REQUIRED.errorKey))))
   );
 }
 
