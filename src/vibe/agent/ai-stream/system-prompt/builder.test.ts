@@ -408,6 +408,9 @@ describe("system prompt tool availability", () => {
       toolExecutionContext: rootlessToolExecutionContext(),
     });
     expect(systemPrompt).toContain(
+      "Always copy the full link or path verbatim into `fileUrl` (a bare file name is not a link). Pass a direct video file URL, not a web page link",
+    );
+    expect(systemPrompt).toContain(
       "Always copy the full link or path verbatim into `fileUrl` (a bare file name is not a link",
     );
     expect(systemPrompt).toContain(

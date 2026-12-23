@@ -80,6 +80,8 @@ export const translations = {
         "This file has no playable video picture (audio only, or a video with no frames), so it can't be described. Send an MP4 or WebM with real footage.",
       stillImageNotVideo:
         "This file is a still image, not a video. Use describe_image for pictures.",
+      webPageNotVideo:
+        "This link returned a web page, not a video file. Pass a direct MP4 or WebM video URL, or ask the user to upload the video.",
       creditsFailed: "Failed to deduct credits",
     },
     success: {

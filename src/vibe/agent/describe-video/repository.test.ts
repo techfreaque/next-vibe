@@ -720,3 +720,93 @@ it("counts foreign CDN HTTP 471 HTML blocks as blocked media instead of 404 (pro
   );
   expect(warn).not.toHaveBeenCalled();
 });
+
+it("refuses 200 text/html web pages early with describe-video-web-page-input and resolves cloud-drive share links", async () => {
+  const locale = "en-GLOBAL";
+  const logger = createEndpointLogger(false, locale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT(locale);
+  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+    hasSystem: false,
+    forceSystem: false,
+  });
+  spyOn(ModalityResolver, "resolveVideoVisionModel").mockReturnValue(
+    videoVisionModelOptions[0] ?? null,
+  );
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 100,
+      expiring: 0,
+      permanent: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  const html = new TextEncoder().encode(
+    "<!DOCTYPE html><html><head><title>Watch</title></head><body>page</body></html>",
+  );
+  const downloadSpy = spyOn(
+    fixtureDownload,
+    "downloadVisionMedia",
+  ).mockResolvedValue({
+    ok: true,
+    data: html,
+    mediaType: "text/html; charset=utf-8",
+    evidence: {
+      host: "drive.google.com",
+      status: 200,
+      mimeType: "text/html",
+      elapsedMs: 6,
+      byteLength: html.byteLength,
+      disposition: "downloaded",
+      redirectHops: 0,
+    },
+  });
+
+  const result = await DescribeVideoRepository.describeVideo(
+    { fileUrl: "https://drive.google.com/file/d/1a2b3c4d5e6f7g8h/view" },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    locale,
+    logger,
+    t,
+    undefined,
+    rootlessToolExecutionContext(),
+  );
+
+  expect(downloadSpy).toHaveBeenCalledTimes(1);
+  expect(downloadSpy.mock.calls[0]?.[0]?.toString()).toBe(
+    "https://drive.google.com/uc?export=download&id=1a2b3c4d5e6f7g8h",
+  );
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+    expected: true,
+  });
+  expect(httpFailureSource(result)).toMatchObject({
+    stage: "handler-result",
+    denialCode: "describe-video-web-page-input",
+    evidence: {
+      reason: "web-page",
+      mimeType: "text/html; charset=utf-8",
+      bytes: html.byteLength,
+    },
+  });
+  if (!result.success) {
+    expect(result.message).toContain("returned a web page, not a video file");
+  }
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.UNPLAYABLE_VIDEO_REJECTED,
+    {
+      tool: "describe-video",
+      reason: "web-page",
+      mimeType: "text/html; charset=utf-8",
+      bytes: html.byteLength,
+    },
+  );
+});

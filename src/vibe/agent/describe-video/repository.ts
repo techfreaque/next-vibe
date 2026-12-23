@@ -64,6 +64,7 @@ import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
 } from "../shared/provider-job-id";
+import { directShareMediaUrl } from "../shared/remote-media-reference";
 import {
   resolveActiveFavoriteConfig,
   resolveFavoriteConfig,
@@ -83,6 +84,24 @@ import { extractVideoFrames, type VideoFrame } from "./video-frames";
 
 /** Video models first; image models for the still-frames last resort. */
 type DescribeVisionModel = VideoVisionModelOption | ImageVisionModelOption;
+
+function isHtmlDocument(
+  mimeType: string | undefined,
+  bytes: Uint8Array,
+): boolean {
+  const normalizedMime = mimeType?.split(";")[0]?.trim().toLowerCase();
+  if (
+    normalizedMime === "text/html" ||
+    normalizedMime === "application/xhtml+xml"
+  ) {
+    return true;
+  }
+  const head = new TextDecoder("utf-8", { fatal: false })
+    .decode(bytes.subarray(0, 256))
+    .trimStart()
+    .toLowerCase();
+  return head.startsWith("<!doctype html") || head.startsWith("<html");
+}
 
 export class DescribeVideoRepository {
   static async describeVideo(
@@ -167,8 +186,11 @@ export class DescribeVideoRepository {
       );
     }
     const inlineFile = fileReference.kind === "remote" ? null : fileReference;
+    // A cloud-drive share page answers HTML: fetch the file behind it.
     const remoteUrl =
-      fileReference.kind === "remote" ? URL.parse(fileReference.url) : null;
+      fileReference.kind === "remote"
+        ? directShareMediaUrl(URL.parse(fileReference.url))
+        : null;
     if (!inlineFile && !remoteUrl) {
       return withRouteFailureSource(
         fail({
@@ -322,6 +344,31 @@ export class DescribeVideoRepository {
               rawMediaData.byteOffset,
               rawMediaData.byteLength,
             );
+      // Prod 2026-12-23 (RVYlSC4SokMMV-ry): a model passed a web page URL
+      // (200 text/html) to describe_video. Refuse before spawning ffmpeg so the
+      // caller learns it got HTML instead of a video file and does not retry.
+      if (isHtmlDocument(receivedMimeType, rawBytes)) {
+        logger.info(OperationalOutcome.UNPLAYABLE_VIDEO_REJECTED, {
+          tool: "describe-video",
+          reason: "web-page",
+          mimeType: receivedMimeType ?? null,
+          bytes: rawBytes.byteLength,
+        });
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.webPageNotVideo"),
+            errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+            expected: true,
+          }),
+          "handler-result",
+          "describe-video-web-page-input",
+          {
+            reason: "web-page",
+            mimeType: receivedMimeType ?? null,
+            bytes: rawBytes.byteLength,
+          },
+        );
+      }
       const compacted = await compactVideoForVision(
         rawBytes,
         initialMimeType,

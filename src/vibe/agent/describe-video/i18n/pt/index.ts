@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
         "Este arquivo não tem imagem de vídeo reproduzível (só áudio ou um vídeo sem quadros), então não dá para descrevê-lo. Envie um MP4 ou WebM com imagens reais.",
       stillImageNotVideo:
         "Este arquivo é uma imagem parada, não um vídeo. Para imagens, use describe_image.",
+      webPageNotVideo:
+        "Este link retornou uma página da web, não um arquivo de vídeo. Passe uma URL direta de MP4 ou WebM, ou peça ao usuário para enviar o vídeo.",
       creditsFailed: "Não foi possível debitar os créditos",
     },
     success: {

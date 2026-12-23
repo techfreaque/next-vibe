@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
         "Tento súbor nemá prehrateľný obraz videa (iba zvuk alebo video bez snímok), takže sa nedá opísať. Pošli MP4 alebo WebM so skutočným záznamom.",
       stillImageNotVideo:
         "Tento súbor je statický obrázok, nie video. Na obrázky použi describe_image.",
+      webPageNotVideo:
+        "Tento odkaz vrátil webovú stránku, nie video súbor. Zadaj priamu MP4 alebo WebM URL adresu alebo požiadaj používateľa, aby video nahral.",
       creditsFailed: "Kredity sa nepodarilo odpočítať.",
     },
     success: {

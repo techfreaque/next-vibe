@@ -81,6 +81,8 @@ export const translations: typeof enTranslations = {
         "Diese Datei enthält kein abspielbares Videobild (nur Ton oder ein Video ohne Frames) und lässt sich deshalb nicht beschreiben. Schick ein MP4 oder WebM mit echten Aufnahmen.",
       stillImageNotVideo:
         "Diese Datei ist ein Standbild, kein Video. Für Bilder nimm describe_image.",
+      webPageNotVideo:
+        "Dieser Link liefert eine Webseite, keine Videodatei. Gib eine direkte MP4- oder WebM-URL an oder bitte den Nutzer, das Video hochzuladen.",
       creditsFailed: "Credits konnten nicht abgezogen werden",
     },
     success: {

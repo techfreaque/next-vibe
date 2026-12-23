@@ -82,6 +82,8 @@ export const translations: typeof enTranslations = {
         "File ini tidak punya gambar video yang bisa diputar (hanya audio, atau video tanpa frame), jadi tidak bisa dijelaskan. Kirim MP4 atau WebM berisi rekaman asli.",
       stillImageNotVideo:
         "File ini gambar diam, bukan video. Untuk gambar, pakai describe_image.",
+      webPageNotVideo:
+        "Tautan ini mengembalikan halaman web, bukan file video. Berikan URL langsung MP4 atau WebM, atau minta pengguna mengunggah videonya.",
       creditsFailed: "Gagal memotong kredit",
     },
     success: {

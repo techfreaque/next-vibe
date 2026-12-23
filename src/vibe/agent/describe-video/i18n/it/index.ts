@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
         "Questo file non ha immagini video riproducibili (solo audio o un video senza fotogrammi), quindi non si può descrivere. Invia un MP4 o WebM con riprese vere.",
       stillImageNotVideo:
         "Questo file è un'immagine fissa, non un video. Per le immagini usa describe_image.",
+      webPageNotVideo:
+        "Questo link ha restituito una pagina web, non un file video. Passa un URL diretto MP4 o WebM oppure chiedi all'utente di caricare il video.",
       creditsFailed: "Impossibile scalare i crediti",
     },
     success: {

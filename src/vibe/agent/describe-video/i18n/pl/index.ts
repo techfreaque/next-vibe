@@ -72,6 +72,8 @@ export const translations: typeof enTranslations = {
         "Ten plik nie ma obrazu wideo do odtworzenia (sam dźwięk albo wideo bez klatek), więc nie da się go opisać. Wyślij MP4 lub WebM z prawdziwym nagraniem.",
       stillImageNotVideo:
         "Ten plik to nieruchomy obraz, nie wideo. Do obrazów użyj describe_image.",
+      webPageNotVideo:
+        "Ten link zwrócił stronę internetową, a nie plik wideo. Podaj bezpośredni adres URL pliku MP4 lub WebM albo poproś użytkownika o przesłanie wideo.",
       creditsFailed: "Nie udało się odliczyć kredytów",
     },
     success: {

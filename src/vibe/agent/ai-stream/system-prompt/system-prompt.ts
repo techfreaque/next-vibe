@@ -560,7 +560,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
       ],
       [
         DESCRIBE_VIDEO_ALIAS,
-        `- \`${DESCRIBE_VIDEO_ALIAS}\` — analyse/describe a video`,
+        `- \`${DESCRIBE_VIDEO_ALIAS}\` watches a video file and describes what happens in it. Send \`{"fileUrl":"<exact attachment path, Cortex file path, videoUrl, or direct HTTP(S) video URL>"}\` in \`input\` (optional \`context\` for what to look for). Always copy the full link or path verbatim into \`fileUrl\` (a bare file name is not a link). Pass a direct video file URL, not a web page link: if you have only a web page, find the direct video URL or ask the user to upload it.`,
       ],
       [
         DESCRIBE_AUDIO_ALIAS,

@@ -85,6 +85,8 @@ export const translations: typeof enTranslations = {
         "Ce fichier ne contient aucune image vidéo lisible (audio seul ou vidéo sans images), il ne peut donc pas être décrit. Envoie un MP4 ou un WebM avec de vraies images.",
       stillImageNotVideo:
         "Ce fichier est une image fixe, pas une vidéo. Pour les images, utilise describe_image.",
+      webPageNotVideo:
+        "Ce lien a renvoyé une page web, pas un fichier vidéo. Passe une URL directe MP4 ou WebM, ou demande à l'utilisateur d'envoyer la vidéo.",
       creditsFailed: "Impossible de déduire les crédits",
     },
     success: {
