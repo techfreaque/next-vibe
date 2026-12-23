@@ -1832,7 +1832,20 @@ export function createLargeStorage(
         pendingHiddenWrites.set(key, { value, logger, version });
         return;
       }
-      const written = await backend.put(key, value);
+      let written = await backend.put(key, value);
+      if (
+        !written.ok &&
+        written.stage === "transaction-setup" &&
+        typeof written.error !== "string" &&
+        written.error.name === "InvalidStateError" &&
+        writeVersions.get(key) === version
+      ) {
+        // createIndexedDbBackend already discarded the closing/invalidated
+        // connection on InvalidStateError at transaction-setup (prod
+        // 6fR2oeg7gE7RJu-w: Firefox invalidated the connection after quota
+        // pressure). Retry once on a fresh connection before reporting.
+        written = await backend.put(key, value);
+      }
       if (written.ok) {
         if (writeVersions.get(key) === version) {
           retainedValues.delete(key);

@@ -2616,4 +2616,33 @@ describe("hidden-tab IndexedDB open AbortError recovery (prod Sm4R8jqe_DSwzOl4)"
     expect(data.get("chat-draft:t1")).toBe("new draft");
     expect(captured).toEqual([]);
   });
+
+  it("retries setItem once on a fresh connection when transaction-setup throws InvalidStateError (prod 6fR2oeg7gE7RJu-w)", async () => {
+    installLocalStorage(new FakeLocalStorage());
+    const { backend, data } = createMemoryBackend();
+    const put = backend.put;
+    let attempts = 0;
+    backend.put = async (key, value): ReturnType<LargeStoreBackend["put"]> => {
+      attempts += 1;
+      return attempts === 1
+        ? {
+            ok: false,
+            stage: "transaction-setup",
+            error: new DOMException(
+              "A mutation operation was attempted on a database that did not allow mutations.",
+              "InvalidStateError",
+            ),
+          }
+        : put(key, value);
+    };
+    const captured: LoggedCall[] = [];
+    const testLogger = createCapturingLogger(captured);
+    const store = createLargeStorage(() => backend);
+
+    await store.setItem("incognito_message_threads", '{"t1":1}', testLogger);
+
+    expect(attempts).toBe(2);
+    expect(data.get("incognito_message_threads")).toBe('{"t1":1}');
+    expect(captured).toEqual([]);
+  });
 });
