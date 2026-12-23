@@ -14,6 +14,8 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
 import { ApiProvider } from "../../../models/models";
+import { ChatModelId } from "../../models";
+import { TurnTiming } from "../../repository/core/turn-timing";
 import { readRawStreamResponseId } from "../../repository/errors/cut-off-cost";
 import { createGabAI } from "../gab-ai";
 import { createUncensoredAI } from "../uncensored-ai";
@@ -26,6 +28,7 @@ import {
   stripEchoedToolResults,
   type ToolCallHoldKind,
 } from "./prompt-tool-call-parser";
+import { waitForProviderStream } from "./stream-transport";
 import {
   forwardableEnd,
   MAX_TOOL_CALL_MARKUP_CHARS,
@@ -1932,4 +1935,85 @@ it("recovers a known tool name glued to stray reasoning when gateway arguments a
   expect(result).toContain('\\"toolName\\":\\"cortex-list\\"');
   expect(result).not.toContain("stray reasoning");
   expect(result).toContain('"finish_reason":"tool_calls"');
+});
+
+it("reports confirmed prompt-format tool-call tail chunks as tool-input wire events (prod Qrep9CwCN3rTtskA)", async () => {
+  const timing = new TurnTiming(performance.now() - 65_000);
+  timing.startStep(0);
+  const chunks = [
+    { choices: [{ index: 0, delta: { content: "Checking now. " }, finish_reason: null }] },
+    { choices: [{ index: 0, delta: { content: "<tool_" }, finish_reason: null }] },
+    { choices: [{ index: 0, delta: { content: 'call>\n{"name":"execute-tool",' }, finish_reason: null }] },
+    { choices: [{ index: 0, delta: { content: '"arguments":{"toolName":"cortex-list","input":{"path":"/"}}}' }, finish_reason: null }] },
+    { choices: [{ index: 0, delta: { content: "\n</tool_call>" }, finish_reason: null }] },
+    { choices: [{ index: 0, delta: { content: "" }, finish_reason: "stop" }] },
+  ];
+  const sse = `${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("")}data: [DONE]\n\n`;
+  const fetcher: typeof fetch = Object.assign(
+    async (): Promise<Response> =>
+      new Response(sse, {
+        headers: { "content-type": "text/event-stream" },
+      }),
+    { preconnect: () => undefined },
+  );
+  const upstream = await waitForProviderStream(fetcher, timing)(
+    "https://uncensored.example.invalid/v1/chat/completions",
+    { method: "POST", body: '{"stream":true}' },
+  );
+  const tools: OpenAITool[] = [
+    {
+      type: "function",
+      function: {
+        name: "execute-tool",
+        description: "Execute tool",
+        parameters: {
+          type: "object",
+          properties: {
+            toolName: { type: "string" },
+            input: { type: "object" },
+          },
+        },
+      },
+    },
+  ];
+  const processed = await processStreamingResponseWithToolCalls(
+    upstream,
+    logger,
+    "UncensoredAI",
+    true,
+    undefined,
+    true,
+    tools,
+  );
+  const text = await processed.text();
+  expect(text).toContain('"finish_reason":"tool_calls"');
+
+  timing.sdkStepEnded(0, 65_000, 65_000, {});
+  timing.finishStep()();
+  const warn = mock<typeof logger.warn>(() => undefined);
+  const info = mock<typeof logger.info>(() => undefined);
+  timing.log(
+    { ...logger, warn, info },
+    ChatModelId.UNCENSORED_LM_V1_2,
+    "uncensored-ai",
+    undefined,
+  );
+
+  expect(warn).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({
+      slowTurnTiming: expect.objectContaining({
+        providerAttempts: [
+          expect.objectContaining({
+            wireOutput: expect.objectContaining({
+              first: expect.objectContaining({ kind: "text" }),
+              lastKind: "tool-input",
+              toolInputEvents: 2,
+              toolInputTailAtMs: expect.any(Number),
+            }),
+          }),
+        ],
+      }),
+    }),
+  );
 });

@@ -1495,20 +1495,6 @@ export async function processStreamingResponseWithToolCalls(
                 delta?.reasoning_content || delta?.reasoning || "";
               const hasReasoningInThisChunk = reasoningDelta.length > 0;
               const wireBody = activeResponse.body;
-              if (wireBody) {
-                if (hasContentInThisChunk) {
-                  reportWireOutput(wireBody, "text");
-                } else if (hasReasoningInThisChunk) {
-                  reportWireOutput(wireBody, "reasoning");
-                } else if (
-                  Array.isArray(nativeToolCalls) &&
-                  nativeToolCalls.length > 0
-                ) {
-                  reportWireOutput(wireBody, "tool-input");
-                } else if (!choice?.finish_reason && !data.usage) {
-                  reportWirePrelude(wireBody, "control");
-                }
-              }
 
               // Visible text of this chunk: forwarded below unless this is the
               // finish chunk (then sendFinalChunks releases it).
@@ -1567,6 +1553,31 @@ export async function processStreamingResponseWithToolCalls(
                       },
                     );
                   }
+                }
+              }
+
+              if (wireBody) {
+                if (hasContentInThisChunk) {
+                  // Confirmed prompt-format tool-call markup streams inside
+                  // delta.content until the closing tag arrives; report those
+                  // tail chunks as "tool-input" so TurnTiming attributes the
+                  // generation span to tool-call assembly instead of a false
+                  // held-output warning (prod 2026-12-23 Qrep9CwCN3rTtskA).
+                  const isToolMarkupTail =
+                    hasDetectedToolCalls && visibleEnd <= forwardedUpTo;
+                  reportWireOutput(
+                    wireBody,
+                    isToolMarkupTail ? "tool-input" : "text",
+                  );
+                } else if (hasReasoningInThisChunk) {
+                  reportWireOutput(wireBody, "reasoning");
+                } else if (
+                  Array.isArray(nativeToolCalls) &&
+                  nativeToolCalls.length > 0
+                ) {
+                  reportWireOutput(wireBody, "tool-input");
+                } else if (!choice?.finish_reason && !data.usage) {
+                  reportWirePrelude(wireBody, "control");
                 }
               }
 
