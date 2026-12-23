@@ -40,4 +40,35 @@ describe("resolveEditReplacement", () => {
       resolveEditReplacement({ find: "a", newContent: "" }),
     ).toStrictEqual({ replace: "", newContent: undefined });
   });
+
+  it("maps startLine + endLine + replace to line-range newContent", () => {
+    expect(
+      resolveEditReplacement({ startLine: 203, endLine: 204, replace: "b" }),
+    ).toStrictEqual({ replace: undefined, newContent: "b" });
+    expect(
+      resolveEditReplacement({ startLine: 203, endLine: 204, replace: "" }),
+    ).toStrictEqual({ replace: undefined, newContent: "" });
+  });
+
+  it("leaves startLine + replace untouched when endLine is missing or find/newContent is present", () => {
+    expect(
+      resolveEditReplacement({ startLine: 203, replace: "b" }),
+    ).toStrictEqual({ replace: "b", newContent: undefined });
+    expect(
+      resolveEditReplacement({
+        find: "a",
+        startLine: 203,
+        endLine: 204,
+        replace: "b",
+      }),
+    ).toStrictEqual({ replace: "b", newContent: undefined });
+    expect(
+      resolveEditReplacement({
+        startLine: 203,
+        endLine: 204,
+        replace: "b",
+        newContent: "c",
+      }),
+    ).toStrictEqual({ replace: "b", newContent: "c" });
+  });
 });

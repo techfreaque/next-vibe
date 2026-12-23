@@ -1,15 +1,19 @@
 /**
- * Edit parameter aliasing. Models regularly send the replacement text of a
- * find-and-replace edit as `newContent` (the line-range field name) and omit
- * `replace`. With no line range present the intent is unambiguous: the text
- * replaces `find`. A startLine without endLine is no range either (glm-5.3,
- * prod 2026-12-19 MLbTaGiC: { startLine, oldContent, newContent }, the line
- * as a locator): find-and-replace ignores it. Any other combination is left
- * untouched so the strategy check still rejects it with the field list.
+ * Edit parameter aliasing. Models regularly mix the replacement field names
+ * between the two edit strategies:
+ * - Find-and-replace with `newContent` instead of `replace` (no `endLine`):
+ *   unambiguously replaces `find`. A `startLine` without `endLine` is treated
+ *   as a locator, not a range (glm-5.3, prod 2026-12-19 MLbTaGiC).
+ * - Line-range (`startLine` + `endLine`, no `find`) with `replace` instead of
+ *   `newContent` (glm-5.3, prod 2026-12-23 i_0nudgSivTclrJj): unambiguously
+ *   replaces lines `startLine..endLine`.
+ * Any other combination is left untouched so the strategy check still rejects
+ * it with the field list.
  */
 export function resolveEditReplacement({
   find,
   replace,
+  startLine,
   endLine,
   newContent,
 }: {
@@ -24,7 +28,19 @@ export function resolveEditReplacement({
     replace === undefined &&
     endLine === undefined &&
     newContent !== undefined;
-  return findWithNewContentOnly
-    ? { replace: newContent, newContent: undefined }
-    : { replace, newContent };
+  if (findWithNewContentOnly) {
+    return { replace: newContent, newContent: undefined };
+  }
+
+  const lineRangeWithReplaceOnly =
+    find === undefined &&
+    startLine !== undefined &&
+    endLine !== undefined &&
+    newContent === undefined &&
+    replace !== undefined;
+  if (lineRangeWithReplaceOnly) {
+    return { replace: undefined, newContent: replace };
+  }
+
+  return { replace, newContent };
 }
