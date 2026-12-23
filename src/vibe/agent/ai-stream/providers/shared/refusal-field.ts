@@ -62,6 +62,8 @@ export interface RefusalFieldOptions {
   readonly provider: string;
   /** The requested model, if known. */
   readonly model: string | null;
+  /** Optional hook invoked once when a refusal field is surfaced. */
+  readonly onRefusal?: () => void;
 }
 
 function logRefusal(
@@ -74,6 +76,7 @@ function logRefusal(
     readonly syntheticFinish: boolean;
   },
 ): void {
+  opts.onRefusal?.();
   opts.logger.info(OperationalOutcome.PROVIDER_CONTENT_POLICY_REFUSAL, {
     provider: opts.provider,
     model: opts.model,

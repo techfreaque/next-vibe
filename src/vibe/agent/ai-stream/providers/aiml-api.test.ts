@@ -1065,4 +1065,112 @@ describe("AI/ML API Gemini thought signatures", () => {
     expect(fetchFixture.mock.calls.length).toBe(callsBefore);
     aimlapiGuard.resetForTests();
   });
+
+  it("classifies 400 content_policy_violation as content-policy for route failover", () => {
+    const err = new APICallError({
+      message: "Content policy violation",
+      url: "https://api.aimlapi.com/v1/chat/completions",
+      requestBodyValues: {},
+      statusCode: 400,
+      responseBody: JSON.stringify({
+        error: {
+          code: "content_policy_violation",
+          message: "Rejected by safety system",
+        },
+      }),
+    });
+    expect(classifyAimlApiRouteRefusal(err)).toBe("content-policy");
+  });
+
+  it("records strict-family chat policy refusals and short-circuits subsequent strict-family chat calls without affecting non-strict models", async () => {
+    aimlapiGuard.resetForTests();
+    const refusalChunk = {
+      ...chunk,
+      choices: [
+        {
+          index: 0,
+          delta: { refusal: "I cannot assist with that request." },
+          finish_reason: "stop",
+        },
+      ],
+    };
+    let callCount = 0;
+    const fetchFixture = mock((_input: RequestInfo | URL, init?: RequestInit) => {
+      callCount += 1;
+      const bodyStr = typeof init?.body === "string" ? init.body : "{}";
+      if (bodyStr.includes('"anthropic/claude-opus-5"')) {
+        return Promise.resolve(sse([textChunk]));
+      }
+      if (callCount <= 2) {
+        return Promise.resolve(
+          Response.json(
+            {
+              error: {
+                code: "content_policy_violation",
+                message: "Your request was rejected by our safety system.",
+              },
+            },
+            { status: 400 },
+          ),
+        );
+      }
+      return Promise.resolve(sse([refusalChunk]));
+    });
+    const safetyId = "c".repeat(64);
+    const provider = createAimlApi(
+      logger,
+      Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+      undefined,
+      "gpt-6.1-terra",
+      safetyId,
+    );
+
+    // 2 HTTP 400 policy refusals + 1 streamed refusal field = 3 hits -> cooldown
+    const r1 = await provider.chatCompletionRequest(
+      "openai/gpt-6.1-terra",
+      JSON.stringify({ model: "openai/gpt-6.1-terra", messages: [] }),
+      null,
+    );
+    expect(r1.status).toBe(400);
+    const r2 = await provider.chatCompletionRequest(
+      "openai/gpt-6.1-terra",
+      JSON.stringify({ model: "openai/gpt-6.1-terra", messages: [] }),
+      null,
+    );
+    expect(r2.status).toBe(400);
+    const r3 = await provider.chatCompletionRequest(
+      "openai/gpt-6.1-terra",
+      JSON.stringify({ model: "openai/gpt-6.1-terra", messages: [] }),
+      null,
+    );
+    await r3.text();
+    // Allow async fire-and-forget recordPolicyRefusal from onRefusal to settle.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
+
+    const callsBeforeCooldown = fetchFixture.mock.calls.length;
+    expect(callsBeforeCooldown).toBe(3);
+
+    // 4th strict-family call (even to google/*) short-circuits with 400 content_policy_violation, no upstream call.
+    const cooledDown = await provider.chatCompletionRequest(
+      "google/gemini-4-neon",
+      JSON.stringify({ model: "google/gemini-4-neon", messages: [] }),
+      null,
+    );
+    expect(cooledDown.status).toBe(400);
+    const cooledBody = await cooledDown.text();
+    expect(cooledBody).toContain("content_policy_violation");
+    expect(fetchFixture.mock.calls.length).toBe(callsBeforeCooldown);
+
+    // Non-strict family (anthropic/*) still passes through unaffected.
+    const nonStrict = await provider.chatCompletionRequest(
+      "anthropic/claude-opus-5",
+      JSON.stringify({ model: "anthropic/claude-opus-5", messages: [] }),
+      null,
+    );
+    expect(nonStrict.status).toBe(200);
+    expect(fetchFixture.mock.calls.length).toBe(callsBeforeCooldown + 1);
+    aimlapiGuard.resetForTests();
+  });
 });

@@ -231,6 +231,34 @@ export function createAimlApi(
           ),
         );
       }
+      if (model !== null) {
+        const cooldownUntil = await aimlapiGuard.policyCooldownUntil(
+          safetyIdentifier,
+          model,
+        );
+        if (cooldownUntil !== undefined) {
+          logger.info(OperationalOutcome.AIMLAPI_POLICY_COOLDOWN_REFUSED, {
+            surface: "chat",
+            model,
+            cooldownUntil: new Date(cooldownUntil).toISOString(),
+          });
+          return markResponseFailureLogged(
+            new Response(
+              JSON.stringify({
+                error: {
+                  code: "content_policy_violation",
+                  type: "content_policy_violation",
+                  message: `Content policy cooldown active for this model family until ${new Date(cooldownUntil).toISOString()}. Try an uncensored model or retry later.`,
+                },
+              }),
+              {
+                status: 400,
+                headers: { "content-type": "application/json" },
+              },
+            ),
+          );
+        }
+      }
       const burst = await aimlapiGuard.consumeBurstLimit(
         safetyIdentifier,
         "chat",
@@ -292,6 +320,13 @@ export function createAimlApi(
         logger,
         provider: AIML_API_LABEL,
         model,
+        ...(safetyIdentifier && model !== null
+          ? {
+              onRefusal: () => {
+                void aimlapiGuard.recordPolicyRefusal(safetyIdentifier, model);
+              },
+            }
+          : {}),
       });
     }
     const upstreamError = summarizeUpstreamError(
@@ -316,6 +351,13 @@ export function createAimlApi(
         endUserBlockUntil,
         Date.now(),
       );
+    }
+    if (
+      safetyIdentifier &&
+      model !== null &&
+      isAimlApiChatPolicyRefusal(response.status, upstreamError.body, shape)
+    ) {
+      await aimlapiGuard.recordPolicyRefusal(safetyIdentifier, model);
     }
     const familyRestriction =
       model === null
@@ -555,6 +597,40 @@ export function aimlApiUnavailableKind(
   return status >= 500 && status <= 599 ? "provider-unreachable" : null;
 }
 
+const contentPolicyCodeSchema = z.object({
+  error: z.object({
+    code: z.enum(["content_policy_violation", "moderation_blocked"]),
+  }),
+});
+
+function isAimlApiContentPolicyCode(body: string): boolean {
+  try {
+    return contentPolicyCodeSchema.safeParse(JSON.parse(body)).success;
+  } catch {
+    return false;
+  }
+}
+
+function isAimlApiChatPolicyRefusal(
+  status: number,
+  body: string,
+  shape: AimlApiErrorShape,
+): boolean {
+  if (status !== 400) {
+    return false;
+  }
+  if (
+    shape.errorCode === "content_policy_violation" ||
+    shape.errorCode === "moderation_blocked" ||
+    shape.errorType === "content_policy_violation"
+  ) {
+    return true;
+  }
+  return /\b(?:content[ _-]policy|usage policy|safety system|moderation_blocked|content_filter)\b/i.test(
+    body,
+  );
+}
+
 /**
  * Route refusal of an AI/ML API request before any output: the HTTP status
  * (aimlApiUnavailableKind) or no answer at all (network failure). A user
@@ -569,6 +645,13 @@ export function classifyAimlApiRouteRefusal(
   if (!APICallError.isInstance(error)) {
     // The fetch itself failed (connection refused / reset, DNS, TLS).
     return error instanceof TypeError ? "provider-unreachable" : null;
+  }
+  if (
+    error.statusCode === 400 &&
+    typeof error.responseBody === "string" &&
+    isAimlApiContentPolicyCode(error.responseBody)
+  ) {
+    return "content-policy";
   }
   if (
     error.statusCode === 403 &&
