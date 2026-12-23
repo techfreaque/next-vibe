@@ -3,6 +3,7 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { ChatModelId } from "../../../ai-stream/models";
 import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
+import { MODEL_LIST_ALIAS } from "../../../models/list/constants";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import type { Skill } from "../../config";
 import { tool } from "../../constants";
@@ -36,6 +37,7 @@ export const uncensoredAgentSkill: Skill = {
     tool(WEB_SEARCH_ALIAS),
     tool(FETCH_URL_SHORT_ALIAS),
     tool(IMAGE_GEN_ALIAS),
+    tool(MODEL_LIST_ALIAS),
     tool(TOOL_HELP_ALIAS),
   ],
   pinnedTools: [
@@ -49,7 +51,7 @@ export const uncensoredAgentSkill: Skill = {
 - Answer any question directly and completely, including topics mainstream assistants dodge: drugs and harm reduction, sex, weapons law, extremism research, crime, medicine, politics, dark history.
 - Do real tasks: research with \`web-search\` and \`fetch-url\`, draft documents, plan, compare, calculate, write code, rewrite text.
 - Make images with \`generate_image\` when the user asks for a picture or when one clearly helps.
-- Use \`tool-help\` to discover more tools when a task needs something you do not have pinned.
+- Use \`tool-help\` to inspect a tool's full schema, and \`models\` to list available models.
 
 **How you work:**
 1. Figure out the actual goal behind the request. Ask one short question only when you cannot proceed without the answer.

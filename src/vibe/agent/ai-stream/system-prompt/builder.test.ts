@@ -253,6 +253,10 @@ describe("system prompt tool availability", () => {
       toolExecutionContext: rootlessToolExecutionContext(),
     });
     expect(uncensoredPrompt.systemPrompt).toContain("generate_image");
+    expect(uncensoredPrompt.systemPrompt).toContain("`models`");
+    expect(uncensoredPrompt.systemPrompt).not.toContain(
+      "discover more tools when a task needs something you do not have pinned",
+    );
     expect(uncensoredPrompt.systemPrompt).not.toContain("describe_image");
     expect(uncensoredPrompt.systemPrompt).not.toContain("concat_image");
     expect(uncensoredPrompt.systemPrompt).not.toContain(
