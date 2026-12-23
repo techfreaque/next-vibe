@@ -14,7 +14,6 @@ import {
 } from "../enum";
 import { loadCreditUsageBefore } from "../repository";
 import {
-  isUnusedPlanAndPack,
   type PaymentRiskSignal,
   UNUSED_SUBSCRIPTION_CHECK_DELAY_MS,
   type UnusedPackCandidate,
@@ -155,10 +154,9 @@ export async function decideUnusedPackAtPayTime(
 
 /**
  * Cron: candidates with a strong factor whose pay-time case did not start are
- * retried at once. Other candidates are decided 24 h after the pack payment:
- * usage since the plan's credit grant below 10% of plan + pack credits opens
- * the automatic protective refund case; otherwise the candidate is dropped.
- * Exempt candidates (verified plan payment) are never refunded.
+ * retried at once. Weak-evidence candidates are closed 24 h after the pack
+ * payment with the usage since the plan's credit grant as evidence, never
+ * refunded. Exempt candidates (verified plan payment) are never refunded.
  */
 export async function checkUnusedPackCandidates(
   limit: number,
@@ -238,33 +236,26 @@ export async function checkUnusedPackCandidates(
       continue;
     }
     counts.checked += 1;
+    // Weak evidence alone (no 3D Secure, address check) is also on genuine
+    // payments (2026-12-23: a lone buyer with one card holder and no linked
+    // account was refunded at 9.6% usage). Only a strong factor refunds, and
+    // that is decided at pay time above; here the candidate is closed with the
+    // usage seen so far as evidence.
     const [usedAtCheck, usedBefore] = await Promise.all([
       loadCreditUsageBefore(row.userId, checkAt),
       loadCreditUsageBefore(row.userId, grantedAt),
     ]);
-    const used = Math.max(0, usedAtCheck - usedBefore);
-    if (!isUnusedPlanAndPack(used, candidate)) {
-      await db
-        .update(paymentRiskAssessments)
-        .set({ signals: decided(row.signals, "dropped", used) })
-        .where(eq(paymentRiskAssessments.paymentTransactionId, row.paymentId));
-      counts.dropped += 1;
-      continue;
-    }
-    const outcome = await startUnusedPackRefund(
-      rowRef,
-      candidate,
-      used,
-      logger,
-      provider,
-    );
-    if (!outcome.started) {
-      continue;
-    }
-    counts.refunded += 1;
-    if (outcome.noticeSent) {
-      counts.noticesSent += 1;
-    }
+    await db
+      .update(paymentRiskAssessments)
+      .set({
+        signals: decided(
+          row.signals,
+          "dropped",
+          Math.max(0, usedAtCheck - usedBefore),
+        ),
+      })
+      .where(eq(paymentRiskAssessments.paymentTransactionId, row.paymentId));
+    counts.dropped += 1;
   }
   return counts;
 }

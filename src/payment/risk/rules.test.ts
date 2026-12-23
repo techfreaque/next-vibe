@@ -11,7 +11,6 @@ import {
   emailDomainCountry,
   isGibberishBillingAddress,
   isStolenCardPayment,
-  isUnusedPlanAndPack,
   MISSING_EVIDENCE_POINTS,
   mustDeclineHighRiskOffer,
   type PaymentRiskFacts,
@@ -870,11 +869,6 @@ describe("Credit pack on a first-period plan", () => {
       PaymentRiskSignalCode.PACK_UNUSED_SUBSCRIPTION,
     );
   });
-
-  it("compares usage with plan + pack credits", () => {
-    expect(isUnusedPlanAndPack(129.9, { grantedCredits: 800, packCredits: 500 })).toBe(true);
-    expect(isUnusedPlanAndPack(130, { grantedCredits: 800, packCredits: 500 })).toBe(false);
-  });
 });
 
 describe("Stolen-card pattern", () => {
@@ -990,6 +984,28 @@ it("refuses unused-plan credit packs at checkout only when unverified and backed
     shouldRefuseUnusedPlanPackCheckout({
       firstPeriodSubscription: unusedPlan,
       relatedAccounts: 0,
+      accountIpCountry: "SG",
+      checkoutIpCountry: "SG",
+    }),
+  ).toBe(false);
+  // Several provider profiles and cards on one account (12-23 cluster).
+  expect(
+    shouldRefuseUnusedPlanPackCheckout({
+      firstPeriodSubscription: unusedPlan,
+      relatedAccounts: 0,
+      recentWhopAccountCount: 2,
+      recentCardCount: 2,
+      accountIpCountry: "SG",
+      checkoutIpCountry: "SG",
+    }),
+  ).toBe(true);
+  // One profile with a second card is a genuine card change.
+  expect(
+    shouldRefuseUnusedPlanPackCheckout({
+      firstPeriodSubscription: unusedPlan,
+      relatedAccounts: 0,
+      recentWhopAccountCount: 1,
+      recentCardCount: 2,
       accountIpCountry: "SG",
       checkoutIpCountry: "SG",
     }),

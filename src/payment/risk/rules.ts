@@ -261,11 +261,15 @@ export function missingEvidenceSignal(
 export function shouldRefuseUnusedPlanPackCheckout({
   firstPeriodSubscription,
   relatedAccounts,
+  recentWhopAccountCount = 0,
+  recentCardCount = 0,
   accountIpCountry,
   checkoutIpCountry,
 }: {
   firstPeriodSubscription: PaymentRiskFacts["firstPeriodSubscription"];
   relatedAccounts: number;
+  recentWhopAccountCount?: number;
+  recentCardCount?: number;
   accountIpCountry: string | null;
   checkoutIpCountry: string | null;
 }): boolean {
@@ -280,7 +284,10 @@ export function shouldRefuseUnusedPlanPackCheckout({
   if (isVerifiedPlanPayment(plan)) {
     return false;
   }
-  if (relatedAccounts > 0) {
+  if (
+    relatedAccounts > 0 ||
+    hasOtherBuyerAccounts(recentWhopAccountCount, recentCardCount)
+  ) {
     return true;
   }
   if ((plan?.processorScore ?? 0) >= UNUSED_PLAN_PACK_PROCESSOR_RISK) {
@@ -299,6 +306,14 @@ export function shouldRefuseUnusedPlanPackCheckout({
     }),
   );
   return countries.size > 1;
+}
+
+/** Several provider profiles and several cards behind one account. */
+function hasOtherBuyerAccounts(
+  recentWhopAccountCount: number,
+  recentCardCount: number,
+): boolean {
+  return recentWhopAccountCount >= 2 && recentCardCount >= 2;
 }
 
 export const unusedPlanPackFactors = [
@@ -360,18 +375,6 @@ export function unusedPackCandidate(
   return parsed.success ? parsed.data : null;
 }
 
-/** Below the usage share of plan + pack credits: refund. */
-export function isUnusedPlanAndPack(
-  usedCredits: number,
-  candidate: Pick<UnusedPackCandidate, "grantedCredits" | "packCredits">,
-): boolean {
-  return (
-    usedCredits <
-    (candidate.grantedCredits + candidate.packCredits) *
-      UNUSED_SUBSCRIPTION_USAGE_RATIO
-  );
-}
-
 function weakAddress(check: AvsCheck | null | undefined): boolean {
   return check === "FAIL" || check === "PARTIAL" || check === "UNAVAILABLE";
 }
@@ -418,8 +421,10 @@ export function unusedPlanPackFactorsFor(
     factors.push("relatedAccounts");
   }
   if (
-    (facts.recentWhopAccountCount ?? 0) >= 2 &&
-    (facts.recentCardCount ?? 0) >= 2
+    hasOtherBuyerAccounts(
+      facts.recentWhopAccountCount ?? 0,
+      facts.recentCardCount ?? 0,
+    )
   ) {
     factors.push("otherBuyerAccounts");
   }
@@ -826,7 +831,8 @@ export function scorePaymentRisk(
   }
   // Unused-plan pack: a pack while the plan's own credits are used below 10%.
   // Verified plan payment: log only. A strong factor: CLEAR and refunded at
-  // pay time. Otherwise a 0-point candidate the 24 h usage check decides.
+  // pay time. Otherwise a 0-point candidate that is only recorded: weak evidence alone
+  // (no 3D Secure, address check) never refunds, a genuine buyer shows it too.
   const { firstPeriodSubscription } = facts;
   let unusedPlanPackClear = false;
   if (

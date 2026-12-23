@@ -313,7 +313,7 @@ export async function loadCheckoutRisk(
     (offer.productId === ProductIds.CREDIT_PACK ||
       offer.interval === "one_time")
   ) {
-    const [firstPeriodSubscription, countries, checkoutIpCountry] =
+    const [firstPeriodSubscription, countries, checkoutIpCountry, activity] =
       await Promise.all([
         loadFirstPeriodSubscription(
           offer.userId,
@@ -325,6 +325,17 @@ export async function loadCheckoutRisk(
         offer.checkoutIp
           ? geoCountryForIp(offer.checkoutIp, logger, { allowStale: true })
           : Promise.resolve(null),
+        // Same attempt counts the pay-time scorer reads, so a buyer who already
+        // tried several cards under several provider profiles is known here.
+        provider === PaymentProvider.WHOP || provider === PaymentProvider.STRIPE
+          ? loadPaymentAttemptActivity({
+              userId: offer.userId,
+              relatedUserIds: anchors.userIds,
+              deviceUserIds: anchors.deviceUserIds,
+              provider,
+              observedAt,
+            })
+          : Promise.resolve(null),
       ]);
     const accountIpCountry =
       countries.map(knownCountry).find((code) => code !== null) ?? null;
@@ -332,6 +343,8 @@ export async function loadCheckoutRisk(
       shouldRefuseUnusedPlanPackCheckout({
         firstPeriodSubscription,
         relatedAccounts: anchors.count,
+        recentWhopAccountCount: activity?.recentWhopAccountCount,
+        recentCardCount: activity?.recentCardCount,
         accountIpCountry,
         checkoutIpCountry: knownCountry(checkoutIpCountry),
       })

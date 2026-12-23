@@ -1323,21 +1323,15 @@ test("an unused-plan pack candidate is not refunded before 24 h, and dropped at 
   expect(cases.rows).toHaveLength(0);
 });
 
-test("an unused-plan pack candidate under 10% usage at 24 h opens the automatic refund case", async () => {
+test("an unused-plan pack candidate with weak evidence only is never refunded at 24 h, even under 10% usage", async () => {
   const { checkUnusedPackCandidates } = await import("./unused-pack-check");
-  const { pack, plan, userId } = await packCandidate(120);
-  const refunded = new Set<string>();
+  const { pack, userId } = await packCandidate(120, {
+    factors: "noThreeDs,addressCheck",
+  });
+  let refunds = 0;
   const provider = providerFake({
-    async inspectPayment({ id }) {
-      return refunded.has(id)
-        ? confirmed(id)
-        : {
-            state: "ready",
-            payment: { provider: PaymentProvider.WHOP, providerPaymentId: id },
-          };
-    },
-    async refund(payment) {
-      refunded.add(payment.providerPaymentId);
+    async refund() {
+      refunds++;
       return "submitted";
     },
   });
@@ -1347,31 +1341,18 @@ test("an unused-plan pack candidate under 10% usage at 24 h opens the automatic 
     new Date("2026-11-30T12:16:00Z"),
     provider,
   );
-  expect(result.refunded).toBe(1);
-  const markers = await pg.query<{ payment_transaction_id: string; status: string; trigger: string }>(
-    `SELECT p.payment_transaction_id, p.status, c.trigger FROM payment_protective_refund_payments p
-     JOIN payment_protective_refund_cases c ON c.id = p.case_id WHERE c.user_id=$1 ORDER BY p.payment_transaction_id`,
-    [userId],
-  );
-  expect(markers.rows.map((row) => row.payment_transaction_id).toSorted()).toEqual(
-    [pack, plan].toSorted(),
-  );
-  expect(markers.rows.every((row) => row.status === "refunded" && row.trigger === "risk_rule")).toBe(true);
-  const row = await pg.query<{ signals: { evidence: { decision?: string } }[]; level: string; action: string }>(
+  expect(result.refunded).toBe(0);
+  expect(result.dropped).toBeGreaterThanOrEqual(1);
+  expect(refunds).toBe(0);
+  expect(await caseRows(userId)).toHaveLength(0);
+  const row = await pg.query<{ signals: { evidence: { decision?: string; usedCredits24h?: number } }[]; level: string; action: string }>(
     "SELECT signals, level, action FROM payment_risk_assessments WHERE payment_transaction_id=$1",
     [pack],
   );
-  expect(row.rows[0]?.signals[0]?.evidence.decision).toBe("refund");
-  expect(row.rows[0]?.level).toBe(PaymentRiskLevel.CLEAR);
-  expect(row.rows[0]?.action).toBe(PaymentRiskAction.REFUNDED);
-  // A second run does not open another case.
-  const again = await checkUnusedPackCandidates(
-    50,
-    logger,
-    new Date("2026-11-30T13:00:00Z"),
-    provider,
-  );
-  expect(again.refunded).toBe(0);
+  expect(row.rows[0]?.signals[0]?.evidence.decision).toBe("dropped");
+  expect(row.rows[0]?.signals[0]?.evidence.usedCredits24h).toBe(120);
+  expect(row.rows[0]?.level).toBe(PaymentRiskLevel.LOW);
+  expect(row.rows[0]?.action).toBe(PaymentRiskAction.NONE);
 });
 
 function refundingProvider(): {
