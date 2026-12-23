@@ -27,6 +27,7 @@ import {
   ownsComposerSelection,
   resolveComposerSelection,
   shouldRefetchThreadSelectionOnFocus,
+  shouldVerifyIncognitoThreadBeforePatch,
   usesBrowserComposerSelection,
 } from "./thread-selection";
 
@@ -256,6 +257,16 @@ export function useThreadSelection(params: {
           defaultModel: chosen.selectedModel,
           defaultSkill: chosen.selectedSkill,
         };
+        if (useChatStore.getState().deletedThreadIds.has(threadId)) {
+          return null;
+        }
+        if (
+          shouldVerifyIncognitoThreadBeforePatch(writeRoot) &&
+          !(await getIncognitoThread(threadId, logger))
+        ) {
+          useChatStore.getState().markThreadDeleted(threadId);
+          return null;
+        }
         const result = await apiClient.mutate(
           threadById.PATCH,
           logger,

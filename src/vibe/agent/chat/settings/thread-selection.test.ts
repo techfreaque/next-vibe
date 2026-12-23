@@ -10,6 +10,7 @@ import {
   resolveComposerSelection,
   type SelectionSourceMessage,
   shouldRefetchThreadSelectionOnFocus,
+  shouldVerifyIncognitoThreadBeforePatch,
   usesBrowserComposerSelection,
 } from "./thread-selection";
 
@@ -168,6 +169,21 @@ it("skips window-focus refetch for incognito threads", () => {
     DefaultFolderId.REMOTE,
   ]) {
     expect(shouldRefetchThreadSelectionOnFocus(rootFolderId)).toBe(true);
+  }
+});
+
+it("verifies incognito thread existence before PATCHing thread selection", () => {
+  expect(
+    shouldVerifyIncognitoThreadBeforePatch(DefaultFolderId.INCOGNITO),
+  ).toBe(true);
+  for (const rootFolderId of [
+    DefaultFolderId.PRIVATE,
+    DefaultFolderId.SHARED,
+    DefaultFolderId.PUBLIC,
+    DefaultFolderId.BACKGROUND,
+    DefaultFolderId.REMOTE,
+  ]) {
+    expect(shouldVerifyIncognitoThreadBeforePatch(rootFolderId)).toBe(false);
   }
 });
 

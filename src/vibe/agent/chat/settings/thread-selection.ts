@@ -124,6 +124,18 @@ export function shouldRefetchThreadSelectionOnFocus(
   return rootFolderId !== DefaultFolderId.INCOGNITO;
 }
 
+/**
+ * Incognito threads live only in local browser storage: verify the thread
+ * still exists before firing `threadById.PATCH` so a cleared or deleted
+ * incognito thread does not trigger a 404 client-route rejection warning
+ * (prod dhbe0FBaB1gOHP99).
+ */
+export function shouldVerifyIncognitoThreadBeforePatch(
+  rootFolderId: DefaultFolderId,
+): boolean {
+  return rootFolderId === DefaultFolderId.INCOGNITO;
+}
+
 export const composerSelectionSchema = z.object({
   activeFavoriteId: z.string().nullable(),
   selectedSkill: z.string(),
