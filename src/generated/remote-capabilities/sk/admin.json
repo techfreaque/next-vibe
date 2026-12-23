@@ -851602,7 +851602,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Opis zručnosti",
-          "description": "Opíš, akú úlohu má zručnosť plniť a s čím pomáha. Uveď konkrétne príklady alebo podrobnosti.",
+          "description": "Stručné zhrnutie, čo táto zručnosť robí a s čím pomáha (10 až 500 znakov).",
           "placeholder": "Opíš účel zručnosti a čo dokáže",
           "columns": 6,
           "order": 3,

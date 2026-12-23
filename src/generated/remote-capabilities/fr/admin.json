@@ -851649,7 +851649,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Description de la compétence",
-          "description": "Décrivez ce qui rend cette compétence unique. Quel est son rôle ? En quoi peut-elle aider ? Soyez précis et détaillé.",
+          "description": "Résumé court de ce que fait cette compétence et de son utilité (10 à 500 caractères).",
           "placeholder": "Décrivez l'objectif et les capacités de votre compétence",
           "columns": 6,
           "order": 3,

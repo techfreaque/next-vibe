@@ -851608,7 +851608,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Skill Description",
-          "description": "Describe what makes this skill unique. What's their role? What can they help with? Be specific and detailed.",
+          "description": "Concise summary of what this skill does and how it helps (10 to 500 characters).",
           "placeholder": "Describe your skill's purpose and capabilities",
           "columns": 6,
           "order": 3,

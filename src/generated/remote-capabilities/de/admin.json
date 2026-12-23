@@ -851620,7 +851620,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Beschreibung",
-          "description": "Eine kurze Beschreibung des Skills",
+          "description": "Kurze Beschreibung des Skills (10 bis 500 Zeichen).",
           "placeholder": "Zweck und Fähigkeiten des Skills beschreiben",
           "columns": 6,
           "order": 3,

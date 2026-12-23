@@ -851638,7 +851638,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Descrição da habilidade",
-          "description": "Conte o que sua habilidade faz e em que ela pode ajudar. Dê detalhes.",
+          "description": "Resumo curto do que esta habilidade faz e em que ela ajuda (de 10 a 500 caracteres).",
           "placeholder": "Descreva o objetivo e os recursos da sua habilidade",
           "columns": 6,
           "order": 3,

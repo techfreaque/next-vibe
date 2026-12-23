@@ -851643,7 +851643,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Descrizione della skill",
-          "description": "Descrivi cosa rende unica questa skill. Che ruolo ha? In cosa può aiutare? Sii preciso e dettagliato.",
+          "description": "Sintesi breve di cosa fa questa skill e in cosa aiuta (da 10 a 500 caratteri).",
           "placeholder": "Descrivi lo scopo e le capacità della tua skill",
           "columns": 6,
           "order": 3,

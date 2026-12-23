@@ -479129,7 +479129,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Opis",
-          "description": "Krótki opis skilla",
+          "description": "Krótki opis skilla (od 10 do 500 znaków).",
           "placeholder": "Opisz cel i możliwości skilla",
           "columns": 6,
           "order": 3,

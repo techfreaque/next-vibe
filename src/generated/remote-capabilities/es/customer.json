@@ -479139,7 +479139,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Descripción de la habilidad",
-          "description": "Explica qué hace única a esta habilidad. ¿Cuál es su papel? ¿En qué puede ayudar? Sé concreto y detallado.",
+          "description": "Resumen breve de qué hace esta habilidad y en qué ayuda (entre 10 y 500 caracteres).",
           "placeholder": "Describe para qué sirve tu habilidad y qué sabe hacer",
           "columns": 6,
           "order": 3,
