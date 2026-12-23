@@ -8,10 +8,12 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../agent/image-generation/constants";
 import { ImageGenModelId } from "../agent/image-generation/models";
 import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../agent/music-generation/constants";
 import { ModelSelectionType } from "../agent/skills/enum";
 import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../agent/video-generation/constants";
+import { VideoGenModelId } from "../agent/video-generation/models";
 import { Platform } from "../platforms/platforms";
 import { HelpRepository } from "./repository";
 
@@ -34,6 +36,22 @@ function contextWithImageModel(
       },
       musicGenModelSelection: DEFAULT_MUSIC_GEN_MODEL_SELECTION,
       videoGenModelSelection: DEFAULT_VIDEO_GEN_MODEL_SELECTION,
+    },
+  };
+}
+
+function contextWithVideoModel(
+  manualModelId: VideoGenModelId,
+): ToolExecutionContext {
+  return {
+    ...rootlessToolExecutionContext(),
+    resolvedMediaSelections: {
+      imageGenModelSelection: DEFAULT_IMAGE_GEN_MODEL_SELECTION,
+      musicGenModelSelection: DEFAULT_MUSIC_GEN_MODEL_SELECTION,
+      videoGenModelSelection: {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId,
+      },
     },
   };
 }
@@ -86,5 +104,68 @@ describe("HelpRepository generate_image reference-model hint (prod doF60WGK)", (
       return;
     }
     expect(result.data.hint).not.toContain("does not accept a reference image");
+  });
+});
+
+describe("HelpRepository generate_video default-model hint (prod e-pqvneV)", () => {
+  it("warns in toolName detail mode when the selected video model requires a start image and lists its limits", async () => {
+    const result = await HelpRepository.getTools(
+      { toolName: "generate_video", page: undefined, pageSize: undefined },
+      user,
+      defaultLocale,
+      Platform.AI,
+      createEndpointLogger(false, defaultLocale),
+      contextWithVideoModel(VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED),
+    );
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      return;
+    }
+    expect(result.data.hint).toContain(
+      "Wan 2.2 Enhanced Uncensored animates an image",
+    );
+    expect(result.data.hint).toContain("frameReferences");
+    expect(result.data.hint).toContain(
+      "Default video model (wan-2-2-enhanced-uncensored) limits:",
+    );
+    expect(result.data.hint).toContain("resolutions: 480p, 720p");
+  });
+
+  it("warns in exact-match query detail mode for an image-to-video default model", async () => {
+    const result = await HelpRepository.getTools(
+      { query: "generate_video", page: undefined, pageSize: undefined },
+      user,
+      defaultLocale,
+      Platform.AI,
+      createEndpointLogger(false, defaultLocale),
+      contextWithVideoModel(VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED),
+    );
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      return;
+    }
+    expect(result.data.hint).toContain(
+      "Wan 2.2 Enhanced Uncensored animates an image",
+    );
+    expect(result.data.hint).toContain("resolutions: 480p, 720p");
+  });
+
+  it("omits the start-image requirement for text-to-video models while still listing model limits", async () => {
+    const result = await HelpRepository.getTools(
+      { toolName: "generate_video", page: undefined, pageSize: undefined },
+      user,
+      defaultLocale,
+      Platform.AI,
+      createEndpointLogger(false, defaultLocale),
+      contextWithVideoModel(VideoGenModelId.WAN_3_0_UNCENSORED),
+    );
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      return;
+    }
+    expect(result.data.hint).not.toContain("animates an image");
+    expect(result.data.hint).toContain(
+      "Default video model (wan-3-0-uncensored) limits:",
+    );
   });
 });

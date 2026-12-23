@@ -26,13 +26,22 @@ import {
   isToolPinnedByDefault,
   mergeWebPins,
 } from "../agent/chat/settings/tool-preferences";
+import type { AgentEnvAvailability } from "../agent/env-availability";
 import { IMAGE_GEN_ALIAS } from "../agent/image-generation/constants";
 import { scopedTranslation as imageGenTranslation } from "../agent/image-generation/i18n";
 import {
+  getBestImageGenModel,
   getImageGenModelById,
   imageGenModelsAcceptingReference,
 } from "../agent/image-generation/models";
 import { ModelSelectionType } from "../agent/skills/enum";
+import { VIDEO_GEN_ALIAS } from "../agent/video-generation/constants";
+import { scopedTranslation as videoGenTranslation } from "../agent/video-generation/i18n";
+import {
+  getBestVideoGenModel,
+  getVideoGenModelById,
+  videoGenModelRequiresImage,
+} from "../agent/video-generation/models";
 import { getPreferredName } from "../core/core-utils/path";
 import { isAdminToolConfigured } from "../core/definition/admin-availability.server";
 import type { CreateApiEndpointAny } from "../core/definition/endpoint-base";
@@ -112,6 +121,8 @@ function imageGenDetailHint(
   tool: EndpointMeta,
   platform: Platform,
   locale: CountryLanguage,
+  user: InferJwtPayloadTypeFromRoles<readonly UserRoleValue[]>,
+  availability: AgentEnvAvailability,
   toolExecutionContext?: ToolExecutionContext,
 ): string | undefined {
   if (
@@ -123,13 +134,15 @@ function imageGenDetailHint(
   }
   const selection =
     toolExecutionContext?.resolvedMediaSelections?.imageGenModelSelection;
-  if (
-    selection?.selectionType !== ModelSelectionType.MANUAL ||
-    !selection.manualModelId
-  ) {
+  if (!selection) {
     return undefined;
   }
-  const model = getImageGenModelById(selection.manualModelId);
+  const model =
+    getBestImageGenModel(selection, user, availability) ??
+    (selection.selectionType === ModelSelectionType.MANUAL &&
+    selection.manualModelId
+      ? getImageGenModelById(selection.manualModelId)
+      : undefined);
   if (!model || model.inputs.includes("image")) {
     return undefined;
   }
@@ -143,10 +156,71 @@ function imageGenDetailHint(
     });
 }
 
+function videoGenDetailHint(
+  tool: EndpointMeta,
+  platform: Platform,
+  locale: CountryLanguage,
+  user: InferJwtPayloadTypeFromRoles<readonly UserRoleValue[]>,
+  availability: AgentEnvAvailability,
+  toolExecutionContext?: ToolExecutionContext,
+): string | undefined {
+  if (
+    platform !== Platform.AI ||
+    (tool.toolName !== VIDEO_GEN_ALIAS &&
+      !tool.aliases.includes(VIDEO_GEN_ALIAS))
+  ) {
+    return undefined;
+  }
+  const selection =
+    toolExecutionContext?.resolvedMediaSelections?.videoGenModelSelection;
+  if (!selection) {
+    return undefined;
+  }
+  const model =
+    getBestVideoGenModel(selection, user, availability) ??
+    (selection.selectionType === ModelSelectionType.MANUAL &&
+    selection.manualModelId
+      ? getVideoGenModelById(selection.manualModelId)
+      : undefined);
+  if (!model) {
+    return undefined;
+  }
+  const parts: string[] = [];
+  if (videoGenModelRequiresImage(model.id)) {
+    parts.push(
+      `${videoGenTranslation
+        .scopedT(locale)
+        .t("post.errors.imageRequiredForModel", {
+          model: model.name,
+        })} Pass frameReferences: [{"url":"<exact image URL>","role":"first"}] or ask for approval to pick a text-to-video model.`,
+    );
+  }
+  const limits: string[] = [];
+  if (model.supportedDurations?.length) {
+    limits.push(
+      `durations: ${model.supportedDurations.map((d) => `${d}s`).join(", ")}`,
+    );
+  }
+  if (model.supportedResolutions?.length) {
+    limits.push(`resolutions: ${model.supportedResolutions.join(", ")}`);
+  }
+  if (model.supportedAspectRatios?.length) {
+    limits.push(`aspectRatios: ${model.supportedAspectRatios.join(", ")}`);
+  }
+  if (limits.length > 0) {
+    parts.push(
+      `Default video model (${model.id}) limits: ${limits.join("; ")}.`,
+    );
+  }
+  return parts.length > 0 ? parts.join(" ") : undefined;
+}
+
 function detailModeHint(
   tool: EndpointMeta,
   platform: Platform,
   locale: CountryLanguage,
+  user: InferJwtPayloadTypeFromRoles<readonly UserRoleValue[]>,
+  availability: AgentEnvAvailability,
   toolExecutionContext?: ToolExecutionContext,
 ): string {
   const { t } = scopedTranslation.scopedT(locale);
@@ -163,9 +237,19 @@ function detailModeHint(
     tool,
     platform,
     locale,
+    user,
+    availability,
     toolExecutionContext,
   );
-  return imageHint ? `${base} ${imageHint}` : base;
+  const videoHint = videoGenDetailHint(
+    tool,
+    platform,
+    locale,
+    user,
+    availability,
+    toolExecutionContext,
+  );
+  return [base, imageHint, videoHint].filter(Boolean).join(" ");
 }
 
 export class HelpRepository {
@@ -328,13 +412,18 @@ export class HelpRepository {
     const userRoles = filterUserPermissionRoles(user.roles);
     // A normal workspace or category only needs metadata. Resolve live model
     // availability once if this request actually expands a parameter schema.
+    let availabilityPromise: Promise<AgentEnvAvailability> | undefined;
+    const envAvailability = (): Promise<AgentEnvAvailability> =>
+      (availabilityPromise ??= import("../agent/env-availability").then(
+        (environment) => environment.getEnvAvailability(),
+      ));
     let modelIds: Promise<ReadonlySet<string>> | undefined;
     const unavailableModelIds = (): Promise<ReadonlySet<string>> =>
       (modelIds ??= Promise.all([
-        import("../agent/env-availability"),
+        envAvailability(),
         import("../agent/models/all-models"),
-      ]).then(async ([environment, models]) =>
-        models.getUnavailableModelIds(await environment.getEnvAvailability()),
+      ]).then(([availability, models]) =>
+        models.getUnavailableModelIds(availability),
       ));
 
     const effectivePageSize =
@@ -776,6 +865,8 @@ export class HelpRepository {
           matchedTool,
           platform,
           locale,
+          user,
+          await envAvailability(),
           toolExecutionContext,
         ),
         ...catalogMeta,
@@ -826,6 +917,8 @@ export class HelpRepository {
             exactMatch,
             platform,
             locale,
+            user,
+            await envAvailability(),
             toolExecutionContext,
           ),
           ...catalogMeta,
