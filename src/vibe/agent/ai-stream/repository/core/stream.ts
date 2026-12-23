@@ -132,6 +132,12 @@ export class ToolExecutionContextImpl {
   shouldStopLoop = false;
   /** Consumer-side bookkeeping for a successful housekeeping rename. */
   stepRenameRequestedEndLoop = false;
+  /** The step called a tool that acts (not rename/tool-help): a rename's
+   *  endLoop must not stop the loop before the model sees those results
+   *  (T-217). Reset at finish-step. */
+  stepActingCalls = 0;
+  /** The step's rename set the stop; undone when an acting call follows. */
+  stepRenameAppliedStop = false;
   stepRejectedWork = false;
 
   /** Consumer side: true once this turn streamed visible answer text

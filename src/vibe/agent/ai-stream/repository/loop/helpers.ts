@@ -298,6 +298,38 @@ export function needsReasoningOnlyAnswerRetry(input: {
 }
 
 /**
+ * What a step's endLoop request means when every endLoop caller was the
+ * silent rename. The rename is housekeeping: its endLoop must never cut the
+ * model off from work it still owes. T-217 (2026-12-23): GLM 5.3 Flash
+ * called cortex-edit / crop_image together with rename-thread(endLoop) in
+ * one step; the loop stopped at that boundary, the turn ended after the
+ * tools (TURN_ENDED_AFTER_TOOLS) and the announced next action never ran
+ * until the user asked again.
+ * - "continue": the step also called acting tools: the next step goes on
+ *   normally and answers their results.
+ * - "force-answer": nothing was written yet, one text-only answer step.
+ * - "stop": the answer is written, the rename closes the turn.
+ */
+export function renameEndLoopDecision(input: {
+  onlyHousekeepingCalls: boolean;
+  turnHasAnswerText: boolean;
+  forcedAnswerStepUsed: boolean;
+  needsAnswer: boolean;
+}): "continue" | "force-answer" | "stop" {
+  if (!input.onlyHousekeepingCalls) {
+    return "continue";
+  }
+  if (
+    !input.turnHasAnswerText &&
+    !input.forcedAnswerStepUsed &&
+    input.needsAnswer
+  ) {
+    return "force-answer";
+  }
+  return "stop";
+}
+
+/**
  * The silent per-turn rename (direct, via execute-tool, or relayed as
  * `<caller>__rename-thread`). It is housekeeping that rides the answer with
  * endLoop; when a model fires it BEFORE writing the answer, that endLoop must

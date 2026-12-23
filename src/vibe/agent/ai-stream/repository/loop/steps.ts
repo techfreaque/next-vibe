@@ -41,6 +41,7 @@ import {
   emptyStepAfterTools,
   endLoopNeedsAnswerStep,
   FINAL_STEP_INSTRUCTIONS,
+  renameEndLoopDecision,
   stepLeavesToolResultsToAnswer,
   stepProducedOutput,
 } from "./helpers";
@@ -124,6 +125,8 @@ export async function onFinishStep(
   ctx.stepHasAnswerText = false;
   ctx.stepRejectedWork = false;
   ctx.stepRenameRequestedEndLoop = false;
+  ctx.stepActingCalls = 0;
+  ctx.stepRenameAppliedStop = false;
 
   // endLoop: abort only when no more tool-calls are pending (supports sequential tool calls).
   // shouldStopLoop persists across steps - once set it stays true until abort.
@@ -1069,15 +1072,27 @@ export function onStepFinish(
   trackEmptyStepAfterTools(state, stepResult);
   ctx.sdkEndLoopOnlyRename = stepResult.endLoopOnlyRename;
   if (stepResult.requestedEndLoop) {
-    if (
-      stepResult.endLoopOnlyRename &&
-      !ctx.sdkTurnHasAnswerText &&
-      !ctx.forcedAnswerStepUsed &&
-      endLoopNeedsAnswerStep(state.p.toolExecutionContext)
-    ) {
+    const renameDecision = stepResult.endLoopOnlyRename
+      ? renameEndLoopDecision({
+          onlyHousekeepingCalls: stepResult.onlyHousekeepingCalls,
+          turnHasAnswerText: ctx.sdkTurnHasAnswerText,
+          forcedAnswerStepUsed: ctx.forcedAnswerStepUsed,
+          needsAnswer: endLoopNeedsAnswerStep(state.p.toolExecutionContext),
+        })
+      : "stop";
+    if (renameDecision === "force-answer") {
       ctx.forceAnswerNextStep = true;
-    } else {
+    } else if (renameDecision === "stop") {
       ctx.sdkEndLoopStop = true;
+    } else {
+      state.p.logger.info(
+        "[AI Stream] Rename endLoop ignored: the step owes more work",
+        {
+          threadId: state.p.threadId,
+          model: state.p.model,
+          toolNames: stepResult.toolNames,
+        },
+      );
     }
   }
   const inputTokens = stepResult.usage.inputTokens ?? 0;

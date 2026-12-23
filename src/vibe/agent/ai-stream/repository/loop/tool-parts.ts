@@ -86,6 +86,7 @@ import {
 } from "./execute-tool-args";
 import {
   endLoopNeedsAnswerStep,
+  isAnswerHousekeepingCall,
   isThreadRenameCall,
   isValidToolResult,
   sortObjectKeys,
@@ -746,15 +747,29 @@ function reportOnDelivery(
 }
 
 function applyEndLoop(state: StreamLoopState, call: ToolCall): void {
-  if (call.callbackMode !== CallbackMode.END_LOOP) {
-    return;
-  }
   const { ctx } = state.p;
   const { wrappedToolName } = modelDispatchControls(
     call.toolName,
     call.rawArgs ?? call.args,
   );
   const rename = isThreadRenameCall(call.toolName, wrappedToolName);
+  if (!isAnswerHousekeepingCall(call.toolName, wrappedToolName)) {
+    // An acting call in the step: a rename's endLoop must not cut the model
+    // off before it sees these results (T-217). Undo a stop the rename
+    // already applied earlier in this step.
+    ctx.stepActingCalls += 1;
+    if (ctx.stepRenameAppliedStop) {
+      ctx.stepRenameAppliedStop = false;
+      ctx.shouldStopLoop = false;
+      ctx.endLoopAwaitingAnswer = false;
+    }
+  }
+  if (call.callbackMode !== CallbackMode.END_LOOP) {
+    return;
+  }
+  if (rename && ctx.stepActingCalls > 0) {
+    return;
+  }
   // A housekeeping rename cannot conclude a step with rejected work.
   if (
     rename &&
@@ -763,6 +778,7 @@ function applyEndLoop(state: StreamLoopState, call: ToolCall): void {
     return;
   }
   ctx.stepRenameRequestedEndLoop = rename;
+  ctx.stepRenameAppliedStop = rename;
   if (
     !ctx.turnHasAnswerText &&
     rename &&
