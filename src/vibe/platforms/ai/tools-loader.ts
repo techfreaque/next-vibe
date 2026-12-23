@@ -1962,10 +1962,10 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === THREAD_RENAME_ALIAS) {
       lines.push(
-        "Use title and description for an automatic rename. Set userRequested only when the user explicitly asked for the title. Omit threadTitleChanged.",
+        "For an automatic rename, send only title and description (no other keys; this tool always renames the current thread). Set userRequested: true only when the user explicitly asked for the title.",
         e.native
-          ? 'Call rename-thread with {"title":"Trip plans","description":"The user is comparing train routes."}. Omit threadId.'
-          : 'Rename the current thread. Omit threadId. Example arguments: {"toolName":"rename-thread","input":{"title":"Trip plans","description":"The user is comparing train routes."}}',
+          ? 'Call rename-thread with {"title":"Trip plans","description":"The user is comparing train routes."}.'
+          : 'Rename the current thread. Example arguments: {"toolName":"rename-thread","input":{"title":"Trip plans","description":"The user is comparing train routes."}}',
       );
     } else if (e.preferredName === THREAD_MESSAGES_ALIAS) {
       lines.push(
@@ -2003,7 +2003,7 @@ function buildToolCatalog(
         "Describe the visual style in prompt. Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
         `Keep prompt concise and within the selected image model's character limit.${shortPromptCaps ? ` ${shortPromptCaps}` : ""} If the tool reports a length error, shorten the prompt below the returned limit before resubmitting. Keep the requested subject, composition, and visual details.`,
         "A refusal result or empty imageUrl means no image was created. Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image.",
-        "Always copy the full URL, chat attachment path, or Cortex path verbatim into inputMediaUrl: a bare file name alone is not a link.",
+        "Always copy the full URL, chat attachment path, or Cortex path verbatim into inputMediaUrl: a bare file name alone is not a link. Image editing accepts only one reference image in inputMediaUrl.",
         "Before sending a reference image, verify the selected model accepts one. If it does not, ask the user to approve a compatible model before submitting the edit.",
         "Each call submits a new generation request. Omit tryAgain and negativePrompt. Describe what to avoid in prompt.",
         "Set aspectRatio to a listed value when the user asks for a shape. Omit it to use the saved image setting. Omit scale and outputAspectRatio (outputAspectRatio is returned in the result). Image generation uses the selected model's supported output sizes.",

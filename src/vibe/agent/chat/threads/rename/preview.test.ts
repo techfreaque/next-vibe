@@ -60,6 +60,8 @@ it("keeps the active incognito title when the model updates only the preview", a
     incognitoThreadTitle: "Existing incognito title",
   });
   expect(prompt).toContain("send the description and omit the title");
+  expect(prompt).not.toContain("threadId");
+  expect(prompt).not.toContain("threadTitleChanged");
 
   // The tool context carries the title the browser sent with the turn.
   const toolExecutionContext = {

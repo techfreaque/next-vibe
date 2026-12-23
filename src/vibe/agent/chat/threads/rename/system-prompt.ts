@@ -141,7 +141,7 @@ export const threadRenameFragment: SystemPromptFragment = {
       return `[USER-CHOSEN TITLE] Current title "${row.title}". Keep this title when answering ordinary requests, including when the topic changes. Call the rename tool only when a user rename request applies. ${userTitle} For that request, finish the other work first and then apply the requested title or naming format silently. Example for an explicitly requested rename: ${callShape}. The tool uses the current thread.`;
     }
 
-    const fields = `Example: ${callShape}. ${userTitle} Omit userRequested for automatic renames, and use title and description. Omit threadId and threadTitleChanged. This tool uses the current thread. For automatic renames, replace the example title and description with a title of up to eight words and a one-sentence summary of this conversation (under 300 characters).`;
+    const fields = `Example: ${callShape}. ${userTitle} For automatic renames, send only title and description (do not include userRequested or any other keys; this tool always renames the current thread). Replace the example title and description with a title of up to eight words and a one-sentence summary of this conversation (under 300 characters).`;
 
     if (isNew) {
       return `[MANDATORY THIS TURN, ALONGSIDE YOUR ANSWER] This thread still has a placeholder title. Give it a title even if the conversation is just starting. ${timing} ${fields}`;

@@ -686,6 +686,19 @@ export function unknownToolFields(
         ) {
           hints.push("Use inputMediaUrl with one image URL as a string");
         } else if (
+          (key === "referenceMediaUrl" ||
+            key === "referenceImageUrl" ||
+            key === "referenceUrl" ||
+            key === "secondImageUrl" ||
+            key === "sourceImageUrl") &&
+          Object.hasOwn(properties, "inputMediaUrl")
+        ) {
+          hints.push(
+            Object.hasOwn(value, "inputMediaUrl")
+              ? `Omit ${key}. Image editing accepts only one reference image in inputMediaUrl`
+              : "Use inputMediaUrl with one image URL as a string",
+          );
+        } else if (
           key === "scale" &&
           Object.hasOwn(properties, "inputMediaUrl")
         ) {

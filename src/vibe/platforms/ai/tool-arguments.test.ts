@@ -1075,8 +1075,12 @@ describe("model tool arguments", () => {
       "Write the answer to the user in the assistant message.",
     );
     expect(guestTools.systemPrompt).toContain(
-      "Rename the current thread. Omit threadId.",
+      "For an automatic rename, send only title and description (no other keys; this tool always renames the current thread).",
     );
+    expect(guestTools.systemPrompt).toContain(
+      'Rename the current thread. Example arguments: {"toolName":"rename-thread","input":{"title":"Trip plans","description":"The user is comparing train routes."}}',
+    );
+    expect(guestTools.systemPrompt).not.toContain("threadTitleChanged");
     expect(accountTools.systemPrompt).toContain(
       '{"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}',
     );
@@ -2165,6 +2169,21 @@ describe("model tool arguments", () => {
     });
     expect(invalidOutputRatio.error?.issues[0]?.message).toContain(
       "Omit outputAspectRatio. Use aspectRatio to set the output shape; outputAspectRatio is returned in the result",
+    );
+    const invalidSecondRef = validator.safeParse({
+      ...input,
+      inputMediaUrl: "https://example.test/one.png",
+      referenceMediaUrl: "https://example.test/two.png",
+    });
+    expect(invalidSecondRef.error?.issues[0]?.message).toContain(
+      "Omit referenceMediaUrl. Image editing accepts only one reference image in inputMediaUrl",
+    );
+    const invalidAliasRef = validator.safeParse({
+      ...input,
+      referenceImageUrl: "https://example.test/one.png",
+    });
+    expect(invalidAliasRef.error?.issues[0]?.message).toContain(
+      "Use inputMediaUrl with one image URL as a string",
     );
     expect(validator.safeParse(input).success).toBe(true);
   });
