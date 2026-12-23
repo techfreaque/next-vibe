@@ -736,28 +736,50 @@ export class LoginRepository {
         data.twoFactorCode,
       );
       if (twoFactor.required && !twoFactor.ok) {
-        const missing = !data.twoFactorCode || data.twoFactorCode.trim() === "";
-        if (!missing) {
-          await this.recordAttemptDb(email, ipAddress, false, false);
+        if (twoFactor.decryptFailed) {
+          logger.error("2FA secret decryption failed during login", {
+            userId: userRow.id,
+          });
+          return fail({
+            message: t("errors.auth_error", {
+              email,
+              error: "2FA secret decryption failed",
+            }),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          });
         }
+        const missing = !data.twoFactorCode || data.twoFactorCode.trim() === "";
+        const auditRecorded = missing
+          ? true
+          : await this.recordAttemptDb(email, ipAddress, false, false);
         logger.debug("Login blocked: two-factor code required/invalid", {
           userId: userRow.id,
           missing,
         });
-        return withRouteFailureSource(
+        const response = withRouteFailureSource(
           fail({
             message: missing
               ? t("errors.two_factor_required")
               : t("errors.invalid_two_factor_code"),
             // The UI keys on errorType. A wrong code stays on step 2 and
-            // counts toward lockout.
+            // counts toward lockout. Asking for the code on step 1 is the
+            // designed second step of 2FA sign-in, not a refusal.
             errorType: missing
               ? ErrorResponseTypes.TWO_FACTOR_REQUIRED
               : ErrorResponseTypes.UNAUTHORIZED,
+            ...(missing ? { expected: true } : {}),
           }),
           "handler-result",
           missing ? "login-two-factor-required" : "login-two-factor-invalid",
         );
+        if (!missing && auditRecorded) {
+          logger.info(OperationalOutcome.TWO_FACTOR_CREDENTIAL_REFUSED, {
+            action: "login",
+            credentialKind: "totp_or_recovery",
+          });
+          markHttpRefusalReported(response);
+        }
+        return response;
       }
 
       // Record successful attempt (clears lock for this email)

@@ -20,6 +20,11 @@ import { db } from "next-vibe/database";
 import { verifyPassword } from "next-vibe/identity/auth/password";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import {
+  markHttpRefusalReported,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { renderSVG } from "uqr";
 import { z } from "zod";
@@ -137,22 +142,26 @@ export class TwoFactorRepository {
   static async checkCode(
     row: TwoFactorRow,
     code: string,
-  ): Promise<{ ok: boolean; usedRecovery: boolean }> {
+  ): Promise<{ ok: boolean; usedRecovery: boolean; decryptFailed: boolean }> {
     const trimmed = code.trim();
     if (!row.secret) {
-      return { ok: false, usedRecovery: false };
+      return { ok: false, usedRecovery: false, decryptFailed: false };
     }
     if (/^\s*\d{3}\s?\d{3}\s*$/.test(trimmed)) {
       const secret = decryptSecret(row.secret);
+      if (secret === null) {
+        return { ok: false, usedRecovery: false, decryptFailed: true };
+      }
       return {
-        ok: secret !== null && verifyTotp(secret, trimmed),
+        ok: verifyTotp(secret, trimmed),
         usedRecovery: false,
+        decryptFailed: false,
       };
     }
     if (looksLikeRecoveryCode(trimmed)) {
       const remaining = consumeRecoveryCode(row.recovery, trimmed);
       if (!remaining) {
-        return { ok: false, usedRecovery: false };
+        return { ok: false, usedRecovery: false, decryptFailed: false };
       }
       // Compare-and-set so one code can never be spent twice concurrently
       const updated = await db
@@ -170,29 +179,37 @@ export class TwoFactorRepository {
           ),
         )
         .returning({ id: users.id });
-      return { ok: updated.length > 0, usedRecovery: true };
+      return {
+        ok: updated.length > 0,
+        usedRecovery: true,
+        decryptFailed: false,
+      };
     }
-    return { ok: false, usedRecovery: false };
+    return { ok: false, usedRecovery: false, decryptFailed: false };
   }
 
   /**
    * Login gate. Returns:
    *  - { required: false } for users without 2FA (login unchanged)
-   *  - { required: true, ok } otherwise
+   *  - { required: true, ok, decryptFailed } otherwise
    */
   static async verifyLoginCode(
     userId: string,
     code: string | undefined,
-  ): Promise<{ required: boolean; ok: boolean }> {
+  ): Promise<{ required: boolean; ok: boolean; decryptFailed: boolean }> {
     const row = await TwoFactorRepository.loadRow(userId);
     if (!row || !row.enabled) {
-      return { required: false, ok: true };
+      return { required: false, ok: true, decryptFailed: false };
     }
     if (!code || code.trim() === "") {
-      return { required: true, ok: false };
+      return { required: true, ok: false, decryptFailed: false };
     }
     const result = await TwoFactorRepository.checkCode(row, code);
-    return { required: true, ok: result.ok };
+    return {
+      required: true,
+      ok: result.ok,
+      decryptFailed: result.decryptFailed,
+    };
   }
 
   private static state(
@@ -297,12 +314,33 @@ export class TwoFactorRepository {
             });
           }
           const secret = decryptSecret(row.secret);
-          if (!secret || !verifyTotp(secret, data.code)) {
-            TwoFactorRepository.noteFailure(userId);
-            return fail({
-              message: t("errors.invalidCode"),
-              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          if (!secret) {
+            logger.error("2FA secret decryption failed", {
+              userId,
+              action: data.action,
             });
+            return fail({
+              message: t("errors.failed"),
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            });
+          }
+          if (!verifyTotp(secret, data.code)) {
+            TwoFactorRepository.noteFailure(userId);
+            const response = withRouteFailureSource(
+              fail({
+                message: t("errors.invalidCode"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              }),
+              "handler-result",
+              "two-factor-invalid-code",
+              { action: data.action },
+            );
+            logger.info(OperationalOutcome.TWO_FACTOR_CREDENTIAL_REFUSED, {
+              action: data.action,
+              credentialKind: "totp",
+            });
+            markHttpRefusalReported(response);
+            return response;
           }
           const codes = generateRecoveryCodes();
           const hashes = codes.map(hashRecoveryCode);
@@ -345,20 +383,50 @@ export class TwoFactorRepository {
           }
           // Disable: a current code OR the password. Regenerate: a code only.
           let authorized = false;
+          let decryptFailed = false;
           if (data.code) {
-            authorized = (await TwoFactorRepository.checkCode(row, data.code))
-              .ok;
+            const checked = await TwoFactorRepository.checkCode(row, data.code);
+            authorized = checked.ok;
+            decryptFailed = checked.decryptFailed;
           } else if (data.password && data.action === TwoFactorAction.DISABLE) {
             authorized = await verifyPassword(data.password, row.password);
           }
+          if (decryptFailed) {
+            logger.error("2FA secret decryption failed", {
+              userId,
+              action: data.action,
+            });
+            return fail({
+              message: t("errors.failed"),
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            });
+          }
           if (!authorized) {
             TwoFactorRepository.noteFailure(userId);
-            return fail({
-              message: data.code
-                ? t("errors.invalidCode")
-                : t("errors.invalidPassword"),
-              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            const credentialKind = data.code
+              ? looksLikeRecoveryCode(data.code.trim())
+                ? "recovery-code"
+                : "totp"
+              : "password";
+            const response = withRouteFailureSource(
+              fail({
+                message: data.code
+                  ? t("errors.invalidCode")
+                  : t("errors.invalidPassword"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              }),
+              "handler-result",
+              data.code
+                ? "two-factor-invalid-code"
+                : "two-factor-invalid-password",
+              { action: data.action, credentialKind },
+            );
+            logger.info(OperationalOutcome.TWO_FACTOR_CREDENTIAL_REFUSED, {
+              action: data.action,
+              credentialKind,
             });
+            markHttpRefusalReported(response);
+            return response;
           }
 
           if (data.action === TwoFactorAction.DISABLE) {

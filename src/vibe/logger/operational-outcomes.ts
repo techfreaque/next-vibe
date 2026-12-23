@@ -247,6 +247,10 @@ export const OperationalOutcome = {
     "Login form refused a suspended or deactivated account",
   LOGIN_ACCOUNT_LOCKED_REFUSED:
     "Login form refused a sign-in during the failed-attempt lockout",
+  TWO_FACTOR_CREDENTIAL_REFUSED:
+    "Two-factor form refused an invalid verification code or password",
+  PASSWORD_UPDATE_CREDENTIAL_REFUSED:
+    "Password settings form refused an invalid current password or mismatched confirmation",
   PASSWORD_RESET_MISMATCH: "Password reset form refused mismatched passwords",
   PASSWORD_RESET_EMAIL_MISMATCH:
     "Password reset form refused an email that does not match the reset link",

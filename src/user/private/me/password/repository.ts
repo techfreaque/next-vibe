@@ -21,6 +21,11 @@ import { sessions } from "next-vibe/identity/session/db";
 import { users } from "next-vibe/identity/user/db";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import {
+  markHttpRefusalReported,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
@@ -73,10 +78,19 @@ export class PasswordUpdateRepository {
       const { newPassword, confirmPassword } = passwords.newCredentials;
 
       if (newPassword !== confirmPassword) {
-        return fail({
-          message: t("errors.passwords_do_not_match"),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        const response = withRouteFailureSource(
+          fail({
+            message: t("errors.passwords_do_not_match"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          }),
+          "handler-result",
+          "password-update-mismatch",
+        );
+        logger.info(OperationalOutcome.PASSWORD_UPDATE_CREDENTIAL_REFUSED, {
+          reason: "passwords_do_not_match",
         });
+        markHttpRefusalReported(response);
+        return response;
       }
 
       const userResponse = await UserRepository.getUserById(
@@ -113,10 +127,19 @@ export class PasswordUpdateRepository {
         userRecord.password,
       );
       if (!isPasswordValid) {
-        return fail({
-          message: t("errors.incorrect_password"),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        const response = withRouteFailureSource(
+          fail({
+            message: t("errors.incorrect_password"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          }),
+          "handler-result",
+          "password-update-incorrect-password",
+        );
+        logger.info(OperationalOutcome.PASSWORD_UPDATE_CREDENTIAL_REFUSED, {
+          reason: "incorrect_password",
         });
+        markHttpRefusalReported(response);
+        return response;
       }
 
       // Two-factor auth is not implemented — no TOTP code is checked here (a
