@@ -67,7 +67,10 @@ import {
 import { verifyChatFileSignature } from "../../../../storage/signed-file-url";
 import { hasSignedFileParams } from "../../../../storage/signed-file-url-params";
 import { findDeletedThreadNamespaces } from "../../../../storage/storage-purge/thread-deletion";
-import { buildStorageFilePath } from "../../../../storage/storage-url";
+import {
+  buildStorageFilePath,
+  parseStorageFileRef,
+} from "../../../../storage/storage-url";
 import { THREAD_TOMBSTONES_LIVE_AT } from "../../../../storage/thread-orphan-sweep/constants";
 import { findReferencedNamespaces } from "../../../../storage/thread-orphan-sweep/references";
 import { isThreadNamespaceCandidate } from "../../../../storage/thread-orphan-sweep/selection";
@@ -740,9 +743,14 @@ export class ChatFileRepository {
                 request,
               ))
           ) {
+            const canonicalFileUrl = `https://in-process.invalid${buildStorageFilePath(data.threadId, data.filename)}`;
+            // Callers like POST .../signed-urls forward their own request, whose
+            // URL is not the file path; fall back to the canonical file path so
+            // attachmentTargetTag still hashes `{threadId}/{filename}`.
             const targetUrl =
-              request?.url ??
-              `https://in-process.invalid${buildStorageFilePath(data.threadId, data.filename)}`;
+              request && parseStorageFileRef(request.url)
+                ? request.url
+                : canonicalFileUrl;
             const boundedCaller =
               inProcessCaller
                 ?.replace(/[^a-z0-9._:/ -]/gi, "")
@@ -804,7 +812,10 @@ export class ChatFileRepository {
                 ),
               ].slice(0, 5),
             };
-            const requestEvidence = describeAttachmentRequest(request);
+            const requestEvidence = describeAttachmentRequest(
+              request,
+              data.threadId,
+            );
             const isExpiredIncognitoImageLoad =
               request !== undefined &&
               data.threadId !== SKILL_AVATAR_STORAGE_NAMESPACE &&
@@ -980,7 +991,14 @@ export class ChatFileRepository {
             refusalDetail: {
               ...requestEvidence,
               attachmentTargetTag: request
-                ? await attachmentTargetTag(request.url, request.url)
+                ? await attachmentTargetTag(
+                    parseStorageFileRef(request.url)
+                      ? request.url
+                      : `https://in-process.invalid${buildStorageFilePath(data.threadId, data.filename)}`,
+                    parseStorageFileRef(request.url)
+                      ? request.url
+                      : `https://in-process.invalid${buildStorageFilePath(data.threadId, data.filename)}`,
+                  )
                 : null,
               leadMatchesFile: fileMetadata.leadId
                 ? user.leadId === fileMetadata.leadId
@@ -1081,7 +1099,7 @@ export class ChatFileRepository {
             threadRootFolderId: thread.rootFolderId,
             filename: data.filename,
             refusalDetail: {
-              ...describeAttachmentRequest(request),
+              ...describeAttachmentRequest(request, data.threadId),
               moderationStatus: thread.moderationStatus,
               hasParentFolder: thread.folderId !== null,
               leadMatchesThread:

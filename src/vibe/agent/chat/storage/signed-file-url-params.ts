@@ -10,7 +10,7 @@
  * parameters so the middleware and the client can recognise them.
  */
 
-import { parseStorageFileRef } from "./storage-url";
+import { isStorageThreadUuid, parseStorageFileRef } from "./storage-url";
 
 export const SIGNED_FILE_EXPIRES_PARAM = "fileExpires";
 export const SIGNED_FILE_SIG_PARAM = "fileSig";
@@ -63,11 +63,14 @@ export function withSignedFileParams(
 export function signableChatFilePath(
   src: string | null | undefined,
 ): string | null {
-  if (
-    !src?.startsWith("/") ||
-    src.startsWith("//") ||
-    !parseStorageFileRef(src)
-  ) {
+  if (!src?.startsWith("/") || src.startsWith("//")) {
+    return null;
+  }
+  const ref = parseStorageFileRef(src);
+  // The file-serving route validates `threadId` as a UUID, so a link with a
+  // non-UUID segment (e.g. a model placeholder in markdown) can never be
+  // signed or served (prod sUN6KoQPq0IQePLc / NEkR_T2yo_xqBTT5).
+  if (!ref || !isStorageThreadUuid(ref.threadId)) {
     return null;
   }
   const queryIndex = src.indexOf("?");

@@ -82,6 +82,16 @@ const UUID_EXACT = new RegExp(`^${UUID_SOURCE}$`);
 const FILE_ID_NAME_EXACT = new RegExp(`^${UUID_SOURCE}\\.[A-Za-z0-9]+$`);
 
 /**
+ * True when `threadId` has the UUID shape required by the file-serving route
+ * (`threads/files/[threadId]/[filename]`). All real namespaces (thread ids,
+ * incognito ids, standalone tool ids and `SKILL_AVATAR_STORAGE_NAMESPACE`)
+ * are UUIDs.
+ */
+export function isStorageThreadUuid(threadId: string): boolean {
+  return UUID_EXACT.test(threadId);
+}
+
+/**
  * Storage links in an answer whose thread segment is not a UUID while the
  * filename is a `{fileId}.{ext}`: the model garbled the thread id while
  * copying a tool result's link (prod Ggx4MJnwx2V3obRc 2026-12-18, a 36-char

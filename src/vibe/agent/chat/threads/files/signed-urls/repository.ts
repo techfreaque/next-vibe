@@ -19,6 +19,7 @@ import { getStorageAdapter } from "../../../storage";
 import { signChatFileUrl } from "../../../storage/signed-file-url";
 import {
   buildStorageFilePath,
+  isStorageThreadUuid,
   parseStorageFileRef,
 } from "../../../storage/storage-url";
 import { ChatFileRepository } from "../[threadId]/[filename]/repository";
@@ -59,7 +60,7 @@ export class SignedChatFileUrlsRepository {
     const missingReasons: Record<string, number> = {};
     for (const path of new Set(data.paths)) {
       const ref = parseStorageFileRef(path);
-      if (!ref) {
+      if (!ref || !isStorageThreadUuid(ref.threadId)) {
         recordMissingReason(missingReasons, "not-available");
         continue;
       }

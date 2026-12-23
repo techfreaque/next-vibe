@@ -108,6 +108,11 @@ describe("client side of signed links", () => {
     expect(signableChatFilePath(`//other.example${path}`)).toBeNull();
     expect(signableChatFilePath("blob:https://example.com/1234")).toBeNull();
     expect(signableChatFilePath("/images/logo.png")).toBeNull();
+    expect(
+      signableChatFilePath(
+        "/api/en-GLOBAL/vibe/agent/chat/threads/files/not-a-uuid/audio.mp3",
+      ),
+    ).toBeNull();
     expect(signableChatFilePath(`${path}?fileExpires=1&fileSig=${"a".repeat(64)}`)).toBeNull();
     expect(signableChatFilePath(null)).toBeNull();
   });

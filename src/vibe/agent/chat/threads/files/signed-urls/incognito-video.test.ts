@@ -1,10 +1,13 @@
-import { expect, spyOn, test } from "bun:test";
+import { expect, mock, spyOn, test } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { type FileMetadata, getStorageAdapter } from "../../../storage";
 import { buildStorageFilePath } from "../../../storage/storage-url";
+import { ChatFileRepository } from "../[threadId]/[filename]/repository";
 import { SignedChatFileUrlsRepository } from "./repository";
 
 test("recovery verifies the exact settled video and its browser owner without opening the media", async () => {
@@ -80,5 +83,94 @@ test("recovery verifies the exact settled video and its browser owner without op
   } finally {
     files.mockRestore();
     stat.mockRestore();
+  }
+});
+
+test("non-UUID threadId paths are rejected before storage lookup or error logging", async () => {
+  const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason");
+  const baseLogger = createEndpointLogger(false, defaultLocale);
+  const error = mock<EndpointLogger["error"]>();
+  const logger: EndpointLogger = { ...baseLogger, error };
+  try {
+    const result = await SignedChatFileUrlsRepository.sign(
+      {
+        paths: [
+          "/api/en-GLOBAL/vibe/agent/chat/threads/files/not-a-uuid/audio.mp3",
+        ],
+      },
+      {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      logger,
+      defaultLocale,
+      new Request(
+        "https://unbottled.ai/api/en-GLOBAL/vibe/agent/chat/threads/files/signed-urls",
+        { method: "POST" },
+      ),
+    );
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        urls: [],
+        missingReasons: { "not-available": 1 },
+      },
+    });
+    expect(lookup).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+  } finally {
+    lookup.mockRestore();
+  }
+});
+
+test("missing UUID file via signed-urls still records attachmentTargetTag and refererThreadMatchesAttachment", async () => {
+  const threadId = crypto.randomUUID();
+  const filename = `${crypto.randomUUID()}.mp3`;
+  const storage = getStorageAdapter();
+  const getMeta = spyOn(storage, "getFileMetadata").mockResolvedValue(null);
+  const listFiles = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
+  const baseLogger = createEndpointLogger(false, defaultLocale);
+  const error = mock<EndpointLogger["error"]>();
+  const logger: EndpointLogger = { ...baseLogger, error };
+  try {
+    const request = new Request(
+      "https://unbottled.ai/api/en-GLOBAL/vibe/agent/chat/threads/files/signed-urls",
+      {
+        method: "POST",
+        headers: {
+          referer: `https://unbottled.ai/en-GLOBAL/threads/private/${threadId}`,
+          "sec-fetch-site": "same-origin",
+          "sec-fetch-dest": "empty",
+        },
+      },
+    );
+    await SignedChatFileUrlsRepository.sign(
+      { paths: [buildStorageFilePath(threadId, filename)] },
+      {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      logger,
+      defaultLocale,
+      request,
+    );
+    const expectedUrl = `https://in-process.invalid${buildStorageFilePath(threadId, filename)}`;
+    const expectedTag = await attachmentTargetTag(expectedUrl, expectedUrl);
+    expect(error).toHaveBeenCalledWith(
+      "Chat file not found: no thread row and no file metadata",
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({
+          attachmentTargetTag: expectedTag,
+          refererThreadMatchesAttachment: true,
+        }),
+      }),
+    );
+  } finally {
+    getMeta.mockRestore();
+    listFiles.mockRestore();
   }
 });
