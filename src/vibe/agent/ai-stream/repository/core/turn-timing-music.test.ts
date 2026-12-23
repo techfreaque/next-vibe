@@ -61,3 +61,58 @@ it.each([false, true])(
     }
   },
 );
+
+it("attributes slow sound-effect Venice wait (incl. content refusal) to venice-ai (DdkQYqjKiD5tCXwM)", () => {
+  const toolCallId = "sound-fx-render";
+  const toolName = "execute-tool";
+  const input = { toolName: "generate_sound_effect", input: {} };
+  const attempts = [
+    {
+      provider: "venice-ai",
+      model: "elevenlabs-sound-effects-v2",
+      elapsedMs: 121_000,
+      outcome: "content-refusal" as const,
+      requestId: "req-venice-sfx",
+    },
+  ];
+  recordMediaToolTiming(toolCallId, {
+    tool: "generate_sound_effect",
+    attempts,
+  });
+
+  const timing = new TurnTiming(0);
+  timing.startStep(0);
+  timing.sdkStepEnded(
+    0,
+    123_681,
+    2_409,
+    { [toolCallId]: 121_261 },
+    {
+      toolCalls: [{ toolCallId, toolName, input }],
+      content: [
+        { type: "tool-result", toolCallId, toolName, input, output: {} },
+      ],
+    },
+  );
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = mock<typeof logger.warn>(() => undefined);
+  timing.log(
+    { ...logger, warn },
+    ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+    "nano-gpt",
+    undefined,
+  );
+
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn.mock.calls[0]?.[0]).toBe(
+    "[AI Stream] Slow upstream wait: venice-ai",
+  );
+  expect(warn.mock.calls[0]?.[1]).toMatchObject({
+    slowPhase: "tool-execution",
+    slowCause: "generate_sound_effect",
+    upstreamMs: 121_000,
+    slowTurnTiming: {
+      mediaTool: { tool: "generate_sound_effect", attempts },
+    },
+  });
+});

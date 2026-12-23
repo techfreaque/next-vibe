@@ -151,6 +151,10 @@ export type MediaToolTiming =
       attempts: MediaProviderAttempt[];
     }
   | {
+      tool: "generate_sound_effect";
+      attempts: MediaProviderAttempt[];
+    }
+  | {
       tool: "text-to-speech";
       storeMs: number;
       attempts: MediaProviderAttempt[];

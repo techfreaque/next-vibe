@@ -39,6 +39,10 @@ import {
   checkMediaBalance,
   deductMediaCredits,
 } from "../shared/media-generation";
+import {
+  type MediaProviderAttempt,
+  recordMediaToolTiming,
+} from "../shared/media-tool-timing";
 import { SOUND_EFFECT_ALIAS } from "./constants";
 import type {
   SoundEffectPostRequestOutput,
@@ -155,6 +159,7 @@ export class SoundEffectRepository {
       const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
       await onProgress?.("running");
       let providerJobId: string | undefined;
+      const providerStartedAt = performance.now();
       const generated = await generateSoundWithVenice({
         providerModel: model.providerModel,
         prompt,
@@ -167,6 +172,36 @@ export class SoundEffectRepository {
         logger,
         t,
         fetchImpl,
+      });
+      const providerElapsedMs = Math.round(
+        performance.now() - providerStartedAt,
+      );
+      const outcome: MediaProviderAttempt["outcome"] = !generated.success
+        ? "failed"
+        : !generated.data.ok
+          ? generated.data.failure.kind === "contentRejected"
+            ? "content-refusal"
+            : "failed"
+          : undefined;
+      const requestId =
+        generated.success && generated.data.ok
+          ? generated.data.result.providerJobId
+          : generated.success &&
+              !generated.data.ok &&
+              generated.data.failure.kind === "contentRejected"
+            ? (generated.data.failure.providerRequestId ?? providerJobId)
+            : providerJobId;
+      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+        tool: "generate_sound_effect",
+        attempts: [
+          {
+            provider: model.apiProvider,
+            model: model.providerModel,
+            elapsedMs: providerElapsedMs,
+            ...(requestId ? { requestId } : {}),
+            ...(outcome ? { outcome } : {}),
+          },
+        ],
       });
       if (!generated.success) {
         return generated;

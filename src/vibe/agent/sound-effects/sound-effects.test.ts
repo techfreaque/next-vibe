@@ -39,6 +39,7 @@ import { agentEnv } from "../env";
 import * as envAvailability from "../env-availability";
 import { ApiProvider, getFreeTierCreditRatio } from "../models/models";
 import { TARGET_NET_MARGIN } from "../models/provider-margin";
+import { takeMediaToolTiming } from "../shared/media-tool-timing";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import {
@@ -252,6 +253,7 @@ describe("Venice sound effect (recorded)", () => {
         { preconnect: fetch.preconnect },
       ),
     );
+    const toolCallId = `sound-fx-refusal-${crypto.randomUUID()}`;
     const result = await SoundEffectRepository.generate(
       definition.POST.requestSchema.parse({
         prompt: "A single wooden door knock",
@@ -263,11 +265,22 @@ describe("Venice sound effect (recorded)", () => {
       t,
       {
         ...makeHeadlessContext(undefined, undefined, "UTC"),
+        callerToolCallId: toolCallId,
         currentToolMessageId: crypto.randomUUID(),
       },
     );
     expect(result.success).toBe(false);
     expect(!result.success && hasReportedHttpRefusal(result)).toBe(true);
+    expect(takeMediaToolTiming(toolCallId)).toEqual({
+      tool: "generate_sound_effect",
+      attempts: [
+        expect.objectContaining({
+          provider: ApiProvider.VENICE_AI,
+          outcome: "content-refusal",
+          requestId: "fixture-policy",
+        }),
+      ],
+    });
     expect(info.mock.calls.filter(([message]) =>
       message === OperationalOutcome.VENICE_SOUND_EFFECT_POLICY_REFUSED,
     )).toEqual([
