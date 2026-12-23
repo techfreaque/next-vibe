@@ -90,6 +90,7 @@ import {
   resolveMediaSource,
   withStoredFilesHint,
 } from "../shared/media-generation";
+import { normalizeReferenceImageSource } from "../shared/media-input-normalize";
 import {
   providerJobFailures,
   type SlowProviderJob,
@@ -254,6 +255,36 @@ function logRatioMismatch(
       },
     });
   }
+}
+
+/**
+ * Clear user-facing refusal naming the model that refused and which
+ * uncensored models can handle the request (filtered to image-input models
+ * when editing a reference). Never labels OPEN/filtered models as uncensored.
+ */
+function formatContentPolicyRefusal(
+  model: { id: string; name: string; content: string },
+  hasReference: boolean,
+  user: JwtPayloadType,
+  environment: Awaited<ReturnType<typeof getEnvAvailability>>,
+  t: ImageGenerationT,
+): string {
+  const uncensored = filterImageGenModels(null, user, environment).filter(
+    (candidate) => candidate.content === ContentLevel.UNCENSORED,
+  );
+  const pool = hasReference
+    ? uncensored.filter((candidate) => candidate.inputs.includes("image"))
+    : uncensored;
+  const alternatives = lessFilteredModelNames(
+    pool.length > 0 ? pool : uncensored,
+    model,
+  );
+  return alternatives
+    ? t("post.errors.modelRefusedWithAlternatives", {
+        model: model.name,
+        models: alternatives,
+      })
+    : t("post.errors.modelRefused", { model: model.name });
 }
 
 /**
@@ -1151,7 +1182,7 @@ export class ImageGenerationRepository {
           return generationResult;
         }
         if (
-          imageRoute.content === ContentLevel.MAINSTREAM &&
+          imageRoute.apiProvider !== ApiProvider.UNBOTTLED &&
           classifyImageProviderError(generationResult.message) ===
             ImageProviderFailureKind.CONTENT_POLICY
         ) {
@@ -1162,7 +1193,13 @@ export class ImageGenerationRepository {
               creditCost: 0,
               refusal: {
                 kind: "contentPolicy",
-                message: generationResult.message,
+                message: formatContentPolicyRefusal(
+                  imageRoute,
+                  Boolean(inputMediaUrl),
+                  user,
+                  environment,
+                  t,
+                ),
               },
             },
             { isErrorResponse: true },
@@ -1317,12 +1354,26 @@ export class ImageGenerationRepository {
             { isErrorResponse: true },
           );
         }
+        const refusalMessage =
+          refusal.kind === "contentPolicy" &&
+          refusal.message === t("post.errors.providerPromptRejected")
+            ? formatContentPolicyRefusal(
+                imageRoute,
+                Boolean(inputMediaUrl),
+                user,
+                environment,
+                t,
+              )
+            : refusal.message;
         return success(
           {
             imageUrl: "",
             creditCost: generationResult.data.creditCost ?? 0,
             modelUsed: imageRoute.id,
-            refusal,
+            refusal: {
+              ...refusal,
+              message: refusalMessage,
+            },
           },
           { isErrorResponse: true },
         );
@@ -1439,7 +1490,13 @@ export class ImageGenerationRepository {
               modelUsed: modelConfig.id,
               refusal: {
                 kind: "contentPolicy",
-                message: t("post.errors.providerPromptRejected"),
+                message: formatContentPolicyRefusal(
+                  modelConfig,
+                  Boolean(data.inputMediaUrl),
+                  user,
+                  environment,
+                  t,
+                ),
               },
             },
             { isErrorResponse: true },
@@ -1654,15 +1711,21 @@ export class ImageGenerationRepository {
             })
           : { usable: true, source: resolved };
       if (prepared.usable) {
-        const { source } = prepared;
+        const normalized = await normalizeReferenceImageSource(
+          prepared.source,
+          logger,
+        );
+        const { source } = normalized;
         const bytes =
-          source.kind === "remote"
+          normalized.bytes ??
+          (source.kind === "remote"
             ? null
             : typeof source.data === "string"
               ? Buffer.from(source.data, "base64")
-              : source.data;
-        const dimensions = bytes ? readImageDimensions(bytes) : null;
-        if (bytes) {
+              : source.data);
+        const dimensions =
+          normalized.dimensions ?? (bytes ? readImageDimensions(bytes) : null);
+        if (bytes && !normalized.normalized) {
           const type = sniffReferenceImageType(bytes);
           if (
             (type === "image/png" ||
@@ -1911,7 +1974,13 @@ export class ImageGenerationRepository {
             modelUsed: modelConfig.id,
             refusal: {
               kind: "contentPolicy",
-              message: t("post.errors.providerPromptRejected"),
+              message: formatContentPolicyRefusal(
+                modelConfig,
+                Boolean(data.inputMediaUrl),
+                user,
+                await getEnvAvailability(),
+                t,
+              ),
             },
           },
           { isErrorResponse: true },

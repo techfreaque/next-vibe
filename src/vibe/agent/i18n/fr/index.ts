@@ -2111,7 +2111,7 @@ export const translations: typeof enTranslations = {
         wan22EnhancedUncensored:
           "La version ouverte de Wan 2.2 proposée par Venice.ai pour animer une image sans restriction. Il lui faut une image de départ, qu'il garde comme première image avant de l'animer en un clip de 5 ou 8 secondes en 480p ou 720p, sans son. Scènes explicites autorisées. Moins cher à la seconde que Wan 3.0 Uncensored. Niveau Non censuré, réservé aux 18 ans et plus.",
         seedream55Uncensored:
-          "Réservé aux adultes. Seedream 5.5 de ByteDance crée à partir d’un texte une image de deux mégapixels portant un filigrane IA visible. Les scènes explicites pour adultes sont possibles. AI/ML API applique ses propres règles et peut refuser une image pour des raisons de droit d’auteur.",
+          "Réservé aux adultes. Seedream 5.5 de ByteDance crée à partir d'un texte ou d'une image de référence une image de deux mégapixels portant un filigrane IA visible. Les scènes explicites pour adultes sont possibles, mais AI/ML API filtre les requêtes : environ 9 % sont refusées (~5 % selon la politique d'utilisation, ~4 % pour droits d'auteur, sur 1 632 requêtes). Les essais refusés ne coûtent rien. Niveau Ouvert, filtré par AI/ML API.",
         hailuo3Max:
           "Hailuo 3 Max de MiniMax, un entraînement plus rapide de Hailuo 3. Clips de 5 à 15 secondes en 768p ou 480p, avec contrôle de la première et de la dernière image, sans son. Bien moins cher que Hailuo 3. À prendre pour les itérations rapides ; Hailuo 3 ajoute la 2K et l'audio natif. Niveau Ouvert, pas de contenu explicite.",
         runwayGen45:

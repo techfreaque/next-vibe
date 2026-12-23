@@ -28,7 +28,9 @@ export type ImageProviderFailureKindValue =
 
 const CONTENT_POLICY_PATTERNS: readonly RegExp[] = [
   /safety (system|filter|checker|policy|reasons?)/i,
+  /\bimage_safety\b/i,
   /content[ _-]?(policy|filter|moderation|violation)/i,
+  /usage[ _-]policy/i,
   /moderation/i,
   /\bnsfw\b/i,
   /inappropriate/i,
@@ -84,8 +86,9 @@ const OUTAGE_PATTERNS: readonly RegExp[] = [
   /try new api call/i,
   /\bapi request failed\b/i,
   // AI/ML API Gemini edits: "The provider completed without returning any
-  // image output (HTTP 500)".
+  // image output (HTTP 500)" or "No images generated".
   /without returning any image output/i,
+  /\bno images? generated\b/i,
 ];
 
 /**

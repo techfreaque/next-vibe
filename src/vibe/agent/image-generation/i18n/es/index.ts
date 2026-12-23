@@ -179,6 +179,10 @@ export const translations: typeof enTranslations = {
         "El filtro de contenido del proveedor de imágenes rechazó este prompt: {{error}}. Este modelo volverá a rechazar el mismo prompt, así que no lo envíes sin cambios. Reformula el prompt. No se te cobró nada.",
       providerPromptRejected:
         "El proveedor de imágenes rechazó la descripción. Reformúlala o elige otro modelo. No se te han cobrado créditos.",
+      modelRefusedWithAlternatives:
+        "{{model}} rechazó esta solicitud por su política de contenido. No se te cobraron créditos. Modelos sin censura que pueden hacerlo: {{models}}.",
+      modelRefused:
+        "{{model}} rechazó esta solicitud por su política de contenido. Reformula la descripción o elige otro modelo. No se te cobraron créditos.",
       providerUsagePolicyRestricted:
         "El proveedor de imágenes restringió el acceso a este modelo conforme a su política de uso. No se te cobraron créditos.",
       providerRequestBlocked:

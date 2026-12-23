@@ -86,6 +86,7 @@ import {
   mediaSourceUrl,
   resolveMediaSource,
 } from "../shared/media-generation";
+import { normalizeReferenceImageSource } from "../shared/media-input-normalize";
 import { providerJobFailures } from "../shared/media-route-failover";
 import {
   type MediaProviderAttempt,
@@ -834,7 +835,12 @@ export class VideoGenerationRepository {
             return this.unusableReferenceLink(prepared.failure, t);
           }
           const readySource = prepared?.source ?? source;
-          const url = readySource ? mediaSourceUrl(readySource) : null;
+          const normalizedSource = readySource
+            ? (await normalizeReferenceImageSource(readySource, logger)).source
+            : null;
+          const url = normalizedSource
+            ? mediaSourceUrl(normalizedSource)
+            : null;
           if (!url) {
             return withRouteFailureSource(
               fail({
@@ -882,7 +888,10 @@ export class VideoGenerationRepository {
           return this.unusableReferenceLink(prepared.failure, t);
         }
         const readySource = prepared?.source ?? source;
-        const url = readySource ? mediaSourceUrl(readySource) : null;
+        const normalizedSource = readySource
+          ? (await normalizeReferenceImageSource(readySource, logger)).source
+          : null;
+        const url = normalizedSource ? mediaSourceUrl(normalizedSource) : null;
         if (!url) {
           return withRouteFailureSource(
             fail({

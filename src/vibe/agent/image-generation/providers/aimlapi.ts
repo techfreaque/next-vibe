@@ -37,7 +37,11 @@ import {
 import { parseRetryAfterMs } from "../../shared/retry-after";
 import { parseAspectRatio } from "../aspect-ratio";
 import { scopedTranslation } from "../i18n";
-import { isUndecodableImageReference } from "../provider-error";
+import {
+  classifyImageProviderError,
+  ImageProviderFailureKind,
+  isUndecodableImageReference,
+} from "../provider-error";
 import { aimlapiEndUserBlocks } from "./aimlapi-end-user-block";
 
 /**
@@ -996,14 +1000,30 @@ export async function generateWithAimlapi(params: {
           return refusal;
         }
         // A 400 refusal can arrive as plain text (no JSON body): the wording
-        // still decides. An HTTP 200 needs the parsed body.
-        const refusalKind = inputModeration
-          ? "inputModeration"
-          : response.status === 400 || (response.ok && data)
+        // still decides. An HTTP 200 needs the parsed body. Specific regexes
+        // preserve refusalKind telemetry; any other 400/200 content-policy
+        // wording falls back to the shared classifier so provider safety
+        // refusals (e.g. Google Gemini, OpenAI, Seedream) are classified once
+        // and never logged as provider errors.
+        const matchedPolicyRefusal =
+          response.status === 400 || (response.ok && data)
             ? AIMLAPI_POLICY_REFUSALS.find(({ pattern }) =>
                 pattern.test(errorMessage.trim()),
               )?.kind
             : undefined;
+        const refusalKind = inputModeration
+          ? "inputModeration"
+          : (matchedPolicyRefusal ??
+            ((response.status === 400 || (response.ok && data)) &&
+            moderationStage === undefined &&
+            !errorMessage.trimStart().startsWith("{") &&
+            !isAimlapiInvalidParameter(response.status, errorMessage) &&
+            !isUndecodableImageReference(errorMessage) &&
+            !isAimlapiStagingFailure(errorMessage) &&
+            classifyImageProviderError(errorMessage) ===
+              ImageProviderFailureKind.CONTENT_POLICY
+              ? "contentPolicy"
+              : undefined));
         if (refusalKind) {
           const providerRequestId =
             providerJobId ??

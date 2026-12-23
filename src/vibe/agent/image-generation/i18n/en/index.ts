@@ -176,6 +176,10 @@ export const translations = {
         "The image provider's content filter refused this prompt: {{error}}. This model will refuse the same prompt again, so do not send it unchanged. Rephrase the prompt. You were not charged.",
       providerPromptRejected:
         "The image provider rejected this prompt. Try a different prompt or model. No credits were charged.",
+      modelRefusedWithAlternatives:
+        "{{model}} refused this request under its content policy. No credits were charged. Uncensored models that can handle it: {{models}}.",
+      modelRefused:
+        "{{model}} refused this request under its content policy. Try a different prompt or model. No credits were charged.",
       providerUsagePolicyRestricted:
         "The image provider restricted access to this model under its usage policy. No credits were charged.",
       providerRequestBlocked:

@@ -337,7 +337,7 @@ describe("AI/ML API Seedream 5.5 Uncensored (recorded)", () => {
           creditCost: 0,
           refusal: {
             kind: "contentPolicy",
-            message: t("post.errors.providerPromptRejected"),
+            message: expect.stringContaining("Seedream 5.5 (AI/ML API)"),
           },
         },
       });

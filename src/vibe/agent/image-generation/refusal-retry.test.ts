@@ -62,7 +62,23 @@ it("prepares the same prompt and reference for an available uncensored edit mode
   expect(model?.inputs).toContain("image");
 });
 
-it("does not offer an uncensored retry for reference errors, open models or unavailable models", () => {
+it("offers an uncensored retry when an open filtered model refuses", () => {
+  const request = getImageRefusalRetry(
+    args,
+    { ...result, modelUsed: ImageGenModelId.SEEDREAM_5_5_UNCENSORED },
+    user,
+    availability,
+  );
+  expect(request).toMatchObject(args);
+  if (!request?.model) {
+    expect.unreachable("no uncensored edit model selected");
+  }
+  const model = getImageGenModelById(request.model);
+  expect(model?.content).toBe(ContentLevel.UNCENSORED);
+  expect(model?.inputs).toContain("image");
+});
+
+it("does not offer an uncensored retry for reference errors, uncensored models or unavailable models", () => {
   expect(getImageRefusalRetry(args, {
     ...result,
     refusal: { ...result.refusal, kind: "reference" },

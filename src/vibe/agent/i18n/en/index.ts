@@ -2100,7 +2100,7 @@ export const translations = {
         wan22EnhancedUncensored:
           "Venice.ai's open Wan 2.2 build for unrestricted image-to-video. Needs a start image, keeps it as frame one and animates it into a 5 or 8 second clip at 480p or 720p, no sound. Explicit scenes allowed. Costs less per second than Wan 3.0 Uncensored. Uncensored tier, 18+ only.",
         seedream55Uncensored:
-          "For adults 18 and over. ByteDance’s Seedream 5.5 turns text into a two-megapixel image with a visible AI watermark. It can render explicit adult scenes. AI/ML API applies its own content policy and may refuse an image on copyright grounds.",
+          "For adults 18 and over. ByteDance's Seedream 5.5 turns text or a reference image into a two-megapixel image with a visible AI watermark. It can render explicit adult scenes, but AI/ML API filters requests: about 9% are refused (~5% under usage policy, ~4% on copyright grounds, measured over 1,632 requests). Refused attempts cost nothing. Open tier, filtered by AI/ML API.",
         hailuo3Max:
           "MiniMax's Hailuo 3 Max, a faster training of Hailuo 3. Clips of 5 to 15 seconds at 768p or 480p with first and last frame control, no sound. Well below Hailuo 3's price. Pick it for quick iterations; Hailuo 3 adds 2K and native audio. Open tier, not explicit.",
         runwayGen45:

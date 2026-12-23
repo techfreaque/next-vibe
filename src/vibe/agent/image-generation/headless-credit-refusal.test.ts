@@ -163,7 +163,7 @@ it("preserves credit refusals, stops and policy decisions on the headless image 
           creditCost: 0,
           refusal: {
             kind: "contentPolicy",
-            message: t("post.errors.providerPromptRejected"),
+            message: expect.stringContaining("GPT-5 Mini"),
           },
         },
         { isErrorResponse: true },
@@ -171,7 +171,7 @@ it("preserves credit refusals, stops and policy decisions on the headless image 
     );
     expect(stream).toHaveBeenCalledTimes(4);
 
-    expect(await submit()).toEqual(
+    expect(await submit()).toMatchObject(
       success(
         {
           imageUrl: "",
@@ -179,7 +179,7 @@ it("preserves credit refusals, stops and policy decisions on the headless image 
           modelUsed: ImageGenModelId.GPT_5_IMAGE_MINI,
           refusal: {
             kind: "contentPolicy",
-            message: t("post.errors.providerPromptRejected"),
+            message: expect.stringContaining("GPT-5 Mini"),
           },
         },
         { isErrorResponse: true },

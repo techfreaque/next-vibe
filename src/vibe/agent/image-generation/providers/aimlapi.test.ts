@@ -241,11 +241,12 @@ describe("generateWithAimlapi", () => {
     expect(result.success).toBe(true);
   });
 
-  test("an error reply keeps the provider's words for the refusal classifier", async () => {
+  test("an HTTP 400 content policy reply is classified as a content-policy refusal, while other 400 errors keep the provider's words", async () => {
     const { fetchImpl } = scriptedFetch([
       json({ error: { name: "ProviderError", message: "Content policy violation" } }, 400),
+      json({ error: { name: "ProviderError", message: "Unsupported image format" } }, 400),
     ]);
-    const result = await generateWithAimlapi({
+    const policyResult = await generateWithAimlapi({
       providerModel: "aimlapi/seedream-5.5-uncensored",
       prompt: "x",
       logger,
@@ -253,8 +254,20 @@ describe("generateWithAimlapi", () => {
       safetyIdentifier,
       fetchImpl,
     });
-    expect(!result.success && result.message).toContain(
-      "Content policy violation (HTTP 400)",
+    expect(policyResult).toMatchObject({
+      success: true,
+      data: { imageUrl: "", refusal: { kind: "contentPolicy" } },
+    });
+    const otherResult = await generateWithAimlapi({
+      providerModel: "aimlapi/seedream-5.5-uncensored",
+      prompt: "x",
+      logger,
+      locale: "en-GLOBAL",
+      safetyIdentifier,
+      fetchImpl,
+    });
+    expect(!otherResult.success && otherResult.message).toContain(
+      "Unsupported image format (HTTP 400)",
     );
   });
 
@@ -1116,6 +1129,37 @@ describe("generateWithAimlapi", () => {
           providerRequestId: "fixture-plain-1",
         }),
       );
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+      info.mockRestore();
+    }
+  });
+
+  test("classifies Gemini IMAGE_SAFETY 400 refusal via shared policy classifier and counts once", async () => {
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    try {
+      const { fetchImpl } = scriptedFetch([
+        json({ error: { message: "Blocked by safety filter: IMAGE_SAFETY" } }, 400),
+      ]);
+      const result = await generateWithAimlapi({
+        providerModel: "google/gemini-nano-banana-3",
+        prompt: "fixture",
+        logger,
+        locale: "en-GLOBAL",
+        safetyIdentifier,
+        fetchImpl,
+      });
+      expect(result).toMatchObject({
+        success: true,
+        data: { imageUrl: "", refusal: { kind: "contentPolicy" } },
+      });
+      expect(
+        info.mock.calls.filter(
+          ([name]) => name === OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED,
+        ),
+      ).toHaveLength(1);
       expect(error).not.toHaveBeenCalled();
     } finally {
       error.mockRestore();

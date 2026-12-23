@@ -181,6 +181,10 @@ export const translations: typeof enTranslations = {
         "Il filtro dei contenuti del fornitore di immagini ha rifiutato questo prompt: {{error}}. Questo modello rifiuterà di nuovo lo stesso prompt, quindi non inviarlo invariato. Riformula il prompt. Non ti è stato addebitato nulla.",
       providerPromptRejected:
         "Il fornitore di immagini ha rifiutato la richiesta. Riformulala oppure scegli un altro modello. Non ti è stato addebitato alcun credito.",
+      modelRefusedWithAlternatives:
+        "{{model}} ha rifiutato questa richiesta per le sue norme sui contenuti. Non ti è stato addebitato alcun credito. Modelli senza censura adatti: {{models}}.",
+      modelRefused:
+        "{{model}} ha rifiutato questa richiesta per le sue norme sui contenuti. Riformula la richiesta o scegli un altro modello. Non ti è stato addebitato alcun credito.",
       providerUsagePolicyRestricted:
         "Il fornitore di immagini ha limitato l’accesso a questo modello in base alle sue regole di utilizzo. Non è stato addebitato alcun credito.",
       providerRequestBlocked:

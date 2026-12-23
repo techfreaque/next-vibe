@@ -2115,7 +2115,7 @@ export const translations: typeof enTranslations = {
         wan22EnhancedUncensored:
           "Versi terbuka Wan 2.2 dari Venice.ai untuk menghidupkan gambar tanpa batasan. Butuh gambar awal, menjadikannya frame pertama, lalu menganimasikannya jadi klip 5 atau 8 detik pada 480p atau 720p, tanpa suara. Adegan eksplisit boleh. Per detik lebih murah daripada Wan 3.0 Uncensored. Kelas tanpa sensor, khusus 18+.",
         seedream55Uncensored:
-          "Khusus usia 18 tahun ke atas. Seedream 5.5 dari ByteDance mengubah deskripsi teks menjadi gambar dua megapiksel dengan tanda air AI yang terlihat jelas. Model ini bisa membuat adegan eksplisit untuk orang dewasa. AI/ML API menerapkan aturan kontennya sendiri dan bisa menolak gambar, misalnya karena hak cipta.",
+          "Khusus usia 18 tahun ke atas. Seedream 5.5 dari ByteDance mengubah teks atau gambar referensi menjadi gambar dua megapiksel dengan tanda air AI yang terlihat jelas. Model ini bisa membuat adegan eksplisit dewasa, tetapi AI/ML API menyaring permintaan: sekitar 9% ditolak (~5% karena kebijakan penggunaan, ~4% karena hak cipta, diukur dari 1.632 permintaan). Percobaan yang ditolak tidak dikenai biaya. Kategori terbuka, disaring oleh AI/ML API.",
         hailuo3Max:
           "Hailuo 3 Max dari MiniMax adalah varian Hailuo 3 yang dilatih agar lebih cepat. Klip 5 sampai 15 detik pada 768p atau 480p, dengan kontrol bingkai awal dan akhir, tanpa suara. Biayanya jauh di bawah Hailuo 3. Cocok untuk mencoba variasi dengan cepat. Hailuo 3 mendukung resolusi 2K dan audio bawaan. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
         runwayGen45:

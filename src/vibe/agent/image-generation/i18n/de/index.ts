@@ -178,6 +178,10 @@ export const translations: typeof enTranslations = {
         "Der Inhaltsfilter des Bildanbieters hat diesen Prompt abgelehnt: {{error}}. Dieses Modell lehnt denselben Prompt erneut ab, schick ihn also nicht unverändert noch einmal. Formuliere den Prompt um. Es wurden keine Credits berechnet.",
       providerPromptRejected:
         "Der Bildanbieter hat die Eingabe abgelehnt. Formuliere sie um oder wähle ein anderes Modell. Es wurden keine Credits abgebucht.",
+      modelRefusedWithAlternatives:
+        "{{model}} hat diese Anfrage wegen seiner Inhaltsrichtlinien abgelehnt. Es wurden keine Credits abgebucht. Unzensierte Modelle dafür: {{models}}.",
+      modelRefused:
+        "{{model}} hat diese Anfrage wegen seiner Inhaltsrichtlinien abgelehnt. Formuliere den Prompt um oder wähle ein anderes Modell. Es wurden keine Credits abgebucht.",
       providerUsagePolicyRestricted:
         "Der Bildanbieter hat den Zugriff auf dieses Modell gemäß seinen Nutzungsrichtlinien eingeschränkt. Es wurden keine Credits abgebucht.",
       providerRequestBlocked:

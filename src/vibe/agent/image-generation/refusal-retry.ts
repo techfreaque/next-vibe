@@ -44,7 +44,7 @@ export function getImageRefusalRetry(
   const originalModel = result.modelUsed ?? request.data.model;
   if (
     !originalModel ||
-    getImageGenModelById(originalModel)?.content !== ContentLevel.MAINSTREAM
+    getImageGenModelById(originalModel)?.content === ContentLevel.UNCENSORED
   ) {
     return undefined;
   }

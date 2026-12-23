@@ -178,6 +178,10 @@ export const translations: typeof enTranslations = {
         "Filtr treści dostawcy obrazów odrzucił ten prompt: {{error}}. Ten model odrzuci ten sam prompt ponownie, więc nie wysyłaj go bez zmian. Przeredaguj prompt. Nie pobrano kredytów.",
       providerPromptRejected:
         "Dostawca obrazów odrzucił ten opis. Zmień go lub wybierz inny model. Nie pobraliśmy kredytów.",
+      modelRefusedWithAlternatives:
+        "Model {{model}} odrzucił tę prośbę ze względu na swoją politykę treści. Nie pobraliśmy kredytów. Modele bez cenzury, które to obsłużą: {{models}}.",
+      modelRefused:
+        "Model {{model}} odrzucił tę prośbę ze względu na swoją politykę treści. Zmień opis lub wybierz inny model. Nie pobraliśmy kredytów.",
       providerUsagePolicyRestricted:
         "Dostawca obrazów ograniczył dostęp do tego modelu zgodnie ze swoimi zasadami użytkowania. Nie pobrano żadnych kredytów.",
       providerRequestBlocked:

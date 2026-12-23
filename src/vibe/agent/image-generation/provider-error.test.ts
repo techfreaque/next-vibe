@@ -26,6 +26,9 @@ describe("classifyImageProviderError", () => {
       "The request failed because the input image 'content[1]' may contain real person.",
       // AI/ML API Seedance 2.5 Uncensored, paid trial 2026-12-06 (not charged)
       "Video provider error: The request failed because the output video may be related to copyright restrictions. Request id: 02179656512588700000000000000000000ffffc0a89bba1c35df",
+      // Google Gemini / AI/ML API policy refusals
+      "Request blocked: IMAGE_SAFETY",
+      "This request cannot be processed due to provider's usage policy violation.",
     ]) {
       expect(classifyImageProviderError(message)).toBe(
         ImageProviderFailureKind.CONTENT_POLICY,
@@ -43,6 +46,8 @@ describe("classifyImageProviderError", () => {
       "Provider returned a non-JSON response (HTTP 504): <html>",
       "No endpoints found for minimax/hailuo-3-max.",
       "No allowed providers are available for the selected model",
+      "The provider completed without returning any image output (HTTP 500)",
+      "No images generated",
     ]) {
       expect(classifyImageProviderError(message)).toBe(
         ImageProviderFailureKind.OUTAGE,

@@ -275,7 +275,11 @@ describe("same-model image route failover", () => {
       isErrorResponse: true,
       data: {
         modelUsed: nanoBananaPro,
-        refusal: { kind: "contentPolicy", message: expect.stringContaining("NSFW") },
+        creditCost: 0,
+        refusal: {
+          kind: "contentPolicy",
+          message: expect.stringContaining("Nano Banana Pro"),
+        },
       },
     });
     expect(aimlapi).not.toHaveBeenCalled();

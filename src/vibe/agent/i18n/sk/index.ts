@@ -2107,7 +2107,7 @@ export const translations: typeof enTranslations = {
         wan22EnhancedUncensored:
           "Otvorená verzia Wan 2.2 od Venice.ai na animovanie obrázkov bez obmedzení. Potrebuje štartovací obrázok, ponechá ho ako prvú snímku a rozpohybuje ho do klipu s dĺžkou 5 alebo 8 sekúnd v 480p alebo 720p, bez zvuku. Explicitné scény sú povolené. Za sekundu lacnejší než Wan 3.0 Uncensored. Patrí do kategórie bez cenzúry, len od 18 rokov.",
         seedream55Uncensored:
-          "Len pre dospelých. Seedream 5.5 od ByteDance vytvorí z textového opisu dvojmegapixelový obrázok s viditeľným označením AI. Dokáže zobraziť aj explicitné scény pre dospelých. AI/ML API uplatňuje vlastné pravidlá a môže obrázok odmietnuť napríklad pre autorské práva.",
+          "Len pre dospelých. Seedream 5.5 od ByteDance vytvorí z textu alebo referenčného obrázka dvojmegapixelový obrázok s viditeľným označením AI. Dokáže zobraziť explicitné scény pre dospelých, no AI/ML API filtruje požiadavky: približne 9 % je odmietnutých (~5 % pre pravidlá používania, ~4 % pre autorské práva, namerané na 1 632 požiadavkách). Odmietnuté pokusy nič nestoja. Otvorená kategória, filtrovaná cez AI/ML API.",
         hailuo3Max:
           "Hailuo 3 Max od MiniMax je rýchlejší variant Hailuo 3. Tvorí klipy od 5 do 15 sekúnd v 768p alebo 480p, podporuje prvý aj posledný záber a nemá zvuk. Stojí výrazne menej ako Hailuo 3. Hodí sa na rýchle skúšanie variantov. Hailuo 3 pridáva 2K aj zvuk. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
         runwayGen45:
