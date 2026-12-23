@@ -20,6 +20,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   hasReportedHttpRefusal,
   httpCallerForLogger,
@@ -1831,7 +1832,7 @@ export class SpeechToTextRepository {
     });
 
     if (!transcription) {
-      logger.warn("[STT] Empty transcription received", {
+      const emptyMeta = {
         model,
         providerJobId,
         outputPresent: Boolean(job.output),
@@ -1842,7 +1843,20 @@ export class SpeechToTextRepository {
         uploadDuration: uploadDuration ?? null,
         diarizationEnd: lastEnd,
         providerCostUsd,
-      });
+      };
+      // Eden AI completed cleanly and explicitly returned an empty transcript
+      // with zero diarization segments (silent audio or a brief mic tap, e.g.
+      // 0.23 s in prod mgeE5aTKd5umyWOM). Missing output, non-string text, or
+      // diarization segments without text remain a provider warning.
+      if (
+        Boolean(job.output) &&
+        typeof job.output?.text === "string" &&
+        entries.length === 0
+      ) {
+        logger.info(OperationalOutcome.STT_NO_SPEECH_DETECTED, emptyMeta);
+      } else {
+        logger.warn("[STT] Empty transcription received", emptyMeta);
+      }
     }
 
     return success({

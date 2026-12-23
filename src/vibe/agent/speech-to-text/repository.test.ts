@@ -1249,4 +1249,103 @@ describe("STT request cost", () => {
     expect(fixture.calls).toEqual([]);
     expect(fixture.deduction).not.toHaveBeenCalled();
   });
+
+  it("classifies an explicit Eden AI empty transcript with zero segments as STT_NO_SPEECH_DETECTED", async () => {
+    const fixture = setup();
+    spyOn(providers, "getEnvAvailability").mockResolvedValue({
+      ...availability,
+      nanoGPT: false,
+      edenAiStt: true,
+    });
+    spyOn(fixtures, "createFixtureFetch").mockReturnValue(
+      Object.assign(
+        async (input: RequestInfo | URL): Promise<Response> => {
+          const url = String(input);
+          if (url === EDEN_AI_URLS.upload) {
+            return Response.json({
+              file_id: "eden-file",
+              metadata: { duration: 0.23 },
+            });
+          }
+          expect(url).toBe(EDEN_AI_URLS.universalAiAsync);
+          return Response.json({
+            public_id: "eden-silent-job",
+            status: "success",
+            cost: "0.000023",
+            output: { text: "", diarization: { entries: [] } },
+          });
+        },
+        { preconnect: globalThis.fetch.preconnect },
+      ),
+    );
+
+    const result = await fixture.submit();
+    expect(result).toMatchObject({
+      success: true,
+      data: { response: { text: "" } },
+    });
+    expect(fixture.info).toHaveBeenCalledWith(
+      "[STT] Provider reported no speech in audio",
+      expect.objectContaining({
+        outputPresent: true,
+        textReported: true,
+        segmentCount: 0,
+        uploadDuration: 0.23,
+      }),
+    );
+    expect(fixture.warn).not.toHaveBeenCalledWith(
+      "[STT] Empty transcription received",
+      expect.anything(),
+    );
+  });
+
+  it("keeps warning when Eden AI omits output or reports diarization segments without text", async () => {
+    for (const jobPayload of [
+      { public_id: "eden-missing-output", status: "success", cost: "0.001" },
+      {
+        public_id: "eden-segments-no-text",
+        status: "success",
+        cost: "0.001",
+        output: {
+          text: "",
+          diarization: {
+            entries: [{ start_time: 0, end_time: 1.2, confidence: 0.9 }],
+          },
+        },
+      },
+    ]) {
+      const fixture = setup();
+      spyOn(providers, "getEnvAvailability").mockResolvedValue({
+        ...availability,
+        nanoGPT: false,
+        edenAiStt: true,
+      });
+      spyOn(fixtures, "createFixtureFetch").mockReturnValue(
+        Object.assign(
+          async (input: RequestInfo | URL): Promise<Response> => {
+            const url = String(input);
+            if (url === EDEN_AI_URLS.upload) {
+              return Response.json({
+                file_id: "eden-file",
+                metadata: { duration: 1.2 },
+              });
+            }
+            return Response.json(jobPayload);
+          },
+          { preconnect: globalThis.fetch.preconnect },
+        ),
+      );
+
+      const result = await fixture.submit();
+      expect(result).toMatchObject({
+        success: true,
+        data: { response: { text: "" } },
+      });
+      expect(fixture.warn).toHaveBeenCalledWith(
+        "[STT] Empty transcription received",
+        expect.objectContaining({ providerJobId: jobPayload.public_id }),
+      );
+      mock.restore();
+    }
+  });
 });

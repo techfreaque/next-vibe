@@ -556,6 +556,9 @@ export const OperationalOutcome = {
     "[Setup] Picked model has no servable route here, refused with its name",
   TTS_VOICE_LANGUAGE_UNSUPPORTED:
     "[Streaming TTS] Selected voice does not speak the requested language",
+  // The STT provider completed cleanly and explicitly returned an empty
+  // transcript with zero speech segments (e.g. silence or a 0.23 s mic tap).
+  STT_NO_SPEECH_DETECTED: "[STT] Provider reported no speech in audio",
   COMPACTING_INPUT_UNAFFORDABLE:
     "[Compacting] Input exceeded available credits before inference",
   COMPACTING_OVERSIZED_TEXT_CAPPED:
