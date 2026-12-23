@@ -1021,6 +1021,7 @@ export class StreamLoop implements StreamLoopState {
       errorType: StreamErrorType.STREAM_ERROR,
       parentId: ctx.lastParentId,
       sequenceId: ctx.lastSequenceId,
+      causeKey: "errors.contextTooLong",
     });
     return error;
   }
