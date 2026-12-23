@@ -2038,8 +2038,11 @@ function getEvidence(
     if (typeof operation !== "string" || typeof resolution !== "string") {
       return undefined;
     }
+    // First-occurrence (`summary: false`) and follow-up (`summary: true`)
+    // reports on the same page describe the same unverified repair class
+    // (prod RjaFmP1lp2iRyfQV + 0pLeLhGOgQKHDuyP). Keep `summary` in metadata
+    // without splitting one bug into two groups.
     return [
-      field("summary") === true,
       operation,
       resolution,
       field("translatedClass") === true,

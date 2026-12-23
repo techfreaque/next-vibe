@@ -2834,3 +2834,40 @@ it("groups localStorage/sessionStorage/cookie failures by platform, area, errorN
   expect(b).toBe(a);
   expect(quota).not.toBe(a);
 });
+
+it("groups dom-guard first-occurrence and summary reports together for the same repair class (prod RjaFmP1lp2iRyfQV + 0pLeLhGOgQKHDuyP)", () => {
+  const msg = "[client] [dom-guard] Foreign DOM mutation has an unverified repair";
+  const first = fingerprintFromEvidence("warn", null, msg, [
+    { locale: "en-GLOBAL" },
+    {
+      summary: false,
+      operation: "removeChild",
+      resolution: "alreadyDetached",
+      translatedClass: false,
+      extensionMarkers: "",
+    },
+  ]);
+  const summary = fingerprintFromEvidence("warn", null, msg, [
+    { locale: "en-GLOBAL" },
+    {
+      summary: true,
+      operation: "removeChild",
+      resolution: "alreadyDetached",
+      translatedClass: false,
+      extensionMarkers: "",
+    },
+  ]);
+  const translated = fingerprintFromEvidence("warn", null, msg, [
+    { locale: "en-GLOBAL" },
+    {
+      summary: true,
+      operation: "removeChild",
+      resolution: "alreadyDetached",
+      translatedClass: true,
+      extensionMarkers: "googleTranslateFrame",
+    },
+  ]);
+  expect(first).toBeDefined();
+  expect(summary).toBe(first);
+  expect(translated).not.toBe(first);
+});
