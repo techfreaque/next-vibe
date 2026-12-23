@@ -12,6 +12,7 @@ import {
   isAnswerHousekeepingCall,
   isThreadRenameCall,
   missingFinalAnswer,
+  needsReasoningOnlyAnswerRetry,
   promptOwesNoAnswer,
   stepLeavesToolResultsToAnswer,
 } from "./helpers";
@@ -262,5 +263,61 @@ describe("promptOwesNoAnswer", () => {
       ]),
     ).toBe(false);
     expect(promptOwesNoAnswer([user])).toBe(false);
+  });
+});
+
+// Prod 2026-12-23 (H4g9I5BKynq7WET3 / n2JStfd_lW6WxvB9): Obliteratus on Venice
+// stopped with finishReason "stop", reasoning tokens, and 0 content chars.
+describe("needsReasoningOnlyAnswerRetry", () => {
+  const base = {
+    finishReason: "stop",
+    finalStepToolCallCount: 0,
+    finalStepFileCount: 0,
+    finalStepReasoningTokens: 388,
+    finalStepReasoningText: "Working through the reply.",
+    turnHasAnswerText: false,
+    producedMedia: false,
+    emptyStepAfterTools: null,
+    needsAnswer: true,
+    forcedAnswerStepUsed: false,
+    hasProviderError: false,
+    isNativeSession: false,
+    pausedOrStopped: false,
+  };
+
+  it("triggers one recovery step for a reasoning-only stop without visible text", () => {
+    expect(needsReasoningOnlyAnswerRetry(base)).toBe(true);
+    expect(
+      needsReasoningOnlyAnswerRetry({
+        ...base,
+        finalStepReasoningTokens: 0,
+        finalStepReasoningText: "Reasoning text only",
+      }),
+    ).toBe(true);
+  });
+
+  it("does not retry length limits, non-reasoning empties, answered turns, or a second time", () => {
+    expect(
+      needsReasoningOnlyAnswerRetry({ ...base, finishReason: "length" }),
+    ).toBe(false);
+    expect(
+      needsReasoningOnlyAnswerRetry({
+        ...base,
+        finalStepReasoningTokens: 0,
+        finalStepReasoningText: undefined,
+      }),
+    ).toBe(false);
+    expect(
+      needsReasoningOnlyAnswerRetry({ ...base, turnHasAnswerText: true }),
+    ).toBe(false);
+    expect(
+      needsReasoningOnlyAnswerRetry({ ...base, forcedAnswerStepUsed: true }),
+    ).toBe(false);
+    expect(
+      needsReasoningOnlyAnswerRetry({ ...base, hasProviderError: true }),
+    ).toBe(false);
+    expect(
+      needsReasoningOnlyAnswerRetry({ ...base, needsAnswer: false }),
+    ).toBe(false);
   });
 });

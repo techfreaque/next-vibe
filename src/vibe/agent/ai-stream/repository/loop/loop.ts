@@ -187,6 +187,8 @@ import {
   endLoopNeedsAnswerStep,
   isAnswerHousekeepingCall,
   isThreadRenameCall,
+  needsReasoningOnlyAnswerRetry,
+  REASONING_ONLY_ANSWER_INSTRUCTIONS,
 } from "./helpers";
 import { extractMediaPrompt, onFilePart } from "./media-parts";
 import { checkNativeTurnAdmission } from "./native-admission";
@@ -1830,6 +1832,21 @@ export class StreamLoop implements StreamLoopState {
       this.wireBillingModel = languageModel;
     }
     let completion: GenerateTextEndEvent | undefined;
+    let primaryLastStep:
+      | {
+          finishReason: string;
+          toolCallCount: number;
+          fileCount: number;
+          reasoningTokens: number;
+          reasoningText: string | undefined;
+          stepCount: number;
+          usage: StepResult<ToolSet>["usage"];
+          providerMetadata: StepResult<ToolSet>["providerMetadata"];
+          response: StepResult<ToolSet>["response"];
+          files: StepResult<ToolSet>["files"];
+          text: StepResult<ToolSet>["text"];
+        }
+      | undefined;
     const streamResult = aiStreamText({
       model: languageModel,
       messages: withSdkImageFileParts(messages),
@@ -1971,6 +1988,20 @@ export class StreamLoop implements StreamLoopState {
             },
           },
         );
+        primaryLastStep = {
+          finishReason: stepResult.finishReason,
+          toolCallCount: stepResult.toolCalls.length,
+          fileCount: stepResult.files.length,
+          reasoningTokens:
+            stepResult.usage.outputTokenDetails.reasoningTokens ?? 0,
+          reasoningText: stepResult.reasoningText,
+          stepCount: stepNumber + 1,
+          usage: stepResult.usage,
+          providerMetadata: stepResult.providerMetadata,
+          response: stepResult.response,
+          files: stepResult.files,
+          text: stepResult.text,
+        };
         if (
           !tools &&
           !(
@@ -2246,6 +2277,340 @@ export class StreamLoop implements StreamLoopState {
         : {}),
     });
 
+    const primaryPump = await this.pumpStreamResult(streamResult, setPhase);
+    if (primaryPump.terminated) {
+      return;
+    }
+
+    let finalStreamResult = streamResult;
+    let finalSawFinish = primaryPump.sawFinish;
+    let finalCompletion = completion;
+
+    if (
+      primaryPump.sawFinish &&
+      !streamAbortController.signal.aborted &&
+      !this.taskDispatchStop &&
+      primaryLastStep !== undefined &&
+      needsReasoningOnlyAnswerRetry({
+        finishReason: primaryLastStep.finishReason,
+        finalStepToolCallCount: primaryLastStep.toolCallCount,
+        finalStepFileCount: primaryLastStep.fileCount,
+        finalStepReasoningTokens: primaryLastStep.reasoningTokens,
+        finalStepReasoningText: primaryLastStep.reasoningText,
+        turnHasAnswerText: ctx.turnHasAnswerText,
+        producedMedia:
+          primaryLastStep.fileCount > 0 ||
+          Boolean(ctx.dbWriter.lastGeneratedMediaUrl),
+        emptyStepAfterTools: ctx.emptyStepAfterTools,
+        needsAnswer: endLoopNeedsAnswerStep(this.p.toolExecutionContext),
+        forcedAnswerStepUsed: ctx.forcedAnswerStepUsed,
+        hasProviderError:
+          ctx.lastProviderErrorRecorded || ctx.lastProviderErrorText !== null,
+        isNativeSession: Boolean(this.p.nativeSession),
+        pausedOrStopped: Boolean(
+          ctx.reachedTurnStepLimit ||
+          ctx.reachedTurnCreditLimit ||
+          ctx.reachedRepeatedToolCall ||
+          ctx.reachedTruncatedToolCall ||
+          ctx.renameRepairsExhausted ||
+          ctx.drainHandoffBudget ||
+          ctx.sdkEndLoopStop,
+        ),
+      })
+    ) {
+      const recoveryStepOffset = primaryLastStep.stepCount;
+      const recoveryMessages: ModelMessage[] = [
+        ...this.lastPromptMessages,
+        { role: "system", content: REASONING_ONLY_ANSWER_INSTRUCTIONS },
+      ];
+      const recoveryBudget = await this.prepareReasoningOnlyRecoveryBudget(
+        recoveryMessages,
+        recoveryStepOffset,
+      );
+      if (recoveryBudget !== null) {
+        // Tool-free primary runs skipped onStepFinish; record the reasoning-only
+        // empty step now so its provider cost is absorbed and step accounting
+        // stays consistent across both runs.
+        if (
+          !tools &&
+          ctx.tokenStepCount === 0 &&
+          ctx.emptyModelSteps === 0 &&
+          ctx.providerCutSteps === 0
+        ) {
+          this.onStepFinish({
+            usage: primaryLastStep.usage,
+            finishReason: primaryLastStep.finishReason,
+            providerMetadata: primaryLastStep.providerMetadata,
+            response: primaryLastStep.response,
+            files: primaryLastStep.files,
+            text: primaryLastStep.text,
+            toolCallCount: 0,
+            toolNames: [],
+            requestedEndLoop: false,
+            endLoopOnlyRename: false,
+            onlyRenameCalls: false,
+            onlyHousekeepingCalls: false,
+          });
+        }
+        ctx.forcedAnswerStepUsed = true;
+        ctx.emptyStepAfterTools = null;
+        ctx.stepPricingStartedAt = Date.now();
+        ctx.activeProviderRequestId = null;
+        ctx.lastProviderErrorRecorded = false;
+        ctx.creditBudgetOutputTokens = recoveryBudget.maxOutputTokens ?? null;
+        this.lastPromptMessages = recoveryMessages;
+        logger.info(
+          "[AI Stream] Retrying once with a text-only answer step after reasoning-only stop",
+          {
+            model: this.p.model,
+            apiProvider: modelConfig.apiProvider,
+            providerModel: modelConfig.providerModel,
+            threadId: this.p.threadId,
+            reasoningTokens: primaryLastStep.reasoningTokens,
+            steps: ctx.tokenStepCount,
+          },
+        );
+        let recoveryCompletion: GenerateTextEndEvent | undefined;
+        const recoveryStreamResult = aiStreamText({
+          model: languageModel,
+          messages: withSdkImageFileParts(recoveryMessages),
+          onStepStart: ({ stepNumber }): void => {
+            this.repetitionRequestSettings = null;
+            this.finishedModelCall = null;
+            this.failoversAtStepStart = nanoGptRouteFailoversStarted(
+              this.failoverBillingModel,
+            );
+            this.p.timing?.startStep(recoveryStepOffset + stepNumber);
+          },
+          onChunk: ({ chunk }): void => {
+            if (
+              chunk.type === "tool-call" ||
+              chunk.type === "file" ||
+              (chunk.type === "tool-input-delta" && chunk.delta.length > 0) ||
+              ((chunk.type === "text-delta" ||
+                chunk.type === "reasoning-delta") &&
+                chunk.text.length > 0)
+            ) {
+              this.p.timing?.recordSdkOutput(chunk.type === "tool-call");
+            }
+          },
+          onLanguageModelCallStart: ({
+            temperature,
+            topP,
+            topK,
+            presencePenalty,
+            frequencyPenalty,
+            maxOutputTokens,
+            reasoning,
+            stopSequences,
+            messages: callMessages,
+            tools: callTools,
+          }): void => {
+            this.repetitionRequestSettings = {
+              temperature: temperature ?? null,
+              topP: topP ?? null,
+              topK: topK ?? null,
+              presencePenalty: presencePenalty ?? null,
+              frequencyPenalty: frequencyPenalty ?? null,
+              maxOutputTokens: maxOutputTokens ?? null,
+              reasoning: reasoning ?? null,
+              stopSequenceCount: stopSequences?.length ?? 0,
+              messageCount: callMessages.length,
+              lastMessageRole: callMessages.at(-1)?.role ?? null,
+              toolCount: callTools?.length ?? 0,
+            };
+          },
+          onLanguageModelCallEnd: ({
+            content,
+            finishReason,
+            usage,
+            responseId,
+            providerMetadata,
+          }): void => {
+            this.noteFinishedModelCall({
+              usage: {
+                inputTokens: usage.inputTokens,
+                outputTokens: usage.outputTokens,
+                totalTokens: usage.totalTokens,
+                inputTokenDetails: {
+                  cacheReadTokens: usage.inputTokenDetails.cacheReadTokens,
+                  cacheWriteTokens: usage.inputTokenDetails.cacheWriteTokens,
+                },
+                raw: usage.raw,
+              },
+              finishReason,
+              providerMetadata,
+              responseId,
+              text: content
+                .map((part) => (part.type === "text" ? part.text : ""))
+                .join(""),
+              toolCallCount: content.filter((part) => part.type === "tool-call")
+                .length,
+              files: content.flatMap((part) =>
+                part.type === "file"
+                  ? [{ mediaType: part.file.mediaType }]
+                  : [],
+              ),
+            });
+          },
+          onStepEnd: (stepResult): void => {
+            const { performance: step, stepNumber } = stepResult;
+            this.p.timing?.sdkStepEnded(
+              recoveryStepOffset + stepNumber,
+              step.stepTimeMs,
+              step.responseTimeMs,
+              step.toolExecutionMs,
+              {
+                toolCalls: stepResult.toolCalls,
+                content: stepResult.content,
+                providerCompletion: {
+                  finishReason: stepResult.finishReason,
+                  outputTokens: stepResult.usage.outputTokens,
+                  reasoningTokens:
+                    stepResult.usage.outputTokenDetails.reasoningTokens,
+                  hasText: stepResult.content.some(
+                    (part) =>
+                      part.type === "text" && part.text.trim().length > 0,
+                  ),
+                  firstOutputMs:
+                    step.timeToFirstOutputMs === undefined
+                      ? undefined
+                      : Math.round(step.timeToFirstOutputMs),
+                  longestOutputGapMs:
+                    step.timeBetweenOutputChunksMs === undefined
+                      ? undefined
+                      : Math.round(step.timeBetweenOutputChunksMs.max),
+                },
+              },
+            );
+            this.onStepFinish({
+              usage: stepResult.usage,
+              finishReason: stepResult.finishReason,
+              providerMetadata: stepResult.providerMetadata,
+              response: stepResult.response,
+              files: stepResult.files,
+              text: stepResult.text,
+              toolCallCount: 0,
+              toolNames: [],
+              requestedEndLoop: false,
+              endLoopOnlyRename: false,
+              onlyRenameCalls: false,
+              onlyHousekeepingCalls: false,
+            });
+          },
+          onEnd: (event): void => {
+            recoveryCompletion = event;
+          },
+          ...garbledGuardParams,
+          ...temperatureParam,
+          ...(recoveryBudget.maxOutputTokens !== undefined
+            ? { maxOutputTokens: recoveryBudget.maxOutputTokens }
+            : {}),
+          abortSignal: streamAbortController.signal,
+          system: this.lastPromptSystem
+            ? cachedSystemInstructions(this.lastPromptSystem)
+            : undefined,
+          allowSystemInMessages: true,
+          ...(Object.keys(providerOptions).length > 0
+            ? { providerOptions }
+            : {}),
+        });
+        const recoveryPump = await this.pumpStreamResult(
+          recoveryStreamResult,
+          setPhase,
+        );
+        if (recoveryPump.terminated) {
+          return;
+        }
+        finalStreamResult = recoveryStreamResult;
+        finalSawFinish = recoveryPump.sawFinish;
+        finalCompletion = recoveryCompletion;
+      }
+    }
+
+    setPhase("terminal");
+    // A dispatch refusal lets the SDK finish so the pump can consume the
+    // completed step before abort cleanup and settlement run.
+    if (this.taskDispatchStop && !streamAbortController.signal.aborted) {
+      streamAbortController.abort(this.taskDispatchStop);
+    }
+    if (
+      (!finalSawFinish || this.taskDispatchStop) &&
+      streamAbortController.signal.aborted
+    ) {
+      if (ttsHandler) {
+        ttsHandler.cancel();
+      }
+      if (!ctx.abortHandled) {
+        await this.runAbortHandler(
+          this.abortReasonAsError(streamAbortController.signal.reason),
+        );
+        ctx.abortHandled = true;
+      }
+      return;
+    }
+
+    // A provider can fail to start another step after completing an earlier
+    // one. Without a finish part, the end callback describes the earlier step.
+    await complete(
+      this,
+      finalStreamResult,
+      finalSawFinish ? finalCompletion : undefined,
+    );
+  }
+
+  private async prepareReasoningOnlyRecoveryBudget(
+    recoveryMessages: ModelMessage[],
+    stepNumber: number,
+  ): Promise<{ maxOutputTokens: number | undefined } | null> {
+    if (!(await this.canDispatchFollowup(false))) {
+      return null;
+    }
+    const priorPromptEstimate = await this.estimateStepInput(
+      [...this.lastPromptMessages],
+      this.lastPromptSystem,
+    );
+    const budgetModel = this.wireBillingModel
+      ? await getOpenUncensoredBudgetModel(
+          this.wireBillingModel,
+          this.p.modelConfig,
+          this.p.streamAbortController.signal,
+        )
+      : this.p.modelConfig;
+    const { cap, inputTokens } = await this.checkNextStepBudget(
+      recoveryMessages,
+      this.lastPromptSystem,
+      priorPromptEstimate,
+      stepNumber,
+      budgetModel,
+    );
+    if (cap.kind === "unaffordable") {
+      return null;
+    }
+    if (
+      !promptFitsContextWindow(inputTokens, this.p.modelConfig.contextWindow)
+    ) {
+      return null;
+    }
+    const held = await this.creditHolds.reserve({
+      inputTokens,
+      cap,
+      budgetModel,
+    });
+    if (held.kind !== "granted") {
+      return null;
+    }
+    if (!(await this.canDispatchFollowup(true))) {
+      return null;
+    }
+    return { maxOutputTokens: this.stepOutputBudget(inputTokens, held.cap) };
+  }
+
+  private async pumpStreamResult(
+    streamResult: ReturnType<typeof aiStreamText>,
+    setPhase: (phase: ActiveLoopPhase) => void,
+  ): Promise<{ sawFinish: boolean; terminated: boolean }> {
+    const { ctx, logger, streamAbortController, ttsHandler } = this.p;
     const reader = openCancellableStreamReader(
       streamResult.fullStream,
       streamAbortController.signal,
@@ -2301,7 +2666,7 @@ export class StreamLoop implements StreamLoopState {
             );
             ctx.abortHandled = true;
           }
-          return;
+          return { sawFinish, terminated: true };
         }
       }
     } catch (streamError) {
@@ -2336,7 +2701,7 @@ export class StreamLoop implements StreamLoopState {
             },
           );
         }
-        return;
+        return { sawFinish, terminated: true };
       }
 
       // Non-abort error: try the abort handler (handles e.g. "Client disconnected")
@@ -2344,7 +2709,7 @@ export class StreamLoop implements StreamLoopState {
         const { wasHandled } = await this.runAbortHandler(streamError);
         if (wasHandled) {
           ctx.abortHandled = true;
-          return;
+          return { sawFinish, terminated: true };
         }
       }
 
@@ -2356,32 +2721,7 @@ export class StreamLoop implements StreamLoopState {
       this.discardToolInputs();
       this.fallbackToolOutputs.close();
     }
-
-    setPhase("terminal");
-    // A dispatch refusal lets the SDK finish so the pump can consume the
-    // completed step before abort cleanup and settlement run.
-    if (this.taskDispatchStop && !streamAbortController.signal.aborted) {
-      streamAbortController.abort(this.taskDispatchStop);
-    }
-    if (
-      (!sawFinish || this.taskDispatchStop) &&
-      streamAbortController.signal.aborted
-    ) {
-      if (ttsHandler) {
-        ttsHandler.cancel();
-      }
-      if (!ctx.abortHandled) {
-        await this.runAbortHandler(
-          this.abortReasonAsError(streamAbortController.signal.reason),
-        );
-        ctx.abortHandled = true;
-      }
-      return;
-    }
-
-    // A provider can fail to start another step after completing an earlier
-    // one. Without a finish part, the end callback describes the earlier step.
-    await complete(this, streamResult, sawFinish ? completion : undefined);
+    return { sawFinish, terminated: false };
   }
 
   // ─── part pump ──────────────────────────────────────────────────────────────

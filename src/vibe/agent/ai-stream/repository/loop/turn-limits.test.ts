@@ -143,11 +143,13 @@ function makeToolLoop(params: {
   recording?: Array<{
     answer?: string;
     finalAnswer?: string[];
+    reasoning?: string;
+    reasoningTokens?: number;
     toolName?: string;
     args: Record<string, WidgetData> | string;
     additionalCalls?: { toolName: string; args: Record<string, WidgetData> }[];
     /** Provider finish reason of this step ("length": output limit hit). */
-    finishReason?: "length";
+    finishReason?: "length" | "stop";
     completionTokens?: number;
   }>;
   finalAnswerAfter?: number;
@@ -267,6 +269,23 @@ function makeToolLoop(params: {
             ],
           };
       const chunks = [
+        ...(recorded?.reasoning
+          ? [
+              {
+                id,
+                choices: [
+                  {
+                    index: 0,
+                    delta: {
+                      reasoning: recorded.reasoning,
+                      reasoning_content: recorded.reasoning,
+                    },
+                    finish_reason: null,
+                  },
+                ],
+              },
+            ]
+          : []),
         ...(recorded?.finalAnswer ?? (recorded?.answer ? [recorded.answer] : []))
           .map((content) => ({
             id,
@@ -280,7 +299,7 @@ function makeToolLoop(params: {
               index: 0,
               delta: {},
               finish_reason: finished
-                ? "stop"
+                ? (recorded?.finishReason ?? "stop")
                 : (recorded?.finishReason ??
                   params.toolFinishReason ??
                   "tool_calls"),
@@ -290,6 +309,13 @@ function makeToolLoop(params: {
             prompt_tokens: 200,
             completion_tokens: recorded?.completionTokens ?? 2_500,
             total_tokens: 200 + (recorded?.completionTokens ?? 2_500),
+            ...(recorded?.reasoningTokens !== undefined
+              ? {
+                  completion_tokens_details: {
+                    reasoning_tokens: recorded.reasoningTokens,
+                  },
+                }
+              : {}),
           },
         },
       ];
@@ -4963,3 +4989,110 @@ it.each([
     }
   },
 );
+
+it("retries once with a text-only answer step when a model stops after reasoning with no visible text", async () => {
+  // Prod 2026-12-23 (H4g9I5BKynq7WET3 / n2JStfd_lW6WxvB9): Obliteratus on
+  // Venice ended with finishReason "stop", reasoning tokens, and 0 content.
+  const veniceObliteratus = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.KIMI_K3_1_PRO_OBLITERATUS &&
+      option.apiProvider === ApiProvider.VENICE_AI,
+  );
+  if (!veniceObliteratus) {
+    expect.unreachable("missing Venice Kimi K3.1 Pro Obliteratus route");
+  }
+  const { loop, replay, requestBodies, warnings } = makeRenameReplay(
+    [
+      {
+        finalAnswer: [],
+        reasoning: "I should explain the result clearly.",
+        reasoningTokens: 388,
+        args: {},
+      },
+      {
+        finalAnswer: ["Here is the visible answer."],
+        args: {},
+      },
+    ],
+    false,
+    veniceObliteratus,
+  );
+
+  await loop.run();
+
+  expect(
+    warnings.mock.calls.filter(
+      ([message]) => message === "[AI Stream] Turn ended without answer text",
+    ),
+  ).toEqual([]);
+  expect(replay).toHaveBeenCalledTimes(2);
+  expect(loop.p.ctx.forcedAnswerStepUsed).toBe(true);
+  expect(loop.p.ctx.turnHasAnswerText).toBe(true);
+  expect(loop.p.ctx.emptyModelSteps).toBe(1);
+  expect(requestBodies[1]).toContain(
+    "Your previous response stopped after internal reasoning without writing any visible reply",
+  );
+  const recoveryBody = z
+    .object({ tools: z.array(z.json()).optional() })
+    .parse(JSON.parse(requestBodies[1] ?? "{}"));
+  expect(recoveryBody.tools).toBeUndefined();
+  expect(
+    warnings.mock.calls.some(
+      ([message]) => message === "[AI Stream] Turn ended without answer text",
+    ),
+  ).toBe(false);
+});
+
+it("stops after one reasoning-only recovery attempt and does not retry length stops", async () => {
+  const veniceObliteratus = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.KIMI_K3_1_PRO_OBLITERATUS &&
+      option.apiProvider === ApiProvider.VENICE_AI,
+  );
+  if (!veniceObliteratus) {
+    expect.unreachable("missing Venice Kimi K3.1 Pro Obliteratus route");
+  }
+  const repeated = makeRenameReplay(
+    [
+      {
+        finalAnswer: [],
+        reasoning: "First thought.",
+        reasoningTokens: 120,
+        args: {},
+      },
+      {
+        finalAnswer: [],
+        reasoning: "Second thought without answer.",
+        reasoningTokens: 80,
+        args: {},
+      },
+    ],
+    false,
+    veniceObliteratus,
+  );
+  await repeated.loop.run();
+  expect(repeated.replay).toHaveBeenCalledTimes(2);
+  expect(repeated.loop.p.ctx.forcedAnswerStepUsed).toBe(true);
+  expect(
+    repeated.warnings.mock.calls.some(
+      ([message]) => message === "[AI Stream] Turn ended without answer text",
+    ),
+  ).toBe(true);
+
+  const lengthStop = makeRenameReplay(
+    [
+      {
+        finalAnswer: [],
+        reasoning: "Ran out of output tokens.",
+        reasoningTokens: 2500,
+        finishReason: "length",
+        args: {},
+      },
+    ],
+    false,
+    veniceObliteratus,
+  );
+  await lengthStop.loop.run();
+  expect(lengthStop.replay).toHaveBeenCalledTimes(1);
+  expect(lengthStop.loop.p.ctx.forcedAnswerStepUsed).toBe(false);
+});

@@ -68,6 +68,18 @@ export const ANSWER_STEP_INSTRUCTIONS =
   "the thread.";
 
 /**
+ * Injected on the single tool-free recovery step when a model finishes with
+ * reasoning tokens and `finishReason: "stop"` but no visible reply
+ * (prod 2026-12-23 H4g9I5BKynq7WET3 / n2JStfd_lW6WxvB9: Obliteratus on
+ * Venice stopped after reasoning with 0 content chars).
+ */
+export const REASONING_ONLY_ANSWER_INSTRUCTIONS =
+  "Your previous response stopped after internal reasoning without writing " +
+  "any visible reply (thinking is not visible to the user). Tools are " +
+  "disabled now. Write your final answer to the user's last message in " +
+  "plain text now.";
+
+/**
  * Whether this stream must end on visible answer text: interactive turns do.
  * Background task turns (cronTaskId) may legitimately end on a tool call with
  * no prose, so they keep the plain endLoop stop and the normal charge.
@@ -229,6 +241,55 @@ export function missingFinalAnswer(turn: {
     turn.needsAnswer &&
     turn.emptyStep.finishReason !== "length" &&
     turn.emptyStep.finishReason !== "content-filter"
+  );
+}
+
+/**
+ * True when a turn ended with `finishReason: "stop"` after producing only
+ * internal reasoning and no visible reply (or no final reply after tool
+ * results), so one tool-free answer recovery step should run.
+ */
+export function needsReasoningOnlyAnswerRetry(input: {
+  finishReason: string;
+  finalStepToolCallCount: number;
+  finalStepFileCount: number;
+  finalStepReasoningTokens: number;
+  finalStepReasoningText: string | undefined;
+  turnHasAnswerText: boolean;
+  producedMedia: boolean;
+  emptyStepAfterTools: EmptyStepAfterTools | null;
+  needsAnswer: boolean;
+  forcedAnswerStepUsed: boolean;
+  hasProviderError: boolean;
+  isNativeSession: boolean;
+  pausedOrStopped: boolean;
+}): boolean {
+  if (
+    input.finishReason !== "stop" ||
+    input.finalStepToolCallCount > 0 ||
+    input.finalStepFileCount > 0 ||
+    input.forcedAnswerStepUsed ||
+    input.hasProviderError ||
+    input.isNativeSession ||
+    input.pausedOrStopped ||
+    !input.needsAnswer
+  ) {
+    return false;
+  }
+  const hasReasoning =
+    input.finalStepReasoningTokens > 0 ||
+    (input.finalStepReasoningText?.trim().length ?? 0) > 0;
+  if (!hasReasoning) {
+    return false;
+  }
+  const finalAnswerMissing = missingFinalAnswer({
+    emptyStep: input.emptyStepAfterTools,
+    turnHasAnswerText: input.turnHasAnswerText,
+    producedMedia: input.producedMedia,
+    needsAnswer: input.needsAnswer,
+  });
+  return (
+    (!input.turnHasAnswerText && !input.producedMedia) || finalAnswerMissing
   );
 }
 
