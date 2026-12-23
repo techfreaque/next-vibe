@@ -38,6 +38,7 @@ import { IMAGE_CONCAT_ALIAS } from "../../image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "../../image-crop/constants";
 import { UPSCALE_IMAGE_ALIAS } from "../../image-upscale/constants";
 import { getAvailableChatModelCount } from "../../models/all-models";
+import { PRICE_TIER_STANDARD_MAX_CREDITS } from "../../models/models";
 import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
 import { SOUND_EFFECT_ALIAS } from "../../sound-effects/constants";
 import { TEXT_TO_SPEECH_ALIAS } from "../../text-to-speech/constants";
@@ -166,6 +167,33 @@ function buildPromptLimitDetail(
       ? ` (${String(maxEditChars)} when editing with \`inputMediaUrl\`)`
       : "";
   return `Keep the prompt within ${String(maxChars)} characters${edit}; condense longer descriptions while preserving essential details.`;
+}
+
+/** Format a catalog credit estimate compactly for prompt guidance. */
+function formatPromptCreditCost(credits: number): string {
+  const rounded = Math.round(credits * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+/**
+ * Surface catalog cost on media tools whose representative price exceeds the
+ * standard tier boundary so the model can quote it before ambiguous runs.
+ */
+function buildExpensiveMediaCostDetail(
+  creditCost: number | null | undefined,
+  unit: string,
+  headless?: boolean,
+): string {
+  if (
+    headless ||
+    creditCost === null ||
+    creditCost === undefined ||
+    !Number.isFinite(creditCost) ||
+    creditCost <= PRICE_TIER_STANDARD_MAX_CREDITS
+  ) {
+    return "";
+  }
+  return `Costs about ${formatPromptCreditCost(creditCost)} credits ${unit}.`;
 }
 
 /**
@@ -467,11 +495,14 @@ export const toolExecutionControlFragment: SystemPromptFragment = {
     if (params.toolsDisabled) {
       return null;
     }
+    const confirmHeavySpend = params.headless
+      ? ""
+      : `\n\n**Confirm before heavy spend:** When a request is open-ended or ambiguous and would take many tool calls or an expensive generation (above ${String(PRICE_TIER_STANDARD_MAX_CREDITS)} credits), state your brief plan and estimated credit cost and ask one short clarifying question before starting. Never hold up a clear, specific request.`;
     return `## Tool Execution
 
 **Schema first:** Call \`tool-help(toolName="<name>")\` before using any tool you haven't called before this session. One shot gets the full parameter schema and examples. Never guess parameters.
 
-**No invented tool use:** Never say you searched, looked something up or generated something unless that tool's result is in this conversation. Announcing a tool is not running it: make the call, or answer from your own knowledge and say so.`;
+**No invented tool use:** Never say you searched, looked something up or generated something unless that tool's result is in this conversation. Announcing a tool is not running it: make the call, or answer from your own knowledge and say so.${confirmHeavySpend}`;
   },
 };
 
@@ -492,12 +523,16 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
 
     // Name only tools this skill/favorite/folder may call (see tool-availability).
     const mayCall = await promptToolFilter(params);
+    const canGenImage = mayCall("generate_image");
+    const canGenMusic = mayCall(MUSIC_GEN_ALIAS);
+    const canGenVideo = mayCall("generate_video");
+    const hasCallableGenTool = canGenImage || canGenMusic || canGenVideo;
     const genLines = mc
       ? [
           buildMediaLine({
             label: "Images",
             toolAlias: "generate_image",
-            toolCallable: mayCall("generate_image"),
+            toolCallable: canGenImage,
             modality: "image",
             nativeOutputs: mc.nativeOutputs,
             genModelName: mc.imageGenModelName,
@@ -506,6 +541,11 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
               buildImageReferenceDetail(
                 mc.imageGenModelName,
                 mc.imageGenReference,
+              ),
+              buildExpensiveMediaCostDetail(
+                mc.imageGenCreditCost,
+                "per image",
+                params.headless,
               ),
               'When calling the tool, send `{"prompt":"a description of the image"}` in `input`.',
               buildPromptLimitDetail(
@@ -523,22 +563,36 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
           buildMediaLine({
             label: "Music/audio",
             toolAlias: MUSIC_GEN_ALIAS,
-            toolCallable: mayCall(MUSIC_GEN_ALIAS),
+            toolCallable: canGenMusic,
             modality: "audio",
             nativeOutputs: mc.nativeOutputs,
             genModelName: mc.musicGenModelName,
             isSameAsChatModel: mc.musicGenIsSameAsChatModel,
-            extraDetail: buildPromptLimitDetail(mc.musicGenPromptLimit),
+            extraDetail: [
+              buildExpensiveMediaCostDetail(
+                mc.musicGenCreditCost,
+                "per clip",
+                params.headless,
+              ),
+              buildPromptLimitDetail(mc.musicGenPromptLimit),
+            ]
+              .filter(Boolean)
+              .join(" "),
           }),
           buildMediaLine({
             label: "Video",
             toolAlias: "generate_video",
-            toolCallable: mayCall("generate_video"),
+            toolCallable: canGenVideo,
             modality: "video",
             nativeOutputs: mc.nativeOutputs,
             genModelName: mc.videoGenModelName,
             isSameAsChatModel: mc.videoGenIsSameAsChatModel,
             extraDetail: [
+              buildExpensiveMediaCostDetail(
+                mc.videoGenCreditCost,
+                "per default clip",
+                params.headless,
+              ),
               buildVideoStartFrameDetail(
                 mc.videoGenModelName,
                 mc.videoGenCapabilities,
@@ -631,10 +685,14 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
     if (allLines.length === 0) {
       return null;
     }
+    const expensiveMediaNote =
+      !params.headless && hasCallableGenTool
+        ? `\n\nBefore an expensive generation (above ${String(PRICE_TIER_STANDARD_MAX_CREDITS)} credits, such as video, long music, or a multi-image batch), if the request is ambiguous or missing key details, state your interpreted request and estimated credit cost and ask one short confirmation before running it. Never block a clear, specific request.`
+        : "";
     return `## Media tools (use \`tool-help\` for schema before calling)
 ${allLines.join("\n")}
 
-Use the session's configured models and voice by default. When the user explicitly asks for a specific model or voice, use an override only if that tool's schema includes the field.
+Use the session's configured models and voice by default. When the user explicitly asks for a specific model or voice, use an override only if that tool's schema includes the field.${expensiveMediaNote}
 
 When sharing a generated file, copy the tool result's \`markdownLink\` verbatim. If the result only includes a URL, copy it in full, including the \`/files/\` segment of any storage path.`;
   },

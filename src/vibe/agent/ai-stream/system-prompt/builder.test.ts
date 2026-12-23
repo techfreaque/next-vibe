@@ -7,6 +7,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { PRICE_TIER_STANDARD_MAX_CREDITS } from "../../models/models";
 import { ChatFavoritesRepository } from "../../skills/favorites/repository";
 import { favoritesFragment } from "../../skills/favorites/system-prompt";
 import {
@@ -421,6 +422,57 @@ describe("system prompt tool availability", () => {
     );
     expect(systemPrompt).toContain(
       'and set `role` to `"first"`, `"last"`, or `"reference"`',
+    );
+  });
+
+  it("guides interactive turns to confirm ambiguous expensive generations using catalog prices and omits it when headless", async () => {
+    const expensiveVideoCost = PRICE_TIER_STANDARD_MAX_CREDITS + 41;
+    const expensiveMusicCost = PRICE_TIER_STANDARD_MAX_CREDITS + 12.5;
+    const cheapImageCost = PRICE_TIER_STANDARD_MAX_CREDITS;
+    const media = {
+      nativeOutputs: ["text"],
+      imageGenModelName: "Budget Image",
+      imageGenCreditCost: cheapImageCost,
+      musicGenModelName: "Pro Music",
+      musicGenCreditCost: expensiveMusicCost,
+      videoGenModelName: "Pro Video",
+      videoGenCreditCost: expensiveVideoCost,
+      imageGenIsSameAsChatModel: false,
+      musicGenIsSameAsChatModel: false,
+      videoGenIsSameAsChatModel: false,
+      videoGenCapabilities: null,
+    };
+
+    const { systemPrompt } = await buildSystemPrompt({
+      ...params,
+      mediaCapabilities: media,
+    });
+
+    expect(systemPrompt).toContain("**Confirm before heavy spend:**");
+    expect(systemPrompt).toContain(
+      `above ${String(PRICE_TIER_STANDARD_MAX_CREDITS)} credits`,
+    );
+    expect(systemPrompt).toContain("Never hold up a clear, specific request.");
+    expect(systemPrompt).toContain(
+      `Costs about ${String(expensiveVideoCost)} credits per default clip.`,
+    );
+    expect(systemPrompt).toContain(
+      `Costs about ${expensiveMusicCost.toFixed(1)} credits per clip.`,
+    );
+    expect(systemPrompt).not.toContain("credits per image.");
+    expect(systemPrompt).toContain(
+      "state your interpreted request and estimated credit cost and ask one short confirmation before running it. Never block a clear, specific request.",
+    );
+
+    const { systemPrompt: headlessPrompt } = await buildSystemPrompt({
+      ...params,
+      headless: true,
+      mediaCapabilities: media,
+    });
+    expect(headlessPrompt).not.toContain("**Confirm before heavy spend:**");
+    expect(headlessPrompt).not.toContain("Costs about");
+    expect(headlessPrompt).not.toContain(
+      "ask one short confirmation before running it",
     );
   });
 });

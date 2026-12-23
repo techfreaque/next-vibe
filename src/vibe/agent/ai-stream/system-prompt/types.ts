@@ -111,6 +111,10 @@ export interface MediaCapabilitiesParams {
   imageGenModelName: string | null;
   musicGenModelName: string | null;
   videoGenModelName: string | null;
+  /** Representative credit cost from the price catalog (with markup) for each configured media model */
+  imageGenCreditCost?: number | null;
+  musicGenCreditCost?: number | null;
+  videoGenCreditCost?: number | null;
   /** Longest prompt the image gen model takes (without / with a reference image) */
   imageGenPromptLimit?: MediaPromptLimit | null;
   /**

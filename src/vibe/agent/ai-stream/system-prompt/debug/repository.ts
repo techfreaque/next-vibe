@@ -36,6 +36,7 @@ import {
 } from "../../../image-generation/models";
 import { IMAGE_PROMPT_LIMITS } from "../../../image-generation/prompt-limits";
 import { mediaRefusalQuote } from "../../../models/media-refusal";
+import { getModelPrice } from "../../../models/models";
 import {
   getBestMusicGenModel,
   type MusicGenModelSelection,
@@ -203,6 +204,15 @@ export async function buildDebugSystemPrompt({
             imageGenModelName: effectiveImageGenModel?.name ?? null,
             musicGenModelName: effectiveMusicGenModel?.name ?? null,
             videoGenModelName: effectiveVideoGenModel?.name ?? null,
+            imageGenCreditCost: effectiveImageGenModel
+              ? getModelPrice(effectiveImageGenModel)
+              : null,
+            musicGenCreditCost: effectiveMusicGenModel
+              ? getModelPrice(effectiveMusicGenModel)
+              : null,
+            videoGenCreditCost: effectiveVideoGenModel
+              ? getModelPrice(effectiveVideoGenModel)
+              : null,
             imageGenPromptLimit: effectiveImageGenModel
               ? IMAGE_PROMPT_LIMITS[effectiveImageGenModel.id]
               : null,
