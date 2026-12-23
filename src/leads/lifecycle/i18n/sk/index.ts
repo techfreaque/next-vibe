@@ -205,15 +205,15 @@ export const translations: typeof enTranslations = {
       cta: "Poslať nápad",
     },
     lapsedWinback: {
-      subject: "Prečo už nie si s nami? Stačí jeden riadok",
-      preview: "Žiadne výčitky. Jeden úprimný riadok.",
+      subject: "Prečo si skončil? Stačí jeden riadok",
+      preview: "Žiadne výčitky. Stačí jeden úprimný riadok.",
       intro:
-        "Platil si za unbottled.ai a potom si odišiel. Bez výčitiek. Chceme len vedieť: čo ťa odradilo?",
-      body: "Cena, chýbajúci model, odmietnutie AI alebo chyba? Odpíš jedným riadkom. Ak tvoja spätná väzba vedie k oprave, dostaneš ako poďakovanie {{feedbackBugCredits}} kreditov.",
+        "Zrušil si predplatné unbottled.ai. Chceme vedieť prečo. Bola to cena? Chýbal model alebo funkcia? AI odmietla tvoju požiadavku? Mal si technický problém? Alebo si to už jednoducho nepotreboval? Stačí jeden riadok. Ak tvoja spätná väzba vedie k oprave, dostaneš ako poďakovanie {{feedbackBugCredits}} kreditov na chatovanie.",
+      body: "Odkedy si odišiel, pribudlo {{newModelCount}} {{newModelsPhrase}}, vrátane {{modelList}}. Možno je medzi nimi ten, ktorý ti chýbal.",
       cta: "Povedz nám prečo",
-      newsPs:
-        "P.S. Odkedy si odišiel: {{newModelCount}} {{newModelsPhrase}} vrátane {{modelList}}.",
-      newsPsAll: "P.S. Odkedy si odišiel: {{modelList}}.",
+      secondaryCta: "Pozri nové modely",
+      newsBodyAll:
+        "Nové odkedy si odišiel: {{modelList}}. Možno je medzi nimi ten, ktorý ti chýbal.",
     },
     whatsNew: {
       subject: "{{newModelCount}} {{newModelsPhrase}}, kým si bol preč",

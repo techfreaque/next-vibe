@@ -205,15 +205,15 @@ export const translations: typeof enTranslations = {
       cta: "Wyślij pomysł",
     },
     lapsedWinback: {
-      subject: "Dlaczego już nie jesteś z nami? Wystarczy jedna linijka",
-      preview: "Bez wyrzutów. Jedna szczera linijka.",
+      subject: "Dlaczego przestałeś? Wystarczy jedna linijka",
+      preview: "Bez pretensji. Wystarczy jedna szczera linijka.",
       intro:
-        "Płaciłeś za unbottled.ai i odszedłeś. Bez pretensji. Chcemy wiedzieć: co Cię odstraszyło?",
-      body: "Cena, brakujący model, odmowa AI czy błąd? Odpisz jedną linijką. Jeśli Twój feedback doprowadzi do poprawki, dostajesz w podziękowaniu {{feedbackBugCredits}} kredytów.",
+        "Zakończyłeś subskrypcję unbottled.ai. Chcemy wiedzieć dlaczego. Cena? Brakowało modelu lub funkcji? AI odmówiła Twojej prośbie? Problem techniczny? A może po prostu przestałeś tego potrzebować? Wystarczy jedna linijka. Jeśli Twój feedback doprowadzi do poprawki, dostajesz w podziękowaniu {{feedbackBugCredits}} kredytów na czaty.",
+      body: "Od Twojego odejścia doszło {{newModelCount}} {{newModelsPhrase}}, w tym {{modelList}}. Może jest wśród nich ten, którego Ci brakowało.",
       cta: "Powiedz nam dlaczego",
-      newsPs:
-        "P.S. Odkąd odszedłeś: {{newModelCount}} {{newModelsPhrase}}, w tym {{modelList}}.",
-      newsPsAll: "P.S. Odkąd odszedłeś: {{modelList}}.",
+      secondaryCta: "Zobacz nowe modele",
+      newsBodyAll:
+        "Nowe od Twojego odejścia: {{modelList}}. Może jest wśród nich ten, którego Ci brakowało.",
     },
     whatsNew: {
       subject: "{{newModelCount}} {{newModelsPhrase}}, kiedy Cię nie było",

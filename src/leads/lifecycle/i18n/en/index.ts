@@ -204,15 +204,15 @@ export const translations = {
       cta: "Send my idea",
     },
     lapsedWinback: {
-      subject: "Why did you leave? One line is enough",
-      preview: "No guilt trip. One honest line.",
+      subject: "Why did you stop? One line is enough",
+      preview: "No blame. One honest line is enough.",
       intro:
-        "You paid for unbottled.ai and then left. No blame. We want to know: what drove you away?",
-      body: "Was it the price, a missing model, a refusal by the AI or a bug? Reply in one line. If your feedback leads to a fix, you get {{feedbackBugCredits}} credits as a thank you.",
+        "You ended your unbottled.ai subscription. We want to know why. Was it the price? Was a model or feature missing? Did the AI refuse your request? Was there a technical problem? Or did you simply not need it anymore? One line is enough. If your feedback leads to a fix, you get {{feedbackBugCredits}} credits to chat with as a thank you.",
+      body: "Since you left, {{newModelCount}} {{newModelsPhrase}} arrived, including {{modelList}}. Maybe the one you were missing is among them.",
       cta: "Tell us why",
-      newsPs:
-        "P.S. Since you left, {{newModelCount}} {{newModelsPhrase}} arrived, including {{modelList}}.",
-      newsPsAll: "P.S. New since you left: {{modelList}}.",
+      secondaryCta: "See the new models",
+      newsBodyAll:
+        "New since you left: {{modelList}}. Maybe the one you were missing is among them.",
     },
     whatsNew: {
       subject:

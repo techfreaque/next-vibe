@@ -356,7 +356,6 @@ function newModelsPhrase(
 function newsPs(
   t: LifecycleT,
   locale: CountryLanguage,
-  block: "winBack" | "lapsedWinback",
   models: readonly NewChatModel[],
   p: CopyParams,
 ): string | null {
@@ -368,15 +367,29 @@ function newsPs(
     type: "conjunction",
   }).format(featured.map((m) => m.name));
   const params = { ...p, modelList: names };
-  const more = models.length > featured.length;
-  if (block === "winBack") {
-    return more
-      ? t("emails.winBack.newsPs", params)
-      : t("emails.winBack.newsPsAll", params);
+  return models.length > featured.length
+    ? t("emails.winBack.newsPs", params)
+    : t("emails.winBack.newsPsAll", params);
+}
+
+/** Former payer: why to come back, from the real new-model data. Null when nothing new. */
+function lapsedNews(
+  t: LifecycleT,
+  locale: CountryLanguage,
+  models: readonly NewChatModel[],
+  p: CopyParams,
+): string | null {
+  const featured = featuredNewModels(models);
+  if (featured.length === 0) {
+    return null;
   }
-  return more
-    ? t("emails.lapsedWinback.newsPs", params)
-    : t("emails.lapsedWinback.newsPsAll", params);
+  const modelList = new Intl.ListFormat(getLanguageFromLocale(locale), {
+    type: "conjunction",
+  }).format(featured.map((m) => m.name));
+  const params = { ...p, modelList };
+  return models.length > featured.length
+    ? t("emails.lapsedWinback.body", params)
+    : t("emails.lapsedWinback.newsBodyAll", params);
 }
 
 /** First-message help: three paste-ready prompts (FIRST_CHAT step 1, signup day 1 for non-users). */
@@ -615,10 +628,16 @@ function buildCopy(
         preview: t("emails.lapsedWinback.preview", p),
         intro: t("emails.lapsedWinback.intro", p),
         items: [],
-        body: t("emails.lapsedWinback.body", p),
+        body: lapsedNews(t, locale, ctx.newModels, p) ?? "",
         cta: feedbackCta(t("emails.lapsedWinback.cta", p)),
-        secondaryCta: null,
-        ps: newsPs(t, locale, "lapsedWinback", ctx.newModels, p),
+        secondaryCta:
+          ctx.newModels.length > 0
+            ? {
+                text: t("emails.lapsedWinback.secondaryCta", p),
+                path: PATH.chat,
+              }
+            : null,
+        ps: null,
       };
     case LifecycleTemplate.WHATS_NEW:
       if (ctx.newModels.length === 0) {
@@ -673,7 +692,7 @@ function buildCopy(
         body: t("emails.winBack.body", p),
         cta: feedbackCta(t("emails.winBack.cta", p)),
         secondaryCta: null,
-        ps: newsPs(t, locale, "winBack", ctx.newModels, p),
+        ps: newsPs(t, locale, ctx.newModels, p),
       };
     case LifecycleTemplate.INVITE_SIGNUP:
       return {

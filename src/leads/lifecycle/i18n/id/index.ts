@@ -206,14 +206,14 @@ export const translations: typeof enTranslations = {
     },
     lapsedWinback: {
       subject: "Kenapa kamu berhenti? Satu baris cukup",
-      preview: "Tanpa menyalahkan. Satu baris jujur.",
+      preview: "Tanpa menyalahkan. Satu baris jujur sudah cukup.",
       intro:
-        "Kamu sudah bayar unbottled.ai lalu pergi. Tanpa menyalahkan. Kami hanya ingin tahu: apa yang membuatmu pergi?",
-      body: "Harganya, model yang belum ada, penolakan dari AI, atau bug? Balas dalam satu baris. Kalau masukanmu mengarah ke perbaikan, kamu dapat {{feedbackBugCredits}} kredit sebagai tanda terima kasih.",
+        "Kamu mengakhiri langganan unbottled.ai. Kami ingin tahu alasannya. Apakah karena harga? Ada model atau fitur yang kurang? AI menolak permintaanmu? Ada masalah teknis? Atau kamu memang sudah tidak butuh? Satu baris cukup. Kalau masukanmu mengarah ke perbaikan, kamu dapat {{feedbackBugCredits}} kredit untuk chat sebagai tanda terima kasih.",
+      body: "Sejak kamu pergi, {{newModelCount}} {{newModelsPhrase}} sudah hadir, termasuk {{modelList}}. Mungkin model yang dulu kurang ada di antaranya.",
       cta: "Beri tahu alasannya",
-      newsPs:
-        "P.S. Sejak kamu pergi: {{newModelCount}} {{newModelsPhrase}}, termasuk {{modelList}}.",
-      newsPsAll: "P.S. Sejak kamu pergi: {{modelList}}.",
+      secondaryCta: "Lihat model baru",
+      newsBodyAll:
+        "Baru sejak kamu pergi: {{modelList}}. Mungkin model yang dulu kurang ada di antaranya.",
     },
     whatsNew: {
       subject: "{{newModelCount}} {{newModelsPhrase}} selama kamu pergi",

@@ -212,15 +212,15 @@ export const translations: typeof enTranslations = {
       cta: "Invia la mia idea",
     },
     lapsedWinback: {
-      subject: "Perché te ne sei andato? Basta una riga",
-      preview: "Nessun rimprovero. Una riga sincera.",
+      subject: "Perché hai smesso? Basta una riga",
+      preview: "Nessun rimprovero. Basta una riga sincera.",
       intro:
-        "Hai pagato per unbottled.ai e poi te ne sei andato. Nessun rimprovero. Vogliamo solo sapere: cosa ti ha fatto scappare?",
-      body: "Il prezzo, un modello mancante, un rifiuto dell'IA o un bug? Rispondi in una riga. Se il tuo feedback porta a una correzione, ricevi {{feedbackBugCredits}} crediti come ringraziamento.",
+        "Hai disdetto l'abbonamento a unbottled.ai. Vogliamo sapere perché. Era il prezzo? Mancava un modello o una funzione? L'IA ha rifiutato la tua richiesta? C'è stato un problema tecnico? O semplicemente non ti serviva più? Basta una riga. Se il tuo feedback porta a una correzione, ricevi {{feedbackBugCredits}} crediti per chattare come ringraziamento.",
+      body: "Da quando te ne sei andato sono arrivati {{newModelCount}} {{newModelsPhrase}}, tra cui {{modelList}}. Forse c'è proprio quello che ti mancava.",
       cta: "Dicci perché",
-      newsPs:
-        "P.S. Da quando te ne sei andato: {{newModelCount}} {{newModelsPhrase}}, tra cui {{modelList}}.",
-      newsPsAll: "P.S. Da quando te ne sei andato: {{modelList}}.",
+      secondaryCta: "Vedi i nuovi modelli",
+      newsBodyAll:
+        "Novità da quando te ne sei andato: {{modelList}}. Forse c'è proprio quello che ti mancava.",
     },
     whatsNew: {
       subject: "{{newModelCount}} {{newModelsPhrase}} mentre non c'eri",
