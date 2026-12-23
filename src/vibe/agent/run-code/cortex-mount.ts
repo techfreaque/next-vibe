@@ -62,6 +62,9 @@ import type { SandboxInputFile, SandboxResultMessage } from "./sandbox/pool";
 
 /** Text of /documents + /memories mounted without being named. */
 const AUTO_TEXT_BUDGET_BYTES = 16 * 1024 * 1024;
+/** Bounded parallelism for storage / DB mount batches. */
+const MOUNT_STORAGE_CONCURRENCY = 8;
+const MOUNT_TEXT_BATCH_CONCURRENCY = 4;
 
 const MOUNT_ROOTS = [
   "/documents",
@@ -236,8 +239,15 @@ async function mountNativePrefix(
 ): Promise<void> {
   const { user, locale, logger, builder } = context;
   const prefix = `${escapeLikePattern(path)}/%`;
+  // Project metadata only: avoids loading embedding vectors and already-mounted
+  // text bodies when a folder literal (e.g. "/documents/exports") is scanned.
   const nodes = await db
-    .select()
+    .select({
+      path: cortexNodes.path,
+      nodeType: cortexNodes.nodeType,
+      frontmatter: cortexNodes.frontmatter,
+      size: cortexNodes.size,
+    })
     .from(cortexNodes)
     .where(
       and(
@@ -255,17 +265,112 @@ async function mountNativePrefix(
     builder.refuse(path, "not-found", named);
     return;
   }
-  for (const node of nodes) {
-    // Text files are already there; only stored files still need loading.
-    if (builder.has(node.path)) {
+
+  // Text files within AUTO_TEXT_BUDGET_BYTES are already mounted.
+  const pending = nodes.filter((node) => !builder.has(node.path));
+  if (pending.length === 0) {
+    return;
+  }
+
+  const textNodes: typeof pending = [];
+  const binaryNodes: typeof pending = [];
+  for (const node of pending) {
+    if (workspaceBinaryPointer(node)) {
+      binaryNodes.push(node);
+    } else {
+      textNodes.push(node);
+    }
+  }
+
+  if (textNodes.length > 0) {
+    const textPathsToLoad: string[] = [];
+    let projectedBytes = builder.totalBytes;
+    for (const node of textNodes) {
+      const size = node.size ?? 0;
+      if (projectedBytes + size > RUN_CODE_LIMITS.inputTotalBytes) {
+        builder.refuse(node.path, "too-large", named);
+        continue;
+      }
+      projectedBytes += size;
+      textPathsToLoad.push(node.path);
+    }
+    if (textPathsToLoad.length > 0) {
+      const rows = await db
+        .select({ path: cortexNodes.path, content: cortexNodes.content })
+        .from(cortexNodes)
+        .where(
+          and(
+            eq(cortexNodes.userId, user.id),
+            eq(cortexNodes.isDeleted, false),
+            inArray(cortexNodes.path, textPathsToLoad),
+          ),
+        );
+      const contentByPath = new Map(
+        rows.map((row) => [row.path, row.content ?? ""]),
+      );
+      for (const targetPath of textPathsToLoad) {
+        const content = contentByPath.get(targetPath);
+        if (content === undefined) {
+          builder.refuse(targetPath, "not-found", named);
+          continue;
+        }
+        builder.add(
+          targetPath,
+          targetPath,
+          Buffer.from(content, "utf8"),
+          named,
+        );
+      }
+    }
+  }
+
+  // Load stored binary files with bounded concurrency, skipping any file whose
+  // recorded size already exceeds the remaining sandbox input budget.
+  for (let i = 0; i < binaryNodes.length; i += MOUNT_STORAGE_CONCURRENCY) {
+    const chunk = binaryNodes.slice(i, i + MOUNT_STORAGE_CONCURRENCY);
+    const remainingBudget =
+      RUN_CODE_LIMITS.inputTotalBytes - builder.totalBytes;
+    if (remainingBudget <= 0) {
+      for (const node of chunk) {
+        builder.refuse(node.path, "too-large", named);
+      }
       continue;
     }
-    const file = await loadWorkspaceFileBytes({ user, locale, node, logger });
-    if (!file) {
-      builder.refuse(node.path, "not-found", named);
-      continue;
+    const fetchable: typeof chunk = [];
+    const oversized = new Set<string>();
+    for (const node of chunk) {
+      if ((node.size ?? 0) > remainingBudget) {
+        oversized.add(node.path);
+      } else {
+        fetchable.push(node);
+      }
     }
-    builder.add(node.path, node.path, file.bytes, named);
+    const loaded = await Promise.all(
+      fetchable.map(async (node) => ({
+        path: node.path,
+        file: await loadWorkspaceFileBytes({
+          user,
+          locale,
+          node: { ...node, content: null },
+          logger,
+        }),
+      })),
+    );
+    const loadedByPath = new Map(
+      loaded.map((entry) => [entry.path, entry.file]),
+    );
+    for (const node of chunk) {
+      if (oversized.has(node.path)) {
+        builder.refuse(node.path, "too-large", named);
+        continue;
+      }
+      const file = loadedByPath.get(node.path);
+      if (!file) {
+        builder.refuse(node.path, "not-found", named);
+        continue;
+      }
+      builder.add(node.path, node.path, file.bytes, named);
+    }
   }
 }
 
@@ -378,25 +483,35 @@ async function mountWorkspaceText(context: MountContext): Promise<void> {
     budget -= size;
     chosen.push(row.path);
   }
+  const batches: string[][] = [];
   for (let i = 0; i < chosen.length; i += 500) {
-    const batch = chosen.slice(i, i + 500);
-    const contents = await db
-      .select({ path: cortexNodes.path, content: cortexNodes.content })
-      .from(cortexNodes)
-      .where(
-        and(
-          eq(cortexNodes.userId, user.id),
-          eq(cortexNodes.isDeleted, false),
-          inArray(cortexNodes.path, batch),
-        ),
-      );
-    for (const row of contents) {
-      builder.add(
-        row.path,
-        row.path,
-        Buffer.from(row.content ?? "", "utf8"),
-        false,
-      );
+    batches.push(chosen.slice(i, i + 500));
+  }
+  for (let i = 0; i < batches.length; i += MOUNT_TEXT_BATCH_CONCURRENCY) {
+    const batchWindow = batches.slice(i, i + MOUNT_TEXT_BATCH_CONCURRENCY);
+    const results = await Promise.all(
+      batchWindow.map((batch) =>
+        db
+          .select({ path: cortexNodes.path, content: cortexNodes.content })
+          .from(cortexNodes)
+          .where(
+            and(
+              eq(cortexNodes.userId, user.id),
+              eq(cortexNodes.isDeleted, false),
+              inArray(cortexNodes.path, batch),
+            ),
+          ),
+      ),
+    );
+    for (const contents of results) {
+      for (const row of contents) {
+        builder.add(
+          row.path,
+          row.path,
+          Buffer.from(row.content ?? "", "utf8"),
+          false,
+        );
+      }
     }
   }
 }
@@ -439,6 +554,7 @@ export async function planMounts(params: {
       named.set(literal, false);
     }
   }
+  const seenNativePaths = new Set<string>();
   for (const [source, explicit] of named) {
     if (parseStorageFileRef(source)) {
       await mountStorageUrl(context, source, RUN_CODE_INCOGNITO_INPUT_DIR);
@@ -454,6 +570,10 @@ export async function planMounts(params: {
         (root) => path === root || path.startsWith(`${root}/`),
       )
     ) {
+      if (seenNativePaths.has(path)) {
+        continue;
+      }
+      seenNativePaths.add(path);
       // Literals of files the code is about to create are not errors.
       await mountNativePrefix(context, path, explicit);
       continue;

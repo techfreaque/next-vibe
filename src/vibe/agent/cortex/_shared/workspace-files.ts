@@ -85,7 +85,7 @@ export function workspaceBinaryPointer(
 interface WorkspaceMediaReader {
   user: JwtPrivatePayloadType;
   locale: CountryLanguage;
-  node: CortexNode;
+  node: Pick<CortexNode, "path" | "frontmatter" | "nodeType" | "content">;
   logger: EndpointLogger;
 }
 
