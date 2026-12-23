@@ -97,6 +97,22 @@ it("links an unhandled abort to the request callApi aborted and spots a replaced
   ]);
   expect(browserRequestAbortEvidence(new Error("other"))).toBeUndefined();
 
+  const domAbort = new DOMException("The operation was aborted.", "AbortError");
+  recordBrowserRequestAbort(domAbort, {
+    endpoint: "/ws/events/GET",
+    requestId: "ws-events-ios",
+    phase: "transport-race",
+    responseStatus: null,
+  });
+  expect(browserRequestAbortEvidence(domAbort)).toEqual([
+    {
+      endpoint: "/ws/events/GET",
+      requestId: "ws-events-ios",
+      phase: "transport-race",
+      responseStatus: null,
+    },
+  ]);
+
   // The test preload guards fetch itself; a bound function prints as native.
   const nativeFetch = Object.assign(fetch.bind(globalThis), {
     preconnect: fetch.preconnect,

@@ -32,11 +32,13 @@ type RequestAbortEvidence = {
   responseStatus: number | null;
 };
 
-const requestAborts = new WeakMap<Error, RequestAbortEvidence[]>();
+export type BrowserAbortReason = Error | DOMException;
+
+const requestAborts = new WeakMap<BrowserAbortReason, RequestAbortEvidence[]>();
 
 /** Match an unhandled abort by the actual AbortSignal reason, never by timing. */
 export function recordBrowserRequestAbort(
-  reason: Error,
+  reason: BrowserAbortReason,
   receipt: RequestAbortEvidence,
 ): void {
   const receipts = requestAborts.get(reason);
@@ -53,7 +55,7 @@ export function recordBrowserRequestAbort(
 }
 
 export function browserRequestAbortEvidence(
-  reason: Error,
+  reason: BrowserAbortReason,
 ): readonly RequestAbortEvidence[] | undefined {
   return requestAborts.get(reason);
 }

@@ -54,7 +54,13 @@ function recordStreamAbort(
   url: string,
   phase: string,
 ): void {
-  if (!(signal.reason instanceof Error)) {
+  if (
+    !(signal.reason instanceof Error) &&
+    !(
+      typeof DOMException !== "undefined" &&
+      signal.reason instanceof DOMException
+    )
+  ) {
     return;
   }
   let requestId = "";

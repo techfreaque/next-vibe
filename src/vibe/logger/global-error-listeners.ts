@@ -5310,6 +5310,24 @@ function handleUnhandledRejection(
     });
     return;
   }
+  const linkedNonErrorAbort =
+    details.reasonName === "AbortError" &&
+    typeof DOMException !== "undefined" &&
+    reason instanceof DOMException
+      ? (browserRequestAbortEvidence(reason) ?? null)
+      : null;
+  if (linkedNonErrorAbort) {
+    const fetchWrapper = foreignFetchWrapperEvidence();
+    if (fetchWrapper) {
+      logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
+        source: "unhandledrejection",
+        extensionFailureKind: "foreign-fetch-wrapper-abort",
+        linkedRequestAbort: linkedNonErrorAbort,
+        fetchWrapper,
+      });
+      return;
+    }
+  }
   const honorAdRequestId = readHonorAdEmptyResponseRequestId(
     details,
     getUserAgent(),
@@ -5317,7 +5335,7 @@ function handleUnhandledRejection(
   const message = honorAdRequestId
     ? "Unhandled promise rejection [third-party-script: Honor Browser Ads SDK]: Empty ad response"
     : `Unhandled promise rejection: ${details.summary}`;
-  const abortEvidence = nonErrorAbortEvidence(details);
+  const abortEvidence = nonErrorAbortEvidence(details, linkedNonErrorAbort);
   logger.error(message, {
     source: "unhandledrejection",
     reasonType: details.reasonType,
@@ -5348,6 +5366,9 @@ function handleUnhandledRejection(
  */
 export function nonErrorAbortEvidence(
   details: Pick<NonErrorRejectionDetails, "reasonName">,
+  linkedRequestAbort: ReturnType<
+    typeof browserRequestAbortEvidence
+  > | null = null,
 ): Record<string, LoggerMetadata> {
   if (details.reasonName !== "AbortError") {
     return {};
@@ -5357,6 +5378,7 @@ export function nonErrorAbortEvidence(
     browserTransportDetail: {
       ...navigationTimingEvidence(),
       ...routeRenderTransportEvidence(now),
+      linkedRequestAbort: linkedRequestAbort ?? null,
       fetchWrapper: foreignFetchWrapperEvidence(),
       lastTrustedInteraction: readOpaqueInteraction(),
     },

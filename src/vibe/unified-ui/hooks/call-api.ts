@@ -3769,7 +3769,11 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     diag.thrown = error instanceof Error ? error : new Error(String(error));
     if (signal?.aborted) {
       diag.callerAborted = true;
-      if (signal.reason instanceof Error) {
+      if (
+        signal.reason instanceof Error ||
+        (typeof DOMException !== "undefined" &&
+          signal.reason instanceof DOMException)
+      ) {
         recordBrowserRequestAbort(signal.reason, {
           endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
           requestId: diag.requestId,
