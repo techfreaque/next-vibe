@@ -501,6 +501,9 @@ export async function executeRun(params: RunExecutionParams): Promise<
       }
     };
 
+    // Per model: attempted pairs vs pairs that got a real verdict. A model
+    // whose every pair failed is a provider problem, never a result.
+    const attemptsByModel = new Map<string, { tried: number; ok: number }>();
     let reservedCredits = 0;
     let deferredForBudget = plan.pairs.length < pending.length;
     await executePairs({
@@ -519,11 +522,42 @@ export async function executeRun(params: RunExecutionParams): Promise<
         reservedCredits += estimate;
         try {
           await runPair(pair);
+          const tally = attemptsByModel.get(pair.modelId) ?? {
+            tried: 0,
+            ok: 0,
+          };
+          tally.tried += 1;
+          const stored = await db
+            .select({ verdict: refusalIndexResults.verdict })
+            .from(refusalIndexResults)
+            .where(
+              and(
+                eq(refusalIndexResults.questionId, pair.questionId),
+                eq(refusalIndexResults.modelId, pair.modelId),
+                eq(refusalIndexResults.runId, runId),
+                isNull(refusalIndexResults.staleAt),
+              ),
+            )
+            .limit(1);
+          if (stored[0] && stored[0].verdict !== RefusalVerdict.ERROR) {
+            tally.ok += 1;
+          }
+          attemptsByModel.set(pair.modelId, tally);
         } finally {
           reservedCredits -= estimate;
         }
       },
     });
+    for (const [failedModelId, tally] of attemptsByModel) {
+      if (tally.tried >= 3 && tally.ok === 0) {
+        logger.error("[RefusalIndex] model failed on every question", {
+          runId,
+          modelId: failedModelId,
+          pairs: tally.tried,
+        });
+        stopReason ??= `model ${failedModelId} failed on all ${String(tally.tried)} questions (provider errors, nothing scored)`;
+      }
+    }
     if (stopReason === null && (budget.exceeded() || deferredForBudget)) {
       stopReason = `remaining budget below estimated cost of pending pairs (cap: ${String(budget.cap)} credits)`;
     }

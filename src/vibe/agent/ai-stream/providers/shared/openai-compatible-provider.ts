@@ -34,6 +34,7 @@ import {
 import { applyClientCache } from "../openrouter/routing";
 import type { RouteChatRequest } from "../route-failover";
 import { logProviderRequest } from "./debug-file-logger";
+import { failOkErrorBody } from "./ok-error-body";
 import type { ClientPromptCache } from "./prompt-cache";
 import { markResponseFailureLogged } from "./provider-failure-receipt";
 import { surfaceRefusalField } from "./refusal-field";
@@ -422,7 +423,9 @@ export function createPromptEngineeredProvider(
     const fetched = await fetchImpl(input, { ...init, body: bodyString });
     // A model's `refusal` field (dropped by the SDK) ends as the
     // content-filter refusal it is (refusal-field.ts).
-    const response = await surfaceRefusalField(fetched, {
+    // A 200 with an error body (invalid key, "Login required") is a provider
+    // failure, never an empty answer.
+    const response = await surfaceRefusalField(await failOkErrorBody(fetched), {
       logger,
       provider: config.label,
       model: parsedBody.model,
