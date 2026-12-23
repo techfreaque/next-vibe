@@ -2813,6 +2813,33 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
           };
         }
       }
+      // The page left while this lost read or resendable write waited to
+      // retry. The browser aborts in-flight requests as the navigation
+      // commits, a few ms before pagehide reaches us (prod kFmo4r funnel
+      // beacon, lwG-7H stream resume, 3e4e9q: pagehide 7-8 ms after the
+      // failure, no request start, nothing seen by the visitor), so the unload
+      // check above could not see it yet. The page lifecycle names the same
+      // teardown window it uses for every other read. A sibling transport drop
+      // inside the same window (real network trouble) keeps the error.
+      if (
+        backoff.outcome === "page-unloaded" &&
+        !diag.lostResponseAdmitted &&
+        !concurrentTransportDrop &&
+        isReadTornDownByPageUnload({
+          isIdempotentRead:
+            isIdempotentRead ||
+            retryablePreRequestLoss ||
+            retryableTelemetryFailure,
+          isBrowserNetworkLoss: interruptedResponse,
+          abortedReadBody,
+          cause: readFailureLifecycle({ diag, failedAt, abortedReadBody }),
+        })
+      ) {
+        diag.unloadedReadTeardown = true;
+        reportPrevious("pending");
+        reportFailure(result, diag, durationMs);
+        return result;
+      }
       if (backoff.outcome === "retry" && !signal?.aborted) {
         transportBackoffActive ||= startsTransportBackoff;
         retryCount += 1;

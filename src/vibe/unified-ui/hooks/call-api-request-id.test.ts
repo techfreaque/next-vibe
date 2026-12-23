@@ -7719,4 +7719,136 @@ describe("request id propagation", () => {
       queuedResponses.length = 0;
     }
   });
+
+  it("counts an idempotent read lost right before pagehide while it waited to retry, and keeps the error beside a sibling transport drop", async () => {
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const windowDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
+    const navigatorDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine",
+    );
+    const pageEvents = new EventTarget();
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        visibilityState: "visible",
+        addEventListener: pageEvents.addEventListener.bind(pageEvents),
+        removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
+      },
+    });
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        location: {
+          origin: "http://localhost",
+          href: "http://localhost/en-GLOBAL/threads/private/abc",
+          pathname: "/en-GLOBAL/threads/private/abc",
+        },
+        addEventListener: pageEvents.addEventListener.bind(pageEvents),
+        removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
+        dispatchEvent: pageEvents.dispatchEvent.bind(pageEvents),
+      },
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: true,
+    });
+    const { callApi, setConcurrentDropRetryDelaysForTests } =
+      await import("./call-api");
+    const { OperationalOutcome } =
+      await import("../../logger/operational-outcomes");
+    const { pageLifecycle } = await import("../../logger/page-lifecycle");
+    setConcurrentDropRetryDelaysForTests([5_000, 5_000]);
+    const user = {
+      isPublic: true as const,
+      leadId: "00000000-0000-4000-8000-000000000002",
+      roles: [],
+    };
+    const lose = async (
+      siblingDrop: boolean,
+    ): Promise<{ rows: LogRow[]; sent: number }> => {
+      // The unloads of earlier steps keep their timestamps: start later.
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      // A new document, so the page lifecycle listens to this step's events.
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: { ...window },
+      });
+      pageLifecycle();
+      resetBrowserTransportEvidenceForTests();
+      const rows: LogRow[] = [];
+      const before = sentHeaders.length;
+      if (siblingDrop) {
+        recordBrowserTransportFailure(
+          "websocket",
+          "ws-sibling-drop",
+          Date.now() - 50,
+        );
+      }
+      // A request that starts right after the network came back waits
+      // before its retry (interruptedOnResume), like a stalled dispatch.
+      pageEvents.dispatchEvent(new Event("online"));
+      fetchFailures = 1;
+      const pending = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(rows),
+        user,
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      pageEvents.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: false }),
+      );
+      expect((await pending).success).toBe(false);
+      return { rows, sent: sentHeaders.length - before };
+    };
+    try {
+      const alone = await lose(false);
+      expect(alone.sent).toBe(1);
+      expect(
+        alone.rows.filter((row) =>
+          row.message.startsWith("Endpoint transport failed"),
+        ),
+      ).toHaveLength(0);
+      expect(
+        alone.rows.filter(
+          (row) =>
+            row.level === "info" &&
+            row.message === OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+        ),
+      ).toHaveLength(1);
+
+      const beside = await lose(true);
+      expect(
+        beside.rows.filter(
+          (row) =>
+            row.level === "error" &&
+            row.message === "Endpoint transport failed: GET request",
+        ),
+      ).toHaveLength(1);
+    } finally {
+      setConcurrentDropRetryDelaysForTests();
+      if (documentDescriptor) {
+        Object.defineProperty(globalThis, "document", documentDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+      if (windowDescriptor) {
+        Object.defineProperty(globalThis, "window", windowDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
+      }
+      if (navigatorDescriptor) {
+        Object.defineProperty(navigator, "onLine", navigatorDescriptor);
+      }
+    }
+  });
 });
