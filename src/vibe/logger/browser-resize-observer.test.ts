@@ -506,4 +506,48 @@ describe("ResizeObserver delivery diagnostics", () => {
       }),
     ).toBe(false);
   });
+
+  it("treats sub-pixel fractional DPR jitter (<0.5px) on a popper as stable (prod 3NSM9PSvQM9Posy6, F4F2shQ6ZHFa4hsN)", () => {
+    const popper = dom.window.document.createElement("div");
+    popper.setAttribute("data-radix-popper-content-wrapper", "");
+    dom.window.document.body.append(popper);
+    let height = 465.33331298828125;
+    popper.getBoundingClientRect = (): DOMRect => ({
+      width: 592,
+      height,
+      top: 0,
+      left: 0,
+      right: 592,
+      bottom: height,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    const reports: Delivery[] = [];
+    const report = (sample: Delivery): void => {
+      reports.push(sample);
+    };
+    observeResizeObserverDelivery(true, report);
+    // Fractional DPR jitter (<0.5px) before a repeat notice arrives.
+    height = 465.3333435058594;
+    observeResizeObserverDelivery(true, report);
+    renderFrame();
+    renderFrame();
+    expect(reports).toHaveLength(2);
+    expect(reports[0]).toMatchObject({
+      observation: "repeat",
+      surfaceChanges: { document: "stable", popper: "stable" },
+    });
+    expect(
+      reports[0] ? isStableResizeObserverRepeat(reports[0]) : false,
+    ).toBe(true);
+    expect(reports[1]).toMatchObject({
+      observation: "two-frames",
+      animationFrames: 2,
+      surfaceChanges: { document: "stable", popper: "stable" },
+    });
+    expect(
+      reports[1] ? isSettledResizeObserverDelivery(reports[1]) : false,
+    ).toBe(true);
+  });
 });

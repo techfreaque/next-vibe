@@ -301,6 +301,24 @@ function tooltipLayout(): {
   };
 }
 
+const SUBPIXEL_TOLERANCE_PX = 0.5;
+
+function boxesWithinSubpixelTolerance(
+  previous: SurfaceBox | null,
+  current: SurfaceBox | null,
+): boolean {
+  if (!previous && !current) {
+    return true;
+  }
+  if (!previous || !current || previous.element !== current.element) {
+    return false;
+  }
+  return (
+    Math.abs(previous.width - current.width) < SUBPIXEL_TOLERANCE_PX &&
+    Math.abs(previous.height - current.height) < SUBPIXEL_TOLERANCE_PX
+  );
+}
+
 function surfaceChange(
   previous: SurfaceBox | null,
   current: SurfaceBox | null,
@@ -314,9 +332,7 @@ function surfaceChange(
   if (previous.element !== current.element) {
     return "replaced";
   }
-  return previous.width === current.width && previous.height === current.height
-    ? "stable"
-    : "resized";
+  return boxesWithinSubpixelTolerance(previous, current) ? "stable" : "resized";
 }
 
 /** Sample only after the native warning. The next frame can deliver skipped
@@ -422,17 +438,12 @@ export function observeResizeObserverDelivery(
       }),
     });
   };
-  let previousFrame = before.map(({ box }) =>
-    box ? `${box.width}x${box.height}` : "none",
-  );
+  let previousFrame = before.map(({ box }) => box);
   const sampleFrame = (): void => {
     animationFrames++;
-    const frame = before.map(({ selector }) => {
-      const box = surfaceBox(selector);
-      return box ? `${box.width}x${box.height}` : "none";
-    });
-    const frameStable = frame.every(
-      (size, index) => size === previousFrame[index],
+    const frame = before.map(({ selector }) => surfaceBox(selector));
+    const frameStable = frame.every((box, index) =>
+      boxesWithinSubpixelTolerance(previousFrame[index] ?? null, box),
     );
     previousFrame = frame;
     if (animationFrames >= 2) {
