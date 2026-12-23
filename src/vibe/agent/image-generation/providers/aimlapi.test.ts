@@ -22,6 +22,7 @@ import {
 import { agentEnv } from "../../env";
 import { ApiProvider, calculateCreditCost } from "../../models/models";
 import { requiresModelConsent } from "../../models/uncensored-consent/constants";
+import { aimlapiGuard } from "../../shared/aimlapi-guard";
 import { isMediaFailureLogged } from "../../shared/media-tool-timing";
 import { ContentLevel } from "../../skills/enum";
 import {
@@ -118,6 +119,7 @@ describe("aimlapiImageSize", () => {
 describe("generateWithAimlapi", () => {
   let originalKey: typeof agentEnv.AIMLAPI_API_KEY;
   beforeEach(() => {
+    aimlapiGuard.resetForTests();
     originalKey = agentEnv.AIMLAPI_API_KEY;
     agentEnv.AIMLAPI_API_KEY = "local-provider-fixture";
   });
@@ -1455,6 +1457,103 @@ describe("generateWithAimlapi", () => {
       "The parameter `image` specified in the request are not valid: Timeout while downloading url: https://files.aimlapi.com.example.test/fixture.webp";
     expect(aimlapiImageFailureClass(400, message)).toBe("invalid-parameter");
     expect(isAimlapiInvalidParameter(400, message)).toBe(true);
+  });
+
+  test("does not retry an HTTP 500 response whose body is a content-policy refusal", async () => {
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const { fetchImpl, calls } = scriptedFetch([
+        Response.json(
+          {
+            error: {
+              message:
+                "This request cannot be processed due to provider's usage policy violation.",
+            },
+          },
+          { status: 500 },
+        ),
+      ]);
+      const result = await generateWithAimlapi({
+        providerModel: "google/gemini-nano-banana-3",
+        prompt: "fixture",
+        logger,
+        locale: "en-GLOBAL",
+        safetyIdentifier,
+        fetchImpl,
+        retryDelayMs: 0,
+      });
+      expect(calls).toHaveLength(1);
+      expect(result.success).toBe(false);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  test("cools down a user on strict families after 3 policy refusals without blocking Seedream", async () => {
+    const policyBody = Response.json(
+      {
+        error: {
+          message:
+            "This request cannot be processed due to provider's usage policy violation.",
+        },
+      },
+      { status: 400 },
+    );
+    const { fetchImpl, calls } = scriptedFetch([
+      policyBody.clone(),
+      policyBody.clone(),
+      policyBody.clone(),
+      Response.json(
+        {
+          data: [{ url: "https://files.aimlapi.com/files/seedream-ok.png" }],
+          meta: { usage: { usd_spent: 0.024 } },
+        },
+        { status: 200 },
+      ),
+    ]);
+    const userHash = "c".repeat(64);
+    for (let i = 0; i < 3; i++) {
+      const refused = await generateWithAimlapi({
+        providerModel: "google/gemini-nano-banana-3",
+        prompt: "fixture",
+        logger,
+        locale: "en-GLOBAL",
+        safetyIdentifier: userHash,
+        fetchImpl,
+      });
+      expect(refused.success).toBe(true);
+      expect(refused.success && refused.data.refusal?.kind).toBe(
+        "contentPolicy",
+      );
+    }
+    expect(calls).toHaveLength(3);
+
+    // 4th strict-family call short-circuits locally with 0 upstream calls.
+    const cooledDown = await generateWithAimlapi({
+      providerModel: "openai/gpt-image-2.6-sunburst",
+      prompt: "fixture",
+      logger,
+      locale: "en-GLOBAL",
+      safetyIdentifier: userHash,
+      fetchImpl,
+    });
+    expect(cooledDown.success).toBe(true);
+    expect(cooledDown.success && cooledDown.data.refusal?.kind).toBe(
+      "contentPolicy",
+    );
+    expect(calls).toHaveLength(3);
+
+    // Non-strict Seedream still runs normally for the same user.
+    const seedreamResult = await generateWithAimlapi({
+      providerModel: "aimlapi/seedream-5.5-uncensored",
+      prompt: "fixture",
+      logger,
+      locale: "en-GLOBAL",
+      safetyIdentifier: userHash,
+      fetchImpl,
+    });
+    expect(seedreamResult.success).toBe(true);
+    expect(calls).toHaveLength(4);
   });
 });
 

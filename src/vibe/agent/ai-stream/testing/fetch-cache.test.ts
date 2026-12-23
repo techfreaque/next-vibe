@@ -55,5 +55,11 @@ describe("fixture request bodies", () => {
         "https://api.aimlapi.com/v1/images/generations",
       ),
     ).toEqual({ safety_identifier: "[redacted]", prompt: "A red ball" });
+    expect(
+      parseFixtureRequestBody(
+        JSON.stringify({ user: "a".repeat(64), model: "openai/gpt-6.1-terra" }),
+        "https://api.aimlapi.com/v1/chat/completions",
+      ),
+    ).toEqual({ user: "[redacted]", model: "openai/gpt-6.1-terra" });
   });
 });

@@ -247,6 +247,7 @@ export class ProviderFactory {
                   fetchImpl,
                   recordAbsorbedCharge,
                   failoverRoute.id,
+                  toolExecutionContext.aimlapiSafetyIdentifier,
                 ).chatCompletionRequest
               : failoverRoute?.apiProvider === ApiProvider.VENICE_AI &&
                   isVeniceClaude55(failoverRoute.providerModel)
@@ -286,6 +287,7 @@ export class ProviderFactory {
           fetchImpl,
           recordAbsorbedCharge,
           modelOption.id,
+          toolExecutionContext.aimlapiSafetyIdentifier,
         );
 
       case ApiProvider.COMPUTE_CHEAP:

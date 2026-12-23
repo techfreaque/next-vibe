@@ -481,6 +481,12 @@ export interface ToolExecutionContext {
   streamRunId?: string;
   /** Record an actual phase transition or work received from a pending tool. */
   reportToolProgress?: (toolCallId: string, phase: string) => void;
+  /**
+   * Per-end-user HMAC identifier for AI/ML API (`user` / `safety_identifier`)
+   * so upstream policy decisions stay scoped to one end-user instead of the
+   * whole account, and per-account burst shaping applies consistently.
+   */
+  aimlapiSafetyIdentifier?: string;
 }
 
 /**

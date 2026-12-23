@@ -20,6 +20,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { AgentEnvAvailability } from "../../env-availability";
 import { ApiProvider } from "../../models/models";
+import { aimlapiGuard } from "../../shared/aimlapi-guard";
 import { ChatModelId, getChatModelForUser } from "../models";
 import { chatModelDefinitions } from "../models-definitions";
 import {
@@ -1016,5 +1017,52 @@ describe("AI/ML API Gemini thought signatures", () => {
     expect(JSON.parse(sentBody).messages[0].tool_calls[0].extra_content).toBe(
       undefined,
     );
+  });
+
+  it("injects per-user safetyIdentifier as `user` and shapes bursts with 429 + Retry-After", async () => {
+    aimlapiGuard.resetForTests();
+    const sentBodies: string[] = [];
+    const fetchFixture = mock((_input: RequestInfo | URL, init?: RequestInit) => {
+      sentBodies.push(typeof init?.body === "string" ? init.body : "");
+      return Promise.resolve(sse([textChunk]));
+    });
+    const safetyId = "b".repeat(64);
+    const provider = createAimlApi(
+      logger,
+      Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+      undefined,
+      "gpt-6.1-terra",
+      safetyId,
+    );
+
+    const first = await provider.chatCompletionRequest(
+      "openai/gpt-6.1-terra",
+      JSON.stringify({ model: "openai/gpt-6.1-terra", messages: [] }),
+      null,
+    );
+    expect(first.status).toBe(200);
+    expect(JSON.parse(sentBodies[0] ?? "{}").user).toBe(safetyId);
+
+    // Exhaust the remaining 19 chat burst slots in the 60s window.
+    for (let i = 1; i < 20; i++) {
+      const res = await provider.chatCompletionRequest(
+        "openai/gpt-6.1-terra",
+        JSON.stringify({ model: "openai/gpt-6.1-terra", messages: [] }),
+        null,
+      );
+      expect(res.status).toBe(200);
+    }
+
+    // The 21st request in 60s is shaped locally with 429 + Retry-After, no upstream call.
+    const callsBefore = fetchFixture.mock.calls.length;
+    const limited = await provider.chatCompletionRequest(
+      "openai/gpt-6.1-terra",
+      JSON.stringify({ model: "openai/gpt-6.1-terra", messages: [] }),
+      null,
+    );
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(fetchFixture.mock.calls.length).toBe(callsBefore);
+    aimlapiGuard.resetForTests();
   });
 });

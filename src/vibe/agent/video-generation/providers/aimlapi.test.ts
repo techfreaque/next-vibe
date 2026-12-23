@@ -6,6 +6,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { agentEnv } from "../../env";
+import { aimlapiGuard } from "../../shared/aimlapi-guard";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
@@ -87,6 +88,7 @@ const baseParams: {
 describe("generateVideoWithAimlapi", () => {
   let originalKey: typeof agentEnv.AIMLAPI_API_KEY;
   beforeEach(() => {
+    aimlapiGuard.resetForTests();
     originalKey = agentEnv.AIMLAPI_API_KEY;
     agentEnv.AIMLAPI_API_KEY = "local-provider-fixture";
   });
@@ -512,5 +514,46 @@ describe("AI/ML API video frame formats (prod Mjg2vnyd0gQvZ43D)", () => {
       "url:.heic",
     );
     expect(aimlapiFrameMediaType("https://example.com/page")).toBe("url");
+  });
+
+  it("caches a 403 end-user block on video and short-circuits follow-up calls", async () => {
+    const until = new Date(Date.now() + 60 * 60_000).toISOString();
+    const userHash = "d".repeat(64);
+    const { fetchImpl, calls } = scriptedFetch([
+      json(
+        {
+          error: {
+            message: `Usage policy restriction: requests for this end user (the "user"/"safety_identifier" you sent) are blocked until ${until} after usage policy violations reported by the provider.`,
+          },
+        },
+        403,
+      ),
+    ]);
+    const originalKey = agentEnv.AIMLAPI_API_KEY;
+    agentEnv.AIMLAPI_API_KEY = "local-provider-fixture";
+    try {
+      const first = await generateVideoWithAimlapi({
+        ...baseParams,
+        providerModel: "google/veo-3.1-t2v",
+        safetyIdentifier: userHash,
+        logger,
+        fetchImpl,
+      });
+      expect(first.success).toBe(false);
+      expect(calls).toHaveLength(1);
+
+      // Second call short-circuits before calling fetchImpl.
+      const second = await generateVideoWithAimlapi({
+        ...baseParams,
+        providerModel: "google/veo-3.1-t2v",
+        safetyIdentifier: userHash,
+        logger,
+        fetchImpl,
+      });
+      expect(second.success).toBe(false);
+      expect(calls).toHaveLength(1);
+    } finally {
+      agentEnv.AIMLAPI_API_KEY = originalKey;
+    }
   });
 });

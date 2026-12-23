@@ -586,6 +586,14 @@ export function parseFixtureRequestBody(
     if (isJsonRecord(body) && Object.hasOwn(body, "safety_identifier")) {
       return { ...body, safety_identifier: "[redacted]" };
     }
+    if (
+      hostname === "api.aimlapi.com" &&
+      isJsonRecord(body) &&
+      typeof body["user"] === "string" &&
+      /^[a-f0-9]{64}$/.test(body["user"])
+    ) {
+      return { ...body, user: "[redacted]" };
+    }
     return body;
   } catch {
     return bodyStr;

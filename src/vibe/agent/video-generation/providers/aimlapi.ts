@@ -21,8 +21,13 @@ import {
   recordProviderFamilyHold,
 } from "../../ai-stream/providers/route-stall-breaker";
 import { agentEnv } from "../../env";
+import { aimlapiEndUserBlocks } from "../../image-generation/providers/aimlapi-end-user-block";
 import { ApiProvider } from "../../models/models";
 import { parseAimlApiFamilyRestriction } from "../../shared/aimlapi-family-restriction";
+import {
+  aimlapiGuard,
+  parseAimlapiEndUserBlockUntil,
+} from "../../shared/aimlapi-guard";
 import { MediaJobPoll } from "../../shared/media-job-poll";
 import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
 import {
@@ -408,6 +413,56 @@ export async function generateVideoWithAimlapi(params: {
     });
   }
 
+  const blockedUntil = await aimlapiEndUserBlocks.blockedUntil(
+    safetyIdentifier,
+    Date.now(),
+  );
+  if (blockedUntil !== undefined) {
+    logger.info(OperationalOutcome.AIMLAPI_VIDEO_POLICY_REFUSED, {
+      model: providerModel,
+      refusalKind: "endUserBlocked",
+      blockedUntil: new Date(blockedUntil).toISOString(),
+    });
+    return fail({
+      message: t("post.errors.providerPolicyRefused"),
+      errorType: ErrorResponseTypes.BAD_REQUEST,
+      expected: true,
+    });
+  }
+
+  const cooldownUntil = await aimlapiGuard.policyCooldownUntil(
+    safetyIdentifier,
+    providerModel,
+  );
+  if (cooldownUntil !== undefined) {
+    logger.info(OperationalOutcome.AIMLAPI_POLICY_COOLDOWN_REFUSED, {
+      surface: "video",
+      model: providerModel,
+      cooldownUntil: new Date(cooldownUntil).toISOString(),
+    });
+    return fail({
+      message: t("post.errors.providerPolicyRefused"),
+      errorType: ErrorResponseTypes.BAD_REQUEST,
+      expected: true,
+    });
+  }
+
+  const burst = await aimlapiGuard.consumeBurstLimit(safetyIdentifier, "media");
+  if (!burst.allowed) {
+    logger.info(OperationalOutcome.AIMLAPI_BURST_RATE_LIMITED, {
+      surface: "video",
+      model: providerModel,
+      retryAfterSeconds: burst.retryAfterSeconds,
+    });
+    return fail({
+      message: t("post.errors.providerOutage", {
+        error: `HTTP 429 (${String(burst.retryAfterSeconds)}s)`,
+      }),
+      errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
+      expected: true,
+    });
+  }
+
   const headers = {
     // eslint-disable-next-line i18next/no-literal-string
     Authorization: `Bearer ${agentEnv.AIMLAPI_API_KEY}`,
@@ -499,6 +554,27 @@ export async function generateVideoWithAimlapi(params: {
     const submitData = parseAimlapiVideoResponse(submitText);
     if (!submitRes.ok) {
       const detail = aimlapiErrorText(submitData, submitText);
+      const endUserBlockUntil =
+        parseAimlapiEndUserBlockUntil(submitRes.status, submitText) ??
+        parseAimlapiEndUserBlockUntil(submitRes.status, detail);
+      if (endUserBlockUntil !== undefined) {
+        await aimlapiEndUserBlocks.record(
+          safetyIdentifier,
+          endUserBlockUntil,
+          Date.now(),
+        );
+        logger.error("[AIMLAPI Video] Provider blocked the end user", {
+          status: submitRes.status,
+          model: body.model,
+          refusalKind: "endUserBlocked",
+          blockedUntil: new Date(endUserBlockUntil).toISOString(),
+        });
+        return fail({
+          message: t("post.errors.providerPolicyRefused"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+          expected: true,
+        });
+      }
       const familyRestriction =
         parseAimlApiFamilyRestriction(submitRes.status, submitText) ??
         parseAimlApiFamilyRestriction(submitRes.status, detail);
@@ -567,6 +643,9 @@ export async function generateVideoWithAimlapi(params: {
         );
         markHttpRefusalReported(refusal);
         return refusal;
+      }
+      if (isAimlapiPolicyRefusal(detail, body.model)) {
+        await aimlapiGuard.recordPolicyRefusal(safetyIdentifier, body.model);
       }
       logger.error("[AIMLAPI Video] Submit failed", {
         status: submitRes.status,
@@ -699,6 +778,7 @@ export async function generateVideoWithAimlapi(params: {
         ...(frameMediaTypes?.length ? { frameMediaTypes } : {}),
       };
       if (isAimlapiPolicyRefusal(detail, body.model)) {
+        await aimlapiGuard.recordPolicyRefusal(safetyIdentifier, body.model);
         // Google's verdict on the user's prompt or image, answered to the
         // user as a refusal, like the ModelsLab and OpenRouter video paths
         // (prod 2026-12-18 S5wO4Xd4Ixt9UHQA, s8uj_Cb9Lx5J3HCm).

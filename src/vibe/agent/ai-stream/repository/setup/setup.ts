@@ -68,6 +68,7 @@ import {
   type MusicGenModelSelection,
 } from "../../../music-generation/models";
 import { getMusicPromptLimit } from "../../../music-generation/prompt-limits";
+import { aimlapiSafetyIdentifier } from "../../../shared/aimlapi-safety-identifier";
 import {
   LEGACY_NO_SKILL_SLUG,
   NO_SKILL_ID,
@@ -1543,6 +1544,7 @@ async function prepareAiStream(
     // Ownership token for this stream's 'streaming' claim — only the owner
     // may clear the state later (clearStreamingState guard).
     streamRunId,
+    aimlapiSafetyIdentifier: aimlapiSafetyIdentifier(user),
     rootFolderId: data.rootFolderId,
     remoteHttpDispatch: params.inboundRemoteLoad,
     threadId: threadResult.data.threadId,

@@ -28,6 +28,10 @@ import {
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { parseAimlApiFamilyRestriction } from "../../shared/aimlapi-family-restriction";
+import {
+  aimlapiGuard,
+  parseAimlapiEndUserBlockUntil,
+} from "../../shared/aimlapi-guard";
 import { markMediaFailureLogged } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
 import {
@@ -283,17 +287,6 @@ const AIMLAPI_POLICY_REFUSALS = [
       /^your request was rejected by the safety system\. if you believe this is an error, contact us at help@aimlapi\.com(?: and include the request id [\w-]{1,128})?\.?(?:\s+safety_violations=\[[^\]]*\]\.?)?$/i,
   },
 ] as const;
-
-/**
- * AI/ML API blocks an end user (our `safety_identifier`) after repeated
- * provider-reported policy violations: every call answers HTTP 403 "requests
- * for this end user ... are blocked until <ISO time>" (prod 2026-12-14: 16
- * error groups in 15 minutes from one user retrying). The block is kept in
- * the shared store (both HA nodes) so no node sends a doomed request until it
- * lapses.
- */
-const AIMLAPI_END_USER_BLOCK =
-  /requests for this end user .{0,120}?are blocked until (\d{4}-\d{2}-\d{2}T[\d:.]+Z)/i;
 
 /** When the provider's end-user block lapses, in the reader's locale (UTC). */
 function formatBlockedUntil(until: number, locale: CountryLanguage): string {
@@ -653,6 +646,43 @@ export async function generateWithAimlapi(params: {
     });
   }
 
+  const cooldownUntil = await aimlapiGuard.policyCooldownUntil(
+    safetyIdentifier,
+    providerModel,
+  );
+  if (cooldownUntil !== undefined) {
+    logger.info(OperationalOutcome.AIMLAPI_POLICY_COOLDOWN_REFUSED, {
+      surface: "image",
+      model: providerModel,
+      cooldownUntil: new Date(cooldownUntil).toISOString(),
+    });
+    return success({
+      imageUrl: "",
+      refusal: {
+        kind: "contentPolicy",
+        message: t("post.errors.providerPromptRejected"),
+      },
+    });
+  }
+
+  const burst = await aimlapiGuard.consumeBurstLimit(safetyIdentifier, "media");
+  if (!burst.allowed) {
+    logger.info(OperationalOutcome.AIMLAPI_BURST_RATE_LIMITED, {
+      surface: "image",
+      model: providerModel,
+      retryAfterSeconds: burst.retryAfterSeconds,
+    });
+    return markMediaFailureLogged(
+      fail({
+        message: t("post.errors.providerOutage", {
+          error: `HTTP 429 (${String(burst.retryAfterSeconds)}s)`,
+        }),
+        errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
+        expected: true,
+      }),
+    );
+  }
+
   try {
     // A reference link we cannot read ourselves (gone, 404, unknown host): the
     // request never reaches AI/ML API, so it is a reference problem the user
@@ -860,8 +890,21 @@ export async function generateWithAimlapi(params: {
         if (retryAfterMs !== null) {
           lastRetryAfterMs = retryAfterMs;
         }
+        // Never automatically retry a prompt the provider refused for content
+        // policy, even if wrapped in an HTTP 5xx status.
+        const isPolicyRefusalBody =
+          !errorMessage.trimStart().startsWith("{") &&
+          !isAimlapiInvalidParameter(response.status, errorMessage) &&
+          !isUndecodableImageReference(errorMessage) &&
+          !isAimlapiStagingFailure(errorMessage) &&
+          (AIMLAPI_POLICY_REFUSALS.some(({ pattern }) =>
+            pattern.test(errorMessage.trim()),
+          ) ||
+            classifyImageProviderError(errorMessage) ===
+              ImageProviderFailureKind.CONTENT_POLICY);
         if (
           !modelUnderMaintenance &&
+          !isPolicyRefusalBody &&
           !(nextRouteAvailable && transientHttp5xx) &&
           (transientHttp5xx ||
             transientProxyTimeout ||
@@ -887,26 +930,23 @@ export async function generateWithAimlapi(params: {
           await pollDelay(Math.max(retryDelayMs, retryAfterMs ?? 0), response);
           continue;
         }
-        const endUserBlockUntil =
-          response.status === 403
-            ? AIMLAPI_END_USER_BLOCK.exec(errorMessage)?.[1]
-            : undefined;
-        if (endUserBlockUntil) {
-          const until = Date.parse(endUserBlockUntil);
-          if (Number.isFinite(until)) {
-            await aimlapiEndUserBlocks.record(
-              safetyIdentifier,
-              until,
-              Date.now(),
-            );
-          }
+        const endUserBlockUntilMs = parseAimlapiEndUserBlockUntil(
+          response.status,
+          errorMessage,
+        );
+        if (endUserBlockUntilMs !== undefined) {
+          await aimlapiEndUserBlocks.record(
+            safetyIdentifier,
+            endUserBlockUntilMs,
+            Date.now(),
+          );
           // One error per block (later calls short-circuit above); the
           // provider's own decision, so it stays an error and is never billed.
           logger.error("[AIMLAPI Images] Provider blocked the end user", {
             status: response.status,
             model: providerModel,
             refusalKind: "endUserBlocked",
-            blockedUntil: endUserBlockUntil,
+            blockedUntil: new Date(endUserBlockUntilMs).toISOString(),
             providerJobId,
           });
           return success({
@@ -917,9 +957,7 @@ export async function generateWithAimlapi(params: {
             refusal: {
               kind: "contentPolicy",
               message: t("post.errors.providerRequestBlocked", {
-                until: Number.isFinite(until)
-                  ? formatBlockedUntil(until, locale)
-                  : endUserBlockUntil,
+                until: formatBlockedUntil(endUserBlockUntilMs, locale),
               }),
             },
           });
@@ -1061,6 +1099,10 @@ export async function generateWithAimlapi(params: {
                 : OperationalOutcome.AIMLAPI_SEEDREAM_USAGE_POLICY_REFUSED,
             );
           }
+          await aimlapiGuard.recordPolicyRefusal(
+            safetyIdentifier,
+            providerModel,
+          );
           // The provider's content decision, answered with the localized
           // refusal and never billed: a handled outcome like OpenRouter's
           // "[OpenRouter Image] Request refused" and the unbilled chat

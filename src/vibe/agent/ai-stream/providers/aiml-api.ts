@@ -40,8 +40,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
+import { aimlapiEndUserBlocks } from "../../image-generation/providers/aimlapi-end-user-block";
 import { ApiProvider } from "../../models/models";
 import { parseAimlApiFamilyRestriction } from "../../shared/aimlapi-family-restriction";
+import {
+  aimlapiGuard,
+  parseAimlapiEndUserBlockUntil,
+} from "../../shared/aimlapi-guard";
 import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import type { RouteRefusalKind } from "./content-refusal-failover";
 import { parseJsonValue } from "./openrouter/routing";
@@ -133,6 +138,8 @@ export function createAimlApi(
   recordAbsorbedCharge?: AbsorbedChargeRecorder,
   /** Our model id of the route, for the absorbed row. */
   catalogModelId?: string,
+  /** Per-end-user HMAC sent as OpenAI `user` and used for burst/block guards. */
+  safetyIdentifier?: string,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
   /**
@@ -156,7 +163,10 @@ export function createAimlApi(
     // from another route (chatCompletionRequest).
     const signed =
       sentBody === undefined ? null : withGeminiThoughtSignatures(sentBody);
-    const body = signed?.body ?? sentBody;
+    const body = withAimlApiUserIdentifier(
+      signed?.body ?? sentBody,
+      safetyIdentifier,
+    );
     if (signed && signed.signedToolNames.length > 0) {
       logger.info(
         `[${AIML_API_LABEL}] Gemini function calls replayed without a thought signature - sent Google's skip sentinel`,
@@ -191,6 +201,62 @@ export function createAimlApi(
             statusText: familyHold.refusal.statusText,
             headers: replayedHeaders,
           }),
+        );
+      }
+    }
+    if (safetyIdentifier) {
+      const blockedUntil = await aimlapiEndUserBlocks.blockedUntil(
+        safetyIdentifier,
+        Date.now(),
+      );
+      if (blockedUntil !== undefined) {
+        logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+          source: "held-cache",
+          holdReason: "end-user-blocked",
+          provider: AIML_API_LABEL,
+          model,
+          blockedUntil: new Date(blockedUntil).toISOString(),
+        });
+        return markResponseFailureLogged(
+          new Response(
+            JSON.stringify({
+              error: {
+                message: `Usage policy restriction: requests for this end user are blocked until ${new Date(blockedUntil).toISOString()}.`,
+              },
+            }),
+            {
+              status: 403,
+              headers: { "content-type": "application/json" },
+            },
+          ),
+        );
+      }
+      const burst = await aimlapiGuard.consumeBurstLimit(
+        safetyIdentifier,
+        "chat",
+      );
+      if (!burst.allowed) {
+        logger.info(OperationalOutcome.AIMLAPI_BURST_RATE_LIMITED, {
+          surface: "chat",
+          model,
+          retryAfterSeconds: burst.retryAfterSeconds,
+        });
+        return markResponseFailureLogged(
+          new Response(
+            JSON.stringify({
+              error: {
+                message: `Rate limit exceeded. Retry after ${String(burst.retryAfterSeconds)}s.`,
+                type: "rate_limit_error",
+              },
+            }),
+            {
+              status: 429,
+              headers: {
+                "content-type": "application/json",
+                "retry-after": String(burst.retryAfterSeconds),
+              },
+            },
+          ),
         );
       }
     }
@@ -240,6 +306,17 @@ export function createAimlApi(
       upstreamError.body,
       upstreamError.isHtmlPage,
     );
+    const endUserBlockUntil = parseAimlapiEndUserBlockUntil(
+      response.status,
+      upstreamError.body,
+    );
+    if (endUserBlockUntil !== undefined && safetyIdentifier) {
+      await aimlapiEndUserBlocks.record(
+        safetyIdentifier,
+        endUserBlockUntil,
+        Date.now(),
+      );
+    }
     const familyRestriction =
       model === null
         ? null
@@ -426,6 +503,25 @@ export function createAimlApi(
 }
 
 const requestModelSchema = z.object({ model: z.string() });
+const requestJsonObjectSchema = z.record(z.string(), z.json());
+
+function withAimlApiUserIdentifier(
+  body: string | undefined,
+  safetyIdentifier: string | undefined,
+): string | undefined {
+  if (body === undefined || !safetyIdentifier) {
+    return body;
+  }
+  try {
+    const parsed = requestJsonObjectSchema.safeParse(JSON.parse(body));
+    if (!parsed.success || Object.hasOwn(parsed.data, "user")) {
+      return body;
+    }
+    return JSON.stringify({ ...parsed.data, user: safetyIdentifier });
+  } catch {
+    return body;
+  }
+}
 
 function readRequestModel(body: string | undefined): string | null {
   if (body === undefined) {

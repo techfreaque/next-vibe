@@ -537,6 +537,10 @@ export const OperationalOutcome = {
     "[AIMLAPI Images] Seedream 5.5 output refused for copyright",
   AIMLAPI_SEEDREAM_USAGE_POLICY_REFUSED:
     "[AIMLAPI Images] Seedream 5.5 request refused under usage policy",
+  AIMLAPI_BURST_RATE_LIMITED:
+    "[AIMLAPI] Per-account burst rate limit shaped request before upstream call",
+  AIMLAPI_POLICY_COOLDOWN_REFUSED:
+    "[AIMLAPI] Strict-family policy cooldown steered request away from upstream",
   V1_CALLER_DISCONNECTED:
     "[v1] Caller closed the connection before the model answered",
   V1_CONTENT_FILTER_REFUSED:

@@ -56,6 +56,7 @@ import {
   calculateCreditCost,
 } from "next-vibe/agent/models/models";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
+import { aimlapiSafetyIdentifier } from "next-vibe/agent/shared/aimlapi-safety-identifier";
 import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import {
@@ -542,7 +543,12 @@ export async function prepareV1Call(
     tools,
     toolChoice: effectiveChoice,
     logger,
-    toolExecutionContext: input.toolExecutionContext,
+    toolExecutionContext: {
+      ...input.toolExecutionContext,
+      aimlapiSafetyIdentifier:
+        input.toolExecutionContext.aimlapiSafetyIdentifier ??
+        aimlapiSafetyIdentifier(input.payer),
+    },
     registerOpenUncensoredUsage: (take) => {
       takeOpenUncensoredUsage = take;
     },
