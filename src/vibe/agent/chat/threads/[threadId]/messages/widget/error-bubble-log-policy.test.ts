@@ -142,6 +142,31 @@ describe("classifyErrorBubbleLog", () => {
       message: "Chat: Error message bubble shown to user",
     });
   });
+
+  it("logs local HTTP_ERROR bubbles that carry a stream requestId already reported by use-ai-stream at info (prod 8uurGMsPYLOD7BAH, ssR1qFOW1WMukCNi)", () => {
+    expect(
+      classifyErrorBubbleLog({
+        errorType: "HTTP_ERROR",
+        isCreditRefusal: false,
+        isLocalOnly: true,
+        hasClientRequestId: true,
+      }),
+    ).toEqual({
+      level: "info",
+      message: "Chat: Error message bubble shown to user",
+    });
+    expect(
+      classifyErrorBubbleLog({
+        errorType: "HTTP_ERROR",
+        isCreditRefusal: false,
+        isLocalOnly: false,
+        hasClientRequestId: true,
+      }),
+    ).toEqual({
+      level: "error",
+      message: "Chat: Error message bubble shown to user",
+    });
+  });
   it("counts a server-persisted provider account hold bubble only", () => {
     expect(
       classifyErrorBubbleLog({

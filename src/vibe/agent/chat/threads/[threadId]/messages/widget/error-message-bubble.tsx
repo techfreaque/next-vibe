@@ -315,6 +315,7 @@ function VisibleErrorMessageBubble({
       isLocalOnly: message.metadata?.isLocalOnly === true,
       isExpectedClientFailure: clientFailure?.expected === true,
       isReportedByTransport: clientFailure?.reportedByTransport === true,
+      hasClientRequestId: typeof clientFailure?.requestId === "string",
       streamErrorCause: message.metadata?.streamError?.cause,
     });
     const logPayload = {

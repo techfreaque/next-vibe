@@ -113,6 +113,7 @@ export function classifyErrorBubbleLog({
   isLocalOnly,
   isExpectedClientFailure = false,
   isReportedByTransport = false,
+  hasClientRequestId = false,
   streamErrorCause = null,
 }: {
   errorType: string | null | undefined;
@@ -120,6 +121,7 @@ export function classifyErrorBubbleLog({
   isLocalOnly: boolean;
   isExpectedClientFailure?: boolean;
   isReportedByTransport?: boolean;
+  hasClientRequestId?: boolean;
   streamErrorCause?: string | null;
 }): ErrorBubbleLogClassification {
   if (isCreditRefusal) {
@@ -130,7 +132,8 @@ export function classifyErrorBubbleLog({
   }
   if (
     errorType === "HTTP_ERROR" &&
-    (isExpectedClientFailure || (isLocalOnly && isReportedByTransport))
+    (isExpectedClientFailure ||
+      (isLocalOnly && (isReportedByTransport || hasClientRequestId)))
   ) {
     return {
       level: "info",
