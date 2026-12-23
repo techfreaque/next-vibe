@@ -64,9 +64,21 @@ const accountingEventTypes: Record<
 export function isAccountingCaptureEvent(
   provider: typeof PaymentProviderValue,
   eventType: string,
-  data?: { payment_status?: string; amount_total?: number | null },
+  data?: {
+    payment_status?: string;
+    amount_total?: number | null;
+    status?: string | null;
+  },
 ): boolean {
   if (!accountingEventTypes[provider].includes(eventType)) {
+    return false;
+  }
+  if (
+    eventType === "charge.dispute.closed" &&
+    data?.status !== undefined &&
+    data.status !== null &&
+    data.status !== "lost"
+  ) {
     return false;
   }
   return !(

@@ -23,6 +23,7 @@ import * as whopConfig from "../../providers/whop/config";
 import { deferWhopSaleLedgerCapture } from "../capture";
 import { paymentAccountingCaptureRetries } from "./db";
 import { scopedTranslation } from "./i18n";
+import { isAccountingCaptureEvent } from "./policy";
 import { PaymentAccountingCaptureRepository } from "./repository";
 
 const MINUTE = 60_000;
@@ -285,6 +286,84 @@ describe("payment accounting capture retry rows", () => {
       }
     },
   );
+
+  it("queues signed Whop lost dispute for ledger corroboration and skips won disputes", async () => {
+    const lostDelivery: WebhookEvent = {
+      ...event(),
+      type: "charge.dispute.closed",
+      data: { id: "dspt_fixture", status: "lost" },
+    };
+    const wonDelivery: WebhookEvent = {
+      ...event(),
+      type: "charge.dispute.closed",
+      data: { id: "dspt_fixture", status: "won" },
+    };
+    expect(
+      isAccountingCaptureEvent(
+        PaymentProvider.WHOP,
+        "charge.dispute.closed",
+        lostDelivery.data,
+      ),
+    ).toBe(true);
+    expect(
+      isAccountingCaptureEvent(
+        PaymentProvider.WHOP,
+        "charge.dispute.closed",
+        wonDelivery.data,
+      ),
+    ).toBe(false);
+
+    const credentials = vi.spyOn(whopConfig, "getWhopCredentials").mockReturnValue({
+      environment: "sandbox",
+      baseUrl: "https://whop.example.test/api/v1",
+      accountId: "biz_fixture",
+      apiKey: undefined,
+      webhookSecret: undefined,
+    });
+    const now = new Date("2026-12-23T09:46:00.000Z");
+    const body = (accountId: string, status: "lost" | "won") =>
+      JSON.stringify({
+        id: "msg_fixture",
+        type: "dispute.updated",
+        company_id: accountId,
+        data: {
+          id: "dspt_fixture",
+          status,
+          payment: { id: "pay_fixture" },
+          amount: { amount: "8.00", currency: "usd", decimals: 2 },
+          updated_at: now.toISOString(),
+        },
+      });
+    try {
+      const signedLost = body("biz_fixture", "lost");
+      await db.insert(paymentWebhooks).values({
+        providerEventId: lostDelivery.id,
+        eventType: lostDelivery.type,
+        processed: false,
+        data: signedLost,
+      });
+      expect(await deferWhopSaleLedgerCapture(signedLost, lostDelivery, now)).toBe(true);
+      expect(await rows(lostDelivery.id)).toEqual([]);
+      await db.update(paymentWebhooks)
+        .set({ processed: true })
+        .where(eq(paymentWebhooks.providerEventId, lostDelivery.id));
+
+      expect(await deferWhopSaleLedgerCapture(body("biz_other", "lost"), lostDelivery, now)).toBe(false);
+      expect(await deferWhopSaleLedgerCapture(body("biz_fixture", "won"), wonDelivery, now)).toBe(false);
+      expect(await deferWhopSaleLedgerCapture(signedLost, lostDelivery, now)).toBe(true);
+      expect(await deferWhopSaleLedgerCapture(signedLost, lostDelivery, new Date())).toBe(true);
+      expect(await rows(lostDelivery.id)).toMatchObject([{
+        eventType: "charge.dispute.closed",
+        stage: "capture",
+        status: "pending",
+        attempts: 0,
+        lastOutcome: "scheduledLedgerCapture",
+        nextAttemptAt: new Date(now.getTime() + 10 * MINUTE),
+      }]);
+    } finally {
+      credentials.mockRestore();
+    }
+  });
 
   it("stores a missing capture once and keeps its schedule on redelivery", async () => {
     const delivery = event();

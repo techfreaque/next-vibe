@@ -32,7 +32,7 @@ import {
 } from "./evidence";
 import { readStripeInvoiceLink } from "./stripe-links";
 
-/** Schedule a verified sale or refund that needs Whop's account ledger. */
+/** Schedule a verified sale, refund, or lost dispute that needs Whop's account ledger. */
 export async function deferWhopSaleLedgerCapture(
   body: string,
   event: WebhookEvent,
@@ -42,7 +42,8 @@ export async function deferWhopSaleLedgerCapture(
   if (
     (event.type !== "checkout.session.completed" &&
       event.type !== "invoice.paid" &&
-      event.type !== "charge.refunded") ||
+      event.type !== "charge.refunded" &&
+      event.type !== "charge.dispute.closed") ||
     !isAccountingCaptureEvent(provider, event.type, event.data)
   ) {
     return false;
@@ -51,7 +52,9 @@ export async function deferWhopSaleLedgerCapture(
   const scope =
     event.type === "charge.refunded"
       ? readVerifiedWhopRefundScope(body)
-      : readVerifiedWhopSaleScope(body);
+      : event.type === "charge.dispute.closed"
+        ? readVerifiedWhopDisputeScope(body)
+        : readVerifiedWhopSaleScope(body);
   if (
     !scope ||
     (accountId && scope.accountId !== accountId) ||
@@ -69,7 +72,7 @@ export async function deferWhopSaleLedgerCapture(
         eq(paymentWebhooks.processed, true),
       ),
     );
-  // An overlapping delivery may still be applying the sale or refund.
+  // An overlapping delivery may still be applying the sale, refund, or dispute.
   // Only a processed delivery is eligible for the accounting task.
   if (!delivery) {
     return true;
