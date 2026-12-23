@@ -20,6 +20,13 @@
 #     per-source cap bounds what this box can ever send to one victim
 #     (~DNS_UDP_QPS x <=500 bytes). DNS_OPEN=0 in /etc/default/ha-host-fw
 #     drops public :53 entirely again.
+#   - tcp 80/443 NEW connections above a per-source-IP rate (WEB_CPS/s, burst
+#     WEB_BURST; v6 per /64). Added 2026-12-23 after an L7 flood (~240 source
+#     IPs, ~370 req/s of GET / with a spoofed Referer, fresh TLS handshake per
+#     request) pinned each edge Caddy at 3.5 of 4 vCPU for ~2 min per wave while
+#     the app idled at 0.1 vCPU: Caddy could not accept on its own 127.0.0.1
+#     lane inside the 150 ms dial timeout, so ~58,800 users got 503. The peer
+#     box (edge relay over the public address) is exempt. WEB_LIMIT=0 disables.
 #   - tcp/udp 5355 (systemd-resolved LLMNR)
 #   - every packet from the abusive sources in BLOCK_SRC (space-separated v4
 #     addresses/CIDRs in /etc/default/ha-host-fw). Added 2026-11-17: one
@@ -63,6 +70,9 @@ DNS_UDP_QPS="${DNS_UDP_QPS:-30}"
 DNS_UDP_BURST="${DNS_UDP_BURST:-60}"
 DNS_UDP_TOTAL="${DNS_UDP_TOTAL:-1500}"
 DNS_TCP_CPS="${DNS_TCP_CPS:-5}"
+WEB_LIMIT="${WEB_LIMIT:-1}"
+WEB_CPS="${WEB_CPS:-6}"
+WEB_BURST="${WEB_BURST:-60}"
 BLOCK_SRC="${BLOCK_SRC:-}"
 RELAY_PORT="${RELAY_PORT:-}"
 RELAY_ALLOW_SRC="${RELAY_ALLOW_SRC:-}"
@@ -111,6 +121,16 @@ if [ -n "$RELAY_PORT" ]; then
   iptables -A HA-INPUT -i "$PUB_IF" -p tcp --dport "$RELAY_PORT" -j DROP
   ip6tables -A HA-INPUT -i "$PUB_IF" -p tcp --dport "$RELAY_PORT" -j DROP
 fi
+if [ "$WEB_LIMIT" = "1" ]; then
+  # v6 web ports reach host sockets through docker-proxy (INPUT). Peer exempt.
+  if [ -n "$PEER_V6" ]; then
+    ip6tables -A HA-INPUT -i "$PUB_IF" -p tcp -m multiport --dports 80,443 -s "$PEER_V6" -j RETURN
+  fi
+  ip6tables -A HA-INPUT -i "$PUB_IF" -p tcp -m multiport --dports 80,443 \
+    -m conntrack --ctstate NEW -m hashlimit --hashlimit-name ha-web-v6 \
+    --hashlimit-mode srcip --hashlimit-srcmask 64 --hashlimit-above "${WEB_CPS}/sec" \
+    --hashlimit-burst "$WEB_BURST" --hashlimit-htable-expire 60000 -j DROP
+fi
 for t in iptables ip6tables; do
   $t -A HA-INPUT -j RETURN
   $t -C INPUT -j HA-INPUT 2>/dev/null || $t -I INPUT 1 -j HA-INPUT
@@ -126,6 +146,17 @@ if iptables -n -L DOCKER-USER >/dev/null 2>&1; then
     --ctorigdstport 3000 -j DROP
   iptables -A HA-DOCKER -i "$PUB_IF" -p tcp -m conntrack --ctdir ORIGINAL \
     --ctorigdstport 4000 -j DROP
+  if [ "$WEB_LIMIT" = "1" ]; then
+    # Public web edge: per-source cap on NEW connections (see header). Peer exempt.
+    for port in 80 443; do
+      iptables -A HA-DOCKER -i "$PUB_IF" -p tcp -s "$PEER_V4" -m conntrack --ctdir ORIGINAL \
+        --ctorigdstport "$port" -j RETURN
+      iptables -A HA-DOCKER -i "$PUB_IF" -p tcp -m conntrack --ctdir ORIGINAL \
+        --ctorigdstport "$port" --ctstate NEW -m hashlimit --hashlimit-name "ha-web-$port" \
+        --hashlimit-mode srcip --hashlimit-above "${WEB_CPS}/sec" \
+        --hashlimit-burst "$WEB_BURST" --hashlimit-htable-expire 60000 -j DROP
+    done
+  fi
   if [ "$DNS_OPEN" = "1" ]; then
     # PowerDNS edge (docker-published on the public IP): rate-limited, not dropped.
     iptables -A HA-DOCKER -i "$PUB_IF" -p udp -m conntrack --ctdir ORIGINAL \
@@ -152,4 +183,4 @@ else
   echo "ha-host-fw: DOCKER-USER chain missing (docker not up?); docker ports NOT filtered" >&2
   exit 1
 fi
-echo "ha-host-fw: applied (peer v4=$PEER_V4 v6=${PEER_V6:-none} if=$PUB_IF dns_open=$DNS_OPEN blocked=${BLOCK_SRC:-none} relay=${RELAY_PORT:-off}:${RELAY_ALLOW_SRC:-none})"
+echo "ha-host-fw: applied (peer v4=$PEER_V4 v6=${PEER_V6:-none} if=$PUB_IF dns_open=$DNS_OPEN web_limit=$WEB_LIMIT(${WEB_CPS}/s,burst ${WEB_BURST}) blocked=${BLOCK_SRC:-none} relay=${RELAY_PORT:-off}:${RELAY_ALLOW_SRC:-none})"

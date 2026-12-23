@@ -2669,7 +2669,33 @@ def main():
             else:
                 record_log_gap(db, app, start, end - 60, "app container is missing")
             start = end - 60
-        monitor(env, cfg, db, db, start, end, replacement)
+        try:
+            monitor(env, cfg, db, db, start, end, replacement)
+        except subprocess.TimeoutExpired as err:
+            # An unresponsive Docker CLI means the host is saturated (2026-12-23:
+            # an edge flood left `docker inspect` unanswered for 15 s). That is
+            # the finding, not a collector crash: record it with the cause and
+            # leave the cursor untouched so the next run collects this window.
+            command_line = " ".join(str(part) for part in err.cmd)
+            reporter.store_reports(
+                db,
+                [
+                    {
+                        "level": "error",
+                        "message": "Host evidence: Docker CLI unresponsive",
+                        "metadata": [
+                            {
+                                "reportedBy": cfg["node"],
+                                "command": command_line[:200],
+                                "timeoutSeconds": err.timeout,
+                                "window": [start, end],
+                            }
+                        ],
+                    }
+                ],
+            )
+            print(f"Docker CLI unresponsive ({command_line[:80]}); window retried next run", flush=True)
+            return 0
         reporter.save_setting(db, "monitor_since", end)
         cutoff = (
             datetime.datetime.now(datetime.UTC).date() - datetime.timedelta(days=30)

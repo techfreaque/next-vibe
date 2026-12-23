@@ -2172,6 +2172,33 @@ class Evidence(unittest.TestCase):
                     self.assertIn("Known deploy gap", log.getvalue())
                 self.assertFalse(state.with_suffix(".sqlite3").exists())
 
+    def test_unresponsive_docker_cli_is_recorded_and_keeps_the_cursor(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "logs"
+            archive.mkdir()
+            state = root / "state.json"
+            timeout = host.subprocess.TimeoutExpired(["docker", "inspect", "app"], 15)
+            with patch.object(host.reporter, "load_env", return_value={
+                "HA_APP_DIR": tmp,
+                "HA_APP_CONTAINER": "app",
+            }), patch.object(host, "snapshot", return_value={"status": "missing"}), patch.object(
+                host, "record_log_gap",
+            ), patch.object(host.reporter, "settings", return_value={
+                "state": str(state),
+                "archive": str(archive),
+                "node": "s1",
+            }), patch.object(host.sys, "argv", ["host-evidence.py"]), patch.object(
+                host, "monitor", side_effect=timeout,
+            ), patch.object(host.sys, "stdout", new_callable=io.StringIO) as log:
+                self.assertEqual(host.main(), 0)
+                self.assertIn("Docker CLI unresponsive", log.getvalue())
+            with closing(sqlite3.connect(state.with_suffix(".sqlite3"))) as db:
+                reports = [json.loads(r[0]) for r in db.execute("SELECT payload FROM reports")]
+                self.assertEqual([r["message"] for r in reports], ["Host evidence: Docker CLI unresponsive"])
+                self.assertEqual(reports[0]["level"], "error")
+                self.assertIsNone(edge.load_setting(db, "monitor_since", None))
+
     def test_unhealthy_container_alerts_and_recovery_clears_baseline_silently(self):
         healthy = {"status": "running", "id": "a", "restarts": 0, "oom": False, "exit": 0}
         unhealthy = {**healthy, "health": "unhealthy"}
