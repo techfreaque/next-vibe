@@ -612,7 +612,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
       ],
       [
         VIDEO_CONCAT_ALIAS,
-        `- \`${VIDEO_CONCAT_ALIAS}\` joins 2-20 of the user's video clips into one MP4, in order (free). Send \`{"videoUrls":["<exact videoUrl 1>","<exact videoUrl 2>"]}\` in \`input\`.`,
+        `- \`${VIDEO_CONCAT_ALIAS}\` joins 2-20 of the user's video clips into one MP4, in order (free). Send \`{"videoUrls":["<exact videoUrl 1>","<exact videoUrl 2>"]}\` in \`input\`; optional \`transition\` ("none" | "crossfade" | "fadeToBlack") and \`transitionDuration\` (0.1-5 s, default 0.5).`,
       ],
       [
         VIDEO_TRIM_ALIAS,

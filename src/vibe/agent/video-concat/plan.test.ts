@@ -153,6 +153,48 @@ describe("planVideoConcat", () => {
     );
     expect(explicitFps).toMatchObject({ mode: "reencode", fps: 12 });
   });
+
+  it("forces re-encode for transitions on 2+ clips while keeping copy for none", () => {
+    expect(
+      planVideoConcat([clip("a"), clip("b")], {
+        transition: "none",
+        transitionDuration: 1,
+      }),
+    ).toEqual({ mode: "copy" });
+
+    expect(
+      planVideoConcat([clip("a"), clip("b")], {
+        transition: "crossfade",
+      }),
+    ).toMatchObject({
+      mode: "reencode",
+      transition: "crossfade",
+      transitionDuration: 0.5,
+      reason: "transition requested (crossfade)",
+    });
+
+    expect(
+      planVideoConcat([clip("a"), clip("b")], {
+        transition: "fadeToBlack",
+        transitionDuration: 1.25,
+      }),
+    ).toMatchObject({
+      mode: "reencode",
+      transition: "fadeToBlack",
+      transitionDuration: 1.25,
+      reason: "transition requested (fadeToBlack)",
+    });
+
+    expect(
+      planVideoConcat([clip("a")], {
+        reencode: true,
+        transition: "crossfade",
+      }),
+    ).toMatchObject({
+      mode: "reencode",
+      transition: "none",
+    });
+  });
 });
 
 describe("buildReencodeArgs", () => {
@@ -243,6 +285,66 @@ describe("buildReencodeArgs", () => {
     }
     const args = buildReencodeArgs(clips, plan, "/w/out.mp4");
     expect(args.join(" ")).toContain("concat=n=2:v=1:a=0[vout]");
+    expect(args).not.toContain("aac");
+  });
+
+  it("builds xfade + acrossfade filtergraph for crossfade and fadeToBlack transitions", () => {
+    const clips = [
+      clip("/w/a.mp4", { durationSeconds: 2 }),
+      clip("/w/b.mp4", {
+        audio: null,
+        durationSeconds: 1.5,
+        video: { width: 640, height: 360, fps: 30, avgFps: 30 },
+      }),
+      clip("/w/c.mp4", { durationSeconds: 2 }),
+    ];
+    const plan = planVideoConcat(clips, {
+      transition: "fadeToBlack",
+      transitionDuration: 0.5,
+    });
+    if (plan.mode !== "reencode") {
+      expect.unreachable("expected a re-encode");
+    }
+    const args = buildReencodeArgs(clips, plan, "/w/out.mp4");
+    const graph = args[args.indexOf("-filter_complex") + 1] ?? "";
+    expect(graph).toContain(
+      "[v0][v1]xfade=transition=fadeblack:duration=0.500:offset=1.500[vx0]",
+    );
+    expect(graph).toContain(
+      "[vx0][v2]xfade=transition=fadeblack:duration=0.500:offset=2.500[vout]",
+    );
+    expect(graph).toContain(
+      "[a0][a1]acrossfade=d=0.500:c1=tri:c2=tri[ax0]",
+    );
+    expect(graph).toContain(
+      "[ax0][a2]acrossfade=d=0.500:c1=tri:c2=tri[aout]",
+    );
+    expect(graph).toContain("aevalsrc=0:c=stereo:s=48000:d=1.500");
+    expect(graph).not.toContain("concat=n=");
+  });
+
+  it("omits acrossfade when transitioning video-only clips and clamps duration for short middle clips", () => {
+    const clips = [
+      clip("/w/a.mp4", { audio: null, durationSeconds: 2 }),
+      clip("/w/b.mp4", { audio: null, durationSeconds: 1 }),
+      clip("/w/c.mp4", { audio: null, durationSeconds: 2 }),
+    ];
+    const plan = planVideoConcat(clips, {
+      transition: "crossfade",
+      transitionDuration: 0.8,
+    });
+    if (plan.mode !== "reencode") {
+      expect.unreachable("expected a re-encode");
+    }
+    const args = buildReencodeArgs(clips, plan, "/w/out.mp4");
+    const graph = args[args.indexOf("-filter_complex") + 1] ?? "";
+    expect(graph).toContain(
+      "[v0][v1]xfade=transition=fade:duration=0.475:offset=1.525[vx0]",
+    );
+    expect(graph).toContain(
+      "[vx0][v2]xfade=transition=fade:duration=0.475:offset=2.050[vout]",
+    );
+    expect(graph).not.toContain("acrossfade");
     expect(args).not.toContain("aac");
   });
 });

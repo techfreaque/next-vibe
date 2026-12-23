@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Juntar vídeos",
     dynamicTitle: "Juntar {{count}} clipes",
     description:
-      "Junta de 1 a 20 clipes de vídeo em um único arquivo MP4 na ordem informada, ou recodifica um único clipe para reduzir o tamanho. Passe videoUrls: os valores videoUrl exatos de clipes criados aqui ou enviados por este usuário (ou um link https público; arquivos de outras pessoas são recusados). Clipes MP4 compatíveis são juntados sem perda de qualidade; clipes diferentes ou pedidos de recodificação saem em H.264 CFR + AAC estéreo 48 kHz com faststart. Os campos opcionais quality (compact para imagem fixa ou arquivos menores, balanced padrão, high), crf (0-51) e fps (5-60) acionam a recodificação. No máximo 30 minutos no total. Grátis. Retorna videoUrl, durationSeconds, clipCount e reencoded. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
+      "Junta de 1 a 20 clipes de vídeo em um único arquivo MP4 na ordem informada, ou recodifica um único clipe para reduzir o tamanho. Passe videoUrls: os valores videoUrl exatos de clipes criados aqui ou enviados por este usuário (ou um link https público; arquivos de outras pessoas são recusados). Clipes MP4 compatíveis são juntados sem perda de qualidade; clipes diferentes, transições ou pedidos de recodificação saem em H.264 CFR + AAC estéreo 48 kHz com faststart. Os campos opcionais transition (none padrão, crossfade, fadeToBlack) e transitionDuration (0,1 a 5 segundos, padrão 0,5) adicionam transições suaves de vídeo e áudio entre os clipes e acionam a recodificação. Os campos opcionais quality (compact para imagem fixa ou arquivos menores, balanced padrão, high), crf (0-51) e fps (5-60) acionam a recodificação. No máximo 30 minutos no total. Grátis. Retorna videoUrl, durationSeconds, clipCount e reencoded. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     videoUrls: {
       label: "Clipes na ordem de reprodução",
       description:
@@ -42,6 +42,21 @@ export const translations: typeof enTranslations = {
       label: "Quadros por segundo (FPS)",
       description:
         "Taxa constante opcional de 5 a 60. Usa por padrão a taxa do primeiro clipe (ou 10 fps em compact). Definir o valor recodifica o vídeo.",
+    },
+    transition: {
+      label: "Transição entre clipes",
+      description:
+        "Opcional. none (padrão) faz corte seco entre os clipes. crossfade dissolve um clipe no seguinte. fadeToBlack escurece até o preto e volta a abrir. Qualquer transição recodifica o vídeo.",
+      options: {
+        none: "Nenhuma (corte seco, padrão)",
+        crossfade: "Fusão (Crossfade)",
+        fadeToBlack: "Escurecer para preto (Fade to black)",
+      },
+    },
+    transitionDuration: {
+      label: "Duração da transição (segundos)",
+      description:
+        "Duração opcional de cada transição de 0,1 a 5 segundos (padrão 0,5). Encurtada automaticamente em clipes muito curtos para evitar sobreposição.",
     },
     backButton: {
       label: "Voltar",

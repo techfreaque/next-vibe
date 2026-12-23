@@ -7,10 +7,15 @@
 
 import type { MediaProbe } from "../shared/ffmpeg";
 import {
+  VIDEO_CONCAT_DEFAULT_TRANSITION,
+  VIDEO_CONCAT_DEFAULT_TRANSITION_DURATION,
   VIDEO_CONCAT_MAX_DIMENSION,
   VIDEO_CONCAT_MAX_FPS,
+  VIDEO_CONCAT_MAX_TRANSITION_DURATION,
   VIDEO_CONCAT_MIN_FPS,
+  VIDEO_CONCAT_MIN_TRANSITION_DURATION,
   type VideoConcatQuality,
+  type VideoConcatTransition,
 } from "./constants";
 
 export interface ConcatClipProbe {
@@ -75,6 +80,8 @@ export interface VideoConcatOptions {
   quality?: VideoConcatQuality;
   crf?: number;
   fps?: number;
+  transition?: VideoConcatTransition;
+  transitionDuration?: number;
 }
 
 export interface ResolvedConcatEncodingOptions {
@@ -126,6 +133,8 @@ export type VideoConcatPlan =
       height: number;
       fps: number;
       withAudio: boolean;
+      transition: VideoConcatTransition;
+      transitionDuration: number;
       /** Why stream copy was not possible (for logs). */
       reason: string;
     };
@@ -137,6 +146,75 @@ const MIN_MOTION_FPS = 24;
 const DEFAULT_FPS = 30;
 const MAX_FPS = VIDEO_CONCAT_MAX_FPS;
 const STREAM_DURATION_PAD_THRESHOLD_SECONDS = 0.05;
+const MIN_TRANSITION_CLIP_MARGIN_SECONDS = 0.05;
+const MIN_EFFECTIVE_TRANSITION_SECONDS = 0.04;
+
+function clampTransitionDuration(seconds: number): number {
+  const clamped = Math.max(
+    VIDEO_CONCAT_MIN_TRANSITION_DURATION,
+    Math.min(VIDEO_CONCAT_MAX_TRANSITION_DURATION, seconds),
+  );
+  return Math.round(clamped * 1000) / 1000;
+}
+
+function effectiveClipDuration(
+  clip: ConcatClipProbe,
+  withAudio: boolean,
+): number {
+  const videoDur = clip.probe.video?.durationSeconds ?? 0;
+  const audioDur = withAudio ? (clip.probe.audio?.durationSeconds ?? 0) : 0;
+  const best = Math.max(videoDur, audioDur);
+  return best > 0 ? best : clip.probe.durationSeconds;
+}
+
+function xfadeTransitionName(
+  transition: Exclude<VideoConcatTransition, "none">,
+): "fade" | "fadeblack" {
+  return transition === "fadeToBlack" ? "fadeblack" : "fade";
+}
+
+/**
+ * Bound each boundary's transition duration so adjacent transitions never
+ * overlap on a short middle clip or exceed either neighbor's length.
+ */
+function resolveBoundaryTransitionDurations(
+  clipDurations: readonly number[],
+  requestedDuration: number,
+): number[] | null {
+  const count = clipDurations.length;
+  if (count < 2) {
+    return null;
+  }
+  const durations: number[] = [];
+  for (let boundary = 0; boundary < count - 1; boundary++) {
+    const leftDur = clipDurations[boundary] ?? 0;
+    const rightDur = clipDurations[boundary + 1] ?? 0;
+    const leftMargin = Math.min(
+      MIN_TRANSITION_CLIP_MARGIN_SECONDS,
+      leftDur * 0.1,
+    );
+    const rightMargin = Math.min(
+      MIN_TRANSITION_CLIP_MARGIN_SECONDS,
+      rightDur * 0.1,
+    );
+    const leftBudget =
+      boundary === 0
+        ? Math.max(0, leftDur - leftMargin)
+        : Math.max(0, (leftDur - leftMargin) / 2);
+    const rightBudget =
+      boundary + 1 === count - 1
+        ? Math.max(0, rightDur - rightMargin)
+        : Math.max(0, (rightDur - rightMargin) / 2);
+    const bounded =
+      Math.round(Math.min(requestedDuration, leftBudget, rightBudget) * 1000) /
+      1000;
+    if (bounded < MIN_EFFECTIVE_TRANSITION_SECONDS) {
+      return null;
+    }
+    durations.push(bounded);
+  }
+  return durations;
+}
 
 function even(value: number): number {
   return Math.max(2, Math.floor(value / 2) * 2);
@@ -259,12 +337,25 @@ export function planVideoConcat(
     typeof reencodeOrOptions === "boolean"
       ? { reencode: reencodeOrOptions }
       : reencodeOrOptions;
+  const requestedTransition =
+    options.transition ?? VIDEO_CONCAT_DEFAULT_TRANSITION;
+  const activeTransition: VideoConcatTransition =
+    clips.length >= 2 ? requestedTransition : "none";
+  const transitionDuration = clampTransitionDuration(
+    options.transitionDuration ?? VIDEO_CONCAT_DEFAULT_TRANSITION_DURATION,
+  );
   const forceReencode =
     options.reencode === true ||
     options.quality !== undefined ||
     options.crf !== undefined ||
-    options.fps !== undefined;
-  const blocker = forceReencode ? "re-encode requested" : copyBlocker(clips);
+    options.fps !== undefined ||
+    activeTransition !== "none";
+  const blocker =
+    activeTransition !== "none"
+      ? `transition requested (${activeTransition})`
+      : forceReencode
+        ? "re-encode requested"
+        : copyBlocker(clips);
   if (blocker === null) {
     return { mode: "copy" };
   }
@@ -282,6 +373,8 @@ export function planVideoConcat(
     height,
     fps,
     withAudio: clips.some((clip) => clip.probe.audio !== null),
+    transition: activeTransition,
+    transitionDuration,
     reason: blocker,
   };
 }
@@ -325,15 +418,25 @@ export function buildReencodeArgs(
   const encoding = resolveConcatEncodingOptions(
     typeof crfOrOptions === "number" ? { crf: crfOrOptions } : crfOrOptions,
   );
-  const { width, height, fps, withAudio } = plan;
+  const { width, height, fps, withAudio, transition, transitionDuration } =
+    plan;
   const timescale = fps * 1000;
   const gopFrames = fps * encoding.keyframeSeconds;
   const keyintMin = encoding.stillImage ? gopFrames : fps;
   const x264Params = `open-gop=0:qpmin=${String(encoding.qpmin)}`;
   const inputs = clips.flatMap((clip) => ["-i", clip.file]);
+  const clipDurations = clips.map((clip) =>
+    effectiveClipDuration(clip, withAudio),
+  );
+  const boundaryDurations =
+    transition !== "none"
+      ? resolveBoundaryTransitionDurations(clipDurations, transitionDuration)
+      : null;
+  const useTransition = transition !== "none" && boundaryDurations !== null;
   const filters: string[] = [];
   const labels: string[] = [];
   for (const [index, clip] of clips.entries()) {
+    const clipDur = clipDurations[index] ?? clip.probe.durationSeconds;
     const videoDur = clip.probe.video?.durationSeconds ?? 0;
     const audioDur = clip.probe.audio?.durationSeconds ?? 0;
     const videoPadSeconds =
@@ -358,19 +461,47 @@ export function buildReencodeArgs(
     );
     labels.push(`[v${String(index)}]`);
     if (withAudio) {
-      const audioPadFilter =
-        audioWholeDur > 0 ? `,apad=whole_dur=${audioWholeDur.toFixed(3)}` : "";
+      const audioLengthFilter = useTransition
+        ? `,apad=whole_dur=${clipDur.toFixed(3)},atrim=0:${clipDur.toFixed(3)}`
+        : audioWholeDur > 0
+          ? `,apad=whole_dur=${audioWholeDur.toFixed(3)}`
+          : "";
       filters.push(
         clip.probe.audio
-          ? `[${String(index)}:a:0]asetpts=PTS-STARTPTS,aresample=48000:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo${audioPadFilter}[a${String(index)}]`
-          : `aevalsrc=0:c=stereo:s=48000:d=${clip.probe.durationSeconds.toFixed(3)},aformat=sample_fmts=fltp:channel_layouts=stereo[a${String(index)}]`,
+          ? `[${String(index)}:a:0]asetpts=PTS-STARTPTS,aresample=48000:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo${audioLengthFilter}[a${String(index)}]`
+          : `aevalsrc=0:c=stereo:s=48000:d=${clipDur.toFixed(3)},aformat=sample_fmts=fltp:channel_layouts=stereo[a${String(index)}]`,
       );
       labels.push(`[a${String(index)}]`);
     }
   }
-  filters.push(
-    `${labels.join("")}concat=n=${String(clips.length)}:v=1:a=${withAudio ? "1" : "0"}[vout]${withAudio ? "[aout]" : ""}`,
-  );
+  if (transition !== "none" && boundaryDurations !== null) {
+    const xfadeName = xfadeTransitionName(transition);
+    let currentVideo = "[v0]";
+    let currentAudio = "[a0]";
+    let cumulativeDuration = clipDurations[0] ?? 0;
+    for (let boundary = 0; boundary < clips.length - 1; boundary++) {
+      const duration = boundaryDurations[boundary] ?? transitionDuration;
+      const offset = Math.max(0, cumulativeDuration - duration);
+      const isLast = boundary === clips.length - 2;
+      const nextVideo = isLast ? "[vout]" : `[vx${String(boundary)}]`;
+      filters.push(
+        `${currentVideo}[v${String(boundary + 1)}]xfade=transition=${xfadeName}:duration=${duration.toFixed(3)}:offset=${offset.toFixed(3)}${nextVideo}`,
+      );
+      currentVideo = nextVideo;
+      if (withAudio) {
+        const nextAudio = isLast ? "[aout]" : `[ax${String(boundary)}]`;
+        filters.push(
+          `${currentAudio}[a${String(boundary + 1)}]acrossfade=d=${duration.toFixed(3)}:c1=tri:c2=tri${nextAudio}`,
+        );
+        currentAudio = nextAudio;
+      }
+      cumulativeDuration = offset + (clipDurations[boundary + 1] ?? 0);
+    }
+  } else {
+    filters.push(
+      `${labels.join("")}concat=n=${String(clips.length)}:v=1:a=${withAudio ? "1" : "0"}[vout]${withAudio ? "[aout]" : ""}`,
+    );
+  }
   return [
     ...inputs,
     "-filter_complex",

@@ -63,6 +63,16 @@ export function VideoConcatContainer({
               fieldName="videoUrls"
               field={children.videoUrls}
             />
+            <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <SelectFieldWidget
+                fieldName="transition"
+                field={children.transition}
+              />
+              <NumberFieldWidget
+                fieldName="transitionDuration"
+                field={children.transitionDuration}
+              />
+            </Div>
             <BooleanFieldWidget
               fieldName="reencode"
               field={children.reencode}

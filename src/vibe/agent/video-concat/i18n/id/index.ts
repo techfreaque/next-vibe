@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Gabungkan Video",
     dynamicTitle: "Gabungkan {{count}} klip",
     description:
-      "Menggabungkan 1 sampai 20 klip video menjadi satu file MP4 sesuai urutan, atau mengenkode ulang satu klip untuk memperkecil ukurannya. Berikan videoUrls: nilai videoUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (atau tautan https publik; file milik orang lain ditolak). Klip MP4 yang cocok digabung tanpa turun kualitas; klip campuran atau permintaan enkode ulang diubah ke H.264 CFR + AAC stereo 48 kHz dengan faststart. Opsi quality (compact untuk gambar diam atau file terkecil, balanced bawaan, high), crf (0-51), dan fps (5-60) memicu enkode ulang. Total maksimal 30 menit. Gratis. Mengembalikan videoUrl, durationSeconds, clipCount, dan reencoded. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
+      "Menggabungkan 1 sampai 20 klip video menjadi satu file MP4 sesuai urutan, atau mengenkode ulang satu klip untuk memperkecil ukurannya. Berikan videoUrls: nilai videoUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (atau tautan https publik; file milik orang lain ditolak). Klip MP4 yang cocok digabung tanpa turun kualitas; klip campuran, transisi, atau permintaan enkode ulang diubah ke H.264 CFR + AAC stereo 48 kHz dengan faststart. Opsi transition (none bawaan, crossfade, fadeToBlack) dan transitionDuration (0,1 sampai 5 detik, bawaan 0,5) menambahkan transisi video dan audio yang mulus antarklip serta memicu enkode ulang. Opsi quality (compact untuk gambar diam atau file terkecil, balanced bawaan, high), crf (0-51), dan fps (5-60) memicu enkode ulang. Total maksimal 30 menit. Gratis. Mengembalikan videoUrl, durationSeconds, clipCount, dan reencoded. Salin path file huruf demi huruf dari imageUrl, videoUrl, audioUrl, atau fileUrl yang ditampilkan; jangan pernah mengetik atau menyusun ulang ID file.",
     videoUrls: {
       label: "Klip sesuai urutan putar",
       description:
@@ -42,6 +42,21 @@ export const translations: typeof enTranslations = {
       label: "Frame per detik (FPS)",
       description:
         "Laju frame konstan opsional dari 5 sampai 60. Bawaannya mengikuti klip pertama (atau 10 fps untuk compact). Mengisi nilai ini akan mengenkode ulang video.",
+    },
+    transition: {
+      label: "Transisi antarklip",
+      description:
+        "Opsional. none (bawaan) memotong langsung antarklip. crossfade memadukan satu klip ke klip berikutnya. fadeToBlack memudar ke hitam lalu muncul kembali. Memilih transisi akan mengenkode ulang video.",
+      options: {
+        none: "Tanpa transisi (potongan langsung, bawaan)",
+        crossfade: "Crossfade",
+        fadeToBlack: "Pudar ke hitam (Fade to black)",
+      },
+    },
+    transitionDuration: {
+      label: "Durasi transisi (detik)",
+      description:
+        "Durasi opsional setiap transisi dari 0,1 sampai 5 detik (bawaan 0,5). Dipendekkan otomatis untuk klip yang sangat singkat agar transisi tidak saling tumpang tindih.",
     },
     backButton: {
       label: "Kembali",

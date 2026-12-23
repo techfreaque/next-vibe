@@ -24,7 +24,7 @@ import { getStorageAdapter } from "../chat/storage/index";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
 import { probeMedia } from "../shared/ffmpeg";
-import type { VideoConcatQuality } from "./constants";
+import type { VideoConcatQuality, VideoConcatTransition } from "./constants";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import { CONCAT_KEYFRAME_SECONDS } from "./plan";
@@ -372,6 +372,8 @@ describe("video concat (repository + storage + ffmpeg)", () => {
       quality?: VideoConcatQuality;
       crf?: number;
       fps?: number;
+      transition?: VideoConcatTransition;
+      transitionDuration?: number;
     },
   ): ReturnType<typeof VideoConcatRepository.concat> {
     return VideoConcatRepository.concat(
@@ -643,8 +645,30 @@ describe("video concat (repository + storage + ffmpeg)", () => {
         quality: "compact",
         fps: 10,
         crf: 30,
+        transition: "crossfade",
+        transitionDuration: 0.75,
       }).success,
     ).toBe(true);
+    expect(
+      definition.POST.requestSchema.safeParse({
+        videoUrls: [urls.a],
+        transition: "wipe",
+      }).success,
+    ).toBe(false);
+    expect(
+      definition.POST.requestSchema.safeParse({
+        videoUrls: [urls.a],
+        transition: "fadeToBlack",
+        transitionDuration: 0.05,
+      }).success,
+    ).toBe(false);
+    expect(
+      definition.POST.requestSchema.safeParse({
+        videoUrls: [urls.a],
+        transition: "fadeToBlack",
+        transitionDuration: 5.5,
+      }).success,
+    ).toBe(false);
     expect(
       definition.POST.requestSchema.safeParse({
         videoUrls: Array.from({ length: 21 }, () => urls.a),
@@ -745,4 +769,171 @@ describe("video concat (repository + storage + ffmpeg)", () => {
     expect(b2).toBeGreaterThan(200);
     expect(r2).toBeLessThan(60);
   }, 60_000);
+
+  it("joins mixed-resolution, mixed-fps and silent clips with crossfade and fadeToBlack transitions", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const makeColorClip = (
+      name: string,
+      color: string,
+      size: string,
+      rate: number,
+      duration: number,
+      withAudio: boolean,
+    ): string => {
+      const file = path.join(work, name);
+      const res = spawnSync(
+        "ffmpeg",
+        [
+          "-hide_banner",
+          "-y",
+          "-f",
+          "lavfi",
+          "-i",
+          `color=c=${color}:size=${size}:rate=${String(rate)}:duration=${String(duration)}`,
+          ...(withAudio
+            ? [
+                "-f",
+                "lavfi",
+                "-i",
+                `sine=frequency=440:sample_rate=48000:duration=${String(duration)}`,
+              ]
+            : []),
+          "-c:v",
+          "libx264",
+          "-pix_fmt",
+          "yuv420p",
+          ...(withAudio ? ["-c:a", "aac", "-ac", "2", "-shortest"] : []),
+          file,
+        ],
+        { stdio: "ignore" },
+      );
+      expect(res.status).toBe(0);
+      return file;
+    };
+
+    const redUrl = await upload(
+      readFileSync(makeColorClip("tr-red.mp4", "red", "320x240", 24, 1.5, true)),
+      owner.user.id,
+    );
+    const greenSilentUrl = await upload(
+      readFileSync(
+        makeColorClip("tr-green.mp4", "green", "640x360", 30, 1.5, false),
+      ),
+      owner.user.id,
+    );
+    const blueUrl = await upload(
+      readFileSync(makeColorClip("tr-blue.mp4", "blue", "320x240", 24, 1.5, true)),
+      owner.user.id,
+    );
+    const blueSilentUrl = await upload(
+      readFileSync(
+        makeColorClip("tr-blue-silent.mp4", "blue", "320x240", 24, 1.5, false),
+      ),
+      owner.user.id,
+    );
+
+    const sampleRgb = (target: string, ss: string): [number, number, number] => {
+      const res = spawnSync(
+        "ffmpeg",
+        [
+          "-hide_banner",
+          "-v",
+          "error",
+          "-ss",
+          ss,
+          "-i",
+          target,
+          "-frames:v",
+          "1",
+          "-vf",
+          "scale=1:1",
+          "-f",
+          "rawvideo",
+          "-pix_fmt",
+          "rgb24",
+          "-",
+        ],
+        { encoding: null },
+      );
+      expect(res.status).toBe(0);
+      const buf = res.stdout;
+      return [buf[0] ?? 0, buf[1] ?? 0, buf[2] ?? 0];
+    };
+
+    // 1. Crossfade across mixed resolution, fps and audio/silent clips.
+    const crossfade = await run([redUrl, blueSilentUrl], owner.user, {
+      transition: "crossfade",
+      transitionDuration: 0.5,
+    });
+    expect(crossfade.success, JSON.stringify(crossfade).slice(0, 400)).toBe(true);
+    if (crossfade.success) {
+      expect(crossfade.data.reencoded).toBe(true);
+      expect(Math.abs(crossfade.data.durationSeconds - 2.5)).toBeLessThanOrEqual(
+        0.1,
+      );
+      const { target, probed } = await fetchOutputFile(
+        crossfade.data.videoUrl,
+        owner.user,
+      );
+      expect(probed.probe?.video).toMatchObject({
+        codec: "h264",
+        width: 320,
+        height: 240,
+      });
+      expect(probed.probe?.audio).toMatchObject({
+        codec: "aac",
+        sampleRate: 48000,
+        channels: 2,
+      });
+      const [rMid, , bMid] = sampleRgb(target, "1.250");
+      expect(rMid).toBeGreaterThan(80);
+      expect(bMid).toBeGreaterThan(80);
+    }
+
+    // 2. Fade-to-black across 3 clips (mixed resolution/fps/silent middle).
+    const fadeBlack = await run(
+      [redUrl, greenSilentUrl, blueUrl],
+      owner.user,
+      {
+        transition: "fadeToBlack",
+        transitionDuration: 0.5,
+      },
+    );
+    expect(fadeBlack.success, JSON.stringify(fadeBlack).slice(0, 400)).toBe(true);
+    if (fadeBlack.success) {
+      expect(fadeBlack.data.reencoded).toBe(true);
+      expect(Math.abs(fadeBlack.data.durationSeconds - 3.5)).toBeLessThanOrEqual(
+        0.1,
+      );
+      const { target, probed } = await fetchOutputFile(
+        fadeBlack.data.videoUrl,
+        owner.user,
+      );
+      expect(probed.probe?.audio).toMatchObject({
+        codec: "aac",
+        sampleRate: 48000,
+        channels: 2,
+      });
+      const [rMid, gMid, bMid] = sampleRgb(target, "1.250");
+      expect(rMid).toBeLessThan(40);
+      expect(gMid).toBeLessThan(40);
+      expect(bMid).toBeLessThan(40);
+    }
+
+    // 3. Video-only clips (no audio stream on any clip) with crossfade.
+    const videoOnly = await run([greenSilentUrl, blueSilentUrl], owner.user, {
+      transition: "crossfade",
+      transitionDuration: 0.5,
+    });
+    expect(videoOnly.success, JSON.stringify(videoOnly).slice(0, 400)).toBe(true);
+    if (videoOnly.success) {
+      expect(Math.abs(videoOnly.data.durationSeconds - 2.5)).toBeLessThanOrEqual(
+        0.1,
+      );
+      const probed = await probeResult(videoOnly.data.videoUrl, owner.user);
+      expect(probed.probe?.audio).toBeNull();
+    }
+  }, 120_000);
 });

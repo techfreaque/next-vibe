@@ -201,6 +201,8 @@ export class VideoConcatRepository {
           quality: data.quality,
           crf: data.crf,
           fps: data.fps,
+          transition: data.transition,
+          transitionDuration: data.transitionDuration,
         });
         const output = workspace.file("joined.mp4");
         const encodeStartedAt = performance.now();
@@ -218,6 +220,8 @@ export class VideoConcatRepository {
             height: plan.height,
             fps: plan.fps,
             withAudio: plan.withAudio,
+            transition: plan.transition,
+            transitionDuration: plan.transitionDuration,
             quality: data.quality,
             crf: data.crf,
           });

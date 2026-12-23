@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Assembler des vidéos",
     dynamicTitle: "Assembler {{count}} clips",
     description:
-      "Assemble 1 à 20 clips vidéo en un seul fichier MP4, dans l'ordre donné, ou réencode un seul clip pour le rendre plus léger. Passe videoUrls : les valeurs videoUrl exactes de clips créés ici ou importés par cet utilisateur (ou un lien https public ; les fichiers d'autres personnes sont refusés). Les clips MP4 compatibles sont assemblés sans perte ; les clips différents ou réencodés sortent en H.264 CFR + AAC stéréo 48 kHz avec faststart. Les options quality (compact pour image fixe ou fichier minimal, balanced par défaut, high), crf (0-51) et fps (5-60) déclenchent un réencodage. 30 minutes maximum au total. Gratuit. Renvoie videoUrl, durationSeconds, clipCount et reencoded. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
+      "Assemble 1 à 20 clips vidéo en un seul fichier MP4, dans l'ordre donné, ou réencode un seul clip pour le rendre plus léger. Passe videoUrls : les valeurs videoUrl exactes de clips créés ici ou importés par cet utilisateur (ou un lien https public ; les fichiers d'autres personnes sont refusés). Les clips MP4 compatibles sont assemblés sans perte ; les clips différents, les transitions ou les réencodages sortent en H.264 CFR + AAC stéréo 48 kHz avec faststart. Les options transition (none par défaut, crossfade, fadeToBlack) et transitionDuration (0,1 à 5 secondes, 0,5 par défaut) ajoutent des transitions vidéo et audio fluides entre les clips et déclenchent un réencodage. Les options quality (compact pour image fixe ou fichier minimal, balanced par défaut, high), crf (0-51) et fps (5-60) déclenchent un réencodage. 30 minutes maximum au total. Gratuit. Renvoie videoUrl, durationSeconds, clipCount et reencoded. Copiez les chemins de fichier caractère par caractère depuis un imageUrl, videoUrl, audioUrl ou fileUrl affiché ; ne tapez ni ne reconstituez jamais un ID de fichier.",
     videoUrls: {
       label: "Clips dans l'ordre de lecture",
       description:
@@ -42,6 +42,21 @@ export const translations: typeof enTranslations = {
       label: "Images par seconde (FPS)",
       description:
         "Cadence constante facultative de 5 à 60. Reprend celle du premier clip par défaut (ou 10 ips pour compact). Tout réglage entraîne un réencodage.",
+    },
+    transition: {
+      label: "Transition entre les clips",
+      description:
+        "Facultatif. none (par défaut) enchaîne les clips en coupe franche. crossfade réalise un fondu enchaîné vers le clip suivant. fadeToBlack passe par un fondu au noir. Toute transition entraîne un réencodage.",
+      options: {
+        none: "Aucune (coupe franche, par défaut)",
+        crossfade: "Fondu enchaîné (Crossfade)",
+        fadeToBlack: "Fondu au noir",
+      },
+    },
+    transitionDuration: {
+      label: "Durée de la transition (secondes)",
+      description:
+        "Durée facultative de chaque transition, de 0,1 à 5 secondes (0,5 par défaut). Réduite automatiquement sur les clips très courts pour éviter tout chevauchement.",
     },
     backButton: {
       label: "Retour",

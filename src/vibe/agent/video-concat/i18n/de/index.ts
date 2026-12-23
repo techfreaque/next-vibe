@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Videos zusammenfügen",
     dynamicTitle: "{{count}} Clips zusammenfügen",
     description:
-      "Fügt 1 bis 20 Videoclips in der angegebenen Reihenfolge zu einer MP4-Datei zusammen, oder kodiert einen einzelnen Clip neu, um ihn zu verkleinern. Übergib videoUrls: die exakten videoUrl-Werte von Clips, die hier erstellt oder von diesem Nutzer hochgeladen wurden (oder ein öffentlicher https-Link; fremde Dateien werden abgelehnt). Passende MP4-Clips werden ohne Qualitätsverlust verbunden; gemischte Clips oder Neukodierungen werden als konstante H.264 + 48 kHz Stereo-AAC mit faststart erzeugt. Optionale Angaben für quality (compact für Standbild oder kleinste Dateien, balanced als Standard, high), crf (0-51) und fps (5-60) starten eine Neukodierung. Höchstens 30 Minuten insgesamt. Kostenlos. Gibt videoUrl, durationSeconds, clipCount und reencoded zurück. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
+      "Fügt 1 bis 20 Videoclips in der angegebenen Reihenfolge zu einer MP4-Datei zusammen, oder kodiert einen einzelnen Clip neu, um ihn zu verkleinern. Übergib videoUrls: die exakten videoUrl-Werte von Clips, die hier erstellt oder von diesem Nutzer hochgeladen wurden (oder ein öffentlicher https-Link; fremde Dateien werden abgelehnt). Passende MP4-Clips werden ohne Qualitätsverlust verbunden; gemischte Clips, Übergänge oder Neukodierungen werden als konstante H.264 + 48 kHz Stereo-AAC mit faststart erzeugt. Optionale Angaben für transition (none als Standard, crossfade, fadeToBlack) und transitionDuration (0,1 bis 5 Sekunden, Standard 0,5) setzen weiche Bild- und Tonübergänge zwischen den Clips und starten eine Neukodierung. Optionale Angaben für quality (compact für Standbild oder kleinste Dateien, balanced als Standard, high), crf (0-51) und fps (5-60) starten eine Neukodierung. Höchstens 30 Minuten insgesamt. Kostenlos. Gibt videoUrl, durationSeconds, clipCount und reencoded zurück. Kopiere Dateipfade Zeichen für Zeichen aus einer imageUrl, videoUrl, audioUrl oder fileUrl, die dir gezeigt wurde; tippe oder rekonstruiere nie eine Datei-ID.",
     videoUrls: {
       label: "Clips in Abspielreihenfolge",
       description:
@@ -42,6 +42,21 @@ export const translations: typeof enTranslations = {
       label: "Bildrate (FPS)",
       description:
         "Optionale konstante Bildrate von 5 bis 60. Standard ist die Rate des ersten Clips (oder 10 fps bei compact). Ein eigener Wert startet eine Neukodierung.",
+    },
+    transition: {
+      label: "Übergang zwischen Clips",
+      description:
+        "Optional. none (Standard) schneidet hart zwischen den Clips. crossfade blendet weich in den nächsten Clip über. fadeToBlack blendet über Schwarz auf und ab. Jeder Übergang startet eine Neukodierung.",
+      options: {
+        none: "Keiner (harter Schnitt, Standard)",
+        crossfade: "Überblendung (Crossfade)",
+        fadeToBlack: "Abblenden nach Schwarz (Fade-to-Black)",
+      },
+    },
+    transitionDuration: {
+      label: "Übergangsdauer (Sekunden)",
+      description:
+        "Optionale Dauer jedes Übergangs von 0,1 bis 5 Sekunden (Standard 0,5). Wird bei sehr kurzen Clips automatisch gekürzt, damit sich Übergänge nicht überschneiden.",
     },
     backButton: {
       label: "Zurück",

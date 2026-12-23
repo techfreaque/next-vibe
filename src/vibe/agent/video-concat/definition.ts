@@ -26,8 +26,11 @@ import {
   VIDEO_CONCAT_ALIAS,
   VIDEO_CONCAT_MAX_CLIPS,
   VIDEO_CONCAT_MAX_FPS,
+  VIDEO_CONCAT_MAX_TRANSITION_DURATION,
   VIDEO_CONCAT_MIN_FPS,
+  VIDEO_CONCAT_MIN_TRANSITION_DURATION,
   VIDEO_CONCAT_QUALITY_PRESETS,
+  VIDEO_CONCAT_TRANSITIONS,
 } from "./constants";
 import { scopedTranslation } from "./i18n";
 
@@ -126,6 +129,40 @@ const { POST } = createEndpoint({
           .int()
           .min(VIDEO_CONCAT_MIN_FPS)
           .max(VIDEO_CONCAT_MAX_FPS)
+          .optional(),
+      }),
+      transition: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "post.transition.label",
+        description: "post.transition.description",
+        columns: 6,
+        options: [
+          {
+            value: "none",
+            label: "post.transition.options.none" as const,
+          },
+          {
+            value: "crossfade",
+            label: "post.transition.options.crossfade" as const,
+          },
+          {
+            value: "fadeToBlack",
+            label: "post.transition.options.fadeToBlack" as const,
+          },
+        ],
+        schema: z.enum(VIDEO_CONCAT_TRANSITIONS).optional(),
+      }),
+      transitionDuration: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "post.transitionDuration.label",
+        description: "post.transitionDuration.description",
+        columns: 6,
+        schema: z
+          .number()
+          .min(VIDEO_CONCAT_MIN_TRANSITION_DURATION)
+          .max(VIDEO_CONCAT_MAX_TRANSITION_DURATION)
           .optional(),
       }),
       backButton: backButton(scopedTranslation, {

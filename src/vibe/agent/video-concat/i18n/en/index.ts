@@ -9,7 +9,7 @@ export const translations = {
     titleShort: "Join Videos",
     dynamicTitle: "Join {{count}} clips",
     description:
-      "Join 1 to 20 video clips into one MP4 file, in the order given. Use it to turn several generated scenes into one video, or pass a single clip to re-encode and shrink it. Pass videoUrls: the exact videoUrl values of clips made here or uploaded by this user (or a public https link; other people's files are refused). Matching MP4 clips join without quality loss; mixed clips or re-encode requests are encoded to CFR H.264 + 48 kHz stereo AAC with faststart. Optional quality (compact for still-image or smallest files, balanced default, high), crf (0-51) and fps (5-60) trigger a re-encode. Max 30 minutes in total. Free. Returns videoUrl, durationSeconds, clipCount and reencoded. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
+      "Join 1 to 20 video clips into one MP4 file, in the order given. Use it to turn several generated scenes into one video, or pass a single clip to re-encode and shrink it. Pass videoUrls: the exact videoUrl values of clips made here or uploaded by this user (or a public https link; other people's files are refused). Matching MP4 clips join without quality loss; mixed clips, transitions or re-encode requests are encoded to CFR H.264 + 48 kHz stereo AAC with faststart. Optional transition (none default, crossfade, fadeToBlack) and transitionDuration (0.1 to 5 seconds, default 0.5) add smooth video and audio transitions between clips and trigger a re-encode. Optional quality (compact for still-image or smallest files, balanced default, high), crf (0-51) and fps (5-60) trigger a re-encode. Max 30 minutes in total. Free. Returns videoUrl, durationSeconds, clipCount and reencoded. Copy file paths character for character from an imageUrl, videoUrl, audioUrl or fileUrl you were shown; never type or rebuild a file id.",
     videoUrls: {
       label: "Clips in playing order",
       description:
@@ -40,6 +40,21 @@ export const translations = {
       label: "Frame rate (FPS)",
       description:
         "Optional constant frame rate from 5 to 60. Defaults to the first clip's rate (or 10 fps for compact). Setting a value re-encodes the video.",
+    },
+    transition: {
+      label: "Transition between clips",
+      description:
+        "Optional. none (default) cuts directly between clips. crossfade blends one clip into the next. fadeToBlack fades out to black and back in. Any transition re-encodes the video.",
+      options: {
+        none: "None (hard cut, default)",
+        crossfade: "Crossfade",
+        fadeToBlack: "Fade to black",
+      },
+    },
+    transitionDuration: {
+      label: "Transition duration (seconds)",
+      description:
+        "Optional length of each transition from 0.1 to 5 seconds (default 0.5). Automatically shortened for very short clips so transitions never overlap.",
     },
     backButton: {
       label: "Back",

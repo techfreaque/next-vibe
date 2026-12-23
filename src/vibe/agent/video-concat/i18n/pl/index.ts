@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Połącz wideo",
     dynamicTitle: "Połącz {{count}} klipów",
     description:
-      "Łączy od 1 do 20 klipów wideo w jeden plik MP4 w podanej kolejności albo ponownie koduje pojedynczy klip, żeby zmniejszyć jego rozmiar. Przekaż videoUrls: dokładne wartości videoUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (albo publiczny link https; cudze pliki są odrzucane). Zgodne klipy MP4 łączą się bez utraty jakości; mieszane klipy lub zlecenia ponownego kodowania wychodzą jako H.264 ze stałym klatkażem + stereo AAC 48 kHz i faststart. Opcjonalne quality (compact dla obrazów statycznych i najmniejszych plików, domyślny balanced, high), crf (0-51) i fps (5-60) uruchamiają ponowne kodowanie. Łącznie maksymalnie 30 minut. Za darmo. Zwraca videoUrl, durationSeconds, clipCount i reencoded. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
+      "Łączy od 1 do 20 klipów wideo w jeden plik MP4 w podanej kolejności albo ponownie koduje pojedynczy klip, żeby zmniejszyć jego rozmiar. Przekaż videoUrls: dokładne wartości videoUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (albo publiczny link https; cudze pliki są odrzucane). Zgodne klipy MP4 łączą się bez utraty jakości; mieszane klipy, przejścia lub zlecenia ponownego kodowania wychodzą jako H.264 ze stałym klatkażem + stereo AAC 48 kHz i faststart. Opcjonalne transition (domyślne none, crossfade, fadeToBlack) i transitionDuration (od 0,1 do 5 sekund, domyślnie 0,5) dodają płynne przejścia obrazu i dźwięku między klipami i uruchamiają ponowne kodowanie. Opcjonalne quality (compact dla obrazów statycznych i najmniejszych plików, domyślny balanced, high), crf (0-51) i fps (5-60) uruchamiają ponowne kodowanie. Łącznie maksymalnie 30 minut. Za darmo. Zwraca videoUrl, durationSeconds, clipCount i reencoded. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     videoUrls: {
       label: "Klipy w kolejności odtwarzania",
       description:
@@ -42,6 +42,21 @@ export const translations: typeof enTranslations = {
       label: "Klatki na sekundę (FPS)",
       description:
         "Opcjonalny stały klatkaż od 5 do 60. Domyślnie jak w pierwszym klipie (albo 10 fps dla compact). Podanie wartości uruchamia ponowne kodowanie.",
+    },
+    transition: {
+      label: "Przejście między klipami",
+      description:
+        "Opcjonalnie. none (domyślnie) łączy klipy twardym cięciem. crossfade płynnie przenika w kolejny klip. fadeToBlack wyciemnia do czerni i rozjaśnia następny klip. Każde przejście uruchamia ponowne kodowanie.",
+      options: {
+        none: "Brak (twarde cięcie, domyślnie)",
+        crossfade: "Przenikanie (Crossfade)",
+        fadeToBlack: "Wygaszenie do czerni",
+      },
+    },
+    transitionDuration: {
+      label: "Czas przejścia (sekundy)",
+      description:
+        "Opcjonalna długość każdego przejścia od 0,1 do 5 sekund (domyślnie 0,5). Przy bardzo krótkich klipach skraca się automatycznie, aby przejścia na siebie nie nachodziły.",
     },
     backButton: {
       label: "Wstecz",

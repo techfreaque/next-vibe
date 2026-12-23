@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Spojiť videá",
     dynamicTitle: "Spojiť klipy ({{count}})",
     description:
-      "Spojí 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí alebo prekóduje jeden klip na menšiu veľkosť. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (alebo verejný https odkaz; cudzie súbory sa odmietnu). Kompatibilné MP4 klipy sa spoja bez straty kvality; rôznorodé klipy alebo požiadavky na prekódovanie sa zakódujú do H.264 CFR + stereo AAC 48 kHz s faststart. Voliteľné parametre quality (compact pre statický obraz alebo najmenší súbor, predvolený balanced, high), crf (0-51) a fps (5-60) spustia prekódovanie. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+      "Spojí 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí alebo prekóduje jeden klip na menšiu veľkosť. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (alebo verejný https odkaz; cudzie súbory sa odmietnu). Kompatibilné MP4 klipy sa spoja bez straty kvality; rôznorodé klipy, prechody alebo požiadavky na prekódovanie sa zakódujú do H.264 CFR + stereo AAC 48 kHz s faststart. Voliteľné parametre transition (predvolené none, crossfade, fadeToBlack) a transitionDuration (0,1 až 5 sekúnd, predvolene 0,5) pridajú plynulé obrazové aj zvukové prechody medzi klipmi a spustia prekódovanie. Voliteľné parametre quality (compact pre statický obraz alebo najmenší súbor, predvolený balanced, high), crf (0-51) a fps (5-60) spustia prekódovanie. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     videoUrls: {
       label: "Klipy v poradí prehrávania",
       description:
@@ -42,6 +42,21 @@ export const translations: typeof enTranslations = {
       label: "Snímky za sekundu (FPS)",
       description:
         "Voliteľná konštantná snímková frekvencia od 5 do 60. Predvolene sa použije frekvencia prvého klipu (alebo 10 fps pri compact). Po zadaní hodnoty sa video prekóduje.",
+    },
+    transition: {
+      label: "Prechod medzi klipmi",
+      description:
+        "Voliteľné. none (predvolené) urobí ostrý strih medzi klipmi. crossfade plynulo prelnie jeden klip do ďalšieho. fadeToBlack zatmí do čiernej a znova rozjasní. Každý prechod video prekóduje.",
+      options: {
+        none: "Žiadny (ostrý strih, predvolené)",
+        crossfade: "Prelínanie (Crossfade)",
+        fadeToBlack: "Zatmenie do čiernej",
+      },
+    },
+    transitionDuration: {
+      label: "Trvanie prechodu (sekundy)",
+      description:
+        "Voliteľná dĺžka každého prechodu od 0,1 do 5 sekúnd (predvolene 0,5). Pri veľmi krátkych klipoch sa automaticky skráti, aby sa prechody neprekrývali.",
     },
     backButton: {
       label: "Späť",
