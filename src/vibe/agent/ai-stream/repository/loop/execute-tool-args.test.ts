@@ -2121,3 +2121,89 @@ describe("renameToolFieldAliases: cortex-edit replace_note commentary (prod 2026
     expect(normalizeExecuteToolArgs(incomplete)).toEqual(incomplete);
   });
 });
+
+describe("renameToolFieldAliases: skill-create / skill-update top-level modelSelection (prod 2026-12-23 _cYbyXGf3bbEbveD)", () => {
+  const filterModelSelection = {
+    selectionType: "enums.selectionType.filters",
+    intelligenceRange: {
+      min: "enums.intelligence.smart",
+      max: "enums.intelligence.brilliant",
+    },
+    contentRange: {
+      min: "enums.content.mainstream",
+      max: "enums.content.mainstream",
+    },
+  };
+
+  it("wraps top-level modelSelection into a default variant when variants is absent", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "skill-create",
+        input: {
+          name: "Editor",
+          tagline: "Sharp copy editor",
+          description: "Tightens drafts without changing voice.",
+          category: "enums.category.writing",
+          isPublic: false,
+          systemPrompt: "You edit copy.",
+          modelSelection: filterModelSelection,
+        },
+      }),
+    ).toEqual({
+      toolName: "skill-create",
+      input: {
+        name: "Editor",
+        tagline: "Sharp copy editor",
+        description: "Tightens drafts without changing voice.",
+        category: "enums.category.writing",
+        isPublic: false,
+        systemPrompt: "You edit copy.",
+        variants: [
+          {
+            id: "default",
+            isDefault: true,
+            modelSelection: filterModelSelection,
+          },
+        ],
+      },
+    });
+    expect(
+      renameToolFieldAliases("skill-update", ["id", "name", "variants"], {
+        id: "skill-1",
+        name: "Editor",
+        modelSelection: filterModelSelection,
+      }),
+    ).toEqual({
+      id: "skill-1",
+      name: "Editor",
+      variants: [
+        {
+          id: "default",
+          isDefault: true,
+          modelSelection: filterModelSelection,
+        },
+      ],
+    });
+  });
+
+  it("preserves top-level modelSelection when variants is already present or modelSelection is not an object", () => {
+    const withBoth = {
+      toolName: "skill-create",
+      input: {
+        name: "Editor",
+        modelSelection: filterModelSelection,
+        variants: [{ id: "fast", modelSelection: filterModelSelection }],
+      },
+    };
+    expect(normalizeExecuteToolArgs(withBoth)).toEqual(withBoth);
+
+    const nonObject = {
+      toolName: "skill-create",
+      input: {
+        name: "Editor",
+        modelSelection: "kimi-k3",
+      },
+    };
+    expect(normalizeExecuteToolArgs(nonObject)).toEqual(nonObject);
+  });
+});

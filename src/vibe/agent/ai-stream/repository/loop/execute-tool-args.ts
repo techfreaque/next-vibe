@@ -68,6 +68,10 @@ import {
   RUN_CODE_ALIAS,
   RUN_CODE_KEBAB_ALIAS,
 } from "next-vibe/agent/run-code/constants";
+import {
+  SKILL_CREATE_ALIAS,
+  SKILL_UPDATE_ALIAS,
+} from "next-vibe/agent/skills/constants";
 import { FAVORITE_UPDATE_ALIAS } from "next-vibe/agent/skills/favorites/constants";
 import { VIDEO_FRAME_ALIAS } from "next-vibe/agent/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
@@ -1451,6 +1455,28 @@ export function renameToolFieldAliases(
     // (prod 2026-12-22 LMnxsNR_uNfRB3F-). fetch-url only performs GET, so
     // drop redundant GET while preserving non-GET methods for validation.
     result = without(result, "method");
+  }
+  if (
+    (toolName === SKILL_CREATE_ALIAS ||
+      toolName.endsWith(`__${SKILL_CREATE_ALIAS}`) ||
+      toolName === SKILL_UPDATE_ALIAS ||
+      toolName.endsWith(`__${SKILL_UPDATE_ALIAS}`)) &&
+    (schemaFields === null ||
+      (schemaFields.includes("variants") &&
+        !schemaFields.includes("modelSelection"))) &&
+    Object.hasOwn(result, "modelSelection") &&
+    !Object.hasOwn(result, "variants") &&
+    isRecord(result["modelSelection"])
+  ) {
+    // Models pass top-level modelSelection for a single-variant skill (prod
+    // 2026-12-23 _cYbyXGf3bbEbveD, kimi-k3 skill-create). Wrap it into the
+    // canonical default variant when variants is absent; keep both-present
+    // calls for Zod validation so the model chooses which variant to update.
+    const { modelSelection, ...rest } = result;
+    result = {
+      ...rest,
+      variants: [{ id: "default", isDefault: true, modelSelection }],
+    };
   }
   if (
     (toolName === CORTEX_EDIT_ALIAS ||

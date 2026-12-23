@@ -122,16 +122,16 @@ icon           string (e.g. "wand", "code", "brain", "pen", "chat")
 category       exact value from: "enums.category.companion" | "enums.category.assistant" | "enums.category.coding" | "enums.category.creative" | "enums.category.writing" | "enums.category.analysis" | "enums.category.roleplay" | "enums.category.education" | "enums.category.controversial"
 \`\`\`
 
-**IMPORTANT - all enum values are i18n key strings. Use these exact values:**
+**IMPORTANT - all enum values are i18n key strings. Put \`modelSelection\` inside \`variants\` (never pass \`modelSelection\` at the top level of \`${SKILL_CREATE_ALIAS}\` or \`${SKILL_UPDATE_ALIAS}\`):**
 
-modelSelection (filter-based, recommended for most skills):
+variants (filter-based, recommended for most skills):
 \`\`\`json
-{"selectionType":"enums.selectionType.filters","intelligenceRange":{"min":"enums.intelligence.smart","max":"enums.intelligence.brilliant"},"contentRange":{"min":"enums.content.mainstream","max":"enums.content.mainstream"}}
+[{"id":"default","isDefault":true,"modelSelection":{"selectionType":"enums.selectionType.filters","intelligenceRange":{"min":"enums.intelligence.smart","max":"enums.intelligence.brilliant"},"contentRange":{"min":"enums.content.mainstream","max":"enums.content.mainstream"}}}]
 \`\`\`
 
-modelSelection (for uncensored skills):
+variants (for uncensored skills):
 \`\`\`json
-{"selectionType":"enums.selectionType.filters","intelligenceRange":{"min":"enums.intelligence.smart","max":"enums.intelligence.brilliant"},"contentRange":{"min":"enums.content.uncensored","max":"enums.content.uncensored"}}
+[{"id":"default","isDefault":true,"modelSelection":{"selectionType":"enums.selectionType.filters","intelligenceRange":{"min":"enums.intelligence.smart","max":"enums.intelligence.brilliant"},"contentRange":{"min":"enums.content.uncensored","max":"enums.content.uncensored"}}}]
 \`\`\`
 
 selectionType: "enums.selectionType.manual" | "enums.selectionType.filters"
