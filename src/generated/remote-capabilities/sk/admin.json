@@ -851631,7 +851631,7 @@
           "type": "form_field",
           "fieldType": "icon",
           "label": "Ikona zručnosti",
-          "description": "Názov ikony zručnosti, napríklad 'brain', 'technologist' alebo 'zap'. Dostupné názvy zobrazíte príkazom vibe help --toolName=icon-list.",
+          "description": "Klikni na ikonu a vyber tú, ktorá predstavuje tvoju zručnosť. Zobrazuje sa všade, kde sa zručnosť objaví.",
           "columns": 6,
           "order": 2,
           "theme": {
@@ -851668,45 +851668,51 @@
         "category": {
           "schema": {
             "def": {
-              "type": "enum",
-              "entries": {
-                "enums.category.companion": "enums.category.companion",
-                "enums.category.assistant": "enums.category.assistant",
-                "enums.category.coding": "enums.category.coding",
-                "enums.category.creative": "enums.category.creative",
-                "enums.category.writing": "enums.category.writing",
-                "enums.category.analysis": "enums.category.analysis",
-                "enums.category.roleplay": "enums.category.roleplay",
-                "enums.category.education": "enums.category.education",
-                "enums.category.controversial": "enums.category.controversial",
-                "enums.category.background": "enums.category.background"
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.category.companion": "enums.category.companion",
+                    "enums.category.assistant": "enums.category.assistant",
+                    "enums.category.coding": "enums.category.coding",
+                    "enums.category.creative": "enums.category.creative",
+                    "enums.category.writing": "enums.category.writing",
+                    "enums.category.analysis": "enums.category.analysis",
+                    "enums.category.roleplay": "enums.category.roleplay",
+                    "enums.category.education": "enums.category.education",
+                    "enums.category.controversial": "enums.category.controversial",
+                    "enums.category.background": "enums.category.background"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.category.companion": "enums.category.companion",
+                  "enums.category.assistant": "enums.category.assistant",
+                  "enums.category.coding": "enums.category.coding",
+                  "enums.category.creative": "enums.category.creative",
+                  "enums.category.writing": "enums.category.writing",
+                  "enums.category.analysis": "enums.category.analysis",
+                  "enums.category.roleplay": "enums.category.roleplay",
+                  "enums.category.education": "enums.category.education",
+                  "enums.category.controversial": "enums.category.controversial",
+                  "enums.category.background": "enums.category.background"
+                },
+                "options": [
+                  "enums.category.companion",
+                  "enums.category.assistant",
+                  "enums.category.coding",
+                  "enums.category.creative",
+                  "enums.category.writing",
+                  "enums.category.analysis",
+                  "enums.category.roleplay",
+                  "enums.category.education",
+                  "enums.category.controversial",
+                  "enums.category.background"
+                ]
               }
             },
-            "type": "enum",
-            "enum": {
-              "enums.category.companion": "enums.category.companion",
-              "enums.category.assistant": "enums.category.assistant",
-              "enums.category.coding": "enums.category.coding",
-              "enums.category.creative": "enums.category.creative",
-              "enums.category.writing": "enums.category.writing",
-              "enums.category.analysis": "enums.category.analysis",
-              "enums.category.roleplay": "enums.category.roleplay",
-              "enums.category.education": "enums.category.education",
-              "enums.category.controversial": "enums.category.controversial",
-              "enums.category.background": "enums.category.background"
-            },
-            "options": [
-              "enums.category.companion",
-              "enums.category.assistant",
-              "enums.category.coding",
-              "enums.category.creative",
-              "enums.category.writing",
-              "enums.category.analysis",
-              "enums.category.roleplay",
-              "enums.category.education",
-              "enums.category.controversial",
-              "enums.category.background"
-            ]
+            "type": "default"
           },
           "type": "form_field",
           "fieldType": "select",
@@ -851777,9 +851783,15 @@
         "isPublic": {
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "default"
           },
           "type": "form_field",
           "fieldType": "boolean",
