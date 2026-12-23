@@ -81,7 +81,14 @@ import {
   markProviderRequestFailureLogged,
   PROVIDER_FAILURE_LOGGED_HEADER,
 } from "./provider-failure-receipt";
-import { sseEventData, SseEventDecoder } from "./sse-events";
+import {
+  isJsonObject,
+  isNullishNumber,
+  isNullishString,
+  parseJsonObject,
+  sseEventData,
+  SseEventDecoder,
+} from "./sse-events";
 import {
   describeProviderTransportError,
   reportWireOutput,
@@ -342,53 +349,248 @@ export function takeToolCallWireEvidence(
   return evidence;
 }
 
-const toolCallDeltaSchema = z.looseObject({
-  index: z.number().nullish(),
-  id: z.string().nullish(),
-  type: z.string().nullish(),
-  function: z
-    .looseObject({
-      name: z.string().nullish(),
-      arguments: z.string().nullish(),
-    })
-    .nullish(),
-});
+type LooseJsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | LooseJsonValue[]
+  | { [key: string]: LooseJsonValue };
 
-const chunkSchema = z.looseObject({
-  id: z.string().nullish(),
-  object: z.string().nullish(),
-  created: z.number().nullish(),
-  model: z.string().nullish(),
-  provider: z.string().nullish(),
-  error: z.looseObject({ message: z.string().nullish() }).nullish(),
-  choices: z
-    .array(
-      z.looseObject({
-        index: z.number().nullish(),
-        finish_reason: z.string().nullish(),
-        delta: z
-          .looseObject({
-            content: z.string().nullish(),
-            reasoning: z.string().nullish(),
-            reasoning_content: z.string().nullish(),
-            reasoning_details: z
-              .array(
-                z.looseObject({
-                  text: z.string().nullish(),
-                  summary: z.string().nullish(),
-                }),
-              )
-              .nullish(),
-            tool_calls: z.array(toolCallDeltaSchema).nullish(),
-          })
-          .nullish(),
-      }),
-    )
-    .nullish(),
-});
+type ToolCallDeltaFunction = {
+  [key: string]: LooseJsonValue;
+  name?: string | null;
+  arguments?: string | null;
+};
 
-type Chunk = z.infer<typeof chunkSchema>;
-type ToolCallDelta = z.infer<typeof toolCallDeltaSchema>;
+type ToolCallDelta = {
+  [key: string]: LooseJsonValue;
+  index?: number | null;
+  id?: string | null;
+  type?: string | null;
+  function?: ToolCallDeltaFunction | null;
+};
+
+type ReasoningDetail = {
+  [key: string]: LooseJsonValue;
+  text?: string | null;
+  summary?: string | null;
+};
+
+type ChunkDelta = {
+  [key: string]: LooseJsonValue;
+  content?: string | null;
+  reasoning?: string | null;
+  reasoning_content?: string | null;
+  reasoning_details?: ReasoningDetail[] | null;
+  tool_calls?: ToolCallDelta[] | null;
+};
+
+type ChunkChoice = {
+  [key: string]: LooseJsonValue;
+  index?: number | null;
+  finish_reason?: string | null;
+  delta?: ChunkDelta | null;
+};
+
+type ChunkError = {
+  [key: string]: LooseJsonValue;
+  message?: string | null;
+};
+
+type Chunk = {
+  [key: string]: LooseJsonValue;
+  id?: string | null;
+  object?: string | null;
+  created?: number | null;
+  model?: string | null;
+  provider?: string | null;
+  error?: ChunkError | null;
+  choices?: ChunkChoice[] | null;
+};
+
+/**
+ * Lightweight structural validator for OpenAI-style SSE chunks without Zod v4's
+ * `z.looseObject` catchall cloning on every token (prod [EventLoop] 2kUJ_y6gGsGEaGsz
+ * 12-23 02:41: 145 ms stall in handleCatchall from parseEvent).
+ */
+function parseChunkPayload(data: string): Chunk | null {
+  const raw = parseJsonObject(data);
+  if (!raw) {
+    return null;
+  }
+  const {
+    id,
+    object,
+    created,
+    model,
+    provider,
+    error: rawError,
+    choices: rawChoices,
+  } = raw;
+  if (
+    !isNullishString(id) ||
+    !isNullishString(object) ||
+    !isNullishNumber(created) ||
+    !isNullishString(model) ||
+    !isNullishString(provider)
+  ) {
+    return null;
+  }
+
+  let error: ChunkError | null | undefined;
+  if (rawError === undefined || rawError === null) {
+    error = rawError;
+  } else if (!isJsonObject(rawError) || !isNullishString(rawError["message"])) {
+    return null;
+  } else {
+    error = { ...rawError, message: rawError["message"] };
+  }
+
+  let choices: ChunkChoice[] | null | undefined;
+  if (rawChoices === undefined || rawChoices === null) {
+    choices = rawChoices;
+  } else if (!Array.isArray(rawChoices)) {
+    return null;
+  } else {
+    const parsedChoices: ChunkChoice[] = [];
+    for (const rawChoice of rawChoices) {
+      if (!isJsonObject(rawChoice)) {
+        return null;
+      }
+      const { index, finish_reason: finishReason, delta: rawDelta } = rawChoice;
+      if (!isNullishNumber(index) || !isNullishString(finishReason)) {
+        return null;
+      }
+
+      let delta: ChunkDelta | null | undefined;
+      if (rawDelta === undefined || rawDelta === null) {
+        delta = rawDelta;
+      } else if (!isJsonObject(rawDelta)) {
+        return null;
+      } else {
+        const {
+          content,
+          reasoning,
+          reasoning_content: reasoningContent,
+          reasoning_details: rawReasoningDetails,
+          tool_calls: rawToolCalls,
+        } = rawDelta;
+        if (
+          !isNullishString(content) ||
+          !isNullishString(reasoning) ||
+          !isNullishString(reasoningContent)
+        ) {
+          return null;
+        }
+
+        let reasoningDetails: ReasoningDetail[] | null | undefined;
+        if (rawReasoningDetails === undefined || rawReasoningDetails === null) {
+          reasoningDetails = rawReasoningDetails;
+        } else if (!Array.isArray(rawReasoningDetails)) {
+          return null;
+        } else {
+          const parsedDetails: ReasoningDetail[] = [];
+          for (const rawDetail of rawReasoningDetails) {
+            if (
+              !isJsonObject(rawDetail) ||
+              !isNullishString(rawDetail["text"]) ||
+              !isNullishString(rawDetail["summary"])
+            ) {
+              return null;
+            }
+            parsedDetails.push({
+              ...rawDetail,
+              text: rawDetail["text"],
+              summary: rawDetail["summary"],
+            });
+          }
+          reasoningDetails = parsedDetails;
+        }
+
+        let toolCalls: ToolCallDelta[] | null | undefined;
+        if (rawToolCalls === undefined || rawToolCalls === null) {
+          toolCalls = rawToolCalls;
+        } else if (!Array.isArray(rawToolCalls)) {
+          return null;
+        } else {
+          const parsedToolCalls: ToolCallDelta[] = [];
+          for (const rawCall of rawToolCalls) {
+            if (!isJsonObject(rawCall)) {
+              return null;
+            }
+            const {
+              index: callIndex,
+              id: callId,
+              type: callType,
+              function: rawFn,
+            } = rawCall;
+            if (
+              !isNullishNumber(callIndex) ||
+              !isNullishString(callId) ||
+              !isNullishString(callType)
+            ) {
+              return null;
+            }
+            let fn: ToolCallDeltaFunction | null | undefined;
+            if (rawFn === undefined || rawFn === null) {
+              fn = rawFn;
+            } else if (
+              !isJsonObject(rawFn) ||
+              !isNullishString(rawFn["name"]) ||
+              !isNullishString(rawFn["arguments"])
+            ) {
+              return null;
+            } else {
+              fn = {
+                ...rawFn,
+                name: rawFn["name"],
+                arguments: rawFn["arguments"],
+              };
+            }
+            parsedToolCalls.push({
+              ...rawCall,
+              index: callIndex,
+              id: callId,
+              type: callType,
+              function: fn,
+            });
+          }
+          toolCalls = parsedToolCalls;
+        }
+
+        delta = {
+          ...rawDelta,
+          content,
+          reasoning,
+          reasoning_content: reasoningContent,
+          reasoning_details: reasoningDetails,
+          tool_calls: toolCalls,
+        };
+      }
+
+      parsedChoices.push({
+        ...rawChoice,
+        index,
+        finish_reason: finishReason,
+        delta,
+      });
+    }
+    choices = parsedChoices;
+  }
+
+  return {
+    ...raw,
+    id,
+    object,
+    created,
+    model,
+    provider,
+    error,
+    choices,
+  };
+}
 
 const TOOL_INPUT_PREVIEW_KEY = "vibe_tool_input_preview";
 
@@ -451,12 +653,7 @@ function parseEvent(raw: string): SseEvent {
   if (data === "[DONE]") {
     return { raw, chunk: null, done: true };
   }
-  try {
-    const parsed = chunkSchema.safeParse(JSON.parse(data));
-    return { raw, chunk: parsed.success ? parsed.data : null, done: false };
-  } catch {
-    return { raw, chunk: null, done: false };
-  }
+  return { raw, chunk: parseChunkPayload(data), done: false };
 }
 
 async function* readSseEvents(

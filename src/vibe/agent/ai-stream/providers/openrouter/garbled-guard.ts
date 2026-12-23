@@ -34,6 +34,13 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import {
+  isJsonObject,
+  isNullishString,
+  isOptionalString,
+  type JsonObject,
+  parseJsonObject,
+} from "../shared/sse-events";
 import { forwardWireObserver } from "../shared/stream-transport";
 import {
   buildGarbledPromptContext,
@@ -89,53 +96,38 @@ export interface GarbledGuardOptions {
   readonly replaceAfterRelease: boolean;
 }
 
-const textPartSchema = z
-  .object({
-    text: z.string().nullish(),
-    summary: z.string().nullish(),
-    type: z.string().nullish(),
-  })
-  .loose();
+interface ParsedReasoningDetail {
+  readonly text?: string | null;
+  readonly summary?: string | null;
+  readonly type?: string | null;
+}
 
-const chunkSchema = z
-  .object({
-    provider: z.string().optional(),
-    usage: z.looseObject({}).nullish(),
-    error: z
-      .object({
-        message: z.string().optional(),
-      })
-      .loose()
-      .optional(),
-    choices: z
-      .array(
-        z
-          .object({
-            finish_reason: z.string().nullish(),
-            delta: z
-              .object({
-                content: z.string().nullish(),
-                reasoning: z.string().nullish(),
-                reasoning_content: z.string().nullish(),
-                reasoning_details: z.array(textPartSchema).nullish(),
-                tool_calls: z.array(z.looseObject({})).nullish(),
-              })
-              .loose()
-              .nullish(),
-            message: z
-              .object({
-                content: z.string().nullish(),
-                reasoning: z.string().nullish(),
-                reasoning_content: z.string().nullish(),
-              })
-              .loose()
-              .nullish(),
-          })
-          .loose(),
-      )
-      .optional(),
-  })
-  .loose();
+interface ParsedChunkDelta {
+  readonly content?: string | null;
+  readonly reasoning?: string | null;
+  readonly reasoning_content?: string | null;
+  readonly reasoning_details?: ParsedReasoningDetail[] | null;
+  readonly tool_calls?: JsonObject[] | null;
+}
+
+interface ParsedChunkMessage {
+  readonly content?: string | null;
+  readonly reasoning?: string | null;
+  readonly reasoning_content?: string | null;
+}
+
+interface ParsedChunkChoice {
+  readonly finish_reason?: string | null;
+  readonly delta?: ParsedChunkDelta | null;
+  readonly message?: ParsedChunkMessage | null;
+}
+
+interface ParsedChunk {
+  readonly provider?: string;
+  readonly usage?: JsonObject | null;
+  readonly error?: { readonly message?: string };
+  readonly choices?: ParsedChunkChoice[];
+}
 
 interface ChunkInfo {
   readonly provider: string | undefined;
@@ -157,13 +149,162 @@ const EMPTY_INFO: ChunkInfo = {
   errorMessage: undefined,
 };
 
-function parseJsonChunk(data: string): z.infer<typeof chunkSchema> | undefined {
-  try {
-    const parsed = chunkSchema.safeParse(JSON.parse(data));
-    return parsed.success ? parsed.data : undefined;
-  } catch {
+function parseJsonChunk(data: string): ParsedChunk | undefined {
+  const raw = parseJsonObject(data);
+  if (!raw) {
     return undefined;
   }
+  const {
+    provider,
+    usage: rawUsage,
+    error: rawError,
+    choices: rawChoices,
+  } = raw;
+  if (!isOptionalString(provider)) {
+    return undefined;
+  }
+
+  let usage: JsonObject | null | undefined;
+  if (rawUsage === undefined || rawUsage === null) {
+    usage = rawUsage;
+  } else if (!isJsonObject(rawUsage)) {
+    return undefined;
+  } else {
+    usage = rawUsage;
+  }
+
+  let error: { readonly message?: string } | undefined;
+  if (rawError !== undefined) {
+    if (!isJsonObject(rawError) || !isOptionalString(rawError["message"])) {
+      return undefined;
+    }
+    error = { message: rawError["message"] };
+  }
+
+  let choices: ParsedChunkChoice[] | undefined;
+  if (rawChoices !== undefined) {
+    if (!Array.isArray(rawChoices)) {
+      return undefined;
+    }
+    const parsedChoices: ParsedChunkChoice[] = [];
+    for (const rawChoice of rawChoices) {
+      if (!isJsonObject(rawChoice)) {
+        return undefined;
+      }
+      const {
+        finish_reason: finishReason,
+        delta: rawDelta,
+        message: rawMessage,
+      } = rawChoice;
+      if (!isNullishString(finishReason)) {
+        return undefined;
+      }
+
+      let delta: ParsedChunkDelta | null | undefined;
+      if (rawDelta === undefined || rawDelta === null) {
+        delta = rawDelta;
+      } else if (!isJsonObject(rawDelta)) {
+        return undefined;
+      } else {
+        const {
+          content,
+          reasoning,
+          reasoning_content: reasoningContent,
+          reasoning_details: rawDetails,
+          tool_calls: rawToolCalls,
+        } = rawDelta;
+        if (
+          !isNullishString(content) ||
+          !isNullishString(reasoning) ||
+          !isNullishString(reasoningContent)
+        ) {
+          return undefined;
+        }
+        let reasoningDetails: ParsedReasoningDetail[] | null | undefined;
+        if (rawDetails === undefined || rawDetails === null) {
+          reasoningDetails = rawDetails;
+        } else if (!Array.isArray(rawDetails)) {
+          return undefined;
+        } else {
+          const parsedDetails: ParsedReasoningDetail[] = [];
+          for (const rawDetail of rawDetails) {
+            if (
+              !isJsonObject(rawDetail) ||
+              !isNullishString(rawDetail["text"]) ||
+              !isNullishString(rawDetail["summary"]) ||
+              !isNullishString(rawDetail["type"])
+            ) {
+              return undefined;
+            }
+            parsedDetails.push({
+              text: rawDetail["text"],
+              summary: rawDetail["summary"],
+              type: rawDetail["type"],
+            });
+          }
+          reasoningDetails = parsedDetails;
+        }
+
+        let toolCalls: JsonObject[] | null | undefined;
+        if (rawToolCalls === undefined || rawToolCalls === null) {
+          toolCalls = rawToolCalls;
+        } else if (!Array.isArray(rawToolCalls)) {
+          return undefined;
+        } else {
+          const parsedToolCalls: JsonObject[] = [];
+          for (const rawCall of rawToolCalls) {
+            if (!isJsonObject(rawCall)) {
+              return undefined;
+            }
+            parsedToolCalls.push(rawCall);
+          }
+          toolCalls = parsedToolCalls;
+        }
+
+        delta = {
+          content,
+          reasoning,
+          reasoning_content: reasoningContent,
+          reasoning_details: reasoningDetails,
+          tool_calls: toolCalls,
+        };
+      }
+
+      let message: ParsedChunkMessage | null | undefined;
+      if (rawMessage === undefined || rawMessage === null) {
+        message = rawMessage;
+      } else if (!isJsonObject(rawMessage)) {
+        return undefined;
+      } else {
+        const {
+          content,
+          reasoning,
+          reasoning_content: reasoningContent,
+        } = rawMessage;
+        if (
+          !isNullishString(content) ||
+          !isNullishString(reasoning) ||
+          !isNullishString(reasoningContent)
+        ) {
+          return undefined;
+        }
+        message = {
+          content,
+          reasoning,
+          reasoning_content: reasoningContent,
+        };
+      }
+
+      parsedChoices.push({
+        finish_reason: finishReason,
+        delta,
+        message,
+      });
+    }
+    choices = parsedChoices;
+  }
+
+  return { provider, usage, error, choices };
 }
 
 /** Pull the judged text out of one raw SSE event block. */

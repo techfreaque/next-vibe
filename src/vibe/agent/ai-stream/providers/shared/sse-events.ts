@@ -1,3 +1,50 @@
+import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
+
+export type JsonObject = { [key: string]: JsonValue };
+
+export function isJsonObject(
+  value: JsonValue | undefined,
+): value is JsonObject {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function isNullishString(
+  value: JsonValue | undefined,
+): value is string | null | undefined {
+  return value === undefined || value === null || typeof value === "string";
+}
+
+export function isNullishNumber(
+  value: JsonValue | undefined,
+): value is number | null | undefined {
+  return (
+    value === undefined ||
+    value === null ||
+    (typeof value === "number" && !Number.isNaN(value))
+  );
+}
+
+export function isOptionalString(
+  value: JsonValue | undefined,
+): value is string | undefined {
+  return value === undefined || typeof value === "string";
+}
+
+/**
+ * Parse a JSON text payload into a plain object without `__proto__` pollution,
+ * returning null on invalid JSON or non-object roots. Used by SSE chunk parsers
+ * instead of nested `z.looseObject` schemas (Zod v4 catchall cloning caused
+ * event-loop stalls on high-rate streams).
+ */
+export function parseJsonObject(text: string): JsonObject | null {
+  try {
+    const parsed = parseJsonData(text);
+    return isJsonObject(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Decode SSE events across body reads, normalizing the three line endings. */
 export class SseEventDecoder {
   private readonly decoder = new TextDecoder();

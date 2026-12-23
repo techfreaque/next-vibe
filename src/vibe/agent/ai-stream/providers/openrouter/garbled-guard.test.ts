@@ -611,9 +611,10 @@ describe("event-loop fairness", () => {
   it("lets timers run while it works through a large buffered burst", async () => {
     // Thousands of events already buffered: without slicing, every read
     // resolves by microtask and the whole burst runs as one task
-    // (prod 5UNrcYvCAyAOhAvx).
+    // (prod 5UNrcYvCAyAOhAvx). Sized past EVENT_SLICE_MS (20 ms) even with
+    // the structural chunk parser.
     const events = [
-      ...words("Chutes", CLEAN_ANSWER.repeat(40)),
+      ...words("Chutes", CLEAN_ANSWER.repeat(120)),
       finish("Chutes"),
     ];
     let timerTicks = 0;

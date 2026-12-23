@@ -34,7 +34,13 @@ import {
   type ToolCallHoldKind,
 } from "./prompt-tool-call-parser";
 import { markProviderRequestFailureLogged } from "./provider-failure-receipt";
-import { sseEventData, SseEventDecoder } from "./sse-events";
+import {
+  isJsonObject as isChunkObject,
+  isNullishNumber,
+  isNullishString,
+  sseEventData,
+  SseEventDecoder,
+} from "./sse-events";
 import {
   reportWireOutput,
   reportWirePrelude,
@@ -108,30 +114,8 @@ const streamedProviderError = z.object({
 
 export type OpenAIResponse = z.infer<typeof streamResponseSchema>;
 
-type JsonObject = { [key: string]: JsonValue };
-
 const STREAM_EVENT_YIELD_CHECK_INTERVAL = 32;
 const STREAM_EVENT_YIELD_BUDGET_MS = 12;
-
-function isChunkObject(value: JsonValue | undefined): value is JsonObject {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isNullishString(
-  value: JsonValue | undefined,
-): value is string | null | undefined {
-  return value === undefined || value === null || typeof value === "string";
-}
-
-function isNullishNumber(
-  value: JsonValue | undefined,
-): value is number | null | undefined {
-  return (
-    value === undefined ||
-    value === null ||
-    (typeof value === "number" && !Number.isNaN(value))
-  );
-}
 
 /**
  * Lightweight structural validator matching {@link streamResponseSchema} without
