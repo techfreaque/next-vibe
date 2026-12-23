@@ -72,6 +72,7 @@ import {
   GUEST_DOCUMENT_PROOF_HEADER,
   GUEST_LEAD_RECOVERED_TIMING_METRIC,
   isEngagementEndpointPath,
+  isFunnelBeaconPath,
 } from "../../logger/document-lead-timing";
 import { CLIENT_LOG_PATH } from "../../logger/error-monitor/client-log/constants";
 import { KNOWN_BROWSER_EXTENSIONS } from "../../logger/error-source";
@@ -2459,7 +2460,10 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     const isTrackingPost =
       endpoint.method === Methods.POST &&
       isEngagementEndpointPath(endpointPath);
-    const isTelemetryBeacon = isWebVitalsPost || isTrackingPost;
+    const isTelemetryBeacon =
+      isWebVitalsPost ||
+      isTrackingPost ||
+      (endpoint.method === Methods.POST && isFunnelBeaconPath(endpointPath));
     const isIdempotentRead =
       endpoint.method === Methods.GET || retryIdempotentTransport;
     // Firefox reports this after headers on reads and writes. A write with
@@ -3068,7 +3072,11 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
   // non-keepalive POST when the page navigated or hid 41-71 ms later ("Load
   // failed", pageChangedSinceStart, 2026-11-30). keepalive lets the browser
   // finish it after the document is gone.
-  const isTelemetryBeacon = isTrackingPost || isWebVitalsPost;
+  const isTelemetryBeacon =
+    isTrackingPost ||
+    isWebVitalsPost ||
+    (endpoint.method === Methods.POST &&
+      isFunnelBeaconPath(endpoint.path.join("/")));
   if (isTrackingPost) {
     diag.trackingEngagementType = extractTrackingEngagementType(requestData);
   }

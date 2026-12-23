@@ -4,6 +4,7 @@ import { validateCsrf } from "next-vibe/core/route/csrf";
 import {
   getVisitorTelemetryEndpoint,
   isEngagementEndpointPath,
+  isFunnelBeaconPath,
 } from "next-vibe/logger/document-lead-timing";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
@@ -43,5 +44,11 @@ describe("engagement URL compatibility", () => {
   it("limits the engagement policy to the two exact paths", () => {
     expect(isEngagementEndpointPath("leads/tracking/pixel")).toBe(false);
     expect(isEngagementEndpointPath("leads/events-extra")).toBe(false);
+  });
+
+  it("treats only the exact free-tier funnel path as a funnel beacon", () => {
+    expect(isFunnelBeaconPath("credits/public-cap/funnel")).toBe(true);
+    expect(isFunnelBeaconPath("credits/public-cap")).toBe(false);
+    expect(isFunnelBeaconPath("credits/public-cap/funnel/x")).toBe(false);
   });
 });

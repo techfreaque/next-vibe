@@ -19,6 +19,17 @@ export function isEngagementEndpointPath(endpointPath: string): boolean {
   return engagementEndpointPaths.some((path) => path === endpointPath);
 }
 
+/**
+ * Free-tier funnel events are fire-and-forget counters sent when a card is
+ * shown, so people navigate away right after (prod kFmo4rJK: 7.5 s pending
+ * POST, pagehide 7 ms after the failure, no request ever started). They are
+ * telemetry beacons: keepalive, one visible resend, no error row when the
+ * hidden tab unloads.
+ */
+export function isFunnelBeaconPath(endpointPath: string): boolean {
+  return endpointPath === "credits/public-cap/funnel";
+}
+
 const visitorTelemetryEndpoints = [
   "analytics/web-vitals",
   "vibe/logger/error-monitor/client-log",
