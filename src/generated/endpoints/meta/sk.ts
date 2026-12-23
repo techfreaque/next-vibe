@@ -34067,7 +34067,7 @@ const chunk3: EndpointMeta[] = [
       inputs: { default: { limit: 20 } },
       responses: {
         default: {
-          rulesVersion: 16,
+          rulesVersion: 17,
           scored: 20,
           remaining: 50,
           low: 45,
