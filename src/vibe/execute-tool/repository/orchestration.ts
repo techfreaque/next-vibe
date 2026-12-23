@@ -36,6 +36,7 @@ import {
 } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import { withRouteFailureSource } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import type { CallbackModeValue } from "../constants";
@@ -132,16 +133,22 @@ export async function orchestrateNonLocal(params: {
         ctx.toolExecutionContext.headless === true &&
         ctx.toolExecutionContext.relayReceiver !== true
       ) {
-        return fail({
-          message: ctx.t(
-            "executeTool.post.errors.guardrailProtectedPathConfirmRequired.title",
-            {
-              toolName: getPreferredName(toolName),
-              path: guardrailResult.matchedPath,
-            },
-          ),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+        const canonicalName = getPreferredName(toolName);
+        return withRouteFailureSource(
+          fail({
+            message: ctx.t(
+              "executeTool.post.errors.guardrailProtectedPathConfirmRequired.title",
+              {
+                toolName: canonicalName,
+                path: guardrailResult.matchedPath,
+              },
+            ),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "endpoint-access",
+          "guardrail-protected-path-confirm-required",
+          { toolName: canonicalName },
+        );
       }
       const { validateBeforeConfirmation } = await import("./confirm-validate");
       const invalid = await validateBeforeConfirmation({ ctx, input });

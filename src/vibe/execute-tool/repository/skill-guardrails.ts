@@ -52,6 +52,7 @@ import type { ResponseType } from "../../core/route/response.schema";
 import { ErrorResponseTypes, fail } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import { withRouteFailureSource } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import type { AiT } from "../../platforms/ai/i18n";
 
@@ -251,13 +252,18 @@ export function evaluateSkillToolGuardrails(params: {
       return {
         kind: "block",
         ruleType: "forbidden_tool",
-        response: fail({
-          message: t("executeTool.post.errors.guardrailForbiddenTool.title", {
-            toolName: canonicalToolName,
-            reason,
+        response: withRouteFailureSource(
+          fail({
+            message: t("executeTool.post.errors.guardrailForbiddenTool.title", {
+              toolName: canonicalToolName,
+              reason,
+            }),
+            errorType: ErrorResponseTypes.FORBIDDEN,
           }),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        }),
+          "endpoint-access",
+          "guardrail-forbidden-tool",
+          { toolName: canonicalToolName },
+        ),
       };
     }
   }
@@ -280,14 +286,22 @@ export function evaluateSkillToolGuardrails(params: {
       return {
         kind: "block",
         ruleType: "required_order",
-        response: fail({
-          message: t("executeTool.post.errors.guardrailRequiredOrder.title", {
+        response: withRouteFailureSource(
+          fail({
+            message: t("executeTool.post.errors.guardrailRequiredOrder.title", {
+              toolName: canonicalToolName,
+              requiredTool: requiredCanonical,
+              reason,
+            }),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "endpoint-access",
+          "guardrail-required-order",
+          {
             toolName: canonicalToolName,
             requiredTool: requiredCanonical,
-            reason,
-          }),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        }),
+          },
+        ),
       };
     }
   }
@@ -304,21 +318,27 @@ export function evaluateSkillToolGuardrails(params: {
       const reason =
         rule.reason?.trim() ||
         t("executeTool.post.errors.guardrailForbiddenArgPattern.defaultReason");
+      const fieldName = rule.field?.trim() || "*";
       return {
         kind: "block",
         ruleType: "forbidden_arg_pattern",
-        response: fail({
-          message: t(
-            "executeTool.post.errors.guardrailForbiddenArgPattern.title",
-            {
-              toolName: canonicalToolName,
-              field: rule.field?.trim() || "*",
-              pattern: rule.pattern,
-              reason,
-            },
-          ),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        }),
+        response: withRouteFailureSource(
+          fail({
+            message: t(
+              "executeTool.post.errors.guardrailForbiddenArgPattern.title",
+              {
+                toolName: canonicalToolName,
+                field: fieldName,
+                pattern: rule.pattern,
+                reason,
+              },
+            ),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "endpoint-access",
+          "guardrail-forbidden-arg-pattern",
+          { toolName: canonicalToolName, field: fieldName },
+        ),
       };
     }
   }
@@ -344,17 +364,22 @@ export function evaluateSkillToolGuardrails(params: {
       return {
         kind: "block",
         ruleType: "verbatim_fragment",
-        response: fail({
-          message: t(
-            "executeTool.post.errors.guardrailVerbatimFragment.title",
-            {
-              toolName: canonicalToolName,
-              label,
-              reason,
-            },
-          ),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        }),
+        response: withRouteFailureSource(
+          fail({
+            message: t(
+              "executeTool.post.errors.guardrailVerbatimFragment.title",
+              {
+                toolName: canonicalToolName,
+                label,
+                reason,
+              },
+            ),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          }),
+          "endpoint-access",
+          "guardrail-verbatim-fragment",
+          { toolName: canonicalToolName },
+        ),
       };
     }
   }
@@ -555,14 +580,19 @@ export async function evaluateToolGuardrails(params: {
       return {
         kind: "block",
         ruleType: "protected_cortex_path",
-        response: fail({
-          message: t("executeTool.post.errors.guardrailProtectedPath.title", {
-            toolName: canonicalToolName,
-            path: matchedPath,
-            reason,
+        response: withRouteFailureSource(
+          fail({
+            message: t("executeTool.post.errors.guardrailProtectedPath.title", {
+              toolName: canonicalToolName,
+              path: matchedPath,
+              reason,
+            }),
+            errorType: ErrorResponseTypes.FORBIDDEN,
           }),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        }),
+          "endpoint-access",
+          "guardrail-protected-path",
+          { toolName: canonicalToolName },
+        ),
       };
     }
 

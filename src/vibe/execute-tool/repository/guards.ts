@@ -25,7 +25,10 @@ import {
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
-import { httpValidationEvidence } from "../../logger/security-event";
+import {
+  httpValidationEvidence,
+  withRouteFailureSource,
+} from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import type { AiT } from "../../platforms/ai/i18n";
 import { Platform } from "../../platforms/platforms";
@@ -85,10 +88,15 @@ export class ExecuteToolGuards {
       toolName,
     });
     if (toolExecutionContext.headless && !toolExecutionContext.relayReceiver) {
-      return fail({
-        message: hint,
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: hint,
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "endpoint-access",
+        "paid-substitute-approval",
+        { toolName },
+      );
     }
     const { validateBeforeConfirmation } = await import("./confirm-validate");
     const invalid = await validateBeforeConfirmation({ ctx, input });
@@ -170,10 +178,18 @@ export class ExecuteToolGuards {
         instanceId,
         rootFolderId: toolExecutionContext.rootFolderId,
       });
-      return fail({
-        message: t("executeTool.post.errors.validation.title"),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("executeTool.post.errors.validation.title"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "endpoint-access",
+        "folder-remote-tool-blocked",
+        {
+          toolName,
+          rootFolderId: toolExecutionContext.rootFolderId,
+        },
+      );
     }
 
     const effectiveCallbackMode = data.callbackMode ?? CallbackMode.WAIT;
@@ -185,10 +201,19 @@ export class ExecuteToolGuards {
         callbackMode: effectiveCallbackMode,
         rootFolderId: toolExecutionContext.rootFolderId,
       });
-      return fail({
-        message: t("executeTool.post.errors.validation.title"),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("executeTool.post.errors.validation.title"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "endpoint-access",
+        "folder-callback-mode-blocked",
+        {
+          toolName,
+          callbackMode: effectiveCallbackMode,
+          rootFolderId: toolExecutionContext.rootFolderId,
+        },
+      );
     }
 
     return null;
@@ -589,20 +614,43 @@ export class ExecuteToolGuards {
         toolExecutionContext.skillId
           ? parseSkillId(toolExecutionContext.skillId).skillId
           : null;
-      return fail({
-        message:
-          whitelistMiss && permissions.availableToolsSource === "run"
-            ? t("executeTool.post.errors.toolNotInRun.title", { toolName })
-            : refusedSkill
-              ? t("executeTool.post.errors.toolNotInSkill.title", {
-                  toolName,
-                  skill: refusedSkill,
-                })
-              : t("executeTool.post.errors.toolDeniedHere.title", {
-                  toolName,
-                }),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+      const denialCode =
+        permissionBlock === "denied"
+          ? "tool-permission-denied"
+          : permissions.availableToolsSource === "run"
+            ? "tool-not-in-run-whitelist"
+            : "tool-not-in-whitelist";
+      return withRouteFailureSource(
+        fail({
+          message:
+            whitelistMiss && permissions.availableToolsSource === "run"
+              ? t("executeTool.post.errors.toolNotInRun.title", { toolName })
+              : refusedSkill
+                ? t("executeTool.post.errors.toolNotInSkill.title", {
+                    toolName,
+                    skill: refusedSkill,
+                  })
+                : t("executeTool.post.errors.toolDeniedHere.title", {
+                    toolName,
+                  }),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "endpoint-access",
+        denialCode,
+        {
+          canonicalToolName,
+          reason: permissionBlock,
+          rootFolderId: toolExecutionContext.rootFolderId,
+          folderDeniesTarget: logContext.folderDeniesTarget,
+          isPublic: user.isPublic,
+          headless: toolExecutionContext.headless === true,
+          hasFavorite: Boolean(toolExecutionContext.favoriteId),
+          hasSkill: Boolean(toolExecutionContext.skillId),
+          skillId: toolExecutionContext.skillId ?? null,
+          whitelistSource: permissions.availableToolsSource ?? null,
+          whitelistSize: permissions.availableTools?.length ?? null,
+        },
+      );
     }
 
     // Enforce skill tool guardrails + protected Cortex file/folder gates for AI calls.
@@ -627,16 +675,22 @@ export class ExecuteToolGuards {
           toolExecutionContext.headless === true &&
           toolExecutionContext.relayReceiver !== true
         ) {
-          return fail({
-            message: t(
-              "executeTool.post.errors.guardrailProtectedPathConfirmRequired.title",
-              {
-                toolName: getPreferredName(toolName),
-                path: guardrailResult.matchedPath,
-              },
-            ),
-            errorType: ErrorResponseTypes.FORBIDDEN,
-          });
+          const canonicalName = getPreferredName(toolName);
+          return withRouteFailureSource(
+            fail({
+              message: t(
+                "executeTool.post.errors.guardrailProtectedPathConfirmRequired.title",
+                {
+                  toolName: canonicalName,
+                  path: guardrailResult.matchedPath,
+                },
+              ),
+              errorType: ErrorResponseTypes.FORBIDDEN,
+            }),
+            "endpoint-access",
+            "guardrail-protected-path-confirm-required",
+            { toolName: canonicalName },
+          );
         }
         const { validateBeforeConfirmation } =
           await import("./confirm-validate");

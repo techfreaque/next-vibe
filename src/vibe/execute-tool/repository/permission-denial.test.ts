@@ -16,6 +16,7 @@ import { defaultLocale } from "../../core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
+import { httpFailureSource } from "../../logger/security-event";
 import { createEndpointLogger } from "../../logger/server";
 import { scopedTranslation as aiTranslation } from "../../platforms/ai/i18n";
 import { Platform } from "../../platforms/platforms";
@@ -236,5 +237,104 @@ it("never calls a tool callable for a role the tool does not allow", async () =>
     ).toBe(false);
   } finally {
     permissions.mockRestore();
+  }
+});
+
+it("attaches route failure source denialCode and evidence to permission-cascade 403s", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  spyOn(logger, "info").mockImplementation(() => undefined);
+  spyOn(logger, "warn").mockImplementation(() => undefined);
+
+  const deniedPerms = spyOn(
+    ExecuteToolGuards,
+    "resolveToolPermissions",
+  ).mockResolvedValue({
+    availableTools: null,
+    deniedToolIds: new Set(["cortex-read"]),
+  });
+  try {
+    const denied = await ExecuteToolGuards.preflight({
+      ctx: {
+        toolName: "cortex-read",
+        user,
+        locale: defaultLocale,
+        logger,
+        t: aiTranslation.scopedT(defaultLocale).t,
+        toolExecutionContext: {
+          ...makeHeadlessContext(undefined, undefined, "UTC"),
+          rootFolderId: DefaultFolderId.INCOGNITO,
+        },
+        platform: Platform.AI,
+      },
+      callbackMode: null,
+      instanceId: undefined,
+      input: {},
+    });
+    expect(denied?.success).toBe(false);
+    expect(denied && !denied.success ? httpFailureSource(denied) : null).toEqual({
+      stage: "endpoint-access",
+      denialCode: "tool-permission-denied",
+      evidence: {
+        canonicalToolName: "cortex-read",
+        reason: "denied",
+        rootFolderId: DefaultFolderId.INCOGNITO,
+        folderDeniesTarget: true,
+        isPublic: false,
+        headless: true,
+        hasFavorite: false,
+        hasSkill: false,
+        skillId: null,
+        whitelistSource: null,
+        whitelistSize: null,
+      },
+    });
+  } finally {
+    deniedPerms.mockRestore();
+  }
+
+  const whitelistPerms = spyOn(
+    ExecuteToolGuards,
+    "resolveToolPermissions",
+  ).mockResolvedValue({
+    availableTools: [{ toolId: "web-search", requiresConfirmation: false }],
+    deniedToolIds: new Set(),
+    availableToolsSource: "skill",
+  });
+  try {
+    const notInWhitelist = await ExecuteToolGuards.preflight({
+      ctx: {
+        toolName: "cortex-tree",
+        user,
+        locale: defaultLocale,
+        logger,
+        t: aiTranslation.scopedT(defaultLocale).t,
+        toolExecutionContext: {
+          ...makeHeadlessContext(undefined, undefined, "UTC"),
+          skillId: "research-agent",
+        },
+        platform: Platform.AI,
+      },
+      callbackMode: null,
+      instanceId: undefined,
+      input: {},
+    });
+    expect(notInWhitelist?.success).toBe(false);
+    expect(
+      notInWhitelist && !notInWhitelist.success
+        ? httpFailureSource(notInWhitelist)
+        : null,
+    ).toMatchObject({
+      stage: "endpoint-access",
+      denialCode: "tool-not-in-whitelist",
+      evidence: {
+        canonicalToolName: "cortex-tree",
+        reason: "not_in_whitelist",
+        skillId: "research-agent",
+        whitelistSource: "skill",
+        whitelistSize: 1,
+      },
+    });
+  } finally {
+    whitelistPerms.mockRestore();
   }
 });
