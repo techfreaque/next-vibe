@@ -503,6 +503,7 @@ export function CreditsTabHeaderContent({
           <Div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <MetricCard
               label={t("get.balance.expiring.title")}
+              wrapLabel
               value={formatCredits(data.expiring)}
               description={
                 isAdmin
@@ -516,6 +517,7 @@ export function CreditsTabHeaderContent({
             />
             <MetricCard
               label={t("get.balance.permanent.title")}
+              wrapLabel
               value={formatCredits(data.permanent)}
               description={
                 isAdmin
@@ -527,6 +529,7 @@ export function CreditsTabHeaderContent({
             />
             <MetricCard
               label={t("get.balance.free.title")}
+              wrapLabel
               value={formatCredits(data.free)}
               description={
                 isAdmin
@@ -544,6 +547,7 @@ export function CreditsTabHeaderContent({
             <Link href={`/${locale}/user/referral`} className="block">
               <MetricCard
                 label={t("get.balance.earned.title")}
+                wrapLabel
                 value={formatCredits(data.earned)}
                 description={t("get.balance.earned.description")}
                 icon={<Gift className="h-4 w-4" />}

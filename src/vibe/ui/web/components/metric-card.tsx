@@ -157,7 +157,7 @@ export function MetricCard({
         <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span
             className={cn(
-              "break-words text-2xl font-semibold leading-none tracking-tight tabular-nums",
+              "min-w-0 max-w-full text-xl [overflow-wrap:anywhere] font-semibold leading-none tracking-tight tabular-nums sm:text-2xl",
               value === null
                 ? "text-muted-foreground"
                 : variantClasses[variant],
@@ -205,7 +205,7 @@ export function MetricCard({
     </>
   );
   const base = cn(
-    "flex min-w-0 flex-col gap-2 rounded-lg border px-4 py-3 text-start",
+    "flex min-w-0 flex-col gap-2 rounded-lg border px-3 py-3 text-start sm:px-4",
     colored ? coloredBgClasses[variant] : "bg-card",
     interactive &&
       "group transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
