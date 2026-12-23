@@ -32,6 +32,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { SessionRepository } from "next-vibe/identity/session/repository";
 import { users } from "next-vibe/identity/user/db";
+import { refusalOccurrenceEvidence } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   PAGE_BUILD_HEADER_NAME,
@@ -39,6 +40,7 @@ import {
 } from "next-vibe/logger/page-build-header";
 import {
   hasReportedHttpRefusal,
+  httpCallerForLogger,
   httpFailureSource,
   markHttpRefusalReported,
   withRouteFailureSource,
@@ -681,6 +683,7 @@ export class SignupRepository {
           (pendingLookup === "different-lead" ||
             pendingLookup === "missing-pending-row");
         if (!isHandledStatusPoll) {
+          const caller = httpCallerForLogger(logger);
           logger.warn(
             "Signup confirmation has no pending signup for this lead",
             {
@@ -693,6 +696,13 @@ export class SignupRepository {
               lastPendingEventAgeMs,
               pendingEventLookupFailed,
               pendingLookup,
+              // Per-occurrence caller signals for the row's evidence ring
+              // (prod fkSdQUFOT_W-E52R 2026-12-23: resend on another lead's
+              // pendingId arrived right after 2NL3GX-c80HlvIxf with an empty
+              // recent_evidence ring).
+              ...(caller !== undefined && {
+                occurrenceEvidence: refusalOccurrenceEvidence(caller),
+              }),
               refusalDetail: {
                 request: request ? describeRequestForLog(request) : null,
               },

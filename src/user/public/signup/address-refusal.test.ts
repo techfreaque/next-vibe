@@ -588,6 +588,10 @@ it("counts same-origin status polls for unavailable pending signups while keepin
         callerPlatform: Platform.NEXT_API,
         signupForm: true,
         pendingLookup: "different-lead",
+        occurrenceEvidence: expect.objectContaining({
+          fetch: "same-origin/-/-",
+          scriptShape: false,
+        }),
       }),
     );
     expect(warn).toHaveBeenCalledWith(
