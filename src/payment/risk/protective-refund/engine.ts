@@ -35,7 +35,11 @@ import {
 import { hydrateAccountCardIdentities } from "../card-identity/resolver";
 import { paymentRiskAssessments } from "../db";
 import { PaymentRiskAction, PaymentRiskLevel } from "../enum";
-import { PAYMENT_RISK_RULES_VERSION } from "../rules";
+import {
+  MISSING_EVIDENCE_POINTS,
+  missingEvidenceSignal,
+  PAYMENT_RISK_RULES_VERSION,
+} from "../rules";
 import {
   protectiveRefundCases,
   protectiveRefundMemberships,
@@ -467,9 +471,9 @@ async function setRiskAction(
     .insert(paymentRiskAssessments)
     .values({
       paymentTransactionId: paymentId,
-      level: PaymentRiskLevel.LOW,
-      score: 0,
-      signals: [],
+      level: PaymentRiskLevel.HIGH_UNCLEAR,
+      score: MISSING_EVIDENCE_POINTS,
+      signals: [missingEvidenceSignal({ unassessed: true })],
       action,
       rulesVersion: PAYMENT_RISK_RULES_VERSION,
     })

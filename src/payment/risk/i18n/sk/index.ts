@@ -80,5 +80,6 @@ export const translations: typeof enTranslations = {
     packUnusedSubscription:
       "Balík kreditov k novému plánu, ktorý sa takmer nepoužil",
     stolenCard: "Karta, fakturačná adresa a IP z troch krajín, bez 3D Secure",
+    missingEvidence: "Chýbajú údaje na posúdenie rizika platby",
   },
 };

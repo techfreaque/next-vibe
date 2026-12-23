@@ -57,3 +57,21 @@ it("uses the bank's cardholder name result when present", () => {
     })).toMatchObject({ cardholderNameCheckFailed: failed });
   }
 });
+
+it("flags gibberish ASCII billing street lines without flagging normal or non-ASCII addresses", () => {
+  expect(
+    whopEvidenceFromPayment({
+      billing_address: { line1: "hzbx", country: "SG" },
+    })?.gibberishBillingAddress,
+  ).toBe(true);
+  expect(
+    whopEvidenceFromPayment({
+      billing_address: { line1: "1202 Paces Ct", country: "US" },
+    })?.gibberishBillingAddress,
+  ).toBeUndefined();
+  expect(
+    whopEvidenceFromPayment({
+      billing_address: { line1: "名古屋市", country: "JP" },
+    })?.gibberishBillingAddress,
+  ).toBeUndefined();
+});

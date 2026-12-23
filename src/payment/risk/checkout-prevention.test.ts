@@ -70,8 +70,35 @@ void mock.module("@/leads/geo/asn/lookup", () => ({
       hosting: false,
     })),
 }));
+let mockedFirstPeriodSubscription:
+  | {
+      usedCredits: number;
+      grantedCredits: number;
+      packCredits: number;
+      subscriptionPaymentId: string;
+      grantedAt: string;
+      paidAt: string;
+      plan?: {
+        threeDsVerified: boolean | null;
+        avsCheck: "PASS" | "PARTIAL" | "FAIL" | "UNAVAILABLE" | "UNCHECKED" | null;
+        cardCountry: string | null;
+        billingCountry: string | null;
+        ipCountry: string | null;
+        processorScore: number | null;
+      };
+    }
+  | undefined;
+let mockedBillingCountries: Array<string | null> = [null, null];
+
 void mock.module("./repository", () => ({
   loadCreditUsageBefore: (): Promise<number> => Promise.resolve(0),
+  loadFirstPeriodSubscription: (): Promise<typeof mockedFirstPeriodSubscription> =>
+    Promise.resolve(mockedFirstPeriodSubscription),
+  loadBillingCountries: (): Promise<Array<string | null>> =>
+    Promise.resolve(mockedBillingCountries),
+}));
+void mock.module("@/leads/geo/lookup", () => ({
+  geoCountryForIp: (): Promise<string | null> => Promise.resolve(null),
 }));
 
 let risk: typeof CheckoutPrevention;
@@ -558,4 +585,47 @@ it("allows a new checkout after a review based only on the cardholder name check
     { userId, interval: "one_time", productId: null },
     PaymentProvider.WHOP, logger, date("20:00:00"),
   )).toBeNull();
+});
+
+it("refuses a credit pack before checkout on an unused unverified plan with a strong risk factor", async () => {
+  const userId = crypto.randomUUID();
+  mockedFirstPeriodSubscription = {
+    usedCredits: 0,
+    grantedCredits: 2050,
+    packCredits: 1,
+    subscriptionPaymentId: crypto.randomUUID(),
+    grantedAt: date("19:30:00").toISOString(),
+    paidAt: date("19:40:00").toISOString(),
+    plan: {
+      threeDsVerified: false,
+      avsCheck: "UNAVAILABLE",
+      cardCountry: null,
+      billingCountry: "SG",
+      ipCountry: "SG",
+      processorScore: 14,
+    },
+  };
+  mockedBillingCountries = ["IN", "IN"];
+  try {
+    expect(
+      await risk.loadCheckoutRisk(
+        { userId, interval: "one_time", productId: ProductIds.CREDIT_PACK },
+        PaymentProvider.WHOP,
+        logger,
+        date("19:40:00"),
+      ),
+    ).toBe("unusedPlanPack");
+    mockedBillingCountries = ["SG", "SG"];
+    expect(
+      await risk.loadCheckoutRisk(
+        { userId, interval: "one_time", productId: ProductIds.CREDIT_PACK },
+        PaymentProvider.WHOP,
+        logger,
+        date("19:40:00"),
+      ),
+    ).toBeNull();
+  } finally {
+    mockedFirstPeriodSubscription = undefined;
+    mockedBillingCountries = [null, null];
+  }
 });

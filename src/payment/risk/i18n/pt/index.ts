@@ -83,5 +83,6 @@ export const translations: typeof enTranslations = {
     packUnusedSubscription: "Pacote de créditos num plano novo quase sem uso",
     stolenCard:
       "Cartão, morada de faturação e IP de três países, sem 3D Secure",
+    missingEvidence: "Dados de risco do pagamento em falta",
   },
 };

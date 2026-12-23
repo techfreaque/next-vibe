@@ -76,5 +76,6 @@ export const translations = {
     confirmedFraud: "Earlier fraud chargebacks",
     packUnusedSubscription: "Credit pack on a new plan that is barely used",
     stolenCard: "Card, billing address and IP in three countries, no 3D Secure",
+    missingEvidence: "Payment risk evidence missing",
   },
 };

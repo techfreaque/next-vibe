@@ -77,5 +77,6 @@ export const translations: typeof enTranslations = {
     confirmedFraud: "धोखाधड़ी के कारण पहले के चार्जबैक",
     packUnusedSubscription: "नए प्लान पर क्रेडिट पैक, जबकि प्लान लगभग इस्तेमाल नहीं हुआ",
     stolenCard: "कार्ड, बिलिंग पता और IP तीन अलग देशों के, 3D Secure नहीं",
+    missingEvidence: "भुगतान जोखिम से जुड़े साक्ष्य उपलब्ध नहीं हैं",
   },
 };

@@ -15,6 +15,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { geoCountryForIp } from "@/leads/geo/lookup";
 import {
   getTierProductForPlan,
   ProductIds,
@@ -55,7 +56,15 @@ import {
   loadWhopEvidence,
   paymentEvidenceDate,
 } from "./provider-evidence";
-import { isScriptCardAbuse } from "./rules";
+import {
+  loadBillingCountries,
+  loadFirstPeriodSubscription,
+} from "./repository";
+import {
+  isScriptCardAbuse,
+  knownCountry,
+  shouldRefuseUnusedPlanPackCheckout,
+} from "./rules";
 import { loadScriptSignup } from "./signup-evidence";
 
 type CheckoutProvider = typeof PaymentProviderValue;
@@ -104,6 +113,7 @@ export async function loadCheckoutRisk(
   | "rapidCards"
   | "cardTesting"
   | "scriptCardAbuse"
+  | "unusedPlanPack"
   | null
 > {
   const anchors =
@@ -297,6 +307,37 @@ export async function loadCheckoutRisk(
     )
   ) {
     return "velocity";
+  }
+  if (
+    !currentPaymentId &&
+    (offer.productId === ProductIds.CREDIT_PACK ||
+      offer.interval === "one_time")
+  ) {
+    const [firstPeriodSubscription, countries, checkoutIpCountry] =
+      await Promise.all([
+        loadFirstPeriodSubscription(
+          offer.userId,
+          { id: "", metadata: { type: "credit_pack", totalCredits: 1 } },
+          observedAt,
+          logger,
+        ),
+        loadBillingCountries(offer.userId, logger),
+        offer.checkoutIp
+          ? geoCountryForIp(offer.checkoutIp, logger, { allowStale: true })
+          : Promise.resolve(null),
+      ]);
+    const accountIpCountry =
+      countries.map(knownCountry).find((code) => code !== null) ?? null;
+    if (
+      shouldRefuseUnusedPlanPackCheckout({
+        firstPeriodSubscription,
+        relatedAccounts: anchors.count,
+        accountIpCountry,
+        checkoutIpCountry: knownCountry(checkoutIpCountry),
+      })
+    ) {
+      return "unusedPlanPack";
+    }
   }
   if (provider === PaymentProvider.WHOP && !currentPaymentId) {
     const activity = await loadPaymentAttemptActivity({

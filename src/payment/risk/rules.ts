@@ -203,7 +203,103 @@ export const EARLY_UPSELL_WINDOW_MINUTES = 24 * 60;
 export const UNUSED_SUBSCRIPTION_USAGE_RATIO = 0.1;
 export const UNUSED_SUBSCRIPTION_CHECK_DELAY_MS = 24 * 3_600_000;
 export const UNUSED_PLAN_PACK_PROCESSOR_RISK = 30;
-export const PAYMENT_RISK_RULES_VERSION = 16;
+export const MISSING_EVIDENCE_POINTS = 50;
+export const PAYMENT_RISK_RULES_VERSION = 17;
+
+/**
+ * Pure ASCII consonant-only street line (e.g. "hzbx"): no vowels, no digits,
+ * no spaces. Non-ASCII scripts (CJK, Cyrillic, etc.) are untouched.
+ */
+export function isGibberishBillingAddress(
+  line1: string | null | undefined,
+): boolean {
+  const trimmed = line1?.trim() ?? "";
+  return /^[a-zA-Z]{3,}$/u.test(trimmed) && !/[aeiouy]/iu.test(trimmed);
+}
+
+/** At least one processor or billing/verification input was observed. */
+export function hasPaymentEvidence(
+  facts: Pick<
+    PaymentRiskFacts,
+    | "processorScore"
+    | "processorRiskLevel"
+    | "threeDsVerified"
+    | "avsCheck"
+    | "cardCountry"
+    | "billingCountry"
+    | "avsAddressFailed"
+    | "avsZipFailed"
+  >,
+): boolean {
+  return (
+    facts.processorScore !== null ||
+    facts.processorRiskLevel !== null ||
+    facts.threeDsVerified !== null ||
+    facts.avsCheck !== undefined ||
+    facts.cardCountry !== null ||
+    facts.billingCountry !== null ||
+    facts.avsAddressFailed !== undefined ||
+    facts.avsZipFailed !== undefined
+  );
+}
+
+export function missingEvidenceSignal(
+  evidence: PaymentRiskSignal["evidence"] = { missingPaymentEvidence: true },
+): PaymentRiskSignal {
+  return {
+    code: PaymentRiskSignalCode.MISSING_EVIDENCE,
+    points: MISSING_EVIDENCE_POINTS,
+    evidence,
+  };
+}
+
+/**
+ * Refuse a card credit-pack checkout before capture when the account is still
+ * in its first paid plan period with < 10% of plan credits used, the plan was
+ * not 3DS+AVS verified, and a strong risk factor is already known.
+ */
+export function shouldRefuseUnusedPlanPackCheckout({
+  firstPeriodSubscription,
+  relatedAccounts,
+  accountIpCountry,
+  checkoutIpCountry,
+}: {
+  firstPeriodSubscription: PaymentRiskFacts["firstPeriodSubscription"];
+  relatedAccounts: number;
+  accountIpCountry: string | null;
+  checkoutIpCountry: string | null;
+}): boolean {
+  if (
+    !firstPeriodSubscription ||
+    firstPeriodSubscription.usedCredits >=
+      firstPeriodSubscription.grantedCredits * UNUSED_SUBSCRIPTION_USAGE_RATIO
+  ) {
+    return false;
+  }
+  const plan = firstPeriodSubscription.plan;
+  if (isVerifiedPlanPayment(plan)) {
+    return false;
+  }
+  if (relatedAccounts > 0) {
+    return true;
+  }
+  if ((plan?.processorScore ?? 0) >= UNUSED_PLAN_PACK_PROCESSOR_RISK) {
+    return true;
+  }
+  const countries = new Set(
+    [
+      plan?.cardCountry,
+      plan?.billingCountry,
+      plan?.ipCountry,
+      accountIpCountry,
+      checkoutIpCountry,
+    ].flatMap((value) => {
+      const code = countryOf(value);
+      return code ? [code] : [];
+    }),
+  );
+  return countries.size > 1;
+}
 
 export const unusedPlanPackFactors = [
   "noThreeDs",
@@ -419,6 +515,9 @@ export function scorePaymentRisk(
     priorDisputes,
     priorLostFraudDisputes,
   } = facts;
+  if (!hasPaymentEvidence(facts)) {
+    signals.push(missingEvidenceSignal());
+  }
   const highProcessorRisk =
     (processorScore !== null && processorScore >= 80) ||
     processorRiskLevel === "highest";

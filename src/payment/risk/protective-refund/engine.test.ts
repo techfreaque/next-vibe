@@ -11,7 +11,11 @@ import { SubscriptionStatus } from "@/subscription/enum";
 
 import { paymentTransactions } from "../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
-import { PaymentRiskAction, PaymentRiskLevel } from "../enum";
+import {
+  PaymentRiskAction,
+  PaymentRiskLevel,
+  PaymentRiskSignalCode,
+} from "../enum";
 import { HoldDecision } from "../hold-review/enum";
 import {
   protectiveRefundCases,
@@ -83,7 +87,7 @@ beforeAll(async () => {
     );
     CREATE TABLE credit_transactions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), wallet_id uuid, amount numeric, balance_after numeric,
-      type text, model_id text, feature text, message_id uuid, provider_job_id text, pack_id uuid,
+      type text, model_id text, feature text, message_id uuid, assistant_message_id uuid, provider_job_id text, pack_id uuid,
       free_period_id text, funding_type text, grant_reason text, journal_entry_id uuid,
       metadata jsonb, created_at timestamp DEFAULT now()
     );
@@ -1575,4 +1579,51 @@ test("a later attempt with a new card under a new Whop buyer account refunds the
   const attempt = await whopFailedAttempt(ring, otherCard, "user_other_ring");
   expect(await refundStolenCardAfterAttempt(attempt, logger, provider)).toBe(true);
   expect((await caseRows(ring)).map((row) => row.payment_transaction_id)).toEqual([paid]);
+});
+
+test("recording a protective refund action on an unassessed payment never writes a low-risk zero score", async () => {
+  const userId = await account();
+  const paymentId = await insertPayment(userId, PaymentProvider.WHOP, {
+    type: "credit_pack",
+  });
+  const provider = providerFake({
+    async refund() {
+      return "failed";
+    },
+  });
+  await engine.runProtectiveRefund(
+    {
+      actorUserId: userId,
+      scope: { kind: "payments", paymentIds: [paymentId] },
+    },
+    logger,
+    provider,
+  );
+  const assessment = await pg.query<{
+    score: number;
+    level: string;
+    action: string;
+    signals: Array<{
+      code: string;
+      points: number;
+      evidence: Record<string, boolean>;
+    }>;
+  }>(
+    `SELECT score, level, action, signals FROM payment_risk_assessments WHERE payment_transaction_id = $1`,
+    [paymentId],
+  );
+  expect(assessment.rows).toEqual([
+    {
+      score: 50,
+      level: PaymentRiskLevel.HIGH_UNCLEAR,
+      action: PaymentRiskAction.REFUND_FAILED,
+      signals: [
+        {
+          code: PaymentRiskSignalCode.MISSING_EVIDENCE,
+          points: 50,
+          evidence: { unassessed: true },
+        },
+      ],
+    },
+  ]);
 });

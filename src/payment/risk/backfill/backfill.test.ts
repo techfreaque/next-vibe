@@ -17,11 +17,12 @@ const pg = new PGlite();
 const db = drizzle(pg);
 void mock.module("next-vibe/database", () => ({ db }));
 
-const { runPaymentRiskBackfill } = await import("./repository");
+let runPaymentRiskBackfill: typeof import("./repository").runPaymentRiskBackfill;
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const logger = createEndpointLogger(false, defaultLocale);
 
 beforeAll(async () => {
+  ({ runPaymentRiskBackfill } = await import("./repository"));
   await pg.exec(`
     create table payment_transactions (
       id uuid primary key default gen_random_uuid(), user_id uuid,
@@ -61,7 +62,7 @@ it("rescores Whop renewals and refunds by version without changing historical or
   const renewal = crypto.randomUUID();
   const refunded = crypto.randomUUID();
   const paidAt = new Date("2026-12-09T12:00:00Z");
-  const defaultPayment = {
+  const defaultPayment: typeof paymentTransactions.$inferInsert = {
     provider: PaymentProvider.WHOP,
     mode: CheckoutMode.PAYMENT,
     status: PaymentStatus.SUCCEEDED,
@@ -126,7 +127,7 @@ it("rescores Whop renewals and refunds by version without changing historical or
   const second = await runPaymentRiskBackfill({ limit: 1 }, logger, t);
   expect(second).toMatchObject({
     success: true,
-    data: { rulesVersion: PAYMENT_RISK_RULES_VERSION, scored: 1, remaining: 0, low: 1, highUnclear: 1, clear: 0 },
+    data: { rulesVersion: PAYMENT_RISK_RULES_VERSION, scored: 1, remaining: 0, low: 0, highUnclear: 2, clear: 0 },
   });
   const repeat = await runPaymentRiskBackfill({ limit: 20 }, logger, t);
   expect(repeat).toMatchObject({ success: true, data: { scored: 0, remaining: 0 } });

@@ -320,7 +320,8 @@ function providerFacts(
     addressStates:
       billingCountry === "US" ? usAddressStates(evidence) : undefined,
     billingAddressMismatch:
-      billingCountry === "US" && usAddressMismatch(evidence),
+      (billingCountry === "US" && usAddressMismatch(evidence)) ||
+      evidence.gibberishBillingAddress === true,
     avsAddressFailed: evidence.avsAddressFailed,
     avsZipFailed: evidence.avsZipFailed,
     avsCheck: evidence.avsCheck,
@@ -510,21 +511,28 @@ async function assessPayment(
     rulesVersion: PAYMENT_RISK_RULES_VERSION,
     assessedAt: new Date(),
   };
+  const placeholderRow = sql`(${paymentRiskAssessments.signals} @> ${JSON.stringify([{ code: PaymentRiskSignalCode.MISSING_EVIDENCE }])}::jsonb or (${paymentRiskAssessments.signals} = '[]'::jsonb and ${paymentRiskAssessments.action} in (${PaymentRiskAction.REFUNDED}, ${PaymentRiskAction.REFUND_FAILED})))`;
   await db
     .insert(paymentRiskAssessments)
     .values({ paymentTransactionId: payment.id, ...values })
     .onConflictDoUpdate({
       target: paymentRiskAssessments.paymentTransactionId,
-      set: values,
-      setWhere: and(
-        sql`coalesce((${paymentRiskAssessments.attemptActivity}->>'observedAt')::float8, 0) <= ${observedAt.getTime()}`,
-        sql`${paymentRiskAssessments.action} not in (${PaymentRiskAction.REFUNDED}, ${PaymentRiskAction.REFUND_FAILED})`,
-        assessment.level === PaymentRiskLevel.CLEAR
-          ? undefined
-          : ne(paymentRiskAssessments.level, PaymentRiskLevel.CLEAR),
-        assessment.level === PaymentRiskLevel.LOW
-          ? eq(paymentRiskAssessments.level, PaymentRiskLevel.LOW)
-          : undefined,
+      set: {
+        ...values,
+        action: sql`case when ${paymentRiskAssessments.action} in (${PaymentRiskAction.REFUNDED}, ${PaymentRiskAction.REFUND_FAILED}) then ${paymentRiskAssessments.action} else ${values.action} end`,
+      },
+      setWhere: or(
+        placeholderRow,
+        and(
+          sql`coalesce((${paymentRiskAssessments.attemptActivity}->>'observedAt')::float8, 0) <= ${observedAt.getTime()}`,
+          sql`${paymentRiskAssessments.action} not in (${PaymentRiskAction.REFUNDED}, ${PaymentRiskAction.REFUND_FAILED})`,
+          assessment.level === PaymentRiskLevel.CLEAR
+            ? undefined
+            : ne(paymentRiskAssessments.level, PaymentRiskLevel.CLEAR),
+          assessment.level === PaymentRiskLevel.LOW
+            ? eq(paymentRiskAssessments.level, PaymentRiskLevel.LOW)
+            : undefined,
+        ),
       ),
     });
   if (!authorizedPaymentId && payment.status === PaymentStatus.SUCCEEDED) {

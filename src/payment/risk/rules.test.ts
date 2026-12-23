@@ -9,12 +9,15 @@ import {
 } from "./enum";
 import {
   emailDomainCountry,
-  type PaymentRiskFacts,
-  type PaymentRiskSignal,
+  isGibberishBillingAddress,
   isStolenCardPayment,
   isUnusedPlanAndPack,
+  MISSING_EVIDENCE_POINTS,
   mustDeclineHighRiskOffer,
+  type PaymentRiskFacts,
+  type PaymentRiskSignal,
   scorePaymentRisk,
+  shouldRefuseUnusedPlanPackCheckout,
   unusedPackCandidate,
 } from "./rules";
 import { usAddressMismatch } from "./us-address";
@@ -78,13 +81,37 @@ const risingPlans: PaymentRiskFacts = {
   usageCredits: 10,
 };
 
+const cleanEvidence: PaymentRiskFacts = {
+  ...missingEvidence,
+  threeDsVerified: true,
+};
+
 function signalCodes(facts: PaymentRiskFacts): PaymentRiskSignal["code"][] {
   return scorePaymentRisk(facts).signals.map(({ code }) => code);
 }
 
 describe("Card payment risk", () => {
-  it("leaves missing evidence and ordinary country differences low", () => {
+  it("flags missing payment evidence for review instead of low risk, while clean verified payments stay low", () => {
     expect(scorePaymentRisk(missingEvidence)).toEqual({
+      score: MISSING_EVIDENCE_POINTS,
+      level: PaymentRiskLevel.HIGH_UNCLEAR,
+      action: PaymentRiskAction.IDENTITY_REVIEW,
+      signals: [
+        {
+          code: PaymentRiskSignalCode.MISSING_EVIDENCE,
+          points: MISSING_EVIDENCE_POINTS,
+          evidence: { missingPaymentEvidence: true },
+        },
+      ],
+    });
+    expect(
+      scorePaymentRisk({
+        ...missingEvidence,
+        threeDsVerified: true,
+        billingCountry: "DE",
+        accountIpCountry: "DE",
+      }),
+    ).toEqual({
       score: 0,
       level: PaymentRiskLevel.LOW,
       action: PaymentRiskAction.NONE,
@@ -102,9 +129,9 @@ describe("Card payment risk", () => {
     ).toBe(PaymentRiskLevel.LOW);
   });
 
-  it("requires review for a name mismatch without other evidence", () => {
+  it("requires review for a name mismatch without other risk signals", () => {
     const result = scorePaymentRisk({
-      ...missingEvidence,
+      ...cleanEvidence,
       cardholderNameMismatch: true,
     });
     expect(result.level).toBe(PaymentRiskLevel.HIGH_UNCLEAR);
@@ -135,7 +162,7 @@ describe("Card payment risk", () => {
       failedAttempts24h: 1,
       cardholderNames24h: 2,
     }).level).toBe(PaymentRiskLevel.CLEAR);
-    expect(scorePaymentRisk({ ...missingEvidence, scriptSignup: facts.scriptSignup }).level).toBe(
+    expect(scorePaymentRisk({ ...cleanEvidence, scriptSignup: facts.scriptSignup }).level).toBe(
       PaymentRiskLevel.LOW,
     );
   });
@@ -385,7 +412,7 @@ describe("Card payment risk", () => {
 
   it("flags a second settled purchase even when checkout amounts did not rise", () => {
     const { level, signals } = scorePaymentRisk({
-      ...missingEvidence,
+      ...cleanEvidence,
       earlyPaidPurchases: 2,
     });
     expect(level).toBe(PaymentRiskLevel.LOW);
@@ -397,7 +424,7 @@ describe("Card payment risk", () => {
       },
     ]);
     expect(
-      scorePaymentRisk({ ...missingEvidence, earlyPaidPurchases: 1 }).signals,
+      scorePaymentRisk({ ...cleanEvidence, earlyPaidPurchases: 1 }).signals,
     ).toEqual([]);
   });
 
@@ -698,7 +725,7 @@ describe("Address check parts", () => {
 });
 
 it("subtracts ten points once for a verified recovery and floors the score at zero", () => {
-  const facts = { ...missingEvidence, earlyRisingAttempts: 2, sameCardRecovered: 3 };
+  const facts = { ...cleanEvidence, earlyRisingAttempts: 2, sameCardRecovered: 3 };
   expect(scorePaymentRisk(facts)).toMatchObject({
     score: 10,
     signals: [
@@ -894,7 +921,7 @@ describe("Stolen-card pattern", () => {
 
 it("classifies a corroborated multi-name purchase cluster as clear without processor risk", () => {
   const purchaseCluster = { payments: 4, names: 3 };
-  expect(scorePaymentRisk({ ...missingEvidence, purchaseCluster })).toMatchObject({
+  expect(scorePaymentRisk({ ...cleanEvidence, purchaseCluster })).toMatchObject({
     level: PaymentRiskLevel.CLEAR,
     action: PaymentRiskAction.REFUND_REVIEW,
     signals: [{
@@ -902,6 +929,90 @@ it("classifies a corroborated multi-name purchase cluster as clear without proce
       evidence: purchaseCluster,
     }],
   });
+});
+
+it("detects ASCII consonant-only gibberish billing addresses without touching non-ASCII scripts", () => {
+  expect(isGibberishBillingAddress("hzbx")).toBe(true);
+  expect(isGibberishBillingAddress("hhh")).toBe(true);
+  expect(isGibberishBillingAddress("123 Main St")).toBe(false);
+  expect(isGibberishBillingAddress("Park Ave")).toBe(false);
+  expect(isGibberishBillingAddress("名古屋市")).toBe(false);
+  expect(isGibberishBillingAddress("вулиця Калинова")).toBe(false);
+  expect(isGibberishBillingAddress(null)).toBe(false);
+});
+
+it("refuses unused-plan credit packs at checkout only when unverified and backed by a strong factor", () => {
+  const basePlan = {
+    threeDsVerified: false,
+    avsCheck: "UNAVAILABLE" as const,
+    cardCountry: null,
+    billingCountry: "SG",
+    ipCountry: "SG",
+    processorScore: 14,
+  };
+  const unusedPlan = {
+    usedCredits: 0,
+    grantedCredits: 2050,
+    packCredits: 1,
+    subscriptionPaymentId: "sub-1",
+    grantedAt: "2026-11-28T02:44:06.000Z",
+    paidAt: "2026-11-28T02:54:46.000Z",
+    plan: basePlan,
+  };
+  expect(
+    shouldRefuseUnusedPlanPackCheckout({
+      firstPeriodSubscription: unusedPlan,
+      relatedAccounts: 1,
+      accountIpCountry: "SG",
+      checkoutIpCountry: "SG",
+    }),
+  ).toBe(true);
+  expect(
+    shouldRefuseUnusedPlanPackCheckout({
+      firstPeriodSubscription: unusedPlan,
+      relatedAccounts: 0,
+      accountIpCountry: "IN",
+      checkoutIpCountry: "SG",
+    }),
+  ).toBe(true);
+  expect(
+    shouldRefuseUnusedPlanPackCheckout({
+      firstPeriodSubscription: {
+        ...unusedPlan,
+        plan: { ...basePlan, processorScore: 30 },
+      },
+      relatedAccounts: 0,
+      accountIpCountry: "SG",
+      checkoutIpCountry: "SG",
+    }),
+  ).toBe(true);
+  expect(
+    shouldRefuseUnusedPlanPackCheckout({
+      firstPeriodSubscription: unusedPlan,
+      relatedAccounts: 0,
+      accountIpCountry: "SG",
+      checkoutIpCountry: "SG",
+    }),
+  ).toBe(false);
+  expect(
+    shouldRefuseUnusedPlanPackCheckout({
+      firstPeriodSubscription: {
+        ...unusedPlan,
+        plan: { ...basePlan, threeDsVerified: true, avsCheck: "PASS" },
+      },
+      relatedAccounts: 1,
+      accountIpCountry: "IN",
+      checkoutIpCountry: "SG",
+    }),
+  ).toBe(false);
+  expect(
+    shouldRefuseUnusedPlanPackCheckout({
+      firstPeriodSubscription: { ...unusedPlan, usedCredits: 250 },
+      relatedAccounts: 1,
+      accountIpCountry: "IN",
+      checkoutIpCountry: "SG",
+    }),
+  ).toBe(false);
 });
 
 

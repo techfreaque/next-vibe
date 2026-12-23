@@ -19,7 +19,7 @@ import {
   whopFingerprintCardSchema,
 } from "./card-identity/whop";
 import { stripeChargeIntent, webhookPayload } from "./provider-payload";
-import { avsCheckSchema } from "./rules";
+import { avsCheckSchema, isGibberishBillingAddress } from "./rules";
 
 export const WHOP_PAYMENT_PREFIX = "whop_payment_";
 export const WHOP_PAID_EVIDENCE_EVENTS = [
@@ -77,12 +77,14 @@ const cardEvidenceSchema = z.object({
   /** Merged address check; Whop only (Stripe leaves it unknown). */
   avsCheck: avsCheckSchema.optional(),
   billingNameIssue: billingNameIssueSchema.optional(),
+  gibberishBillingAddress: z.boolean().optional(),
   cardholderNameCheckFailed: z.boolean().optional(),
 });
 export type CardPaymentEvidence = z.infer<typeof cardEvidenceSchema>;
 
 const whopEvidenceRowSchema = cardEvidenceSchema.extend({
   cardholderName: textField,
+  addressLine1: textField,
   avsAddressCheck: textField,
   avsZipCheck: textField,
   cardholderNameCheck: textField,
@@ -107,6 +109,7 @@ const whopEvidenceFields = {
   whopCard: sql`${whopCard}`,
   providerAccount: sql`${whopPaymentData}->'user'->>'id'`,
   cardholderName: sql`${whopBillingAddress}->'name'`,
+  addressLine1: sql`${whopBillingAddress}->>'line1'`,
   checkoutIp: sql`${whopPaymentData}->'ip_address'`,
   avsAddressCheck: sql`${whopChecks}->'address_line1'`,
   avsZipCheck: sql`${whopChecks}->'zip_code'`,
@@ -229,6 +232,7 @@ function whopEvidenceFromRow(
   }
   const {
     cardholderName,
+    addressLine1,
     avsAddressCheck,
     avsZipCheck,
     cardholderNameCheck,
@@ -247,6 +251,9 @@ function whopEvidenceFromRow(
     avsCheck: whopAvsCheck(avsAddressCheck, avsZipCheck),
     cardholderNameCheckFailed: whopAvsFailed(cardholderNameCheck),
     billingNameIssue: classifyBillingName(cardholderName, cardEvidence.city),
+    ...(isGibberishBillingAddress(addressLine1) && {
+      gibberishBillingAddress: true,
+    }),
   };
 }
 
@@ -283,6 +290,7 @@ export function whopEvidenceFromPayment(
     last4: card?.last4,
     providerAccount: child(payment, "user")?.id,
     cardholderName: billing?.name,
+    addressLine1: billing?.line1,
     checkoutIp: payment.ip_address,
     avsAddressCheck: checks?.address_line1,
     avsZipCheck: checks?.zip_code,
@@ -330,6 +338,7 @@ const stripeChargeSchema = z.object({
       name: textField,
       address: z
         .object({
+          line1: textField,
           country: textField,
           city: textField,
           state: textField,
@@ -372,6 +381,9 @@ export function stripeCardEvidence(
     city: billing_details?.address?.city,
     state: billing_details?.address?.state,
     postal_code: billing_details?.address?.postal_code,
+    ...(isGibberishBillingAddress(billing_details?.address?.line1) && {
+      gibberishBillingAddress: true,
+    }),
   };
 }
 
