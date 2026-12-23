@@ -6,6 +6,8 @@
 
 import "server-only";
 
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
+
 import { asSchema, jsonSchema, type JSONSchema7, tool, type ToolSet } from "ai";
 import {
   DefaultFolderId,
@@ -2453,9 +2455,11 @@ let defaultAiToolsWarmup: Promise<number> | null = null;
 /**
  * Pre-load the default AI-pinned endpoint definitions, their default-locale
  * translations, and the `execute-tool` JSON schema inside the renderer before
- * the proxy opens. Without this, the first live `POST ai-stream/stream` after
- * every deploy pays ~1.3 s of synchronous cold definition imports in
- * `toolCatalog`, tripping the 850 ms `/_ha/ready` renderer deadline.
+ * the proxy opens, yielding a macrotask between modules so synchronous webpack
+ * `require()` calls cannot chain into a multi-second event-loop stall. Without
+ * this warm-up, the first live `POST ai-stream/stream` after every deploy pays
+ * ~1.3 s of synchronous cold definition imports in `toolCatalog`, tripping the
+ * 850 ms `/_ha/ready` renderer deadline.
  */
 export function warmDefaultAiTools(): Promise<number> {
   if (defaultAiToolsWarmup !== null) {
@@ -2480,6 +2484,7 @@ export function warmDefaultAiTools(): Promise<number> {
       if (alias === EXECUTE_TOOL_ALIAS) {
         toolInputToJsonSchema(generateInputSchema(endpoint, [UserRole.PUBLIC]));
       }
+      await yieldToEventLoop();
     }
     return loaded;
   })();
