@@ -1536,29 +1536,46 @@ export class AiStreamRepository {
     // NEVER for receiver loops (relayReceiver): the executor IS the loop
     // location — its copy carries loop_instance_id NULL by construction.
     // ================================================================
-    const [turnSettings] =
+    const loadSavedTurnLimits =
       userId &&
       (turnStepLimitOverride === undefined ||
         turnCreditLimitOverride === undefined) &&
       maxToolCalls === undefined
-        ? await timing.timeAccessStage("turnSettings", () =>
-            db
+        ? async (): Promise<{
+            turnStepLimit: number;
+            turnCreditLimit: number;
+          }> => {
+            const [row] = await db
               .select({
                 turnStepLimit: chatSettings.turnStepLimit,
                 turnCreditLimit: chatSettings.turnCreditLimit,
               })
               .from(chatSettings)
               .where(eq(chatSettings.userId, userId))
-              .limit(1),
-          )
-        : [];
+              .limit(1);
+            return {
+              turnStepLimit:
+                turnStepLimitOverride ??
+                row?.turnStepLimit ??
+                DEFAULT_TURN_STEP_LIMIT,
+              turnCreditLimit:
+                turnCreditLimitOverride ??
+                row?.turnCreditLimit ??
+                DEFAULT_TURN_CREDIT_LIMIT,
+            };
+          }
+        : undefined;
+
+    const initialTurnLimits = loadSavedTurnLimits
+      ? await timing.timeAccessStage("turnSettings", loadSavedTurnLimits)
+      : undefined;
     const turnStepLimit =
+      initialTurnLimits?.turnStepLimit ??
       turnStepLimitOverride ??
-      turnSettings?.turnStepLimit ??
       DEFAULT_TURN_STEP_LIMIT;
     const turnCreditLimit =
+      initialTurnLimits?.turnCreditLimit ??
       turnCreditLimitOverride ??
-      turnSettings?.turnCreditLimit ??
       DEFAULT_TURN_CREDIT_LIMIT;
 
     if (!relayReceiver && !backgroundLease.claim && !drainRevivalRunId) {
@@ -3002,6 +3019,7 @@ export class AiStreamRepository {
             maxToolCalls,
             turnStepLimit,
             turnCreditLimit,
+            refreshTurnLimits: loadSavedTurnLimits,
             imageSize: data.imageSize ?? undefined,
             imageQuality: data.imageQuality ?? undefined,
             musicDuration: data.musicDuration ?? undefined,

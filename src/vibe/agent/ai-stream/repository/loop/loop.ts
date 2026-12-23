@@ -662,6 +662,31 @@ export class StreamLoop implements StreamLoopState {
     );
   }
 
+  /** Re-read saved per-turn limits so mid-turn Settings changes take effect immediately. */
+  private async refreshLiveTurnLimits(): Promise<void> {
+    const refresh = this.p.refreshTurnLimits;
+    if (!refresh) {
+      return;
+    }
+    try {
+      const latest = await refresh();
+      if (!latest) {
+        return;
+      }
+      if (latest.turnStepLimit !== undefined) {
+        this.p.turnStepLimit = latest.turnStepLimit;
+      }
+      if (latest.turnCreditLimit !== undefined) {
+        this.p.turnCreditLimit = latest.turnCreditLimit;
+      }
+    } catch (error) {
+      this.p.logger.warn("[AI Stream] Failed to refresh turn limits mid-turn", {
+        threadId: this.p.threadId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
   /** Mid-stream route failover requests finished so far, not yet settled. */
   private finishedFailoverCredits(): number {
     const operation = this.turnRequestType();
@@ -2200,6 +2225,7 @@ export class StreamLoop implements StreamLoopState {
                   return true;
                 }
               } else {
+                await this.refreshLiveTurnLimits();
                 const limit = this.p.turnStepLimit ?? DEFAULT_TURN_STEP_LIMIT;
                 if (steps.length - ctx.turnStepOffset >= limit) {
                   ctx.reachedTurnStepLimit = limit;

@@ -138,6 +138,10 @@ interface ToolLoopFixture {
 function makeToolLoop(params: {
   turnStepLimit?: number;
   turnCreditLimit?: number;
+  refreshTurnLimits?: () => Promise<{
+    turnStepLimit?: number;
+    turnCreditLimit?: number;
+  } | null>;
   creditBalance: number;
   searchFixture?: boolean;
   recording?: Array<{
@@ -384,6 +388,7 @@ function makeToolLoop(params: {
     modelCost: params.modelCost ?? 1,
     turnStepLimit: params.turnStepLimit,
     turnCreditLimit: params.turnCreditLimit,
+    refreshTurnLimits: params.refreshTurnLimits,
     midStreamCompactingThreshold: 0,
     midStreamCompactingParams: {
       model,
@@ -4377,6 +4382,85 @@ it("runs to the step limit when the credit limit is 0 (no limit)", async () => {
   expect(replay).toHaveBeenCalledTimes(5);
   expect(notice).toHaveBeenCalledWith(
     expect.objectContaining({ errorType: StreamErrorType.TURN_STEP_LIMIT }),
+  );
+});
+
+it("applies raised turn credit and step limits mid-turn without restarting", async () => {
+  const unlimited = makeToolLoop({ turnStepLimit: 5, creditBalance: 100_000 });
+  await unlimited.loop.run();
+  const perStep =
+    TokenAccumulator.spentCredits(
+      unlimited.loop.p.ctx,
+      unlimited.loop.p.modelConfig,
+    ) / 5;
+  expect(perStep).toBeGreaterThan(0);
+  mock.restore();
+
+  // Start with a tight credit limit (1.5 steps) and step limit (2), then save
+  // unlimited credits (0) and step limit (4) after the first step.
+  let savedLimits = { turnStepLimit: 2, turnCreditLimit: perStep * 1.5 };
+  let refreshCalls = 0;
+  const { loop, replay, notice } = makeToolLoop({
+    turnStepLimit: savedLimits.turnStepLimit,
+    turnCreditLimit: savedLimits.turnCreditLimit,
+    refreshTurnLimits: async () => {
+      refreshCalls += 1;
+      if (refreshCalls >= 2) {
+        savedLimits = { turnStepLimit: 4, turnCreditLimit: 0 };
+      }
+      return savedLimits;
+    },
+    creditBalance: 100_000,
+    toolFinishReason: "stop",
+  });
+
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(4);
+  expect(notice).toHaveBeenCalledTimes(1);
+  expect(notice).toHaveBeenCalledWith(
+    expect.objectContaining({
+      errorType: StreamErrorType.TURN_STEP_LIMIT,
+      turnStepLimit: 4,
+    }),
+  );
+});
+
+it("applies a lowered turn credit limit mid-turn", async () => {
+  const unlimited = makeToolLoop({ turnStepLimit: 5, creditBalance: 100_000 });
+  await unlimited.loop.run();
+  const perStep =
+    TokenAccumulator.spentCredits(
+      unlimited.loop.p.ctx,
+      unlimited.loop.p.modelConfig,
+    ) / 5;
+  expect(perStep).toBeGreaterThan(0);
+  mock.restore();
+
+  // Start unlimited (0), then lower the credit limit to 1.5 steps before step 2 finishes.
+  let refreshCalls = 0;
+  const loweredLimit = perStep * 1.5;
+  const { loop, replay, notice } = makeToolLoop({
+    turnStepLimit: 5,
+    turnCreditLimit: 0,
+    refreshTurnLimits: async () => {
+      refreshCalls += 1;
+      return refreshCalls >= 2
+        ? { turnStepLimit: 5, turnCreditLimit: loweredLimit }
+        : { turnStepLimit: 5, turnCreditLimit: 0 };
+    },
+    creditBalance: 100_000,
+    toolFinishReason: "stop",
+  });
+
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(2);
+  expect(notice).toHaveBeenCalledTimes(1);
+  expect(notice).toHaveBeenCalledWith(
+    expect.objectContaining({
+      errorType: StreamErrorType.TURN_CREDIT_LIMIT,
+    }),
   );
 });
 

@@ -98,6 +98,14 @@ export interface StreamLoopParams {
   turnStepLimit?: number;
   /** Saved chat limit on credits one turn may spend (undefined or 0 = no limit). */
   turnCreditLimit?: number;
+  /**
+   * Re-reads the user's saved turn limits between steps so Settings changes
+   * saved mid-turn apply to the running turn and queued follow-up turns.
+   */
+  refreshTurnLimits?: () => Promise<{
+    turnStepLimit?: number;
+    turnCreditLimit?: number;
+  } | null>;
   /** Explicit ai-run maxTurns override, including its final answer step. */
   maxToolCalls?: number;
   imageSize?: string;
