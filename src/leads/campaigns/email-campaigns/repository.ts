@@ -333,7 +333,10 @@ export class EmailCampaignsRepository {
   ): Promise<ResponseType<number>> {
     try {
       const pendingLeads = await db
-        .select()
+        .select({
+          id: leads.id,
+          email: leads.email,
+        })
         .from(leads)
         .where(
           and(

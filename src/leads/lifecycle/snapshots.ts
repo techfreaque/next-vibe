@@ -325,12 +325,26 @@ export async function loadSnapshots(
     }
 
     const newsletterRows = await db
-      .select()
+      .select({
+        email: newsletterSubscriptions.email,
+        leadId: newsletterSubscriptions.leadId,
+        status: newsletterSubscriptions.status,
+        confirmedAt: newsletterSubscriptions.confirmedAt,
+        marketingConsent: newsletterSubscriptions.marketingConsent,
+      })
       .from(newsletterSubscriptions)
       .where(inArray(sql`lower(${newsletterSubscriptions.email})`, batch));
 
     const leadRows = await db
-      .select()
+      .select({
+        id: leads.id,
+        email: leads.email,
+        convertedUserId: leads.convertedUserId,
+        status: leads.status,
+        lastEmailSentAt: leads.lastEmailSentAt,
+        language: leads.language,
+        country: leads.country,
+      })
       .from(leads)
       .where(
         userIds.length > 0

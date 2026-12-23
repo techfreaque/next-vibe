@@ -503,7 +503,11 @@ export class CampaignStarterRepository {
       }
 
       const localeLeads = await db
-        .select()
+        .select({
+          id: leads.id,
+          email: leads.email,
+          status: leads.status,
+        })
         .from(leads)
         .where(
           and(
