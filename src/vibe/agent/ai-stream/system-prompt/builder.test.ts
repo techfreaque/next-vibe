@@ -416,5 +416,8 @@ describe("system prompt tool availability", () => {
     expect(systemPrompt).toContain(
       "For `frameReferences`, always copy the full image, video, or audio URL, chat attachment path, or Cortex path verbatim into `url` (a bare file name is not a link",
     );
+    expect(systemPrompt).toContain(
+      'and set `role` to `"first"`, `"last"`, or `"reference"`',
+    );
   });
 });

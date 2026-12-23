@@ -45,8 +45,10 @@ import { mediaUrlSchema } from "next-vibe/agent/chat/storage/storage-url";
 import { CHAT_THREADS_ALIAS } from "next-vibe/agent/chat/threads/constants";
 import { THREAD_RENAME_ALIAS } from "next-vibe/agent/chat/threads/rename/constants";
 import {
+  CORTEX_EDIT_ALIAS,
   CORTEX_READ_ALIAS,
   CORTEX_SAVE_MEDIA_ALIAS,
+  CORTEX_WRITE_ALIAS,
 } from "next-vibe/agent/cortex/constants";
 import { DESCRIBE_AUDIO_ALIAS } from "next-vibe/agent/describe-audio/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/describe-image/constants";
@@ -508,6 +510,130 @@ const MEDIA_MODEL_TOOLS: readonly {
   },
 ];
 
+/**
+ * Infer the unique local catalog tool when a model omits `toolName`
+ * (prod `66Xrw0M_SZAFu7HW`) or targets `execute-tool` itself
+ * (prod `rNimmhmGSzMmRUAk`). Only matches when `instanceId` is absent, the
+ * envelope has no stray fields, every key in `input` belongs to the inferred
+ * tool's schema, and a tool-identifying field combination is present.
+ */
+function inferUniqueLocalTarget(envelope: ArgsRecord): string | undefined {
+  if (
+    envelope["instanceId"] !== undefined ||
+    (Object.hasOwn(envelope, "toolName") &&
+      envelope["toolName"] !== EXECUTE_TOOL_ALIAS) ||
+    !Object.keys(envelope).every(
+      (key) => key === "toolName" || key === "input" || key === "callbackMode",
+    )
+  ) {
+    return undefined;
+  }
+  const input = envelope["input"];
+  if (!isRecord(input) || Object.hasOwn(input, "toolName")) {
+    return undefined;
+  }
+  const keys = Object.keys(input);
+
+  // rename-thread: endLoop call with title (+ optional description).
+  if (
+    envelope["callbackMode"] === CallbackMode.END_LOOP &&
+    typeof input["title"] === "string" &&
+    keys.every(
+      (key) =>
+        key === "title" ||
+        (key === "description" && typeof input[key] === "string"),
+    )
+  ) {
+    return THREAD_RENAME_ALIAS;
+  }
+
+  // cortex-edit: path + (find & replace) or (newContent & line bound).
+  if (
+    typeof input["path"] === "string" &&
+    keys.every(
+      (key) =>
+        key === "path" ||
+        key === "find" ||
+        key === "replace" ||
+        key === "startLine" ||
+        key === "endLine" ||
+        key === "newContent",
+    ) &&
+    ((typeof input["find"] === "string" &&
+      (typeof input["replace"] === "string" || input["replace"] === null)) ||
+      (typeof input["newContent"] === "string" &&
+        (input["startLine"] !== undefined || input["endLine"] !== undefined)))
+  ) {
+    return CORTEX_EDIT_ALIAS;
+  }
+
+  // cortex-write: path + content (+ optional boolean createParents).
+  if (
+    typeof input["path"] === "string" &&
+    typeof input["content"] === "string" &&
+    keys.every(
+      (key) =>
+        key === "path" ||
+        key === "content" ||
+        (key === "createParents" && typeof input[key] === "boolean"),
+    )
+  ) {
+    return CORTEX_WRITE_ALIAS;
+  }
+
+  // cortex-read: path + read-only range key (maxLines or startByte).
+  if (
+    typeof input["path"] === "string" &&
+    (input["maxLines"] !== undefined || input["startByte"] !== undefined) &&
+    keys.every(
+      (key) =>
+        key === "path" ||
+        key === "startLine" ||
+        key === "startByte" ||
+        key === "maxLines" ||
+        key === "endLine",
+    )
+  ) {
+    return CORTEX_READ_ALIAS;
+  }
+
+  // fetch-url: url + saveTo (+ optional query).
+  if (
+    typeof input["url"] === "string" &&
+    typeof input["saveTo"] === "string" &&
+    keys.every((key) => key === "url" || key === "query" || key === "saveTo")
+  ) {
+    return FETCH_URL_SHORT_ALIAS;
+  }
+
+  // run_code: non-empty code (+ optional files array).
+  if (
+    typeof input["code"] === "string" &&
+    input["code"].trim().length > 0 &&
+    keys.every((key) => key === "code" || key === "files") &&
+    (input["files"] === undefined || Array.isArray(input["files"]))
+  ) {
+    return RUN_CODE_ALIAS;
+  }
+
+  // Media generation: non-empty prompt + model id belonging to one media tool.
+  if (
+    typeof input["model"] === "string" &&
+    typeof input["prompt"] === "string" &&
+    input["prompt"].trim().length > 0
+  ) {
+    const requestedMediaModel = input["model"];
+    const matchingMediaTools = MEDIA_MODEL_TOOLS.filter(({ ids }) =>
+      ids.has(requestedMediaModel),
+    );
+    if (matchingMediaTools.length === 1) {
+      return matchingMediaTools[0]?.tool;
+    }
+  }
+
+  return undefined;
+}
+
 function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   let out: ArgsRecord = args;
 
@@ -644,78 +770,6 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     };
   }
 
-  // glm-5.3 on OpenUncensored sent the end-of-turn rename without its target
-  // (prod 2026-12-19 66Xrw0M_: { input: { title, description },
-  // callbackMode: "endLoop" }). A title (plus optional preview) closing the
-  // turn names exactly one catalog tool, so restore the target.
-  const bareRename = out["input"];
-  if (
-    !Object.hasOwn(out, "toolName") &&
-    out["instanceId"] === undefined &&
-    out["callbackMode"] === CallbackMode.END_LOOP &&
-    Object.keys(out).every(
-      (key) => key === "input" || key === "callbackMode",
-    ) &&
-    isRecord(bareRename) &&
-    typeof bareRename["title"] === "string" &&
-    Object.keys(bareRename).every(
-      (key) =>
-        key === "title" ||
-        (key === "description" && typeof bareRename[key] === "string"),
-    )
-  ) {
-    out = { ...out, toolName: THREAD_RENAME_ALIAS };
-  }
-
-  // glm-5.3 on OpenUncensored omitted toolName on a local cortex-read call
-  // (prod 2026-12-22 66Xrw0M_SZAFu7HW: { input: { path, maxLines },
-  // callbackMode: "wait" }). Only cortex-read takes maxLines or startByte
-  // alongside path, so when every input key belongs to cortex-read and one of
-  // those read-only range keys is present, restore the target.
-  const bareRead = out["input"];
-  if (
-    !Object.hasOwn(out, "toolName") &&
-    out["instanceId"] === undefined &&
-    Object.keys(out).every(
-      (key) => key === "input" || key === "callbackMode",
-    ) &&
-    isRecord(bareRead) &&
-    typeof bareRead["path"] === "string" &&
-    (bareRead["maxLines"] !== undefined ||
-      bareRead["startByte"] !== undefined) &&
-    Object.keys(bareRead).every(
-      (key) =>
-        key === "path" ||
-        key === "startLine" ||
-        key === "startByte" ||
-        key === "maxLines" ||
-        key === "endLine",
-    )
-  ) {
-    out = { ...out, toolName: CORTEX_READ_ALIAS };
-  }
-
-  // glm-5.3 on OpenUncensored omitted toolName on a local fetch-url call
-  // (prod 2026-12-22 66Xrw0M_SZAFu7HW: { input: { url, saveTo } }). Only
-  // fetch-url takes saveTo alongside url, so when every input key belongs to
-  // fetch-url and both url and saveTo are strings, restore the target.
-  const bareFetch = out["input"];
-  if (
-    !Object.hasOwn(out, "toolName") &&
-    out["instanceId"] === undefined &&
-    Object.keys(out).every(
-      (key) => key === "input" || key === "callbackMode",
-    ) &&
-    isRecord(bareFetch) &&
-    typeof bareFetch["url"] === "string" &&
-    typeof bareFetch["saveTo"] === "string" &&
-    Object.keys(bareFetch).every(
-      (key) => key === "url" || key === "query" || key === "saveTo",
-    )
-  ) {
-    out = { ...out, toolName: FETCH_URL_SHORT_ALIAS };
-  }
-
   // MiniMax via OpenRouter wrapped the whole envelope in one extra `input`
   // with no outer target (prod 2026-12-14 15:29 ReElg3wFozBEHsjo:
   // { input: { input: { toolName: "media-history" } } }). When the middle
@@ -827,51 +881,13 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     }
   }
 
-  // GLM-5.3 sometimes sends `{ toolName: "execute-tool", input: { code } }`
-  // (prod 2026-12-22 rNimmhmGSzMmRUAk, 24 occ) confusing the dispatcher name
-  // with `run_code`. When a local self-targeted envelope carries only
-  // `run_code`'s schema keys (`code` string + optional `files` array), route
-  // it to `run_code` so valid calls execute and role/schema checks still run.
-  if (
-    out["toolName"] === EXECUTE_TOOL_ALIAS &&
-    out["instanceId"] === undefined &&
-    isRecord(out["input"]) &&
-    typeof out["input"]["code"] === "string" &&
-    out["input"]["code"].trim().length > 0 &&
-    Object.keys(out["input"]).every(
-      (key) => key === "code" || key === "files",
-    ) &&
-    (out["input"]["files"] === undefined ||
-      Array.isArray(out["input"]["files"]))
-  ) {
-    out = { ...out, toolName: RUN_CODE_ALIAS };
-  }
-
-  // GLM-5.3 sometimes nests `execute-tool` around a media generation call
-  // whose `input` names a catalog media model and prompt (prod 2026-12-22
-  // rNimmhmGSzMmRUAk, 25 occ: `{ toolName: "execute-tool", input: { toolName:
-  // "execute-tool", callbackMode: "wait", input: { model, prompt, inputMediaUrl } } }`).
-  // When a local self-targeted envelope carries a non-empty `prompt` and a
-  // `model` id belonging to exactly one media generation tool, route it to
-  // that tool so normal field aliasing and schema/role validation still run.
-  if (
-    out["toolName"] === EXECUTE_TOOL_ALIAS &&
-    out["instanceId"] === undefined &&
-    isRecord(out["input"]) &&
-    !Object.hasOwn(out["input"], "toolName") &&
-    typeof out["input"]["model"] === "string" &&
-    typeof out["input"]["prompt"] === "string" &&
-    out["input"]["prompt"].trim().length > 0
-  ) {
-    const requestedMediaModel = out["input"]["model"];
-    const matchingMediaTools = MEDIA_MODEL_TOOLS.filter(({ ids }) =>
-      ids.has(requestedMediaModel),
-    );
-    const uniqueMediaTool =
-      matchingMediaTools.length === 1 ? matchingMediaTools[0] : undefined;
-    if (uniqueMediaTool) {
-      out = { ...out, toolName: uniqueMediaTool.tool };
-    }
+  // Restore the unique local catalog tool when `toolName` was omitted
+  // (66Xrw0M_SZAFu7HW) or left as `"execute-tool"` (rNimmhmGSzMmRUAk), e.g.
+  // cortex-edit, cortex-write, cortex-read, fetch-url, run_code, rename-thread,
+  // or a media model call. Role and schema checks still run on the target.
+  const inferredTarget = inferUniqueLocalTarget(out);
+  if (inferredTarget !== undefined) {
+    out = { ...out, toolName: inferredTarget };
   }
 
   // When the outer envelope already names a non-wrapper target tool, strip a
@@ -1318,6 +1334,41 @@ function isFetchUrlTool(toolName: string): boolean {
   );
 }
 
+const VIDEO_FRAME_ROLE_ALIASES: Readonly<
+  Record<string, "first" | "last" | "reference">
+> = {
+  first: "first",
+  start: "first",
+  startframe: "first",
+  firstframe: "first",
+  initial: "first",
+  opening: "first",
+  begin: "first",
+  beginning: "first",
+  last: "last",
+  end: "last",
+  endframe: "last",
+  lastframe: "last",
+  final: "last",
+  closing: "last",
+  reference: "reference",
+  ref: "reference",
+  referenceimage: "reference",
+  image: "reference",
+  guide: "reference",
+  style: "reference",
+  character: "reference",
+  subject: "reference",
+};
+
+function normalizeVideoFrameRole(role: string): string {
+  const key = role
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/gu, "");
+  return VIDEO_FRAME_ROLE_ALIASES[key] ?? role;
+}
+
 const QUOTE_PAIRS: Readonly<Record<string, string>> = {
   "`": "`",
   '"': '"',
@@ -1400,6 +1451,54 @@ export function renameToolFieldAliases(
     // (prod 2026-12-22 LMnxsNR_uNfRB3F-). fetch-url only performs GET, so
     // drop redundant GET while preserving non-GET methods for validation.
     result = without(result, "method");
+  }
+  if (
+    (toolName === CORTEX_EDIT_ALIAS ||
+      toolName.endsWith(`__${CORTEX_EDIT_ALIAS}`)) &&
+    (schemaFields === null || !schemaFields.includes("replace_note")) &&
+    Object.hasOwn(result, "replace_note") &&
+    typeof result["replace_note"] === "string" &&
+    typeof result["find"] === "string" &&
+    (typeof result["replace"] === "string" || result["replace"] === null)
+  ) {
+    // kimi-k3 attaches a commentary string `replace_note` alongside a complete
+    // find/replace edit (prod 2026-12-22 60jeNC5m3zaHpU5v, 9 occ).
+    result = without(result, "replace_note");
+  }
+  if (
+    (toolName === VIDEO_GEN_ALIAS ||
+      toolName.endsWith(`__${VIDEO_GEN_ALIAS}`)) &&
+    (schemaFields === null || schemaFields.includes("frameReferences")) &&
+    Array.isArray(result["frameReferences"])
+  ) {
+    // Models guess role synonyms like "start"/"end"/"image" from the prompt
+    // wording (prod 2026-12-23 EhLzeJ_j10ZHEZJl). Canonicalize unambiguous
+    // synonyms and unwrap quoted URLs while preserving unknown roles for Zod.
+    let changed = false;
+    const normalizedFrames = result["frameReferences"].map((entry) => {
+      if (!isRecord(entry)) {
+        return entry;
+      }
+      let nextEntry = entry;
+      if (typeof nextEntry["url"] === "string") {
+        const unwrapped = unwrapQuotedReference(nextEntry["url"]);
+        if (unwrapped !== nextEntry["url"]) {
+          nextEntry = { ...nextEntry, url: unwrapped };
+          changed = true;
+        }
+      }
+      if (typeof nextEntry["role"] === "string") {
+        const canonicalRole = normalizeVideoFrameRole(nextEntry["role"]);
+        if (canonicalRole !== nextEntry["role"]) {
+          nextEntry = { ...nextEntry, role: canonicalRole };
+          changed = true;
+        }
+      }
+      return nextEntry;
+    });
+    if (changed) {
+      result = { ...result, frameReferences: normalizedFrames };
+    }
   }
   const mediaUrl = result["inputMediaUrl"];
   const firstFrame = result["firstFrame"];

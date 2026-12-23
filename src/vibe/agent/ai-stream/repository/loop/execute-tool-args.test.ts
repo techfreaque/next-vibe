@@ -1926,3 +1926,198 @@ describe("normalizeExecuteToolArgs: self-targeted media generation (prod 2026-12
     expect(normalizeExecuteToolArgs(remoteCall)).toEqual(remoteCall);
   });
 });
+
+describe("normalizeExecuteToolArgs: unified local target inference for cortex-edit and cortex-write (prod 2026-12-23 66Xrw0M_SZAFu7HW, rNimmhmGSzMmRUAk)", () => {
+  it("routes missing-toolName and self-targeted execute-tool cortex-edit calls", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        input: {
+          path: "/documents/notes.md",
+          find: "Draft",
+          replace: "Final",
+        },
+      }),
+    ).toEqual({
+      toolName: "cortex-edit",
+      input: {
+        path: "/documents/notes.md",
+        find: "Draft",
+        replace: "Final",
+      },
+    });
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "execute-tool",
+        callbackMode: "endLoop",
+        input: {
+          path: "/documents/notes.md",
+          find: "Draft",
+          replace: "Final",
+        },
+      }),
+    ).toEqual({
+      toolName: "cortex-edit",
+      callbackMode: "endLoop",
+      input: {
+        path: "/documents/notes.md",
+        find: "Draft",
+        replace: "Final",
+      },
+    });
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "execute-tool",
+        input: {
+          path: "/documents/notes.md",
+          startLine: 2,
+          endLine: 4,
+          newContent: "Updated section",
+        },
+      }),
+    ).toEqual({
+      toolName: "cortex-edit",
+      input: {
+        path: "/documents/notes.md",
+        startLine: 2,
+        endLine: 4,
+        newContent: "Updated section",
+      },
+    });
+  });
+
+  it("routes missing-toolName and self-targeted execute-tool cortex-write calls", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        input: {
+          path: "/documents/notes.md",
+          content: "# Plan\n",
+          createParents: true,
+        },
+      }),
+    ).toEqual({
+      toolName: "cortex-write",
+      input: {
+        path: "/documents/notes.md",
+        content: "# Plan\n",
+        createParents: true,
+      },
+    });
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "execute-tool",
+        input: {
+          path: "/documents/notes.md",
+          content: "# Plan\n",
+        },
+      }),
+    ).toEqual({
+      toolName: "cortex-write",
+      input: {
+        path: "/documents/notes.md",
+        content: "# Plan\n",
+      },
+    });
+  });
+
+  it("leaves path-only, mixed-key, and remote envelopes untouched", () => {
+    const pathOnly = {
+      toolName: "execute-tool",
+      input: { path: "/documents/notes.md" },
+    };
+    expect(normalizeExecuteToolArgs(pathOnly)).toEqual(pathOnly);
+
+    const mixed = {
+      input: {
+        path: "/documents/notes.md",
+        find: "a",
+        replace: "b",
+        content: "whole",
+      },
+    };
+    expect(normalizeExecuteToolArgs(mixed)).toEqual(mixed);
+
+    const remoteEdit = {
+      toolName: "execute-tool",
+      instanceId: "thea",
+      input: {
+        path: "/documents/notes.md",
+        find: "Draft",
+        replace: "Final",
+      },
+    };
+    expect(normalizeExecuteToolArgs(remoteEdit)).toEqual(remoteEdit);
+  });
+});
+
+describe("renameToolFieldAliases: generate_video frameReferences role synonyms (prod 2026-12-23 EhLzeJ_j10ZHEZJl)", () => {
+  it("normalizes unambiguous role synonyms and unwraps quoted URLs", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "generate_video",
+        input: {
+          prompt: "Slow zoom out",
+          frameReferences: [
+            { url: "`/gens/start.png`", role: "start" },
+            { url: "/gens/end.png", role: "end_frame" },
+            { url: "/gens/ref.png", role: "Image" },
+          ],
+        },
+      }),
+    ).toEqual({
+      toolName: "generate_video",
+      input: {
+        prompt: "Slow zoom out",
+        frameReferences: [
+          { url: "/gens/start.png", role: "first" },
+          { url: "/gens/end.png", role: "last" },
+          { url: "/gens/ref.png", role: "reference" },
+        ],
+      },
+    });
+  });
+
+  it("preserves unknown frame roles so schema validation still rejects them", () => {
+    const unknownRole = {
+      toolName: "generate_video",
+      input: {
+        prompt: "Slow zoom out",
+        frameReferences: [{ url: "/gens/mid.png", role: "middle" }],
+      },
+    };
+    expect(normalizeExecuteToolArgs(unknownRole)).toEqual(unknownRole);
+  });
+});
+
+describe("renameToolFieldAliases: cortex-edit replace_note commentary (prod 2026-12-22 60jeNC5m3zaHpU5v)", () => {
+  it("strips replace_note when find and replace are both present", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "cortex-edit",
+        input: {
+          path: "/documents/notes.md",
+          find: "old",
+          replace: "new",
+          replace_note: "Updated phrasing",
+        },
+      }),
+    ).toEqual({
+      toolName: "cortex-edit",
+      input: {
+        path: "/documents/notes.md",
+        find: "old",
+        replace: "new",
+      },
+    });
+  });
+
+  it("preserves replace_note when find/replace are incomplete so validation still fails", () => {
+    const incomplete = {
+      toolName: "cortex-edit",
+      input: {
+        path: "/documents/notes.md",
+        replace_note: "Updated phrasing",
+      },
+    };
+    expect(normalizeExecuteToolArgs(incomplete)).toEqual(incomplete);
+  });
+});
