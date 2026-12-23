@@ -498,14 +498,14 @@ export const translations: typeof enTranslations = {
   email: {
     reply: {
       subject: "{{tag}} Re: {{title}}",
-      title: "L'assistenza ha risposto al ticket {{ticketRef}}",
+      title: "Risposta alla sua richiesta di assistenza ({{ticketRef}})",
       previewText: "Nuova risposta su: {{title}}",
       greeting: "Gentile {{name}},",
       intro:
-        "L'assistenza ha risposto al suo ticket {{ticketRef}} ({{title}}):",
-      cta: "Apra il suo ticket",
+        "Il nostro team di assistenza ha risposto alla sua richiesta «{{title}}» ({{ticketRef}}). La nostra risposta:",
+      cta: "Veda la risposta dell'assistenza",
       answerHint:
-        "Risponda dalla pagina del ticket, oppure risponda a questa email lasciando il numero del ticket nell'oggetto.",
+        "Ha altre domande? Risponda a questa email o dalla pagina del ticket. Il numero {{ticketRef}} resta nell'oggetto, così la sua risposta arriva al ticket giusto.",
     },
     userMessage: {
       subject: "{{tag}} Nuovo messaggio da {{name}}: {{title}}",

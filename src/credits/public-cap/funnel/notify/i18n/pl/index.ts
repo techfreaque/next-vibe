@@ -8,12 +8,13 @@ export const translations: typeof enTranslations = {
   sent: "Wysłane maile",
   skipped: "Pominięte",
   mail: {
-    subject: "Darmowe kredyty w {{appName}} wróciły",
-    preview: "Właśnie ruszyła kolejna godzina darmowego dostępu.",
+    subject: "Znów możesz czatować za darmo w {{appName}}",
+    preview: "Twoje czaty czekają tam, gdzie skończyła się rozmowa.",
     greeting: "Cześć {{name}},",
-    body: "W {{appName}} właśnie ruszyła kolejna godzina darmowego dostępu. Twoje czaty czekają dokładnie tam, gdzie skończyła się rozmowa.",
-    button: "Wróć do czatu",
-    plan: "Masz dość czekania? Z planem nie obowiązuje żaden darmowy limit: {{planPrice}} miesięcznie za {{planCredits}} kredytów.",
+    body: "Darmowe korzystanie z {{appName}} jest znowu dostępne. Możesz wrócić do czatu dokładnie tam, gdzie skończyła się rozmowa.",
+    button: "Czatuj dalej za darmo",
+    plan: "Wolisz sam decydować, kiedy czatujesz, zamiast czekać na kolejne darmowe okno? Z subskrypcją za {{planPrice}} miesięcznie dostajesz {{planCredits}} kredytów i czatujesz niezależnie od czasu oczekiwania w darmowym dostępie. Kredyty nadal się zużywają, ile, zależy od modelu.",
+    planLink: "Zobacz subskrypcje",
     footer: "Ten mail dostajesz tylko raz, bo prośba o niego padła w czacie.",
   },
   success: {

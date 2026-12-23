@@ -496,13 +496,14 @@ export const translations: typeof enTranslations = {
   email: {
     reply: {
       subject: "{{tag}} Re: {{title}}",
-      title: "Tim dukungan membalas tiket {{ticketRef}}",
+      title: "Jawaban atas permintaan dukungan Anda ({{ticketRef}})",
       previewText: "Balasan baru untuk: {{title}}",
       greeting: "Halo {{name}},",
-      intro: "Tim dukungan membalas tiket Anda {{ticketRef}} ({{title}}):",
-      cta: "Buka tiket Anda",
+      intro:
+        'Tim dukungan kami telah menjawab permintaan Anda "{{title}}" ({{ticketRef}}). Jawaban kami:',
+      cta: "Lihat jawaban dukungan",
       answerHint:
-        "Balas di halaman tiket, atau balas email ini dan biarkan nomor tiket tetap ada di subjek.",
+        "Masih ada pertanyaan? Balas email ini atau tulis di halaman tiket. Nomor tiket {{ticketRef}} tetap ada di subjek, sehingga balasan Anda masuk ke tiket yang benar.",
     },
     userMessage: {
       subject: "{{tag}} Pesan baru dari {{name}}: {{title}}",

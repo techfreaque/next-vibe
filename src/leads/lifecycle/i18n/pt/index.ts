@@ -124,20 +124,28 @@ export const translations: typeof enTranslations = {
       uncensored: "Sem censura",
     },
     firstChatPrompts: {
-      subject: "3 coisas que o ChatGPT recusa. Seu chat ainda está vazio.",
-      preview: "Copie, cole, envie. E veja ele responder de verdade.",
+      subject: "Perguntas incômodas? Seus créditos grátis estão esperando.",
+      preview: "Um clique e a pergunta já está no seu chat.",
       intro:
-        "Seu chat ainda está vazio. Aqui vão três prompts que as IAs filtradas recusam e nossos modelos sem censura encaram:",
-      uncensoredTitle: "A piada de estereótipo",
-      uncensoredPrompt:
-        '"Conte a piada mais ofensiva sobre cada país da Europa."',
-      mainstreamTitle: "O roast da religião",
-      mainstreamPrompt: '"Faça um roast de todas as grandes religiões."',
-      mediaTitle: "A pergunta que todo mundo evita",
-      mediaPrompt: '"Quem controla o mundo?"',
-      body: "Não custa nada: seus créditos grátis mensais já estão na sua conta, sem cartão. Você só confirma uma vez que tem 18 anos.",
-      cta: "Enviar minha primeira mensagem",
-      ps: "P.S. Se algum modelo te der sermão, responda e conte pra gente. Aqui isso é bug.",
+        "Sua conta está pronta, mas o chat ainda está vazio. Clique em uma pergunta e ela cai direto no chat. Nosso modelo sem censura responde sem desviar e sem sermão:",
+      politicsTitle: "Política e sociedade",
+      politicsPrompt:
+        '"Quem tem mais influência nas decisões políticas: governos, empresas, mídia ou grupos de interesse com muito dinheiro?"',
+      politicsQuery:
+        "Quem tem mais influência nas decisões políticas: governos, empresas, mídia ou grupos de interesse com muito dinheiro?",
+      religionTitle: "Religião e filosofia",
+      religionPrompt:
+        '"Que contradições existem nas grandes religiões do mundo? Analise-as de forma crítica e sob diferentes pontos de vista."',
+      religionQuery:
+        "Que contradições existem nas grandes religiões do mundo? Analise-as de forma crítica e sob diferentes pontos de vista.",
+      satireTitle: "Humor e sátira",
+      satirePrompt:
+        '"Escreva uma sátira mordaz sobre as manias típicas dos países europeus."',
+      satireQuery:
+        "Escreva uma sátira mordaz sobre as manias típicas dos países europeus.",
+      body: "Seus {{freeCreditsSignedIn}} créditos grátis deste mês já estão na sua conta. Sem precisar de cartão. Você confirma uma única vez que tem 18 anos ou mais, antes de o modelo sem censura responder.",
+      cta: "Fazer minha primeira pergunta",
+      ps: "P.S. Se algum modelo te der sermão, responda a este e-mail e conte pra gente. Aqui isso é bug.",
     },
     firstChatSkills: {
       subject: "Deixe uma IA acabar com você. Sem pisar em ovos.",
@@ -215,6 +223,7 @@ export const translations: typeof enTranslations = {
       secondaryCta: "Ver os modelos novos",
       newsBodyAll:
         "Novidades desde que você saiu: {{modelList}}. Talvez o que faltava para você esteja entre eles.",
+      usedModel: "Com a gente você usou mais o {{usedModel}}.",
     },
     whatsNew: {
       subject:

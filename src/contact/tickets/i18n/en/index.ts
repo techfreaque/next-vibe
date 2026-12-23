@@ -485,13 +485,14 @@ export const translations = {
   email: {
     reply: {
       subject: "{{tag}} Re: {{title}}",
-      title: "Support answered ticket {{ticketRef}}",
+      title: "Answer to your support request ({{ticketRef}})",
       previewText: "New reply on: {{title}}",
       greeting: "Hi {{name}},",
-      intro: "Support replied to your ticket {{ticketRef}} ({{title}}):",
-      cta: "Open your ticket",
+      intro:
+        'Our support team answered your request "{{title}}" ({{ticketRef}}). Our answer:',
+      cta: "View the support answer",
       answerHint:
-        "Answer on the ticket page, or reply to this mail and keep the ticket number in the subject.",
+        "Any questions left? Reply to this mail or on the ticket page. Ticket number {{ticketRef}} stays in the subject, so your reply lands in the right ticket.",
     },
     userMessage: {
       subject: "{{tag}} New message from {{name}}: {{title}}",

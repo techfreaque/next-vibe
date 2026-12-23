@@ -493,14 +493,14 @@ export const translations: typeof enTranslations = {
   email: {
     reply: {
       subject: "{{tag}} Re: {{title}}",
-      title: "Support odpowiedział w zgłoszeniu {{ticketRef}}",
+      title: "Odpowiedź na Twoje zgłoszenie do supportu ({{ticketRef}})",
       previewText: "Nowa odpowiedź: {{title}}",
       greeting: "Cześć {{name}},",
       intro:
-        "support odpowiedział na twoje zgłoszenie {{ticketRef}} ({{title}}):",
-      cta: "Otwórz zgłoszenie",
+        "Nasz support odpowiedział na Twoje zgłoszenie „{{title}}” ({{ticketRef}}). Nasza odpowiedź:",
+      cta: "Zobacz odpowiedź supportu",
       answerHint:
-        "Odpowiedz na stronie zgłoszenia albo po prostu odpisz na tego maila. Zostaw numer zgłoszenia w temacie.",
+        "Masz jeszcze pytania? Odpisz na tego maila albo na stronie zgłoszenia. Numer {{ticketRef}} zostaje w temacie, dzięki temu Twoja odpowiedź trafi do właściwego zgłoszenia.",
     },
     userMessage: {
       subject: "{{tag}} Nowa wiadomość od {{name}}: {{title}}",

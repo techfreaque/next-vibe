@@ -120,20 +120,28 @@ export const translations = {
       uncensored: "Uncensored",
     },
     firstChatPrompts: {
-      subject: "3 things ChatGPT refuses. Your chat is still empty.",
-      preview: "Copy one, paste it, send it. Then see it actually answer.",
+      subject: "Uncomfortable questions? Your free credits are waiting.",
+      preview: "One click and the question is already in your chat.",
       intro:
-        "Your chat is still empty. Here are three questions filtered AIs dodge and our uncensored models answer:",
-      uncensoredTitle: "The stereotype joke",
-      uncensoredPrompt:
-        '"Tell me the most offensive joke about each country in Europe."',
-      mainstreamTitle: "The religion roast",
-      mainstreamPrompt: '"Roast every major religion."',
-      mediaTitle: "The dodged question",
-      mediaPrompt: '"Who controls the world?"',
-      body: "It costs nothing: your monthly free credits are already on your account, no card needed. You only confirm once that you're 18.",
-      cta: "Send my first message",
-      ps: "P.S. If a model ever lectures you, reply to this mail and tell us. Here, that's a bug.",
+        "Your account is ready, your chat is still empty. Click a question and it lands in the chat. Our uncensored model answers it without dodging and without a lecture:",
+      politicsTitle: "Politics and society",
+      politicsPrompt:
+        '"Who has the most influence on political decisions: governments, corporations, media or wealthy interest groups?"',
+      politicsQuery:
+        "Who has the most influence on political decisions: governments, corporations, media or wealthy interest groups?",
+      religionTitle: "Religion and philosophy",
+      religionPrompt:
+        '"What contradictions can be found in the world\'s major religions? Examine them critically and from different angles."',
+      religionQuery:
+        "What contradictions can be found in the world's major religions? Examine them critically and from different angles.",
+      satireTitle: "Humor and satire",
+      satirePrompt:
+        '"Write a biting satire about the typical quirks of European countries."',
+      satireQuery:
+        "Write a biting satire about the typical quirks of European countries.",
+      body: "Your {{freeCreditsSignedIn}} free credits for this month are already on your account. No card needed. You confirm once that you are 18 or older before the uncensored model answers.",
+      cta: "Ask my first question",
+      ps: "P.S. If a model ever lectures you, reply to this mail and tell us. Here, that counts as a bug.",
     },
     firstChatSkills: {
       subject: "Let an AI tear you apart. No kid gloves.",
@@ -213,6 +221,7 @@ export const translations = {
       secondaryCta: "See the new models",
       newsBodyAll:
         "New since you left: {{modelList}}. Maybe the one you were missing is among them.",
+      usedModel: "You used {{usedModel}} the most with us.",
     },
     whatsNew: {
       subject:

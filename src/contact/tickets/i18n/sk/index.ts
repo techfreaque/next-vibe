@@ -490,13 +490,14 @@ export const translations: typeof enTranslations = {
   email: {
     reply: {
       subject: "{{tag}} Re: {{title}}",
-      title: "Podpora odpovedala na tiket {{ticketRef}}",
+      title: "Odpoveď na vašu požiadavku na podporu ({{ticketRef}})",
       previewText: "Nová odpoveď k: {{title}}",
       greeting: "Dobrý deň, {{name}},",
-      intro: "Podpora odpovedala na váš tiket {{ticketRef}} ({{title}}):",
-      cta: "Otvoriť tiket",
+      intro:
+        "Náš tím podpory odpovedal na vašu požiadavku „{{title}}“ ({{ticketRef}}). Naša odpoveď:",
+      cta: "Zobraziť odpoveď podpory",
       answerHint:
-        "Odpovedzte na stránke tiketu alebo na tento e-mail. Číslo tiketu v predmete nechajte.",
+        "Máte ďalšie otázky? Odpovedzte na tento e-mail alebo na stránke tiketu. Číslo {{ticketRef}} zostáva v predmete, vaša odpoveď tak príde do správneho tiketu.",
     },
     userMessage: {
       subject: "{{tag}} Nová správa od {{name}}: {{title}}",

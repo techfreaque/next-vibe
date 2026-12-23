@@ -6,12 +6,13 @@ export const translations = {
   sent: "Mails sent",
   skipped: "Skipped",
   mail: {
-    subject: "Free credits on {{appName}} are back",
-    preview: "The next hour of free capacity just opened.",
+    subject: "You can chat for free on {{appName}} again",
+    preview: "Your chats are waiting where you left them.",
     greeting: "Hi {{name}},",
-    body: "The next hour of free capacity on {{appName}} just opened. Your chats are where you left them.",
-    button: "Back to the chat",
-    plan: "Tired of waiting? A plan skips every free limit: {{planPrice}} a month for {{planCredits}} credits.",
+    body: "Free use of {{appName}} is available again. You can continue your chat where you left off.",
+    button: "Keep chatting for free",
+    plan: "Want to decide when you chat instead of waiting for the next free window? A subscription for {{planPrice}} a month gives you {{planCredits}} credits, and you chat independent of the free waiting times. You still use credits; how many depends on the model.",
+    planLink: "See subscriptions",
     footer: "You get this mail once, because you asked for it in the chat.",
   },
   success: {

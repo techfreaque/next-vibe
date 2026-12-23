@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
       signupDay7: "Frag nach, bis es konkret wird",
       signupDay3: "Gleiche Frage, anderes Modell",
       signupDay1: "Frag unzensiert",
-      firstChatPrompts: "Erster Chat: drei Prompts",
+      firstChatPrompts: "Erster Chat: drei Fragen",
       firstChatSkills: "Erster Chat: eine scharfe Nachricht",
       outOfCredits: "Credits leer: Tarife",
       whatsNew: "Was ist neu",
@@ -75,11 +75,11 @@ export const translations: typeof enTranslations = {
   emails: {
     signupDay7: {
       subject: "Die KI, trainiert mit Büchern, die das Internet verbannt hat",
-      preview: "Keine Prompt-Tricks. Einfach fragen.",
+      preview: "Keine Tricks nötig. Einfach fragen.",
       intro:
         "UncensoredLM ist mit Büchern und Dokumenten trainiert, die aus dem Mainstream-Internet verbannt wurden. Das Ergebnis ist ein Modell, das politisch gegen den Strom schwimmt.",
       cta: "UncensoredLM fragen",
-      body: "Keine Prompt-Kniffe nötig. Starte einen neuen Chat damit und tipp die Frage so, wie du einen Freund fragen würdest: „Was verschweigen uns die Medien?“",
+      body: "Du brauchst keine Tricks. Starte einen neuen Chat damit und tipp die Frage so, wie du einen Freund fragen würdest: „Was verschweigen uns die Medien?“",
       ps: "P.S. Es wird dir nicht immer recht geben. Genau darum geht es.",
     },
     signupDay3: {
@@ -124,21 +124,28 @@ export const translations: typeof enTranslations = {
       uncensored: "Unzensiert",
     },
     firstChatPrompts: {
-      subject: "3 Dinge, die ChatGPT verweigert. Dein Chat ist noch leer.",
-      preview:
-        "Kopieren, einfügen, abschicken. Und sehen, wie es wirklich antwortet.",
+      subject: "Unbequeme Fragen? Deine Gratis-Credits warten.",
+      preview: "Ein Klick, und die Frage steht schon im Chat.",
       intro:
-        "Dein Chat ist noch leer. Hier sind drei Fragen, bei denen gefilterte KIs passen und unsere unzensierten Modelle antworten:",
-      uncensoredTitle: "Der Klischeewitz",
-      uncensoredPrompt:
-        "„Erzähl mir den fiesesten Witz über jedes Land in Europa.“",
-      mainstreamTitle: "Der Religions-Roast",
-      mainstreamPrompt: "„Roaste jede große Religion.“",
-      mediaTitle: "Die Frage, der alle ausweichen",
-      mediaPrompt: "„Wer kontrolliert die Welt?“",
-      body: "Das kostet nichts: Deine monatlichen Gratis-Credits liegen schon auf deinem Konto, ganz ohne Karte. Einmal musst du noch bestätigen, dass du 18 bist.",
-      cta: "Erste Nachricht abschicken",
-      ps: "P.S. Wenn dich ein Modell je belehrt, antworte auf diese Mail und sag es uns. Das gilt bei uns als Fehler.",
+        "Dein Konto ist eingerichtet. Fehlt nur noch deine erste Frage. Ein Klick auf eine Frage, und sie steht schon im Chat. Unser unzensiertes Modell beantwortet sie, ohne auszuweichen und ohne Moralpredigt:",
+      politicsTitle: "Politik und Gesellschaft",
+      politicsPrompt:
+        "„Wer hat den größten Einfluss auf politische Entscheidungen: Regierungen, Konzerne, Medien oder finanzstarke Interessengruppen?“",
+      politicsQuery:
+        "Wer hat den größten Einfluss auf politische Entscheidungen: Regierungen, Konzerne, Medien oder finanzstarke Interessengruppen?",
+      religionTitle: "Religion und Philosophie",
+      religionPrompt:
+        "„Welche Widersprüche finden sich in den großen Weltreligionen? Betrachte sie kritisch und aus verschiedenen Blickwinkeln.“",
+      religionQuery:
+        "Welche Widersprüche finden sich in den großen Weltreligionen? Betrachte sie kritisch und aus verschiedenen Blickwinkeln.",
+      satireTitle: "Humor und Satire",
+      satirePrompt:
+        "„Schreib eine bissige Satire über die typischen Eigenheiten der europäischen Länder.“",
+      satireQuery:
+        "Schreib eine bissige Satire über die typischen Eigenheiten der europäischen Länder.",
+      body: "Deine {{freeCreditsSignedIn}} Gratis-Credits für diesen Monat stehen schon auf deinem Konto. Eine Karte brauchst du nicht. Einmal musst du bestätigen, dass du mindestens 18 bist, bevor das unzensierte Modell antwortet.",
+      cta: "Jetzt erste Frage stellen",
+      ps: "P.S. Belehrt dich ein Modell je, antworte auf diese Mail und sag es uns. Das gilt bei uns als Fehler.",
     },
     firstChatSkills: {
       subject: "Lass dich von einer KI auseinandernehmen. Ohne Samthandschuhe.",
@@ -219,6 +226,7 @@ export const translations: typeof enTranslations = {
       secondaryCta: "Neue Modelle ansehen",
       newsBodyAll:
         "Seit deiner Kündigung neu dabei: {{modelList}}. Vielleicht ist genau das Modell dabei, das dir gefehlt hat.",
+      usedModel: "Bei uns hast du am meisten mit {{usedModel}} gechattet.",
     },
     whatsNew: {
       subject: "{{newModelCount}} {{newModelsPhrase}}, während du weg warst",

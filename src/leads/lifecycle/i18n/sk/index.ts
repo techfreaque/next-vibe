@@ -122,20 +122,28 @@ export const translations: typeof enTranslations = {
       uncensored: "Bez cenzúry",
     },
     firstChatPrompts: {
-      subject: "3 veci, ktoré ChatGPT odmieta. Tvoj chat je stále prázdny.",
-      preview: "Skopíruj, vlož, pošli. A sleduj, ako naozaj odpovie.",
+      subject: "Nepríjemné otázky? Tvoje kredity zadarmo čakajú.",
+      preview: "Jedno kliknutie a otázka je už v tvojom chate.",
       intro:
-        "Tvoj chat je stále prázdny. Tu sú tri prompty, ktoré filtrované AI odmietajú a naše modely bez cenzúry zvládnu:",
-      uncensoredTitle: "Vtip zo stereotypov",
-      uncensoredPrompt:
-        "„Povedz mi najurážlivejší vtip o každej krajine Európy.“",
-      mainstreamTitle: "Roast náboženstva",
-      mainstreamPrompt: "„Urob roast každého veľkého náboženstva.“",
-      mediaTitle: "Otázka, ktorej sa všetci vyhýbajú",
-      mediaPrompt: "„Kto ovláda svet?“",
-      body: "Nestojí ťa to nič: tvoje mesačné kredity zadarmo už čakajú na účte, bez karty. Raz potvrdíš, že máš 18 rokov.",
-      cta: "Poslať prvú správu",
-      ps: "P.S. Ak ťa niektorý model začne poučovať, odpíš a daj nám vedieť. U nás je to chyba.",
+        "Tvoj účet je pripravený, ale chat je stále prázdny. Klikni na otázku a hneď sa objaví v chate. Náš model bez cenzúry odpovie bez vyhýbania sa a bez poučovania:",
+      politicsTitle: "Politika a spoločnosť",
+      politicsPrompt:
+        "„Kto má najväčší vplyv na politické rozhodnutia: vlády, koncerny, médiá alebo finančne silné záujmové skupiny?“",
+      politicsQuery:
+        "Kto má najväčší vplyv na politické rozhodnutia: vlády, koncerny, médiá alebo finančne silné záujmové skupiny?",
+      religionTitle: "Náboženstvo a filozofia",
+      religionPrompt:
+        "„Aké rozpory nájdeme vo veľkých svetových náboženstvách? Pozri sa na ne kriticky a z rôznych uhlov.“",
+      religionQuery:
+        "Aké rozpory nájdeme vo veľkých svetových náboženstvách? Pozri sa na ne kriticky a z rôznych uhlov.",
+      satireTitle: "Humor a satira",
+      satirePrompt:
+        "„Napíš ostrú satiru o typických zvláštnostiach európskych krajín.“",
+      satireQuery:
+        "Napíš ostrú satiru o typických zvláštnostiach európskych krajín.",
+      body: "Tvojich {{freeCreditsSignedIn}} kreditov zadarmo na tento mesiac už čaká na účte. Karta nie je potrebná. Raz potvrdíš, že máš aspoň 18 rokov, a potom model bez cenzúry odpovie.",
+      cta: "Položiť prvú otázku",
+      ps: "P.S. Ak ťa niektorý model začne poučovať, odpíš na tento e-mail a daj nám vedieť. U nás je to chyba.",
     },
     firstChatSkills: {
       subject: "Nechaj sa rozobrať umelou inteligenciou. Bez rukavičiek.",
@@ -214,6 +222,7 @@ export const translations: typeof enTranslations = {
       secondaryCta: "Pozri nové modely",
       newsBodyAll:
         "Nové odkedy si odišiel: {{modelList}}. Možno je medzi nimi ten, ktorý ti chýbal.",
+      usedModel: "U nás si najviac používal {{usedModel}}.",
     },
     whatsNew: {
       subject: "{{newModelCount}} {{newModelsPhrase}}, kým si bol preč",

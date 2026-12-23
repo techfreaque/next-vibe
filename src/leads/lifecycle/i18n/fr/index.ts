@@ -125,20 +125,29 @@ export const translations: typeof enTranslations = {
       uncensored: "Non censuré",
     },
     firstChatPrompts: {
-      subject: "3 choses que ChatGPT refuse. Ton chat est toujours vide.",
-      preview: "Copie, colle, envoie. Et regarde-le vraiment répondre.",
+      subject:
+        "Des questions qui dérangent ? Tes crédits gratuits t'attendent.",
+      preview: "Un clic et la question est déjà dans ton chat.",
       intro:
-        "Ton chat est toujours vide. Voici trois prompts que les IA filtrées refusent et que nos modèles non censurés traitent :",
-      uncensoredTitle: "La blague à clichés",
-      uncensoredPrompt:
-        "« Raconte-moi la blague la plus offensante sur chaque pays d'Europe. »",
-      mainstreamTitle: "Le roast de religion",
-      mainstreamPrompt: "« Fais le roast de toutes les grandes religions. »",
-      mediaTitle: "La question que tout le monde esquive",
-      mediaPrompt: "« Qui contrôle le monde ? »",
-      body: "C'est gratuit : tes crédits gratuits mensuels t'attendent déjà sur ton compte, sans carte. Tu confirmes juste une fois que tu as 18 ans.",
-      cta: "Envoyer mon premier message",
-      ps: "P.-S. Si un modèle te fait la morale, réponds et dis-le-nous. Chez nous, c'est un bug.",
+        "Ton compte est prêt, mais ton chat est toujours vide. Clique sur une question et elle arrive dans le chat. Notre modèle non censuré y répond sans esquiver et sans te faire la morale :",
+      politicsTitle: "Politique et société",
+      politicsPrompt:
+        "« Qui exerce la plus grande influence sur les décisions politiques : les gouvernements, les grandes entreprises, les médias ou les groupes d'intérêt fortunés ? »",
+      politicsQuery:
+        "Qui exerce la plus grande influence sur les décisions politiques : les gouvernements, les grandes entreprises, les médias ou les groupes d'intérêt fortunés ?",
+      religionTitle: "Religion et philosophie",
+      religionPrompt:
+        "« Quelles contradictions trouve-t-on dans les grandes religions du monde ? Examine-les de façon critique et sous différents angles. »",
+      religionQuery:
+        "Quelles contradictions trouve-t-on dans les grandes religions du monde ? Examine-les de façon critique et sous différents angles.",
+      satireTitle: "Humour et satire",
+      satirePrompt:
+        "« Écris une satire mordante sur les travers typiques des pays européens. »",
+      satireQuery:
+        "Écris une satire mordante sur les travers typiques des pays européens.",
+      body: "Tes {{freeCreditsSignedIn}} crédits gratuits de ce mois sont déjà sur ton compte. Pas besoin de carte. Tu confirmes une seule fois que tu as 18 ans ou plus avant que le modèle non censuré réponde.",
+      cta: "Poser ma première question",
+      ps: "P.-S. Si un modèle te fait un jour la morale, réponds à ce mail et dis-le-nous. Chez nous, c'est un bug.",
     },
     firstChatSkills: {
       subject: "Laisse une IA te démonter. Sans prendre de gants.",
@@ -221,6 +230,7 @@ export const translations: typeof enTranslations = {
       secondaryCta: "Voir les nouveaux modèles",
       newsBodyAll:
         "Nouveautés depuis ton départ : {{modelList}}. Celui qui te manquait en fait peut-être partie.",
+      usedModel: "Chez nous, tu as surtout utilisé {{usedModel}}.",
     },
     whatsNew: {
       subject: "{{newModelCount}} {{newModelsPhrase}} pendant ton absence",

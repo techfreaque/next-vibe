@@ -122,20 +122,28 @@ export const translations: typeof enTranslations = {
       uncensored: "Bez cenzury",
     },
     firstChatPrompts: {
-      subject: "3 rzeczy, których ChatGPT odmawia. Twój czat wciąż jest pusty.",
-      preview: "Skopiuj, wklej, wyślij. I zobacz, że naprawdę odpowiada.",
+      subject: "Niewygodne pytania? Twoje darmowe kredyty czekają.",
+      preview: "Jedno kliknięcie i pytanie jest już w Twoim czacie.",
       intro:
-        "Twój czat wciąż jest pusty. Oto trzy prompty, których filtrowane AI odmawiają, a na które nasze modele bez cenzury odpowiadają:",
-      uncensoredTitle: "Żart ze stereotypów",
-      uncensoredPrompt:
-        "„Opowiedz najbardziej obraźliwy żart o każdym kraju Europy.”",
-      mainstreamTitle: "Roast religii",
-      mainstreamPrompt: "„Zrób roast każdej dużej religii.”",
-      mediaTitle: "Pytanie, którego wszyscy unikają",
-      mediaPrompt: "„Kto rządzi światem?”",
-      body: "Nic Cię to nie kosztuje: Twoje miesięczne darmowe kredyty już czekają na koncie, bez karty. Raz potwierdzasz, że masz 18 lat.",
-      cta: "Wyślij pierwszą wiadomość",
-      ps: "P.S. Jeśli model kiedyś zacznie Cię pouczać, odpisz i daj nam znać. U nas to błąd.",
+        "Twoje konto jest gotowe, ale czat wciąż jest pusty. Kliknij pytanie, a trafi prosto do czatu. Nasz model bez cenzury odpowiada bez unikania tematu i bez pouczania:",
+      politicsTitle: "Polityka i społeczeństwo",
+      politicsPrompt:
+        "„Kto ma największy wpływ na decyzje polityczne: rządy, koncerny, media czy zamożne grupy interesu?”",
+      politicsQuery:
+        "Kto ma największy wpływ na decyzje polityczne: rządy, koncerny, media czy zamożne grupy interesu?",
+      religionTitle: "Religia i filozofia",
+      religionPrompt:
+        "„Jakie sprzeczności można znaleźć w wielkich religiach świata? Przyjrzyj się im krytycznie i z różnych perspektyw.”",
+      religionQuery:
+        "Jakie sprzeczności można znaleźć w wielkich religiach świata? Przyjrzyj się im krytycznie i z różnych perspektyw.",
+      satireTitle: "Humor i satyra",
+      satirePrompt:
+        "„Napisz ostrą satyrę o typowych dziwactwach krajów europejskich.”",
+      satireQuery:
+        "Napisz ostrą satyrę o typowych dziwactwach krajów europejskich.",
+      body: "Twoje {{freeCreditsSignedIn}} darmowych kredytów na ten miesiąc już czeka na koncie. Karta nie jest potrzebna. Raz potwierdzasz, że masz co najmniej 18 lat, zanim model bez cenzury odpowie.",
+      cta: "Zadaj pierwsze pytanie",
+      ps: "P.S. Jeśli model kiedyś zacznie Cię pouczać, odpisz na tego maila i daj nam znać. U nas to błąd.",
     },
     firstChatSkills: {
       subject: "Daj się rozjechać przez AI. Bez rękawiczek.",
@@ -214,6 +222,7 @@ export const translations: typeof enTranslations = {
       secondaryCta: "Zobacz nowe modele",
       newsBodyAll:
         "Nowe od Twojego odejścia: {{modelList}}. Może jest wśród nich ten, którego Ci brakowało.",
+      usedModel: "U nas najczęściej korzystałeś z modelu {{usedModel}}.",
     },
     whatsNew: {
       subject: "{{newModelCount}} {{newModelsPhrase}}, kiedy Cię nie było",

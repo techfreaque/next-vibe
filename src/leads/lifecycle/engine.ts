@@ -72,6 +72,7 @@ import {
   LifecycleJourney,
   LifecycleJourneyDB,
   LifecycleSendStatus,
+  LifecycleTemplate,
 } from "./enum";
 import { firstStepDelayHours, LIFECYCLE_JOURNEYS } from "./journeys";
 import {
@@ -81,6 +82,7 @@ import {
 } from "./snapshots";
 import type { LifecycleTransport } from "./transport";
 import { smtpLifecycleTransport } from "./transport";
+import { loadMostUsedChatModelName } from "./usage-profile";
 
 const HOUR_MS = 3_600_000;
 const SETTINGS_KEY = "global";
@@ -966,6 +968,10 @@ async function processEnrollment(
       marketingOk: mayMentionPlans(snapshot),
       hasUsedChat: snapshot.hasChatted || snapshot.lastActivityAt !== null,
       outOfCredits: snapshot.outOfCreditsAt !== null,
+      mostUsedModel:
+        step.template === LifecycleTemplate.LAPSED_WINBACK && snapshot.userId
+          ? await loadMostUsedChatModelName(snapshot.userId)
+          : null,
       now: opts.now,
     });
     // A report for an earlier step can arrive while rendering this one.

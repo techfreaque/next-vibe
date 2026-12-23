@@ -8,12 +8,13 @@ export const translations: typeof enTranslations = {
   sent: "E-mails enviados",
   skipped: "Ignorados",
   mail: {
-    subject: "Os créditos grátis do {{appName}} voltaram",
-    preview: "A próxima hora de capacidade grátis acabou de abrir.",
+    subject: "Você pode voltar a conversar de graça no {{appName}}",
+    preview: "Seus chats estão do jeito que você deixou.",
     greeting: "Oi, {{name}},",
-    body: "A próxima hora de capacidade grátis no {{appName}} acabou de abrir. Seus chats estão do jeito que você deixou.",
-    button: "Voltar ao chat",
-    plan: "Cansou de esperar? Um plano ignora todos os limites grátis: {{planPrice}} por mês por {{planCredits}} créditos.",
+    body: "O uso gratuito do {{appName}} está disponível de novo. Você pode continuar seu chat de onde parou.",
+    button: "Continuar conversando de graça",
+    plan: "Prefere decidir quando conversar, em vez de esperar a próxima abertura gratuita? Com uma assinatura de {{planPrice}} por mês, você recebe {{planCredits}} créditos e conversa sem depender das esperas do uso gratuito. Os créditos continuam sendo gastos; quantos, depende do modelo.",
+    planLink: "Ver assinaturas",
     footer: "Você recebe este e-mail uma única vez, porque pediu no chat.",
   },
   success: {

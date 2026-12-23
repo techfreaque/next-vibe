@@ -39,6 +39,7 @@ import { MODEL_CHANGELOG_EVENTS } from "@/generated/model-changelog";
 import { HumanCTAButton } from "@/messenger/providers/email/smtp-client/components/human_cta_button.email";
 import { HumanText } from "@/messenger/providers/email/smtp-client/components/human_text.email";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
+import { TrackedLink } from "@/messenger/providers/email/smtp-client/components/tracked_link.email";
 import type { TrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import {
@@ -176,6 +177,11 @@ export interface LifecycleCopyContext {
   marketingOk: boolean;
   /** Localized end of the payment grace period (PAYMENT_FAILED). */
   graceDate: string;
+  /**
+   * Chat model the reader paid for most often (LAPSED_WINBACK), from credit
+   * ledger usage rows only. Null/absent: no usage data, the mail stays generic.
+   */
+  mostUsedModel?: string | null;
 }
 
 type CopyParams = Record<string, string | number>;
@@ -204,6 +210,8 @@ function copyParams(
 interface CopyItem {
   title: string;
   body: string;
+  /** Makes the body a link (e.g. a question that opens the chat prefilled). */
+  link?: Pick<CopyCta, "path" | "query">;
 }
 
 interface CopyCta {
@@ -392,33 +400,41 @@ function lapsedNews(
     : t("emails.lapsedWinback.newsBodyAll", params);
 }
 
-/** First-message help: three paste-ready prompts (FIRST_CHAT step 1, signup day 1 for non-users). */
+/**
+ * First-message help (FIRST_CHAT step 1, signup day 1 for non-users): three
+ * questions on different topics. Each one is a link that opens a new chat with
+ * the question in the composer and the uncensored model selected, so the
+ * reader never copies anything.
+ */
 function firstChatPromptsCopy(
   id: string,
   t: LifecycleT,
   p: CopyParams,
 ): LifecycleCopy {
+  const topics = ["politics", "religion", "satire"] as const;
+  const items = topics.map((topic) => ({
+    title: t(`emails.firstChatPrompts.${topic}Title`, p),
+    body: t(`emails.firstChatPrompts.${topic}Prompt`, p),
+    link: {
+      path: PATH.chat,
+      query: {
+        q: t(`emails.firstChatPrompts.${topic}Query`, p),
+        model: ChatModelId.UNCENSORED_LM_V1_2,
+      },
+    },
+  }));
   return {
     id,
     subject: t("emails.firstChatPrompts.subject", p),
     preview: t("emails.firstChatPrompts.preview", p),
     intro: t("emails.firstChatPrompts.intro", p),
-    items: [
-      {
-        title: t("emails.firstChatPrompts.uncensoredTitle", p),
-        body: t("emails.firstChatPrompts.uncensoredPrompt", p),
-      },
-      {
-        title: t("emails.firstChatPrompts.mainstreamTitle", p),
-        body: t("emails.firstChatPrompts.mainstreamPrompt", p),
-      },
-      {
-        title: t("emails.firstChatPrompts.mediaTitle", p),
-        body: t("emails.firstChatPrompts.mediaPrompt", p),
-      },
-    ],
+    items,
     body: t("emails.firstChatPrompts.body", p),
-    cta: { text: t("emails.firstChatPrompts.cta", p), path: PATH.chat },
+    cta: {
+      text: t("emails.firstChatPrompts.cta", p),
+      path: PATH.chat,
+      query: items[0].link.query,
+    },
     secondaryCta: null,
     ps: t("emails.firstChatPrompts.ps", p),
   };
@@ -628,7 +644,17 @@ function buildCopy(
         preview: t("emails.lapsedWinback.preview", p),
         intro: t("emails.lapsedWinback.intro", p),
         items: [],
-        body: lapsedNews(t, locale, ctx.newModels, p) ?? "",
+        body: [
+          ctx.mostUsedModel
+            ? t("emails.lapsedWinback.usedModel", {
+                ...p,
+                usedModel: ctx.mostUsedModel,
+              })
+            : null,
+          lapsedNews(t, locale, ctx.newModels, p),
+        ]
+          .filter((part): part is string => part !== null)
+          .join(" "),
         cta: feedbackCta(t("emails.lapsedWinback.cta", p)),
         secondaryCta:
           ctx.newModels.length > 0
@@ -744,6 +770,7 @@ export function buildCopyContext(opts: {
   /** Default true: only the signup series branches on it. */
   hasUsedChat?: boolean;
   outOfCredits?: boolean;
+  mostUsedModel?: string | null;
 }): LifecycleCopyContext {
   const since =
     opts.lastActiveAt ??
@@ -757,6 +784,7 @@ export function buildCopyContext(opts: {
     graceDate: opts.graceEndsAt
       ? formatDayMonth(opts.graceEndsAt, opts.locale)
       : "",
+    mostUsedModel: opts.mostUsedModel ?? null,
   };
 }
 
@@ -776,6 +804,7 @@ const itemTitleStyle = {
   fontWeight: "bold" as const,
   margin: "0 0 4px 0",
 };
+const itemLinkStyle = { color: "#2563eb", textDecoration: "underline" };
 const itemBodyStyle = {
   fontSize: "16px",
   color: "#374151",
@@ -881,7 +910,25 @@ export function LifecycleEmail({
       {copy.items.map((item) => (
         <Section key={item.title} style={itemStyle}>
           <Text style={itemTitleStyle}>{item.title}</Text>
-          <Text style={itemBodyStyle}>{item.body}</Text>
+          <Text style={itemBodyStyle}>
+            {item.link ? (
+              <TrackedLink
+                href={ctaHref(
+                  item.link.path,
+                  locale,
+                  copy.id,
+                  "",
+                  item.link.query,
+                )}
+                tracking={tracking}
+                style={itemLinkStyle}
+              >
+                {item.body}
+              </TrackedLink>
+            ) : (
+              item.body
+            )}
+          </Text>
         </Section>
       ))}
       {copy.body && <HumanText variant="body">{copy.body}</HumanText>}
@@ -932,6 +979,8 @@ export interface RenderLifecycleEmailInput {
   hasUsedChat?: boolean;
   /** Pool drained below the out-of-credits threshold (default false). */
   outOfCredits?: boolean;
+  /** LAPSED_WINBACK: most used chat model from ledger usage rows (null: generic). */
+  mostUsedModel?: string | null;
   now: Date;
   /** Optional: reuse counts across a run. Loaded live when absent. */
   counts?: LifecycleModelCounts;
@@ -961,6 +1010,7 @@ export async function renderLifecycleEmail(
     graceEndsAt: input.graceEndsAt ?? null,
     hasUsedChat: input.hasUsedChat,
     outOfCredits: input.outOfCredits,
+    mostUsedModel: input.mostUsedModel,
   });
   const copy = getLifecycleCopy(input.template, input.locale, counts, context);
   const tracking = createTrackingContext(
@@ -1003,7 +1053,11 @@ export async function renderLifecycleEmail(
   const text = [
     greeting,
     copy.intro,
-    ...copy.items.map((item) => `${item.title}\n${item.body}`),
+    ...copy.items.map((item) =>
+      item.link
+        ? `${item.title}\n${item.body}\n${ctaHref(item.link.path, input.locale, copy.id, input.baseUrl, item.link.query)}`
+        : `${item.title}\n${item.body}`,
+    ),
     ...(copy.body ? [copy.body] : []),
     t("emails.ctaLine", { text: copy.cta.text, url: ctaUrl }),
     ...(copy.secondaryCta

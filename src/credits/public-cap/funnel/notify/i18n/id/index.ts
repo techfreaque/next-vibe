@@ -8,12 +8,13 @@ export const translations: typeof enTranslations = {
   sent: "Email terkirim",
   skipped: "Dilewati",
   mail: {
-    subject: "Kredit gratis di {{appName}} sudah kembali",
-    preview: "Jam berikutnya untuk kapasitas gratis baru saja dibuka.",
+    subject: "Anda bisa chat gratis lagi di {{appName}}",
+    preview: "Chat Anda menunggu di tempat terakhir Anda berhenti.",
     greeting: "Halo {{name}},",
-    body: "Jam berikutnya untuk kapasitas gratis di {{appName}} baru saja dibuka. Chat Anda masih menunggu persis seperti terakhir Anda tinggalkan.",
-    button: "Kembali ke chat",
-    plan: "Bosan menunggu? Dengan paket, semua batas gratis tidak berlaku: {{planPrice}} per bulan untuk {{planCredits}} kredit.",
+    body: "Pemakaian gratis {{appName}} tersedia lagi. Anda bisa melanjutkan chat dari tempat Anda berhenti.",
+    button: "Lanjut chat gratis",
+    plan: "Ingin menentukan sendiri kapan Anda chat, tanpa menunggu pembukaan gratis berikutnya? Dengan langganan {{planPrice}} per bulan, Anda mendapat {{planCredits}} kredit dan bisa chat tanpa bergantung pada waktu tunggu pemakaian gratis. Kredit tetap terpakai; jumlahnya tergantung model.",
+    planLink: "Lihat langganan",
     footer: "Email ini hanya dikirim sekali karena Anda memintanya di chat.",
   },
   success: {

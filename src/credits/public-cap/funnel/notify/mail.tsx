@@ -1,10 +1,12 @@
 import "server-only";
 
 import { Button } from "@react-email/button";
+import { Link } from "@react-email/link";
 import { Text } from "@react-email/text";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { ReactElement } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
 import { CampaignType } from "@/messenger/accounts/enum";
@@ -15,17 +17,14 @@ import { getSubscriptionTiers } from "@/products/repository-client";
 
 import { scopedTranslation } from "./i18n";
 
-/** One "free capacity is back" mail in the account's own locale. */
-export async function sendCapacityBackMail(
-  recipient: {
-    leadId: string;
-    userId: string;
-    email: string;
-    privateName: string;
-    locale: CountryLanguage;
-  },
-  logger: EndpointLogger,
-): Promise<boolean> {
+/** Subject, plain text and HTML of the "free capacity is back" mail (also used by previews). */
+export function buildCapacityBackMail(recipient: {
+  leadId: string;
+  userId: string;
+  email: string;
+  privateName: string;
+  locale: CountryLanguage;
+}): { subject: string; text: string; jsx: ReactElement } {
   const { locale } = recipient;
   const { t } = scopedTranslation.scopedT(locale);
   const appName = configScopedTranslation.scopedT(locale).t("appName");
@@ -34,6 +33,7 @@ export async function sendCapacityBackMail(
     tier.price < best.price ? tier : best,
   );
   const url = `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/threads/private/new`;
+  const plansUrl = `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/subscription/buy`;
   const subject = t("mail.subject", { appName });
   const greeting = t("mail.greeting", { name: recipient.privateName });
   const body = t("mail.body", { appName });
@@ -46,7 +46,7 @@ export async function sendCapacityBackMail(
     greeting,
     body,
     `${t("mail.button")}\n${url}`,
-    plan,
+    `${plan}\n${t("mail.planLink")}\n${plansUrl}`,
     footer,
   ].join("\n\n");
   const jsx = (
@@ -75,9 +75,28 @@ export async function sendCapacityBackMail(
         {t("mail.button")}
       </Button>
       <Text>{plan}</Text>
+      <Text>
+        <Link href={plansUrl}>{t("mail.planLink")}</Link>
+      </Text>
       <Text style={{ color: "#6b7280" }}>{footer}</Text>
     </EmailTemplate>
   );
+  return { subject, text, jsx };
+}
+
+/** One "free capacity is back" mail in the account's own locale. */
+export async function sendCapacityBackMail(
+  recipient: {
+    leadId: string;
+    userId: string;
+    email: string;
+    privateName: string;
+    locale: CountryLanguage;
+  },
+  logger: EndpointLogger,
+): Promise<boolean> {
+  const { locale } = recipient;
+  const { subject, text, jsx } = buildCapacityBackMail(recipient);
   const sent = await EmailSendingRepository.sendEmail(
     {
       toEmail: recipient.email,

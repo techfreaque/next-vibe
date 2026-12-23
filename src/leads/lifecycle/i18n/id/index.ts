@@ -122,20 +122,28 @@ export const translations: typeof enTranslations = {
       uncensored: "Tanpa sensor",
     },
     firstChatPrompts: {
-      subject: "3 hal yang ditolak ChatGPT. Chat kamu masih kosong.",
-      preview: "Salin, tempel, kirim. Lalu lihat dia benar-benar menjawab.",
+      subject: "Pertanyaan yang tak nyaman? Kredit gratismu menunggu.",
+      preview: "Satu klik, dan pertanyaannya sudah ada di chatmu.",
       intro:
-        "Chat kamu masih kosong. Ini tiga prompt yang ditolak AI berfilter dan dijawab model tanpa sensor kami:",
-      uncensoredTitle: "Lelucon stereotip",
-      uncensoredPrompt:
-        '"Ceritakan lelucon paling ofensif tentang setiap negara di Eropa."',
-      mainstreamTitle: "Roasting agama",
-      mainstreamPrompt: '"Roasting semua agama besar."',
-      mediaTitle: "Pertanyaan yang dihindari semua orang",
-      mediaPrompt: '"Siapa yang mengendalikan dunia?"',
-      body: "Gratis: kredit gratis bulananmu sudah ada di akunmu, tanpa kartu. Cukup sekali konfirmasi usia 18+.",
-      cta: "Kirim pesan pertamaku",
-      ps: "P.S. Kalau ada model yang menceramahimu, balas dan beri tahu kami. Di sini itu dianggap bug.",
+        "Akunmu sudah siap, tapi chatmu masih kosong. Klik satu pertanyaan, dan pertanyaan itu langsung masuk ke chat. Model tanpa sensor kami menjawabnya tanpa mengelak dan tanpa ceramah:",
+      politicsTitle: "Politik dan masyarakat",
+      politicsPrompt:
+        '"Siapa yang paling berpengaruh pada keputusan politik: pemerintah, perusahaan besar, media, atau kelompok kepentingan bermodal besar?"',
+      politicsQuery:
+        "Siapa yang paling berpengaruh pada keputusan politik: pemerintah, perusahaan besar, media, atau kelompok kepentingan bermodal besar?",
+      religionTitle: "Agama dan filsafat",
+      religionPrompt:
+        '"Kontradiksi apa saja yang ada dalam agama-agama besar dunia? Telaah secara kritis dan dari berbagai sudut pandang."',
+      religionQuery:
+        "Kontradiksi apa saja yang ada dalam agama-agama besar dunia? Telaah secara kritis dan dari berbagai sudut pandang.",
+      satireTitle: "Humor dan satire",
+      satirePrompt:
+        '"Tulis satire tajam tentang kebiasaan khas negara-negara Eropa."',
+      satireQuery:
+        "Tulis satire tajam tentang kebiasaan khas negara-negara Eropa.",
+      body: "{{freeCreditsSignedIn}} kredit gratismu bulan ini sudah ada di akunmu. Tanpa kartu. Kamu cukup mengonfirmasi sekali bahwa usiamu 18 tahun ke atas sebelum model tanpa sensor menjawab.",
+      cta: "Ajukan pertanyaan pertamaku",
+      ps: "P.S. Kalau ada model yang menceramahimu, balas email ini dan beri tahu kami. Di sini itu dianggap bug.",
     },
     firstChatSkills: {
       subject: "Biar AI yang membongkar kelemahanmu. Tanpa basa-basi.",
@@ -214,6 +222,7 @@ export const translations: typeof enTranslations = {
       secondaryCta: "Lihat model baru",
       newsBodyAll:
         "Baru sejak kamu pergi: {{modelList}}. Mungkin model yang dulu kurang ada di antaranya.",
+      usedModel: "Di sini kamu paling sering memakai {{usedModel}}.",
     },
     whatsNew: {
       subject: "{{newModelCount}} {{newModelsPhrase}} selama kamu pergi",

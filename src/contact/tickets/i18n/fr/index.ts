@@ -500,13 +500,14 @@ export const translations: typeof enTranslations = {
   email: {
     reply: {
       subject: "{{tag}} Re: {{title}}",
-      title: "Le support a répondu à votre ticket {{ticketRef}}",
+      title: "Réponse à votre demande de support ({{ticketRef}})",
       previewText: "Nouvelle réponse : {{title}}",
       greeting: "Bonjour {{name}},",
-      intro: "le support a répondu à votre ticket {{ticketRef}} ({{title}}) :",
-      cta: "Voir mon ticket",
+      intro:
+        "notre équipe support a répondu à votre demande « {{title}} » ({{ticketRef}}). Notre réponse :",
+      cta: "Voir la réponse du support",
       answerHint:
-        "Répondez sur la page du ticket, ou répondez simplement à cet e-mail en gardant le numéro de ticket dans l'objet.",
+        "Une question ? Répondez à cet e-mail ou sur la page du ticket. Le numéro {{ticketRef}} reste dans l'objet : votre réponse arrive ainsi dans le bon ticket.",
     },
     userMessage: {
       subject: "{{tag}} Nouveau message de {{name}} : {{title}}",

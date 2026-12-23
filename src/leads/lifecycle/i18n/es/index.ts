@@ -126,20 +126,28 @@ export const translations: typeof enTranslations = {
       uncensored: "Sin censura",
     },
     firstChatPrompts: {
-      subject: "3 cosas que ChatGPT se niega a hacer. Tu chat sigue vacío.",
-      preview: "Copia, pega, envía. Y mira cómo responde de verdad.",
+      subject: "¿Preguntas incómodas? Tus créditos gratis te esperan.",
+      preview: "Un clic y la pregunta ya está en tu chat.",
       intro:
-        "Tu chat sigue vacío. Aquí tienes tres prompts que las IA filtradas rechazan y nuestros modelos sin censura responden:",
-      uncensoredTitle: "El chiste de estereotipos",
-      uncensoredPrompt:
-        "«Cuéntame el chiste más ofensivo sobre cada país de Europa.»",
-      mainstreamTitle: "El roast a la religión",
-      mainstreamPrompt: "«Haz un roast de todas las grandes religiones.»",
-      mediaTitle: "La pregunta que todos esquivan",
-      mediaPrompt: "«¿Quién controla el mundo?»",
-      body: "No cuesta nada: tus créditos gratis mensuales ya están en tu cuenta, sin tarjeta. Solo confirmas una vez que tienes 18 años.",
-      cta: "Enviar mi primer mensaje",
-      ps: "P. D. Si algún modelo te suelta un sermón, respóndenos y dínoslo. Aquí eso es un fallo.",
+        "Tu cuenta está lista, pero tu chat sigue vacío. Haz clic en una pregunta y aparece en el chat. Nuestro modelo sin censura la responde sin esquivarla y sin sermones:",
+      politicsTitle: "Política y sociedad",
+      politicsPrompt:
+        "«¿Quién tiene más influencia en las decisiones políticas: los gobiernos, las empresas, los medios o los grupos de presión con dinero?»",
+      politicsQuery:
+        "¿Quién tiene más influencia en las decisiones políticas: los gobiernos, las empresas, los medios o los grupos de presión con dinero?",
+      religionTitle: "Religión y filosofía",
+      religionPrompt:
+        "«¿Qué contradicciones hay en las grandes religiones del mundo? Analízalas con espíritu crítico y desde distintos puntos de vista.»",
+      religionQuery:
+        "¿Qué contradicciones hay en las grandes religiones del mundo? Analízalas con espíritu crítico y desde distintos puntos de vista.",
+      satireTitle: "Humor y sátira",
+      satirePrompt:
+        "«Escribe una sátira mordaz sobre las manías típicas de los países europeos.»",
+      satireQuery:
+        "Escribe una sátira mordaz sobre las manías típicas de los países europeos.",
+      body: "Tus {{freeCreditsSignedIn}} créditos gratis de este mes ya están en tu cuenta. No necesitas tarjeta. Solo confirmas una vez que tienes 18 años o más antes de que el modelo sin censura responda.",
+      cta: "Hacer mi primera pregunta",
+      ps: "P. D. Si algún modelo te suelta un sermón, responde a este correo y dínoslo. Aquí eso cuenta como un fallo.",
     },
     firstChatSkills: {
       subject: "Deja que una IA te destroce. Sin paños calientes.",
@@ -219,6 +227,7 @@ export const translations: typeof enTranslations = {
       secondaryCta: "Ver los modelos nuevos",
       newsBodyAll:
         "Novedades desde que te fuiste: {{modelList}}. Quizá esté justo el que te faltaba.",
+      usedModel: "Con nosotros usaste sobre todo {{usedModel}}.",
     },
     whatsNew: {
       subject: "{{newModelCount}} {{newModelsPhrase}} mientras no estabas",

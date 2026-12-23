@@ -8,12 +8,13 @@ export const translations: typeof enTranslations = {
   sent: "Email inviate",
   skipped: "Saltate",
   mail: {
-    subject: "I crediti gratuiti su {{appName}} sono tornati",
-    preview: "La prossima ora di uso gratuito è appena partita.",
+    subject: "Puoi tornare a chattare gratis su {{appName}}",
+    preview: "Le tue chat sono dove le avevi lasciate.",
     greeting: "Ciao {{name}},",
-    body: "Su {{appName}} è appena partita la prossima ora di uso gratuito. Le tue chat sono dove le avevi lasciate.",
-    button: "Torna alla chat",
-    plan: "Basta attese? Con un piano salti ogni limite gratuito: {{planPrice}} al mese per {{planCredits}} crediti.",
+    body: "L'uso gratuito di {{appName}} è di nuovo disponibile. Puoi riprendere la chat da dove l'avevi lasciata.",
+    button: "Continua a chattare gratis",
+    plan: "Vuoi decidere tu quando chattare, invece di aspettare la prossima apertura gratuita? Con un abbonamento da {{planPrice}} al mese ricevi {{planCredits}} crediti e chatti senza dipendere dalle attese dell'uso gratuito. I crediti si consumano comunque; quanti dipende dal modello.",
+    planLink: "Vedi gli abbonamenti",
     footer:
       "Ricevi questa email una sola volta, perché l'hai chiesta nella chat.",
   },

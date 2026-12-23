@@ -286,3 +286,82 @@ describe("first-chat mails never pitch skills", () => {
     });
   }
 });
+
+describe("first-chat questions are clickable and plain German", () => {
+  const never = {
+    newModels: [],
+    resetDate: "1 Dezember",
+    marketingOk: false,
+    graceDate: "2 Dezember",
+    hasUsedChat: false,
+    outOfCredits: false,
+  };
+  it("each question opens a chat with that exact question prefilled", () => {
+    for (const locale of LOCALES) {
+      const copy = getLifecycleCopy(
+        LifecycleTemplate.FIRST_CHAT_PROMPTS,
+        locale,
+        counts,
+        never,
+      );
+      expect(copy.items).toHaveLength(3);
+      for (const item of copy.items) {
+        expect(item.link?.path).toBe("/threads");
+        expect(item.link?.query?.q?.length ?? 0).toBeGreaterThan(20);
+        expect(item.body).toContain(item.link?.query?.q ?? "\0");
+      }
+      expect(copy.cta.query?.q).toBe(copy.items[0].link?.query?.q);
+    }
+  });
+  it("de lifecycle mails use no anglicisms a reader would have to look up", () => {
+    for (const template of USER_TEMPLATES) {
+      const text = allText(
+        getLifecycleCopy(template, "de-DE", counts, never),
+      );
+      expect(text).not.toMatch(/roast|prompt|skill|claimen|killt/i);
+    }
+  });
+});
+
+describe("lapsed win-back personalization from usage metadata", () => {
+  const ctx = {
+    newModels: [{ name: "GLM 5", content: "uncensored" as const }],
+    resetDate: "1 December",
+    marketingOk: true,
+    graceDate: "2 December",
+    hasUsedChat: true,
+    outOfCredits: false,
+  };
+  it("names the most used model when known", () => {
+    for (const locale of LOCALES) {
+      const copy = getLifecycleCopy(
+        LifecycleTemplate.LAPSED_WINBACK,
+        locale,
+        counts,
+        { ...ctx, mostUsedModel: "Kimi K3" },
+      );
+      expect(copy.body).toContain("Kimi K3");
+      expect(copy.body).toContain("GLM 5");
+      expect(copy.body).not.toContain("{{");
+    }
+  });
+  it("falls back to the generic mail without usage data", () => {
+    for (const mostUsedModel of [undefined, null]) {
+      const copy = getLifecycleCopy(
+        LifecycleTemplate.LAPSED_WINBACK,
+        "en-US",
+        counts,
+        { ...ctx, mostUsedModel },
+      );
+      expect(copy.body).toContain("GLM 5");
+      expect(copy.body).not.toContain("most");
+    }
+    const quiet = getLifecycleCopy(
+      LifecycleTemplate.LAPSED_WINBACK,
+      "en-US",
+      counts,
+      { ...ctx, newModels: [], mostUsedModel: null },
+    );
+    expect(quiet.body).toBe("");
+  });
+});

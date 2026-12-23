@@ -128,20 +128,28 @@ export const translations: typeof enTranslations = {
       uncensored: "Senza censura",
     },
     firstChatPrompts: {
-      subject: "3 cose che ChatGPT rifiuta. La tua chat è ancora vuota.",
-      preview: "Copia, incolla, invia. E guardalo rispondere davvero.",
+      subject: "Domande scomode? I tuoi crediti gratis ti aspettano.",
+      preview: "Un clic e la domanda è già nella tua chat.",
       intro:
-        "La tua chat è ancora vuota. Ecco tre prompt che le IA filtrate rifiutano e i nostri modelli senza censura affrontano:",
-      uncensoredTitle: "La battuta sugli stereotipi",
-      uncensoredPrompt:
-        "«Raccontami la battuta più offensiva su ogni paese d'Europa.»",
-      mainstreamTitle: "Il roast della religione",
-      mainstreamPrompt: "«Fai il roast di tutte le grandi religioni.»",
-      mediaTitle: "La domanda che tutti evitano",
-      mediaPrompt: "«Chi controlla il mondo?»",
-      body: "Non costa nulla: i tuoi crediti gratis mensili sono già sul conto, senza carta. Confermi solo una volta di avere 18 anni.",
-      cta: "Invia il primo messaggio",
-      ps: "P.S. Se un modello ti fa la predica, rispondi e diccelo. Per noi è un bug.",
+        "Il tuo account è pronto, ma la chat è ancora vuota. Clicca su una domanda e finisce direttamente nella chat. Il nostro modello senza censura risponde senza schivare e senza prediche:",
+      politicsTitle: "Politica e società",
+      politicsPrompt:
+        "«Chi ha più influenza sulle decisioni politiche: i governi, le aziende, i media o i gruppi di interesse con molto denaro?»",
+      politicsQuery:
+        "Chi ha più influenza sulle decisioni politiche: i governi, le aziende, i media o i gruppi di interesse con molto denaro?",
+      religionTitle: "Religione e filosofia",
+      religionPrompt:
+        "«Quali contraddizioni si trovano nelle grandi religioni del mondo? Esaminale in modo critico e da diversi punti di vista.»",
+      religionQuery:
+        "Quali contraddizioni si trovano nelle grandi religioni del mondo? Esaminale in modo critico e da diversi punti di vista.",
+      satireTitle: "Umorismo e satira",
+      satirePrompt:
+        "«Scrivi una satira pungente sulle tipiche manie dei paesi europei.»",
+      satireQuery:
+        "Scrivi una satira pungente sulle tipiche manie dei paesi europei.",
+      body: "I tuoi {{freeCreditsSignedIn}} crediti gratis di questo mese sono già sul tuo account. Non serve la carta. Confermi una sola volta di avere almeno 18 anni, prima che il modello senza censura risponda.",
+      cta: "Fai la prima domanda",
+      ps: "P.S. Se un modello ti fa la predica, rispondi a questa mail e diccelo. Per noi è un bug.",
     },
     firstChatSkills: {
       subject: "Fatti fare a pezzi da un'IA. Senza guanti di velluto.",
@@ -221,6 +229,7 @@ export const translations: typeof enTranslations = {
       secondaryCta: "Vedi i nuovi modelli",
       newsBodyAll:
         "Novità da quando te ne sei andato: {{modelList}}. Forse c'è proprio quello che ti mancava.",
+      usedModel: "Da noi hai usato soprattutto {{usedModel}}.",
     },
     whatsNew: {
       subject: "{{newModelCount}} {{newModelsPhrase}} mentre non c'eri",

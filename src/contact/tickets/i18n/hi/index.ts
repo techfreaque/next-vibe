@@ -484,13 +484,14 @@ export const translations: typeof enTranslations = {
   email: {
     reply: {
       subject: "{{tag}} Re: {{title}}",
-      title: "सपोर्ट ने टिकट {{ticketRef}} का जवाब दिया",
+      title: "आपके सपोर्ट अनुरोध का जवाब ({{ticketRef}})",
       previewText: "नया जवाब: {{title}}",
       greeting: "नमस्ते {{name}},",
-      intro: "सपोर्ट ने आपके टिकट {{ticketRef}} ({{title}}) का जवाब दिया है:",
-      cta: "अपना टिकट खोलें",
+      intro:
+        'हमारी सपोर्ट टीम ने आपके अनुरोध "{{title}}" ({{ticketRef}}) का जवाब दिया है। हमारा जवाब:',
+      cta: "सपोर्ट का जवाब देखें",
       answerHint:
-        "टिकट पेज पर जवाब दें, या इसी ईमेल का रिप्लाई करें। सब्जेक्ट में टिकट नंबर रहने दें।",
+        "कोई और सवाल है? इसी ईमेल का जवाब दें या टिकट पेज पर लिखें। टिकट नंबर {{ticketRef}} सब्जेक्ट में रहता है, इसलिए आपका जवाब सही टिकट में पहुँचता है।",
     },
     userMessage: {
       subject: "{{tag}} {{name}} का नया मैसेज: {{title}}",

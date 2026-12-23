@@ -497,14 +497,14 @@ export const translations: typeof enTranslations = {
   email: {
     reply: {
       subject: "{{tag}} Re: {{title}}",
-      title: "Neue Antwort vom Support zu Ticket {{ticketRef}}",
+      title: "Antwort auf deine Support-Anfrage ({{ticketRef}})",
       previewText: "Neue Antwort zu: {{title}}",
       greeting: "Hallo {{name}},",
       intro:
-        "der Support hat auf dein Ticket {{ticketRef}} ({{title}}) geantwortet:",
-      cta: "Ticket öffnen",
+        "unser Support hat deine Anfrage „{{title}}“ ({{ticketRef}}) beantwortet. Unsere Antwort:",
+      cta: "Support-Antwort ansehen",
       answerHint:
-        "Antworte auf der Ticketseite oder direkt auf diese Mail. Lass dabei die Ticketnummer im Betreff stehen.",
+        "Noch Fragen? Antworte auf diese Mail oder auf der Ticketseite. Die Ticketnummer {{ticketRef}} steht im Betreff, so landet deine Antwort im richtigen Ticket.",
     },
     userMessage: {
       subject: "{{tag}} Neue Nachricht von {{name}}: {{title}}",

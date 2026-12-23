@@ -496,13 +496,14 @@ export const translations: typeof enTranslations = {
   email: {
     reply: {
       subject: "{{tag}} Re: {{title}}",
-      title: "O suporte respondeu ao chamado {{ticketRef}}",
+      title: "Resposta à sua solicitação de suporte ({{ticketRef}})",
       previewText: "Nova resposta em: {{title}}",
       greeting: "Oi, {{name}},",
-      intro: "O suporte respondeu ao seu chamado {{ticketRef}} ({{title}}):",
-      cta: "Abrir seu chamado",
+      intro:
+        'Nossa equipe de suporte respondeu à sua solicitação "{{title}}" ({{ticketRef}}). Nossa resposta:',
+      cta: "Ver a resposta do suporte",
       answerHint:
-        "Responda na página do chamado ou responda a este e-mail mantendo o número do chamado no assunto.",
+        "Ficou com dúvida? Responda a este e-mail ou na página do chamado. O número {{ticketRef}} fica no assunto, assim sua resposta cai no chamado certo.",
     },
     userMessage: {
       subject: "{{tag}} Nova mensagem de {{name}}: {{title}}",

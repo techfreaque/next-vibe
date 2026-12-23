@@ -8,12 +8,13 @@ export const translations: typeof enTranslations = {
   sent: "E-mails envoyés",
   skipped: "Ignorés",
   mail: {
-    subject: "Les crédits gratuits sont de retour sur {{appName}}",
-    preview: "La prochaine heure de capacité gratuite vient d'ouvrir.",
+    subject: "Vous pouvez de nouveau discuter gratuitement sur {{appName}}",
+    preview: "Vos chats vous attendent là où vous les avez laissés.",
     greeting: "Bonjour {{name}},",
-    body: "La prochaine heure de capacité gratuite vient d'ouvrir sur {{appName}}. Vos chats vous attendent là où vous les avez laissés.",
-    button: "Retour au chat",
-    plan: "Marre d'attendre ? Un forfait passe outre toutes les limites gratuites : {{planPrice}} par mois pour {{planCredits}} crédits.",
+    body: "L'usage gratuit de {{appName}} est de nouveau disponible. Vous pouvez reprendre votre chat là où vous l'avez laissé.",
+    button: "Continuer à discuter gratuitement",
+    plan: "Vous préférez choisir vous-même quand discuter, sans attendre la prochaine ouverture gratuite ? Avec un abonnement à {{planPrice}} par mois, vous recevez {{planCredits}} crédits et discutez sans dépendre des attentes de l'usage gratuit. Vous continuez à consommer des crédits, selon le modèle choisi.",
+    planLink: "Voir les abonnements",
     footer:
       "Vous recevez cet e-mail une seule fois, parce que vous l'avez demandé dans le chat.",
   },
