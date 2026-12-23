@@ -623,4 +623,11 @@ describe("buildMemoriesDir - pinned excerpt budget", () => {
     expect(lengths[10]).toBe(300);
     expect(dir.children.at(-1)?.path).toBe("/memories/recent.md");
   });
+
+  it("clarifies that /skills/ only edits existing custom skills and new ones use skill-create", () => {
+    const out = renderCortexFragment(makeData());
+    expect(out).toContain(
+      "/skills/ (existing custom skills only; create new skills with `skill-create`)",
+    );
+  });
 });
