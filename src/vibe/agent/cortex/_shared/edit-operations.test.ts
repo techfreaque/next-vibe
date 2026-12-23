@@ -51,6 +51,34 @@ describe("applyTolerantFindReplace", () => {
     });
   });
 
+  it("accepts a unique match that differs only in ellipsis characters", () => {
+    const file = "# Notes\n\nWaiting… done.\n";
+    const result = applyTolerantFindReplace(
+      file,
+      "Waiting... done.",
+      "Finished.",
+    );
+    expect(result).toEqual({
+      content: "# Notes\n\nFinished.\n",
+      replacements: 1,
+      tolerant: true,
+    });
+  });
+
+  it("accepts double-escaped newline literals when uniquely matching", () => {
+    const file = "# Notes\n\nLine one\nLine two\n";
+    const result = applyTolerantFindReplace(
+      file,
+      "Line one\\nLine two",
+      "Line A\\nLine B",
+    );
+    expect(result).toEqual({
+      content: "# Notes\n\nLine A\nLine B\n",
+      replacements: 1,
+      tolerant: true,
+    });
+  });
+
   it("strips copied line-number prefixes from closestLines when uniquely matching", () => {
     const file = ["# Profile", "Name: Sam", "Likes green tea", "Lives in Graz"].join("\n");
     const result = applyTolerantFindReplace(

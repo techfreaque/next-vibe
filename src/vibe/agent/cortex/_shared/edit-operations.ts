@@ -66,13 +66,27 @@ function buildTolerantPattern(trimmed: string): RegExp {
   const pattern = trimmed
     .split(/\s+/)
     .map((token) =>
-      escapeRegExp(token).replace(
-        /['"\u2018\u2019\u201C\u201D\-\u2013\u2014]/g,
-        (char) => TYPOGRAPHIC_CLASS[char] ?? char,
-      ),
+      escapeRegExp(token)
+        .replace(/\\\.\\\.\\\.|\u2026/g, "(?:\\.{3}|\u2026)")
+        .replace(
+          /['"\u2018\u2019\u201C\u201D\-\u2013\u2014]/g,
+          (char) => TYPOGRAPHIC_CLASS[char] ?? char,
+        ),
     )
     .join("\\s+");
   return new RegExp(pattern, "g");
+}
+
+function unescapeLiteralWhitespace(text: string): string {
+  return text.replaceAll("\\n", "\n").replaceAll("\\t", "\t");
+}
+
+function hasDoubleEscapedWhitespace(content: string, find: string): boolean {
+  return (
+    !find.includes("\n") &&
+    (find.includes("\\n") || find.includes("\\t")) &&
+    !content.includes("\\n")
+  );
 }
 
 function matchTolerant(content: string, candidate: string): RegExpMatchArray[] {
@@ -86,8 +100,9 @@ function matchTolerant(content: string, candidate: string): RegExpMatchArray[] {
 /**
  * Find-and-replace that also accepts the model's text when it differs from
  * the file only in whitespace (spaces, tabs, line endings, indentation),
- * typographic quotes/dashes, or `N: ` line-number prefixes copied from
- * `closestLines`, and only when that tolerant text occurs exactly once.
+ * typographic quotes/dashes/ellipsis, double-escaped `\n`/`\t` literals, or
+ * `N: ` line-number prefixes copied from `closestLines`, and only when that
+ * tolerant text occurs exactly once.
  * Prod 2026-12-19: 3 of 27 "Text not found" cortex-edit calls matched the
  * file once whitespace was normalized. Exact matches keep replace-all.
  */
@@ -100,9 +115,21 @@ export function applyTolerantFindReplace(
   if (exact.replacements > 0) {
     return { ...exact, tolerant: false };
   }
+  let effectiveReplace = replace;
   let matches = matchTolerant(content, find);
   if (matches.length === 0 && hasLineNumberPrefixes(find)) {
     matches = matchTolerant(content, stripLineNumberPrefixes(find));
+  }
+  if (matches.length === 0 && hasDoubleEscapedWhitespace(content, find)) {
+    const unescapedFind = unescapeLiteralWhitespace(find);
+    matches = matchTolerant(content, unescapedFind);
+    if (
+      matches.length === 1 &&
+      !replace.includes("\n") &&
+      (replace.includes("\\n") || replace.includes("\\t"))
+    ) {
+      effectiveReplace = unescapeLiteralWhitespace(replace);
+    }
   }
   const only = matches.length === 1 ? matches[0] : undefined;
   if (only?.index === undefined) {
@@ -111,7 +138,7 @@ export function applyTolerantFindReplace(
   return {
     content:
       content.slice(0, only.index) +
-      replace +
+      effectiveReplace +
       content.slice(only.index + only[0].length),
     replacements: 1,
     tolerant: true,
@@ -141,6 +168,12 @@ export function diagnoseFindMiss(
     tolerantMatches = matchTolerant(
       content,
       stripLineNumberPrefixes(find),
+    ).length;
+  }
+  if (tolerantMatches === 0 && hasDoubleEscapedWhitespace(content, find)) {
+    tolerantMatches = matchTolerant(
+      content,
+      unescapeLiteralWhitespace(find),
     ).length;
   }
   return {
