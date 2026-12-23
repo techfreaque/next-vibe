@@ -395,19 +395,20 @@ export const translations = {
     },
     // User confirmation email
     user_confirmation: {
-      title: "We've Received Your Message!",
-      subject: "Thank You for Contacting {{appName}}",
-      previewText: "We've received your message and will get back to you soon.",
+      title: "Message received",
+      subject: "We got your message",
+      previewText:
+        "Thea, our AI assistant, answers first. A human steps in when needed.",
       greeting: "Hi {{name}},",
       thankYou: "Thank you for reaching out to {{appName}}!",
       confirmation:
-        "Your message reached us. A human reads every one, and we reply as soon as we can.",
+        "Thea, our AI assistant, reads your message and usually answers right away. If your request needs a human, we take over and write back by mail. You don't have to do anything. To add details, just reply to this mail.",
       yourMessage: "Your Message",
       subject_label: "Subject",
       message_label: "Message",
       whatHappensNext: "What Happens Next?",
-      step1: "A human reads your message",
-      step2: "We reply as soon as we can",
+      step1: "Thea, our AI assistant, reads and answers",
+      step2: "A human steps in when your request needs one",
       step3: "We'll work together to address your needs",
       needUrgentHelp: "Need Urgent Help?",
       urgentHelpInfo:

@@ -398,20 +398,20 @@ export const translations: typeof enTranslations = {
     },
     // User confirmation email
     user_confirmation: {
-      title: "Otrzymaliśmy Twoją wiadomość!",
-      subject: "Dziękujemy za kontakt z {{appName}}",
+      title: "Wiadomość dotarła",
+      subject: "Twoja wiadomość jest u nas",
       previewText:
-        "Otrzymaliśmy Twoją wiadomość i wkrótce się z Tobą skontaktujemy.",
+        "Najpierw odpowiada Thea, nasza asystentka AI. Gdy trzeba, wchodzi człowiek.",
       greeting: "Cześć {{name}},",
       thankYou: "Dziękujemy za skontaktowanie się z {{appName}}!",
       confirmation:
-        "Twoja wiadomość do nas dotarła. Każdą czyta człowiek, a odpowiadamy najszybciej, jak możemy.",
+        "Thea, nasza asystentka AI, czyta Twoją wiadomość i zwykle odpowiada od razu. Jeśli sprawa wymaga człowieka, przejmujemy ją i piszemy do Ciebie mailem. Nie musisz nic robić. Chcesz coś dodać? Odpowiedz na tego maila.",
       yourMessage: "Twoja wiadomość",
       subject_label: "Temat",
       message_label: "Wiadomość",
       whatHappensNext: "Co dalej?",
-      step1: "Człowiek czyta Twoje zapytanie",
-      step2: "Odpowiemy najszybciej, jak możemy",
+      step1: "Thea, nasza asystentka AI, czyta i odpowiada",
+      step2: "Gdy sprawa tego wymaga, przejmuje ją człowiek",
       step3: "Wspólnie zajmiemy się Twoimi potrzebami",
       needUrgentHelp: "Potrzebujesz pilnej pomocy?",
       urgentHelpInfo: "Na wiele pytań od razu odpowiada nasze centrum pomocy.",

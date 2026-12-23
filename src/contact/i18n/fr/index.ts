@@ -406,20 +406,20 @@ export const translations: typeof enTranslations = {
     },
     // User confirmation email
     user_confirmation: {
-      title: "Votre message est bien arrivé !",
-      subject: "Merci d'avoir contacté {{appName}}",
+      title: "Message reçu",
+      subject: "Votre message est arrivé",
       previewText:
-        "Nous avons bien reçu votre message et vous répondons rapidement.",
+        "Thea, notre assistante IA, répond en premier. Si besoin, un humain prend le relais.",
       greeting: "Bonjour {{name}},",
       thankYou: "Merci d'avoir écrit à {{appName}} !",
       confirmation:
-        "Votre message est bien arrivé. Un humain lit chaque message, et nous répondons dès que possible.",
+        "Thea, notre assistante IA, lit votre message et répond en général tout de suite. Si votre demande exige un humain, nous prenons le relais et vous écrivons par e-mail. Vous n'avez rien à faire. Pour ajouter des précisions, répondez simplement à cet e-mail.",
       yourMessage: "Votre message",
       subject_label: "Objet",
       message_label: "Message",
       whatHappensNext: "Et maintenant ?",
-      step1: "Un humain lit votre demande",
-      step2: "Nous vous répondons dès que possible",
+      step1: "Thea, notre assistante IA, lit et répond",
+      step2: "Si votre demande l'exige, un humain prend le relais",
       step3: "Nous trouvons ensemble une réponse à votre besoin",
       needUrgentHelp: "Besoin d'aide urgente ?",
       urgentHelpInfo:

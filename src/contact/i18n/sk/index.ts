@@ -409,19 +409,20 @@ export const translations: typeof enTranslations = {
     },
     // User confirmation email
     user_confirmation: {
-      title: "Vašu správu sme dostali",
-      subject: "Ďakujeme, že ste kontaktovali {{appName}}",
-      previewText: "Vašu správu sme dostali a čoskoro sa vám ozveme.",
+      title: "Správa prišla",
+      subject: "Vaša správa je u nás",
+      previewText:
+        "Najprv odpovedá Thea, naša AI asistentka. Ak treba, zapojí sa človek.",
       greeting: "Dobrý deň, {{name}},",
       thankYou: "ďakujeme, že ste napísali tímu {{appName}}.",
       confirmation:
-        "Vaša správa je u nás. Každú správu číta človek a odpovieme hneď, ako budeme môcť.",
+        "Thea, naša AI asistentka, číta vašu správu a zvyčajne odpovie hneď. Ak vaša požiadavka potrebuje človeka, prevezmeme ju my a ozveme sa e-mailom. Nemusíte nič robiť. Ak chcete niečo doplniť, odpovedzte na tento e-mail.",
       yourMessage: "Vaša správa",
       subject_label: "Predmet",
       message_label: "Správa",
       whatHappensNext: "Čo bude nasledovať?",
-      step1: "Vašu správu si prečíta niekto z tímu",
-      step2: "Odpovieme hneď, ako budeme môcť",
+      step1: "Thea, naša AI asistentka, číta a odpovedá",
+      step2: "Ak to vaša požiadavka vyžaduje, zapojí sa človek",
       step3: "Spoločne sa pozrieme na to, čo potrebujete",
       needUrgentHelp: "Potrebujete pomoc hneď?",
       urgentHelpInfo: "V centre pomoci už nájdete odpovede na mnohé otázky.",

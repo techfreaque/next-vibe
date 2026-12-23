@@ -404,20 +404,20 @@ export const translations: typeof enTranslations = {
     },
     // User confirmation email
     user_confirmation: {
-      title: "Wir haben Ihre Nachricht erhalten!",
-      subject: "Vielen Dank für Ihre Kontaktaufnahme mit {{appName}}",
+      title: "Nachricht angekommen",
+      subject: "Deine Nachricht ist bei uns",
       previewText:
-        "Wir haben Ihre Nachricht erhalten und werden uns bald bei Ihnen melden.",
+        "Thea, unsere KI, antwortet zuerst. Wenn nötig, übernimmt ein Mensch.",
       greeting: "Hallo {{name}},",
       thankYou: "Vielen Dank, dass Sie sich an {{appName}} gewandt haben!",
       confirmation:
-        "Ihre Nachricht ist angekommen. Jede liest ein Mensch, und wir antworten so schnell wie möglich.",
+        "Thea, unsere KI-Assistentin, liest deine Nachricht und antwortet in der Regel gleich. Braucht dein Anliegen einen Menschen, übernehmen wir und melden uns per Mail. Du musst nichts tun. Willst du etwas ergänzen, antworte einfach auf diese Mail.",
       yourMessage: "Ihre Nachricht",
       subject_label: "Betreff",
       message_label: "Nachricht",
       whatHappensNext: "Wie geht es weiter?",
-      step1: "Ein Mensch liest Ihre Anfrage",
-      step2: "Wir antworten so schnell wie möglich",
+      step1: "Thea, unsere KI-Assistentin, liest und antwortet",
+      step2: "Braucht dein Anliegen einen Menschen, übernimmt einer von uns",
       step3: "Wir arbeiten gemeinsam an Ihrem Anliegen",
       needUrgentHelp: "Dringende Hilfe benötigt?",
       urgentHelpInfo: "Viele Fragen beantwortet unser Hilfecenter sofort.",
