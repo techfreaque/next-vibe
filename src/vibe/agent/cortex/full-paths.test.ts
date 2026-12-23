@@ -399,4 +399,40 @@ describe("Cortex full paths", () => {
     },
     TEST_TIMEOUT,
   );
+
+  it(
+    "resolves case-insensitive, underscore, and extensionless .md names on read and edit",
+    async () => {
+      expect(user, "setup failed").toBeTruthy();
+      const readRes = await read("/memories/protected/ZQ_PREFERENCES");
+      expect(readRes.success, readRes.success ? "" : readRes.message).toBe(
+        true,
+      );
+      if (readRes.success) {
+        expect(readRes.data.responsePath).toBe(NESTED_MEMORY);
+      }
+      const templateRes = await read("projects");
+      expect(
+        templateRes.success,
+        templateRes.success ? "" : templateRes.message,
+      ).toBe(true);
+      if (templateRes.success) {
+        expect(templateRes.data.responsePath).toBe(
+          "/memories/context/projects.md",
+        );
+      }
+      const editRes = await edit(
+        "/documents/notes/ZQ_PLAN",
+        "Edited content of",
+        "Leniently edited content of",
+      );
+      expect(editRes.success, editRes.success ? "" : editRes.message).toBe(
+        true,
+      );
+      if (editRes.success) {
+        expect(editRes.data.responsePath).toBe(NESTED_DOCUMENT);
+      }
+    },
+    TEST_TIMEOUT,
+  );
 });

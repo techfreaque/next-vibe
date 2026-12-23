@@ -355,3 +355,61 @@ it("distinguishes an absent file from an unavailable lookup in the HTTP log", as
     node.mockRestore();
   }
 });
+
+it("auto-resolves a unique lenient filename match in the exact same folder", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const canonicalPath = "/memories/context/meeting-notes.md";
+  const timestamp = new Date();
+  const node = spyOn(cortexRepository, "getNode")
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({
+      id: crypto.randomUUID(),
+      userId: user.id,
+      path: canonicalPath,
+      nodeType: CortexNodeType.FILE,
+      content: "Notes body",
+      size: 10,
+      viewType: null,
+      icon: null,
+      frontmatter: {},
+      tags: [],
+      sortOrder: 0,
+      embedding: null,
+      contentHash: null,
+      syncPolicy: null,
+      syncId: null,
+      protectionMode: CortexProtectionMode.NONE,
+      isDeleted: false,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    });
+  const removed = spyOn(
+    cortexRepository,
+    "getRemovedTemplatePaths",
+  ).mockResolvedValue(new Set());
+  const lookup = spyOn(cortexRepository, "findFilesByName").mockResolvedValue([
+    canonicalPath,
+  ]);
+  try {
+    const result = await CortexReadRepository.readFile({
+      userId: user.id,
+      user,
+      locale: defaultLocale,
+      path: "/memories/context/meeting_notes",
+      logger,
+      t,
+    });
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        responsePath: canonicalPath,
+        content: "Notes body",
+      },
+    });
+  } finally {
+    lookup.mockRestore();
+    removed.mockRestore();
+    node.mockRestore();
+  }
+});

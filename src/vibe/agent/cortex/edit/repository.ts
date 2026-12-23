@@ -622,7 +622,10 @@ export class CortexEditRepository {
       },
     });
     const only = candidates.length === 1 ? candidates[0] : undefined;
-    if (byName && only !== undefined) {
+    if (
+      only !== undefined &&
+      (byName || parentPath(only) === parentPath(path))
+    ) {
       return retry(only);
     }
     if (candidates.length === 0) {
@@ -642,7 +645,11 @@ export class CortexEditRepository {
               listTool: CORTEX_LIST_ALIAS,
             });
       let existingFiles: string[] = [];
-      if (platform === Platform.AI && !byName && roots.length > 0) {
+      if (
+        platform === Platform.AI &&
+        roots.length > 0 &&
+        parentPath(path) !== "/"
+      ) {
         try {
           const { ExecuteToolGuards } =
             await import("next-vibe/execute-tool/repository/guards");

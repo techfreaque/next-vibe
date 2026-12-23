@@ -600,10 +600,29 @@ export async function getVirtualTemplateEntries(
 }
 
 /**
+ * Canonicalize a filename for lenient lookup (case-insensitive, underscores
+ * and spaces treated like hyphens). Used only as a fallback when exact
+ * basename lookup finds nothing.
+ */
+export function normalizeLookupFileName(fileName: string): string {
+  return fileName.toLowerCase().replaceAll("_", "-").replaceAll(" ", "-");
+}
+
+function lenientLookupTargets(fileName: string): string[] {
+  const normalized = normalizeLookupFileName(fileName);
+  if (!fileName.includes(".")) {
+    return [normalized, `${normalized}.md`];
+  }
+  return [normalized];
+}
+
+/**
  * Every file named `fileName` under the given native roots (canonical
  * /memories, /documents): stored files plus platform templates that are
  * still virtual for this user. Canonical paths, sorted. Lets a read that
  * names only a filename find the one file it means, or list the candidates.
+ * Falls back to case-insensitive, hyphen/underscore-tolerant, and extensionless
+ * `.md` basename matching when no exact basename exists.
  */
 export async function findFilesByName(
   userId: string,
@@ -617,6 +636,13 @@ export async function findFilesByName(
   const suffix = `/${fileName}`;
   const underRoots = (candidate: string): boolean =>
     roots.some((root) => candidate.startsWith(`${root}/`));
+  const rootCondition = sql`(${sql.join(
+    roots.map(
+      (root) =>
+        sql`${cortexNodes.path} LIKE ${`${escapeLikePattern(root)}/%`} ESCAPE ${"\\"}`,
+    ),
+    sql` OR `,
+  )})`;
   const stored = await db
     .select({ path: cortexNodes.path })
     .from(cortexNodes)
@@ -626,21 +652,21 @@ export async function findFilesByName(
         eq(cortexNodes.nodeType, CortexNodeType.FILE),
         eq(cortexNodes.isDeleted, false),
         sql`right(${cortexNodes.path}, ${suffix.length}) = ${suffix}`,
-        sql`(${sql.join(
-          roots.map(
-            (root) =>
-              sql`${cortexNodes.path} LIKE ${`${escapeLikePattern(root)}/%`} ESCAPE ${"\\"}`,
-          ),
-          sql` OR `,
-        )})`,
+        rootCondition,
       ),
     );
   const found = new Set(stored.map((row) => row.path));
   const { getAllTemplates } = await import("./seeds/templates");
-  const templatePaths = getAllTemplates(locale)
-    .map((item) => item.path)
-    .filter((path) => path.endsWith(suffix) && underRoots(path));
-  if (templatePaths.length > 0) {
+  const allTemplates = getAllTemplates(locale);
+  const addMatchingTemplates = async (
+    matcher: (path: string) => boolean,
+  ): Promise<void> => {
+    const templatePaths = allTemplates
+      .map((item) => item.path)
+      .filter((path) => matcher(path) && underRoots(path));
+    if (templatePaths.length === 0) {
+      return;
+    }
     // A row at a template path (written, moved away or deleted) replaces it.
     const rows = await db
       .select({ path: cortexNodes.path })
@@ -657,7 +683,36 @@ export async function findFilesByName(
         found.add(path);
       }
     }
+  };
+  await addMatchingTemplates((path) => path.endsWith(suffix));
+  if (found.size > 0) {
+    return [...found].toSorted();
   }
+  // Lenient fallback: models often omit `.md`, mix `_`/`-`, or vary casing
+  // when referencing a Cortex file (prod Ns80LxqKzw0VPAtE / mgKf0V_hjsAFtC0C).
+  const targets = lenientLookupTargets(fileName);
+  const targetSet = new Set(targets);
+  const lenientStored = await db
+    .select({ path: cortexNodes.path })
+    .from(cortexNodes)
+    .where(
+      and(
+        eq(cortexNodes.userId, userId),
+        eq(cortexNodes.nodeType, CortexNodeType.FILE),
+        eq(cortexNodes.isDeleted, false),
+        sql`lower(replace(replace(regexp_replace(${cortexNodes.path}, '^.*/', ''), '_', '-'), ' ', '-')) IN (${sql.join(
+          targets.map((target) => sql`${target}`),
+          sql`, `,
+        )})`,
+        rootCondition,
+      ),
+    );
+  for (const row of lenientStored) {
+    found.add(row.path);
+  }
+  await addMatchingTemplates((path) =>
+    targetSet.has(normalizeLookupFileName(basename(path))),
+  );
   return [...found].toSorted();
 }
 

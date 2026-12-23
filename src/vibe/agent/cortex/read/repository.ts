@@ -554,7 +554,10 @@ export class CortexReadRepository {
       },
     });
     const only = candidates.length === 1 ? candidates[0] : undefined;
-    if (byName && only !== undefined) {
+    if (
+      only !== undefined &&
+      (byName || parentPath(only) === parentPath(path))
+    ) {
       const resolved = await CortexReadRepository.readFile({
         userId,
         user,

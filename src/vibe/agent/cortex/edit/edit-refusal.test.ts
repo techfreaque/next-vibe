@@ -285,3 +285,67 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
     byName.mockRestore();
   }
 });
+
+it("suggests sibling files under the mount root when an AI byName edit misses", async () => {
+  const user: JwtPrivatePayloadType = {
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    isPublic: false,
+    roles: [UserPermissionRole.CUSTOMER],
+  };
+  const existingFile = "/documents/real-plan.md";
+  const getNode = spyOn(cortexRepository, "getNode").mockResolvedValue(null);
+  const templates = spyOn(
+    cortexRepository,
+    "getVirtualTemplateEntries",
+  ).mockResolvedValue([]);
+  const byName = spyOn(cortexRepository, "findFilesByName").mockResolvedValue(
+    [],
+  );
+  const listFiles = spyOn(
+    cortexRepository,
+    "listChildFilePaths",
+  ).mockResolvedValue([existingFile]);
+  const mayList = spyOn(ExecuteToolGuards, "isToolCallable").mockResolvedValue(
+    true,
+  );
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  try {
+    const missed = await CortexEditRepository.editFile({
+      user,
+      userId: user.id,
+      locale: defaultLocale,
+      path: "/documents/missing-plan.md",
+      find: "Before",
+      replace: "After",
+      logger,
+      t,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+      platform: Platform.AI,
+    });
+    expect(missed).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    if (!missed.success) {
+      expect(missed.message).toContain(existingFile);
+      expect(httpFailureSource(missed)).toEqual({
+        stage: "handler-result",
+        denialCode: "cortex-edit-target-not-found",
+        evidence: {
+          reason: "no-filename-match",
+          byName: true,
+          suggestedFileCount: 1,
+        },
+      });
+    }
+    expect(listFiles).toHaveBeenCalledWith(user.id, "/documents", 12);
+  } finally {
+    getNode.mockRestore();
+    templates.mockRestore();
+    byName.mockRestore();
+    listFiles.mockRestore();
+    mayList.mockRestore();
+  }
+});
