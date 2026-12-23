@@ -184,6 +184,7 @@ import {
 } from "./finalize";
 import {
   chatSamplingParams,
+  classifySdkOutputChunk,
   endLoopNeedsAnswerStep,
   isAnswerHousekeepingCall,
   isThreadRenameCall,
@@ -1780,13 +1781,45 @@ export class StreamLoop implements StreamLoopState {
       };
     }
 
+    const tightOutputBudget =
+      initialMaxOutputTokens !== undefined && initialMaxOutputTokens <= 16_384;
+
     if (
       modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
       modelConfig.providerModel === "glm-5.3-uncensored"
     ) {
       // GLM defaults to max effort. Production length finishes contained
-      // reasoning but no answer. Use its balanced effort mode on this route.
-      providerOptions["openaiCompatible"] = { reasoningEffort: "high" };
+      // reasoning but no answer. Use its balanced effort mode on this route,
+      // and drop to low when a tight credit/context cap would otherwise be
+      // spent entirely on hidden reasoning (prod 2026-12-22 5kXJAHw0mNyK7L9i).
+      providerOptions["openaiCompatible"] = {
+        reasoningEffort: tightOutputBudget ? "low" : "high",
+      };
+    }
+
+    if (
+      tightOutputBudget &&
+      modelConfig.apiProvider === ApiProvider.NANO_GPT &&
+      modelConfig.providerModel === "google/gemini-4-neon"
+    ) {
+      // Tight free-tier output caps on Gemini 4 Neon were consumed entirely
+      // by hidden reasoning with finishReason "length" and 0 answer chars
+      // (prod 2026-12-22 yOGZU_Vz2yql6HBV).
+      providerOptions["openaiCompatible"] = { reasoningEffort: "low" };
+    }
+
+    if (
+      tightOutputBudget &&
+      modelConfig.apiProvider === ApiProvider.OPENROUTER &&
+      modelConfig.providerModel === "moonshotai/kimi-k3"
+    ) {
+      // Tight free-tier output caps on Kimi K3 were consumed entirely by
+      // hidden reasoning with finishReason "length" and 0 answer chars
+      // (prod 2026-12-22 HKT1MFg07Ek0EjzT).
+      providerOptions["openrouter"] = {
+        ...providerOptions["openrouter"],
+        reasoning: { effort: "low" },
+      };
     }
 
     // Record the time the request is sent to the model - used for true TTFT calculation
@@ -1825,8 +1858,11 @@ export class StreamLoop implements StreamLoopState {
       (!headless || relayReceiver === true)
     ) {
       // Flash defaults to max effort. Use high in interactive chat to
-      // reduce the time this route spends reasoning before answering.
-      providerOptions["openaiCompatible"] = { reasoningEffort: "high" };
+      // reduce the time this route spends reasoning before answering, and
+      // low when a tight output cap leaves little room for reasoning.
+      providerOptions["openaiCompatible"] = {
+        reasoningEffort: tightOutputBudget ? "low" : "high",
+      };
     }
     ctx.creditBudgetOutputTokens = initialMaxOutputTokens ?? null;
     const { nativeSession, tools: nativeTools, activeToolNames } = this.p;
@@ -1884,14 +1920,9 @@ export class StreamLoop implements StreamLoopState {
         this.p.timing?.startStep(stepNumber);
       },
       onChunk: ({ chunk }): void => {
-        if (
-          chunk.type === "tool-call" ||
-          chunk.type === "file" ||
-          (chunk.type === "tool-input-delta" && chunk.delta.length > 0) ||
-          ((chunk.type === "text-delta" || chunk.type === "reasoning-delta") &&
-            chunk.text.length > 0)
-        ) {
-          this.p.timing?.recordSdkOutput(chunk.type === "tool-call");
+        const isToolOutput = classifySdkOutputChunk(chunk);
+        if (isToolOutput !== null) {
+          this.p.timing?.recordSdkOutput(isToolOutput);
         }
       },
       onLanguageModelCallStart: ({
@@ -2409,15 +2440,9 @@ export class StreamLoop implements StreamLoopState {
             this.p.timing?.startStep(recoveryStepOffset + stepNumber);
           },
           onChunk: ({ chunk }): void => {
-            if (
-              chunk.type === "tool-call" ||
-              chunk.type === "file" ||
-              (chunk.type === "tool-input-delta" && chunk.delta.length > 0) ||
-              ((chunk.type === "text-delta" ||
-                chunk.type === "reasoning-delta") &&
-                chunk.text.length > 0)
-            ) {
-              this.p.timing?.recordSdkOutput(chunk.type === "tool-call");
+            const isToolOutput = classifySdkOutputChunk(chunk);
+            if (isToolOutput !== null) {
+              this.p.timing?.recordSdkOutput(isToolOutput);
             }
           },
           onLanguageModelCallStart: ({

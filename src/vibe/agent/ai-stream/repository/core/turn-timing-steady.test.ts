@@ -13,6 +13,7 @@ import {
 import { SearchProvider } from "../../../web-search/enum";
 import { recordWebSearchTurnTiming } from "../../../web-search/turn-timing-evidence";
 import { ChatModelId } from "../../models";
+import { classifySdkOutputChunk } from "../loop/helpers";
 import {
   expectedOwnMediaToolMs,
   expectedVideoClipMs,
@@ -2479,6 +2480,73 @@ it.each([false, true])(
     }
   },
 );
+
+it("attributes a buffered native tool call whose SDK gap ends on tool-input-delta before tool-call (Qrep9CwCN3rTtskA)", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const attempt = timing.startAttempt(undefined, {
+      apiProvider: "openrouter",
+      providerModel: "moonshotai/kimi-k3",
+    });
+    now = 1_317;
+    attempt?.headers(200, "gen-1797982158-fixture");
+    attempt?.observeRead(512, now, "chunk");
+    for (now = 1_852; now < 78_149; now += 350) {
+      attempt?.wireOutput("reasoning");
+      const flag = classifySdkOutputChunk({
+        type: "reasoning-delta",
+        text: "r",
+      });
+      if (flag !== null) {
+        timing.recordSdkOutput(flag);
+      }
+    }
+    for (now = 78_149; now <= 109_759; now += 25) {
+      attempt?.wireOutput("tool-input");
+    }
+    attempt?.end("eof");
+    // Buffered tool-call flush emits tool-input-delta immediately before tool-call.
+    now = 109_811;
+    const deltaFlag = classifySdkOutputChunk({
+      type: "tool-input-delta",
+      delta: '{"toolName":"cortex-write","input":{}}',
+    });
+    expect(deltaFlag).toBe(true);
+    timing.recordSdkOutput(deltaFlag ?? false);
+    now = 109_812;
+    const callFlag = classifySdkOutputChunk({ type: "tool-call" });
+    expect(callFlag).toBe(true);
+    timing.recordSdkOutput(callFlag ?? false);
+
+    timing.recordOutputChars("reasoning", 19_214);
+    timing.recordOutputChars("toolInput", 6_106);
+    timing.sdkStepEnded(0, 109_906, 109_823, {}, {
+      toolCalls: [],
+      content: [],
+      providerCompletion: {
+        hasText: false,
+        finishReason: "tool-calls",
+        outputTokens: 8_813,
+        reasoningTokens: 6_139,
+        firstOutputMs: 1_852,
+        longestOutputGapMs: 31_668,
+      },
+    });
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.KIMI_K3,
+      "openrouter",
+      "run-fixture",
+    );
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    clock.mockRestore();
+  }
+});
 
 it("names text we held back as our slow phase, not the vendor's first output", () => {
   // Prod 2026-12-19 4P9fw0YC: Uncensored LM sent text 3.7 s after the

@@ -501,3 +501,34 @@ export function buildSyntheticToolCall(
     callbackMode: "wait",
   };
 }
+
+/**
+ * Classifies an AI SDK stream chunk for turn-timing output-gap attribution.
+ * Returns `null` for non-output chunks, `true` for native tool output chunks
+ * (`tool-call` or non-empty `tool-input-delta`), and `false` for other visible
+ * output (`text-delta`, `reasoning-delta`, `file`).
+ *
+ * Buffered native tool calls flush `tool-input-delta` immediately before
+ * `tool-call`; counting both as tool output ensures the preceding SDK gap is
+ * attributed to the observed wire `tool-input` tail rather than `held-output`
+ * (prod 2026-12-22 Qrep9CwCN3rTtskA).
+ */
+export function classifySdkOutputChunk(chunk: {
+  type: string;
+  delta?: string;
+  text?: string;
+}): boolean | null {
+  if (chunk.type === "tool-call") {
+    return true;
+  }
+  if (chunk.type === "tool-input-delta") {
+    return chunk.delta && chunk.delta.length > 0 ? true : null;
+  }
+  if (chunk.type === "file") {
+    return false;
+  }
+  if (chunk.type === "text-delta" || chunk.type === "reasoning-delta") {
+    return chunk.text && chunk.text.length > 0 ? false : null;
+  }
+  return null;
+}

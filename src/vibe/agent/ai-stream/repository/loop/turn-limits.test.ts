@@ -2297,7 +2297,7 @@ it("corrects a rejected callback mode without rejecting the rename input", async
 it("shows the correct envelope for a recursive execute-tool call", async () => {
   const recursive = {
     toolName: "execute-tool",
-    input: { title: "private fixture title" },
+    input: { query: "private fixture" },
     callbackMode: "endLoop",
   };
   const { loop, dispatch, stored, requestBodies, warnings } = makeRenameReplay([
@@ -4801,6 +4801,75 @@ it("sends high reasoning effort on OpenUncensored's flagship GLM route", async (
     reasoning_effort: "high",
   });
   expect(notice).not.toHaveBeenCalled();
+});
+
+it("lowers reasoning effort under tight free-tier output caps on GLM 5.3, Gemini 4 Neon, and Kimi K3 (5kXJAHw0mNyK7L9i, yOGZU_Vz2yql6HBV, HKT1MFg07Ek0EjzT)", async () => {
+  const cases = [
+    {
+      modelId: ChatModelId.GLM_5_3_UNCENSORED,
+      provider: ApiProvider.OPENUNCENSORED,
+      creditBalance: 2,
+      expected: { model: "glm-5.3-uncensored", reasoning_effort: "low" },
+    },
+    {
+      modelId: ChatModelId.GEMINI_4_NEON,
+      provider: ApiProvider.NANO_GPT,
+      creditBalance: 10,
+      expected: { model: "google/gemini-4-neon", reasoning_effort: "low" },
+    },
+    {
+      modelId: ChatModelId.KIMI_K3,
+      provider: ApiProvider.OPENROUTER,
+      creditBalance: 10,
+      expected: {
+        model: "moonshotai/kimi-k3",
+        reasoning: { effort: "low" },
+      },
+    },
+  ] as const;
+
+  for (const entry of cases) {
+    const modelConfig = chatModelOptionsPool.find(
+      (candidate) =>
+        candidate.id === entry.modelId &&
+        candidate.apiProvider === entry.provider,
+    );
+    if (!modelConfig) {
+      expect.unreachable(`missing ${entry.provider}:${entry.modelId} route`);
+    }
+    const { loop, notice, replay, requestBodies } = makeToolLoop({
+      modelConfig,
+      creditBalance: entry.creditBalance,
+      finalAnswerAfter: 1,
+    });
+    if (entry.provider === ApiProvider.OPENROUTER) {
+      const router = createOpenRouter({
+        apiKey: "fixture",
+        fetch: Object.assign(
+          async (
+            input: RequestInfo | URL,
+            init?: RequestInit,
+          ): Promise<Response> =>
+            new Response((await replay(input, init)).body, {
+              headers: { "content-type": "text/event-stream" },
+            }),
+          { preconnect: fetch.preconnect },
+        ),
+      });
+      loop.p.provider = {
+        chat: (modelId): ReturnType<typeof router.chat> => router.chat(modelId),
+      };
+    }
+    loop.p.freeTierReservationId = crypto.randomUUID();
+
+    await loop.run();
+
+    expect(requestBodies).toHaveLength(1);
+    const body = JSON.parse(requestBodies[0] ?? "{}");
+    expect(body).toMatchObject(entry.expected);
+    expect(body.max_tokens).toBeLessThanOrEqual(16_384);
+    expect(notice).not.toHaveBeenCalled();
+  }
 });
 
 it("reserves for the host it pins when the host costs more than the listed OpenUncensored route", async () => {
