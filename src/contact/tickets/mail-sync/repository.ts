@@ -2,6 +2,8 @@
 
 import "server-only";
 
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
+
 import { and, eq, gte, inArray, isNotNull, or } from "drizzle-orm";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -59,6 +61,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
 /** Same cap as the title rendered from the opening ticket message. */
 const TICKET_TITLE_MAX_CHARS = 120;
+/** Yield between header batches so large mailboxes do not block the event loop. */
+const HEADER_YIELD_BATCH = 50;
+/** Chunk size for SQL IN(...) lookups to keep Drizzle query assembly bounded. */
+const SQL_IN_BATCH_SIZE = 100;
 
 export interface MailSyncDeps {
   loadMailboxes: (logger: EndpointLogger) => Promise<SupportMailbox[]>;
@@ -198,14 +204,74 @@ async function loadTicketIndex(since: Date): Promise<TicketIndex> {
   return index;
 }
 
+async function loadFiledMessageIds(
+  headers: readonly MailHeaderInfo[],
+): Promise<Set<string>> {
+  const uniqueIds = new Set<string>();
+  for (let i = 0; i < headers.length; i++) {
+    if (i > 0 && i % HEADER_YIELD_BATCH === 0) {
+      await yieldToEventLoop();
+    }
+    const messageId = headers[i]?.messageId;
+    if (messageId) {
+      uniqueIds.add(messageId);
+    }
+  }
+  const ids = [...uniqueIds];
+  const filed = new Set<string>();
+  for (let offset = 0; offset < ids.length; offset += SQL_IN_BATCH_SIZE) {
+    if (offset > 0) {
+      await yieldToEventLoop();
+    }
+    const batch = ids.slice(offset, offset + SQL_IN_BATCH_SIZE);
+    const rows = await db
+      .select({ id: contactTicketMessages.sourceMessageId })
+      .from(contactTicketMessages)
+      .where(inArray(contactTicketMessages.sourceMessageId, batch));
+    for (const row of rows) {
+      if (row.id) {
+        filed.add(row.id);
+      }
+    }
+  }
+  return filed;
+}
+
 /** Adds tickets the mails name by tag or thread that the index lacks. */
 async function extendTicketIndex(
   index: TicketIndex,
   headers: readonly MailHeaderInfo[],
 ): Promise<Map<string, string>> {
-  const references = [...new Set(headers.flatMap((h) => h.references))];
+  const referenceSet = new Set<string>();
+  const missingNumberSet = new Set<number>();
+  for (let i = 0; i < headers.length; i++) {
+    if (i > 0 && i % HEADER_YIELD_BATCH === 0) {
+      await yieldToEventLoop();
+    }
+    const header = headers[i];
+    if (!header) {
+      continue;
+    }
+    for (const reference of header.references) {
+      referenceSet.add(reference);
+    }
+    for (const num of ticketSubjectNumbers(header.subject)) {
+      if (!index.number(num)) {
+        missingNumberSet.add(num);
+      }
+    }
+  }
+  const references = [...referenceSet];
   const threads = new Map<string, string>();
-  if (references.length > 0) {
+  for (
+    let offset = 0;
+    offset < references.length;
+    offset += SQL_IN_BATCH_SIZE
+  ) {
+    if (offset > 0) {
+      await yieldToEventLoop();
+    }
+    const batch = references.slice(offset, offset + SQL_IN_BATCH_SIZE);
     const rows = await db
       .select({
         messageId: contactTicketMessages.sourceMessageId,
@@ -215,7 +281,7 @@ async function extendTicketIndex(
       .where(
         and(
           isNotNull(contactTicketMessages.sourceMessageId),
-          inArray(contactTicketMessages.sourceMessageId, references),
+          inArray(contactTicketMessages.sourceMessageId, batch),
         ),
       );
     for (const row of rows) {
@@ -224,29 +290,42 @@ async function extendTicketIndex(
       }
     }
   }
-  const missingNumbers = [
-    ...new Set(
-      headers
-        .flatMap((h) => ticketSubjectNumbers(h.subject))
-        .filter((n) => !index.number(n)),
-    ),
-  ];
-  const missingIds = [...new Set(threads.values())].filter(
-    (id) => !index.id(id),
-  );
-  if (missingNumbers.length > 0 || missingIds.length > 0) {
+  const missingNumbers = [...missingNumberSet];
+  for (
+    let offset = 0;
+    offset < missingNumbers.length;
+    offset += SQL_IN_BATCH_SIZE
+  ) {
+    if (offset > 0) {
+      await yieldToEventLoop();
+    }
+    const batch = missingNumbers.slice(offset, offset + SQL_IN_BATCH_SIZE);
     const rows = await db
       .select({ contact: contacts, accountEmail: users.email })
       .from(contacts)
       .leftJoin(users, eq(users.id, contacts.userId))
-      .where(
-        or(
-          missingNumbers.length > 0
-            ? inArray(contacts.ticketNumber, missingNumbers)
-            : undefined,
-          missingIds.length > 0 ? inArray(contacts.id, missingIds) : undefined,
-        ),
-      );
+      .where(inArray(contacts.ticketNumber, batch));
+    for (const row of rows) {
+      index.add(row.contact, row.accountEmail);
+    }
+  }
+  const missingIds = [...new Set(threads.values())].filter(
+    (id) => !index.id(id),
+  );
+  for (
+    let offset = 0;
+    offset < missingIds.length;
+    offset += SQL_IN_BATCH_SIZE
+  ) {
+    if (offset > 0) {
+      await yieldToEventLoop();
+    }
+    const batch = missingIds.slice(offset, offset + SQL_IN_BATCH_SIZE);
+    const rows = await db
+      .select({ contact: contacts, accountEmail: users.email })
+      .from(contacts)
+      .leftJoin(users, eq(users.id, contacts.userId))
+      .where(inArray(contacts.id, batch));
     for (const row of rows) {
       index.add(row.contact, row.accountEmail);
     }
@@ -428,19 +507,22 @@ export class SupportTicketMailSyncRepository {
         header.fromAddresses[0] === forwarder;
       const pick = async (headers: MailHeaderInfo[]): Promise<number[]> => {
         try {
-          const threads = await extendTicketIndex(index, headers);
-          const ids = headers.map((header) => header.messageId).filter(Boolean);
-          const filed = new Set<string | null>();
-          if (ids.length > 0) {
-            const rows = await db
-              .select({ id: contactTicketMessages.sourceMessageId })
-              .from(contactTicketMessages)
-              .where(inArray(contactTicketMessages.sourceMessageId, ids));
-            for (const row of rows) {
-              filed.add(row.id);
-            }
+          const filed = await loadFiledMessageIds(headers);
+          const unfiledHeaders = headers.filter(
+            (header) => !filed.has(header.messageId),
+          );
+          if (unfiledHeaders.length === 0) {
+            return [];
           }
-          for (const header of headers) {
+          const threads = await extendTicketIndex(index, unfiledHeaders);
+          for (let i = 0; i < unfiledHeaders.length; i++) {
+            if (i > 0 && i % HEADER_YIELD_BATCH === 0) {
+              await yieldToEventLoop();
+            }
+            const header = unfiledHeaders[i];
+            if (!header) {
+              continue;
+            }
             const contact = ticketFor(
               header,
               folder,
@@ -453,9 +535,6 @@ export class SupportTicketMailSyncRepository {
               intake &&
               header.fromAddresses.length === 1 &&
               !ownAddresses.has(header.fromAddresses[0] ?? "");
-            if (filed.has(header.messageId)) {
-              continue;
-            }
             if (reviewedMatches) {
               // A backfill reads only the reviewed message and ticket pairs.
               // A forward is the exception: the reviewed id is the original

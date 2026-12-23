@@ -1265,6 +1265,7 @@ export function visitMailSince(
       }
       const uids = [...found].toSorted((a, b) => a - b);
       const headers: MailHeaderInfo[] = [];
+      const byUid = new Map<number, MailHeaderInfo>();
       for (let offset = 0; offset < uids.length; offset += DATED_FETCH_BATCH) {
         phase = "fetch";
         const batch = await fetchRaw(
@@ -1273,13 +1274,14 @@ export function visitMailSince(
           DATED_HEADER_FIELDS,
         );
         phase = "parse";
-        headers.push(
-          ...(await parseInTurns(batch, (item) =>
-            parseMailHeaderInfo(item.uid, item.raw, item.receivedAt),
-          )),
+        const parsed = await parseInTurns(batch, (item) =>
+          parseMailHeaderInfo(item.uid, item.raw, item.receivedAt),
         );
+        for (const header of parsed) {
+          headers.push(header);
+          byUid.set(header.uid, header);
+        }
       }
-      const byUid = new Map(headers.map((header) => [header.uid, header]));
       const wanted = new Set(await pick(headers));
       const fetchUids = uids.filter((uid) => wanted.has(uid));
       for (let offset = 0; offset < fetchUids.length;) {

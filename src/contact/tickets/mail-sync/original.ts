@@ -1,5 +1,7 @@
 import "server-only";
 
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
+
 import {
   type MailHeaderInfo,
   visitMailSince,
@@ -8,6 +10,7 @@ import {
 import type { SupportMailbox } from "./mailboxes";
 
 const DAY_MS = 86_400_000;
+const HEADER_YIELD_BATCH = 50;
 
 /** Inline forwards can omit Message-ID and display the Date only to the minute. */
 export async function findOriginalHeader(
@@ -28,7 +31,14 @@ export async function findOriginalHeader(
       addresses: [sender],
     },
     async (headers) => {
-      for (const header of headers) {
+      for (let i = 0; i < headers.length; i++) {
+        if (i > 0 && i % HEADER_YIELD_BATCH === 0) {
+          await yieldToEventLoop();
+        }
+        const header = headers[i];
+        if (!header) {
+          continue;
+        }
         if (
           header.messageId &&
           header.fromAddresses.length === 1 &&

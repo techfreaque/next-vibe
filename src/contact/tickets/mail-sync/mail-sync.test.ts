@@ -806,6 +806,99 @@ describe("support ticket mail sync", () => {
     expect(again.success && again.data).toMatchObject({ answersFiled: 0, repliesFiled: 0 });
   });
 
+  it("yields to the event loop and chunks SQL lookups across large header batches", async () => {
+    withoutSystemMailbox();
+    stubSmtp();
+    const { id, ref } = await openTicket(`Mail sync large batch. ${stamp}`);
+    const noiseCount = 220;
+    const matchId = `<batch-match-${stamp}@example.com>`;
+    const matchRaw = mailClientReply(
+      ref,
+      "batch-match",
+      "Reply at the end of a large mailbox batch.",
+    );
+    const headers: Awaited<ReturnType<typeof parseMailHeaderInfo>>[] = [];
+    for (let i = 0; i < noiseCount; i++) {
+      headers.push({
+        uid: i + 1,
+        messageId: `<noise-${i}-${stamp}@example.com>`,
+        references: [`<ref-${i}-${stamp}@example.com>`],
+        fromName: null,
+        fromAddresses: ["newsletter@other.example.com"],
+        recipientAddresses: ["other@other.example.com"],
+        subject: `Newsletter ${i}`,
+        date: minutesFromNow(1),
+      });
+    }
+    headers.push({
+      uid: noiseCount + 1,
+      messageId: matchId,
+      references: [],
+      fromName: "Max",
+      fromAddresses: ["support@example.com"],
+      recipientAddresses: [requesterEmail],
+      subject: `Re: [#${ref}] batch-match`,
+      date: minutesFromNow(1),
+    });
+
+    let macrotaskTicksDuringPick = 0;
+    SupportTicketMailSyncRepository.deps = {
+      loadMailboxes: async () => [supportMailbox],
+      now: () => new Date(),
+      visit: async (_config, options, pick, visit) => {
+        if (options.folder !== "sent") {
+          return { folder: options.folder, listed: 0 };
+        }
+        let picking = true;
+        const scheduleTick = (): void => {
+          if (!picking) {
+            return;
+          }
+          setImmediate(() => {
+            if (picking) {
+              macrotaskTicksDuringPick += 1;
+              scheduleTick();
+            }
+          });
+        };
+        scheduleTick();
+        const pickedUids = await pick(headers);
+        picking = false;
+        const pickedSet = new Set(pickedUids);
+        const matchedHeader = headers.at(-1);
+        if (matchedHeader && pickedSet.has(matchedHeader.uid)) {
+          await visit(matchedHeader, matchRaw);
+        }
+        return { folder: options.folder, listed: headers.length };
+      },
+    };
+
+    const first = await SupportTicketMailSyncRepository.run(
+      { dryRun: false, days: 2 },
+      adminCall(),
+      logger,
+      t,
+    );
+    expect(first.success, JSON.stringify(first)).toBe(true);
+    expect(first.success && first.data.repliesFiled).toBe(1);
+    expect(macrotaskTicksDuringPick).toBeGreaterThanOrEqual(4);
+    const messages = await thread(id);
+    expect(messages).toHaveLength(2);
+    expect(messages[1]?.body).toBe(
+      "Reply at the end of a large mailbox batch.",
+    );
+
+    const second = await SupportTicketMailSyncRepository.run(
+      { dryRun: false, days: 2 },
+      adminCall(),
+      logger,
+      t,
+    );
+    expect(second.success, JSON.stringify(second)).toBe(true);
+    expect(second.success && second.data.repliesFiled).toBe(0);
+    expect(await thread(id)).toHaveLength(2);
+  });
+
   it("fails clearly when no support mailbox is set up", async () => {
     SupportTicketMailSyncRepository.deps = {
       ...defaultMailSyncDeps,
