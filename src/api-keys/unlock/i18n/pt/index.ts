@@ -534,13 +534,13 @@ export const translations: typeof enTranslations = {
     approved: {
       subject: "Seu acesso à API foi liberado",
       greeting: "Olá, {{name}},",
-      body: "Sua identidade foi verificada. Você já pode usar todos os seus créditos pela API.",
+      body: "Sua verificação de identidade foi aprovada. A API agora roda com todos os seus créditos: os mesmos modelos sem censura do chat, com a sua própria chave.",
     },
     rejected: {
-      subject: "Sua verificação de documento não foi aprovada",
+      subject: "Verificação não aprovada. Seu chat continua funcionando.",
       greeting: "Olá, {{name}},",
-      body: "Não conseguimos confirmar a identidade do titular do cartão.",
-      next: "Na sua página de chaves de API você pode pedir que a gente revise essa decisão. Seus créditos continuam funcionando no chat.",
+      body: "Não conseguimos confirmar que o cartão é seu, então a API fica bloqueada por enquanto. Chat e créditos não mudam: você segue conversando sem censura como antes.",
+      next: "Você tem dois caminhos: recorra da decisão se o cartão era seu, ou pague com cripto e a API abre na hora.",
     },
     appealApproved: {
       subject: "Seu acesso à API está liberado",
@@ -551,11 +551,15 @@ export const translations: typeof enTranslations = {
       subject: "Seu pedido de revisão não foi aprovado",
       greeting: "Olá, {{name}},",
       body: "Analisamos seu pedido de revisão e não conseguimos liberar seu acesso à API.",
-      next: "Você pode enviar outro pedido a partir de {{date}} na sua página de chaves de API. Seus créditos continuam funcionando no chat.",
+      next: "A partir de {{date}} você pode enviar um novo pedido na página de chaves de API. Ou pague com cripto e a API abre na hora. Chat e créditos continuam funcionando.",
     },
     deleted:
       "Depois da decisão, apagamos a foto do seu documento e a selfie da nossa caixa de verificação.",
-    link: "Suas chaves de API: {{url}}",
+    cta: {
+      keys: "Abrir suas chaves de API",
+      appeal: "Recorrer da decisão",
+      crypto: "Pagar com cripto",
+    },
     idReview:
       "Pedimos para confirmar a identidade porque já usaram cartões roubados para comprar créditos. Nossa assistente de IA Thea conferiu o documento e a selfie com os dados do pagamento e do código de uso único.",
     appealReview:

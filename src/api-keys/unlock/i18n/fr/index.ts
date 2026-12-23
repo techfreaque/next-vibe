@@ -542,13 +542,13 @@ export const translations: typeof enTranslations = {
     approved: {
       subject: "Votre accès API est débloqué",
       greeting: "Bonjour {{name}},",
-      body: "Votre vérification d’identité est validée. Vous pouvez utiliser tous vos crédits via l’API.",
+      body: "Votre vérification d’identité est validée. L’API tourne maintenant avec tous vos crédits : les mêmes modèles sans censure que dans le chat, avec votre propre clé.",
     },
     rejected: {
-      subject: "Votre vérification d’identité n’a pas abouti",
+      subject: "Vérification non validée. Votre chat continue.",
       greeting: "Bonjour {{name}},",
-      body: "Nous n’avons pas pu confirmer l’identité du titulaire de la carte.",
-      next: "Sur votre page des clés API, vous pouvez nous demander de réexaminer cette décision. Vos crédits fonctionnent toujours dans le chat.",
+      body: "Nous n’avons pas pu confirmer que la carte est la vôtre, l’API reste donc bloquée pour l’instant. Le chat et vos crédits ne changent pas : vous discutez toujours sans censure.",
+      next: "Deux options : faites appel si la carte était la vôtre, ou payez en crypto et l’API s’ouvre aussitôt.",
     },
     appealApproved: {
       subject: "Votre accès API est débloqué",
@@ -559,11 +559,15 @@ export const translations: typeof enTranslations = {
       subject: "Votre demande de réexamen n’a pas abouti",
       greeting: "Bonjour {{name}},",
       body: "Nous avons examiné votre recours et n’avons pas pu ouvrir votre accès à l’API.",
-      next: "Vous pourrez envoyer une nouvelle demande à partir du {{date}} sur votre page des clés API. Vos crédits fonctionnent toujours dans le chat.",
+      next: "À partir du {{date}}, vous pouvez envoyer une nouvelle demande depuis votre page de clés API. Ou payez en crypto et l’API s’ouvre aussitôt. Le chat et vos crédits continuent de fonctionner.",
     },
     deleted:
       "Après la décision, nous avons supprimé la photo de votre pièce d’identité et votre selfie de notre boîte de vérification.",
-    link: "Vos clés API : {{url}}",
+    cta: {
+      keys: "Ouvrir vos clés API",
+      appeal: "Faire appel",
+      crypto: "Payer en crypto",
+    },
     idReview:
       "Nous demandons une vérification d’identité parce que des cartes volées ont servi à acheter des crédits. Notre assistante IA Thea a vérifié votre pièce d’identité et votre selfie à partir du paiement par carte et du code à usage unique.",
     appealReview:

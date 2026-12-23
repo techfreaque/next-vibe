@@ -534,13 +534,13 @@ export const translations: typeof enTranslations = {
     approved: {
       subject: "Twój dostęp do API jest odblokowany",
       greeting: "Cześć {{name}},",
-      body: "Potwierdziliśmy Twoją tożsamość. Możesz już korzystać ze wszystkich kredytów przez API.",
+      body: "Weryfikacja dowodu zakończona. API działa teraz na wszystkich Twoich kredytach: te same niecenzurowane modele co w czacie, z Twoim własnym kluczem.",
     },
     rejected: {
-      subject: "Twoja weryfikacja nie przeszła",
+      subject: "Weryfikacja dowodu nie przeszła. Czat działa dalej.",
       greeting: "Cześć {{name}},",
-      body: "Nie udało nam się potwierdzić tożsamości posiadacza karty.",
-      next: "Na stronie z kluczami API możesz poprosić o ponowne sprawdzenie tej decyzji. Twoje kredyty dalej działają w czacie.",
+      body: "Nie mogliśmy potwierdzić, że karta należy do Ciebie, więc API zostaje na razie zablokowane. Czat i kredyty bez zmian: nadal rozmawiasz bez cenzury.",
+      next: "Masz dwie drogi: złóż odwołanie, jeśli karta była Twoja, albo zapłać kryptowalutą, a API otworzy się od razu.",
     },
     appealApproved: {
       subject: "Twój dostęp do API jest odblokowany",
@@ -551,11 +551,15 @@ export const translations: typeof enTranslations = {
       subject: "Twoja prośba o ponowne sprawdzenie nie przeszła",
       greeting: "Cześć {{name}},",
       body: "Rozpatrzyliśmy Twoje odwołanie, ale nie mogliśmy odblokować dostępu do API.",
-      next: "Kolejną prośbę możesz wysłać od {{date}} na stronie z kluczami API. Twoje kredyty dalej działają w czacie.",
+      next: "Od {{date}} możesz wysłać nowy wniosek na stronie kluczy API. Albo zapłać kryptowalutą, a API otworzy się od razu. Czat i kredyty działają dalej.",
     },
     deleted:
       "Po decyzji usunęliśmy zdjęcie dokumentu i selfie z naszej skrzynki do weryfikacji.",
-    link: "Twoje klucze API: {{url}}",
+    cta: {
+      keys: "Otwórz klucze API",
+      appeal: "Złóż odwołanie",
+      crypto: "Zapłać kryptowalutą",
+    },
     idReview:
       "Sprawdzamy dokumenty, bo zdarzały się zakupy kredytów kradzionymi kartami. Nasza asystentka AI Thea sprawdziła dokument i selfie na podstawie płatności kartą i kodu jednorazowego.",
     appealReview:

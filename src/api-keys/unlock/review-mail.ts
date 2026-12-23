@@ -24,6 +24,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createElement } from "react";
 
+import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { paymentTransactions } from "@/payment/db";
 import { PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { getWhopPayment } from "@/payment/providers/whop/api";
@@ -35,6 +36,7 @@ import {
   API_UNLOCK_REVIEW_ALIAS,
   API_UNLOCK_REVIEW_RECIPIENT,
 } from "./constants";
+import { ApiDecisionEmail } from "./decision-email";
 import {
   ApiVerificationKind,
   type ApiVerificationKindValue,
@@ -493,8 +495,7 @@ export async function sendDecisionMail(
           t("mail.rejected.body"),
           t("mail.rejected.next"),
         ];
-  const lines = [
-    ...resultLines,
+  const notes = [
     appeal
       ? t("mail.appealReview")
       : person
@@ -504,8 +505,16 @@ export async function sendDecisionMail(
       ? [t("mail.appealPhotoReview")]
       : []),
     ...cleanup,
-    t("mail.link", { url: params.url }),
   ];
+  const cryptoButton = {
+    href: new URL(`/${params.locale}/subscription/buy`, params.url).href,
+    label: t("mail.cta.crypto"),
+  };
+  const buttons = approved
+    ? [{ href: params.url, label: t("mail.cta.keys") }]
+    : appeal
+      ? [cryptoButton]
+      : [{ href: params.url, label: t("mail.cta.appeal") }, cryptoButton];
   const subject = appeal
     ? approved
       ? t("mail.appealApproved.subject")
@@ -518,14 +527,20 @@ export async function sendDecisionMail(
   const { CampaignType } = await import("@/messenger/accounts/enum");
   const sent = await EmailSendingRepository.sendEmail(
     {
-      jsx: createElement(
-        "div",
-        { style: { fontFamily: "sans-serif", lineHeight: "1.6" } },
-        ...lines.map((line, index) =>
-          createElement("p", { key: String(index) }, line),
-        ),
-      ),
-      text: lines.join("\n\n"),
+      jsx: ApiDecisionEmail({
+        locale: params.locale,
+        tracking: createTrackingContext(params.locale),
+        recipientEmail: params.email,
+        subject,
+        lines: resultLines,
+        buttons,
+        notes,
+      }),
+      text: [
+        ...resultLines,
+        ...buttons.map((button) => `${button.label}: ${button.href}`),
+        ...notes,
+      ].join("\n\n"),
       subject,
       toEmail: params.email,
       toName: params.name,

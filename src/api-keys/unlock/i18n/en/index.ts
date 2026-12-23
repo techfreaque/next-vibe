@@ -523,13 +523,13 @@ export const translations = {
     approved: {
       subject: "Your API access is unlocked",
       greeting: "Hi {{name}},",
-      body: "Your ID check passed. You can now use all your credits through the API.",
+      body: "Your ID check passed. The API now runs on all your credits: the same uncensored models as in the chat, with your own key.",
     },
     rejected: {
-      subject: "Your ID check did not go through",
+      subject: "ID check not passed. Your chat keeps running.",
       greeting: "Hi {{name}},",
-      body: "We couldn’t confirm the cardholder.",
-      next: "You can ask us to review this decision on your API keys page. Your credits keep working in the chat.",
+      body: "We couldn’t confirm that the card is yours, so the API stays locked for now. Chat and credits are not affected: you keep chatting uncensored as before.",
+      next: "Two ways forward: appeal the decision if the card was yours, or pay with crypto and the API opens right away.",
     },
     appealApproved: {
       subject: "Your API access is unlocked",
@@ -540,11 +540,15 @@ export const translations = {
       subject: "Your review request did not go through",
       greeting: "Hi {{name}},",
       body: "We reviewed your appeal and couldn’t unlock your API access.",
-      next: "You can send another request from {{date}} on your API keys page. Your credits keep working in the chat.",
+      next: "You can send another request from {{date}} on your API keys page. Or pay with crypto and the API opens right away. Chat and credits keep working.",
     },
     deleted:
       "We deleted your ID photo and selfie from our review mailbox after the decision.",
-    link: "Your API keys: {{url}}",
+    cta: {
+      keys: "Open your API keys",
+      appeal: "Appeal the decision",
+      crypto: "Pay with crypto",
+    },
     idReview:
       "We ask for an ID check because stolen cards have been used to buy credits. Our AI assistant Thea compared your ID and selfie with your card payment details and one-time code.",
     appealReview:

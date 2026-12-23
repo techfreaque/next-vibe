@@ -527,13 +527,13 @@ export const translations: typeof enTranslations = {
     approved: {
       subject: "Prístup k API máš odomknutý",
       greeting: "Ahoj {{name}},",
-      body: "Overenie totožnosti je schválené. Cez API môžeš používať všetky svoje kredity.",
+      body: "Overenie totožnosti prebehlo. API teraz funguje so všetkými vašimi kreditmi: tie isté necenzurované modely ako v chate, s vaším vlastným kľúčom.",
     },
     rejected: {
-      subject: "Overenie dokladu neprešlo",
+      subject: "Overenie totožnosti neprešlo. Váš chat funguje ďalej.",
       greeting: "Ahoj {{name}},",
-      body: "Nepodarilo sa nám potvrdiť totožnosť držiteľa karty.",
-      next: "Na stránke s API kľúčmi nás môžeš požiadať o preskúmanie tohto rozhodnutia. Kredity ti v chate fungujú ďalej.",
+      body: "Nepodarilo sa nám potvrdiť, že karta je vaša, preto zostáva API zatiaľ zablokované. Chat a kredity sa nemenia: chatujete bez cenzúry ako doteraz.",
+      next: "Máte dve cesty: podajte odvolanie, ak bola karta vaša, alebo zaplaťte kryptomenou a API sa otvorí hneď.",
     },
     appealApproved: {
       subject: "Tvoj prístup k API je odomknutý",
@@ -544,11 +544,15 @@ export const translations: typeof enTranslations = {
       subject: "Tvoja žiadosť o preskúmanie neprešla",
       greeting: "Ahoj {{name}},",
       body: "Tvoje odvolanie sme preskúmali, ale prístup k API sme nemohli odomknúť.",
-      next: "Ďalšiu žiadosť môžeš poslať od {{date}} na stránke s API kľúčmi. Kredity ti v chate fungujú ďalej.",
+      next: "Od {{date}} môžete poslať novú žiadosť na stránke API kľúčov. Alebo zaplaťte kryptomenou a API sa otvorí hneď. Chat a kredity fungujú ďalej.",
     },
     deleted:
       "Po rozhodnutí sme fotku dokladu aj selfie vymazali z našej schránky na overovanie.",
-    link: "Tvoje kľúče API: {{url}}",
+    cta: {
+      keys: "Otvoriť API kľúče",
+      appeal: "Podať odvolanie",
+      crypto: "Zaplatiť kryptomenou",
+    },
     idReview:
       "O overenie totožnosti žiadame, lebo na nákup kreditov sa použili ukradnuté karty. Naša asistentka AI Thea skontrolovala doklad a selfie podľa platby kartou a jednorazového kódu.",
     appealReview:

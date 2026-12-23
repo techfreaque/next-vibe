@@ -537,13 +537,13 @@ export const translations: typeof enTranslations = {
     approved: {
       subject: "Il tuo accesso API è sbloccato",
       greeting: "Ciao {{name}},",
-      body: "La tua verifica d’identità è stata approvata. Ora puoi usare tutti i tuoi crediti tramite l’API.",
+      body: "La verifica dell’identità è andata a buon fine. L’API ora funziona con tutti i tuoi crediti: gli stessi modelli senza censura della chat, con la tua chiave.",
     },
     rejected: {
-      subject: "La tua verifica dell’identità non è andata a buon fine",
+      subject: "Verifica non superata. La tua chat continua a funzionare.",
       greeting: "Ciao {{name}},",
-      body: "Non siamo riusciti a confermare l’identità del titolare della carta.",
-      next: "Puoi chiedere un riesame dalla pagina delle chiavi API. In chat puoi continuare a usare i tuoi crediti.",
+      body: "Non siamo riusciti a confermare che la carta sia tua, quindi l’API resta bloccata per ora. Chat e crediti non cambiano: continui a chattare senza censura.",
+      next: "Hai due strade: presenta ricorso se la carta era tua, oppure paga in cripto e l’API si apre subito.",
     },
     appealApproved: {
       subject: "Il tuo accesso API è sbloccato",
@@ -554,11 +554,15 @@ export const translations: typeof enTranslations = {
       subject: "La tua richiesta di revisione non è andata a buon fine",
       greeting: "Ciao {{name}},",
       body: "Abbiamo esaminato il tuo ricorso e non abbiamo potuto sbloccare il tuo accesso all’API.",
-      next: "Puoi inviare una nuova richiesta dalla pagina delle chiavi API a partire dal {{date}}. In chat puoi continuare a usare i tuoi crediti.",
+      next: "Dal {{date}} puoi inviare una nuova richiesta dalla pagina delle chiavi API. Oppure paga in cripto e l’API si apre subito. Chat e crediti continuano a funzionare.",
     },
     deleted:
       "Dopo la decisione abbiamo cancellato la foto del documento e il selfie dalla nostra casella di verifica.",
-    link: "Le tue chiavi API: {{url}}",
+    cta: {
+      keys: "Apri le tue chiavi API",
+      appeal: "Presenta ricorso",
+      crypto: "Paga in cripto",
+    },
     idReview:
       "Chiediamo di verificare l’identità perché sono state usate carte rubate per acquistare crediti. La nostra assistente IA Thea ha verificato il documento e il selfie usando il pagamento con carta e il codice monouso.",
     appealReview:

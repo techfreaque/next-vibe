@@ -541,13 +541,13 @@ export const translations: typeof enTranslations = {
     approved: {
       subject: "Dein API-Zugang ist freigeschaltet",
       greeting: "Hallo {{name}},",
-      body: "Deine Ausweisprüfung ist abgeschlossen. Du kannst jetzt alle deine Credits über die API nutzen.",
+      body: "Deine Ausweisprüfung ist durch. Die API läuft jetzt mit all deinen Credits: dieselben unzensierten Modelle wie im Chat, mit deinem eigenen Schlüssel.",
     },
     rejected: {
-      subject: "Deine Ausweisprüfung hat nicht geklappt",
+      subject: "Ausweisprüfung nicht bestanden. Dein Chat läuft weiter.",
       greeting: "Hallo {{name}},",
-      body: "Wir konnten den Karteninhaber nicht bestätigen.",
-      next: "Auf deiner Seite mit den API-Schlüsseln kannst du eine Überprüfung dieser Entscheidung beantragen. Im Chat funktionieren deine Credits weiter.",
+      body: "Wir konnten nicht bestätigen, dass die Karte dir gehört. Deshalb bleibt die API vorerst gesperrt. Chat und Credits sind davon nicht betroffen: Du chattest unzensiert wie bisher.",
+      next: "Du hast zwei Wege: Leg Einspruch ein, wenn die Karte deine war. Oder bezahl mit Krypto, dann ist die API sofort offen.",
     },
     appealApproved: {
       subject: "Dein API-Zugang ist freigeschaltet",
@@ -558,11 +558,15 @@ export const translations: typeof enTranslations = {
       subject: "Dein Überprüfungsantrag wurde abgelehnt",
       greeting: "Hallo {{name}},",
       body: "Wir haben deinen Einspruch geprüft und konnten deinen API-Zugang nicht freigeben.",
-      next: "Ab dem {{date}} kannst du auf deiner Seite mit den API-Schlüsseln einen neuen Antrag senden. Im Chat funktionieren deine Credits weiter.",
+      next: "Ab dem {{date}} kannst du auf deiner Seite mit den API-Schlüsseln einen neuen Antrag senden. Oder du bezahlst mit Krypto, dann ist die API sofort offen. Chat und Credits laufen weiter.",
     },
     deleted:
       "Nach der Entscheidung haben wir dein Ausweisfoto und dein Selfie aus unserem Prüfpostfach gelöscht.",
-    link: "Deine API-Schlüssel: {{url}}",
+    cta: {
+      keys: "API-Schlüssel öffnen",
+      appeal: "Einspruch einlegen",
+      crypto: "Mit Krypto bezahlen",
+    },
     idReview:
       "Wir prüfen Ausweise, weil mit gestohlenen Karten Credits gekauft wurden. Unsere KI-Assistentin Thea hat deinen Ausweis und dein Selfie anhand deiner Kartenzahlung und deines Einmalcodes geprüft.",
     appealReview:

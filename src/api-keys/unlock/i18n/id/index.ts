@@ -530,13 +530,13 @@ export const translations: typeof enTranslations = {
     approved: {
       subject: "Akses API Anda sudah terbuka",
       greeting: "Halo {{name}},",
-      body: "Verifikasi identitas Anda disetujui. Sekarang Anda bisa memakai seluruh kredit melalui API.",
+      body: "Verifikasi identitas Anda lolos. API kini berjalan dengan semua kredit Anda: model tanpa sensor yang sama seperti di chat, dengan kunci Anda sendiri.",
     },
     rejected: {
-      subject: "Verifikasi identitas Anda belum lolos",
+      subject: "Verifikasi identitas tidak lolos. Chat Anda tetap jalan.",
       greeting: "Halo {{name}},",
-      body: "Kami tidak dapat mengonfirmasi pemegang kartu.",
-      next: "Anda bisa meminta peninjauan keputusan ini dari halaman kunci API. Kredit tetap bisa dipakai di chat.",
+      body: "Kami tidak bisa memastikan bahwa kartu itu milik Anda, jadi API tetap terkunci untuk sementara. Chat dan kredit tidak terpengaruh: Anda tetap chat tanpa sensor seperti biasa.",
+      next: "Ada dua jalan: ajukan banding jika kartu itu milik Anda, atau bayar dengan kripto dan API langsung terbuka.",
     },
     appealApproved: {
       subject: "Akses API-mu sudah terbuka",
@@ -547,11 +547,15 @@ export const translations: typeof enTranslations = {
       subject: "Permintaan peninjauanmu tidak disetujui",
       greeting: "Halo {{name}},",
       body: "Kami sudah meninjau banding Anda dan belum bisa membuka akses API.",
-      next: "Anda bisa mengajukan permintaan baru dari halaman kunci API mulai {{date}}. Kredit tetap bisa dipakai di chat.",
+      next: "Mulai {{date}} Anda bisa mengirim permintaan baru di halaman kunci API. Atau bayar dengan kripto dan API langsung terbuka. Chat dan kredit tetap berjalan.",
     },
     deleted:
       "Setelah keputusan diambil, kami menghapus foto dokumen dan swafoto Anda dari kotak masuk verifikasi.",
-    link: "Kunci API Anda: {{url}}",
+    cta: {
+      keys: "Buka kunci API Anda",
+      appeal: "Ajukan banding",
+      crypto: "Bayar dengan kripto",
+    },
     idReview:
       "Kami meminta verifikasi identitas karena kartu curian pernah digunakan untuk membeli kredit. Asisten AI kami, Thea, telah memeriksa dokumen dan swafoto Anda dengan data pembayaran kartu dan kode sekali pakai.",
     appealReview:

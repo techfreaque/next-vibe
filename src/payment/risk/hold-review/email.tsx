@@ -1,3 +1,4 @@
+import { Button } from "@react-email/button";
 import { Link } from "@react-email/link";
 import { Text } from "@react-email/text";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -14,7 +15,17 @@ import {
   formatProtectiveRefundAmount,
   type RefundMailAmount,
 } from "../protective-refund/email";
+import { scopedTranslation as refundTranslation } from "../protective-refund/i18n";
 import { scopedTranslation } from "./i18n";
+
+const buttonStyle = {
+  backgroundColor: "#2563eb",
+  color: "#ffffff",
+  borderRadius: "8px",
+  padding: "12px 20px",
+  fontSize: "15px",
+  fontWeight: "700",
+} as const;
 
 /** Sent once when we void a held card payment: nothing was charged. */
 export function HoldVoidedEmail({
@@ -22,6 +33,7 @@ export function HoldVoidedEmail({
   tracking,
   recipientEmail,
   optionsUrl,
+  appealUrl,
   amount,
   highRiskOffer = false,
 }: {
@@ -29,10 +41,13 @@ export function HoldVoidedEmail({
   tracking: TrackingContext;
   recipientEmail: string;
   optionsUrl: string;
+  /** Starts the ID verification for this payment. */
+  appealUrl: string;
   amount: RefundMailAmount;
   highRiskOffer?: boolean;
 }): ReactElement {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: buttonT } = refundTranslation.scopedT(locale);
   const subject = highRiskOffer
     ? t("reason.highRiskOffer")
     : t("email.subject");
@@ -50,11 +65,25 @@ export function HoldVoidedEmail({
         })}
       </Text>
       <Text>{t("email.free")}</Text>
-      <Text>
-        <Link href={optionsUrl}>
-          {t(highRiskOffer ? "email.paymentOptions" : "email.options")}
-        </Link>
-      </Text>
+      {highRiskOffer ? (
+        <Text>
+          <Link href={optionsUrl}>{t("email.paymentOptions")}</Link>
+        </Text>
+      ) : (
+        <>
+          <Text>{t("email.options")}</Text>
+          <Text>
+            <Button href={optionsUrl} style={buttonStyle}>
+              {buttonT("email.crypto")}
+            </Button>
+          </Text>
+          <Text>
+            <Button href={appealUrl} style={buttonStyle}>
+              {buttonT("email.appeal")}
+            </Button>
+          </Text>
+        </>
+      )}
       <Text>{t("email.reply")}</Text>
     </EmailTemplate>
   );
@@ -62,6 +91,7 @@ export function HoldVoidedEmail({
 
 const previewPropsSchema = z.object({
   optionsUrl: z.url(),
+  appealUrl: z.url(),
   amountMinor: z.number().int().positive(),
   currency: z.string().regex(/^[A-Z]{3}$/u),
 });
@@ -88,6 +118,7 @@ export const holdVoidedEmailTemplate: EmailTemplateDefinition<
   component: ({ props, locale, recipientEmail, tracking }) =>
     HoldVoidedEmail({
       optionsUrl: props.optionsUrl,
+      appealUrl: props.appealUrl,
       amount: { amountMinor: props.amountMinor, currency: props.currency },
       locale,
       recipientEmail,
@@ -95,6 +126,8 @@ export const holdVoidedEmailTemplate: EmailTemplateDefinition<
     }),
   exampleProps: {
     optionsUrl: "https://example.test/en-GB/subscription/buy",
+    appealUrl:
+      "https://example.test/en-GB/subscription/history?appeal=1#protective-refund-appeals",
     amountMinor: 6000,
     currency: "USD",
   },

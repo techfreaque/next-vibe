@@ -46,6 +46,7 @@ import {
   paymentSubtotalMinor,
   whopEnvelopeSchema,
 } from "../../providers/whop/events";
+import { buildCardPaymentAppealLink } from "../appeal/constants";
 import { paymentAttemptAmountSchema } from "../attempt-activity";
 import { cardPaymentBlockReasons } from "../card-block/db";
 import { checkCardCheckout, setCardPaymentsBlock } from "../card-block/state";
@@ -620,6 +621,10 @@ async function sendVoidNotice(
         tracking: createTrackingContext(buyer.locale),
         optionsUrl: new URL(
           `/${buyer.locale}/subscription/buy`,
+          envClient.NEXT_PUBLIC_APP_URL,
+        ).href,
+        appealUrl: new URL(
+          buildCardPaymentAppealLink(buyer.locale),
           envClient.NEXT_PUBLIC_APP_URL,
         ).href,
         amount,
