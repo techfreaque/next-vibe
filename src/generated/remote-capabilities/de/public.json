@@ -11034,7 +11034,7 @@
         },
         "plan": {
           "type": "text",
-          "label": "Plan-ID",
+          "label": "Abo-ID",
           "schema": {
             "def": {
               "type": "optional",

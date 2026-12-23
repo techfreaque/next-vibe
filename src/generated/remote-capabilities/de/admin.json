@@ -448250,8 +448250,8 @@
         "plan": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Plan",
-          "description": "Nur Zahlungen und Abos in diesem Plan",
+          "label": "Abo",
+          "description": "Nur Zahlungen und Abos in diesem Abo",
           "options": [
             {
               "value": "enums.plan.subscription",
@@ -450872,7 +450872,7 @@
         },
         "byPlan": {
           "type": "text",
-          "label": "Nach Plan oder Produkt",
+          "label": "Nach Abo oder Produkt",
           "schema": {
             "def": {
               "type": "array",
@@ -465544,9 +465544,9 @@
         "planId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Abonnement-Plan",
-          "description": "Abonnement-Plan auswählen",
-          "placeholder": "Plan auswählen",
+          "label": "Abo",
+          "description": "Abo auswählen",
+          "placeholder": "Abo auswählen",
           "columns": 6,
           "options": [
             {
@@ -527461,7 +527461,7 @@
     "toolName": "stripe-prices-ensure",
     "title": "Stripe-Preise anlegen",
     "titleShort": "Stripe-Preise",
-    "description": "Legt jeden Plan- und Credit-Paket-Preis im verbundenen Stripe-Konto an (pro Währung und Sprache), gefunden per Lookup-Key. Idempotent, keine Preis-IDs in der .env. Der Testlauf zeigt, was existiert und was fehlt.",
+    "description": "Legt jedes Abo- und Credit-Paket-Preis im verbundenen Stripe-Konto an (pro Währung und Sprache), gefunden per Lookup-Key. Idempotent, keine Preis-IDs in der .env. Der Testlauf zeigt, was existiert und was fehlt.",
     "fields": {
       "usage": {
         "request": "data",
@@ -533003,7 +533003,7 @@
     "toolName": "whop-catalog-sync",
     "title": "Whop-Katalog abgleichen",
     "titleShort": "Whop-Katalog",
-    "description": "Legt jeden Plan und jedes Credit-Paket im verbundenen Whop-Konto an: ein Produkt pro Plan, eine Variante pro Intervall, Währung und Preis, gefunden über unseren Schlüssel in den Metadaten. Idempotent. Der Testlauf zeigt, was existiert und was fehlt.",
+    "description": "Legt jedes Abo und jedes Credit-Paket im verbundenen Whop-Konto an: ein Produkt pro Abo, eine Variante pro Intervall, Währung und Preis, gefunden über unseren Schlüssel in den Metadaten. Idempotent. Der Testlauf zeigt, was existiert und was fehlt.",
     "fields": {
       "usage": {
         "request": "data",
@@ -604946,7 +604946,7 @@
                   },
                   "planId": {
                     "type": "text",
-                    "label": "Plan",
+                    "label": "Abo",
                     "schema": {
                       "def": {
                         "type": "enum",
@@ -612107,8 +612107,8 @@
         "plan": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Abonnement-Plan",
-          "description": "Wähl deinen Plan",
+          "label": "Abo",
+          "description": "Wähl dein Abo",
           "options": [
             {
               "value": "enums.plan.subscription",
@@ -615796,7 +615796,7 @@
     "toolName": "subscriptions-mrr",
     "title": "MRR (USD)",
     "titleShort": "MRR",
-    "description": "Monatlich wiederkehrender Umsatz in ca. USD am Ende jedes Zeitraums. Jedes laufende Abo zählt mit seiner letzten bezahlten Abo-Zahlung, Jahrespläne mit 1/12. Ohne Admin-Konten.",
+    "description": "Monatlich wiederkehrender Umsatz in ca. USD am Ende jedes Zeitraums. Jedes laufende Abo zählt mit seiner letzten bezahlten Abo-Zahlung, Jahresabos mit 1/12. Ohne Admin-Konten.",
     "fields": {
       "noFormElement": true,
       "usage": {
@@ -621352,7 +621352,7 @@
         },
         "plan": {
           "type": "text",
-          "label": "Plan-ID",
+          "label": "Abo-ID",
           "schema": {
             "def": {
               "type": "optional",
@@ -622555,9 +622555,9 @@
   },
   {
     "toolName": "subscription-provider-switch",
-    "title": "Plan umziehen",
-    "titleShort": "Plan umziehen",
-    "description": "Zeigt, ob dein Kartenplan zum neuen Zahlungsanbieter umziehen kann und wann die Abrechnung dort beginnt.",
+    "title": "Abo umziehen",
+    "titleShort": "Abo umziehen",
+    "description": "Zeigt, ob dein Kartenabo zum neuen Zahlungsanbieter umziehen kann und wann die Abrechnung dort beginnt.",
     "fields": {
       "usage": {
         "response": true
@@ -622767,7 +622767,7 @@
         },
         "plan": {
           "type": "text",
-          "label": "Plan",
+          "label": "Abo",
           "schema": {
             "def": {
               "type": "optional",
@@ -622848,7 +622848,7 @@
         },
         "deadline": {
           "type": "text",
-          "label": "Plan läuft bis",
+          "label": "Abo läuft bis",
           "schema": {
             "def": {
               "type": "optional",
@@ -623310,9 +623310,9 @@
   },
   {
     "toolName": "subscription-provider-switch-start",
-    "title": "Planumzug starten",
-    "titleShort": "Plan umziehen",
-    "description": "Öffnet den Checkout beim neuen Zahlungsanbieter für deinen aktuellen Plan. Dein alter Kartenplan endet, sobald der neue bezahlt ist. Keine Doppelabbuchung.",
+    "title": "Abo-Umzug starten",
+    "titleShort": "Abo umziehen",
+    "description": "Öffnet den Checkout beim neuen Zahlungsanbieter für dein aktuelles Abo. Dein altes Kartenabo endet, sobald das neue bezahlt ist. Keine Doppelabbuchung.",
     "fields": {
       "usage": {
         "request": "data",
@@ -623446,8 +623446,8 @@
         "plan": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Abonnement-Plan",
-          "description": "Wähl deinen Plan",
+          "label": "Abo",
+          "description": "Wähl dein Abo",
           "options": [
             {
               "value": "enums.plan.subscription",

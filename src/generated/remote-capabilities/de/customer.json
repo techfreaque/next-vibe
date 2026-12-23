@@ -214324,9 +214324,9 @@
         "planId": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Abonnement-Plan",
-          "description": "Abonnement-Plan auswählen",
-          "placeholder": "Plan auswählen",
+          "label": "Abo",
+          "description": "Abo auswählen",
+          "placeholder": "Abo auswählen",
           "columns": 6,
           "options": [
             {
@@ -310777,8 +310777,8 @@
         "plan": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Abonnement-Plan",
-          "description": "Wähl deinen Plan",
+          "label": "Abo",
+          "description": "Wähl dein Abo",
           "options": [
             {
               "value": "enums.plan.subscription",
@@ -311206,7 +311206,7 @@
         },
         "plan": {
           "type": "text",
-          "label": "Plan-ID",
+          "label": "Abo-ID",
           "schema": {
             "def": {
               "type": "optional",
@@ -312409,9 +312409,9 @@
   },
   {
     "toolName": "subscription-provider-switch",
-    "title": "Plan umziehen",
-    "titleShort": "Plan umziehen",
-    "description": "Zeigt, ob dein Kartenplan zum neuen Zahlungsanbieter umziehen kann und wann die Abrechnung dort beginnt.",
+    "title": "Abo umziehen",
+    "titleShort": "Abo umziehen",
+    "description": "Zeigt, ob dein Kartenabo zum neuen Zahlungsanbieter umziehen kann und wann die Abrechnung dort beginnt.",
     "fields": {
       "usage": {
         "response": true
@@ -312621,7 +312621,7 @@
         },
         "plan": {
           "type": "text",
-          "label": "Plan",
+          "label": "Abo",
           "schema": {
             "def": {
               "type": "optional",
@@ -312702,7 +312702,7 @@
         },
         "deadline": {
           "type": "text",
-          "label": "Plan läuft bis",
+          "label": "Abo läuft bis",
           "schema": {
             "def": {
               "type": "optional",
@@ -313164,9 +313164,9 @@
   },
   {
     "toolName": "subscription-provider-switch-start",
-    "title": "Planumzug starten",
-    "titleShort": "Plan umziehen",
-    "description": "Öffnet den Checkout beim neuen Zahlungsanbieter für deinen aktuellen Plan. Dein alter Kartenplan endet, sobald der neue bezahlt ist. Keine Doppelabbuchung.",
+    "title": "Abo-Umzug starten",
+    "titleShort": "Abo umziehen",
+    "description": "Öffnet den Checkout beim neuen Zahlungsanbieter für dein aktuelles Abo. Dein altes Kartenabo endet, sobald das neue bezahlt ist. Keine Doppelabbuchung.",
     "fields": {
       "usage": {
         "request": "data",
@@ -313300,8 +313300,8 @@
         "plan": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Abonnement-Plan",
-          "description": "Wähl deinen Plan",
+          "label": "Abo",
+          "description": "Wähl dein Abo",
           "options": [
             {
               "value": "enums.plan.subscription",

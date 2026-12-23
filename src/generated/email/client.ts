@@ -569,6 +569,8 @@ export const templateMetadataMap: Record<
     path: "src/payment/risk/hold-review/email.tsx",
     exampleProps: {
       optionsUrl: "https://example.test/en-GB/subscription/buy",
+      appealUrl:
+        "https://example.test/en-GB/subscription/history?appeal=1#protective-refund-appeals",
       amountMinor: 6000,
       currency: "USD",
     },
