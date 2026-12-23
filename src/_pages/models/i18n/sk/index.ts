@@ -667,6 +667,7 @@ export const translations: typeof enTranslations = {
   },
   researchLinks: {
     pricing: "Programy a kredity",
+    guide: "Ktorý model na čo",
   },
   picker: {
     change: "Zmeniť model",

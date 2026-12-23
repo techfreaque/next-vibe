@@ -639,6 +639,7 @@ export const translations: typeof enTranslations = {
   },
   researchLinks: {
     pricing: "प्लान और क्रेडिट देखें",
+    guide: "किस काम के लिए कौन सा मॉडल",
   },
   picker: {
     change: "मॉडल बदलें",

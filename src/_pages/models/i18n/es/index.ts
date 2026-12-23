@@ -669,6 +669,7 @@ export const translations: typeof enTranslations = {
   },
   researchLinks: {
     pricing: "Planes y créditos",
+    guide: "Qué modelo para cada tarea",
   },
   picker: {
     change: "Cambiar de modelo",

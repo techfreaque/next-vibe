@@ -23,6 +23,10 @@ export const translations: typeof enTranslations = {
       title: "Zbuduj własną umiejętność",
       body: "Napisz instrukcje raz, wybierz model i narzędzia, opublikuj. Udostępnij swój link i zarabiaj {{directPct}} z każdej płatności osób, które przez niego dołączą.",
     },
+    guide: {
+      title: "Który model do czego",
+      body: "Zacznij od zadania (animacja zdjęcia, edycja obrazu, pisanie bez cenzury, kodowanie) i zobacz polecane modele z cenami w kredytach.",
+    },
     models: {
       title: "Porównaj modele",
       body: "Każda umiejętność działa na jakimś modelu. Porównaj ceny, okna kontekstu i opcje bez cenzury, zanim wybierzesz.",

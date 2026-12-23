@@ -20,6 +20,7 @@ import {
 import {
   ModelApiDocsLink,
   ModelPricingLink,
+  ModelTaskGuideLink,
 } from "../_shared/model-research-links";
 import { scopedTranslation } from "../i18n";
 
@@ -100,6 +101,7 @@ export function TanstackPage({
       />
       <Div className={cn(SITE_CONTAINER, "flex flex-col pb-12")}>
         <Div className="flex flex-wrap gap-x-6 py-4">
+          <ModelTaskGuideLink locale={locale} />
           <ModelPricingLink locale={locale} />
           <ModelApiDocsLink locale={locale} />
         </Div>

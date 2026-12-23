@@ -650,6 +650,7 @@ export const translations = {
   },
   researchLinks: {
     pricing: "Plans and credits",
+    guide: "Which model for what",
   },
   picker: {
     change: "Change model",

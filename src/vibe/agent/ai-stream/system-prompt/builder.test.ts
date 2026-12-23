@@ -449,6 +449,8 @@ describe("system prompt tool availability", () => {
     });
 
     expect(systemPrompt).toContain("**Confirm before heavy spend:**");
+    expect(systemPrompt).toContain("**Recommend the right model for the task:**");
+    expect(systemPrompt).toContain("/models/guide");
     expect(systemPrompt).toContain(
       `above ${String(PRICE_TIER_STANDARD_MAX_CREDITS)} credits`,
     );
@@ -470,6 +472,9 @@ describe("system prompt tool availability", () => {
       mediaCapabilities: media,
     });
     expect(headlessPrompt).not.toContain("**Confirm before heavy spend:**");
+    expect(headlessPrompt).not.toContain(
+      "**Recommend the right model for the task:**",
+    );
     expect(headlessPrompt).not.toContain("Costs about");
     expect(headlessPrompt).not.toContain(
       "ask one short confirmation before running it",

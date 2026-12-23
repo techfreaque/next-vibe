@@ -23,6 +23,10 @@ export const translations: typeof enTranslations = {
       title: "Crea la tua skill",
       body: "Scrivi le istruzioni una volta, scegli modello e strumenti, pubblica. Condividi il tuo link e guadagna il {{directPct}} di ogni pagamento delle persone che si iscrivono da lì.",
     },
+    guide: {
+      title: "Quale modello per cosa",
+      body: "Parti dalla tua attività (animare una foto, modificare immagini, scrivere senza censura, programmare) con i modelli consigliati e i prezzi in crediti.",
+    },
     models: {
       title: "Confronta i modelli",
       body: "Ogni skill gira su un modello. Confronta prezzi, finestre di contesto e opzioni senza censura prima di scegliere.",

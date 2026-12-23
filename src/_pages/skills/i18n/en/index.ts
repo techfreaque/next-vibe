@@ -21,6 +21,10 @@ export const translations = {
       title: "Build your own skill",
       body: "Write the instructions once, pick a model and tools, publish it. Share your link and earn {{directPct}} of every payment from people who sign up through it.",
     },
+    guide: {
+      title: "Which model for what",
+      body: "Start from your task (animate a photo, edit an image, uncensored writing, coding) and see live catalog picks with credit prices.",
+    },
     models: {
       title: "Compare the models",
       body: "Every skill runs on a model. Compare prices, context windows and uncensored options before you pick.",

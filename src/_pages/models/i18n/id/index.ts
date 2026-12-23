@@ -657,6 +657,7 @@ export const translations: typeof enTranslations = {
   },
   researchLinks: {
     pricing: "Paket dan kredit",
+    guide: "Model mana untuk apa",
   },
   picker: {
     change: "Ganti model",

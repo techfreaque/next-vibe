@@ -27,3 +27,17 @@ export function ModelApiDocsLink({
   const { t } = apiDocsTranslation.scopedT(locale);
   return <CardLink href={`/${locale}/docs/api`} label={t("hero.badge")} />;
 }
+
+export function ModelTaskGuideLink({
+  locale,
+}: {
+  locale: CountryLanguage;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <CardLink
+      href={`/${locale}/models/guide`}
+      label={t("researchLinks.guide")}
+    />
+  );
+}

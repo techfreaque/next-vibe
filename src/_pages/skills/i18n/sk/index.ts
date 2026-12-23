@@ -23,6 +23,10 @@ export const translations: typeof enTranslations = {
       title: "Vytvor si vlastnú zručnosť",
       body: "Napíš pokyny, vyber model aj nástroje a zručnosť zverejni. Za každého, kto sa zaregistruje cez tvoj odkaz, dostaneš {{directPct}} z každej jeho platby.",
     },
+    guide: {
+      title: "Ktorý model na čo",
+      body: "Začni od úlohy (animácia fotky, úprava obrázka, písanie bez cenzúry, programovanie) a pozri si odporúčané modely s cenami v kreditoch.",
+    },
     models: {
       title: "Porovnať modely",
       body: "Každá zručnosť používa konkrétny model. Pred výberom si porovnaj ceny, veľkosť kontextu aj možnosti bez cenzúry.",

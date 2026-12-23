@@ -193,6 +193,11 @@ export function TanstackPage(data: SkillsPageData): JSX.Element {
       body: t("more.build.body"),
     },
     {
+      href: `/${locale}/models/guide`,
+      title: t("more.guide.title"),
+      body: t("more.guide.body"),
+    },
+    {
       href: `/${locale}/models`,
       title: t("more.models.title"),
       body: t("more.models.body"),
@@ -226,7 +231,7 @@ export function TanstackPage(data: SkillsPageData): JSX.Element {
               <H2 className="mb-4 border-none p-0 text-xl font-semibold tracking-tight">
                 {t("more.title")}
               </H2>
-              <Div className="grid gap-3 sm:grid-cols-3">
+              <Div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {more.map((item) => (
                   <Link
                     key={item.href}

@@ -664,6 +664,7 @@ export const translations: typeof enTranslations = {
   },
   researchLinks: {
     pricing: "Tarife und Guthaben",
+    guide: "Welches Modell wofür",
   },
   picker: {
     change: "Modell ändern",

@@ -56,6 +56,7 @@ import { listMediaFacts } from "./_shared/model-media-facts";
 import {
   ModelApiDocsLink,
   ModelPricingLink,
+  ModelTaskGuideLink,
 } from "./_shared/model-research-links";
 import { scopedTranslation } from "./i18n";
 import { ModelsIndexClient } from "./page-client";
@@ -386,6 +387,7 @@ export function TanstackPage(data: ModelsIndexPageData): JSX.Element {
         mediaModelCounts={data.mediaModelCounts}
         researchLinks={
           <>
+            <ModelTaskGuideLink locale={data.locale} />
             <ModelPricingLink locale={data.locale} />
             <ModelApiDocsLink locale={data.locale} />
           </>

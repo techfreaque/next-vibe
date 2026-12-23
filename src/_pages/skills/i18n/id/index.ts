@@ -23,6 +23,10 @@ export const translations: typeof enTranslations = {
       title: "Buat skill sendiri",
       body: "Tulis instruksinya sekali, pilih model dan tool, lalu terbitkan. Bagikan tautan Anda dan dapatkan {{directPct}} dari setiap pembayaran orang yang mendaftar lewat tautan itu.",
     },
+    guide: {
+      title: "Model mana untuk apa",
+      body: "Mulai dari tugas Anda (animasi foto, edit gambar, tulis tanpa sensor, coding) dan lihat pilihan katalog beserta harga kreditnya.",
+    },
     models: {
       title: "Bandingkan model",
       body: "Setiap skill berjalan di sebuah model. Bandingkan harga, jendela konteks, dan opsi tanpa sensor sebelum memilih.",

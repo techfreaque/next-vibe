@@ -23,6 +23,10 @@ export const translations: typeof enTranslations = {
       title: "Créer votre propre skill",
       body: "Écrivez les instructions une fois, choisissez un modèle et des outils, publiez. Partagez votre lien et touchez {{directPct}} de chaque paiement des personnes qui s'inscrivent par ce lien.",
     },
+    guide: {
+      title: "Quel modèle pour quoi",
+      body: "Partez de votre tâche (animer une photo, retoucher une image, écrire sans censure, coder) avec nos choix du catalogue et les prix en crédits.",
+    },
     models: {
       title: "Comparer les modèles",
       body: "Chaque skill tourne sur un modèle. Comparez prix, fenêtres de contexte et options non censurées avant de choisir.",
