@@ -275,7 +275,7 @@ const NOWPAYMENTS_SIGNATURE_FAILURE =
 const PAYMENT_REVERSAL_UNRECOVERED =
   "Payment reversal left credits unrecovered and needs manual review";
 /**
- * Protective refund retries: one group per payment and message kind. The
+ * Protective refund retries: one group per case (balance waits) or payment (Whop non-ok) and message kind. The
  * resume task retries every few minutes; request id, node, Whop's request id
  * and the derived outcome label vary per attempt and must stay samples (prod
  * 2026-12-18: case c970e848 opened 4 new groups per retry round).
@@ -593,11 +593,10 @@ function getEvidence(
   }
 
   if (PROTECTIVE_REFUND_BALANCE_WAITS.has(message)) {
+    // One group per case: its payments wait on the same merchant balance, so
+    // they are samples of one open problem, not one group each.
     const caseId = field("caseId");
-    const paymentId = field("paymentId");
-    return typeof caseId === "string" && typeof paymentId === "string"
-      ? [caseId, paymentId]
-      : undefined;
+    return typeof caseId === "string" ? [caseId] : undefined;
   }
 
   if (message === PAYMENT_REVERSAL_UNRECOVERED) {

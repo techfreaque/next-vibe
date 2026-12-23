@@ -1945,7 +1945,7 @@ it("groups unrecovered payment reversals by kind, recovery evidence and transact
   ).not.toBe(a);
 });
 
-it("keeps one protective refund group per payment across retries", () => {
+it("keeps one protective refund group per case across retries", () => {
   const body =
     '{"error":{"type":"bad_request","message":"You don\'t have enough funds available in your account to refund this amount","code":"not_enough_balance"}}';
   const nonOk = (
@@ -1998,7 +1998,14 @@ it("keeps one protective refund group per payment across retries", () => {
   const stillA = wait(still, "payment-a", { node: "node-a", requestId: "r1" });
   expect(stillA).toBeDefined();
   expect(wait(still, "payment-a", { node: "node-b" })).toBe(stillA);
-  expect(wait(still, "payment-b", { node: "node-a" })).not.toBe(stillA);
+  expect(wait(still, "payment-b", { node: "node-a" })).toBe(stillA);
+  expect(
+    fingerprintFromEvidence("warn", null, still, [
+      { locale: "en-GLOBAL" },
+      { caseId: "case-2", paymentId: "payment-a" },
+      { node: "node-a" },
+    ]),
+  ).not.toBe(stillA);
 });
 
 it("groups model output loops by provider, model and kind", () => {
