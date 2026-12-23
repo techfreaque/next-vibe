@@ -1103,11 +1103,13 @@ export class PulseHealthRepository {
 
           if (decision.retry) {
             logger.warn(
-              `Pulse: task "${resolvedTaskName}" failed transiently (attempt ${attempt + 1}), retrying in ${decision.delayMs}ms`,
+              `Pulse: task "${resolvedTaskName}" failed transiently, retrying`,
               {
                 message: logMessage,
                 taskId: dbTask.id,
                 routeId: dbTask.routeId,
+                attempt: attempt + 1,
+                retryDelayMs: decision.delayMs,
               },
             );
             await new Promise<void>((resolve) => {
