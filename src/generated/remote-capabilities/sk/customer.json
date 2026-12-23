@@ -719797,7 +719797,7 @@
     "toolName": "concat_video",
     "title": "Spojiť videoklipy",
     "titleShort": "Spojiť videá",
-    "description": "Spojí 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí alebo prekóduje jeden klip na menšiu veľkosť. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (alebo verejný https odkaz; cudzie súbory sa odmietnu). Kompatibilné MP4 klipy sa spoja bez straty kvality; rôznorodé klipy alebo požiadavky na prekódovanie sa zakódujú do H.264 CFR + stereo AAC 48 kHz s faststart. Voliteľné parametre quality (compact pre statický obraz alebo najmenší súbor, predvolený balanced, high), crf (0-51) a fps (5-60) spustia prekódovanie. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+    "description": "Spojí 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí alebo prekóduje jeden klip na menšiu veľkosť. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (alebo verejný https odkaz; cudzie súbory sa odmietnu). Kompatibilné MP4 klipy sa spoja bez straty kvality; rôznorodé klipy, prechody alebo požiadavky na prekódovanie sa zakódujú do H.264 CFR + stereo AAC 48 kHz s faststart. Voliteľné parametre transition (predvolené none, crossfade, fadeToBlack) a transitionDuration (0,1 až 5 sekúnd, predvolene 0,5) pridajú plynulé obrazové aj zvukové prechody medzi klipmi a spustia prekódovanie. Voliteľné parametre quality (compact pre statický obraz alebo najmenší súbor, predvolený balanced, high), crf (0-51) a fps (5-60) spustia prekódovanie. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded. Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
     "fields": {
       "usage": {
         "request": "data",
@@ -719987,6 +719987,79 @@
                     {},
                     {}
                   ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "transition": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Prechod medzi klipmi",
+          "description": "Voliteľné. none (predvolené) urobí ostrý strih medzi klipmi. crossfade plynulo prelnie jeden klip do ďalšieho. fadeToBlack zatmí do čiernej a znova rozjasní. Každý prechod video prekóduje.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "none",
+              "label": "post.transition.options.none"
+            },
+            {
+              "value": "crossfade",
+              "label": "post.transition.options.crossfade"
+            },
+            {
+              "value": "fadeToBlack",
+              "label": "post.transition.options.fadeToBlack"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "none": "none",
+                    "crossfade": "crossfade",
+                    "fadeToBlack": "fadeToBlack"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "none": "none",
+                  "crossfade": "crossfade",
+                  "fadeToBlack": "fadeToBlack"
+                },
+                "options": ["none", "crossfade", "fadeToBlack"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "transitionDuration": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Trvanie prechodu (sekundy)",
+          "description": "Voliteľná dĺžka každého prechodu od 0,1 do 5 sekúnd (predvolene 0,5). Pri veľmi krátkych klipoch sa automaticky skráti, aby sa prechody neprekrývali.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}, {}]
                 },
                 "type": "number",
                 "isFinite": true

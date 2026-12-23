@@ -719838,7 +719838,7 @@
     "toolName": "concat_video",
     "title": "Połącz klipy wideo",
     "titleShort": "Połącz wideo",
-    "description": "Łączy od 1 do 20 klipów wideo w jeden plik MP4 w podanej kolejności albo ponownie koduje pojedynczy klip, żeby zmniejszyć jego rozmiar. Przekaż videoUrls: dokładne wartości videoUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (albo publiczny link https; cudze pliki są odrzucane). Zgodne klipy MP4 łączą się bez utraty jakości; mieszane klipy lub zlecenia ponownego kodowania wychodzą jako H.264 ze stałym klatkażem + stereo AAC 48 kHz i faststart. Opcjonalne quality (compact dla obrazów statycznych i najmniejszych plików, domyślny balanced, high), crf (0-51) i fps (5-60) uruchamiają ponowne kodowanie. Łącznie maksymalnie 30 minut. Za darmo. Zwraca videoUrl, durationSeconds, clipCount i reencoded. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
+    "description": "Łączy od 1 do 20 klipów wideo w jeden plik MP4 w podanej kolejności albo ponownie koduje pojedynczy klip, żeby zmniejszyć jego rozmiar. Przekaż videoUrls: dokładne wartości videoUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (albo publiczny link https; cudze pliki są odrzucane). Zgodne klipy MP4 łączą się bez utraty jakości; mieszane klipy, przejścia lub zlecenia ponownego kodowania wychodzą jako H.264 ze stałym klatkażem + stereo AAC 48 kHz i faststart. Opcjonalne transition (domyślne none, crossfade, fadeToBlack) i transitionDuration (od 0,1 do 5 sekund, domyślnie 0,5) dodają płynne przejścia obrazu i dźwięku między klipami i uruchamiają ponowne kodowanie. Opcjonalne quality (compact dla obrazów statycznych i najmniejszych plików, domyślny balanced, high), crf (0-51) i fps (5-60) uruchamiają ponowne kodowanie. Łącznie maksymalnie 30 minut. Za darmo. Zwraca videoUrl, durationSeconds, clipCount i reencoded. Kopiuj ścieżki plików znak po znaku z pokazanego imageUrl, videoUrl, audioUrl lub fileUrl; nigdy nie wpisuj ani nie odtwarzaj ID pliku z pamięci.",
     "fields": {
       "usage": {
         "request": "data",
@@ -720028,6 +720028,79 @@
                     {},
                     {}
                   ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "transition": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Przejście między klipami",
+          "description": "Opcjonalnie. none (domyślnie) łączy klipy twardym cięciem. crossfade płynnie przenika w kolejny klip. fadeToBlack wyciemnia do czerni i rozjaśnia następny klip. Każde przejście uruchamia ponowne kodowanie.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "none",
+              "label": "post.transition.options.none"
+            },
+            {
+              "value": "crossfade",
+              "label": "post.transition.options.crossfade"
+            },
+            {
+              "value": "fadeToBlack",
+              "label": "post.transition.options.fadeToBlack"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "none": "none",
+                    "crossfade": "crossfade",
+                    "fadeToBlack": "fadeToBlack"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "none": "none",
+                  "crossfade": "crossfade",
+                  "fadeToBlack": "fadeToBlack"
+                },
+                "options": ["none", "crossfade", "fadeToBlack"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "transitionDuration": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Czas przejścia (sekundy)",
+          "description": "Opcjonalna długość każdego przejścia od 0,1 do 5 sekund (domyślnie 0,5). Przy bardzo krótkich klipach skraca się automatycznie, aby przejścia na siebie nie nachodziły.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}, {}]
                 },
                 "type": "number",
                 "isFinite": true

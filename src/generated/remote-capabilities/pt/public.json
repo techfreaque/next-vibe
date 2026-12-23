@@ -103585,7 +103585,7 @@
     "toolName": "concat_video",
     "title": "Juntar clipes de vídeo",
     "titleShort": "Juntar vídeos",
-    "description": "Junta de 1 a 20 clipes de vídeo em um único arquivo MP4 na ordem informada, ou recodifica um único clipe para reduzir o tamanho. Passe videoUrls: os valores videoUrl exatos de clipes criados aqui ou enviados por este usuário (ou um link https público; arquivos de outras pessoas são recusados). Clipes MP4 compatíveis são juntados sem perda de qualidade; clipes diferentes ou pedidos de recodificação saem em H.264 CFR + AAC estéreo 48 kHz com faststart. Os campos opcionais quality (compact para imagem fixa ou arquivos menores, balanced padrão, high), crf (0-51) e fps (5-60) acionam a recodificação. No máximo 30 minutos no total. Grátis. Retorna videoUrl, durationSeconds, clipCount e reencoded. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
+    "description": "Junta de 1 a 20 clipes de vídeo em um único arquivo MP4 na ordem informada, ou recodifica um único clipe para reduzir o tamanho. Passe videoUrls: os valores videoUrl exatos de clipes criados aqui ou enviados por este usuário (ou um link https público; arquivos de outras pessoas são recusados). Clipes MP4 compatíveis são juntados sem perda de qualidade; clipes diferentes, transições ou pedidos de recodificação saem em H.264 CFR + AAC estéreo 48 kHz com faststart. Os campos opcionais transition (none padrão, crossfade, fadeToBlack) e transitionDuration (0,1 a 5 segundos, padrão 0,5) adicionam transições suaves de vídeo e áudio entre os clipes e acionam a recodificação. Os campos opcionais quality (compact para imagem fixa ou arquivos menores, balanced padrão, high), crf (0-51) e fps (5-60) acionam a recodificação. No máximo 30 minutos no total. Grátis. Retorna videoUrl, durationSeconds, clipCount e reencoded. Copie os caminhos de arquivo caractere por caractere de um imageUrl, videoUrl, audioUrl ou fileUrl que foi mostrado; nunca digite nem reconstrua um ID de arquivo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -103775,6 +103775,79 @@
                     {},
                     {}
                   ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "transition": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Transição entre clipes",
+          "description": "Opcional. none (padrão) faz corte seco entre os clipes. crossfade dissolve um clipe no seguinte. fadeToBlack escurece até o preto e volta a abrir. Qualquer transição recodifica o vídeo.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "none",
+              "label": "post.transition.options.none"
+            },
+            {
+              "value": "crossfade",
+              "label": "post.transition.options.crossfade"
+            },
+            {
+              "value": "fadeToBlack",
+              "label": "post.transition.options.fadeToBlack"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "none": "none",
+                    "crossfade": "crossfade",
+                    "fadeToBlack": "fadeToBlack"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "none": "none",
+                  "crossfade": "crossfade",
+                  "fadeToBlack": "fadeToBlack"
+                },
+                "options": ["none", "crossfade", "fadeToBlack"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "transitionDuration": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Duração da transição (segundos)",
+          "description": "Duração opcional de cada transição de 0,1 a 5 segundos (padrão 0,5). Encurtada automaticamente em clipes muito curtos para evitar sobreposição.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}, {}]
                 },
                 "type": "number",
                 "isFinite": true
