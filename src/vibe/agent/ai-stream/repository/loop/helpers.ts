@@ -276,21 +276,25 @@ export function needsReasoningOnlyAnswerRetry(input: {
   ) {
     return false;
   }
-  const hasReasoning =
-    input.finalStepReasoningTokens > 0 ||
-    (input.finalStepReasoningText?.trim().length ?? 0) > 0;
-  if (!hasReasoning) {
-    return false;
-  }
   const finalAnswerMissing = missingFinalAnswer({
     emptyStep: input.emptyStepAfterTools,
     turnHasAnswerText: input.turnHasAnswerText,
     producedMedia: input.producedMedia,
     needsAnswer: input.needsAnswer,
   });
-  return (
-    (!input.turnHasAnswerText && !input.producedMedia) || finalAnswerMissing
-  );
+  // Prod 2026-12-23 (AZdBiEUO_IDFrYR7): Obliteratus on Venice ended step 5
+  // after run_code with finishReason "stop", 0 content chars, and 0 reported
+  // reasoning chars/tokens. Recover once whenever tool results went unanswered.
+  if (finalAnswerMissing) {
+    return true;
+  }
+  const hasReasoning =
+    input.finalStepReasoningTokens > 0 ||
+    (input.finalStepReasoningText?.trim().length ?? 0) > 0;
+  if (!hasReasoning) {
+    return false;
+  }
+  return !input.turnHasAnswerText && !input.producedMedia;
 }
 
 /**

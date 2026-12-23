@@ -296,6 +296,29 @@ describe("needsReasoningOnlyAnswerRetry", () => {
     ).toBe(true);
   });
 
+  it("triggers one recovery step when final step after tool results is empty even without reasoning tokens", () => {
+    expect(
+      needsReasoningOnlyAnswerRetry({
+        ...base,
+        finalStepReasoningTokens: 0,
+        finalStepReasoningText: undefined,
+        turnHasAnswerText: true,
+        emptyStepAfterTools: emptyStepAfterTools({
+          stepIndex: 5,
+          finishReason: "stop",
+          text: "",
+          toolCallCount: 0,
+          fileCount: 0,
+          outputTokens: 130,
+          apiProvider: "venice-ai",
+          providerModel: "obliteratus-kimi-k3-1-pro",
+          answeredToolResults: true,
+          answeredToolNames: ["run_code"],
+        }),
+      }),
+    ).toBe(true);
+  });
+
   it("does not retry length limits, non-reasoning empties, answered turns, or a second time", () => {
     expect(
       needsReasoningOnlyAnswerRetry({ ...base, finishReason: "length" }),
