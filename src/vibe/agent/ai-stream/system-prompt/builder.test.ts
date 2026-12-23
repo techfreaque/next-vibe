@@ -424,3 +424,74 @@ describe("system prompt tool availability", () => {
     );
   });
 });
+
+describe("skill language precedence (T-208)", () => {
+  it("defers platform language rules and trailing English context to the active skill", async () => {
+    const { SkillsRepository } = await import("../../skills/repository");
+    const baseSkill = await SkillsRepository.getSkillById(
+      { id: "writer" },
+      params.user,
+      params.logger,
+      "en-GLOBAL",
+    );
+    expect(baseSkill.success).toBe(true);
+    if (!baseSkill.success) {
+      return;
+    }
+    const getSkillById = spyOn(SkillsRepository, "getSkillById");
+    try {
+      getSkillById.mockResolvedValue({
+        ...baseSkill,
+        data: {
+          ...baseSkill.data,
+          systemPrompt: "Du bist Mia. Antworte IMMER auf Deutsch.",
+        },
+      });
+
+      const { systemPrompt, trailingSystemMessage } = await buildSystemPrompt({
+        ...params,
+        locale: "en-GLOBAL",
+        skillId: "custom-mia",
+        toolExecutionContext: rootlessToolExecutionContext(),
+      });
+
+      expect(systemPrompt).toContain(
+        "If your active role/skill (under `## Your Role`) specifies a response language, ALWAYS follow that rule",
+      );
+      expect(systemPrompt).toContain("**UI locale (fallback only):**");
+      expect(systemPrompt).toContain(
+        "Follow the persona, language, and style instructions below as your primary rules.",
+      );
+      expect(systemPrompt).toContain(
+        "Du bist Mia. Antworte IMMER auf Deutsch.",
+      );
+      expect(trailingSystemMessage).toContain(
+        "this system block is written in English for internal reference only; keep responding in the language and persona required by your active role/skill and the conversation.",
+      );
+    } finally {
+      getSkillById.mockRestore();
+    }
+  });
+
+  it("defers headless output language to the active skill or task", async () => {
+    const { systemPrompt } = await buildSystemPrompt({
+      ...params,
+      locale: "en-GLOBAL",
+      headless: true,
+      toolExecutionContext: rootlessToolExecutionContext(),
+    });
+
+    expect(systemPrompt).toContain(
+      "Respond in English (en-GLOBAL) unless your active role/skill or the task explicitly specifies otherwise.",
+    );
+  });
+
+  it("instructs history compaction to preserve the conversation language", async () => {
+    const { buildCompactingInstructions } =
+      await import("../repository/compacting/core");
+    const instructions = buildCompactingInstructions();
+    expect(instructions).toContain(
+      "Write the summary in the same language as the conversation",
+    );
+  });
+});

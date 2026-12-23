@@ -47,7 +47,11 @@ export const skillFragment: SystemPromptFragment = {
       if (!prompt) {
         return null;
       }
-      return `## Your Role\n\n${prompt}`;
+      return `## Your Role
+
+Follow the persona, language, and style instructions below as your primary rules. Whenever they conflict with default platform language or formatting preferences, your role instructions take precedence.
+
+${prompt}`;
     } catch (error) {
       logger.error("Failed to load skill for system prompt", {
         skillId,

@@ -92,9 +92,10 @@ function buildTrailingSystemMessage(params: {
     // not a stale earlier-turn snapshot. Framing it as "captured before this turn"
     // made the model treat live duties here (e.g. the thread-rename requirement)
     // as ignorable old state. Present it as the current context + duties for THIS
-    // turn so they are acted on, not dismissed.
+    // turn so they are acted on, not dismissed, while explicitly neutralizing its
+    // English phrasing so it does not pull non-English skills into English.
     allParts.push(
-      `[Current context and required actions for THIS turn — reflects live state right now]\n\n${stateParts.join("\n\n")}`,
+      `[Current context and required actions for THIS turn — reflects live state right now. Note: this system block is written in English for internal reference only; keep responding in the language and persona required by your active role/skill and the conversation.]\n\n${stateParts.join("\n\n")}`,
     );
   }
 

@@ -402,7 +402,7 @@ export const languageFragment: SystemPromptFragment = {
     if (headless) {
       return `## Output Language
 
-Respond in ${languageName} (${locale}) unless the task explicitly specifies otherwise.`;
+Respond in ${languageName} (${locale}) unless your active role/skill or the task explicitly specifies otherwise.`;
     }
 
     const isIncognito = rootFolderId === DefaultFolderId.INCOGNITO;
@@ -416,14 +416,14 @@ Respond in ${languageName} (${locale}) unless the task explicitly specifies othe
       !isPublicFolder &&
       (await promptToolFilter(params))(CORTEX_WRITE_ALIAS);
     const cortexNote = mayWriteCortex
-      ? "\nWhen writing to Cortex (memories, documents, tasks), always use the user's language - not English - unless the content is inherently language-neutral (code, identifiers)."
+      ? "\nWhen writing to Cortex (memories, documents, tasks), use the language of your active role/skill or the conversation - not English - unless the content is inherently language-neutral (code, identifiers)."
       : "";
 
     return `## User Language and Location
 
-**Default language:** ${languageName} (${locale}) | **Location:** ${countryName} ${flag}
+**UI locale (fallback only):** ${languageName} (${locale}) | **Location:** ${countryName} ${flag}
 
-ALWAYS respond in the language of the user's current message. Default language is a fallback only.${cortexNote}`;
+If your active role/skill (under \`## Your Role\`) specifies a response language, ALWAYS follow that rule - even if the UI locale, tool results, or parts of the user's message are in another language. Otherwise, respond in the language of the user's current message, using the UI locale above as a fallback only.${cortexNote}`;
   },
 };
 

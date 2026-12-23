@@ -208,6 +208,7 @@ export function buildCompactingInstructions(): string {
 - Any content that is only relevant to the system and not to the user conversation
 
 **Format:**
+- Write the summary in the same language as the conversation
 - Write in past tense from a neutral observer perspective
 - Group related points together
 - Use bullet points for clarity

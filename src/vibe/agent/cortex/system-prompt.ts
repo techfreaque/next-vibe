@@ -508,7 +508,7 @@ export function renderCortexFragment(
     !data.hasGenerations;
 
   const langNote = data.languageName
-    ? `**Language:** Write all content in ${data.languageName} - the user's language.\n`
+    ? `**Cortex file language:** Write Cortex files in the language of your active role/skill or the conversation (UI locale fallback: ${data.languageName}). This applies only to Cortex files, never to override your active role/skill's response language.\n`
     : "";
 
   const emptyNotice = isEmptyWorkspace

@@ -523,13 +523,16 @@ describe("cortexFragment.build - structure and content", () => {
     expect(out).toContain("memories/ (1)");
   });
 
-  it("includes the language note only when languageName is set", () => {
+  it("includes the Cortex file language note only when languageName is set and scopes it away from overriding skill language", () => {
     const withLang = buildFragment({ languageName: "German" });
     expect(withLang).toContain(
-      "Write all content in German - the user's language.",
+      "Write Cortex files in the language of your active role/skill or the conversation (UI locale fallback: German).",
+    );
+    expect(withLang).toContain(
+      "never to override your active role/skill's response language",
     );
     const withoutLang = buildFragment();
-    expect(withoutLang).not.toContain("the user's language");
+    expect(withoutLang).not.toContain("Cortex file language");
   });
 
   it("uses locale roots in the writable paths note", () => {
