@@ -3,7 +3,9 @@ import { describe, expect, it } from "bun:test";
 
 import {
   buildCompactingInstructions,
+  COMPACTING_PRESERVATION_RULES,
   summaryWordLimit,
+  withCompactingPreservationRules,
   withSummaryLengthLimit,
 } from "./core";
 
@@ -50,5 +52,22 @@ describe("summary length limit", () => {
     expect(typeof last?.content === "string" && last.content).toContain(
       "at most 2253 words",
     );
+  });
+});
+
+describe("compacting preservation rules", () => {
+  it("sit before the closing ask as a system message, ask untouched", () => {
+    const ask = { role: "user" as const, content: buildCompactingInstructions() };
+    const out = withCompactingPreservationRules([
+      { role: "user", content: "hi" },
+      ask,
+    ]);
+    expect(out).toHaveLength(3);
+    expect(out[1]).toEqual({
+      role: "system",
+      content: COMPACTING_PRESERVATION_RULES,
+    });
+    expect(out[2]).toBe(ask);
+    expect(COMPACTING_PRESERVATION_RULES).toContain("Standing rules");
   });
 });

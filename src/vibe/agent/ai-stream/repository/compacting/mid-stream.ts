@@ -39,7 +39,11 @@ import type { ToolExecutionContextImpl } from "../core/stream";
 import { estimateModelMessageTokens } from "../core/token-estimator";
 import { fetchAncestorBranch } from "../core/tree-walk";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
-import { buildCompactingInstructions, runCompactingLLM } from "./core";
+import {
+  buildCompactingInstructions,
+  runCompactingLLM,
+  withCompactingPreservationRules,
+} from "./core";
 import {
   buildMidStreamCompactedMessages,
   buildMidStreamSummaryMessages,
@@ -282,9 +286,8 @@ export class MidStreamCompactingHandler {
     // The summarizer sees the original task prompt too (it stays verbatim in
     // the compacted context): without it the middle turns open on a bare
     // assistant tool call and the summary claimed "no user request was made".
-    const compactingMessages = buildMidStreamSummaryMessages(
-      partition,
-      buildCompactingInstructions(),
+    const compactingMessages = withCompactingPreservationRules(
+      buildMidStreamSummaryMessages(partition, buildCompactingInstructions()),
     );
 
     // Only the active branch can supply provenance for the uploads. The

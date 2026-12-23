@@ -30,7 +30,11 @@ import type { ToolExecutionContextImpl } from "../core/stream";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
 import { compactedPrompt, publishCompactedCode } from "./artifacts";
 import type { PreparedSummary } from "./background-summary";
-import { buildCompactingInstructions, runCompactingLLM } from "./core";
+import {
+  buildCompactingInstructions,
+  runCompactingLLM,
+  withCompactingPreservationRules,
+} from "./core";
 
 /**
  * Compacting Handler
@@ -632,10 +636,10 @@ export async function buildSummarizerMessages(params: {
   metadataParts.push(`Posted:${timestamp}`);
   const finalContextMessage = `${CONTEXT_LINE_PREFIX}${metadataParts.join(" | ")}]`;
 
-  return [
+  return withCompactingPreservationRules([
     ...params.historyMessages,
     { role: "system" as const, content: compactingModeContext },
     { role: "system" as const, content: finalContextMessage },
     { role: "user" as const, content: compactingInstructions },
-  ];
+  ]);
 }

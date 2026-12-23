@@ -187,6 +187,36 @@ export function summarizerUserContent(
   );
 }
 
+/**
+ * Preservation rules sent to the summarizer as a SYSTEM message right before
+ * the ask (system messages are excluded from the fixture hash, so the ask
+ * itself stays byte-stable). The history above carries the user's own standing
+ * rules and the state of their persisted files; a summary that drops them
+ * makes the next turn rebuild both from memory (T-214: image prompts
+ * reconstructed instead of read from the project file). The "omit system
+ * instructions" line of the ask means platform/skill prompts, not these.
+ */
+export const COMPACTING_PRESERVATION_RULES = `Compaction rules (they extend the instructions that follow):
+- Standing rules the user gave in the conversation ("always...", "never...", naming, format, workflow, language) are NOT system instructions. Keep each one, as close to the user's wording as possible, in a bullet list under "Standing rules".
+- Persisted work: list every file, project or memory path that was created, edited or named as the source of truth (exact path), with one line on what it holds and its latest state. State that the file is authoritative and must be re-read before anything derived from it is produced. Never restate its contents from memory.
+- Name open tasks, the exact next step, and decisions already made, so the next turn does not redo or reinvent them.
+- If a detail was not in the conversation or is unclear, say so. Never fill gaps with guesses.`;
+
+/** Inserts the preservation rules as a system message before the closing ask. */
+export function withCompactingPreservationRules(
+  messages: ModelMessage[],
+): ModelMessage[] {
+  const last = messages.at(-1);
+  if (!last) {
+    return messages;
+  }
+  return [
+    ...messages.slice(0, -1),
+    { role: "system", content: COMPACTING_PRESERVATION_RULES },
+    last,
+  ];
+}
+
 export function buildCompactingInstructions(): string {
   return `You are a conversation summarizer. Your task is to compress the conversation history above into a compact summary that preserves all essential context for continuing the conversation.
 
