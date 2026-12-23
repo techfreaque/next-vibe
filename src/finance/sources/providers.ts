@@ -99,6 +99,18 @@ export interface ProviderAdapter {
     from: Date,
     to: Date,
   ): Promise<{ spend: number; reason: null } | { spend: null; reason: string }>;
+  /**
+   * Authoritative provider-reported net spend in USD for one closed UTC day
+   * (YYYY-MM-DD). Used by the daily margin guard when hourly balance deltas
+   * fluctuate with temporary pre-auth holds whose release looks like a top-up.
+   */
+  fetchDaySpendUsd?(
+    http: FinanceHttp,
+    apiKey: string,
+    day: string,
+  ): Promise<
+    { spendUsd: number; reason: null } | { spendUsd: null; reason: string }
+  >;
 }
 
 const bearer = (apiKey: string): Record<string, string> => ({
@@ -183,6 +195,11 @@ const openRouter: ProviderAdapter = {
 
 const nanoSchema = z.object({ usd_balance: numeric });
 
+const nanoDayUsageSchema = z.object({
+  object: z.literal("usage"),
+  totals: z.object({ netCostUsd: numeric }),
+});
+
 const nanoGpt: ProviderAdapter = {
   source: FinanceSource.NANO_GPT,
   label: "NanoGPT",
@@ -212,6 +229,28 @@ const nanoGpt: ProviderAdapter = {
       unit: "usd",
       cumulativeUsageUsd: null,
     };
+  },
+  async fetchDaySpendUsd(http, apiKey, day) {
+    const res = await http({
+      url: `https://api.nano-gpt.com/api/v1/usage?from=${day}&to=${day}&group_by=day`,
+      method: "GET",
+      headers: bearer(apiKey),
+    });
+    if (res.status !== 200) {
+      return { spendUsd: null, reason: `HTTP ${res.status}` };
+    }
+    const parsed = nanoDayUsageSchema.safeParse(res.json);
+    if (
+      !parsed.success ||
+      !Number.isFinite(parsed.data.totals.netCostUsd) ||
+      parsed.data.totals.netCostUsd < 0
+    ) {
+      return {
+        spendUsd: null,
+        reason: "NanoGPT day usage: unexpected response shape",
+      };
+    }
+    return { spendUsd: parsed.data.totals.netCostUsd, reason: null };
   },
 };
 

@@ -21,6 +21,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -30,6 +31,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { Environment } from "next-vibe/env/env-util";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditTransactions } from "@/credits/db";
@@ -54,8 +56,11 @@ import { videoGenModelDefinitions } from "@/vibe/agent/video-generation/models";
 import { FINANCE_CONFIG } from "../config";
 import { listedCreditsToProviderCostUsd } from "../cost-providers";
 import { financeProviderSnapshots } from "../db";
+import type { FinanceSourceValue } from "../enum";
 import type { FinanceT } from "../i18n";
 import { startOfUtcDay } from "../logic";
+import { defaultFinanceDeps } from "../repository";
+import { type FinanceHttp, liveHttp } from "../sources/http";
 import { PROVIDER_ADAPTERS } from "../sources/providers";
 import type {
   FinanceMarginGuardRequest,
@@ -436,17 +441,93 @@ export class FinanceMarginGuardRepository {
     );
   }
 
+  /**
+   * Authoritative closed-day spend for providers whose billing API reports
+   * net daily cost directly (immune to top-ups and temporary pre-auth holds).
+   * Disabled outside production unless tests inject `deps.http`.
+   */
+  private static async daySpendOverrides(
+    from: Date,
+    to: Date,
+    logger: EndpointLogger,
+    deps?: {
+      http?: FinanceHttp;
+      apiKey?: (source: typeof FinanceSourceValue) => string | undefined;
+    },
+  ): Promise<
+    Map<string, { usd: number; hours: number; periods: WalletSpendPeriod[] }>
+  > {
+    const overrides = new Map<
+      string,
+      { usd: number; hours: number; periods: WalletSpendPeriod[] }
+    >();
+    if (!deps?.http && coreEnv.NODE_ENV !== Environment.PRODUCTION) {
+      return overrides;
+    }
+    const http = deps?.http ?? liveHttp;
+    const getApiKey =
+      deps?.apiKey ??
+      ((source: typeof FinanceSourceValue): string | undefined =>
+        defaultFinanceDeps.apiKey(source));
+    const day = from.toISOString().slice(0, 10);
+    await Promise.all(
+      PROVIDER_ADAPTERS.map(async (adapter) => {
+        if (
+          adapter.spendBasis !== "provider-api" ||
+          !adapter.fetchDaySpendUsd
+        ) {
+          return;
+        }
+        const apiKey = getApiKey(adapter.source);
+        if (!apiKey) {
+          return;
+        }
+        try {
+          const result = await adapter.fetchDaySpendUsd(http, apiKey, day);
+          if (result.spendUsd !== null) {
+            overrides.set(adapter.source, {
+              usd: result.spendUsd,
+              hours: WINDOW_HOURS,
+              periods: [{ from, to }],
+            });
+          } else {
+            logger.warn("Margin guard: provider day spend lookup failed", {
+              provider: adapter.source,
+              day,
+              reason: result.reason,
+            });
+          }
+        } catch (error) {
+          logger.warn("Margin guard: provider day spend lookup threw", {
+            provider: adapter.source,
+            day,
+            error: parseError(error).message,
+          });
+        }
+      }),
+    );
+    return overrides;
+  }
+
   static async check(
     data: FinanceMarginGuardRequest,
     logger: EndpointLogger,
     t: FinanceT,
     now: Date = new Date(),
+    deps?: {
+      http?: FinanceHttp;
+      apiKey?: (source: typeof FinanceSourceValue) => string | undefined;
+    },
   ): Promise<ResponseType<FinanceMarginGuardResponse>> {
     try {
       const { from, to } = this.window(now);
-      const wallets = await this.walletTotals(from, to);
+      const [wallets, dayOverrides] = await Promise.all([
+        this.walletTotals(from, to),
+        this.daySpendOverrides(from, to, logger, deps),
+      ]);
       const adapters = PROVIDER_ADAPTERS.flatMap((adapter) => {
-        const wallet = wallets.get(adapter.source);
+        const wallet =
+          dayOverrides.get(adapter.source) ?? wallets.get(adapter.source);
         return adapter.spendBasis === "provider-api" && wallet
           ? [{ adapter, wallet }]
           : [];

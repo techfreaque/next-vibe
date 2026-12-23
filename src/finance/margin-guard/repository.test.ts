@@ -223,4 +223,103 @@ describe("margin guard repository", () => {
     expect(model?.atCostCredits).toBeCloseTo(95.49, 9);
     expect(model?.atCostJobs).toBe(3);
   });
+
+  it("uses NanoGPT closed-day usage API instead of hold-skewed balance deltas", async () => {
+    await pgliteReady;
+    const snapshotId = crypto.randomUUID();
+    const attemptId = crypto.randomUUID();
+    const requestUrls: string[] = [];
+    try {
+      // Simulate a temporary pre-auth hold inflating balance-delta ($18.26)
+      // while the provider's authoritative day usage API reports $17.65.
+      await db.insert(financeProviderSnapshots).values({
+        id: snapshotId,
+        provider: FinanceSource.NANO_GPT,
+        bucketAt: new Date("2031-05-04T10:00:00Z"),
+        capturedAt: new Date("2031-05-04T10:11:00Z"),
+        elapsedHours: 1,
+        spendUsd: 18.26,
+        spendEvidence: "balance-delta",
+      });
+      await db.insert(providerGenerationAttempts).values({
+        id: attemptId,
+        apiProvider: ApiProvider.NANO_GPT,
+        generationId: "fixture-nanogpt-day-usage",
+        startedAt: new Date("2031-05-04T11:30:00Z"),
+        providerCostUsd: 0.65,
+        costSource: "generation-lookup",
+        ledgered: false,
+        lookupState: "settled",
+      });
+      const { t } = scopedTranslation.scopedT(defaultLocale);
+      const result = await FinanceMarginGuardRepository.check(
+        { dryRun: true },
+        createEndpointLogger(false, defaultLocale),
+        t,
+        new Date("2031-05-05T07:38:00Z"),
+        {
+          apiKey: (source) =>
+            source === FinanceSource.NANO_GPT ? "test-nano-key" : undefined,
+          http: (req) => {
+            requestUrls.push(req.url);
+            return Promise.resolve({
+              status: 200,
+              json: {
+                object: "usage",
+                totals: { netCostUsd: 17.65 },
+              },
+            });
+          },
+        },
+      );
+      expect(requestUrls).toEqual([
+        "https://api.nano-gpt.com/api/v1/usage?from=2031-05-04&to=2031-05-04&group_by=day",
+      ]);
+      expect(result.success ? result.data.reconcile : result.message).toContain(
+        "Reconcile NanoGPT (24 wallet hours): wallet $17.65 = ledger $0.00 + absorbed $0.65 + unexplained $17.00",
+      );
+    } finally {
+      await db
+        .delete(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.id, attemptId));
+      await db
+        .delete(financeProviderSnapshots)
+        .where(eq(financeProviderSnapshots.id, snapshotId));
+    }
+  });
+
+  it("falls back to wallet snapshots when NanoGPT day usage API fails", async () => {
+    await pgliteReady;
+    const snapshotId = crypto.randomUUID();
+    try {
+      await db.insert(financeProviderSnapshots).values({
+        id: snapshotId,
+        provider: FinanceSource.NANO_GPT,
+        bucketAt: new Date("2031-05-06T10:00:00Z"),
+        capturedAt: new Date("2031-05-06T10:11:00Z"),
+        elapsedHours: 1,
+        spendUsd: 4.5,
+        spendEvidence: "balance-delta",
+      });
+      const { t } = scopedTranslation.scopedT(defaultLocale);
+      const result = await FinanceMarginGuardRepository.check(
+        { dryRun: true },
+        createEndpointLogger(false, defaultLocale),
+        t,
+        new Date("2031-05-07T07:38:00Z"),
+        {
+          apiKey: (source) =>
+            source === FinanceSource.NANO_GPT ? "test-nano-key" : undefined,
+          http: () => Promise.resolve({ status: 503, json: null }),
+        },
+      );
+      expect(result.success ? result.data.reconcile : result.message).toContain(
+        "Reconcile NanoGPT (1 wallet hours): wallet $4.50 = ledger $0.00 + absorbed $0.00 + unexplained $4.50",
+      );
+    } finally {
+      await db
+        .delete(financeProviderSnapshots)
+        .where(eq(financeProviderSnapshots.id, snapshotId));
+    }
+  });
 });
