@@ -18,6 +18,7 @@ import trackingDefinitions from "@/leads/tracking/definition";
 import summaryDefinitions from "@/users/summary/definition";
 import { scopedTranslation as verifyEmailTranslation } from "@/user/public/verify-email/i18n";
 
+import { scopedTranslation as aiStreamTranslation } from "../../agent/ai-stream/stream/i18n";
 import { AuthRepository } from "../../identity/auth/repository";
 import { EngagementTypes } from "../../identity/lead/enum";
 import { UserPermissionRole } from "../../identity/roles/enum";
@@ -919,7 +920,7 @@ it("keeps the catalog target through HTTP failure annotation on tool errors", ()
     HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
   );
   expect(warn).toHaveBeenCalledWith(
-    expect.any(String),
+    "API Error:\nexternal service error [errorTypes.external_service_error / 500]",
     expect.objectContaining({
       refusalDetail: expect.objectContaining({
         toolRefusal: {
@@ -927,6 +928,48 @@ it("keeps the catalog target through HTTP failure annotation on tool errors", ()
           dispatch: "local-wait",
           caller: "signed-in",
         },
+      }),
+    }),
+  );
+});
+
+it("logs a stable message for dynamic EXTERNAL_SERVICE_ERROR chains while preserving refusalDetail.chain (QdmJ2-wL2P2nplRY)", () => {
+  const locale = "en-US";
+  const { t: aiStreamT } = aiStreamTranslation.scopedT(locale);
+  const warn =
+    mock<ReturnType<typeof serverLogger.createEndpointLogger>["warn"]>();
+  const logger = { ...serverLogger.createEndpointLogger(false, locale), warn };
+  const request = new NextRequest(
+    "https://example.test/api/en-US/vibe/agent/ai-stream/stream",
+    { method: "POST" },
+  );
+  setHttpSecurityContext(logger, request.headers, undefined, request);
+  const result = withRouteFailureSource(
+    fail({
+      message: aiStreamT("errors.providerModelDown", {
+        model: "Qwen 3.8 27B Uncensored TEE",
+        until: "2026-12-23 10:41 UTC",
+      }),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    }),
+    "handler-result",
+    "chat-provider-model-held",
+    {
+      provider: "nano-gpt",
+      code: "tee_verification_unavailable",
+      until: 1798022473464,
+    },
+  );
+  const response = wrapErrorResponse(result, logger, locale, null, request);
+  expect(response.status).toBe(500);
+  expect(warn).toHaveBeenCalledWith(
+    "API Error:\nexternal service error [errorTypes.external_service_error / 500]",
+    expect.objectContaining({
+      refusalDetail: expect.objectContaining({
+        chain: expect.stringContaining("2026-12-23 10:41 UTC"),
+      }),
+      httpFailureDetail: expect.objectContaining({
+        denialCode: "chat-provider-model-held",
       }),
     }),
   );

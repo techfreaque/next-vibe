@@ -436,8 +436,16 @@ export function wrapErrorResponse(
   ) {
     // A third party or peer instance failed (provider down, peer offline).
     // Not our bug, but worth seeing - warn; the cause was logged where the
-    // upstream call failed.
-    logger.warn(`API Error:\n${logChain.join("\n")}`, logMeta);
+    // upstream call failed. Same shape as 402 and 4xx: the translated chain
+    // carries locale, model names, and recovery timestamps (e.g.
+    // "back after 2026-12-23 10:41 UTC", prod QdmJ2-wL2P2nplRY), which split
+    // one external-service class into a new row per minute and locale. The
+    // full chain stays in refusalDetail.chain and structured cause in
+    // httpFailureDetail.
+    logger.warn(
+      `API Error:\nexternal service error [${error.errorType.errorKey} / ${String(errorCode)}]`,
+      logMeta,
+    );
   } else if (errorCode >= 500) {
     logger.error(`API Error:\n${logChain.join("\n")}`, logMeta);
   } else {
