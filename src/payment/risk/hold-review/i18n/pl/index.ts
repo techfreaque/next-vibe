@@ -71,7 +71,9 @@ export const translations: typeof enTranslations = {
     cancelled:
       "Nie udało nam się potwierdzić płatności kartą na {{amount}}, więc anulowaliśmy ją, zanim przepłynęły pieniądze. Twoja karta nie została obciążona.",
     free: "Nadal możesz korzystać z darmowego planu.",
-    options: "Zapłać kryptowalutą lub potwierdź tożsamość",
-    reply: "Jeśli to była Twoja karta, odpisz na tego maila, a sprawdzimy to.",
+    options:
+      "Żeby mimo to dostać abonament: potwierdź teraz tożsamość i spróbuj ponownie kartą. Albo zapłać od razu kryptowalutą.",
+    verifyButton: "Potwierdź tożsamość",
+    cryptoButton: "Zapłać kryptowalutą",
   },
 };

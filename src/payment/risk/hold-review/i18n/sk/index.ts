@@ -71,7 +71,9 @@ export const translations: typeof enTranslations = {
     cancelled:
       "Platbu kartou vo výške {{amount}} sa nám nepodarilo overiť, preto sme ju zrušili skôr, než sa pohli peniaze. Z tvojej karty sa nič nestrhlo.",
     free: "Bezplatný plán môžeš používať ďalej.",
-    options: "Zaplatiť kryptom alebo overiť totožnosť",
-    reply: "Ak to bola tvoja karta, odpíš na tento e-mail a pozrieme sa na to.",
+    options:
+      "Aby si predplatné získal aj tak: over teraz svoju totožnosť a skús to znova kartou. Alebo zaplať rovno kryptom.",
+    verifyButton: "Overiť moju totožnosť",
+    cryptoButton: "Zaplatiť kryptom",
   },
 };

@@ -410,20 +410,18 @@ export const translations: typeof enTranslations = {
     user_confirmation: {
       title: "Pesan diterima",
       subject: "Pesan Anda sudah sampai",
-      previewText:
-        "Thea, asisten AI kami, menjawab lebih dulu. Jika perlu, seorang manusia turun tangan.",
+      previewText: "Pesan Anda sudah sampai. Jawaban datang lewat email.",
       greeting: "Halo {{name}},",
       thankYou: "Terima kasih sudah menghubungi {{appName}}!",
       confirmation:
-        "Thea, asisten AI kami, membaca pesan Anda dan biasanya langsung menjawab. Jika permintaan Anda butuh manusia, kami yang mengambil alih dan membalas lewat email. Anda tidak perlu berbuat apa-apa. Untuk menambah detail, balas saja email ini.",
+        "Pesan Anda sudah sampai. Kami menjawab lewat email ke alamat ini. Untuk menambah detail, balas saja email ini.",
       yourMessage: "Pesan Anda",
       subject_label: "Subjek",
       message_label: "Pesan",
       whatHappensNext: "Apa yang terjadi selanjutnya?",
-      step1: "Thea, asisten AI kami, membaca dan menjawab",
-      step2: "Jika perlu, seorang manusia turun tangan",
-      step3:
-        "Kami akan membantu mencari solusi yang sesuai dengan kebutuhan Anda",
+      step1: "Kami membaca pesan Anda",
+      step2: "Jawaban datang lewat email ke alamat ini",
+      step3: "Ada yang ingin ditambah? Balas email ini.",
       needUrgentHelp: "Butuh bantuan segera?",
       urgentHelpInfo: "Banyak pertanyaan sudah terjawab di pusat bantuan kami.",
       helpCenterButton: "Buka pusat bantuan",

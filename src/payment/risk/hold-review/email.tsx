@@ -15,7 +15,6 @@ import {
   formatProtectiveRefundAmount,
   type RefundMailAmount,
 } from "../protective-refund/email";
-import { scopedTranslation as refundTranslation } from "../protective-refund/i18n";
 import { scopedTranslation } from "./i18n";
 
 const buttonStyle = {
@@ -47,7 +46,6 @@ export function HoldVoidedEmail({
   highRiskOffer?: boolean;
 }): ReactElement {
   const { t } = scopedTranslation.scopedT(locale);
-  const { t: buttonT } = refundTranslation.scopedT(locale);
   const subject = highRiskOffer
     ? t("reason.highRiskOffer")
     : t("email.subject");
@@ -74,17 +72,16 @@ export function HoldVoidedEmail({
           <Text>{t("email.options")}</Text>
           <Text>
             <Button href={optionsUrl} style={buttonStyle}>
-              {buttonT("email.crypto")}
+              {t("email.cryptoButton")}
             </Button>
           </Text>
           <Text>
             <Button href={appealUrl} style={buttonStyle}>
-              {buttonT("email.appeal")}
+              {t("email.verifyButton")}
             </Button>
           </Text>
         </>
       )}
-      <Text>{t("email.reply")}</Text>
     </EmailTemplate>
   );
 }

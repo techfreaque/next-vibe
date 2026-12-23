@@ -181,32 +181,35 @@ export const translations: typeof enTranslations = {
       ps: "P.S. Sudah beres? Abaikan email ini.",
     },
     customerLikes: {
-      subject: "Model tanpa sensor mana yang akan kamu bela mati-matian?",
-      preview: "Dan apa yang harus dibuang? Satu baris cukup.",
+      subject:
+        "Pendapatmu soal unbottled.ai: {{feedbackBugCredits}} kredit untuk masukan yang berguna",
+      preview: "Apa yang kamu suka, apa yang mengganggu? Satu baris cukup.",
       intro:
-        "Seminggu berjalan. Terima kasih sudah membayar AI yang tidak mundur. Sekarang ceritakan bagaimana rasanya.",
-      likeTitle: "Pertahankan",
-      likeBody: "Model atau fitur yang akan kamu perjuangkan kalau kami hapus.",
-      missingTitle: "Buang",
+        "Sudah seminggu kamu di sini. Terima kasih sudah memilih AI yang tidak mundur. Sekarang kami ingin pendapatmu. Tanpa sensor.",
+      likeTitle: "Apa yang membuatmu yakin?",
+      likeBody:
+        "Model mana yang paling sering kamu pakai? Fitur mana yang tidak mau kamu lepas?",
+      missingTitle: "Apa yang mengganggu?",
       missingBody:
-        "Bug, penolakan tak terduga, pengaturan yang tidak masuk akal. Tidak usah sopan.",
-      body: "Satu baris cukup. Kalau balasanmu menghasilkan perbaikan, kamu dapat {{feedbackBugCredits}} kredit.",
-      cta: "Kirim penilaianku",
+        "Menemukan bug? AI menolak permintaanmu tanpa kamu duga? Ada yang tidak berjalan seperti harapanmu?",
+      body: "Satu baris cukup. Kalau masukanmu mengarah ke perbaikan, kamu dapat {{feedbackBugCredits}} kredit sebagai tanda terima kasih.",
+      cta: "Beri masukan sekarang",
     },
     customerBuildNext: {
-      subject: "Kamu yang bayar. Kamu yang pilih apa yang kami buat.",
-      preview: "Satu ide, satu baris. Kalau kami buat, kamu dapat kredit.",
+      subject:
+        "Apa yang harus kami bangun berikutnya? {{feedbackFeatureCredits}} kredit untuk idemu",
+      preview: "Satu ide, satu baris. Kalau kami bangun, kamu dapat kredit.",
       intro:
-        "Kamu sudah lebih dari sebulan mendukung AI tanpa sensor. Itu memberimu hak suara.",
-      body: "Sebutkan satu hal yang harus kami buat: model, fitur, perbaikan. Balas satu baris. Kalau kami buat, kamu dapat {{feedbackFeatureCredits}} kredit.",
-      cta: "Berikan suaraku",
+        "Kamu sudah lebih dari sebulan di unbottled.ai. Jadi kami bertanya: apa yang masih kurang?",
+      body: "Model, fitur, atau perbaikan apa yang kamu mau berikutnya? Balas dalam satu baris. Kalau idemu kami wujudkan, kamu dapat {{feedbackFeatureCredits}} kredit sebagai tanda terima kasih.",
+      cta: "Kirim ideku",
     },
     lapsedWinback: {
-      subject: "Kamu berhenti bayar. Wajar. Kenapa?",
+      subject: "Kenapa kamu berhenti? Satu baris cukup",
       preview: "Tanpa menyalahkan. Satu baris jujur.",
       intro:
-        "Kamu pernah bayar unbottled.ai, lalu pergi. Tanpa menyalahkan, cuma satu pertanyaan: apa yang bikin kamu pergi?",
-      body: "Harga, model yang tidak ada, penolakan, bug. Balas satu baris. Kalau balasanmu menghasilkan perbaikan, kamu dapat {{feedbackBugCredits}} kredit.",
+        "Kamu sudah bayar unbottled.ai lalu pergi. Tanpa menyalahkan. Kami hanya ingin tahu: apa yang membuatmu pergi?",
+      body: "Harganya, model yang belum ada, penolakan dari AI, atau bug? Balas dalam satu baris. Kalau masukanmu mengarah ke perbaikan, kamu dapat {{feedbackBugCredits}} kredit sebagai tanda terima kasih.",
       cta: "Beri tahu alasannya",
       newsPs:
         "P.S. Sejak kamu pergi: {{newModelCount}} {{newModelsPhrase}}, termasuk {{modelList}}.",

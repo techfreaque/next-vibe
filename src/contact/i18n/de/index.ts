@@ -406,24 +406,23 @@ export const translations: typeof enTranslations = {
     user_confirmation: {
       title: "Nachricht angekommen",
       subject: "Deine Nachricht ist bei uns",
-      previewText:
-        "Thea, unsere KI, antwortet zuerst. Wenn nötig, übernimmt ein Mensch.",
+      previewText: "Die Antwort kommt per Mail.",
       greeting: "Hallo {{name}},",
-      thankYou: "Vielen Dank, dass Sie sich an {{appName}} gewandt haben!",
+      thankYou: "Danke, dass du dich an {{appName}} gewandt hast!",
       confirmation:
-        "Thea, unsere KI-Assistentin, liest deine Nachricht und antwortet in der Regel gleich. Braucht dein Anliegen einen Menschen, übernehmen wir und melden uns per Mail. Du musst nichts tun. Willst du etwas ergänzen, antworte einfach auf diese Mail.",
-      yourMessage: "Ihre Nachricht",
+        "Deine Nachricht ist angekommen. Die Antwort kommt per Mail an diese Adresse. Willst du etwas ergänzen, antworte einfach auf diese Mail.",
+      yourMessage: "Deine Nachricht",
       subject_label: "Betreff",
       message_label: "Nachricht",
       whatHappensNext: "Wie geht es weiter?",
-      step1: "Thea, unsere KI-Assistentin, liest und antwortet",
-      step2: "Braucht dein Anliegen einen Menschen, übernimmt einer von uns",
-      step3: "Wir arbeiten gemeinsam an Ihrem Anliegen",
+      step1: "Wir lesen deine Nachricht",
+      step2: "Die Antwort kommt per Mail an diese Adresse",
+      step3: "Noch etwas zu ergänzen? Antworte auf diese Mail.",
       needUrgentHelp: "Dringende Hilfe benötigt?",
       urgentHelpInfo: "Viele Fragen beantwortet unser Hilfecenter sofort.",
       helpCenterButton: "Hilfecenter besuchen",
       signoff:
-        "Vielen Dank, dass Sie sich für {{appName}} entschieden haben,\nDas {{appName}} Support-Team",
+        "Danke, dass du {{appName}} nutzt,\nDein {{appName}} Support-Team",
       footer: "Dies ist eine automatische Bestätigung von {{appName}}",
     },
     // Admin notification email

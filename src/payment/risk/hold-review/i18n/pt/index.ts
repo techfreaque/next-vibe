@@ -71,7 +71,9 @@ export const translations: typeof enTranslations = {
     cancelled:
       "Não conseguimos confirmar o pagamento com cartão de {{amount}}, por isso o cancelamos antes de qualquer cobrança. O seu cartão não foi debitado.",
     free: "Pode continuar a usar o plano gratuito.",
-    options: "Pague com cripto ou confirme a sua identidade",
-    reply: "Se o cartão era seu, responda a este e-mail e vamos analisar.",
+    options:
+      "Para ter a sua assinatura mesmo assim: confirme agora a sua identidade e tente de novo com o cartão. Ou pague direto em cripto.",
+    verifyButton: "Confirmar a minha identidade",
+    cryptoButton: "Pagar com cripto",
   },
 };

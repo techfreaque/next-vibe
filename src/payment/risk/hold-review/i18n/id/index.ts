@@ -71,7 +71,9 @@ export const translations: typeof enTranslations = {
     cancelled:
       "Kami tidak bisa memverifikasi pembayaran kartu sebesar {{amount}}, jadi kami membatalkannya sebelum ada uang yang berpindah. Kartumu tidak ditagih.",
     free: "Kamu tetap bisa memakai paket gratis.",
-    options: "Bayar dengan kripto atau verifikasi identitasmu",
-    reply: "Kalau itu kartumu, balas email ini dan kami akan memeriksanya.",
+    options:
+      "Supaya tetap dapat langgananmu: verifikasi identitasmu sekarang, lalu coba lagi dengan kartu. Atau bayar langsung dengan kripto.",
+    verifyButton: "Verifikasi identitas saya",
+    cryptoButton: "Bayar dengan kripto",
   },
 };

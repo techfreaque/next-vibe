@@ -72,7 +72,9 @@ export const translations: typeof enTranslations = {
     cancelled:
       "Non siamo riusciti a verificare il pagamento con carta di {{amount}}, quindi l’abbiamo annullato prima di qualsiasi addebito. La tua carta non è stata addebitata.",
     free: "Puoi continuare a usare il piano gratuito.",
-    options: "Paga in cripto o verifica la tua identità",
-    reply: "Se la carta era tua, rispondi a questa email e controlleremo.",
+    options:
+      "Per avere comunque l’abbonamento: verifica ora la tua identità e riprova con la carta. Oppure paga subito in cripto.",
+    verifyButton: "Verifica la mia identità",
+    cryptoButton: "Paga in cripto",
   },
 };

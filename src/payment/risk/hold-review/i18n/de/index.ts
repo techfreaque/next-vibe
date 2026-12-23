@@ -73,8 +73,9 @@ export const translations: typeof enTranslations = {
     cancelled:
       "Wir konnten die Kartenzahlung über {{amount}} nicht bestätigen und haben sie storniert, bevor Geld geflossen ist. Deine Karte wurde nicht belastet.",
     free: "Den kostenlosen Tarif kannst du weiter nutzen.",
-    options: "Mit Krypto zahlen oder Ausweis bestätigen",
-    reply:
-      "War das deine Karte? Antworte auf diese E-Mail, dann sehen wir es uns an.",
+    options:
+      "So kommst du trotzdem zum Abo: Bestätige jetzt deinen Ausweis und versuche es danach noch einmal mit der Karte. Oder zahle direkt mit Krypto.",
+    verifyButton: "Jetzt Ausweis prüfen",
+    cryptoButton: "Mit Krypto zahlen",
   },
 };

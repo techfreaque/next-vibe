@@ -181,32 +181,35 @@ export const translations: typeof enTranslations = {
       ps: "P.S. Už vybavené? Tento e-mail ignoruj.",
     },
     customerLikes: {
-      subject: "Za ktorý model bez cenzúry by si šiel na barikády?",
-      preview: "A čo musí preč? Stačí jeden riadok.",
+      subject:
+        "Tvoj názor na unbottled.ai: {{feedbackBugCredits}} kreditov za užitočnú spätnú väzbu",
+      preview: "Čo ťa presvedčilo a čo ťa štve? Stačí jeden riadok.",
       intro:
-        "Týždeň za tebou. Vďaka, že platíš za AI, ktorá necúvne. Teraz nám povedz, ako to ide.",
-      likeTitle: "Zostáva",
+        "Si s nami týždeň. Vďaka, že si si vybral AI, ktorá sa nepreľakne. Teraz chceme tvoj názor. Bez cenzúry.",
+      likeTitle: "Čo ťa presvedčilo?",
       likeBody:
-        "Model alebo funkcia, o ktorú by si s nami bojoval, keby sme ju zrušili.",
-      missingTitle: "Musí preč",
+        "Ktorý model používaš najradšej? Ktorú funkciu by si nechcel stratiť?",
+      missingTitle: "Čo ťa štve?",
       missingBody:
-        "Chyba, nečakané odmietnutie, nastavenie bez zmyslu. Nebuď zdvorilý.",
-      body: "Stačí jeden riadok. Ak tvoja odpoveď povedie k oprave, dostaneš {{feedbackBugCredits}} kreditov.",
-      cta: "Poslať verdikt",
+        "Narazil si na chybu? Odmietla ťa AI nečakane? Funguje niečo inak, než čakáš?",
+      body: "Stačí jeden riadok. Ak tvoja spätná väzba vedie k oprave, dostaneš ako poďakovanie {{feedbackBugCredits}} kreditov.",
+      cta: "Dať spätnú väzbu",
     },
     customerBuildNext: {
-      subject: "Ty platíš. Ty vyberáš, čo postavíme.",
+      subject:
+        "Čo máme postaviť ako ďalšie? {{feedbackFeatureCredits}} kreditov za tvoj nápad",
       preview: "Jeden nápad, jeden riadok. Ak ho postavíme, dostaneš kredity.",
-      intro: "AI bez cenzúry podporuješ už viac ako mesiac. To ti dáva hlas.",
-      body: "Povedz nám jednu vec, ktorú máme postaviť: model, funkciu, opravu. Odpíš jedným riadkom. Ak ju postavíme, dostaneš {{feedbackFeatureCredits}} kreditov.",
-      cta: "Hlasovať",
+      intro:
+        "Používaš unbottled.ai už viac ako mesiac. Preto sa pýtame: čo ti ešte chýba?",
+      body: "Aký model, funkciu alebo opravu chceš ako ďalšiu? Odpíš jedným riadkom. Ak tvoj nápad zrealizujeme, dostaneš ako poďakovanie {{feedbackFeatureCredits}} kreditov.",
+      cta: "Poslať nápad",
     },
     lapsedWinback: {
-      subject: "Prestal si platiť. V poriadku. Prečo?",
+      subject: "Prečo už nie si s nami? Stačí jeden riadok",
       preview: "Žiadne výčitky. Jeden úprimný riadok.",
       intro:
-        "Platil si za unbottled.ai a potom si odišiel. Žiadne výčitky, len jedna otázka: čo ťa vyhnalo?",
-      body: "Cena, chýbajúci model, odmietnutie, chyba. Odpíš jedným riadkom. Ak tvoja odpoveď povedie k oprave, dostaneš {{feedbackBugCredits}} kreditov.",
+        "Platil si za unbottled.ai a potom si odišiel. Bez výčitiek. Chceme len vedieť: čo ťa odradilo?",
+      body: "Cena, chýbajúci model, odmietnutie AI alebo chyba? Odpíš jedným riadkom. Ak tvoja spätná väzba vedie k oprave, dostaneš ako poďakovanie {{feedbackBugCredits}} kreditov.",
       cta: "Povedz nám prečo",
       newsPs:
         "P.S. Odkedy si odišiel: {{newModelCount}} {{newModelsPhrase}} vrátane {{modelList}}.",

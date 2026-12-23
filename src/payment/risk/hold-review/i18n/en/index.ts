@@ -68,7 +68,9 @@ export const translations = {
     cancelled:
       "We couldn’t verify the card payment of {{amount}}, so we cancelled it before any money moved. Your card was not charged.",
     free: "You can keep using the free plan.",
-    options: "Pay with crypto or verify your ID",
-    reply: "If this was your card, reply to this email and we’ll review it.",
+    options:
+      "To get your plan anyway, pick one: verify your ID now, then try your card again. Or pay with crypto.",
+    verifyButton: "Verify my ID now",
+    cryptoButton: "Pay with crypto",
   },
 };

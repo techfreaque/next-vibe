@@ -180,32 +180,35 @@ export const translations = {
       ps: "P.S. Already sorted? Ignore this mail.",
     },
     customerLikes: {
-      subject: "Which uncensored model would you riot over?",
-      preview: "And what annoys you? One line is enough.",
+      subject:
+        "Your take on unbottled.ai: {{feedbackBugCredits}} credits for useful feedback",
+      preview: "What do you like, what annoys you? One line is enough.",
       intro:
-        "One week in. Thanks for paying for an AI that doesn't flinch. How is it going?",
-      likeTitle: "Keep",
-      likeBody: "The model or feature you'd fight us over if we removed it.",
-      missingTitle: "Annoying",
+        "One week in. Thanks for choosing an AI that doesn't flinch. Now we want your opinion. Uncensored, of course.",
+      likeTitle: "What works for you?",
+      likeBody:
+        "Which model do you use most? Which feature would you hate to lose?",
+      missingTitle: "What annoys you?",
       missingBody:
-        "The bug, the surprise refusal, the setting that made no sense. Don't be polite.",
-      body: "One line is enough. A reply that leads to a fix earns you {{feedbackBugCredits}} credits.",
-      cta: "Send my verdict",
+        "Did you hit a bug? Did an AI refuse a request you didn't expect it to refuse? Is something not working the way you expect?",
+      body: "One line is enough. If your feedback leads to a fix, you get {{feedbackBugCredits}} credits as a thank you.",
+      cta: "Give feedback now",
     },
     customerBuildNext: {
-      subject: "You pay for it. You pick what we build.",
+      subject:
+        "What should we build next? {{feedbackFeatureCredits}} credits for your idea",
       preview: "One idea, one line. If we build it, you get credits.",
       intro:
-        "You've backed uncensored AI for over a month. That gives you a vote.",
-      body: "What should we build next: a model, a feature or a fix? Reply in one line. If we build it, you get {{feedbackFeatureCredits}} credits.",
-      cta: "Cast my vote",
+        "You've been on unbottled.ai for over a month. So we ask you: what is still missing?",
+      body: "Which model, feature or fix do you want next? Reply in one line. If we build your idea, you get {{feedbackFeatureCredits}} credits as a thank you.",
+      cta: "Send my idea",
     },
     lapsedWinback: {
-      subject: "You stopped paying. Fair. Why?",
+      subject: "Why did you leave? One line is enough",
       preview: "No guilt trip. One honest line.",
       intro:
-        "You paid for unbottled.ai, then left. No blame. We just want to know: what made you go?",
-      body: "Was it the price, a missing model, a refusal or a bug? Reply in one line. If your reply leads to a fix, you get {{feedbackBugCredits}} credits.",
+        "You paid for unbottled.ai and then left. No blame. We want to know: what drove you away?",
+      body: "Was it the price, a missing model, a refusal by the AI or a bug? Reply in one line. If your feedback leads to a fix, you get {{feedbackBugCredits}} credits as a thank you.",
       cta: "Tell us why",
       newsPs:
         "P.S. Since you left, {{newModelCount}} {{newModelsPhrase}} arrived, including {{modelList}}.",

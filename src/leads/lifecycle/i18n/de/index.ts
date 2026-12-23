@@ -186,33 +186,35 @@ export const translations: typeof enTranslations = {
       ps: "P.S. Schon erledigt? Dann ignoriere diese Mail.",
     },
     customerLikes: {
-      subject: "Für welches unzensierte Modell gehst du auf die Barrikaden?",
-      preview: "Und was nervt dich? Eine Zeile reicht.",
+      subject:
+        "Deine Meinung zu unbottled.ai: {{feedbackBugCredits}} Credits für nützliches Feedback",
+      preview: "Was überzeugt dich, was nervt dich? Eine Zeile reicht.",
       intro:
-        "Du bist seit einer Woche dabei. Danke, dass du für eine KI zahlst, die nicht einknickt. Wie läuft es?",
-      likeTitle: "Bleibt",
+        "Du nutzt unbottled.ai seit einer Woche. Danke, dass du dich für eine KI entschieden hast, die nicht einknickt. Jetzt interessiert uns deine Meinung. Und zwar unzensiert.",
+      likeTitle: "Was überzeugt dich?",
       likeBody:
-        "Das Modell oder die Funktion, für die du kämpfen würdest, wenn wir sie streichen.",
-      missingTitle: "Nervt",
+        "Welches Modell nutzt du am liebsten? Welche Funktion willst du nicht mehr missen?",
+      missingTitle: "Was nervt dich?",
       missingBody:
-        "Der Fehler, die überraschende Absage, die Einstellung, die keinen Sinn ergab. Sei nicht höflich.",
-      body: "Eine Zeile reicht. Führt deine Antwort zu einer Korrektur, bekommst du {{feedbackBugCredits}} Credits.",
-      cta: "Mein Urteil schicken",
+        "Gab es technische Fehler? Hat eine KI deine Anfrage unerwartet abgelehnt? Funktioniert etwas anders, als du es erwartest?",
+      body: "Eine Zeile reicht. Führt dein Feedback zu einer konkreten Korrektur, bekommst du {{feedbackBugCredits}} Credits als Dankeschön.",
+      cta: "Jetzt Feedback geben",
     },
     customerBuildNext: {
-      subject: "Du zahlst. Du bestimmst, was wir bauen.",
+      subject:
+        "Was sollen wir als Nächstes bauen? {{feedbackFeatureCredits}} Credits für deine Idee",
       preview: "Eine Idee, eine Zeile. Bauen wir sie, gibt es Credits.",
       intro:
-        "Du unterstützt unzensierte KI seit über einem Monat. Damit hast du bei uns eine Stimme.",
-      body: "Was sollen wir als Nächstes bauen: ein Modell, eine Funktion oder einen Fix? Antworte mit einer Zeile. Bauen wir es, bekommst du {{feedbackFeatureCredits}} Credits.",
-      cta: "Meine Stimme abgeben",
+        "Du nutzt unbottled.ai seit über einem Monat. Deshalb fragen wir dich: Was fehlt dir noch?",
+      body: "Welches Modell, welche Funktion oder welche Korrektur wünschst du dir als Nächstes? Antworte mit einer Zeile. Setzen wir deine Idee um, bekommst du {{feedbackFeatureCredits}} Credits als Dankeschön.",
+      cta: "Meine Idee senden",
     },
     lapsedWinback: {
-      subject: "Du zahlst nicht mehr. Fair. Warum?",
+      subject: "Warum bist du nicht mehr dabei? Eine Zeile reicht",
       preview: "Kein schlechtes Gewissen. Eine ehrliche Zeile.",
       intro:
-        "Du hast für unbottled.ai bezahlt und bist dann gegangen. Kein Vorwurf. Wir wollen nur wissen: Was hat dich vertrieben?",
-      body: "War es der Preis, ein fehlendes Modell, eine Absage der KI oder ein Fehler? Antworte mit einer Zeile. Führt deine Antwort zu einer Korrektur, bekommst du {{feedbackBugCredits}} Credits.",
+        "Du hast für unbottled.ai bezahlt und bist dann gegangen. Kein Vorwurf. Uns interessiert: Was hat dich vertrieben?",
+      body: "War es der Preis, ein fehlendes Modell, eine Absage der KI oder ein Fehler? Antworte mit einer Zeile. Führt dein Feedback zu einer Korrektur, bekommst du {{feedbackBugCredits}} Credits als Dankeschön.",
       cta: "Sag uns, warum",
       newsPs:
         "P.S. Seit du weg bist, sind {{newModelCount}} {{newModelsPhrase}} dazugekommen, darunter {{modelList}}.",

@@ -408,19 +408,18 @@ export const translations: typeof enTranslations = {
     user_confirmation: {
       title: "Mensagem recebida",
       subject: "Sua mensagem chegou até nós",
-      previewText:
-        "Quem responde primeiro é a Thea, nossa assistente de IA. Se precisar, uma pessoa assume.",
+      previewText: "Sua mensagem chegou. A resposta vai por e-mail.",
       greeting: "Olá, {{name}}!",
       thankYou: "Agradecemos seu contato com {{appName}}!",
       confirmation:
-        "A Thea, nossa assistente de IA, lê sua mensagem e costuma responder na hora. Se o seu caso precisar de uma pessoa, a gente assume e responde por e-mail. Você não precisa fazer nada. Para acrescentar detalhes, é só responder a este e-mail.",
+        "Sua mensagem chegou. Respondemos por e-mail para este endereço. Para acrescentar detalhes, é só responder a este e-mail.",
       yourMessage: "Sua mensagem",
       subject_label: "Assunto",
       message_label: "Mensagem",
       whatHappensNext: "O que acontece agora?",
-      step1: "A Thea, nossa assistente de IA, lê e responde",
-      step2: "Se o seu caso precisar, uma pessoa assume",
-      step3: "Vamos buscar uma solução com você",
+      step1: "Lemos a sua mensagem",
+      step2: "A resposta chega por e-mail neste endereço",
+      step3: "Quer acrescentar algo? Responda a este e-mail.",
       needUrgentHelp: "Precisa de ajuda agora?",
       urgentHelpInfo:
         "Você encontra respostas para muitas dúvidas na nossa central de ajuda.",

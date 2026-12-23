@@ -71,7 +71,9 @@ export const translations: typeof enTranslations = {
     cancelled:
       "No pudimos verificar el pago con tarjeta de {{amount}}, así que lo cancelamos antes de que se moviera el dinero. No se hizo ningún cargo a tu tarjeta.",
     free: "Puedes seguir usando el plan gratuito.",
-    options: "Paga con cripto o verifica tu identidad",
-    reply: "Si la tarjeta era tuya, responde a este correo y lo revisamos.",
+    options:
+      "Para conseguir tu suscripción igualmente: verifica tu identidad ahora y vuelve a intentarlo con la tarjeta. O paga directamente con cripto.",
+    verifyButton: "Verificar mi identidad",
+    cryptoButton: "Pagar con cripto",
   },
 };

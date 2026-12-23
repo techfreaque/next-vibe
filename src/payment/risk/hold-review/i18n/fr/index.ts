@@ -71,7 +71,9 @@ export const translations: typeof enTranslations = {
     cancelled:
       "Nous n’avons pas pu vérifier le paiement par carte de {{amount}}, alors nous l’avons annulé avant tout débit. Ta carte n’a pas été débitée.",
     free: "Tu peux continuer à utiliser l’offre gratuite.",
-    options: "Payer en crypto ou vérifier ton identité",
-    reply: "Si c’était ta carte, réponds à cet e-mail et nous regarderons.",
+    options:
+      "Pour avoir ton abonnement quand même : vérifie ton identité maintenant, puis réessaie avec ta carte. Ou paie directement en crypto.",
+    verifyButton: "Vérifier mon identité",
+    cryptoButton: "Payer en crypto",
   },
 };

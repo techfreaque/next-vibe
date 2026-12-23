@@ -11,7 +11,7 @@ import { CampaignType } from "@/messenger/accounts/enum";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
-import { getPricingParams } from "@/products/repository-client";
+import { getSubscriptionTiers } from "@/products/repository-client";
 
 import { scopedTranslation } from "./i18n";
 
@@ -29,14 +29,17 @@ export async function sendCapacityBackMail(
   const { locale } = recipient;
   const { t } = scopedTranslation.scopedT(locale);
   const appName = configScopedTranslation.scopedT(locale).t("appName");
-  const pricing = getPricingParams(locale);
+  // Cheapest active tier, straight from the product catalog (never literals).
+  const cheapestTier = getSubscriptionTiers(locale).reduce((best, tier) =>
+    tier.price < best.price ? tier : best,
+  );
   const url = `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/threads/private/new`;
   const subject = t("mail.subject", { appName });
   const greeting = t("mail.greeting", { name: recipient.privateName });
   const body = t("mail.body", { appName });
   const plan = t("mail.plan", {
-    planPrice: pricing.subscriptionPrice,
-    planCredits: pricing.subscriptionCredits,
+    planPrice: cheapestTier.priceLabel,
+    planCredits: cheapestTier.creditsLabel,
   });
   const footer = t("mail.footer");
   const text = [
