@@ -180,6 +180,13 @@ export const leads = pgTable(
     index("idx_leads_email_lower")
       .on(sql`lower(btrim(${table.email}))`)
       .where(sql`${table.email} IS NOT NULL`),
+    // Nightly IP-match linking partitions leads by (ip_address, created_at, id),
+    // and credit/tracking lookups filter leads.ip_address directly. Without an
+    // index leading on ip_address, PostgreSQL seq-scans and sorts hundreds of
+    // thousands of rows (or falls back to an O(N^2) nested loop) on leads.
+    index("idx_leads_ip_address_created_at_id")
+      .on(table.ipAddress, table.createdAt, table.id)
+      .where(sql`${table.ipAddress} IS NOT NULL`),
   ],
 );
 

@@ -2627,6 +2627,13 @@
       "when": 1797899189165,
       "tag": "20261222002629_oval_blizzard",
       "breakpoints": true
+    },
+    {
+      "idx": 375,
+      "version": "7",
+      "when": 1798008909891,
+      "tag": "20261223065509_perfect_terror",
+      "breakpoints": true
     }
   ]
 }

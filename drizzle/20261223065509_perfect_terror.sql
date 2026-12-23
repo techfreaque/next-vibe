@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS "idx_leads_ip_address_created_at_id" ON "leads" USING btree ("ip_address","created_at","id") WHERE "leads"."ip_address" IS NOT NULL;
