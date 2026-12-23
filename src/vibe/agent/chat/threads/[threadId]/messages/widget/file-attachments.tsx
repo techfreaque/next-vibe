@@ -233,11 +233,16 @@ function VideoAttachment({
   attachment: FileAttachment;
   displayUrl: string | null;
 }): JSX.Element {
-  // A codec the browser cannot decode (e.g. QuickTime/HEVC in Chrome) leaves
-  // a black, dead player. Show the file row instead; the file itself is fine.
-  const [unplayableUrl, setUnplayableUrl] = useState<string | null>(null);
   const playbackUrl = useSignedChatFileUrl(displayUrl);
-  if (displayUrl !== null && unplayableUrl === displayUrl) {
+  // A page that comes back from the background (frozen tab, back/forward
+  // restore) makes the browser report MEDIA_ERR_SRC_NOT_SUPPORTED for a file
+  // that is fine (prod j2htd8ty: Android Chrome, readyState 0, no request
+  // ever made). Read it once more when visible and online, like images;
+  // only the second failure means the codec is the problem (e.g.
+  // QuickTime/HEVC in Chrome leaves a black, dead player): then show the file
+  // row instead; the file itself is fine.
+  const retry = useImageLoadRetry(playbackUrl ?? null);
+  if (displayUrl !== null && retry.failed) {
     return (
       <GenericAttachment attachment={attachment} displayUrl={displayUrl} />
     );
@@ -245,18 +250,20 @@ function VideoAttachment({
   return (
     <Div className="rounded-xl overflow-hidden bg-black/80 border border-border/50">
       <Video
+        key={retry.key}
         src={playbackUrl ?? undefined}
         controls
         preload="metadata"
         className="w-full max-h-72 object-contain"
         style={{ display: "block" }}
         data-format-fallback="true"
+        onLoadedMetadata={retry.onLoad}
         onError={(event): void => {
           if (
             event.currentTarget.error?.code ===
             MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
           ) {
-            setUnplayableUrl(displayUrl);
+            retry.onError();
           }
         }}
       />
