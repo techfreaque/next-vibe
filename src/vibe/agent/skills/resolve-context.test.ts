@@ -10,6 +10,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { CONTACT_FORM_ALIAS } from "@/contact/constants";
 
 import { THREAD_RENAME_ALIAS } from "../chat/threads/rename/constants";
+import { MODEL_LIST_ALIAS } from "../models/list/constants";
 import { buildFavoriteConfig } from "./favorites/repository";
 import { resolveAgentContext } from "./resolve-context";
 
@@ -285,5 +286,62 @@ describe("resolveAgentContext request overrides (ai-run)", () => {
     expect(allowedIds).toContain("ai-run");
     expect(allowedIds).toContain("web-search");
     expect(allowedIds).toContain(THREAD_RENAME_ALIAS);
+  });
+});
+
+describe("resolveAgentContext media model lookup (models tool)", () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+
+  it("adds models when a restricted skill whitelist includes a media tool like generate_image", async () => {
+    const result = await resolveAgentContext({
+      skillId: "uncensored-agent__kimi",
+      skillFavoriteContext: emptySkillFavoriteContext,
+      user: publicUser,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      logger,
+    });
+    expect(result.availableTools).not.toBeNull();
+    expect(
+      result.availableTools?.find(
+        (t) => getPreferredName(t.toolId) === MODEL_LIST_ALIAS,
+      ),
+    ).toEqual({ toolId: MODEL_LIST_ALIAS, requiresConfirmation: false });
+  });
+
+  it("does not add models to a restricted skill without media tools", async () => {
+    const result = await resolveAgentContext({
+      skillId: "research-agent",
+      skillFavoriteContext: emptySkillFavoriteContext,
+      user: publicUser,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      logger,
+    });
+    expect(
+      result.availableTools?.some(
+        (t) => getPreferredName(t.toolId) === MODEL_LIST_ALIAS,
+      ),
+    ).toBe(false);
+  });
+
+  it("respects an explicit deny on models even when generate_image is allowed", async () => {
+    const favorite = buildFavoriteConfig({
+      id: "00000000-0000-4000-8000-0000000000f2",
+      skillId: "uncensored-agent",
+      deniedTools: [{ toolId: MODEL_LIST_ALIAS, requiresConfirmation: false }],
+    });
+    const result = await resolveAgentContext({
+      skillId: "uncensored-agent",
+      favoriteConfig: favorite,
+      skillFavoriteContext: { favorite, skill: null, customSkill: null },
+      user: publicUser,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      logger,
+    });
+    expect(result.deniedToolIds.has(MODEL_LIST_ALIAS)).toBe(true);
+    expect(
+      result.availableTools?.some(
+        (t) => getPreferredName(t.toolId) === MODEL_LIST_ALIAS,
+      ),
+    ).toBe(false);
   });
 });

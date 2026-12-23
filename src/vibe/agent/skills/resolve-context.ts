@@ -46,6 +46,12 @@ import type { ToolPreferences } from "../chat/settings/tool-preferences";
 import { parseSkillId } from "../chat/slugify";
 import { THREAD_RENAME_ALIAS } from "../chat/threads/rename/constants";
 import type { AgentEnvAvailability } from "../env-availability";
+import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
+import { MODEL_LIST_ALIAS } from "../models/list/constants";
+import { MUSIC_GEN_ALIAS } from "../music-generation/constants";
+import { TRANSCRIBE_AUDIO_ALIAS } from "../speech-to-text/constants";
+import { TEXT_TO_SPEECH_ALIAS } from "../text-to-speech/constants";
+import { VIDEO_GEN_ALIAS } from "../video-generation/constants";
 import { DEFAULT_SKILLS } from "./config";
 import { NO_SKILL_ID } from "./constants";
 import type { FavoriteConfig } from "./favorites/db";
@@ -72,6 +78,24 @@ const HOUSEKEEPING_TOOL_IDS: readonly string[] = [
  * whitelist refused contact-form; the user had to start a new thread).
  */
 const CONFIRMED_EVERYWHERE_TOOL_IDS: readonly string[] = [CONTACT_FORM_ALIAS];
+
+/**
+ * Media tools whose schemas explicitly instruct the model to call `models`
+ * (`MODEL_LIST_ALIAS`) to inspect supported models, capabilities, and voices.
+ * Whenever an availableTools whitelist includes any of these, `models`
+ * (read-only, public/customer/admin) must also be callable unless explicitly
+ * denied; otherwise the model obeys the schema and hits `not_in_whitelist`
+ * (prod 2026-12-23: uncensored-agent__kimi on generate_image).
+ */
+const MEDIA_MODEL_LOOKUP_TRIGGER_TOOL_IDS = new Set<string>(
+  [
+    IMAGE_GEN_ALIAS,
+    VIDEO_GEN_ALIAS,
+    MUSIC_GEN_ALIAS,
+    TEXT_TO_SPEECH_ALIAS,
+    TRANSCRIBE_AUDIO_ALIAS,
+  ].map((toolId) => getPreferredName(toolId)),
+);
 
 /** A normalized tool config entry (requiresConfirmation always boolean). */
 type NormalizedTools = Array<{
@@ -331,6 +355,26 @@ export async function resolveAgentContext(
         ) {
           availableTools.push({ toolId, requiresConfirmation: false });
         }
+      }
+      // Media tools tell the model in their schema to inspect capabilities via
+      // the read-only `models` tool. Allow it whenever any media tool is in
+      // the callable set unless explicitly denied.
+      const modelListId = getPreferredName(MODEL_LIST_ALIAS);
+      if (
+        availableTools.some((tool) =>
+          MEDIA_MODEL_LOOKUP_TRIGGER_TOOL_IDS.has(
+            getPreferredName(tool.toolId),
+          ),
+        ) &&
+        !deniedToolIds.has(modelListId) &&
+        !availableTools.some(
+          (tool) => getPreferredName(tool.toolId) === modelListId,
+        )
+      ) {
+        availableTools.push({
+          toolId: MODEL_LIST_ALIAS,
+          requiresConfirmation: false,
+        });
       }
       // Only a skill/favorite whitelist gets them: a request override
       // (ai-run, headless callers) is the caller's own explicit list and has
