@@ -1009,7 +1009,15 @@ async function executeCase(
     ready.push({ claim, inspection });
   }
   // The case and all discovered membership keys are committed before dispatch.
-  for (const { claim, inspection } of ready) {
+  // Largest first: with a provider balance that covers only part of the case,
+  // the biggest refund that fits goes out and the rest waits, so the most money
+  // is returned per run. Each payment progresses on its own.
+  const dispatchOrder = ready.toSorted(
+    (a, b) =>
+      Number(b.claim.payment.amount) - Number(a.claim.payment.amount) ||
+      a.claim.payment.id.localeCompare(b.claim.payment.id),
+  );
+  for (const { claim, inspection } of dispatchOrder) {
     if (reconcilePaymentId) {
       if (inspection.state === "confirmed") {
         await saveConfirmed(claim, inspection, logger);

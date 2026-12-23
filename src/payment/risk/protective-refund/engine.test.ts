@@ -135,12 +135,13 @@ async function insertPayment(
   userId: string,
   provider: (typeof PaymentProvider)[keyof typeof PaymentProvider],
   metadata: Record<string, string | boolean> = {},
+  amount = "10.20",
 ): Promise<string> {
   const id = crypto.randomUUID();
   await pg.query(
     `INSERT INTO payment_transactions
     (id, user_id, provider_session_id, provider_payment_intent_id, amount, currency, status, provider, mode, metadata, created_at)
-    VALUES ($1,$2,$3,$4,'10.20','GBP',$5,$6,$7,$8,$9)`,
+    VALUES ($1,$2,$3,$4,$10,'GBP',$5,$6,$7,$8,$9)`,
     [
       id,
       userId,
@@ -153,6 +154,7 @@ async function insertPayment(
         : CheckoutMode.PAYMENT,
       metadata,
       paidAt,
+      amount,
     ],
   );
   return id;
@@ -1607,4 +1609,67 @@ test("recording a protective refund action on an unassessed payment never writes
       ],
     },
   ]);
+});
+
+test("a partly funded case refunds the largest payments that fit and the rest keeps waiting", async () => {
+  const userId = await account();
+  const amounts = ["5.00", "30.00", "70.00", "20.00"];
+  const ids: string[] = [];
+  for (const amount of amounts) {
+    ids.push(await insertPayment(userId, PaymentProvider.WHOP, {}, amount));
+  }
+  const amountById = new Map(ids.map((id, index) => [id, Number(amounts[index])]));
+  let funds = 75;
+  const order: number[] = [];
+  const refunded = new Set<string>();
+  const provider = providerFake({
+    async inspectPayment({ id }) {
+      return refunded.has(id)
+        ? confirmed(id)
+        : {
+            state: "ready",
+            payment: { provider: PaymentProvider.WHOP, providerPaymentId: id },
+          };
+    },
+    async refund(payment) {
+      const amount = amountById.get(payment.providerPaymentId) ?? 0;
+      order.push(amount);
+      if (amount > funds) {
+        return "insufficient_balance";
+      }
+      funds -= amount;
+      refunded.add(payment.providerPaymentId);
+      return "submitted";
+    },
+  });
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  try {
+    const first = await engine.runProtectiveRefund(
+      { actorUserId: userId, scope: { kind: "payments", paymentIds: ids } },
+      logger,
+      provider,
+    );
+    expect(first.success).toBe(true);
+    if (!first.success) {
+      return;
+    }
+    expect(order).toEqual([70, 30, 20, 5]);
+    const statusOf = (id: string) =>
+      first.data.payments.find(({ paymentId }) => paymentId === id)?.status;
+    expect(statusOf(ids[2] ?? "")).toBe("refunded");
+    expect(statusOf(ids[0] ?? "")).toBe("refunded");
+    expect(statusOf(ids[1] ?? "")).toBe("awaiting_balance");
+    expect(statusOf(ids[3] ?? "")).toBe("awaiting_balance");
+    expect(first.data.complete).toBe(false);
+
+    funds = 50;
+    const resumed = await engine.resumeCaseAwaitingBalance(
+      { caseId: first.data.caseId, userId },
+      logger,
+      provider,
+    );
+    expect(resumed.success && resumed.data.complete).toBe(true);
+  } finally {
+    error.mockRestore();
+  }
 });
