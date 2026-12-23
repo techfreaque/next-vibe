@@ -501,13 +501,14 @@ export const translations: typeof enTranslations = {
     description: "Ingresa el código que recibiste por correo.",
   },
   email: {
-    subject: "Ya tienes acceso a {{appName}}",
+    subject:
+      "Tu cuenta de {{appName}} está lista. Pregunta a la IA que no te bloquea.",
     previewText:
-      "Hola, {{privateName}}. Tu cuenta está lista. Chatea con Claude, GPT, Gemini, DeepSeek y {{modelCount}} modelos más. Gratis y sin tarjeta.",
-    headline: "Tu cuenta está lista.",
-    greeting: "Hola, {{privateName}}:",
+      "Hola {{privateName}}, tu cuenta está lista. Modelos sin censura, código abierto y además Claude, GPT, Gemini y DeepSeek ({{modelCount}} en total). Gratis, sin tarjeta.",
+    headline: "Tu cuenta está lista. Cero sermones.",
+    greeting: "Hola {{privateName}},",
     intro:
-      "Te damos la bienvenida a {{appName}}. Claude, GPT, Gemini y DeepSeek, además de modelos de código abierto y sin censura, con una sola cuenta y un solo saldo de créditos.",
+      "Las IA de siempre responden a las preguntas incómodas con un sermón. En {{appName}} el filtro lo pones tú: modelos sin censura, código abierto y también Claude, GPT, Gemini y DeepSeek en una sola cuenta.",
     models: {
       title: "{{modelCount}} modelos en 3 categorías",
       mainstream: "Convencional",

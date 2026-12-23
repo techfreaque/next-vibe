@@ -596,16 +596,16 @@ export const translations: typeof enTranslations = {
       user: {
         subjectCrypto: "Auszahlungsanfrage eingegangen",
         subjectCredits: "Credits umgewandelt",
-        titleCrypto: "Ihre Auszahlungsanfrage",
+        titleCrypto: "Deine Auszahlungsanfrage",
         titleCredits: "Credits umgewandelt",
-        previewCrypto: "Ihre Auszahlungsanfrage wird bearbeitet",
-        previewCredits: "Ihre Credits wurden umgewandelt",
+        previewCrypto: "Deine Auszahlungsanfrage wird bearbeitet",
+        previewCredits: "Deine Credits wurden umgewandelt",
         bodyCrypto:
-          "Wir haben Ihre Auszahlungsanfrage erhalten. Krypto-Auszahlungen werden innerhalb von {{cryptoPayoutHours}} Stunden nach Admin-Genehmigung bearbeitet.",
+          "Wir haben deine Auszahlungsanfrage erhalten. Krypto-Auszahlungen werden innerhalb von {{cryptoPayoutHours}} Stunden nach Admin-Genehmigung bearbeitet.",
         bodyCredits:
-          "Ihre Empfehlungseinnahmen wurden sofort in Chat-Credits umgewandelt und Ihrem Konto gutgeschrieben.",
+          "Deine Empfehlungseinnahmen wurden sofort in Chat-Credits umgewandelt und deinem Konto gutgeschrieben.",
         followUpCrypto:
-          "Sie erhalten eine weitere E-Mail, sobald Ihre Auszahlung bearbeitet wurde.",
+          "Du erhältst eine weitere E-Mail, sobald deine Auszahlung bearbeitet wurde.",
         labelAmount: "Betrag",
         labelMethod: "Methode",
         labelWallet: "Wallet",

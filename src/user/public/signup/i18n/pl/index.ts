@@ -491,13 +491,13 @@ export const translations: typeof enTranslations = {
     description: "Wpisz kod z wiadomości e-mail.",
   },
   email: {
-    subject: "Jesteś z nami. {{appName}} czeka na Ciebie",
+    subject: "Twoje konto {{appName}} działa. Zapytaj AI, które nie blokuje.",
     previewText:
-      "Hej {{privateName}}, Twoje konto jest gotowe. Rozmawiaj z Claude, GPT, Gemini, DeepSeek i {{modelCount}} innymi. Za darmo, bez karty.",
-    headline: "Twoje konto jest gotowe.",
-    greeting: "Hej {{privateName}},",
+      "Cześć {{privateName}}, Twoje konto jest gotowe. Modele bez cenzury, open source oraz Claude, GPT, Gemini i DeepSeek ({{modelCount}} łącznie). Za darmo, bez karty.",
+    headline: "Twoje konto działa. Zero kazań.",
+    greeting: "Cześć {{privateName}},",
     intro:
-      "Witamy w {{appName}}. Claude, GPT, Gemini i DeepSeek, a do tego modele open-source i bez cenzury. Jedno konto, jedna pula kredytów.",
+      "Popularne AI odpowiadają na drażliwe pytania kazaniem. W {{appName}} sam ustawiasz filtr: modele bez cenzury, open source oraz Claude, GPT, Gemini i DeepSeek na jednym koncie.",
     models: {
       title: "{{modelCount}} modeli w 3 kategoriach",
       mainstream: "Główny nurt",

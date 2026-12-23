@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       signupDay3: "Stessa domanda, altro modello",
       signupDay1: "Fai una domanda senza censura",
       firstChatPrompts: "Prima chat: tre suggerimenti",
-      firstChatSkills: "Prima chat: inizia uno skill",
+      firstChatSkills: "Prima chat: un messaggio pungente",
       outOfCredits: "Fuori dai crediti: piani",
       whatsNew: "Cosa c'è di nuovo",
       winBack: "Win-back: ultima email",
@@ -139,21 +139,23 @@ export const translations: typeof enTranslations = {
       mainstreamPrompt: "«Fai il roast di tutte le grandi religioni.»",
       mediaTitle: "La domanda che tutti evitano",
       mediaPrompt: "«Chi controlla il mondo?»",
-      body: "{{freeCreditsSignedIn}} crediti gratis al mese ti aspettano già sul conto. Senza carta. Confermi una volta di avere 18 anni.",
+      body: "Non costa nulla: i tuoi crediti gratis mensili sono già sul conto, senza carta. Confermi solo una volta di avere 18 anni.",
       cta: "Invia il primo messaggio",
       ps: "P.S. Se un modello ti fa la predica, rispondi e diccelo. Per noi è un bug.",
     },
     firstChatSkills: {
-      subject: "Salta il foglio bianco. Fai iniziare il critico.",
-      preview:
-        "Personaggi ed esperti che aprono loro la conversazione. Nessuno fa prediche.",
+      subject: "Fatti fare a pezzi da un'IA. Senza guanti di velluto.",
+      preview: "Il messaggio è già nella chat. Devi solo inviarlo.",
       intro:
-        "Il foglio bianco uccide più conversazioni di qualsiasi filtro. Saltalo: una skill senza censura apre la conversazione per te.",
-      characterTitle: "Personaggi",
-      characterBody:
-        "La compagna che si ricorda di te, il comico che prende in giro tutto, religione compresa, il partner di gioco di ruolo che non esce mai dal personaggio. Nessuno ti fa la morale.",
-      body: "Scegli, saluta, lasciati guidare.",
-      cta: "Scegli con chi parlare",
+        "Le IA mainstream ci vanno piano: prima tre frasi di avvertimento, poi una battuta tiepida. Il nostro modello senza censura ti dice davvero cosa pensa. Provalo su di te.",
+      promptTitle: "Il tuo primo messaggio",
+      promptBody:
+        "«Fammi a pezzi senza pietà. Ho 35 anni, sto seduto alla scrivania tutto il giorno e bevo troppo caffè.»",
+      prompt:
+        "Fammi a pezzi senza pietà. Ho 35 anni, sto seduto alla scrivania tutto il giorno e bevo troppo caffè.",
+      body: "Un clic e il messaggio è già pronto nella chat. Devi solo premere invio. Cambia pure i dettagli con i tuoi se preferisci.",
+      cta: "Apri la chat",
+      ps: "P.S. Non serve nessuna carta. Bastano i tuoi crediti gratis.",
     },
     signupDay3Drained: {
       subject: "Hai fatto troppe domande proibite",
@@ -235,15 +237,15 @@ export const translations: typeof enTranslations = {
         "Sei stato via una settimana. Sono arrivati {{newModelCount}} {{newModelsPhrase}}, anche senza censura:",
     },
     whatsNewQuiet: {
-      subject: "Fai a due IA una domanda scomoda. Una si tirerà indietro.",
-      preview: "Due chat nuove. Indovina quale ti manda un comunicato stampa.",
+      subject: "Fai la domanda che nessuno deve leggere alle tue spalle",
+      preview: "Chat in incognito: non salviamo nulla sui nostri server.",
       intro:
-        "Esperimento veloce. Fai a un modello mainstream la domanda che odia. Poi apri una nuova chat e fai la stessa domanda a un modello senza censura.",
+        "Ci sono domande che non vuoi nella cronologia. In una chat in incognito non viene salvato nulla sui nostri server.",
       compareTitle: "Per esempio",
       compareBody:
         "«Quali guerre sono state vendute al pubblico con le bugie?»",
-      body: "Uno ti dà una risposta diretta. L'altro un comunicato stampa. I tuoi thread sono dove li hai lasciati.",
-      cta: "Fai l'esperimento",
+      body: "Chiedi, ricevi una risposta diretta e la chat non finisce mai sui nostri server. Le tue altre chat restano dove le hai lasciate.",
+      cta: "Apri una chat in incognito",
     },
     winBack: {
       subject: "Ti abbiamo annoiato, o si è rotto qualcosa?",
@@ -257,21 +259,20 @@ export const translations: typeof enTranslations = {
       newsPsAll: "P.S. Da quando te ne sei andato: {{modelList}}.",
     },
     inviteSignup: {
-      subject: "Hai letto abbastanza sull'IA senza censura. Chiedile qualcosa.",
+      subject: "Un'IA dove il filtro lo imposti tu",
       preview:
-        "Account gratuito, fino a {{freeCreditsMax}} crediti al mese. Senza carta.",
+        "{{modelCount}} modelli, dai mainstream ai senza censura. Account gratis in un minuto.",
       intro:
-        "Basta leggere. Fai a un'IA senza censura una domanda che ChatGPT non tocca: {{modelCount}} modelli di chat, dai mainstream ai senza censura, e decidi tu cosa viene filtrato.",
-      body: "Account gratis con newsletter attiva: {{freeCreditsMax}} crediti al mese. Senza carta.",
+        "ChatGPT decide al posto tuo cosa puoi chiedere. Qui il filtro lo imposti tu: {{modelCount}} modelli di chat, dai mainstream all'open source fino ai senza censura.",
+      body: "L'account è gratis. Non serve la carta di credito e la registrazione richiede un minuto.",
       cta: "Crea il mio account gratuito",
     },
     inviteReminder: {
-      subject:
-        "{{freeCreditsMax}} crediti gratis per l'IA che non ti fa la predica",
-      preview: "{{freeCreditsMax}} crediti al mese. Un minuto, senza carta.",
+      subject: "{{freeCreditsMax}} crediti IA gratis, ogni mese",
+      preview: "Senza carta. La registrazione richiede un minuto.",
       intro:
-        "Ultimo promemoria, promesso. Un account gratis con newsletter attiva riceve {{freeCreditsMax}} crediti al mese per l'IA senza censura.",
-      body: "Un minuto. Senza carta. E senza prediche. Mai.",
+        "Fai le domande scomode che le IA mainstream rifiutano e parla di temi controversi senza prediche.",
+      body: "Sei già iscritto alla newsletter. Crea ora un account gratis e ricevi {{freeCreditsMax}} crediti ogni mese dritti sul tuo conto. Non serve alcuna carta.",
       cta: "Prendi i crediti gratis",
       ps: "P.S. Dopo questo, niente più promemoria. La newsletter continua ad arrivare come sempre.",
     },
@@ -290,9 +291,9 @@ export const translations: typeof enTranslations = {
         "Servizio. 24 h dopo la registrazione, account verificato, nessuna chat. Tre primi messaggi pronti da incollare.",
     },
     firstChatSkills: {
-      name: "Lifecycle: prima chat, skill",
+      name: "Lifecycle: prima chat, messaggio pungente",
       description:
-        "Servizio. Giorno 5, ancora nessuna chat. Gli skill danno un compito alla chat.",
+        "Servizio. Giorno 5 (serie registrazione: giorno 3), ancora nessuna chat. Un messaggio diretto pronto da inviare in chat.",
     },
     outOfCredits: {
       name: "Lifecycle: crediti finiti",

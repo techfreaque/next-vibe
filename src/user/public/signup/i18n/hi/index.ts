@@ -478,13 +478,13 @@ export const translations: typeof enTranslations = {
     description: "ईमेल में आया कोड डालें।",
   },
   email: {
-    subject: "आप अंदर हैं। {{appName}} आपके लिए तैयार है",
+    subject: "आपका {{appName}} अकाउंट तैयार है। उस AI से पूछिए जो रोकता नहीं।",
     previewText:
-      "नमस्ते {{privateName}}, आपका अकाउंट तैयार है। Claude, GPT, Gemini, DeepSeek और {{modelCount}} और मॉडल से चैट करें। फ़्री, कोई कार्ड नहीं चाहिए।",
-    headline: "आपका अकाउंट तैयार है।",
+      "नमस्ते {{privateName}}, आपका अकाउंट तैयार है। बिना सेंसर वाले मॉडल, ओपन सोर्स, साथ में Claude, GPT, Gemini और DeepSeek (कुल {{modelCount}})। मुफ़्त, बिना कार्ड।",
+    headline: "आपका अकाउंट तैयार है। कोई उपदेश नहीं।",
     greeting: "नमस्ते {{privateName}},",
     intro:
-      "{{appName}} में आपका स्वागत है। Claude, GPT, Gemini और DeepSeek, साथ में ओपन-सोर्स और अनसेंसर्ड मॉडल, एक अकाउंट और एक क्रेडिट बैलेंस पर।",
+      "मेनस्ट्रीम AI संवेदनशील सवालों पर उपदेश देते हैं। {{appName}} पर फ़िल्टर आप खुद तय करते हैं: बिना सेंसर वाले मॉडल, ओपन सोर्स, साथ में Claude, GPT, Gemini और DeepSeek एक ही अकाउंट में।",
     models: {
       title: "3 कैटेगरी में {{modelCount}} मॉडल",
       mainstream: "मेनस्ट्रीम",

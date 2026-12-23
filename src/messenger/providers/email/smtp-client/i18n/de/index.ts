@@ -7,8 +7,8 @@ export const translations: typeof enTranslations = {
     email: {
       tagline: "KI-Plattform für freie Meinungsäußerung",
       footer: {
-        needHelp: "Brauchen Sie Hilfe?",
-        helpText: "Brauchen Sie Hilfe? Kontaktieren Sie uns unter",
+        needHelp: "Brauchst du Hilfe?",
+        helpText: "Brauchst du Hilfe? Schreib uns an",
         unsubscribeText: "Du willst diese E-Mails nicht mehr bekommen?",
         unsubscribeLink: "Abmelden",
         copyright: "© {{currentYear}} {{appName}}. Alle Rechte vorbehalten.",

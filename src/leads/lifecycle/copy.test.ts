@@ -43,6 +43,8 @@ const USER_TEMPLATES = [
   LifecycleTemplate.CUSTOMER_LIKES,
   LifecycleTemplate.CUSTOMER_BUILD_NEXT,
   LifecycleTemplate.LAPSED_WINBACK,
+  LifecycleTemplate.INVITE_SIGNUP,
+  LifecycleTemplate.INVITE_REMINDER,
 ] as const;
 const counts = {
   modelCount: 90,
@@ -251,4 +253,36 @@ describe("lifecycle user-journey copy", () => {
     ]).map((m) => m.name);
     expect(picked).toEqual(["GLM 5.3 Abliterated", "Gemini 4 Neon", "Kimi K3"]);
   });
+});
+
+describe("first-chat mails never pitch skills", () => {
+  const never = {
+    newModels: [],
+    resetDate: "1 December",
+    marketingOk: false,
+    graceDate: "2 December",
+    hasUsedChat: false,
+    outOfCredits: false,
+  };
+  for (const locale of LOCALES) {
+    it(`${locale}: step 2 opens a chat with the message prefilled`, () => {
+      for (const template of [
+        LifecycleTemplate.FIRST_CHAT_PROMPTS,
+        LifecycleTemplate.FIRST_CHAT_SKILLS,
+        LifecycleTemplate.SIGNUP_DAY_3,
+      ]) {
+        const copy = getLifecycleCopy(template, locale, counts, never);
+        expect(copy.cta.path).toBe("/threads");
+        expect(JSON.stringify(copy)).not.toMatch(/skill/i);
+      }
+      const spicy = getLifecycleCopy(
+        LifecycleTemplate.FIRST_CHAT_SKILLS,
+        locale,
+        counts,
+        never,
+      );
+      expect(spicy.cta.query?.q?.length ?? 0).toBeGreaterThan(20);
+      expect(spicy.cta.query?.q).not.toMatch(/[–—]/);
+    });
+  }
 });

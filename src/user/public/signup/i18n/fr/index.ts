@@ -504,13 +504,14 @@ export const translations: typeof enTranslations = {
     description: "Saisissez le code reçu par e-mail.",
   },
   email: {
-    subject: "C'est parti. {{appName}} vous attend",
+    subject:
+      "Ton compte {{appName}} est prêt. Demande à l'IA qui ne bloque pas.",
     previewText:
-      "Bonjour {{privateName}}, votre compte est prêt. Discutez avec Claude, GPT, Gemini, DeepSeek et {{modelCount}} autres modèles. Gratuit, sans carte bancaire.",
-    headline: "Votre compte est prêt.",
-    greeting: "Bonjour {{privateName}},",
+      "Salut {{privateName}}, ton compte est prêt. Modèles non censurés, open source, plus Claude, GPT, Gemini et DeepSeek ({{modelCount}} au total). Gratuit, sans carte.",
+    headline: "Ton compte est prêt. Zéro morale.",
+    greeting: "Salut {{privateName}},",
     intro:
-      "Bienvenue sur {{appName}}. Claude, GPT, Gemini et DeepSeek, plus des modèles open source et non censurés, avec un seul compte et un seul solde de crédits.",
+      "Les IA grand public répondent aux questions sensibles par une leçon de morale. Sur {{appName}}, tu règles le filtre toi-même : modèles non censurés, open source, plus Claude, GPT, Gemini et DeepSeek dans un seul compte.",
     models: {
       title: "{{modelCount}} modèles dans 3 catégories",
       mainstream: "Grand public",

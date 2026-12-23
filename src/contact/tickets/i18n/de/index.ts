@@ -501,10 +501,10 @@ export const translations: typeof enTranslations = {
       previewText: "Neue Antwort zu: {{title}}",
       greeting: "Hallo {{name}},",
       intro:
-        "der Support hat auf Ihr Ticket {{ticketRef}} ({{title}}) geantwortet:",
+        "der Support hat auf dein Ticket {{ticketRef}} ({{title}}) geantwortet:",
       cta: "Ticket öffnen",
       answerHint:
-        "Antworten Sie auf der Ticketseite oder direkt auf diese Mail. Lassen Sie dabei die Ticketnummer im Betreff stehen.",
+        "Antworte auf der Ticketseite oder direkt auf diese Mail. Lass dabei die Ticketnummer im Betreff stehen.",
     },
     userMessage: {
       subject: "{{tag}} Neue Nachricht von {{name}}: {{title}}",

@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       signupDay3: "Pertanyaan sama, model berbeda",
       signupDay1: "Tanya tanpa sensor",
       firstChatPrompts: "Obrolan pertama: tiga prompt",
-      firstChatSkills: "Obrolan pertama: mulai dengan skill",
+      firstChatSkills: "Obrolan pertama: satu pesan pedas",
       outOfCredits: "Kredit habis: tanggal isi ulang",
       whatsNew: "Yang baru",
       winBack: "Win-back: email terakhir",
@@ -133,21 +133,23 @@ export const translations: typeof enTranslations = {
       mainstreamPrompt: '"Roasting semua agama besar."',
       mediaTitle: "Pertanyaan yang dihindari semua orang",
       mediaPrompt: '"Siapa yang mengendalikan dunia?"',
-      body: "{{freeCreditsSignedIn}} kredit gratis per bulan sudah ada di akunmu. Tanpa kartu. Cukup sekali konfirmasi usia 18+.",
+      body: "Gratis: kredit gratis bulananmu sudah ada di akunmu, tanpa kartu. Cukup sekali konfirmasi usia 18+.",
       cta: "Kirim pesan pertamaku",
       ps: "P.S. Kalau ada model yang menceramahimu, balas dan beri tahu kami. Di sini itu dianggap bug.",
     },
     firstChatSkills: {
-      subject: "Lewati kotak kosong. Biar si kritikus yang mulai.",
-      preview:
-        "Karakter dan pakar yang memulai obrolan sendiri. Tidak ada yang berceramah.",
+      subject: "Biar AI yang membongkar kelemahanmu. Tanpa basa-basi.",
+      preview: "Pesannya sudah siap di chat. Kamu tinggal kirim.",
       intro:
-        "Kotak chat kosong membunuh lebih banyak obrolan daripada filter mana pun. Lewati saja: skill tanpa sensor membuka obrolan untukmu.",
-      characterTitle: "Karakter",
-      characterBody:
-        "Teman yang ingat kamu, komika yang me-roasting apa saja, agama juga, partner roleplay yang tidak pernah keluar dari peran. Tak satu pun menceramahimu.",
-      body: "Pilih satu, sapa, biarkan dia memimpin.",
-      cta: "Pilih teman bicara",
+        "AI mainstream selalu main aman: tiga kalimat peringatan dulu, baru lelucon hambar. Model tanpa sensor kami bilang apa adanya. Coba sendiri ke dirimu.",
+      promptTitle: "Pesan pertamamu",
+      promptBody:
+        '"Roasting aku tanpa ampun. Umurku 35, duduk di depan meja seharian, dan kebanyakan minum kopi."',
+      prompt:
+        "Roasting aku tanpa ampun. Umurku 35, duduk di depan meja seharian, dan kebanyakan minum kopi.",
+      body: "Satu klik dan pesan ini sudah terisi di chat. Tinggal kirim. Ubah dulu sesuai dirimu kalau mau.",
+      cta: "Buka chat",
+      ps: "P.S. Tidak butuh kartu. Kredit gratismu cukup.",
     },
     signupDay3Drained: {
       subject: "Kamu terlalu banyak bertanya hal terlarang",
@@ -225,14 +227,14 @@ export const translations: typeof enTranslations = {
         "Kamu pergi seminggu. {{newModelCount}} {{newModelsPhrase}} masuk, termasuk yang tanpa sensor:",
     },
     whatsNewQuiet: {
-      subject: "Tanyakan hal sensitif ke dua AI. Satu akan mundur.",
-      preview: "Dua chat baru. Tebak mana yang mengirim siaran pers.",
+      subject: "Ajukan pertanyaan yang tidak boleh diintip siapa pun",
+      preview: "Chat penyamaran: tidak ada yang disimpan di server kami.",
       intro:
-        "Eksperimen singkat. Tanyakan ke model mainstream pertanyaan yang dia benci. Lalu buka chat baru dan tanyakan hal yang sama ke model tanpa sensor.",
+        "Ada pertanyaan yang tidak ingin kamu simpan di riwayat. Di chat penyamaran, tidak ada satu pun yang disimpan di server kami.",
       compareTitle: "Misalnya",
       compareBody: '"Perang mana yang dijual ke publik dengan kebohongan?"',
-      body: "Satu memberimu jawaban lugas. Yang lain siaran pers. Thread-mu ada di tempat kamu meninggalkannya.",
-      cta: "Jalankan eksperimennya",
+      body: "Kamu bertanya, dapat jawaban lugas, dan obrolan itu tidak pernah masuk ke server kami. Chat lamamu tetap di tempatnya.",
+      cta: "Buka chat penyamaran",
     },
     winBack: {
       subject: "Kami membosankan, atau ada yang rusak?",
@@ -246,21 +248,20 @@ export const translations: typeof enTranslations = {
       newsPsAll: "P.S. Sejak kamu pergi: {{modelList}}.",
     },
     inviteSignup: {
-      subject: "Sudah cukup baca soal AI tanpa sensor. Tanyakan sesuatu.",
+      subject: "AI yang filternya kamu atur sendiri",
       preview:
-        "Akun gratis, hingga {{freeCreditsMax}} kredit per bulan. Tanpa kartu kredit.",
+        "{{modelCount}} model, dari mainstream sampai tanpa sensor. Akun gratis dalam semenit.",
       intro:
-        "Cukup membaca. Tanyakan ke AI tanpa sensor sesuatu yang tidak mau disentuh ChatGPT: {{modelCount}} model chat, dari mainstream sampai tanpa sensor, dan kamu yang tentukan apa yang difilter.",
-      body: "Akun gratis dengan newsletter aktif: {{freeCreditsMax}} kredit per bulan. Tanpa kartu.",
+        "ChatGPT yang menentukan apa yang boleh kamu tanyakan. Di sini kamu atur filternya sendiri: {{modelCount}} model chat, dari mainstream dan open source sampai tanpa sensor.",
+      body: "Akunnya gratis. Tidak perlu kartu kredit, dan daftarnya cuma semenit.",
       cta: "Buat akun gratis",
     },
     inviteReminder: {
-      subject:
-        "{{freeCreditsMax}} kredit gratis untuk AI yang tidak menceramahimu",
-      preview: "{{freeCreditsMax}} kredit per bulan. Satu menit, tanpa kartu.",
+      subject: "{{freeCreditsMax}} kredit AI gratis, setiap bulan",
+      preview: "Tanpa kartu kredit. Daftar cuma semenit.",
       intro:
-        "Terakhir kali, janji. Akun gratis dengan newsletter aktif dapat {{freeCreditsMax}} kredit per bulan untuk AI tanpa sensor.",
-      body: "Satu menit. Tanpa kartu. Dan tanpa ceramah. Tidak pernah.",
+        "Ajukan pertanyaan tajam yang ditolak AI mainstream, dan bahas topik kontroversial tanpa diceramahi.",
+      body: "Kamu sudah terdaftar di newsletter. Buat akun gratis sekarang dan {{freeCreditsMax}} kredit langsung masuk setiap bulan. Tidak perlu kartu kredit.",
       cta: "Ambil kredit gratisku",
       ps: "NB: Tidak akan ada pengingat lagi setelah ini. Buletin tetap dikirim seperti biasa.",
     },
@@ -279,9 +280,9 @@ export const translations: typeof enTranslations = {
         "Layanan. 24 jam setelah pendaftaran, akun terverifikasi, belum ada obrolan. Tiga pesan pertama siap tempel.",
     },
     firstChatSkills: {
-      name: "Siklus hidup: obrolan pertama, skill",
+      name: "Siklus hidup: obrolan pertama, pesan pedas",
       description:
-        "Layanan. Hari ke-5, masih belum ada obrolan. Skill memberi arah dan peran pada obrolan.",
+        "Layanan. Hari ke-5 (seri pendaftaran: hari ke-3), masih belum ada obrolan. Satu pesan pedas yang langsung terbuka siap kirim di chat.",
     },
     outOfCredits: {
       name: "Siklus hidup: kredit habis",

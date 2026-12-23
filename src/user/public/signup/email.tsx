@@ -95,10 +95,10 @@ function SignupWelcomeEmail({
 
   const modelCategories = [
     {
-      label: t("email.models.mainstream"),
-      models: FEATURED_MODELS.mainstream,
-      color: "#1e40af",
-      bg: "#dbeafe",
+      label: t("email.models.uncensored"),
+      models: FEATURED_MODELS.uncensored,
+      color: "#7c2d12",
+      bg: "#fed7aa",
     },
     {
       label: t("email.models.open"),
@@ -107,10 +107,10 @@ function SignupWelcomeEmail({
       bg: "#dcfce7",
     },
     {
-      label: t("email.models.uncensored"),
-      models: FEATURED_MODELS.uncensored,
-      color: "#7c2d12",
-      bg: "#fed7aa",
+      label: t("email.models.mainstream"),
+      models: FEATURED_MODELS.mainstream,
+      color: "#1e40af",
+      bg: "#dbeafe",
     },
   ];
 

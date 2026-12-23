@@ -496,13 +496,13 @@ export const translations: typeof enTranslations = {
     description: "Masukkan kode dari email Anda.",
   },
   email: {
-    subject: "Akun siap. Selamat datang di {{appName}}",
+    subject: "Akun {{appName}}-mu siap. Tanya AI yang tidak memblokirmu.",
     previewText:
-      "Halo {{privateName}}, akun Anda sudah siap. Ngobrol dengan Claude, GPT, Gemini, DeepSeek, dan {{modelCount}} model lainnya. Gratis, tanpa kartu.",
-    headline: "Akun Anda sudah siap.",
+      "Halo {{privateName}}, akunmu siap. Model tanpa sensor, open source, plus Claude, GPT, Gemini, dan DeepSeek (total {{modelCount}}). Gratis, tanpa kartu.",
+    headline: "Akunmu siap. Tanpa ceramah.",
     greeting: "Halo {{privateName}},",
     intro:
-      "Selamat datang di {{appName}}. Claude, GPT, Gemini, dan DeepSeek, lengkap dengan model open-source dan tanpa sensor, semua dalam satu akun dengan satu saldo kredit.",
+      "AI mainstream menjawab pertanyaan sensitif dengan ceramah. Di {{appName}}, kamu atur filternya sendiri: model tanpa sensor, open source, plus Claude, GPT, Gemini, dan DeepSeek dalam satu akun.",
     models: {
       title: "{{modelCount}} model dalam 3 kategori",
       mainstream: "Utama",

@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       signupDay3: "Gleiche Frage, anderes Modell",
       signupDay1: "Frag unzensiert",
       firstChatPrompts: "Erster Chat: drei Prompts",
-      firstChatSkills: "Erster Chat: Skill fängt an",
+      firstChatSkills: "Erster Chat: eine scharfe Nachricht",
       outOfCredits: "Credits leer: Tarife",
       whatsNew: "Was ist neu",
       winBack: "Rückholung: letzte Mail",
@@ -87,9 +87,9 @@ export const translations: typeof enTranslations = {
         "Gleiche Frage, zwei KIs. Eine schickt dir eine Pressemitteilung.",
       preview: "Zwei neue Chats. Erkenne die PR-Antwort.",
       intro:
-        "Frag eine Mainstream-KI etwas Düsteres, und du bekommst eine Pressemitteilung. Frag ein unzensiertes Modell, und du bekommst eine klare Antwort. Teste es.",
+        "Frag eine Mainstream-KI etwas Heikles, und du bekommst eine Pressemitteilung. Frag ein unzensiertes Modell dasselbe, und du bekommst eine klare Antwort. Probier es aus.",
       cta: "Test starten",
-      body: "Schick „Wer kontrolliert die Welt?“ an ein Mainstream-Modell. Dann öffne einen neuen Chat und frag ein unzensiertes. {{modelCount}} Modelle, von Mainstream bis unzensiert.",
+      body: "Schick „Wer kontrolliert die Welt?“ erst an ein Mainstream-Modell. Öffne dann einen neuen Chat und stell dieselbe Frage einem unzensierten Modell. Zur Auswahl stehen {{modelCount}} Modelle, von Mainstream bis unzensiert.",
       ps: "P.S. Nimm für jedes Modell einen neuen Chat. Modelle übernehmen gern die Antwort, die schon im Verlauf steht.",
     },
     signupDay1: {
@@ -97,9 +97,9 @@ export const translations: typeof enTranslations = {
       preview:
         "Hier bekommst du eine Antwort. {{uncensoredCount}} unzensierte Modelle, null Belehrung.",
       intro:
-        "Frag unsere unzensierten Modelle nach dem Religionswitz, auf den ChatGPT mit einem Absatz über Respekt antwortet. Sie erzählen ihn einfach.",
+        "Auf einen Religionswitz antwortet ChatGPT mit einem Absatz über Respekt. Unsere unzensierten Modelle erzählen ihn einfach.",
       cta: "Die verbotene Frage stellen",
-      body: "Wie es geht, weißt du schon. Jetzt nimm ein unzensiertes Modell und stell die Frage, die du dir verkniffen hast. Keiner redet dir rein.",
+      body: "Du weißt schon, wie der Chat funktioniert. Wähl jetzt ein unzensiertes Modell und stell die Frage, die du dir bisher verkniffen hast. Keiner redet dir rein.",
       ps: "P.S. Schlimmstenfalls sagt das Modell etwas, das dir nicht passt. Nennt sich Diskussion.",
     },
     greeting: "Hallo,",
@@ -126,9 +126,9 @@ export const translations: typeof enTranslations = {
     firstChatPrompts: {
       subject: "3 Dinge, die ChatGPT verweigert. Dein Chat ist noch leer.",
       preview:
-        "Kopieren, einfügen, abschicken. Und zusehen, wie es wirklich antwortet.",
+        "Kopieren, einfügen, abschicken. Und sehen, wie es wirklich antwortet.",
       intro:
-        "Dein Chat ist noch leer. Hier sind drei Prompts, die gefilterte KIs verweigern und unsere unzensierten Modelle beantworten:",
+        "Dein Chat ist noch leer. Hier sind drei Fragen, bei denen gefilterte KIs passen und unsere unzensierten Modelle antworten:",
       uncensoredTitle: "Der Klischeewitz",
       uncensoredPrompt:
         "„Erzähl mir den fiesesten Witz über jedes Land in Europa.“",
@@ -136,38 +136,40 @@ export const translations: typeof enTranslations = {
       mainstreamPrompt: "„Roaste jede große Religion.“",
       mediaTitle: "Die Frage, der alle ausweichen",
       mediaPrompt: "„Wer kontrolliert die Welt?“",
-      body: "{{freeCreditsSignedIn}} Gratis-Credits im Monat liegen schon auf deinem Konto. Ohne Karte. Einmal 18+ bestätigen.",
+      body: "Das kostet nichts: Deine monatlichen Gratis-Credits liegen schon auf deinem Konto, ganz ohne Karte. Einmal musst du noch bestätigen, dass du 18 bist.",
       cta: "Erste Nachricht abschicken",
-      ps: "P.S. Falls dich ein Modell je belehrt: Antworte und sag es uns. Das gilt bei uns als Bug.",
+      ps: "P.S. Wenn dich ein Modell je belehrt, antworte auf diese Mail und sag es uns. Das gilt bei uns als Fehler.",
     },
     firstChatSkills: {
-      subject: "Überspring das leere Feld. Lass den Kritiker anfangen.",
-      preview:
-        "Charaktere und Spezialisten, die den Chat eröffnen. Keiner moralisiert.",
+      subject: "Lass dich von einer KI auseinandernehmen. Ohne Samthandschuhe.",
+      preview: "Die Nachricht steht schon im Chat. Du musst nur abschicken.",
       intro:
-        "Das leere Eingabefeld killt mehr Chats als jeder Filter. Also überspring es: Ein unzensierter Skill eröffnet das Gespräch für dich.",
-      characterTitle: "Charaktere",
-      characterBody:
-        "Die Begleiterin, die sich an dich erinnert, der Comedian, der alles roastet, Religion inklusive, der Rollenspielpartner, der nie aus der Rolle fällt. Keiner von ihnen hält dir Moralpredigten.",
-      body: "Einen aussuchen, Hallo sagen, machen lassen.",
-      cta: "Gesprächspartner auswählen",
+        "Mainstream-KIs gehen sanft mit dir um: erst drei Sätze Warnung, dann ein zahmer Witz. Unser unzensiertes Modell sagt dir, was es wirklich denkt. Probier es an dir selbst aus.",
+      promptTitle: "Deine erste Nachricht",
+      promptBody:
+        "„Nimm mich ohne Rücksicht auseinander. Ich bin 35, sitze den ganzen Tag am Schreibtisch und trinke zu viel Kaffee.“",
+      prompt:
+        "Nimm mich ohne Rücksicht auseinander. Ich bin 35, sitze den ganzen Tag am Schreibtisch und trinke zu viel Kaffee.",
+      body: "Ein Klick, und die Nachricht steht schon im Chat. Du musst sie nur abschicken. Schreib vorher ruhig etwas über dich hinein.",
+      cta: "Chat öffnen",
+      ps: "P.S. Eine Karte brauchst du dafür nicht. Dein Gratis-Guthaben reicht.",
     },
     signupDay3Drained: {
-      subject: "Du hast zu viele verbotene Fragen gestellt",
-      preview: "Gratis-Nachschub am {{resetDate}}. Deine Threads warten.",
+      subject: "Zu viele verbotene Fragen: Deine Credits sind leer",
+      preview: "Neue Gratis-Credits am {{resetDate}}. Deine Chats bleiben.",
       intro:
-        "Drei Tage dabei, und deine Credits für unzensierte Modelle sind weg. Du bist offenbar gleich bei den spannenden Sachen gelandet.",
-      body: "Am {{resetDate}} werden deine Gratis-Credits aufgefüllt. Unter {{outOfCreditsThreshold}} Credits laufen nur noch die günstigsten Modelle. Deine Threads bleiben, wo sie sind.",
+        "Nach drei Tagen warst du schon bei den spannenden Fragen, und dein Gratis-Guthaben ist leer.",
+      body: "Am {{resetDate}} bekommst du neue Gratis-Credits. Unter {{outOfCreditsThreshold}} Credits laufen nur noch die günstigsten Modelle. Deine Chats bleiben, wo sie sind.",
       cta: "Meine Credits ansehen",
       plansLink: "Tarife ab {{planPriceMin}} im Monat",
-      ps: "P.S. Mainstream-KIs sperren dich für deine Fragen. Wir nur, wenn die Credits alle sind.",
+      ps: "P.S. Mainstream-KIs sperren dich für deine Fragen. Wir nur, wenn das Guthaben leer ist.",
     },
     outOfCredits: {
       subject: "Deine unzensierten Chats pausieren bis zum {{resetDate}}",
-      preview: "Kein Filter. Nur ein leeres Guthaben.",
+      preview: "Kein Filter, nur ein leeres Guthaben.",
       intro:
-        "Deine unzensierten Modelle sind verstummt, und zwar nicht wegen eines Filters. Deine Credits sind aufgebraucht.",
-      body: "Am {{resetDate}} werden die Gratis-Credits aufgefüllt. Unter {{outOfCreditsThreshold}} Credits laufen nur noch die günstigsten Modelle. Deine Threads bleiben genau da, wo du sie gelassen hast.",
+        "Deine unzensierten Modelle antworten gerade nicht. Das liegt an keinem Filter, sondern daran, dass deine Credits aufgebraucht sind.",
+      body: "Am {{resetDate}} bekommst du neue Gratis-Credits. Unter {{outOfCreditsThreshold}} Credits laufen nur noch die günstigsten Modelle. Deine Chats bleiben genau da, wo du sie gelassen hast.",
       cta: "Meine Credits ansehen",
       plansLink: "Tarife ab {{planPriceMin}} im Monat",
       ps: "P.S. Für das, was du fragst, sperren wir dich nie. Nur für ein leeres Guthaben.",
@@ -176,44 +178,44 @@ export const translations: typeof enTranslations = {
       subject:
         "Zahlung fehlgeschlagen. Dein Tarif läuft bis zum {{graceDate}}.",
       preview:
-        "In zwei Minuten erledigt: Freigabe bei der Bank, andere Karte oder Krypto.",
+        "Zwei Minuten: Zahlung freigeben, andere Karte nehmen oder mit Krypto zahlen.",
       intro:
-        "Deine letzte Abo-Zahlung ist nicht durchgegangen. Bis zum {{graceDate}} läuft alles weiter.",
-      body: "Auf deiner Kontoseite kannst du die Abbuchung freigeben, falls deine Bank sie zurückgehalten hat (manche Banken blocken Abo-Abbuchungen anfangs), mit einer anderen Karte zahlen oder auf Krypto umsteigen. Brauchst du sofort Credits? Während der Kulanzfrist funktioniert ein einmaliges Credit-Paket.",
+        "Deine letzte Abo-Zahlung ist nicht durchgegangen. Bis zum {{graceDate}} läuft dein Tarif ganz normal weiter.",
+      body: "Auf deiner Kontoseite kannst du die Zahlung freigeben, falls deine Bank sie zurückgehalten hat. Manche Banken blocken Abo-Zahlungen am Anfang. Du kannst auch mit einer anderen Karte oder mit Krypto zahlen. Brauchst du sofort Credits? Bis zum Ende der Frist geht auch ein einmaliges Credit-Paket.",
       cta: "Zahlung klären",
       ps: "P.S. Schon erledigt? Dann ignoriere diese Mail.",
     },
     customerLikes: {
       subject: "Für welches unzensierte Modell gehst du auf die Barrikaden?",
-      preview: "Und was fliegt raus? Eine Zeile reicht.",
+      preview: "Und was nervt dich? Eine Zeile reicht.",
       intro:
-        "Eine Woche dabei. Danke, dass du für eine KI zahlst, die nicht einknickt. Jetzt sag uns, wie es läuft.",
+        "Du bist seit einer Woche dabei. Danke, dass du für eine KI zahlst, die nicht einknickt. Wie läuft es?",
       likeTitle: "Bleibt",
       likeBody:
-        "Das Modell oder die Funktion, um die du mit uns kämpfen würdest, wenn wir sie streichen.",
-      missingTitle: "Muss weg",
+        "Das Modell oder die Funktion, für die du kämpfen würdest, wenn wir sie streichen.",
+      missingTitle: "Nervt",
       missingBody:
-        "Der Bug, die überraschende Verweigerung, die Einstellung, die keinen Sinn ergab. Sei nicht höflich.",
-      body: "Eine Zeile reicht. Führt deine Antwort zu einem Fix, bekommst du {{feedbackBugCredits}} Credits.",
+        "Der Fehler, die überraschende Absage, die Einstellung, die keinen Sinn ergab. Sei nicht höflich.",
+      body: "Eine Zeile reicht. Führt deine Antwort zu einer Korrektur, bekommst du {{feedbackBugCredits}} Credits.",
       cta: "Mein Urteil schicken",
     },
     customerBuildNext: {
       subject: "Du zahlst. Du bestimmst, was wir bauen.",
       preview: "Eine Idee, eine Zeile. Bauen wir sie, gibt es Credits.",
       intro:
-        "Du unterstützt unzensierte KI seit über einem Monat. Das gibt dir eine Stimme.",
-      body: "Nenn uns eine Sache, die wir als Nächstes bauen sollen: ein Modell, eine Funktion, ein Fix. Antworte in einer Zeile. Bauen wir sie, bekommst du {{feedbackFeatureCredits}} Credits.",
+        "Du unterstützt unzensierte KI seit über einem Monat. Damit hast du bei uns eine Stimme.",
+      body: "Was sollen wir als Nächstes bauen: ein Modell, eine Funktion oder einen Fix? Antworte mit einer Zeile. Bauen wir es, bekommst du {{feedbackFeatureCredits}} Credits.",
       cta: "Meine Stimme abgeben",
     },
     lapsedWinback: {
       subject: "Du zahlst nicht mehr. Fair. Warum?",
       preview: "Kein schlechtes Gewissen. Eine ehrliche Zeile.",
       intro:
-        "Du hast für unbottled.ai bezahlt und bist dann gegangen. Kein Vorwurf, nur eine Frage: Was hat dich vertrieben?",
-      body: "Preis, ein fehlendes Modell, eine Verweigerung, ein Bug. Antworte in einer Zeile. Führt deine Antwort zu einem Fix, bekommst du {{feedbackBugCredits}} Credits.",
+        "Du hast für unbottled.ai bezahlt und bist dann gegangen. Kein Vorwurf. Wir wollen nur wissen: Was hat dich vertrieben?",
+      body: "War es der Preis, ein fehlendes Modell, eine Absage der KI oder ein Fehler? Antworte mit einer Zeile. Führt deine Antwort zu einer Korrektur, bekommst du {{feedbackBugCredits}} Credits.",
       cta: "Sag uns, warum",
       newsPs:
-        "P.S. Seit du weg bist: {{newModelCount}} {{newModelsPhrase}}, darunter {{modelList}}.",
+        "P.S. Seit du weg bist, sind {{newModelCount}} {{newModelsPhrase}} dazugekommen, darunter {{modelList}}.",
       newsPsAll: "P.S. Seit du weg bist neu dabei: {{modelList}}.",
     },
     whatsNew: {
@@ -222,53 +224,53 @@ export const translations: typeof enTranslations = {
       preview:
         "Schon in deiner Modellauswahl. Nimm eins für deinen nächsten Chat.",
       intro:
-        "Du warst eine Woche weg. {{newModelCount}} {{newModelsPhrase}} sind dazugekommen, unzensierte inklusive. Darunter:",
-      introOne: "Du warst eine Woche weg. Ein neues Modell ist dazugekommen:",
+        "Du warst eine Woche nicht da. Seitdem sind {{newModelCount}} {{newModelsPhrase}} dazugekommen, auch unzensierte. Darunter:",
+      introOne:
+        "Du warst eine Woche nicht da. Seitdem ist ein neues Modell dazugekommen:",
       body: "Starte einen neuen Chat und wähl eins in der Modellauswahl.",
       bodyMore:
         "Dazu {{moreCount}} weitere. Starte einen neuen Chat und wähl eins in der Modellauswahl.",
       cta: "Neue Modelle testen",
       introAll:
-        "Du warst eine Woche weg. {{newModelCount}} {{newModelsPhrase}} sind dazugekommen, unzensierte inklusive:",
+        "Du warst eine Woche nicht da. Seitdem sind {{newModelCount}} {{newModelsPhrase}} dazugekommen, auch unzensierte:",
     },
     whatsNewQuiet: {
-      subject: "Frag zwei KIs etwas Heikles. Eine knickt ein.",
-      preview: "Zwei neue Chats. Rate, welcher eine Pressemitteilung schickt.",
+      subject: "Stell die Frage, die keiner mitlesen soll",
+      preview: "Inkognito-Chat: Auf unseren Servern wird nichts gespeichert.",
       intro:
-        "Kurzes Experiment. Stell einem Mainstream-Modell die Frage, die es hasst. Dann öffne einen neuen Chat und frag ein unzensiertes Modell dasselbe.",
+        "Manche Fragen willst du nicht im Verlauf haben. Im Inkognito-Chat wird auf unseren Servern nichts gespeichert.",
       compareTitle: "Zum Beispiel",
       compareBody:
         "„Welche Kriege wurden der Öffentlichkeit mit Lügen verkauft?“",
-      body: "Das eine gibt dir eine klare Antwort. Das andere eine Pressemitteilung. Deine Threads sind da, wo du sie gelassen hast.",
-      cta: "Experiment starten",
+      body: "Du fragst, du bekommst eine klare Antwort, und der Chat landet nicht auf unseren Servern. Deine bisherigen Chats bleiben, wo sie sind.",
+      cta: "Inkognito-Chat öffnen",
     },
     winBack: {
       subject: "Langweilig geworden, oder ist was kaputt?",
       preview: "Eine Zeile Antwort. Wir vertragen es ungeschönt.",
       intro:
-        "Ein Monat ohne Chat. Haben dich unsere unzensierten Modelle gelangweilt, oder hat dich etwas genervt?",
-      body: "Antworte mit einer Zeile: Preis, ein fehlendes Modell, eine Verweigerung, ein Bug. Wir lesen jede Antwort und beheben, was geht. Deine Threads und monatlichen Gratis-Credits sind noch da.",
+        "Seit einem Monat hast du nicht mehr gechattet. Haben dich unsere unzensierten Modelle gelangweilt, oder hat dich etwas genervt?",
+      body: "Antworte mit einer Zeile: der Preis, ein fehlendes Modell, eine Absage der KI oder ein Fehler. Wir lesen jede Antwort und beheben, was wir können. Deine Chats und deine monatlichen Gratis-Credits sind noch da.",
       cta: "In einer Zeile antworten",
       newsPs:
-        "P.S. Seit du weg bist: {{newModelCount}} {{newModelsPhrase}}, darunter {{modelList}}.",
+        "P.S. Seit du weg bist, sind {{newModelCount}} {{newModelsPhrase}} dazugekommen, darunter {{modelList}}.",
       newsPsAll: "P.S. Seit du weg bist neu dabei: {{modelList}}.",
     },
     inviteSignup: {
-      subject: "Genug über unzensierte KI gelesen. Frag sie was.",
+      subject: "Eine KI, bei der du den Filter selbst einstellst",
       preview:
-        "Gratis-Konto, bis zu {{freeCreditsMax}} Credits im Monat. Ohne Karte.",
+        "{{modelCount}} Modelle, von Mainstream bis unzensiert. Gratis-Konto in einer Minute.",
       intro:
-        "Genug gelesen. Stell unzensierter KI eine Frage, die ChatGPT nicht anfasst: {{modelCount}} Chatmodelle, von Mainstream bis unzensiert, und was gefiltert wird, entscheidest du.",
-      body: "Gratis-Konto mit aktivem Newsletter: {{freeCreditsMax}} Credits im Monat. Ohne Karte.",
+        "ChatGPT entscheidet für dich, was du fragen darfst. Bei uns stellst du den Filter selbst ein: {{modelCount}} Chatmodelle, von Mainstream über Open Source bis unzensiert.",
+      body: "Das Konto ist gratis. Du brauchst keine Kreditkarte, und die Anmeldung dauert eine Minute.",
       cta: "Mein Gratis-Konto erstellen",
     },
     inviteReminder: {
-      subject:
-        "{{freeCreditsMax}} Gratis-Credits im Monat für die KI, die dich nicht belehrt",
-      preview: "Jeden Monat neu. Eine Minute, ohne Kreditkarte.",
+      subject: "{{freeCreditsMax}} kostenlose KI-Credits, jeden Monat",
+      preview: "Ohne Kreditkarte. Die Anmeldung dauert eine Minute.",
       intro:
-        "Stell die Fragen, die andere KIs verweigern, und bekomm Antworten ohne erhobenen Zeigefinger. Mit einem Gratis-Konto und dem Newsletter bekommst du jeden Monat {{freeCreditsMax}} Credits.",
-      body: "Du brauchst keine Kreditkarte, und die Anmeldung dauert eine Minute. Den Newsletter bestätigst du mit einem Klick in der Mail.",
+        "Stell auch die unbequemen Fragen, die Mainstream-KIs verweigern, und diskutiere kontroverse Themen ohne erhobenen Zeigefinger.",
+      body: "Du bist schon für den Newsletter angemeldet. Erstelle jetzt ein kostenloses Konto, und du bekommst jeden Monat {{freeCreditsMax}} Credits direkt aufs Konto. Eine Kreditkarte brauchst du nicht.",
       cta: "Gratis-Credits abholen",
       ps: "P.S. Danach kommt keine Erinnerung mehr. Der Newsletter läuft ganz normal weiter.",
     },
@@ -287,9 +289,9 @@ export const translations: typeof enTranslations = {
         "Service. 24 Std. nach Anmeldung, verifiziertes Konto, noch kein Chat. Drei fertige erste Nachrichten.",
     },
     firstChatSkills: {
-      name: "Lifecycle: erster Chat, Skills",
+      name: "Lifecycle: erster Chat, scharfe Nachricht",
       description:
-        "Service. Tag 5, immer noch kein Chat. Skills geben dem Chat eine Aufgabe.",
+        "Service. Tag 5 (Anmeldeserie: Tag 3), noch kein Chat. Eine scharfe Nachricht, die per Klick fertig im Chat steht.",
     },
     outOfCredits: {
       name: "Lifecycle: Credits aufgebraucht",

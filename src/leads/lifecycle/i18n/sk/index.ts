@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       signupDay3: "Rovnaká otázka, iný model",
       signupDay1: "Opýtaj sa bez cenzúry",
       firstChatPrompts: "Prvý chat: tri zadania",
-      firstChatSkills: "Prvý chat: začiatok so zručnosťou",
+      firstChatSkills: "Prvý chat: jedna ostrá správa",
       outOfCredits: "Minuté kredity: dátum obnovenia",
       whatsNew: "Čo je nové?",
       winBack: "Návrat používateľov: posledný e-mail",
@@ -133,20 +133,23 @@ export const translations: typeof enTranslations = {
       mainstreamPrompt: "„Urob roast každého veľkého náboženstva.“",
       mediaTitle: "Otázka, ktorej sa všetci vyhýbajú",
       mediaPrompt: "„Kto ovláda svet?“",
-      body: "{{freeCreditsSignedIn}} kreditov zadarmo mesačne už máš na účte. Bez karty. Raz potvrdíš, že máš 18 rokov.",
+      body: "Nestojí ťa to nič: tvoje mesačné kredity zadarmo už čakajú na účte, bez karty. Raz potvrdíš, že máš 18 rokov.",
       cta: "Poslať prvú správu",
       ps: "P.S. Ak ťa niektorý model začne poučovať, odpíš a daj nám vedieť. U nás je to chyba.",
     },
     firstChatSkills: {
-      subject: "Preskoč prázdne okno. Nech začne kritik.",
-      preview: "Postavy a odborníci, ktorí sami začnú rozhovor. Nikto nekáže.",
+      subject: "Nechaj sa rozobrať umelou inteligenciou. Bez rukavičiek.",
+      preview: "Správa je už pripravená v chate. Stačí ju odoslať.",
       intro:
-        "Prázdne okno zabije viac rozhovorov než akýkoľvek filter. Preskoč ho: skill bez cenzúry začne rozhovor za teba.",
-      characterTitle: "Postavy",
-      characterBody:
-        "Spoločníčka, ktorá si ťa pamätá, komik, ktorý si robí srandu zo všetkého, aj z náboženstva, partner na roleplay, ktorý nikdy nevypadne z roly. Nikto z nich ti nekáže.",
-      body: "Vyber si, pozdrav, nechaj sa viesť.",
-      cta: "Vybrať, s kým hovoriť",
+        "Bežné AI s tebou jednajú v rukavičkách: najprv tri vety varovania, potom krotký vtip. Náš model bez cenzúry ti povie, čo si naozaj myslí. Vyskúšaj si to na sebe.",
+      promptTitle: "Tvoja prvá správa",
+      promptBody:
+        "„Rozober ma bez zľutovania. Mám 35 rokov, celý deň sedím za stolom a pijem priveľa kávy.“",
+      prompt:
+        "Rozober ma bez zľutovania. Mám 35 rokov, celý deň sedím za stolom a pijem priveľa kávy.",
+      body: "Jedno kliknutie a správa už čaká v chate. Stačí ju poslať. Pokojne ju predtým uprav podľa seba.",
+      cta: "Otvoriť chat",
+      ps: "P.S. Kartu nepotrebuješ. Tvoje kredity zadarmo stačia.",
     },
     signupDay3Drained: {
       subject: "Položil si priveľa zakázaných otázok",
@@ -224,14 +227,14 @@ export const translations: typeof enTranslations = {
         "Týždeň si bol preč. Pribudlo {{newModelCount}} {{newModelsPhrase}}, aj bez cenzúry:",
     },
     whatsNewQuiet: {
-      subject: "Polož dvom AI citlivú otázku. Jedna cúvne.",
-      preview: "Dva nové chaty. Hádaj, ktorý pošle tlačovú správu.",
+      subject: "Polož otázku, ktorú nemá nikto čítať ponad tvoje plece",
+      preview: "Inkognito chat: na našich serveroch sa nič neukladá.",
       intro:
-        "Rýchly pokus. Polož bežnému modelu otázku, ktorú neznáša. Potom otvor nový chat a polož tú istú otázku modelu bez cenzúry.",
+        "Niektoré otázky nechceš mať v histórii. V inkognito chate sa na našich serveroch neukladá nič.",
       compareTitle: "Napríklad",
       compareBody: "„Ktoré vojny predali verejnosti na klamstvách?“",
-      body: "Jeden ti dá priamu odpoveď. Druhý tlačovú správu. Tvoje vlákna sú tam, kde si ich nechal.",
-      cta: "Urobiť pokus",
+      body: "Spýtaš sa, dostaneš priamu odpoveď a chat nikdy neskončí na našich serveroch. Tvoje doterajšie chaty zostávajú na svojom mieste.",
+      cta: "Otvoriť inkognito chat",
     },
     winBack: {
       subject: "Znudili sme ťa, alebo sa niečo pokazilo?",
@@ -245,20 +248,20 @@ export const translations: typeof enTranslations = {
       newsPsAll: "P.S. Odkedy si odišiel: {{modelList}}.",
     },
     inviteSignup: {
-      subject: "Dosť čítania o AI bez cenzúry. Spýtaj sa jej niečo.",
+      subject: "AI, pri ktorej si filter nastavíš sám",
       preview:
-        "Bezplatný účet, až {{freeCreditsMax}} kreditov mesačne. Bez karty.",
+        "{{modelCount}} modelov, od bežných po bez cenzúry. Účet zadarmo za minútu.",
       intro:
-        "Dosť čítania. Polož AI bez cenzúry otázku, ktorej sa ChatGPT nedotkne: {{modelCount}} chatových modelov, od bežných po bez cenzúry, a o filtroch rozhoduješ ty.",
-      body: "Účet zadarmo so zapnutým newsletterom: {{freeCreditsMax}} kreditov mesačne. Bez karty.",
+        "ChatGPT za teba rozhoduje, na čo sa smieš opýtať. U nás si filter nastavíš sám: {{modelCount}} chatových modelov, od bežných cez open source až po modely bez cenzúry.",
+      body: "Účet je zadarmo. Nepotrebuješ kartu a registrácia trvá minútu.",
       cta: "Vytvoriť bezplatný účet",
     },
     inviteReminder: {
-      subject: "{{freeCreditsMax}} kreditov zadarmo pre AI, ktorá ťa nepoučuje",
-      preview: "{{freeCreditsMax}} kreditov mesačne. Minúta, bez karty.",
+      subject: "{{freeCreditsMax}} bezplatných AI kreditov, každý mesiac",
+      preview: "Bez karty. Registrácia trvá minútu.",
       intro:
-        "Naposledy, sľubujeme. Účet zadarmo so zapnutým newsletterom dostane {{freeCreditsMax}} kreditov mesačne na AI bez cenzúry.",
-      body: "Minúta. Bez karty. A bez kázania. Nikdy.",
+        "Klaď aj nepríjemné otázky, ktoré bežné AI odmietajú, a rozprávaj sa o citlivých témach bez poučovania.",
+      body: "Na newsletter si už prihlásený. Vytvor si teraz bezplatný účet a každý mesiac dostaneš {{freeCreditsMax}} kreditov priamo na účet. Kartu nepotrebuješ.",
       cta: "Získať kredity zadarmo",
       ps: "P. S. Toto je posledná pripomienka. Newsletter ti bude chodiť ako doteraz.",
     },
@@ -278,9 +281,9 @@ export const translations: typeof enTranslations = {
         "Servisný e-mail 24 hodín po registrácii, ak je účet overený a ešte nemá chat. Obsahuje tri návrhy prvých správ na skopírovanie.",
     },
     firstChatSkills: {
-      name: "Automatické e-maily: prvý chat so zručnosťou",
+      name: "Automatické e-maily: prvý chat, ostrá správa",
       description:
-        "Servisný e-mail na 5. deň, ak ešte neprebehol prvý chat. Predstavuje zručnosti a ich úlohu v rozhovore.",
+        "Servisný e-mail na 5. deň (séria po registrácii: 3. deň), stále bez chatu. Jedna ostrá správa pripravená v chate na odoslanie.",
     },
     outOfCredits: {
       name: "Automatické e-maily: minuté kredity",

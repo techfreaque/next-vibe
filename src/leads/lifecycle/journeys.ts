@@ -67,7 +67,7 @@ export const LIFECYCLE_JOURNEYS: Record<
     ],
   },
   // Verified account, never chatted. Trigger: signup. Exit: first chat or purchase.
-  // Day 1: three paste-ready first messages. Day 5: let a skill start the chat.
+  // Day 1: three paste-ready first messages. Day 5: one spicy message that opens the chat (never skills: this reader has not chatted).
   [LifecycleJourney.FIRST_CHAT]: {
     key: LifecycleJourney.FIRST_CHAT,
     kind: "service",

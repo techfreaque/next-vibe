@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       signupDay3: "Même question, autre modèle",
       signupDay1: "Pose ta question sans censure",
       firstChatPrompts: "Première discussion : trois prompts",
-      firstChatSkills: "Premier chat : un skill démarre",
+      firstChatSkills: "Premier chat : un message qui pique",
       outOfCredits: "Crédits épuisés : formules",
       whatsNew: "Nouveautés",
       winBack: "Reconquête : dernier e-mail",
@@ -136,21 +136,23 @@ export const translations: typeof enTranslations = {
       mainstreamPrompt: "« Fais le roast de toutes les grandes religions. »",
       mediaTitle: "La question que tout le monde esquive",
       mediaPrompt: "« Qui contrôle le monde ? »",
-      body: "{{freeCreditsSignedIn}} crédits gratuits par mois t'attendent déjà sur ton compte. Sans carte. Tu confirmes une fois que tu as 18 ans.",
+      body: "C'est gratuit : tes crédits gratuits mensuels t'attendent déjà sur ton compte, sans carte. Tu confirmes juste une fois que tu as 18 ans.",
       cta: "Envoyer mon premier message",
       ps: "P.-S. Si un modèle te fait la morale, réponds et dis-le-nous. Chez nous, c'est un bug.",
     },
     firstChatSkills: {
-      subject: "Oublie la page blanche. Laisse le critique commencer.",
-      preview:
-        "Des personnages et des experts qui lancent la conversation. Aucun ne fait la morale.",
+      subject: "Laisse une IA te démonter. Sans prendre de gants.",
+      preview: "Le message est déjà dans le chat. Tu n'as plus qu'à envoyer.",
       intro:
-        "La page blanche tue plus de conversations que n'importe quel filtre. Saute-la : un skill non censuré ouvre la conversation pour toi.",
-      characterTitle: "Personnages",
-      characterBody:
-        "La compagne qui se souvient de toi, l'humoriste qui se moque de tout, religion comprise, le partenaire de jeu de rôle qui ne sort jamais du personnage. Aucun ne te fait la morale.",
-      body: "Choisis, dis bonjour, laisse-toi guider.",
-      cta: "Choisir mon interlocuteur",
+        "Les IA grand public te ménagent : trois phrases de mise en garde, puis une blague tiède. Notre modèle non censuré te dit vraiment ce qu'il pense. Teste-le sur toi.",
+      promptTitle: "Ton premier message",
+      promptBody:
+        "« Démonte-moi sans pitié. J'ai 35 ans, je reste assis à un bureau toute la journée et je bois trop de café. »",
+      prompt:
+        "Démonte-moi sans pitié. J'ai 35 ans, je reste assis à un bureau toute la journée et je bois trop de café.",
+      body: "Un clic et le message est déjà dans le chat. Il ne reste qu'à l'envoyer. Change le texte pour parler de toi si tu veux.",
+      cta: "Ouvrir le chat",
+      ps: "P.-S. Pas besoin de carte. Tes crédits gratuits suffisent.",
     },
     signupDay3Drained: {
       subject: "Tu as posé trop de questions interdites",
@@ -233,16 +235,16 @@ export const translations: typeof enTranslations = {
         "Tu es parti une semaine. {{newModelCount}} {{newModelsPhrase}} sont arrivés, dont des non censurés :",
     },
     whatsNewQuiet: {
-      subject: "Pose une question sensible à deux IA. L'une va se dérober.",
-      preview:
-        "Deux nouveaux chats. Devine lequel envoie un communiqué de presse.",
+      subject:
+        "Pose la question que personne ne doit lire par-dessus ton épaule",
+      preview: "Chat incognito : rien n'est stocké sur nos serveurs.",
       intro:
-        "Petite expérience. Pose à un modèle grand public la question qu'il déteste. Puis ouvre un nouveau chat et pose la même à un modèle non censuré.",
+        "Certaines questions n'ont rien à faire dans ton historique. En mode incognito, rien n'est enregistré sur nos serveurs.",
       compareTitle: "Par exemple",
       compareBody:
         "« Quelles guerres ont été vendues au public avec des mensonges ? »",
-      body: "L'un te donne une réponse franche. L'autre, un communiqué de presse. Tes fils sont là où tu les as laissés.",
-      cta: "Faire l'expérience",
+      body: "Tu poses ta question, tu obtiens une réponse franche, et le chat n'atterrit jamais sur nos serveurs. Tes autres conversations restent à leur place.",
+      cta: "Ouvrir un chat incognito",
     },
     winBack: {
       subject: "On t'a ennuyé, ou quelque chose a cassé ?",
@@ -256,21 +258,20 @@ export const translations: typeof enTranslations = {
       newsPsAll: "P.-S. Depuis ton départ : {{modelList}}.",
     },
     inviteSignup: {
-      subject: "Assez lu sur l'IA non censurée. Pose-lui une question.",
+      subject: "Une IA où tu règles le filtre toi-même",
       preview:
-        "Compte gratuit, jusqu'à {{freeCreditsMax}} crédits par mois. Sans carte.",
+        "{{modelCount}} modèles, du grand public au non censuré. Compte gratuit en une minute.",
       intro:
-        "Assez lu. Pose à une IA non censurée une question que ChatGPT refuse de toucher : {{modelCount}} modèles de chat, du grand public au non censuré, et c'est toi qui décides ce qui est filtré.",
-      body: "Compte gratuit avec la newsletter activée : {{freeCreditsMax}} crédits par mois. Sans carte.",
+        "ChatGPT décide à ta place ce que tu as le droit de demander. Ici, c'est toi qui règles le filtre : {{modelCount}} modèles de chat, du grand public à l'open source et au non censuré.",
+      body: "Le compte est gratuit. Pas de carte bancaire, et l'inscription prend une minute.",
       cta: "Créer mon compte gratuit",
     },
     inviteReminder: {
-      subject:
-        "{{freeCreditsMax}} crédits gratuits pour l'IA qui ne te fait pas la morale",
-      preview: "{{freeCreditsMax}} crédits par mois. Une minute, sans carte.",
+      subject: "{{freeCreditsMax}} crédits IA gratuits, chaque mois",
+      preview: "Sans carte bancaire. L'inscription prend une minute.",
       intro:
-        "Dernier rappel, promis. Un compte gratuit avec la newsletter activée reçoit {{freeCreditsMax}} crédits par mois pour l'IA non censurée.",
-      body: "Une minute. Sans carte. Et sans leçons de morale. Jamais.",
+        "Pose les questions qui fâchent que les IA grand public refusent, et débats de sujets sensibles sans leçon de morale.",
+      body: "Tu es déjà inscrit à la newsletter. Crée maintenant un compte gratuit et reçois {{freeCreditsMax}} crédits chaque mois directement dessus. Aucune carte bancaire requise.",
       cta: "Récupérer mes crédits gratuits",
       ps: "P.-S. Plus aucun rappel après celui-ci. La newsletter continue comme d'habitude.",
     },
@@ -289,9 +290,9 @@ export const translations: typeof enTranslations = {
         "Service. 24 h après l'inscription, compte vérifié, pas encore de chat. Trois premiers messages prêts à coller.",
     },
     firstChatSkills: {
-      name: "Lifecycle : premier chat, skills",
+      name: "Lifecycle : premier chat, message qui pique",
       description:
-        "Service. Jour 5, toujours pas de chat. Les skills donnent une mission au chat.",
+        "Service. Jour 5 (série d'inscription : jour 3), toujours pas de chat. Un message direct qui ouvre le chat prêt à être envoyé.",
     },
     outOfCredits: {
       name: "Lifecycle : crédits épuisés",

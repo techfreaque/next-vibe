@@ -7,6 +7,7 @@
 import { Buffer } from "node:buffer";
 
 import { expect, test } from "bun:test";
+import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { LanguagesArr } from "next-vibe/core/i18n/core/config";
 
 import { renderLifecycleEmail } from "./emails";
@@ -114,7 +115,15 @@ test("signup series switches to first-chat help and the credits notice by accoun
   expect(day1Fresh.ctaUrl).toContain("utm_campaign=signup-day-1-first-chat");
   const day3Fresh = await renderLifecycleEmail({ ...base, template: LifecycleTemplate.SIGNUP_DAY_3, hasUsedChat: false });
   expect(day3Fresh.subject).toBe(t("emails.firstChatSkills.subject"));
-  expect(day3Fresh.ctaUrl).toBe(`${BASE_URL}/en-US/skills?utm_source=lifecycle&utm_medium=email&utm_campaign=signup-day-3-skills`);
+  const expectedDay3Fresh = `${BASE_URL}/en-US/threads?${new URLSearchParams({
+    q: t("emails.firstChatSkills.prompt"),
+    model: ChatModelId.UNCENSORED_LM_V1_2,
+    utm_source: "lifecycle",
+    utm_medium: "email",
+    utm_campaign: "signup-day-3-spicy-prompt",
+  }).toString()}`;
+  expect(day3Fresh.ctaUrl).toBe(expectedDay3Fresh);
+  expect(day3Fresh.ctaUrl).not.toContain("/skills");
   const day3Drained = await renderLifecycleEmail({ ...base, template: LifecycleTemplate.SIGNUP_DAY_3, hasUsedChat: true, outOfCredits: true });
   expect(day3Drained.ctaUrl).toContain("/subscription/overview?");
   expect(day3Drained.ctaUrl).toContain("utm_campaign=signup-day-3-out-of-credits");

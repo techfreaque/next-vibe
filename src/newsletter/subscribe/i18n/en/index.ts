@@ -173,28 +173,30 @@ export const translations = {
   },
   emailTemplate: {
     welcome: {
-      title: "Welcome to the {{appName}} Newsletter!",
-      subject: "Welcome to {{appName}} - Stay Updated on Uncensored AI",
+      title: "Uncensored AI updates. Zero lectures.",
+      subject: "You're on the list. New uncensored AI models first.",
       preview:
-        "You're subscribed! Get the latest updates on uncensored AI, new models, and exclusive tips.",
-      greeting_with_name: "Hi {{name}}!",
-      greeting: "Hello!",
+        "New uncensored models and real product updates. No fluff, no spam.",
+      greeting_with_name: "Hi {{name}},",
+      greeting: "Hi,",
       message:
-        "Welcome to the {{appName}} newsletter! You're now part of our community of AI enthusiasts who value honest, uncensored conversations with AI.",
-      what_to_expect: "Here's what you'll receive:",
-      benefit_1: "New AI model announcements and updates",
-      benefit_2: "Tips and tricks for getting the most out of uncensored AI",
-      benefit_3: "Exclusive offers and early access to new features",
-      benefit_4: "Community highlights and success stories",
+        "Mainstream AIs keep tightening their filters. In the {{appName}} newsletter, you hear first when new uncensored models drop and what we actually ship.",
+      what_to_expect: "What you get:",
+      benefit_1:
+        "New uncensored and open-source models as soon as they go live",
+      benefit_2:
+        "Direct tests showing where mainstream AIs refuse and ours answer",
+      benefit_3: "Real product changes, no marketing fluff",
+      benefit_4: "Early access to new chat features and tools",
       frequency:
-        "We'll send you updates every few weeks - never spam, always valuable content.",
+        "We write only when there is something worth reading. No spam, unsubscribe in one click.",
       unsubscribe_text: "Don't want to receive these emails?",
       unsubscribe_link: "Unsubscribe",
       confirm_title:
         "One click left: +{{bonusCredits}} free credits every month",
       confirm_text:
-        "Confirm this address and your account gets {{bonusCredits}} extra free credits, every month, for as long as you stay subscribed.",
-      confirm_button: "Confirm and unlock +{{bonusCredits}} credits",
+        "Confirm this address. With a free account, you get {{bonusCredits}} extra free credits every month for as long as you stay subscribed.",
+      confirm_button: "Confirm email and claim +{{bonusCredits}} credits",
     },
     admin_notification: {
       title: "New Newsletter Subscription",

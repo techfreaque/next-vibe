@@ -264,7 +264,7 @@ export async function planContacts(opts: {
     }
     const seen = journeysByEmail.get(snapshot.email);
     // The signup series already sent first-chat help (day 1 prompts, day 3
-    // skills) to accounts that never chatted: FIRST_CHAT would repeat it.
+    // spicy first message) to accounts that never chatted: FIRST_CHAT would repeat it.
     const firstChatCovered =
       cls.journey === LifecycleJourney.FIRST_CHAT &&
       seen?.has(LifecycleJourney.UNPAID_SIGNUP) === true;

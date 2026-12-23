@@ -199,7 +199,7 @@ export const translations: typeof enTranslations = {
       stage_3: "Letzte Zahlungserinnerung",
     },
     previewText:
-      "Rechnung {{invoiceNumber}} — offener Betrag {{amount}}, fällig am {{dueDate}}.",
+      "Rechnung {{invoiceNumber}}: offener Betrag {{amount}}, fällig am {{dueDate}}.",
     greeting: "Hallo {{customerName}},",
     greetingFallback: "Guten Tag,",
     intro: {

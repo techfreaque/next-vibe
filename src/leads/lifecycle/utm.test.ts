@@ -11,9 +11,9 @@ describe("lifecycleCopyIdFromUrl", () => {
     ).toBe("signup-day-1");
     expect(
       lifecycleCopyIdFromUrl(
-        "/de-DE/skills?utm_source=lifecycle&utm_campaign=signup-day-3-skills",
+        "/de-DE/threads?utm_source=lifecycle&utm_campaign=signup-day-3-spicy-prompt",
       ),
-    ).toBe("signup-day-3-skills");
+    ).toBe("signup-day-3-spicy-prompt");
   });
 
   it("ignores other links and malformed ids", () => {

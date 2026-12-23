@@ -175,28 +175,29 @@ export const translations: typeof enTranslations = {
   },
   emailTemplate: {
     welcome: {
-      title: "Selamat datang di buletin {{appName}}!",
-      subject: "Selamat datang di {{appName}}! Ikuti kabar AI tanpa sensor",
+      title: "AI tanpa sensor, tanpa ceramah. Kamu sudah masuk daftar.",
+      subject: "Kamu sudah terdaftar: model AI tanpa sensor baru paling awal",
       preview:
-        "Anda sudah berlangganan! Nantikan kabar seputar AI tanpa sensor, model baru, dan kiat khusus pelanggan.",
-      greeting_with_name: "Halo, {{name}}!",
-      greeting: "Halo!",
+        "Model tanpa sensor terbaru dan pembaruan nyata. Tanpa spam, tanpa basa-basi.",
+      greeting_with_name: "Halo {{name}},",
+      greeting: "Halo,",
       message:
-        "Selamat datang di buletin {{appName}}! Anda kini bergabung dengan komunitas penggemar AI yang menghargai percakapan jujur dan tanpa sensor.",
-      what_to_expect: "Yang akan Anda terima",
-      benefit_1: "Pengumuman model AI baru dan pembaruan model",
-      benefit_2: "Kiat untuk memanfaatkan AI tanpa sensor",
-      benefit_3: "Penawaran khusus dan akses lebih awal ke fitur baru",
-      benefit_4: "Kabar komunitas dan kisah keberhasilan",
+        "AI mainstream makin memperketat filternya. Di newsletter {{appName}}, kamu tahu duluan saat model tanpa sensor baru rilis dan apa yang benar-benar kami hadirkan.",
+      what_to_expect: "Yang kamu dapat:",
+      benefit_1: "Model tanpa sensor dan open source baru begitu meluncur",
+      benefit_2:
+        "Uji langsung: tempat AI mainstream menolak dan model kami menjawab",
+      benefit_3: "Pembaruan produk nyata, bukan kalimat marketing kosong",
+      benefit_4: "Akses lebih awal ke fitur chat baru",
       frequency:
-        "Kami mengirim kabar pilihan setiap beberapa minggu, bebas spam.",
-      unsubscribe_text: "Ingin berhenti menerima email ini?",
+        "Kami hanya mengirim email saat ada hal yang layak dibaca. Tanpa spam, berhenti langganan sekali klik.",
+      unsubscribe_text: "Tidak ingin menerima email ini lagi?",
       unsubscribe_link: "Berhenti berlangganan",
       confirm_title:
-        "Tinggal satu klik untuk mendapat +{{bonusCredits}} kredit gratis tiap bulan",
+        "Satu klik lagi: +{{bonusCredits}} kredit gratis setiap bulan",
       confirm_text:
-        "Konfirmasi alamat ini agar akun Anda mendapat {{bonusCredits}} kredit gratis tambahan setiap bulan selama langganan masih aktif.",
-      confirm_button: "Konfirmasi dan dapatkan +{{bonusCredits}} kredit",
+        "Konfirmasi alamat ini. Dengan akun gratis, kamu mendapat {{bonusCredits}} kredit gratis tambahan setiap bulan selama tetap berlangganan.",
+      confirm_button: "Konfirmasi dan ambil +{{bonusCredits}} kredit",
     },
     admin_notification: {
       title: "Langganan buletin baru",

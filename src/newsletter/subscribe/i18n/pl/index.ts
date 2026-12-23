@@ -177,28 +177,28 @@ export const translations: typeof enTranslations = {
   },
   emailTemplate: {
     welcome: {
-      title: "Witamy w newsletterze {{appName}}!",
-      subject: "Witamy w {{appName}} - Bądź na bieżąco z niecenzurowaną AI",
+      title: "AI bez cenzury, zero kazań. Jesteś na liście.",
+      subject: "Jesteś na liście: nowe modele AI bez cenzury jako pierwszy",
       preview:
-        "Jesteś zapisany! Otrzymuj najnowsze aktualizacje o niecenzurowanej AI, nowych modelach i ekskluzywnych wskazówkach.",
-      greeting_with_name: "Cześć {{name}}!",
-      greeting: "Witaj!",
+        "Nowe modele bez cenzury i konkretne aktualizacje. Bez spamu i lania wody.",
+      greeting_with_name: "Cześć {{name}},",
+      greeting: "Cześć,",
       message:
-        "Witamy w newsletterze {{appName}}! Jesteś teraz częścią naszej społeczności entuzjastów AI, którzy cenią szczere, niecenzurowane rozmowy z AI.",
-      what_to_expect: "Oto, co będziesz otrzymywać:",
-      benefit_1: "Ogłoszenia i aktualizacje dotyczące nowych modeli AI",
+        "Popularne AI coraz mocniej dokręcają filtry. W newsletterze {{appName}} dowiadujesz się jako pierwszy o nowych modelach bez cenzury i realnych zmianach w produkcie.",
+      what_to_expect: "Co od nas dostajesz:",
+      benefit_1: "Nowe modele bez cenzury i open source zaraz po premierze",
       benefit_2:
-        "Wskazówki i triki, jak najlepiej wykorzystać niecenzurowane modele AI",
-      benefit_3: "Ekskluzywne oferty i wczesny dostęp do nowych funkcji",
-      benefit_4: "Najciekawsze momenty społeczności i historie sukcesu",
+        "Konkretne porównania: gdzie mainstreamowe AI odmawiają, a nasze odpowiadają",
+      benefit_3: "Rzeczowe zmiany w produkcie zamiast marketingowej waty",
+      benefit_4: "Wcześniejszy dostęp do nowych funkcji czatu",
       frequency:
-        "Będziemy wysyłać aktualizacje co kilka tygodni - nigdy spam, zawsze wartościowe treści.",
-      unsubscribe_text: "Nie chcesz otrzymywać tych wiadomości?",
+        "Piszemy tylko wtedy, gdy naprawdę jest o czym. Bez spamu, wypis jednym kliknięciem.",
+      unsubscribe_text: "Nie chcesz już dostawać tych maili?",
       unsubscribe_link: "Wypisz się",
       confirm_title:
-        "Jeszcze jedno kliknięcie: +{{bonusCredits}} darmowych kredytów co miesiąc",
+        "Jeszcze jeden klik: +{{bonusCredits}} darmowych kredytów co miesiąc",
       confirm_text:
-        "Potwierdź ten adres, a Twoje konto dostanie {{bonusCredits}} dodatkowych darmowych kredytów co miesiąc – dopóki jesteś zapisany.",
+        "Potwierdź ten adres. Z darmowym kontem dostajesz co miesiąc {{bonusCredits}} dodatkowych kredytów, dopóki jesteś zapisany.",
       confirm_button: "Potwierdź i odbierz +{{bonusCredits}} kredytów",
     },
     admin_notification: {

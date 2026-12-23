@@ -492,13 +492,14 @@ export const translations: typeof enTranslations = {
     description: "Zadaj kód z e-mailu.",
   },
   email: {
-    subject: "Hotovo. Môžeš začať používať {{appName}}",
+    subject:
+      "Tvoj účet {{appName}} je pripravený. Spýtaj sa AI, ktorá neblokuje.",
     previewText:
-      "Ahoj, {{privateName}}! Tvoj účet je pripravený. Rozprávaj sa s modelmi Claude, GPT, Gemini, DeepSeek a ďalšími. Počet ďalších modelov: {{modelCount}}. Zadarmo a bez karty.",
-    headline: "Tvoj účet je pripravený.",
-    greeting: "Ahoj, {{privateName}},",
+      "Ahoj {{privateName}}, tvoj účet je pripravený. Modely bez cenzúry, open source aj Claude, GPT, Gemini a DeepSeek ({{modelCount}} spolu). Zadarmo, bez karty.",
+    headline: "Tvoj účet je pripravený. Bez poučovania.",
+    greeting: "Ahoj {{privateName}},",
     intro:
-      "Vitaj v {{appName}}. Claude, GPT, Gemini a DeepSeek, k tomu open-source modely a modely bez cenzúry. Jeden účet, jeden zostatok kreditov.",
+      "Bežné AI odpovedajú na citlivé otázky kázaním. Na {{appName}} si filter nastavíš sám: modely bez cenzúry, open source aj Claude, GPT, Gemini a DeepSeek v jednom účte.",
     models: {
       title: "Počet modelov v troch kategóriách: {{modelCount}}",
       mainstream: "Známe modely",

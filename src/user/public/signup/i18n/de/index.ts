@@ -498,13 +498,13 @@ export const translations: typeof enTranslations = {
     description: "Gib den Code aus deiner Bestätigungsmail ein.",
   },
   email: {
-    subject: "Du bist dabei. {{appName}} wartet auf dich",
+    subject: "Dein {{appName}}-Konto steht. Frag die KI, die nicht abblockt.",
     previewText:
-      "Hey {{privateName}}, dein Account ist bereit. Chatte mit Claude, GPT, Gemini, DeepSeek und {{modelCount}} weiteren. Kostenlos, ohne Kreditkarte.",
-    headline: "Dein Konto ist startklar.",
-    greeting: "Hey {{privateName}},",
+      "Hallo {{privateName}}, dein Konto ist startklar. Unzensierte Modelle, Open Source sowie Claude, GPT, Gemini und DeepSeek ({{modelCount}} insgesamt). Gratis, ohne Karte.",
+    headline: "Dein Konto steht. Keine Moralpredigten.",
+    greeting: "Hallo {{privateName}},",
     intro:
-      "Willkommen bei {{appName}}. Claude, GPT, Gemini und DeepSeek, dazu Open-Source- und unzensierte Modelle: ein Konto, ein Credit-Guthaben.",
+      "Bei Mainstream-KIs enden heikle Fragen mit einer Belehrung. Auf {{appName}} stellst du den Filter selbst ein: unzensierte Modelle, Open Source sowie Claude, GPT, Gemini und DeepSeek in einem Konto.",
     models: {
       title: "{{modelCount}} Modelle in 3 Kategorien",
       mainstream: "Mainstream",

@@ -182,29 +182,29 @@ export const translations: typeof enTranslations = {
   },
   emailTemplate: {
     welcome: {
-      title: "¡Te damos la bienvenida al boletín de {{appName}}!",
-      subject:
-        "Te damos la bienvenida a {{appName}}. Novedades sobre IA sin censura",
+      title: "IA sin censura, cero sermones. Ya estás dentro.",
+      subject: "Ya estás dentro: nuevos modelos de IA sin censura primero",
       preview:
-        "Ya tienes tu suscripción. Recibe novedades sobre IA sin censura, nuevos modelos y consejos para suscriptores.",
-      greeting_with_name: "¡Hola, {{name}}!",
-      greeting: "¡Hola!",
+        "Nuevos modelos sin censura y cambios reales. Sin spam ni relleno.",
+      greeting_with_name: "Hola {{name}},",
+      greeting: "Hola,",
       message:
-        "Te damos la bienvenida al boletín de {{appName}}. Ya eres parte de una comunidad que quiere conversaciones honestas y sin censura con la IA.",
-      what_to_expect: "Lo que vas a recibir:",
-      benefit_1: "Novedades y actualizaciones de los modelos de IA",
-      benefit_2: "Consejos para sacarle más provecho a la IA sin censura",
-      benefit_3: "Ofertas exclusivas y acceso anticipado a nuevas funciones",
-      benefit_4: "Novedades e historias de la comunidad",
+        "Las IA de siempre aprietan cada vez más sus filtros. En el boletín de {{appName}} te enteras primero cuando llegan nuevos modelos sin censura y qué lanzamos de verdad.",
+      what_to_expect: "Esto es lo que recibirás:",
+      benefit_1:
+        "Nuevos modelos sin censura y de código abierto nada más salir",
+      benefit_2:
+        "Pruebas directas: dónde rechazan las IA mainstream y responden las nuestras",
+      benefit_3: "Cambios reales en el producto, sin humo de marketing",
+      benefit_4: "Acceso anticipado a nuevas funciones del chat",
       frequency:
-        "Te escribiremos cada pocas semanas con novedades y consejos. Sin spam.",
-      unsubscribe_text: "¿Prefieres dejar de recibir estos correos?",
-      unsubscribe_link: "Cancelar suscripción",
-      confirm_title:
-        "Falta un clic: +{{bonusCredits}} créditos gratis cada mes",
+        "Escribimos solo cuando hay algo que merece la pena leer. Sin spam, baja en un clic.",
+      unsubscribe_text: "¿No quieres recibir estos correos?",
+      unsubscribe_link: "Darse de baja",
+      confirm_title: "Un clic más: +{{bonusCredits}} créditos gratis cada mes",
       confirm_text:
-        "Confirma esta dirección. Recibirás {{bonusCredits}} créditos gratis adicionales cada mes mientras sigas suscrito.",
-      confirm_button: "Confirmar y desbloquear +{{bonusCredits}} créditos",
+        "Confirma esta dirección. Con una cuenta gratis recibes {{bonusCredits}} créditos extra al mes mientras sigas suscrito.",
+      confirm_button: "Confirmar y recibir +{{bonusCredits}} créditos",
     },
     admin_notification: {
       title: "Nueva suscripción al boletín informativo",

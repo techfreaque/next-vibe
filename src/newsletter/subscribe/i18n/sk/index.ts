@@ -176,28 +176,27 @@ export const translations: typeof enTranslations = {
   },
   emailTemplate: {
     welcome: {
-      title: "Vitaj v newsletteri {{appName}}!",
-      subject: "Vitaj v {{appName}}. Novinky o AI bez cenzúry.",
-      preview:
-        "Novinky o AI bez cenzúry, nové modely a tipy pre odberateľov. Ak adresu ešte nemáš potvrdenú, použi odkaz v e-maile.",
-      greeting_with_name: "Ahoj, {{name}}!",
-      greeting: "Ahoj!",
+      title: "AI bez cenzúry, bez poučovania. Si prihlásený.",
+      subject: "Si na zozname: nové modely AI bez cenzúry ako prvý",
+      preview: "Nové modely bez cenzúry a reálne novinky. Bez spamu a omáčok.",
+      greeting_with_name: "Ahoj {{name}},",
+      greeting: "Ahoj,",
       message:
-        "Ďakujeme za záujem o newsletter {{appName}}. V našej komunite si ceníme otvorené rozhovory s AI bez cenzúry.",
-      what_to_expect: "Čo ti bude chodiť",
-      benefit_1: "Nové modely AI a ich aktualizácie",
-      benefit_2: "Tipy, ako využiť AI bez cenzúry",
-      benefit_3: "Ponuky pre odberateľov a prednostný prístup k novým funkciám",
-      benefit_4: "Novinky z komunity a príbehy jej členov",
+        "Bežné AI stále pritvrdzujú filtre. V newsletteri {{appName}} sa ako prvý dozvieš, keď pridáme nové modely bez cenzúry a čo sa reálne zmenilo.",
+      what_to_expect: "Čo dostaneš:",
+      benefit_1: "Nové modely bez cenzúry a open source hneď po spustení",
+      benefit_2: "Priame porovnania: kde bežné AI odmietajú a naše odpovedajú",
+      benefit_3: "Konkrétne produktové novinky namiesto prázdnych fráz",
+      benefit_4: "Skorší prístup k novým funkciám chatu",
       frequency:
-        "Novinky ti pošleme raz za pár týždňov. Vyberáme len to, čo stojí za prečítanie. Bez spamu.",
-      unsubscribe_text: "Nechceš dostávať tieto e-maily?",
-      unsubscribe_link: "Zrušiť odber",
+        "Píšeme len vtedy, keď je naozaj o čom. Žiadny spam, odhlásenie jedným klikom.",
+      unsubscribe_text: "Nechceš už dostávať tieto e-maily?",
+      unsubscribe_link: "Odhlásiť sa",
       confirm_title:
-        "Potvrď e-mail a na bezplatnom účte získaš +{{bonusCredits}} kreditov každý mesiac",
+        "Ešte jeden klik: +{{bonusCredits}} kreditov zadarmo každý mesiac",
       confirm_text:
-        "Potvrď túto adresu. Na bezplatnom účte potom každý mesiac dostaneš {{bonusCredits}} kreditov navyše, kým newsletter odoberáš.",
-      confirm_button: "Potvrdiť e-mail a získať +{{bonusCredits}} kreditov",
+        "Potvrď svoju adresu. S bezplatným účtom získaš každý mesiac {{bonusCredits}} kreditov navyše, kým zostaneš prihlásený.",
+      confirm_button: "Potvrdiť a získať +{{bonusCredits}} kreditov",
     },
     admin_notification: {
       title: "Nový odber newslettera",

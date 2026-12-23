@@ -182,30 +182,29 @@ export const translations: typeof enTranslations = {
   },
   emailTemplate: {
     welcome: {
-      title: "Willkommen zum {{appName}} Newsletter!",
-      subject:
-        "Willkommen bei {{appName}} - Bleib auf dem Laufenden über unzensierte KI",
+      title: "Unzensierte KI ohne Belehrung. Du bist dabei.",
+      subject: "Du bist dabei: Neue unzensierte KI-Modelle zuerst",
       preview:
-        "Du bist angemeldet! Erhalte die neuesten Updates über unzensierte KI, neue Modelle und exklusive Tipps.",
-      greeting_with_name: "Hallo {{name}}!",
-      greeting: "Hallo!",
+        "Neue unzensierte Modelle und echte Updates. Kein Spam, kein Blabla.",
+      greeting_with_name: "Hallo {{name}},",
+      greeting: "Hallo,",
       message:
-        "Willkommen zum {{appName}} Newsletter! Du bist jetzt Teil unserer Community von KI-Enthusiasten, die ehrliche, unzensierte Gespräche mit KI schätzen.",
-      what_to_expect: "Das erwartet dich:",
-      benefit_1: "Ankündigungen und Updates zu neuen KI-Modellen",
+        "Mainstream-KIs drehen ihre Filter immer enger. Im {{appName}}-Newsletter erfährst du zuerst, wenn neue unzensierte Modelle starten und was sich wirklich ändert.",
+      what_to_expect: "Das bekommst du von uns:",
+      benefit_1: "Neue unzensierte und Open-Source-Modelle sofort zum Start",
       benefit_2:
-        "Tipps und Tricks, um das Beste aus unzensierten KI-Modellen herauszuholen",
-      benefit_3: "Exklusive Angebote und früher Zugang zu neuen Features",
-      benefit_4: "Community-Highlights und Erfolgsgeschichten",
+        "Echte Vergleiche: wo Mainstream-KIs abblocken und unsere antworten",
+      benefit_3: "Konkrete Produkt-Updates statt Marketing-Floskeln",
+      benefit_4: "Früher Zugang zu neuen Chat-Funktionen",
       frequency:
-        "Wir senden dir alle paar Wochen Updates - nie Spam, immer wertvoller Inhalt.",
-      unsubscribe_text: "Möchtest du diese E-Mails nicht mehr erhalten?",
+        "Wir schreiben nur, wenn es wirklich etwas Neues gibt. Kein Spam, ein Klick zum Abmelden.",
+      unsubscribe_text: "Du willst diese E-Mails nicht mehr bekommen?",
       unsubscribe_link: "Abmelden",
       confirm_title:
         "Noch ein Klick: +{{bonusCredits}} Gratis-Credits jeden Monat",
       confirm_text:
-        "Bestätige diese Adresse und dein Konto erhält jeden Monat {{bonusCredits}} zusätzliche Gratis-Credits – solange du angemeldet bleibst.",
-      confirm_button: "Bestätigen und +{{bonusCredits}} Credits freischalten",
+        "Bestätige deine Adresse. Mit einem kostenlosen Konto bekommst du jeden Monat {{bonusCredits}} zusätzliche Gratis-Credits, solange du angemeldet bleibst.",
+      confirm_button: "Bestätigen und +{{bonusCredits}} Credits sichern",
     },
     admin_notification: {
       title: "Neues Newsletter-Abonnement",

@@ -60,15 +60,15 @@ export const translations: typeof enTranslations = {
     placeholder: "benutzer@beispiel.de",
     unsubscribe: {
       title: "Vom Newsletter abmelden",
-      preview: "Sie haben sich erfolgreich von unserem Newsletter abgemeldet",
-      greeting: "Hallo",
+      preview: "Du wurdest erfolgreich von unserem Newsletter abgemeldet",
+      greeting: "Hallo,",
       confirmation:
-        "Wir haben {{email}} erfolgreich von unserem Newsletter abgemeldet",
+        "Wir haben {{email}} erfolgreich von unserem Newsletter abgemeldet.",
       resubscribe_info:
-        "Falls Sie Ihre Meinung ändern, können Sie sich jederzeit auf unserer Website wieder anmelden",
+        "Falls du deine Meinung änderst, kannst du dich jederzeit auf unserer Website wieder anmelden.",
       resubscribe_button: "Wieder anmelden",
-      support_message: "Bei Fragen wenden Sie sich bitte an unser Support-Team",
-      subject: "Newsletter Abmeldebestätigung",
+      support_message: "Bei Fragen schreib uns einfach.",
+      subject: "Newsletter-Abmeldung bestätigt",
       admin_unsubscribe_notification: {
         title: "Newsletter Abmelde-Benachrichtigung",
         preview: "Ein Nutzer hat sich vom Newsletter abgemeldet",

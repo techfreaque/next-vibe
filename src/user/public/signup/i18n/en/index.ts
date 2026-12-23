@@ -485,13 +485,14 @@ export const translations = {
     description: "Enter the code from your email.",
   },
   email: {
-    subject: "You're in. {{appName}} is ready for you",
+    subject:
+      "Your {{appName}} account is live. Ask the AI that won't block you.",
     previewText:
-      "Hey {{privateName}}, your account is ready. Chat with Claude, GPT, Gemini, DeepSeek and {{modelCount}} more. Free, no card needed.",
-    headline: "Your account is ready.",
+      "Hey {{privateName}}, your account is ready. Uncensored models, open source, plus Claude, GPT, Gemini and DeepSeek ({{modelCount}} total). Free, no card.",
+    headline: "Your account is live. Zero lectures.",
     greeting: "Hey {{privateName}},",
     intro:
-      "Welcome to {{appName}}. Claude, GPT, Gemini and DeepSeek, plus open-source and uncensored models, on one account with one credit balance.",
+      "Mainstream AIs answer touchy questions with a lecture. On {{appName}} you set the filter yourself: uncensored models, open source, plus Claude, GPT, Gemini and DeepSeek in one account.",
     models: {
       title: "{{modelCount}} models across 3 categories",
       mainstream: "Mainstream",

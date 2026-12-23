@@ -495,13 +495,14 @@ export const translations: typeof enTranslations = {
     description: "Inserisci il codice ricevuto via email.",
   },
   email: {
-    subject: "Ci sei. {{appName}} è pronto per te",
+    subject:
+      "Il tuo account {{appName}} è pronto. Chiedi all'IA che non si blocca.",
     previewText:
-      "Ciao {{privateName}}, il tuo account è pronto. Chatta con Claude, GPT, Gemini, DeepSeek e altri {{modelCount}} modelli. Gratis, senza carta di credito.",
-    headline: "Il tuo account è pronto.",
+      "Ciao {{privateName}}, il tuo account è pronto. Modelli senza censura, open source, più Claude, GPT, Gemini e DeepSeek ({{modelCount}} in totale). Gratis, senza carta.",
+    headline: "Il tuo account è pronto. Zero prediche.",
     greeting: "Ciao {{privateName}},",
     intro:
-      "Benvenuto su {{appName}}. Claude, GPT, Gemini e DeepSeek, più modelli open source e senza censura, con un solo account e un unico saldo crediti.",
+      "Le IA mainstream rispondono alle domande scomode con una predica. Su {{appName}} il filtro lo imposti tu: modelli senza censura, open source, più Claude, GPT, Gemini e DeepSeek in un solo account.",
     models: {
       title: "{{modelCount}} modelli in 3 categorie",
       mainstream: "Mainstream",

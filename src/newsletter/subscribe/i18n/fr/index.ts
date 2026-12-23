@@ -182,29 +182,30 @@ export const translations: typeof enTranslations = {
   },
   emailTemplate: {
     welcome: {
-      title: "Bienvenue dans la newsletter {{appName}} !",
-      subject: "Bienvenue chez {{appName}} : toute l'actu de l'IA non censurée",
+      title: "IA non censurée, zéro morale. Tu es inscrit.",
+      subject: "Tu es sur la liste : nouveaux modèles non censurés en premier",
       preview:
-        "Vous êtes abonné ! Recevez les dernières nouvelles sur l'IA non censurée, les nouveaux modèles et des conseils exclusifs.",
-      greeting_with_name: "Bonjour {{name}} !",
-      greeting: "Bonjour !",
+        "Nouveaux modèles non censurés et vraies mises à jour. Sans spam ni blabla.",
+      greeting_with_name: "Salut {{name}},",
+      greeting: "Salut,",
       message:
-        "Bienvenue dans la newsletter {{appName}} ! Vous faites maintenant partie de notre communauté de passionnés d'IA qui veulent des conversations honnêtes et non censurées.",
-      what_to_expect: "Voici ce que vous recevrez :",
-      benefit_1: "Les annonces et nouveautés des modèles d'IA",
-      benefit_2: "Des astuces pour tirer le meilleur de l'IA non censurée",
-      benefit_3:
-        "Des offres exclusives et un accès anticipé aux nouvelles fonctionnalités",
-      benefit_4: "Les temps forts et les réussites de la communauté",
+        "Les IA grand public serrent encore leurs filtres. Avec la newsletter {{appName}}, tu sais en premier quand sortent les nouveaux modèles non censurés et ce qui change vraiment.",
+      what_to_expect: "Ce que tu reçois :",
+      benefit_1:
+        "Les nouveaux modèles non censurés et open source dès leur sortie",
+      benefit_2:
+        "Des tests directs : où les IA grand public bloquent et où les nôtres répondent",
+      benefit_3: "De vraies évolutions produit, sans discours marketing creux",
+      benefit_4: "Un accès anticipé aux nouvelles fonctions du chat",
       frequency:
-        "Un e-mail toutes les quelques semaines. Jamais de spam, toujours du contenu utile.",
-      unsubscribe_text: "Vous ne souhaitez plus recevoir ces e-mails ?",
-      unsubscribe_link: "Se désabonner",
+        "On écrit seulement quand il y a vraiment quelque chose à lire. Zéro spam, désinscription en un clic.",
+      unsubscribe_text: "Tu ne veux plus recevoir ces e-mails ?",
+      unsubscribe_link: "Se désinscrire",
       confirm_title:
         "Plus qu'un clic : +{{bonusCredits}} crédits gratuits chaque mois",
       confirm_text:
-        "Confirmez cette adresse et votre compte reçoit {{bonusCredits}} crédits gratuits en plus, chaque mois, tant que vous restez abonné.",
-      confirm_button: "Confirmer et débloquer +{{bonusCredits}} crédits",
+        "Confirme cette adresse. Avec un compte gratuit, tu reçois {{bonusCredits}} crédits gratuits en plus chaque mois tant que tu restes inscrit.",
+      confirm_button: "Confirmer et recevoir +{{bonusCredits}} crédits",
     },
     admin_notification: {
       title: "Nouvel abonnement newsletter",

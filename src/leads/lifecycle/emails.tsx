@@ -20,6 +20,8 @@ import "server-only";
 import { render } from "@react-email/render";
 import { Section } from "@react-email/section";
 import { Text } from "@react-email/text";
+import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import { NEW_MESSAGE_ID } from "next-vibe/agent/chat/enum";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   getCurrentChatModelIds,
@@ -62,7 +64,7 @@ import { LIFECYCLE_UTM_SOURCE } from "./utm";
 /** Where each CTA points (path after /{locale}). */
 const PATH = {
   chat: "/threads",
-  skills: "/skills",
+  incognito: `/threads/incognito/${NEW_MESSAGE_ID}`,
   buy: "/subscription/buy",
   account: "/subscription/overview",
   signup: "/user/signup",
@@ -208,6 +210,8 @@ interface CopyCta {
   text: string;
   /** App path after /{locale}, or an absolute mailto: link. */
   path: string;
+  /** Extra query params (e.g. a composer prefill), added before the UTM tags. */
+  query?: Record<string, string>;
 }
 
 /**
@@ -220,11 +224,13 @@ function ctaHref(
   locale: CountryLanguage,
   copyId: string,
   baseUrl = "",
+  extraQuery: Record<string, string> = {},
 ): string {
   if (path.startsWith("mailto:")) {
     return path;
   }
   const query = new URLSearchParams({
+    ...extraQuery,
     utm_source: LIFECYCLE_UTM_SOURCE,
     utm_medium: "email",
     utm_campaign: copyId,
@@ -405,7 +411,14 @@ function firstChatPromptsCopy(
   };
 }
 
-/** Skills start the chat (FIRST_CHAT step 2, signup day 3 for non-users). */
+/**
+ * One spicy message that opens the chat (FIRST_CHAT step 2, signup day 3 for
+ * non-users). Never a skills pitch: this reader has not sent a first message
+ * yet. The CTA opens a new chat with the text in the composer and the
+ * uncensored model selected (?q= / ?model=, see use-query-prefill). Template
+ * and i18n keys keep the legacy "skills" name: renaming them would orphan
+ * stored sends.
+ */
 function firstChatSkillsCopy(
   id: string,
   t: LifecycleT,
@@ -418,14 +431,21 @@ function firstChatSkillsCopy(
     intro: t("emails.firstChatSkills.intro", p),
     items: [
       {
-        title: t("emails.firstChatSkills.characterTitle", p),
-        body: t("emails.firstChatSkills.characterBody", p),
+        title: t("emails.firstChatSkills.promptTitle", p),
+        body: t("emails.firstChatSkills.promptBody", p),
       },
     ],
     body: t("emails.firstChatSkills.body", p),
-    cta: { text: t("emails.firstChatSkills.cta", p), path: PATH.skills },
+    cta: {
+      text: t("emails.firstChatSkills.cta", p),
+      path: PATH.chat,
+      query: {
+        q: t("emails.firstChatSkills.prompt", p),
+        model: ChatModelId.UNCENSORED_LM_V1_2,
+      },
+    },
     secondaryCta: null,
-    ps: null,
+    ps: t("emails.firstChatSkills.ps", p),
   };
 }
 
@@ -506,7 +526,7 @@ function buildCopy(
         );
       }
       if (!ctx.hasUsedChat) {
-        return firstChatSkillsCopy("signup-day-3-skills", t, p);
+        return firstChatSkillsCopy("signup-day-3-spicy-prompt", t, p);
       }
       return {
         id: "signup-day-3",
@@ -534,7 +554,7 @@ function buildCopy(
     case LifecycleTemplate.FIRST_CHAT_PROMPTS:
       return firstChatPromptsCopy("first-chat-prompts", t, p);
     case LifecycleTemplate.FIRST_CHAT_SKILLS:
-      return firstChatSkillsCopy("first-chat-skills", t, p);
+      return firstChatSkillsCopy("first-chat-spicy-prompt", t, p);
     case LifecycleTemplate.OUT_OF_CREDITS:
       return outOfCreditsCopy(
         "out-of-credits",
@@ -614,7 +634,7 @@ function buildCopy(
             },
           ],
           body: t("emails.whatsNewQuiet.body", p),
-          cta: { text: t("emails.whatsNewQuiet.cta", p), path: PATH.chat },
+          cta: { text: t("emails.whatsNewQuiet.cta", p), path: PATH.incognito },
           secondaryCta: null,
           ps: null,
         };
@@ -847,14 +867,20 @@ export function LifecycleEmail({
       ))}
       {copy.body && <HumanText variant="body">{copy.body}</HumanText>}
       <HumanCTAButton
-        href={ctaHref(copy.cta.path, locale, copy.id)}
+        href={ctaHref(copy.cta.path, locale, copy.id, "", copy.cta.query)}
         text={copy.cta.text}
         variant="brand"
         tracking={tracking}
       />
       {copy.secondaryCta && (
         <HumanCTAButton
-          href={ctaHref(copy.secondaryCta.path, locale, copy.id)}
+          href={ctaHref(
+            copy.secondaryCta.path,
+            locale,
+            copy.id,
+            "",
+            copy.secondaryCta.query,
+          )}
           text={copy.secondaryCta.text}
           variant="secondary"
           align="center"
@@ -931,7 +957,13 @@ export async function renderLifecycleEmail(
     input.email,
     input.leadId,
   );
-  const ctaUrl = ctaHref(copy.cta.path, input.locale, copy.id, input.baseUrl);
+  const ctaUrl = ctaHref(
+    copy.cta.path,
+    input.locale,
+    copy.id,
+    input.baseUrl,
+    copy.cta.query,
+  );
 
   const html = await render(
     <LifecycleEmail
@@ -964,6 +996,7 @@ export async function renderLifecycleEmail(
               input.locale,
               copy.id,
               input.baseUrl,
+              copy.secondaryCta.query,
             ),
           }),
         ]
