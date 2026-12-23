@@ -238,6 +238,8 @@ export enum ChatModelId {
   KIMI_K3_1_PRO_UNCENSORED_TEE = "kimi-k3.1-pro-uncensored-tee",
   DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE = "deepseek-v4.1-flash-1214-uncensored-tee",
   SUBQ_SAVANT_1_5 = "subq-savant-1.5",
+  // Added 2026-12-23
+  GLM_5_4_UNCENSORED = "glm-5.4-uncensored",
 }
 
 // No OpenRouter routes for first-party OpenAI, Anthropic or Google models:
@@ -9062,6 +9064,51 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.BRILLIANT,
     content: ContentLevel.OPEN,
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
+  },
+  [ChatModelId.GLM_5_4_UNCENSORED]: {
+    // Vendor-uncensored GLM 5.4 served only by AI/ML API (announced 2026-12-23,
+    // listed in its public /v1/models as "aimlapi/glm-5.4-uncensored": text
+    // only, tools, reasons, 131,072 context). Hand-kept price from the
+    // announcement mail: $1.40 in / $4.40 out per 1M tokens. Billing uses the
+    // reported usd_spent. GLM is not one of the families AI/ML API closes for
+    // this account.
+    name: "GLM 5.4 Uncensored",
+    by: "zAi",
+    description: "chat.models.descriptions.glm54Uncensored",
+    parameterCount: undefined,
+    contextWindow: 131072,
+    maxOutputTokens: 131072,
+    icon: "si-zdotai",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.GLM_5_4_UNCENSORED,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "aimlapi/glm-5.4-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1.4,
+        outputTokenCost: 4.4,
+        maxOutputTokens: 131072,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.SMART,
+      ModelUtility.REASONING,
+      ModelUtility.CODING,
+      ModelUtility.CREATIVE,
+      ModelUtility.ANALYSIS,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.BRILLIANT,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "fineTuned",
     features: {
       ...defaultFeatures,
       toolCalling: true,

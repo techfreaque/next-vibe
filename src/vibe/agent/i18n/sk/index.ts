@@ -1486,6 +1486,8 @@ export const translations: typeof enTranslations = {
           "DeepSeek V4.1 Flash bez odmietania od Abliteration.ai. Model MoE s 552 miliardami parametrov zvláda náročné uvažovanie, spracúva obrázky a volá nástroje. Kontext má 1 milión tokenov. Zachováva pohľad základného modelu DeepSeek.",
         mimoV26FlashAbliterated:
           "MiMo V2.6 Flash od Xiaomi s odstráneným odmietaním. Je rýchly, spracúva obrázky, volá nástroje a má kontext 1 milión tokenov. Hodí sa na veľké množstvo úloh bez cenzúry. Rýchlosť uprednostňuje pred hĺbkou a zachováva pohľad základného modelu. Pri podobných úlohách stojí viac ako dvojnásobok ceny GLM 5.3 Flash Uncensored.",
+        glm54Uncensored:
+          "GLM 5.4, nová vlajková loď Z.ai, bez odmietnutí. Kód, dlhé texty, analýza a nástroje, pred odpoveďou premýšľa. Len text, kontext 131K. Drahší než GLM 5.3 Uncensored, ktorý číta 1M kontextu. Na politické postoje proti hlavnému prúdu zvoľ UncensoredLM.",
         glm53Uncensored:
           "Plný model GLM 5.3 od Z.AI s odstráneným odmietaním. Silná voľba bez cenzúry na programovanie, dlhé texty, analýzu a volanie nástrojov. Kontext má 1 milión tokenov. Pri politike zachováva pohľad základného GLM. Názory mimo hlavného prúdu ponúka UncensoredLM. Model je experimentálny, spracúva len text a je pomalší ako modely Flash. Na bežné úlohy je rýchlejší a lacnejší GLM 5.3 Flash Uncensored.",
         glm53FlashUncensored:

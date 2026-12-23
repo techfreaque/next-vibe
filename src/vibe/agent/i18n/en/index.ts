@@ -1478,6 +1478,8 @@ export const translations = {
           "Abliteration.ai's refusal-free DeepSeek V4.1 Flash. 552B MoE, reasons hard, reads images, calls tools. 1M context. It stops saying no; DeepSeek's own framing stays.",
         mimoV26FlashAbliterated:
           "Xiaomi's MiMo V2.6 Flash with the refusal direction ablated. Fast, reads images, calls tools, 1M context. Good for high-volume uncensored work, but it trades depth for speed, and the base model's worldview stays. Costs more than twice as much as GLM 5.3 Flash Uncensored, which covers similar ground.",
+        glm54Uncensored:
+          "Z.ai's newest flagship, GLM 5.4, with its refusals removed. Code, long-form writing, analysis and tools, and it reasons before answering. Text only, 131K context. Costs more than GLM 5.3 Uncensored, which reads 1M of context. For political takes against the mainstream, take UncensoredLM.",
         glm53Uncensored:
           "The full GLM 5.3 reasoning model from Z.AI with its refusals removed. The heavy hitter of the uncensored set: code, long-form writing, analysis and tools, 1M context. Refusals removed, worldview untouched: on politics it answers in base GLM's framing. For political takes against the mainstream, take UncensoredLM. Text only, slower than the flash models, still experimental. GLM 5.3 Flash Uncensored is the cheaper, faster everyday option.",
         glm53FlashUncensored:

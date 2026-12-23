@@ -401,6 +401,7 @@ describe("model browser", () => {
       ChatModelId.QWEN_4_35B,
       ChatModelId.QWEN_4_35B_UNCENSORED,
       ChatModelId.AMAZON_ERGO_1_UNCENSORED,
+      ChatModelId.GLM_5_4_UNCENSORED,
     ]) {
       expect(names.has(chatModelDefinitions[id].name), id).toBe(true);
     }

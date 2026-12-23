@@ -1473,6 +1473,8 @@ export const translations: typeof enTranslations = {
           "DeepSeek V4.1 Flash ohne Verweigerungen, von Abliteration.ai. 552B-MoE, starkes Reasoning, versteht Bilder, nutzt Tools. 1M Kontext. Es sagt nicht mehr nein, die Sichtweise von DeepSeek bleibt.",
         mimoV26FlashAbliterated:
           "Xiaomis MiMo V2.6 Flash mit entfernter Verweigerungsrichtung (abliteriert). Schnell, liest Bilder, ruft Tools auf, 1M Kontext. Gut für unzensierte Arbeit in großen Mengen, tauscht aber Tiefe gegen Tempo, und das Weltbild des Basismodells bleibt. Kostet mehr als das Doppelte von GLM 5.3 Flash Uncensored, das ein ähnliches Feld abdeckt.",
+        glm54Uncensored:
+          "Z.ais neues Flaggschiff GLM 5.4, Verweigerungen entfernt. Code, lange Texte, Analyse und Tools, denkt vor der Antwort nach. Nur Text, 131K Kontext. Teurer als GLM 5.3 Uncensored, das 1M Kontext liest. Für politische Positionen gegen den Mainstream: UncensoredLM.",
         glm53Uncensored:
           "Das vollständige Reasoning-Modell GLM 5.3 von Z.AI, Verweigerungen entfernt. Das Schwergewicht unter den unzensierten Modellen: Code, lange Texte, Analyse und Tools, 1M Kontext. Verweigerungen entfernt, Weltbild unangetastet: Bei Politik antwortet es mit der Einordnung des Basis-GLM. Für politische Positionen gegen den Mainstream: UncensoredLM. Nur Text, langsamer als die Flash-Modelle, weiterhin experimentell. GLM 5.3 Flash Uncensored ist die günstigere, schnellere Alltagswahl.",
         glm53FlashUncensored:

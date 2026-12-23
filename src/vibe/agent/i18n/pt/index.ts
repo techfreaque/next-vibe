@@ -1490,6 +1490,8 @@ export const translations: typeof enTranslations = {
           "DeepSeek V4.1 Flash sem recusas da Abliteration.ai. Usa mistura de especialistas com 552B de parâmetros, resolve problemas complexos, lê imagens, aciona ferramentas e tem 1M de contexto. Preserva a perspectiva do DeepSeek original.",
         mimoV26FlashAbliterated:
           "MiMo V2.6 Flash da Xiaomi com ablação do comportamento de recusa. É rápido, lê imagens, aciona ferramentas e tem 1M de contexto. Dá conta de tarefas sem censura em volume. Prioriza velocidade em vez de profundidade e mantém a visão de mundo do modelo-base. Custa mais que o dobro do GLM 5.3 Flash Uncensored, que cobre tarefas parecidas.",
+        glm54Uncensored:
+          "GLM 5.4, o novo modelo principal da Z.ai, sem recusas. Código, textos longos, análise e ferramentas, e raciocina antes de responder. Só texto, contexto de 131K. Custa mais que o GLM 5.3 Uncensored, que lê 1M de contexto. Para posições políticas contra o mainstream, use o UncensoredLM.",
         glm53Uncensored:
           "GLM 5.3 completo, modelo de raciocínio da Z.AI com as recusas removidas. É a opção para tarefas pesadas sem censura: código, textos longos, análise e ferramentas, com 1M de contexto. Preserva a visão de mundo do GLM original, inclusive em política. Para opiniões políticas fora do consenso, use o UncensoredLM. Aceita só texto, é mais lento que os modelos Flash e ainda é experimental. Para o dia a dia, o GLM 5.3 Flash Uncensored é mais rápido e barato.",
         glm53FlashUncensored:

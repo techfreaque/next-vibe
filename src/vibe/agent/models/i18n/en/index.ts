@@ -1080,6 +1080,7 @@ export const translations = {
     DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE:
       "DeepSeek V4.1 Flash 1214 Uncensored TEE",
     SUBQ_SAVANT_1_5: "SubQ Savant 1.5",
+    GLM_5_4_UNCENSORED: "GLM 5.4 Uncensored",
     QWEN4_UNCENSORED_TEE: "Qwen4 35B A3B Uncensored TEE",
     GLM_5_3_FLASH_ROLEPLAY: "GLM 5.3 Flash Uncensored Roleplay",
     GEMMA_4_ROUTERHUB: "Gemma 4 26B Uncensored (RouterHub)",

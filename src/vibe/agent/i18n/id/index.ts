@@ -1491,6 +1491,8 @@ export const translations: typeof enTranslations = {
           "DeepSeek V4.1 Flash dari Abliteration.ai yang sudah dilatih agar tidak menolak. Arsitektur MoE 552B dengan penalaran mendalam, pembacaan gambar, panggilan alat, dan konteks 1M. Sudut pandang DeepSeek tetap dipertahankan.",
         mimoV26FlashAbliterated:
           "MiMo V2.6 Flash dari Xiaomi dengan arah penolakan yang dihapus lewat ablasi. Cepat, membaca gambar, dan memanggil alat dengan konteks 1M. Cocok untuk pemakaian tanpa sensor dalam volume tinggi. Kecepatan diutamakan sehingga penalarannya kurang mendalam. Sudut pandang model dasar tetap berlaku. Harganya lebih dari dua kali GLM 5.3 Flash Uncensored, yang menangani tugas serupa.",
+        glm54Uncensored:
+          "GLM 5.4, andalan terbaru Z.ai, tanpa penolakan. Kode, tulisan panjang, analisis, dan tool, serta bernalar sebelum menjawab. Hanya teks, konteks 131K. Lebih mahal daripada GLM 5.3 Uncensored yang membaca konteks 1M. Untuk pandangan politik yang melawan arus utama, pakai UncensoredLM.",
         glm53Uncensored:
           "GLM 5.3 versi penuh dari Z.AI dengan perilaku penolakan yang dihapus. Salah satu model andalan tanpa sensor untuk pemrograman, tulisan panjang, analisis, dan panggilan alat. Konteks 1M. Sudut pandang model dasar tetap terbawa dalam jawaban politik. Untuk pandangan politik di luar arus utama, pilih UncensoredLM. Khusus teks, masih eksperimental, dan lebih lambat dari model Flash. GLM 5.3 Flash Uncensored lebih murah dan cepat untuk pemakaian sehari-hari.",
         glm53FlashUncensored:
