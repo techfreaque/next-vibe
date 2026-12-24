@@ -29,11 +29,13 @@ export const translations: typeof enTranslations = {
       },
       startLine: {
         label: "Ab Zeile",
-        description: "Ab dieser Zeilennummer",
+        description:
+          "Erste Zeile, die ersetzt wird. Immer zusammen mit endLine senden; dieselbe Nummer ersetzt genau eine Zeile.",
       },
       endLine: {
         label: "Bis Zeile",
-        description: "Bis zu dieser Zeilennummer",
+        description:
+          "Letzte Zeile, die ersetzt wird, einschließlich. Pflicht zusammen mit startLine; dieselbe Nummer wie startLine ersetzt eine Zeile.",
       },
       newContent: {
         label: "Neuer Inhalt",

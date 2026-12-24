@@ -30,11 +30,13 @@ export const translations: typeof enTranslations = {
       },
       startLine: {
         label: "Desde la línea",
-        description: "Empieza en este número de línea",
+        description:
+          "Primera línea a reemplazar. Envía siempre endLine con ella; el mismo número reemplaza una sola línea.",
       },
       endLine: {
         label: "To Line",
-        description: "Fin en este número de línea",
+        description:
+          "Última línea a reemplazar, incluida. Obligatoria con startLine; el mismo número que startLine reemplaza una línea.",
       },
       newContent: {
         label: "Nuevo contenido",

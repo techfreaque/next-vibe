@@ -30,11 +30,13 @@ export const translations: typeof enTranslations = {
       },
       startLine: {
         label: "इस लाइन से",
-        description: "इस लाइन नंबर से शुरू करें",
+        description:
+          "बदलने वाली पहली लाइन। इसके साथ हमेशा endLine भेजें; वही नंबर देने पर सिर्फ एक लाइन बदलती है।",
       },
       endLine: {
         label: "इस लाइन तक",
-        description: "इस लाइन नंबर पर खत्म करें",
+        description:
+          "बदलने वाली आखिरी लाइन, इसे मिलाकर। startLine के साथ ज़रूरी; एक लाइन के लिए startLine वाला ही नंबर दें।",
       },
       newContent: {
         label: "नया कंटेंट",

@@ -30,11 +30,13 @@ export const translations: typeof enTranslations = {
       },
       startLine: {
         label: "Baris awal",
-        description: "Nomor baris awal",
+        description:
+          "Baris pertama yang diganti. Selalu kirim endLine bersamanya; nomor yang sama mengganti satu baris.",
       },
       endLine: {
         label: "Baris akhir",
-        description: "Nomor baris akhir",
+        description:
+          "Baris terakhir yang diganti, termasuk. Wajib bersama startLine; nomor yang sama dengan startLine mengganti satu baris.",
       },
       newContent: {
         label: "Konten baru",

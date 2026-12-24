@@ -28,11 +28,13 @@ export const translations = {
       },
       startLine: {
         label: "From Line",
-        description: "Start at this line number",
+        description:
+          "First line to replace. Always send endLine with it; use the same number to replace one line.",
       },
       endLine: {
         label: "To Line",
-        description: "End at this line number",
+        description:
+          "Last line to replace, inclusive. Required with startLine; use the same number as startLine for one line.",
       },
       newContent: {
         label: "New Content",

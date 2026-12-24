@@ -30,11 +30,13 @@ export const translations: typeof enTranslations = {
       },
       startLine: {
         label: "Od riadka",
-        description: "Číslo prvého riadka",
+        description:
+          "Prvý riadok na nahradenie. Vždy pošlite aj endLine; rovnaké číslo nahradí jeden riadok.",
       },
       endLine: {
         label: "Po riadok",
-        description: "Číslo posledného riadka",
+        description:
+          "Posledný riadok na nahradenie, vrátane. Povinný so startLine; rovnaké číslo ako startLine nahradí jeden riadok.",
       },
       newContent: {
         label: "Nový obsah",
