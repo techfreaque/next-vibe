@@ -45,6 +45,7 @@ import {
   explicitUpstreamHttpStatus,
   providerErrorTranslationKey,
 } from "../errors/provider-error-key";
+import { endsOnAnnouncedAction } from "./announced-action";
 import { endLoopNeedsAnswerStep, missingFinalAnswer } from "./helpers";
 import { summarizePromptImages } from "./prompt-size";
 import {
@@ -1253,11 +1254,25 @@ export async function complete(
     ctx.currentAssistantMessageId !== null &&
     ctx.currentAssistantContent.length > 0 &&
     (!headless || relayReceiver === true);
+  // T-226: finishReason "stop" with no tool call after text that announces
+  // one. Nothing was dropped (the provider sent no call); the user gets the
+  // same Continue as every other pause instead of a silent stop.
+  const endedOnAnnouncement =
+    finishReason === "stop" &&
+    !ctx.sdkLastStepCalledTools &&
+    ctx.turnHasAnswerText &&
+    (!headless || relayReceiver === true) &&
+    endsOnAnnouncedAction(ctx.currentAssistantContent);
   const pausedAt: TurnPause | null =
     !providerFailed &&
     finishReason !== "content-filter" &&
     !ctx.creditBudgetStopped
-      ? (turnPause(ctx) ?? (hitOutputLimit ? { kind: "output" } : null))
+      ? (turnPause(ctx) ??
+        (hitOutputLimit
+          ? { kind: "output" }
+          : endedOnAnnouncement
+            ? { kind: "announced" }
+            : null))
       : null;
   const checkpointedToolStep =
     ctx.drainHandoffBudget !== undefined &&
@@ -1730,6 +1745,10 @@ export async function complete(
       case "unavailable":
         content = t("info.unavailableNextStep");
         errorType = StreamErrorType.TURN_NEXT_STEP_UNAVAILABLE;
+        break;
+      case "announced":
+        content = t("info.announcedAction");
+        errorType = StreamErrorType.TURN_ANNOUNCED_ACTION;
         break;
     }
     await ctx.dbWriter.emitErrorMessage({

@@ -46,6 +46,7 @@ import {
 } from "./thread-attachment/repository";
 import { formatTicketRef } from "./tickets/constants";
 import { contactTicketMessages } from "./tickets/db";
+import { ticketLocaleForMessage } from "./tickets/message-language";
 import {
   SupportTicketRepository,
   ticketCategoryForSubject,
@@ -240,7 +241,8 @@ export class ContactRepository {
             priority: data.priority,
             userId,
             leadId,
-            locale,
+            // The language the author writes in, not the page's (T-226).
+            locale: ticketLocaleForMessage(locale, data.message),
             page,
             createdAt: new Date(),
             updatedAt: new Date(),

@@ -622,6 +622,8 @@ export const translations: typeof enTranslations = {
       "AI berhenti sementara: panggilan “{{tool}}” terpotong dua kali berturut-turut di batas output model, jadi tidak ada yang tersimpan. Ketik “lanjutkan” agar ia menulisnya dalam bagian-bagian yang lebih kecil.",
     unavailableNextStep:
       "AI berhenti sebelum langkah berikutnya: pemeriksaan kredit belum selesai. Tidak ada yang hilang. Ketik “lanjutkan” untuk melanjutkan dari titik terakhir.",
+    announcedAction:
+      "AI mengumumkan langkah berikutnya lalu berhenti tanpa melakukannya. Tidak ada yang hilang. Ketik “lanjutkan” dan ia meneruskan.",
   },
   errors: {
     toolExecutionError: "Alat gagal berjalan dengan semestinya. Coba lagi.",

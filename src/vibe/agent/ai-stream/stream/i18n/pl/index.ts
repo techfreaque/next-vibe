@@ -702,6 +702,8 @@ export const translations: typeof enTranslations = {
       "AI zrobiła przerwę: wywołanie „{{tool}}” dwa razy z rzędu urwało się na limicie odpowiedzi modelu, więc nic nie zapisano. Wpisz „Kontynuuj”, a napisze to w mniejszych częściach.",
     unavailableNextStep:
       "AI zatrzymała się przed kolejnym krokiem: sprawdzenie kredytów nie zostało dokończone. Nic nie zginęło. Napisz „kontynuuj”, a wróci do miejsca, w którym przerwała.",
+    announcedAction:
+      "AI zapowiedziała następny krok i zatrzymała się, nie wykonując go. Nic nie przepadło. Napisz „kontynuuj”, a pójdzie dalej.",
   },
   modelRetiredNotice:
     "Model {{model}} został wycofany. Zastąpił go {{successor}}. Historia rozmowy pozostaje dostępna.",

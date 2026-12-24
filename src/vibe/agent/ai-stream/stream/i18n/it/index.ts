@@ -626,6 +626,8 @@ export const translations: typeof enTranslations = {
       "L’IA si è fermata: la sua chiamata a «{{tool}}» ha sbattuto due volte di fila contro il limite di output del modello ed è stata troncata, quindi non è stato salvato nulla. Scrivi «Continua» e lo scriverà in parti più piccole.",
     unavailableNextStep:
       "L'IA si è fermata prima del passo successivo: il controllo dei crediti non è andato a buon fine. Non si è perso nulla. Scrivi «continua» per riprendere da dove si era fermata.",
+    announcedAction:
+      "L’IA ha annunciato il passo successivo e si è fermata senza farlo. Non si è perso nulla. Scrivi «continua» e riparte.",
   },
   errors: {
     toolExecutionError:

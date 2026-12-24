@@ -618,6 +618,8 @@ export const translations: typeof enTranslations = {
       "AI sa pozastavila: volanie „{{tool}}“ sa dvakrát po sebe odseklo na výstupnom limite modelu, takže sa nič neuložilo. Napíš „pokračuj“ a napíše to po menších častiach.",
     unavailableNextStep:
       "AI sa zastavila pred ďalším krokom: kontrola kreditov sa nedokončila. Nič sa nestratilo. Napíš „pokračuj“ a naviaže tam, kde skončila.",
+    announcedAction:
+      "AI oznámila ďalší krok a zastavila sa bez toho, aby ho urobila. Nič sa nestratilo. Napíš „pokračuj“ a pokračuje.",
   },
   errors: {
     toolExecutionError: "Nástroj sa nepodarilo spustiť. Skús znova.",

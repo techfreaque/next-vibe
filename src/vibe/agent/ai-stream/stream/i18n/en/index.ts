@@ -613,6 +613,8 @@ export const translations = {
       "The AI paused: its “{{tool}}” call hit the model's output limit twice in a row and was cut off, so nothing was saved. Type “continue” to let it write in smaller parts.",
     unavailableNextStep:
       "The AI paused before its next step: the credit check for it did not complete. Nothing was lost. Type “continue” to pick up where it left off.",
+    announcedAction:
+      "The AI stopped after announcing its next step without taking it. Nothing was lost. Type “continue” and it carries on.",
   },
   errors: {
     toolExecutionError: "A tool failed to execute properly. Please try again.",

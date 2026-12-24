@@ -711,6 +711,8 @@ export const translations: typeof enTranslations = {
       "Die KI hat pausiert: Ihr Aufruf von „{{tool}}“ ist zweimal hintereinander am Ausgabelimit des Modells abgebrochen, gespeichert wurde nichts. Schreib „Mach weiter“, dann schreibt sie in kleineren Teilen.",
     unavailableNextStep:
       "Die KI hat vor dem nächsten Schritt pausiert: Die Guthabenprüfung dafür ist nicht durchgelaufen. Nichts ist verloren gegangen. Schreib „Mach weiter“, dann geht es an derselben Stelle weiter.",
+    announcedAction:
+      "Die KI hat angekündigt, was sie als Nächstes tut, und dann aufgehört, ohne es zu tun. Nichts ist verloren gegangen. Schreib „Mach weiter“, dann macht sie dort weiter.",
   },
   modelRetiredNotice:
     "{{model}} wurde eingestellt. {{successor}} ist der Nachfolger. Dein Chatverlauf bleibt erhalten.",

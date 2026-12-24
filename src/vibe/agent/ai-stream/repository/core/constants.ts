@@ -124,6 +124,8 @@ export enum StreamErrorType {
   TURN_TRUNCATED_TOOL_CALL = "TURN_TRUNCATED_TOOL_CALL",
   /** Paused: the credit hold for the next step failed, so the loop ended silently before. */
   TURN_NEXT_STEP_UNAVAILABLE = "TURN_NEXT_STEP_UNAVAILABLE",
+  /** Paused: the model ended its turn on a sentence announcing a tool call it never made. */
+  TURN_ANNOUNCED_ACTION = "TURN_ANNOUNCED_ACTION",
   MEDIA_ROUTE_UNAVAILABLE = "MEDIA_ROUTE_UNAVAILABLE",
   /**
    * The provider's content filter refused the turn. The server logs it once

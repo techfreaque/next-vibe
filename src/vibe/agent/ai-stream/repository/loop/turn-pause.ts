@@ -12,6 +12,7 @@ export type TurnPause =
   | { kind: "steps"; steps: number }
   | { kind: "output" }
   | { kind: "unavailable" }
+  | { kind: "announced" }
   | { kind: "credits"; limit: number; used: number }
   | {
       kind: "repeat";
