@@ -45,6 +45,8 @@ void mock.module("./facts", () => ({
     return Promise.resolve({
       count: userIds.length,
       userIds,
+      strongCount: userIds.length,
+      strongUserIds: userIds,
       deletedUserRefs: [],
     });
   },
@@ -433,7 +435,13 @@ it("excludes the held checkout from velocity and retains a prior unclear assessm
     "100.00",
     ProductIds.SUBSCRIPTION_PRO,
   );
-  const anchors = { count: 0, userIds: [], deletedUserRefs: [] };
+  const anchors = {
+    count: 0,
+    userIds: [],
+    strongCount: 0,
+    strongUserIds: [],
+    deletedUserRefs: [],
+  };
   const atAuthorization = (): ReturnType<typeof risk.loadCheckoutRisk> =>
     risk.loadCheckoutRisk(
       offer,

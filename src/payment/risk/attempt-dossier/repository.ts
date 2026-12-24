@@ -183,11 +183,16 @@ export class PaymentAttemptDossierRepository {
                 )
                 .orderBy(desc(refund.createdAt), desc(refund.id))
             : [],
-          related.userIds.length
+          related.userIds.length || related.networkUserIds.length
             ? db
                 .select({ id: users.id })
                 .from(users)
-                .where(inArray(users.id, related.userIds))
+                .where(
+                  inArray(users.id, [
+                    ...related.userIds,
+                    ...related.networkUserIds,
+                  ]),
+                )
                 .orderBy(users.id)
             : [],
           loadSignupNetwork(user.id, lookup),

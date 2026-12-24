@@ -122,6 +122,8 @@ export async function loadPaymentNetworkAnchors(
   logger: EndpointLogger,
   observedAt: Date = new Date(),
   devicePeers?: Set<string>,
+  /** Peers linked only by a shared signup IPv4 /24 (weak: CGNAT, offices). */
+  subnetOnlyPeers?: Set<string>,
 ): Promise<string[]> {
   if (!uuid.safeParse(userId).success) {
     return [];
@@ -303,6 +305,7 @@ export async function loadPaymentNetworkAnchors(
       if (kind !== null && !matched.has(peer.id)) {
         matched.add(peer.id);
         if (kind === "ipv4_subnet") {
+          subnetOnlyPeers?.add(peer.id);
           subnetMatches += 1;
         } else {
           hostingDeviceMatches += 1;

@@ -125,7 +125,7 @@ export async function loadCheckoutRisk(
       undefined,
       logger,
     ));
-  const userIds = [offer.userId, ...anchors.userIds];
+  const userIds = [offer.userId, ...anchors.strongUserIds];
   const deletedRefs = anchors.deletedUserRefs;
   const payment = paymentTransactions;
   const owners = or(
@@ -330,7 +330,7 @@ export async function loadCheckoutRisk(
         provider === PaymentProvider.WHOP || provider === PaymentProvider.STRIPE
           ? loadPaymentAttemptActivity({
               userId: offer.userId,
-              relatedUserIds: anchors.userIds,
+              relatedUserIds: anchors.strongUserIds,
               deviceUserIds: anchors.deviceUserIds,
               provider,
               observedAt,
@@ -342,7 +342,7 @@ export async function loadCheckoutRisk(
     if (
       shouldRefuseUnusedPlanPackCheckout({
         firstPeriodSubscription,
-        relatedAccounts: anchors.count,
+        relatedAccounts: anchors.strongCount,
         recentWhopAccountCount: activity?.recentWhopAccountCount,
         recentCardCount: activity?.recentCardCount,
         accountIpCountry,

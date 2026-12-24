@@ -40,9 +40,11 @@ void mock.module("../card-identity/resolver", () => ({
   hydrateAccountCardIdentities,
   resolveRelatedCardPaymentAnchors: async (): Promise<{
     userIds: string[];
+    networkUserIds: string[];
     deletedUserRefs: string[];
   }> => ({
     userIds: [],
+    networkUserIds: [],
     deletedUserRefs: [],
   }),
 }));

@@ -148,8 +148,12 @@ export async function loadRelatedAccountIds(
   evidence: CardPaymentEvidence | undefined,
   logger: EndpointLogger,
 ): Promise<{
+  /** Every linked account (scoring signal), weak network links included. */
   count: number;
   userIds: string[];
+  /** Same card or same device only: the only links a refusal may act on. */
+  strongCount: number;
+  strongUserIds: string[];
   deletedUserRefs: string[];
   deviceUserIds?: string[];
 }> {
@@ -201,10 +205,13 @@ export async function loadRelatedAccountIds(
     ...new Set([
       ...existing.rows.map(({ account_id }) => account_id),
       ...related.userIds,
+      ...related.networkUserIds,
     ]),
   ];
   return {
     count: userIds.length + related.deletedUserRefs.length,
+    strongCount: related.userIds.length + related.deletedUserRefs.length,
+    strongUserIds: related.userIds,
     deletedUserRefs: related.deletedUserRefs,
     deviceUserIds: related.deviceUserIds,
     userIds,

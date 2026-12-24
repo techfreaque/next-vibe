@@ -33,7 +33,10 @@ export async function resolveRelatedCardPaymentAnchors(
   presentedKeys: readonly string[] = [],
   observedAt = new Date(),
 ): Promise<{
+  /** Strong links only (same card identity, same device): safe to propagate a card block. */
   userIds: string[];
+  /** Weak shared-network links (free-pool related, shared /24): scoring signal only, never a block. */
+  networkUserIds: string[];
   deletedUserRefs: string[];
   deviceUserIds: string[];
 }> {
@@ -56,6 +59,7 @@ export async function resolveRelatedCardPaymentAnchors(
       ),
     );
   const devicePeers = new Set<string>();
+  const subnetOnlyPeers = new Set<string>();
   const [persisted, identityMatches, networkMatches] = await Promise.all([
     db
       .selectDistinct({ anchor: freePoolClaims.subnet, member: peer.poolKey })
@@ -102,16 +106,25 @@ export async function resolveRelatedCardPaymentAnchors(
           ),
         ),
       ),
-    loadPaymentNetworkAnchors(userId, logger, observedAt, devicePeers),
+    loadPaymentNetworkAnchors(
+      userId,
+      logger,
+      observedAt,
+      devicePeers,
+      subnetOnlyPeers,
+    ),
   ]);
-  const userIds = new Set(networkMatches);
+  const userIds = new Set(
+    networkMatches.filter((id) => !subnetOnlyPeers.has(id)),
+  );
+  const networkUserIds = new Set(subnetOnlyPeers);
   const deletedUserRefs = new Set<string>();
   const keys = persisted.flatMap((row) => [row.anchor, row.member]);
   for (const key of keys) {
     if (key.startsWith("user:")) {
       const raw = uuid.safeParse(key.slice(5));
       if (raw.success && raw.data !== userId) {
-        userIds.add(raw.data);
+        networkUserIds.add(raw.data);
       }
     }
   }
@@ -122,14 +135,19 @@ export async function resolveRelatedCardPaymentAnchors(
       deletedUserRefs.add(match.deletedUserRef);
     }
   }
-  if (userIds.size || deletedUserRefs.size) {
+  for (const id of userIds) {
+    networkUserIds.delete(id);
+  }
+  if (userIds.size || networkUserIds.size || deletedUserRefs.size) {
     logger.debug("Card payment history matched related accounts", {
       activeAccounts: userIds.size,
+      networkAccounts: networkUserIds.size,
       retainedAccounts: deletedUserRefs.size,
     });
   }
   return {
     userIds: [...userIds],
+    networkUserIds: [...networkUserIds],
     deletedUserRefs: [...deletedUserRefs],
     deviceUserIds: [...devicePeers],
   };

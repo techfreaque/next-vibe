@@ -265,6 +265,31 @@ afterAll(async () => {
 });
 
 describe("loadPaymentNetworkAnchors", () => {
+  it("reports /24-only peers as weak so card blocks never propagate over a shared carrier IP", async () => {
+    const base = new Date("2026-04-01T00:00:00Z");
+    const first = await seedAccount({
+      createdAt: base,
+      ipAddress: "100.201.10.12",
+      userAgent: "FixtureBrowser/1.0",
+    });
+    const second = await seedAccount({
+      createdAt: atOffset(base, HOUR_MS),
+      ipAddress: "100.201.10.88",
+      userAgent: "FixtureBrowser/2.0",
+    });
+    const subnetOnly = new Set<string>();
+    expect(
+      await network.loadPaymentNetworkAnchors(
+        second,
+        logger,
+        atOffset(base, 2 * HOUR_MS),
+        new Set<string>(),
+        subnetOnly,
+      ),
+    ).toEqual([first]);
+    expect([...subnetOnly]).toEqual([first]);
+  });
+
   it("links distinct IPs on the same IPv4 /24 within 24h without lead_lead_links, includes banned peers, and respects observedAt", async () => {
     const base = new Date("2026-03-01T00:00:00Z");
     const bannedFirst = await seedAccount({
