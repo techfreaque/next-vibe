@@ -43,6 +43,11 @@ it.each([
     expected: { outcome: "error", text: null, reason: "errors.noResponse" },
   },
   {
+    name: "reasoning-only output without a final answer",
+    result: { lastAiMessageContent: "<think>still thinking</think>" },
+    expected: { outcome: "error", text: null, reason: "errors.noResponse" },
+  },
+  {
     name: "explicit provider content filter",
     result: {
       lastAiMessageContent: null,
