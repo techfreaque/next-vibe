@@ -131,40 +131,40 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
-    subject: "Wymagane działanie: przenieś plan {{appName}} do {{deadline}}",
+    subject:
+      "Ważne w sprawie Twojego planu {{planName}}: zmień operatora płatności",
     subjectPastDue:
-      "Wymagane działanie: odnowienie {{appName}} nie przeszło. Przenieś plan teraz",
+      "Ważne w sprawie Twojego planu {{planName}}: odnowienie się nie udało, zmień operatora płatności",
     subjectNoDate:
-      "Wymagane działanie: przenieś plan {{appName}}, żeby go zachować",
+      "Ważne w sprawie Twojego planu {{planName}}: zmień operatora płatności",
     previewText:
-      "Płatności kartą wstrzymane. Jedno kliknięcie przenosi plan {{planName}}. Kredyty zostają.",
-    headline: "Płatności kartą wstrzymane. Przenieś plan, żeby go zachować.",
+      "Twój plan {{planName}} zostaje, jeśli zmienisz operatora płatności. Kredyty zostają na Twoim koncie.",
+    headline: "Zmień operatora płatności i zachowaj plan",
     greeting: "Cześć {{privateName}},",
     intro:
-      "Nasz operator płatności kartą przestał przyjmować dla nas płatności, więc przenieś plan {{planName}} jednym kliknięciem do {{deadline}}. Jeśli tego nie zrobisz, plan skończy się {{deadline}}, a kredyty zostaną na Twoim koncie.",
+      "Nasz operator płatności kartą nie obsługuje już płatności dla {{appName}}. Aby zachować plan {{planName}}, przejdź do nowego operatora do {{deadline}}. Do tego czasu opłacony okres biegnie normalnie. Bez zmiany plan kończy się {{deadline}}. Kredyty zostają na Twoim koncie.",
     introPastDue:
-      "Nasz operator płatności kartą przestał przyjmować dla nas płatności, dlatego ostatnie odnowienie nie przeszło. Przenieś plan {{planName}} jednym kliknięciem teraz, bo inaczej się skończy, a na koncie zostaną tylko kredyty.",
+      "Nasz operator płatności kartą nie obsługuje już płatności dla {{appName}}, dlatego ostatnie odnowienie się nie udało. Zmień operatora teraz, aby zachować plan {{planName}}. W przeciwnym razie się skończy. Kredyty zostają na Twoim koncie.",
     introNoDate:
-      "Nasz operator płatności kartą przestał przyjmować dla nas płatności, więc przenieś plan {{planName}} jednym kliknięciem, żeby go zachować. Jeśli tego nie zrobisz, plan skończy się wraz z opłaconym okresem, a kredyty zostaną na Twoim koncie.",
+      "Nasz operator płatności kartą nie obsługuje już płatności dla {{appName}}. Przejdź do nowego operatora, aby zachować plan {{planName}}. Bez zmiany plan kończy się wraz z opłaconym okresem. Kredyty zostają na Twoim koncie.",
     carry:
-      "Przeniesienie pobiera teraz pełny miesiąc, nawet jeśli zapłaciłeś dopiero co. Nic nie tracisz: ten miesiąc dochodzi po zakończeniu obecnego, więc Twój plan działa do {{newEnd}}.",
+      "Przy zmianie dochodzi jeszcze jeden miesiąc planu za {{amount}}, pobrany po potwierdzeniu płatności. Doliczamy go po już opłaconym okresie, więc plan działa do {{newEnd}}. Za ten sam okres nigdy nie płacisz dwa razy.",
     carryYear:
-      "Przeniesienie pobiera teraz pełny rok, nawet jeśli zapłaciłeś dopiero co. Nic nie tracisz: ten rok dochodzi po zakończeniu obecnego, więc Twój plan działa do {{newEnd}}.",
+      "Przy zmianie dochodzi jeszcze jeden rok planu za {{amount}}, pobrany po potwierdzeniu płatności. Doliczamy go po już opłaconym okresie, więc plan działa do {{newEnd}}. Za ten sam okres nigdy nie płacisz dwa razy.",
     carryNoDate:
-      "Przeniesienie pobiera teraz pełny miesiąc, nawet jeśli zapłaciłeś dopiero co. Nic nie tracisz: ten miesiąc dochodzi po zakończeniu obecnego.",
+      "Przy zmianie dochodzi jeszcze jeden miesiąc planu za {{amount}}, pobrany po potwierdzeniu płatności. Doliczamy go po już opłaconym okresie. Za ten sam okres nigdy nie płacisz dwa razy.",
     carryNoDateYear:
-      "Przeniesienie pobiera teraz pełny rok, nawet jeśli zapłaciłeś dopiero co. Nic nie tracisz: ten rok dochodzi po zakończeniu obecnego.",
+      "Przy zmianie dochodzi jeszcze jeden rok planu za {{amount}}, pobrany po potwierdzeniu płatności. Doliczamy go po już opłaconym okresie. Za ten sam okres nigdy nie płacisz dwa razy.",
     carryPastDue:
-      "Przeniesienie pobiera teraz opłatę za miesiąc, a Twój plan działa pełny miesiąc od tego dnia.",
+      "Przy zmianie pobieramy {{amount}} za miesiąc, a Twój plan działa pełny miesiąc od tego dnia.",
     carryPastDueYear:
-      "Przeniesienie pobiera teraz opłatę za rok, a Twój plan działa pełny rok od tego dnia.",
-    cta: "Przenieś mój plan",
-    methods: "Karta albo krypto: wybierasz w następnym kroku.",
+      "Przy zmianie pobieramy {{amount}} za rok, a Twój plan działa pełny rok od tego dnia.",
+    cta: "Zmień operatora i zachowaj plan",
+    methods: "Możesz wybrać kartę albo krypto.",
     reassurance:
-      "Ten sam plan, ta sama cena. Opłacone dni przechodzą razem z Tobą. Nigdy nie zapłacisz podwójnie, a każdy kredyt na Twoim koncie jest bezpieczny.",
-    stance:
-      "Im nie pasuje AI, które odpowiada swobodnie. Nam pasuje. Tobie też.",
-    help: "Masz pytania? Po prostu odpisz na tego maila. Każdą wiadomość czyta człowiek.",
-    signoff: "Dzięki, że jesteś z nami,\nZespół {{appName}}",
+      "Ten sam plan, ta sama cena. Dni, które już opłaciłeś, przechodzą w całości. Kredyty zostają na Twoim koncie.",
+    help: "Pytania? Po prostu odpowiedz na tę wiadomość. Nasz zespół wsparcia pomoże Ci osobiście.",
+    signoff:
+      "Przepraszamy za dodatkowy wysiłek i dziękujemy za zrozumienie.\nZespół {{appName}}",
   },
 };

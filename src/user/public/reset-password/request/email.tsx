@@ -5,8 +5,6 @@
 import { Button } from "@react-email/button";
 import { Section } from "@react-email/section";
 import { Text } from "@react-email/text";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -49,7 +47,6 @@ const passwordResetRequestPropsSchema = z.object({
   publicName: z.string(),
   userId: z.string(),
   passwordResetUrl: z.string().url(),
-  totalModelCount: z.number(),
 });
 
 type PasswordResetRequestProps = z.infer<
@@ -88,6 +85,7 @@ function PasswordResetRequestEmail({
       })}
       recipientEmail={recipientEmail}
       tracking={tracking}
+      showFeedback={false}
     >
       <Text
         style={{
@@ -142,15 +140,28 @@ function PasswordResetRequestEmail({
 
       <Text
         style={{
-          fontSize: "14px",
+          fontSize: "15px",
+          fontWeight: "700",
           lineHeight: "1.5",
-          color: "#6b7280",
+          color: "#111827",
           marginTop: "8px",
+          marginBottom: "4px",
           borderTop: "1px solid #e5e7eb",
           paddingTop: "20px",
         }}
       >
-        {t("email.promoText", { modelCount: props.totalModelCount })}
+        {t("email.ignoreTitle")}
+      </Text>
+
+      <Text
+        style={{
+          fontSize: "14px",
+          lineHeight: "1.5",
+          color: "#6b7280",
+          marginTop: "0",
+        }}
+      >
+        {t("email.ignoreInfo")}
       </Text>
 
       <Text
@@ -219,7 +230,6 @@ export const passwordResetRequestEmailTemplate: EmailTemplateDefinition<
     publicName: "Max Mustermann",
     userId: "example-user-id-123",
     passwordResetUrl: "https://example.com/user/reset-password/token123",
-    totalModelCount: 42,
   },
   render: async ({ requestData, locale, logger }) => {
     logger.debug("Rendering password reset email", {
@@ -276,10 +286,6 @@ export const passwordResetRequestEmailTemplate: EmailTemplateDefinition<
         publicName: user.publicName,
         userId: user.id,
         passwordResetUrl,
-        totalModelCount: getAvailableChatModelCount(
-          false,
-          await getEnvAvailability(),
-        ),
       };
 
       return success({

@@ -10,14 +10,14 @@ export const translations: typeof enTranslations = {
     title: "Kata sandi berhasil diatur ulang",
     subject: "Kata sandi {{appName}} berhasil diatur ulang",
     previewText:
-      "Kata sandi {{appName}} sudah diatur ulang. Masuk dan mulai chat dengan {{modelCount}} model AI.",
+      "Kata sandi {{appName}} Anda sudah direset. Anda bisa masuk sekarang.",
     greeting: "Halo {{name}},",
     successMessage:
-      "Kata sandi sudah diatur ulang. Silakan masuk untuk melanjutkan.",
+      "Kata sandi Anda berhasil direset. Anda bisa langsung masuk dengan kata sandi baru.",
+    securityTitle: "Bukan Anda yang mereset kata sandi?",
     loginButton: "Masuk ke {{appName}}",
-    promoText: "{{modelCount}} model AI. Tanpa sensor. Tanpa ceramah.",
-    securityWarning:
-      "Merasa tidak mengatur ulang kata sandi? Segera hubungi tim dukungan. Akun Anda mungkin terancam.",
+    securityWarning: "Segera hubungi dukungan kami agar akun Anda terlindungi.",
+    supportButton: "Hubungi dukungan",
   },
   groups: {
     verification: {

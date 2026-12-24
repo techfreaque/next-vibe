@@ -22,12 +22,13 @@ export const translations: typeof enTranslations = {
       "Atur ulang kata sandi {{appName}}. Tautan berlaku selama {{hours}} jam.",
     greeting: "Halo {{name}},",
     requestInfo:
-      "Ada permintaan untuk mengatur ulang kata sandi akun {{appName}} Anda. Jika Anda yang memintanya, klik tombol di bawah.",
+      "Reset kata sandi diminta untuk akun {{appName}} Anda. Jika Anda sendiri yang memintanya, gunakan tombol di bawah untuk membuat kata sandi baru.",
     buttonText: "Atur ulang kata sandi saya",
-    expirationInfo:
-      "Tautan ini kedaluwarsa dalam {{hours}} jam. Jika Anda tidak meminta pengaturan ulang, abaikan email ini. Kata sandi Anda tetap sama.",
+    expirationInfo: "Tautan ini berlaku selama {{hours}} jam.",
+    ignoreTitle: "Tidak meminta reset kata sandi?",
+    ignoreInfo:
+      "Abaikan saja email ini. Kata sandi Anda saat ini tidak berubah.",
     signoff: "Tim {{appName}}",
-    promoText: "{{modelCount}} model AI. Tanpa sensor. Tanpa ceramah.",
   },
   groups: {
     emailInput: {

@@ -593,29 +593,31 @@ export const translations: typeof enTranslations = {
       activeBadge: "Activa",
       greeting: "Hola, {{privateName}}:",
       intro:
-        "Tu suscripción a {{appName}} está confirmada y lista. Tienes {{subscriptionCredits}} créditos cada mes para usar en todos los modelos. Sin límites diarios, modelos sin censura incluidos, sin dar explicaciones.",
+        "Tu suscripción a {{appName}} está activa. Desde ahora tienes los {{modelCount}} modelos de IA a tu disposición.",
       models: {
-        title: "{{modelCount}} modelos, 3 categorías",
+        title: "{{modelCount}} modelos de IA en tres categorías",
+        sample: "Una selección de los modelos disponibles:",
         mainstream: "Convencional",
+        mainstreamHint: "Modelos de IA de proveedores conocidos.",
         open: "Código abierto",
+        openHint: "Modelos de IA con pesos publicados.",
         uncensored: "Sin censura",
+        uncensoredHint: "Modelos de IA con menos restricciones de contenido.",
       },
       included: {
-        title: "Lo que recibes cada mes:",
+        title: "Tu suscripción incluye:",
         credits:
           "{{subscriptionCredits}} créditos al mes con renovación automática",
-        models: "Acceso a los {{modelCount}} modelos de IA",
         nolimits: "Sin límites diarios. Usa tus créditos cuando quieras",
-        uncensored: "Modelos sin censura y con cero rechazos",
-        packs: "Compra paquetes de créditos extra que nunca vencen",
-        cancel: "Cancela cuando quieras, sin dar explicaciones",
+        uncensored:
+          "Acceso a modelos de IA sin censura para preguntas polémicas, debates críticos y temas tabú",
+        cancel: "Cancela cuando quieras en los ajustes de tu cuenta",
       },
       cta: "Empieza a chatear",
       packs: {
-        title: "¿Necesitas más créditos?",
+        title: "Créditos adicionales, siempre disponibles",
         description:
-          "¿Te quedan pocos créditos antes de renovar? Recarga cuando quieras: {{packCredits}} créditos por {{packPrice}}. Los paquetes nunca vencen y se suman a tus créditos mensuales.",
-        cta: "Comprar paquete de créditos",
+          "Si necesitas créditos adicionales, puedes comprar {{packCredits}} créditos por {{packPrice}} cuando quieras. Se suman a tu saldo mensual y no caducan.",
       },
       manage: "Gestiona o cancela tu suscripción en cualquier momento desde",
       manageLink: "la configuración de tu cuenta",

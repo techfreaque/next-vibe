@@ -766,11 +766,12 @@ export const translations = {
   email: {
     creditPack: {
       user: {
-        subject: "Your {{appName}} credit pack is ready",
+        subject: "Your {{credits}} credits are here!",
         title: "Credits added to your account",
         previewText: "{{credits}} credits have been added to your account",
         greeting: "Hi {{privateName}},",
-        body: "Your credit pack purchase was successful. {{credits}} permanent credits have been added to your account and are ready to use.",
+        body: "Your {{credits}} credits were added to your account. You can use them right away. They have no expiry date.",
+        noExpiry: "No expiry date",
         cta: "Start using your credits",
         signoff: "Thank you for your purchase!\n\nThe {{appName}} Team",
       },

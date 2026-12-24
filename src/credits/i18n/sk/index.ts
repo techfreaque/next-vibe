@@ -775,11 +775,12 @@ export const translations: typeof enTranslations = {
   email: {
     creditPack: {
       user: {
-        subject: "Tvoj balík kreditov na {{appName}} je pripravený",
+        subject: "Tvojich {{credits}} kreditov je tu!",
         title: "Kredity sú na tvojom účte",
         previewText: "Kredity máš na účte. Pripísali sme ti {{credits}}.",
         greeting: "Ahoj, {{privateName}},",
-        body: "Tvoj nákup prebehol úspešne. Počet pripísaných kreditov: {{credits}}. Platnosť kreditov nevyprší a môžeš ich použiť hneď.",
+        body: "Tvojich {{credits}} kreditov bolo pripísaných na účet. Môžeš ich hneď používať. Nemajú dátum platnosti.",
+        noExpiry: "Bez dátumu platnosti",
         cta: "Začať používať kredity",
         signoff: "Ďakujeme za nákup!\n\nTím {{appName}}",
       },

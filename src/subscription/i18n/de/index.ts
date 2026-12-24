@@ -594,39 +594,41 @@ export const translations: typeof enTranslations = {
   email: {
     success: {
       headline: "Du bist dabei. Unzensiert, ohne Belehrungen.",
-      subject: "Dein {{appName}} Abo ist aktiv",
+      subject: "Dein {{appName}}-Abo ist aktiv. Unzensiert. Ohne Belehrungen.",
       previewText:
         "{{privateName}}, du bist live. {{subscriptionCredits}} Credits/Monat, {{modelCount}} Modelle, null Einschränkungen.",
-      activeBadge: "Aktiv",
-      greeting: "Hey {{privateName}},",
+      activeBadge: "Abo aktiv",
+      greeting: "Hallo {{privateName}},",
       intro:
-        "Dein {{appName}} Abo ist bestätigt und bereit. Du hast jeden Monat {{subscriptionCredits}} Credits für alle Modelle. Keine Tageslimits, unzensierte Modelle inklusive, keine Erklärungen nötig.",
+        "Dein {{appName}}-Abo ist aktiv. Ab sofort stehen dir alle {{modelCount}} KI-Modelle zur Verfügung.",
       models: {
-        title: "{{modelCount}} Modelle, 3 Kategorien",
+        title: "{{modelCount}} KI-Modelle aus drei Kategorien",
+        sample: "Eine Auswahl der verfügbaren Modelle:",
         mainstream: "Mainstream",
+        mainstreamHint: "KI-Modelle bekannter Anbieter.",
         open: "Open Source",
+        openHint: "KI-Modelle mit öffentlich verfügbaren Modellgewichten.",
         uncensored: "Unzensiert",
+        uncensoredHint: "KI-Modelle mit weniger inhaltlichen Einschränkungen.",
       },
       included: {
-        title: "Was du jeden Monat bekommst:",
+        title: "Das beinhaltet dein Abo:",
         credits:
           "{{subscriptionCredits}} Credits pro Monat (automatisch erneuert)",
-        models: "Zugriff auf alle {{modelCount}} KI-Modelle",
         nolimits: "Keine Tageslimits. Nutz deine Credits, wann du willst",
-        uncensored: "Unzensierte Modelle ohne Verweigerungen",
-        packs: "Extra Credit-Pakete kaufen, die niemals ablaufen",
-        cancel: "Jederzeit kündbar, keine Fragen gestellt",
+        uncensored:
+          "Zugang zu unzensierten KI-Modellen für kontroverse Fragen, kritische Diskussionen und Tabuthemen",
+        cancel: "Jederzeit über deine Kontoeinstellungen kündbar",
       },
-      cta: "Jetzt Chatten",
+      cta: "Jetzt chatten",
       packs: {
-        title: "Mehr Credits benötigt?",
+        title: "Zusätzliche Credits, jederzeit verfügbar",
         description:
-          "Vor der Verlängerung knapp? Lad jederzeit auf: {{packPrice}} für {{packCredits}} Credits. Pakete verfallen nie und kommen zu deinen Monats-Credits obendrauf.",
-        cta: "Credit-Paket kaufen",
+          "Wenn du zusätzliche Credits benötigst, kannst du jederzeit {{packCredits}} Credits für {{packPrice}} erwerben. Diese ergänzen dein monatliches Guthaben und haben kein Ablaufdatum.",
       },
       manage: "Abo jederzeit verwalten oder kündigen in",
       manageLink: "deinen Kontoeinstellungen",
-      signoff: "Viel Spaß beim Chatten,\nDas {{appName}} Team",
+      signoff: "Viel Spaß beim Chatten!\n\nDein {{appName}}-Team",
     },
   },
 

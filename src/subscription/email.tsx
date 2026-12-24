@@ -98,18 +98,21 @@ function SubscriptionSuccessEmail({
   const modelCategories = [
     {
       label: t("email.success.models.mainstream"),
+      hint: t("email.success.models.mainstreamHint"),
       models: FEATURED_MODELS.mainstream,
       color: "#1e40af",
       bg: "#dbeafe",
     },
     {
       label: t("email.success.models.open"),
+      hint: t("email.success.models.openHint"),
       models: FEATURED_MODELS.open,
       color: "#166534",
       bg: "#dcfce7",
     },
     {
       label: t("email.success.models.uncensored"),
+      hint: t("email.success.models.uncensoredHint"),
       models: FEATURED_MODELS.uncensored,
       color: "#7c2d12",
       bg: "#fed7aa",
@@ -172,7 +175,11 @@ function SubscriptionSuccessEmail({
           display: "block",
         }}
       >
-        {t("email.success.intro", { appName, ...pricingParams })}
+        {t("email.success.intro", {
+          appName,
+          modelCount: props.totalModelCount,
+          ...pricingParams,
+        })}
       </Span>
 
       {/* Model showcase */}
@@ -199,6 +206,17 @@ function SubscriptionSuccessEmail({
             modelCount: props.totalModelCount,
           })}
         </Span>
+        <Span
+          style={{
+            fontSize: "13px",
+            color: "#6b7280",
+            marginBottom: "16px",
+            display: "block",
+            textAlign: "center",
+          }}
+        >
+          {t("email.success.models.sample")}
+        </Span>
 
         {modelCategories.map((cat, ci) => (
           <div key={ci} style={{ marginBottom: ci < 2 ? "16px" : "0" }}>
@@ -214,6 +232,16 @@ function SubscriptionSuccessEmail({
               }}
             >
               {cat.label}
+            </Span>
+            <Span
+              style={{
+                fontSize: "13px",
+                color: "#4b5563",
+                marginBottom: "8px",
+                display: "block",
+              }}
+            >
+              {cat.hint}
             </Span>
             <div style={{ display: "flex", flexWrap: "wrap" }}>
               {cat.models.map((m, i) => (
@@ -263,12 +291,8 @@ function SubscriptionSuccessEmail({
 
         {[
           t("email.success.included.credits", pricingParams),
-          t("email.success.included.models", {
-            modelCount: props.totalModelCount,
-          }),
           t("email.success.included.nolimits"),
           t("email.success.included.uncensored"),
-          t("email.success.included.packs"),
           t("email.success.included.cancel"),
         ].map((item, i) => (
           <Row key={i} style={{ marginBottom: "10px" }}>
@@ -352,27 +376,12 @@ function SubscriptionSuccessEmail({
             fontSize: "14px",
             lineHeight: "1.6",
             color: "#4b5563",
-            marginBottom: "14px",
+            marginBottom: "0",
             display: "block",
           }}
         >
           {t("email.success.packs.description", pricingParams)}
         </Span>
-        <Button
-          href={`${tracking.baseUrl}/${locale}/subscription`}
-          style={{
-            backgroundColor: "#ffffff",
-            border: "1.5px solid #2563eb",
-            borderRadius: "6px",
-            color: "#2563eb",
-            fontSize: "14px",
-            fontWeight: "600",
-            padding: "10px 20px",
-            textDecoration: "none",
-          }}
-        >
-          {t("email.success.packs.cta")}
-        </Button>
       </Section>
 
       {/* Manage link */}

@@ -10,14 +10,15 @@ export const translations: typeof enTranslations = {
     title: "Heslo bolo obnovené",
     subject: "Heslo k účtu {{appName}} bolo obnovené",
     previewText:
-      "Heslo k účtu {{appName}} bolo obnovené. Prihlás sa a četuj s AI. Počet modelov na výber: {{modelCount}}.",
+      "Heslo do {{appName}} bolo obnovené. Teraz sa môžeš prihlásiť.",
     greeting: "Ahoj, {{name}},",
     successMessage:
-      "Heslo bolo obnovené. Prihlás sa a pokračuj tam, kde si skončil.",
+      "Tvoje heslo bolo úspešne obnovené. Hneď sa môžeš prihlásiť novým heslom.",
+    securityTitle: "Heslo si neobnovil ty?",
     loginButton: "Prihlásiť sa do {{appName}}",
-    promoText: "{{modelCount}} modelov AI. Bez cenzúry. Bez poučovania.",
     securityWarning:
-      "Ak si heslo nemenil, ihneď kontaktuj podporu. Tvoj účet môže byť ohrozený.",
+      "Okamžite kontaktuj našu podporu, aby sme ti ochránili účet.",
+    supportButton: "Kontaktovať podporu",
   },
   groups: {
     verification: {

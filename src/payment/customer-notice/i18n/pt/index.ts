@@ -36,6 +36,18 @@ export const translations: typeof enTranslations = {
         description:
           "Dia do pagamento, dia do reembolso, fim do prazo de tolerância ou fim do acesso",
       },
+      processorName: {
+        label: "Processadora de pagamentos",
+        description: "Nome na fatura do cartão",
+      },
+      documentUrl: {
+        label: "Link do documento",
+        description: "Link para a fatura ou nota de crédito",
+      },
+      accountUrl: {
+        label: "Link da conta",
+        description: "Link para a página de assinatura do cliente",
+      },
     },
   },
 

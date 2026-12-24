@@ -37,6 +37,18 @@ export const translations: typeof enTranslations = {
         description:
           "Jour du paiement, du remboursement, fin du délai de grâce ou fin de l'accès",
       },
+      processorName: {
+        label: "Prestataire de paiement",
+        description: "Nom sur le relevé de carte",
+      },
+      documentUrl: {
+        label: "Lien du document",
+        description: "Lien vers la facture ou l'avoir",
+      },
+      accountUrl: {
+        label: "Lien du compte",
+        description: "Lien vers la page d'abonnement du client",
+      },
     },
   },
 

@@ -10,14 +10,15 @@ export const translations: typeof enTranslations = {
     title: "Contraseña restablecida",
     subject: "Contraseña restablecida en {{appName}}",
     previewText:
-      "Restableciste tu contraseña de {{appName}}. Inicia sesión para chatear con {{modelCount}} modelos de IA.",
+      "Tu contraseña de {{appName}} se ha restablecido. Ya puedes iniciar sesión.",
     greeting: "Hola, {{name}}:",
     successMessage:
-      "Ya puedes iniciar sesión con tu nueva contraseña y seguir donde lo dejaste.",
+      "Tu contraseña se ha restablecido correctamente. Ya puedes iniciar sesión con la nueva.",
+    securityTitle: "¿No restableciste tú la contraseña?",
     loginButton: "Iniciar sesión en {{appName}}",
-    promoText: "{{modelCount}} modelos de IA. Sin censura. Sin sermones.",
     securityWarning:
-      "¿No pediste cambiar tu contraseña? Contacta con soporte de inmediato. Tu cuenta podría estar en riesgo.",
+      "Contacta cuanto antes con nuestro soporte para proteger tu cuenta.",
+    supportButton: "Contactar con soporte",
   },
   groups: {
     verification: {

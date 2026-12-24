@@ -15,10 +15,9 @@ export const translations: typeof enTranslations = {
         visitWebsite: "Kunjungi situs",
         allRightsReserved:
           "© {{currentYear}} {{appName}}. Semua hak dilindungi.",
-        feedbackHook:
-          "Ada yang ingin disampaikan? Balas saja. Kami baca balasannya.",
+        feedbackHook: "Masukan Anda membantu kami meningkatkan {{appName}}.",
         feedbackBody:
-          "Laporkan bug, minta fitur, atau ceritakan apa yang masih kurang. Masukan yang membantu mendapat hingga {{credits}} kredit.",
+          "Menemukan bug, butuh fitur, atau punya saran? Masukan yang membantu bisa mendapat hingga {{credits}} kredit.",
         feedbackLink: "Balas dengan masukan →",
         footerSeparator: " · ",
         legalOperator:

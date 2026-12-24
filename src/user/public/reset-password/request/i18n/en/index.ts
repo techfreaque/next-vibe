@@ -20,12 +20,13 @@ export const translations = {
       "Reset your {{appName}} password - link valid for {{hours}} hours.",
     greeting: "Hey {{name}},",
     requestInfo:
-      "Someone requested a password reset for your {{appName}} account. If that was you, click the button below.",
+      "A password reset was requested for your {{appName}} account. If you requested it yourself, use the button below to set a new password.",
     buttonText: "Reset My Password",
-    expirationInfo:
-      "Link expires in {{hours}} hours. If you didn't request this, ignore this email - your password is unchanged.",
+    expirationInfo: "This link is valid for {{hours}} hours.",
+    ignoreTitle: "Did you not request a password reset?",
+    ignoreInfo:
+      "Then you can ignore this email. Your current password stays unchanged.",
     signoff: "The {{appName}} Team",
-    promoText: "{{modelCount}} AI models. Uncensored. No lectures.",
   },
   groups: {
     emailInput: {

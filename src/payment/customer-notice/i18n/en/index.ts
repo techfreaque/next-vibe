@@ -33,6 +33,18 @@ export const translations = {
         label: "Date",
         description: "Payment day, refund day, grace end or access end",
       },
+      processorName: {
+        label: "Payment processor",
+        description: "Name on the card statement",
+      },
+      documentUrl: {
+        label: "Document link",
+        description: "Link to the invoice or credit note",
+      },
+      accountUrl: {
+        label: "Account link",
+        description: "Link to the customer's subscription page",
+      },
     },
   },
 

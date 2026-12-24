@@ -774,11 +774,12 @@ export const translations: typeof enTranslations = {
   email: {
     creditPack: {
       user: {
-        subject: "Paket kredit {{appName}} Anda siap",
+        subject: "{{credits}} kredit Anda sudah masuk!",
         title: "Kredit sudah masuk ke akun Anda",
         previewText: "{{credits}} kredit sudah masuk ke akun Anda",
         greeting: "Halo {{privateName}},",
-        body: "Pembelian paket kredit berhasil. {{credits}} kredit tanpa kedaluwarsa sudah masuk ke akun Anda dan siap dipakai.",
+        body: "{{credits}} kredit Anda sudah ditambahkan ke akun. Bisa langsung dipakai. Tidak ada tanggal kedaluwarsa.",
+        noExpiry: "Tanpa tanggal kedaluwarsa",
         cta: "Gunakan kredit",
         signoff: "Terima kasih atas pembelian Anda!\n\nTim {{appName}}",
       },

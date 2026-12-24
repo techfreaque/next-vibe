@@ -21,12 +21,13 @@ export const translations: typeof enTranslations = {
       "Obnov si heslo k účtu {{appName}}. Platnosť odkazu v hodinách: {{hours}}.",
     greeting: "Ahoj, {{name}},",
     requestInfo:
-      "Niekto požiadal o obnovu hesla k tvojmu účtu {{appName}}. Ak si to bol ty, použi tlačidlo nižšie.",
+      "Pre tvoj účet {{appName}} bol vyžiadaný reset hesla. Ak si ho vyžiadal ty, nastav nové heslo tlačidlom nižšie.",
     buttonText: "Obnoviť moje heslo",
-    expirationInfo:
-      "Platnosť odkazu v hodinách: {{hours}}. Ak si o obnovu nežiadal, e-mail ignoruj. Heslo sa nezmenilo.",
+    expirationInfo: "Tento odkaz platí {{hours}} hodiny.",
+    ignoreTitle: "Nežiadal si reset hesla?",
+    ignoreInfo:
+      "Potom môžeš tento e-mail ignorovať. Tvoje terajšie heslo ostáva nezmenené.",
     signoff: "Tím {{appName}}",
-    promoText: "{{modelCount}} modelov AI. Bez cenzúry. Bez poučovania.",
   },
   groups: {
     emailInput: {

@@ -10,14 +10,15 @@ export const translations: typeof enTranslations = {
     title: "Hasło zostało zresetowane",
     subject: "Hasło pomyślnie zresetowane - {{appName}}",
     previewText:
-      "Hasło {{appName}} zostało zresetowane. Zaloguj się i zacznij rozmawiać z {{modelCount}} modelami AI.",
+      "Hasło do {{appName}} zostało zresetowane. Możesz się teraz zalogować.",
     greeting: "Hej {{name}},",
     successMessage:
-      "Twoje hasło zostało zresetowane. Wszystko gotowe - zaloguj się i kontynuuj od miejsca, w którym skończyłeś.",
+      "Twoje hasło zostało zresetowane. Możesz od razu zalogować się nowym hasłem.",
+    securityTitle: "To nie Ty zresetowałeś hasło?",
     loginButton: "Zaloguj się do {{appName}}",
-    promoText: "{{modelCount}} modeli AI. Bez cenzury. Bez kazań.",
     securityWarning:
-      "Nie resetowałeś hasła? Skontaktuj się natychmiast ze wsparciem - Twoje konto może być zagrożone.",
+      "Skontaktuj się od razu z naszym wsparciem, aby chronić swoje konto.",
+    supportButton: "Skontaktuj się ze wsparciem",
   },
   groups: {
     verification: {

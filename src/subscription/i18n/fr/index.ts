@@ -600,30 +600,32 @@ export const translations: typeof enTranslations = {
       activeBadge: "Actif",
       greeting: "Bonjour {{privateName}},",
       intro:
-        "Votre abonnement {{appName}} est confirmé et prêt. Vous disposez de {{subscriptionCredits}} crédits chaque mois sur tous les modèles. Pas de plafond quotidien, modèles non censurés inclus, aucune justification à donner.",
+        "Votre abonnement {{appName}} est actif. Les {{modelCount}} modèles d'IA sont à votre disposition dès maintenant.",
       models: {
-        title: "{{modelCount}} modèles, 3 catégories",
+        title: "{{modelCount}} modèles d'IA en trois catégories",
+        sample: "Une sélection des modèles disponibles :",
         mainstream: "Grand public",
+        mainstreamHint: "Modèles d'IA de fournisseurs connus.",
         open: "Open source",
+        openHint: "Modèles d'IA dont les poids sont publics.",
         uncensored: "Non censurés",
+        uncensoredHint: "Modèles d'IA avec moins de restrictions de contenu.",
       },
       included: {
-        title: "Ce que vous recevez chaque mois :",
+        title: "Votre abonnement comprend :",
         credits:
           "{{subscriptionCredits}} crédits par mois (renouvelés automatiquement)",
-        models: "Accès aux {{modelCount}} modèles d'IA",
         nolimits:
           "Pas de limite quotidienne : utilisez vos crédits quand vous voulez",
-        uncensored: "Modèles non censurés avec zéro refus",
-        packs: "Des packs de crédits en plus, qui n'expirent jamais",
-        cancel: "Résiliable à tout moment, sans justification",
+        uncensored:
+          "Accès à des modèles d'IA non censurés pour les questions controversées, les débats critiques et les sujets tabous",
+        cancel: "Résiliable à tout moment dans les paramètres de votre compte",
       },
       cta: "Commencer à discuter",
       packs: {
-        title: "Besoin de plus de crédits ?",
+        title: "Crédits supplémentaires, disponibles à tout moment",
         description:
-          "À court avant le renouvellement ? Rechargez quand vous voulez : {{packPrice}} les {{packCredits}} crédits. Les packs n'expirent jamais et s'ajoutent à vos crédits mensuels.",
-        cta: "Acheter un pack de crédits",
+          "Si vous avez besoin de crédits supplémentaires, vous pouvez acheter {{packCredits}} crédits pour {{packPrice}} à tout moment. Ils s'ajoutent à votre solde mensuel et n'expirent pas.",
       },
       manage: "Gérez ou résiliez votre abonnement à tout moment dans",
       manageLink: "les paramètres de votre compte",

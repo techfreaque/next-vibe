@@ -13,9 +13,9 @@ export const translations = {
         visitWebsite: "Visit Website",
         allRightsReserved:
           "© {{currentYear}} {{appName}}. All rights reserved.",
-        feedbackHook: "Got something to say? Hit reply. We actually read it.",
+        feedbackHook: "Your feedback helps us improve {{appName}}.",
         feedbackBody:
-          "Report a bug, request a feature, or tell us what's missing. Useful feedback earns you up to {{credits}} credits.",
+          "Found a bug, missing a feature or have a suggestion? Helpful feedback can earn you up to {{credits}} credits.",
         feedbackLink: "Reply with feedback →",
         footerSeparator: " · ",
         legalOperator: "{{companyName}} is operated by {{owner}}, {{address}}.",

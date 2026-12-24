@@ -15,10 +15,9 @@ export const translations: typeof enTranslations = {
         visitWebsite: "Otvoriť web",
         allRightsReserved:
           "© {{currentYear}} {{appName}}. Všetky práva vyhradené.",
-        feedbackHook:
-          "Chceš nám niečo povedať? Odpíš na tento e-mail. Čítame každú odpoveď.",
+        feedbackHook: "Tvoj názor nám pomáha vylepšovať {{appName}}.",
         feedbackBody:
-          "Nahlás chybu, navrhni funkciu alebo nám povedz, čo chýba. Za užitočnú spätnú väzbu získaš až {{credits}} kreditov.",
+          "Našiel si chybu, chýba ti funkcia alebo máš nápad? Za užitočnú spätnú väzbu môžeš získať až {{credits}} kreditov.",
         feedbackLink: "Poslať spätnú väzbu →",
         footerSeparator: " · ",
         legalOperator:

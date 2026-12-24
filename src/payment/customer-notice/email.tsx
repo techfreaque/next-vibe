@@ -150,6 +150,7 @@ function CustomerNoticeEmail({
       previewText={t(`email.${kind}.previewText`, params)}
       recipientEmail={recipientEmail}
       tracking={tracking}
+      showFeedback={false}
     >
       <Span style={text}>
         {props.privateName
@@ -289,7 +290,27 @@ export const customerNoticeEmailTemplate: EmailTemplateDefinition<
         type: "text",
         label: "emailTemplate.preview.date.label",
         description: "emailTemplate.preview.date.description",
-        defaultValue: "December 11th, 2026",
+        defaultValue: "2026-12-11",
+        required: true,
+      },
+      processorName: {
+        type: "text",
+        label: "emailTemplate.preview.processorName.label",
+        description: "emailTemplate.preview.processorName.description",
+        defaultValue: "Whop",
+      },
+      documentUrl: {
+        type: "url",
+        label: "emailTemplate.preview.documentUrl.label",
+        description: "emailTemplate.preview.documentUrl.description",
+        defaultValue:
+          "https://example.com/invoice/00000000-0000-0000-0000-000000000000",
+      },
+      accountUrl: {
+        type: "url",
+        label: "emailTemplate.preview.accountUrl.label",
+        description: "emailTemplate.preview.accountUrl.description",
+        defaultValue: "https://example.com/en-GLOBAL/subscription",
         required: true,
       },
     },
@@ -301,7 +322,7 @@ export const customerNoticeEmailTemplate: EmailTemplateDefinition<
     privateName: "Alex",
     itemName: "Plus",
     amount: "€18.40",
-    date: "December 11th, 2026",
+    date: "2026-12-11",
     documentUrl:
       "https://example.com/invoice/00000000-0000-0000-0000-000000000000",
     accountUrl: "https://example.com/en-GLOBAL/subscription",

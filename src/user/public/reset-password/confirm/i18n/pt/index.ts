@@ -9,15 +9,14 @@ export const translations: typeof enTranslations = {
   email: {
     title: "Senha redefinida",
     subject: "Sua senha do {{appName}} foi redefinida",
-    previewText:
-      "Sua senha do {{appName}} foi redefinida. Entre e converse com {{modelCount}} modelos de IA.",
+    previewText: "A senha do {{appName}} foi redefinida. Você já pode entrar.",
     greeting: "Oi, {{name}}!",
     successMessage:
-      "Sua senha foi redefinida. Entre para retomar de onde parou.",
+      "Sua senha foi redefinida. Você já pode entrar com a nova senha.",
+    securityTitle: "Não foi você quem redefiniu a senha?",
     loginButton: "Entrar no {{appName}}",
-    promoText: "{{modelCount}} modelos de IA. Sem censura. Sem sermão.",
-    securityWarning:
-      "Você não redefiniu sua senha? Fale com o suporte agora. Sua conta pode estar em risco.",
+    securityWarning: "Fale agora com nosso suporte para proteger sua conta.",
+    supportButton: "Falar com o suporte",
   },
   groups: {
     verification: {

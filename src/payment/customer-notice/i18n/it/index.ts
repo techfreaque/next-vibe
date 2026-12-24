@@ -36,6 +36,18 @@ export const translations: typeof enTranslations = {
         description:
           "Giorno del pagamento, del rimborso, fine del periodo di tolleranza o fine dell'accesso",
       },
+      processorName: {
+        label: "Gestore dei pagamenti",
+        description: "Nome sull'estratto conto della carta",
+      },
+      documentUrl: {
+        label: "Link al documento",
+        description: "Link alla fattura o alla nota di credito",
+      },
+      accountUrl: {
+        label: "Link all'account",
+        description: "Link alla pagina abbonamento del cliente",
+      },
     },
   },
 

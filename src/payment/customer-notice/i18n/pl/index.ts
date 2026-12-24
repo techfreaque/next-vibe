@@ -36,6 +36,18 @@ export const translations: typeof enTranslations = {
         description:
           "Dzień płatności, dzień zwrotu, koniec okresu karencji lub koniec dostępu",
       },
+      processorName: {
+        label: "Operator płatności",
+        description: "Nazwa na wyciągu z karty",
+      },
+      documentUrl: {
+        label: "Link do dokumentu",
+        description: "Link do faktury lub korekty",
+      },
+      accountUrl: {
+        label: "Link do konta",
+        description: "Link do strony subskrypcji klienta",
+      },
     },
   },
 

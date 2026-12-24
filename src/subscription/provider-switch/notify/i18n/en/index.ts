@@ -128,38 +128,39 @@ export const translations = {
   },
 
   email: {
-    subject: "Action needed: move your {{appName}} plan by {{deadline}}",
+    subject: "Important about your {{planName}} plan: switch payment provider",
     subjectPastDue:
-      "Action needed: your {{appName}} renewal failed. Move your plan now",
-    subjectNoDate: "Action needed: move your {{appName}} plan to keep it",
+      "Important about your {{planName}} plan: renewal failed, switch payment provider",
+    subjectNoDate:
+      "Important about your {{planName}} plan: switch payment provider",
     previewText:
-      "Card payments stopped. One click moves your {{planName}} plan. Your credits stay.",
-    headline: "Card payments stopped. Move your plan to keep it.",
+      "Your {{planName}} plan stays if you switch payment provider. Your credits stay on your account.",
+    headline: "Switch payment provider and keep your plan",
     greeting: "Hi {{privateName}},",
     intro:
-      "Our card processor stopped taking payments for us, so move your {{planName}} plan with one click before {{deadline}}. If you don't, the plan ends on {{deadline}} and your credits stay on your account.",
+      "Our card payment provider no longer processes payments for {{appName}}. To keep your {{planName}} plan, switch to the new payment provider by {{deadline}}. Your paid time runs as normal until then. Without the switch, your plan ends on {{deadline}}. Your credits stay on your account.",
     introPastDue:
-      "Our card processor stopped taking payments for us, so your last renewal failed. Move your {{planName}} plan with one click now, or it ends and only your credits stay on your account.",
+      "Our card payment provider no longer processes payments for {{appName}}, so your last renewal failed. Switch payment provider now to keep your {{planName}} plan. Otherwise it ends. Your credits stay on your account.",
     introNoDate:
-      "Our card processor stopped taking payments for us, so move your {{planName}} plan with one click to keep it. If you don't, the plan ends with the time you paid for and your credits stay on your account.",
+      "Our card payment provider no longer processes payments for {{appName}}. Switch to the new payment provider to keep your {{planName}} plan. Without the switch, it ends with the time you paid for. Your credits stay on your account.",
     carry:
-      "Moving charges one full month now, even if you just paid. Nothing is lost: that month is added after your current one ends, so your plan runs until {{newEnd}}.",
+      "Switching adds one more month of your plan for {{amount}}, charged when you confirm the payment. It is added after the time you already paid for, so your plan runs until {{newEnd}}. You never pay twice for the same period.",
     carryYear:
-      "Moving charges one full year now, even if you just paid. Nothing is lost: that year is added after your current one ends, so your plan runs until {{newEnd}}.",
+      "Switching adds one more year of your plan for {{amount}}, charged when you confirm the payment. It is added after the time you already paid for, so your plan runs until {{newEnd}}. You never pay twice for the same period.",
     carryNoDate:
-      "Moving charges one full month now, even if you just paid. Nothing is lost: that month is added after your current one ends.",
+      "Switching adds one more month of your plan for {{amount}}, charged when you confirm the payment. It is added after the time you already paid for. You never pay twice for the same period.",
     carryNoDateYear:
-      "Moving charges one full year now, even if you just paid. Nothing is lost: that year is added after your current one ends.",
+      "Switching adds one more year of your plan for {{amount}}, charged when you confirm the payment. It is added after the time you already paid for. You never pay twice for the same period.",
     carryPastDue:
-      "Moving charges one month now, and your plan runs a full month from that day.",
+      "Switching charges {{amount}} for one month, and your plan runs a full month from that day.",
     carryPastDueYear:
-      "Moving charges one year now, and your plan runs a full year from that day.",
-    cta: "Move my plan",
-    methods: "Card or crypto: you pick at the next step.",
+      "Switching charges {{amount}} for one year, and your plan runs a full year from that day.",
+    cta: "Switch payment provider and keep my plan",
+    methods: "You can choose between card and crypto.",
     reassurance:
-      "Same plan, same price. The days you already paid for carry over. You are never charged twice, and every credit on your account is safe.",
-    stance: "They don't like an AI that answers freely. We do. So do you.",
-    help: "Questions? Reply to this mail. A human reads every one.",
-    signoff: "Thanks for standing with us,\nThe {{appName}} team",
+      "Same plan, same price. The days you already paid for carry over in full. Your credits stay on your account.",
+    help: "Questions? Just reply to this email. Our support team will help you personally.",
+    signoff:
+      "We are sorry for the extra effort and thank you for your understanding.\nThe {{appName}} team",
   },
 };

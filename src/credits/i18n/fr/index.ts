@@ -796,11 +796,12 @@ export const translations: typeof enTranslations = {
   email: {
     creditPack: {
       user: {
-        subject: "Votre pack de crédits est prêt | {{appName}}",
+        subject: "Vos {{credits}} crédits sont arrivés !",
         title: "Crédits ajoutés à votre compte",
         previewText: "{{credits}} crédits ont été ajoutés à votre compte",
         greeting: "Bonjour {{privateName}},",
-        body: "Votre achat de pack de crédits a réussi. {{credits}} crédits permanents ont été ajoutés à votre compte et sont prêts à l'emploi.",
+        body: "Vos {{credits}} crédits ont été ajoutés à votre compte. Vous pouvez les utiliser tout de suite. Ils n'ont pas de date d'expiration.",
+        noExpiry: "Sans date d'expiration",
         cta: "Utiliser mes crédits",
         signoff: "Merci pour votre achat !\n\nL'équipe {{appName}}",
       },

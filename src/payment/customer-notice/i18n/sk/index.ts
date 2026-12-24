@@ -36,6 +36,18 @@ export const translations: typeof enTranslations = {
         description:
           "Deň platby, deň vrátenia, koniec ochrannej lehoty alebo koniec prístupu",
       },
+      processorName: {
+        label: "Spracovateľ platieb",
+        description: "Názov na výpise z karty",
+      },
+      documentUrl: {
+        label: "Odkaz na doklad",
+        description: "Odkaz na faktúru alebo dobropis",
+      },
+      accountUrl: {
+        label: "Odkaz na účet",
+        description: "Odkaz na stránku predplatného zákazníka",
+      },
     },
   },
 

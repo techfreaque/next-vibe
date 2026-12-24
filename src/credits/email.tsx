@@ -142,7 +142,7 @@ function CreditPackUserEmail({
             display: "block",
           }}
         >
-          {t("enums.packType.permanent")}
+          {t("email.creditPack.user.noExpiry")}
         </Span>
       </Section>
 
@@ -277,6 +277,9 @@ export const creditPackUserEmailTemplate: EmailTemplateDefinition<
         toName: templateProps.privateName,
         subject: t("email.creditPack.user.subject", {
           appName: globalT("appName"),
+          credits: templateProps.credits.toLocaleString(
+            stableIntlLocale(locale),
+          ),
         }),
         leadId,
         jsx: creditPackUserEmailTemplate.component({

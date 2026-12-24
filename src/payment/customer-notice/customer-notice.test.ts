@@ -306,9 +306,12 @@ describe("Billing notices (Whop)", () => {
     ).toBe(false);
     expect(sent).toHaveLength(1);
     expect(sent[0]?.toEmail).toBe(`customer-notice-${stamp}@example.com`);
-    expect(sent[0]?.subject).toContain("Zahlungsbeleg");
+    expect(sent[0]?.subject).toContain("Zahlungsbestätigung");
     const html = await renderMail(0);
     expect(html).toContain("18,40");
+    // Date in the recipient's language, card processor (never the customer's name) on the statement line
+    expect(html).toMatch(/\d{1,2}\. (Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember) \d{4}/);
+    expect(html).toContain("unter der Bezeichnung Whop");
     expect(html).toContain(`/invoice/${invoiceId}?token=`);
     expect(html).toContain("Rechnung ansehen");
     expect(html).toContain("Whop");

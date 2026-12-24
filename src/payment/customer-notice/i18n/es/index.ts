@@ -36,6 +36,18 @@ export const translations: typeof enTranslations = {
         description:
           "Día del pago, día del reembolso, fin del plazo de gracia o fin del acceso",
       },
+      processorName: {
+        label: "Procesador de pagos",
+        description: "Nombre en el extracto de la tarjeta",
+      },
+      documentUrl: {
+        label: "Enlace al documento",
+        description: "Enlace a la factura o al abono",
+      },
+      accountUrl: {
+        label: "Enlace a la cuenta",
+        description: "Enlace a la página de suscripción del cliente",
+      },
     },
   },
 

@@ -22,12 +22,13 @@ export const translations: typeof enTranslations = {
       "Ripristina la tua password di {{appName}}. Il link è valido per {{hours}} ore.",
     greeting: "Ciao {{name}},",
     requestInfo:
-      "Abbiamo ricevuto una richiesta di ripristino della password per il tuo account {{appName}}. Se l’hai inviata tu, usa il pulsante qui sotto.",
+      "È stato richiesto il ripristino della password del tuo account {{appName}}. Se l'hai richiesto tu, usa il pulsante qui sotto per impostare una nuova password.",
     buttonText: "Ripristina la mia password",
-    expirationInfo:
-      "Il link scade tra {{hours}} ore. Se non hai inviato tu la richiesta, ignora questa email. La tua password resta la stessa.",
+    expirationInfo: "Questo link è valido per {{hours}} ore.",
+    ignoreTitle: "Non hai richiesto il ripristino della password?",
+    ignoreInfo:
+      "Allora puoi ignorare questa e-mail. La tua password attuale resta invariata.",
     signoff: "Il team di {{appName}}",
-    promoText: "{{modelCount}} modelli di IA. Senza censura. Zero prediche.",
   },
   groups: {
     emailInput: {

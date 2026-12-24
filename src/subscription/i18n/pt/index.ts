@@ -598,29 +598,31 @@ export const translations: typeof enTranslations = {
       activeBadge: "Ativa",
       greeting: "Oi, {{privateName}},",
       intro:
-        "Sua assinatura do {{appName}} está confirmada. Você já pode usar {{subscriptionCredits}} créditos por mês em todos os modelos, incluindo os que respondem sem censura. Sem limite diário e sem ter que se explicar.",
+        "Sua assinatura do {{appName}} está ativa. Desde já, todos os {{modelCount}} modelos de IA estão à sua disposição.",
       models: {
-        title: "{{modelCount}} modelos em 3 categorias",
+        title: "{{modelCount}} modelos de IA em três categorias",
+        sample: "Uma seleção dos modelos disponíveis:",
         mainstream: "Convencionais",
+        mainstreamHint: "Modelos de IA de fornecedores conhecidos.",
         open: "Código aberto",
+        openHint: "Modelos de IA com pesos publicamente disponíveis.",
         uncensored: "Sem censura",
+        uncensoredHint: "Modelos de IA com menos restrições de conteúdo.",
       },
       included: {
-        title: "O que seu plano inclui todo mês",
+        title: "Sua assinatura inclui:",
         credits:
           "{{subscriptionCredits}} créditos por mês, com renovação automática",
-        models: "Acesso a todos os {{modelCount}} modelos de IA",
         nolimits: "Use seus créditos quando quiser, sem limite diário",
-        uncensored: "Modelos sem censura que respondem sem recusar pedidos",
-        packs: "Compre pacotes extras de créditos que nunca expiram",
-        cancel: "Cancele quando quiser, sem dar explicações",
+        uncensored:
+          "Acesso a modelos de IA sem censura para perguntas polêmicas, debates críticos e temas tabu",
+        cancel: "Cancele quando quiser nas configurações da conta",
       },
       cta: "Começar a conversar",
       packs: {
-        title: "Precisa de mais créditos?",
+        title: "Créditos extras, sempre disponíveis",
         description:
-          "Se os créditos estiverem acabando antes da renovação, compre {{packCredits}} por {{packPrice}} a qualquer momento. Os créditos do pacote se somam aos do plano e nunca expiram.",
-        cta: "Comprar pacote de créditos",
+          "Se precisar de créditos extras, você pode comprar {{packCredits}} créditos por {{packPrice}} quando quiser. Eles somam ao saldo mensal e não expiram.",
       },
       manage: "Gerencie ou cancele sua assinatura a qualquer momento nas",
       manageLink: "configurações da sua conta",

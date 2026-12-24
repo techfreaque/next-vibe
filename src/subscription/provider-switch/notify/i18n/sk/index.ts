@@ -131,38 +131,39 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
-    subject: "Treba konať: presuň svoj plán {{appName}} do {{deadline}}",
+    subject: "Dôležité k tvojmu plánu {{planName}}: zmeň poskytovateľa platieb",
     subjectPastDue:
-      "Treba konať: obnovenie {{appName}} neprešlo. Presuň plán hneď",
-    subjectNoDate: "Treba konať: presuň svoj plán {{appName}}, nech ti zostane",
+      "Dôležité k tvojmu plánu {{planName}}: predĺženie zlyhalo, zmeň poskytovateľa platieb",
+    subjectNoDate:
+      "Dôležité k tvojmu plánu {{planName}}: zmeň poskytovateľa platieb",
     previewText:
-      "Platby kartou sú zastavené. Jeden klik presunie tvoj plán {{planName}}. Kredity zostávajú.",
-    headline: "Platby kartou sú zastavené. Presuň plán, nech ti zostane.",
+      "Tvoj plán {{planName}} ostane, ak zmeníš poskytovateľa platieb. Kredity ti zostanú na účte.",
+    headline: "Zmeň poskytovateľa platieb a nechaj si plán",
     greeting: "Ahoj {{privateName}},",
     intro:
-      "Náš spracovateľ platieb kartou pre nás prestal prijímať platby, tak presuň svoj plán {{planName}} jedným klikom do {{deadline}}. Ak to neurobíš, plán skončí {{deadline}} a kredity ti zostanú na účte.",
+      "Náš poskytovateľ platieb kartou už nespracúva platby pre {{appName}}. Aby si si plán {{planName}} nechal, prejdi k novému poskytovateľovi do {{deadline}}. Dovtedy beží už zaplatené obdobie normálne. Bez zmeny plán skončí {{deadline}}. Kredity ti zostanú na účte.",
     introPastDue:
-      "Náš spracovateľ platieb kartou pre nás prestal prijímať platby, preto tvoje posledné obnovenie neprešlo. Presuň svoj plán {{planName}} jedným klikom hneď, inak skončí a na účte ti zostanú len kredity.",
+      "Náš poskytovateľ platieb kartou už nespracúva platby pre {{appName}}, preto zlyhalo tvoje posledné predĺženie. Zmeň poskytovateľa teraz, aby si si plán {{planName}} nechal. Inak skončí. Kredity ti zostanú na účte.",
     introNoDate:
-      "Náš spracovateľ platieb kartou pre nás prestal prijímať platby, tak presuň svoj plán {{planName}} jedným klikom, nech ti zostane. Ak to neurobíš, plán skončí s už zaplateným obdobím a kredity ti zostanú na účte.",
+      "Náš poskytovateľ platieb kartou už nespracúva platby pre {{appName}}. Prejdi k novému poskytovateľovi, aby si si plán {{planName}} nechal. Bez zmeny skončí so zaplateným obdobím. Kredity ti zostanú na účte.",
     carry:
-      "Presun si hneď strhne celý mesiac, aj keď si zaplatil len nedávno. Nič nestrácaš: ten mesiac sa pripočíta po skončení aktuálneho, takže tvoj plán beží do {{newEnd}}.",
+      "Pri zmene sa pridá ďalší mesiac plánu za {{amount}}, strhnutý po potvrdení platby. Pripočíta sa po už zaplatenom období, takže tvoj plán beží do {{newEnd}}. Za rovnaké obdobie nikdy neplatíš dvakrát.",
     carryYear:
-      "Presun si hneď strhne celý rok, aj keď si zaplatil len nedávno. Nič nestrácaš: ten rok sa pripočíta po skončení aktuálneho, takže tvoj plán beží do {{newEnd}}.",
+      "Pri zmene sa pridá ďalší rok plánu za {{amount}}, strhnutý po potvrdení platby. Pripočíta sa po už zaplatenom období, takže tvoj plán beží do {{newEnd}}. Za rovnaké obdobie nikdy neplatíš dvakrát.",
     carryNoDate:
-      "Presun si hneď strhne celý mesiac, aj keď si zaplatil len nedávno. Nič nestrácaš: ten mesiac sa pripočíta po skončení aktuálneho.",
+      "Pri zmene sa pridá ďalší mesiac plánu za {{amount}}, strhnutý po potvrdení platby. Pripočíta sa po už zaplatenom období. Za rovnaké obdobie nikdy neplatíš dvakrát.",
     carryNoDateYear:
-      "Presun si hneď strhne celý rok, aj keď si zaplatil len nedávno. Nič nestrácaš: ten rok sa pripočíta po skončení aktuálneho.",
+      "Pri zmene sa pridá ďalší rok plánu za {{amount}}, strhnutý po potvrdení platby. Pripočíta sa po už zaplatenom období. Za rovnaké obdobie nikdy neplatíš dvakrát.",
     carryPastDue:
-      "Presun si hneď strhne mesiac a tvoj plán potom beží celý mesiac od toho dňa.",
+      "Pri zmene sa strhne {{amount}} za mesiac a tvoj plán beží celý mesiac od tohto dňa.",
     carryPastDueYear:
-      "Presun si hneď strhne rok a tvoj plán potom beží celý rok od toho dňa.",
-    cta: "Presunúť môj plán",
-    methods: "Karta alebo krypto: vyberieš si v ďalšom kroku.",
+      "Pri zmene sa strhne {{amount}} za rok a tvoj plán beží celý rok od tohto dňa.",
+    cta: "Zmeniť poskytovateľa a nechať si plán",
+    methods: "Môžeš si vybrať kartu alebo krypto.",
     reassurance:
-      "Rovnaký plán, rovnaká cena. Už zaplatené dni sa prenesú. Nikdy neplatíš dvakrát a každý kredit na tvojom účte je v bezpečí.",
-    stance: "Im sa nepáči AI, ktorá odpovedá slobodne. Nám áno. A tebe tiež.",
-    help: "Otázky? Stačí odpísať na tento mail. Každú odpoveď číta človek.",
-    signoff: "Vďaka, že stojíš pri nás,\nTím {{appName}}",
+      "Rovnaký plán, rovnaká cena. Dni, ktoré si už zaplatil, sa prenesú celé. Kredity ti zostanú na účte.",
+    help: "Otázky? Jednoducho odpíš na tento e-mail. Náš tím podpory ti osobne pomôže.",
+    signoff:
+      "Ospravedlňujeme sa za zvýšenú námahu a ďakujeme za pochopenie.\nTím {{appName}}",
   },
 };

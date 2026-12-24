@@ -598,29 +598,31 @@ export const translations: typeof enTranslations = {
       activeBadge: "Attivo",
       greeting: "Ciao {{privateName}},",
       intro:
-        "Il tuo abbonamento a {{appName}} è confermato e pronto. Ogni mese hai {{subscriptionCredits}} crediti per tutti i modelli. Nessun limite giornaliero, modelli senza censura inclusi, nessuna spiegazione da dare.",
+        "Il tuo abbonamento a {{appName}} è attivo. Da subito hai a disposizione tutti i {{modelCount}} modelli di IA.",
       models: {
-        title: "{{modelCount}} modelli, 3 categorie",
+        title: "{{modelCount}} modelli di IA in tre categorie",
+        sample: "Una selezione dei modelli disponibili:",
         mainstream: "Mainstream",
+        mainstreamHint: "Modelli di IA di fornitori noti.",
         open: "Open source",
+        openHint: "Modelli di IA con pesi pubblicamente disponibili.",
         uncensored: "Senza censura",
+        uncensoredHint: "Modelli di IA con meno limiti sui contenuti.",
       },
       included: {
-        title: "Cosa ricevi ogni mese:",
+        title: "Il tuo abbonamento include:",
         credits:
           "{{subscriptionCredits}} crediti al mese, con rinnovo automatico",
-        models: "Accesso a tutti i {{modelCount}} modelli di IA",
         nolimits: "Nessun limite giornaliero. Usa i crediti quando vuoi",
-        uncensored: "Modelli senza censura con zero rifiuti",
-        packs: "Pacchetti di crediti extra senza scadenza",
-        cancel: "Disdici quando vuoi, senza dover dare spiegazioni",
+        uncensored:
+          "Accesso a modelli di IA senza censura per domande controverse, discussioni critiche e temi tabù",
+        cancel: "Disdici quando vuoi dalle impostazioni dell'account",
       },
       cta: "Inizia a chattare",
       packs: {
-        title: "Ti servono più crediti?",
+        title: "Crediti aggiuntivi, sempre disponibili",
         description:
-          "Ti restano pochi crediti prima del rinnovo? Ricarica quando vuoi: {{packCredits}} crediti a {{packPrice}}. I pacchetti non scadono mai e si aggiungono ai crediti mensili.",
-        cta: "Acquista un pacchetto di crediti",
+          "Se ti servono crediti aggiuntivi, puoi acquistare {{packCredits}} crediti a {{packPrice}} in qualsiasi momento. Si aggiungono al saldo mensile e non scadono.",
       },
       manage: "Gestisci o disdici l’abbonamento quando vuoi dalle",
       manageLink: "impostazioni del tuo account",

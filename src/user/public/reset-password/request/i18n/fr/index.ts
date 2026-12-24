@@ -22,12 +22,13 @@ export const translations: typeof enTranslations = {
       "Réinitialisez votre mot de passe {{appName}}. Lien valable {{hours}} heures.",
     greeting: "Bonjour {{name}},",
     requestInfo:
-      "Une réinitialisation du mot de passe a été demandée pour votre compte {{appName}}. Si c'est bien vous, cliquez sur le bouton ci-dessous.",
+      "Une réinitialisation du mot de passe a été demandée pour votre compte {{appName}}. Si c'est vous, utilisez le bouton ci-dessous pour choisir un nouveau mot de passe.",
     buttonText: "Réinitialiser mon mot de passe",
-    expirationInfo:
-      "Ce lien expire dans {{hours}} heures. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe reste inchangé.",
+    expirationInfo: "Ce lien est valable {{hours}} heures.",
+    ignoreTitle: "Vous n'avez pas demandé de réinitialisation ?",
+    ignoreInfo:
+      "Vous pouvez alors ignorer cet e-mail. Votre mot de passe actuel reste inchangé.",
     signoff: "L'équipe {{appName}}",
-    promoText: "{{modelCount}} modèles d'IA. Sans censure. Sans sermons.",
   },
   groups: {
     emailInput: {

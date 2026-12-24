@@ -133,40 +133,39 @@ export const translations: typeof enTranslations = {
 
   email: {
     subject:
-      "Acción necesaria: mueve tu plan de {{appName}} antes del {{deadline}}",
+      "Importante sobre tu plan {{planName}}: cambia de proveedor de pago",
     subjectPastDue:
-      "Acción necesaria: tu renovación de {{appName}} falló. Mueve tu plan ya",
+      "Importante sobre tu plan {{planName}}: la renovación falló, cambia de proveedor de pago",
     subjectNoDate:
-      "Acción necesaria: mueve tu plan de {{appName}} para conservarlo",
+      "Importante sobre tu plan {{planName}}: cambia de proveedor de pago",
     previewText:
-      "Pagos con tarjeta detenidos. Un clic mueve tu plan {{planName}}. Tus créditos se quedan.",
-    headline: "Pagos con tarjeta detenidos. Mueve tu plan para conservarlo.",
+      "Tu plan {{planName}} sigue si cambias de proveedor de pago. Tus créditos se quedan en tu cuenta.",
+    headline: "Cambia de proveedor de pago y conserva tu plan",
     greeting: "Hola, {{privateName}}:",
     intro:
-      "Nuestro procesador de tarjetas dejó de cobrar para nosotros, así que mueve tu plan {{planName}} con un clic antes del {{deadline}}. Si no lo haces, el plan termina el {{deadline}} y tus créditos se quedan en tu cuenta.",
+      "Nuestro proveedor de pagos con tarjeta ya no procesa pagos de {{appName}}. Para conservar tu plan {{planName}}, cambia al nuevo proveedor antes del {{deadline}}. Hasta entonces, el periodo que ya pagaste sigue normal. Sin el cambio, el plan termina el {{deadline}}. Tus créditos se quedan en tu cuenta.",
     introPastDue:
-      "Nuestro procesador de tarjetas dejó de cobrar para nosotros, por eso falló tu última renovación. Mueve tu plan {{planName}} con un clic ahora, o termina y en tu cuenta solo quedan tus créditos.",
+      "Nuestro proveedor de pagos con tarjeta ya no procesa pagos de {{appName}}, por eso falló tu última renovación. Cambia ahora de proveedor para conservar tu plan {{planName}}. Si no, termina. Tus créditos se quedan en tu cuenta.",
     introNoDate:
-      "Nuestro procesador de tarjetas dejó de cobrar para nosotros, así que mueve tu plan {{planName}} con un clic para conservarlo. Si no lo haces, el plan termina con el tiempo que ya pagaste y tus créditos se quedan en tu cuenta.",
+      "Nuestro proveedor de pagos con tarjeta ya no procesa pagos de {{appName}}. Cambia al nuevo proveedor para conservar tu plan {{planName}}. Sin el cambio, termina con el periodo pagado. Tus créditos se quedan en tu cuenta.",
     carry:
-      "Al moverlo se cobra ahora un mes completo, aunque hayas pagado hace nada. No pierdes nada: ese mes se suma cuando termine el actual, así que tu plan dura hasta el {{newEnd}}.",
+      "Al cambiar se añade un mes más de tu plan por {{amount}}, que se cobra cuando confirmas el pago. Se suma después del periodo ya pagado, así que tu plan dura hasta el {{newEnd}}. Nunca pagas dos veces por el mismo periodo.",
     carryYear:
-      "Al moverlo se cobra ahora un año completo, aunque hayas pagado hace nada. No pierdes nada: ese año se suma cuando termine el actual, así que tu plan dura hasta el {{newEnd}}.",
+      "Al cambiar se añade un año más de tu plan por {{amount}}, que se cobra cuando confirmas el pago. Se suma después del periodo ya pagado, así que tu plan dura hasta el {{newEnd}}. Nunca pagas dos veces por el mismo periodo.",
     carryNoDate:
-      "Al moverlo se cobra ahora un mes completo, aunque hayas pagado hace nada. No pierdes nada: ese mes se suma cuando termine el actual.",
+      "Al cambiar se añade un mes más de tu plan por {{amount}}, que se cobra cuando confirmas el pago. Se suma después del periodo ya pagado. Nunca pagas dos veces por el mismo periodo.",
     carryNoDateYear:
-      "Al moverlo se cobra ahora un año completo, aunque hayas pagado hace nada. No pierdes nada: ese año se suma cuando termine el actual.",
+      "Al cambiar se añade un año más de tu plan por {{amount}}, que se cobra cuando confirmas el pago. Se suma después del periodo ya pagado. Nunca pagas dos veces por el mismo periodo.",
     carryPastDue:
-      "Al moverlo se cobra ahora un mes, y tu plan dura un mes completo desde ese día.",
+      "Al cambiar se cobran {{amount}} por un mes, y tu plan dura un mes completo desde ese día.",
     carryPastDueYear:
-      "Al moverlo se cobra ahora un año, y tu plan dura un año completo desde ese día.",
-    cta: "Mover mi plan",
-    methods: "Tarjeta o cripto: eliges en el siguiente paso.",
+      "Al cambiar se cobran {{amount}} por un año, y tu plan dura un año completo desde ese día.",
+    cta: "Cambiar de proveedor y conservar mi plan",
+    methods: "Puedes elegir entre tarjeta y criptomonedas.",
     reassurance:
-      "Mismo plan, mismo precio. Los días que ya pagaste se mantienen. Nunca pagas dos veces, y cada crédito de tu cuenta está a salvo.",
-    stance:
-      "A ellos no les gusta una IA que responde con libertad. A nosotros sí. Y a ti también.",
-    help: "¿Dudas? Responde a este correo. Cada respuesta la lee una persona.",
-    signoff: "Gracias por estar de nuestro lado,\nEl equipo de {{appName}}",
+      "Mismo plan, mismo precio. Los días que ya pagaste se mantienen por completo. Tus créditos se quedan en tu cuenta.",
+    help: "¿Preguntas? Responde a este correo. Nuestro equipo de soporte te ayuda personalmente.",
+    signoff:
+      "Sentimos las molestias y te damos las gracias por tu comprensión.\nEl equipo de {{appName}}",
   },
 };

@@ -7,15 +7,15 @@ export const translations = {
   email: {
     title: "Password Reset Successful",
     subject: "Password Successfully Reset - {{appName}}",
-    previewText:
-      "Your {{appName}} password has been reset. Log in and start chatting with {{modelCount}} AI models.",
+    previewText: "Your {{appName}} password was reset. You can sign in now.",
     greeting: "Hey {{name}},",
     successMessage:
-      "Your password has been reset. You're all set - log in and pick up where you left off.",
+      "Your password was reset successfully. You can sign in with your new password right away.",
+    securityTitle: "Did you not reset your password yourself?",
     loginButton: "Log In to {{appName}}",
-    promoText: "{{modelCount}} AI models. Uncensored. No lectures.",
     securityWarning:
-      "Didn't reset your password? Contact support immediately - your account may be at risk.",
+      "Please contact our support right away so we can protect your account.",
+    supportButton: "Contact support",
   },
   groups: {
     verification: {

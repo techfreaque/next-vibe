@@ -36,6 +36,18 @@ export const translations: typeof enTranslations = {
         description:
           "Zahltag, Erstattungstag, Ende der Nachfrist oder Ende des Zugangs",
       },
+      processorName: {
+        label: "Zahlungsdienstleister",
+        description: "Name auf der Kartenabrechnung",
+      },
+      documentUrl: {
+        label: "Rechnungslink",
+        description: "Link zur Rechnung oder Gutschrift",
+      },
+      accountUrl: {
+        label: "Konto-Link",
+        description: "Link zur Abo-Seite des Kunden",
+      },
     },
   },
 
@@ -57,15 +69,15 @@ export const translations: typeof enTranslations = {
     greeting: "Hallo {{privateName}},",
     greetingNoName: "Hallo,",
     processor:
-      "Unsere Kartenzahlungen wickelt {{processorName}} ab. Auf deiner Kartenabrechnung steht deshalb {{processorName}}.",
+      "Auf deiner Kartenabrechnung erscheint die Zahlung unter der Bezeichnung {{processorName}}.",
     help: "Fragen? Antworte einfach auf diese Mail.",
     signoff: "Dein {{appName}}-Team",
     receipt: {
-      subject: "Dein Zahlungsbeleg von {{appName}}",
+      subject: "Deine Zahlungsbestätigung von {{appName}}",
       previewText: "{{amount}} für {{itemName}} sind eingegangen.",
       headline: "Zahlung eingegangen",
-      body: "Am {{date}} sind {{amount}} für {{itemName}} bei uns eingegangen. Danke!",
-      next: "Deine Rechnung liegt bereit. Abo und Credits findest du in deinem Konto.",
+      body: "Am {{date}} haben wir deine Zahlung von {{amount}} für {{itemName}} erhalten. Vielen Dank!",
+      next: "Deine Rechnung steht zum Abruf bereit. Informationen zu deinem Abo und deinem Credit-Guthaben findest du in deinem Konto.",
       documentCta: "Rechnung ansehen",
       cta: "Zum Konto",
     },

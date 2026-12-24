@@ -10,14 +10,15 @@ export const translations: typeof enTranslations = {
     title: "Password ripristinata",
     subject: "Password ripristinata su {{appName}}",
     previewText:
-      "Hai ripristinato la password di {{appName}}. Accedi per chattare con {{modelCount}} modelli di IA.",
+      "La password di {{appName}} è stata reimpostata. Ora puoi accedere.",
     greeting: "Ciao {{name}},",
     successMessage:
-      "La tua password è stata ripristinata. Accedi e riprendi da dove eri rimasto.",
+      "La tua password è stata reimpostata. Puoi accedere subito con la nuova password.",
+    securityTitle: "Non hai reimpostato tu la password?",
     loginButton: "Accedi a {{appName}}",
-    promoText: "{{modelCount}} modelli di IA. Senza censura. Zero prediche.",
     securityWarning:
-      "Non hai chiesto tu il ripristino? Contatta subito l’assistenza. Il tuo account potrebbe essere a rischio.",
+      "Contatta subito il nostro supporto per proteggere il tuo account.",
+    supportButton: "Contatta il supporto",
   },
   groups: {
     verification: {

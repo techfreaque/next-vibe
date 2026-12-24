@@ -34,6 +34,8 @@ const planMoveNoticePropsSchema = z.object({
   deadline: z.string(),
   /** Plan end after moving (deadline + one period), recipient's locale. */
   newEnd: z.string(),
+  /** Price of one new period, formatted in the recipient's locale. */
+  amount: z.string(),
   yearly: z.boolean(),
   pastDue: z.boolean(),
   switchUrl: z.string(),
@@ -107,6 +109,7 @@ function PlanMoveNoticeEmail({
     planName: props.planName,
     deadline: props.deadline,
     newEnd: props.newEnd,
+    amount: props.amount,
   };
 
   return (
@@ -116,6 +119,7 @@ function PlanMoveNoticeEmail({
       previewText={t("email.previewText", params)}
       recipientEmail={recipientEmail}
       tracking={tracking}
+      showFeedback={false}
     >
       <Span style={text}>{t("email.greeting", params)}</Span>
       <Span style={{ ...text, fontWeight: "700", color: "#111827" }}>
@@ -144,9 +148,6 @@ function PlanMoveNoticeEmail({
       </Span>
 
       <Span style={text}>{t("email.reassurance")}</Span>
-      <Span style={{ ...text, fontWeight: "700", color: "#111827" }}>
-        {t("email.stance")}
-      </Span>
 
       <Span style={text}>{t("email.help")}</Span>
       <Span style={{ ...text, whiteSpace: "pre-line" }}>
@@ -204,6 +205,7 @@ export const planMoveNoticeEmailTemplate: EmailTemplateDefinition<
     planName: "Plus",
     deadline: "15.12.2026",
     newEnd: "14.01.2027",
+    amount: "€8",
     yearly: false,
     pastDue: false,
     switchUrl: "https://unbottled.ai/en-GLOBAL/subscription/overview#move-plan",

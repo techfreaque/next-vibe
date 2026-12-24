@@ -36,6 +36,18 @@ export const translations: typeof enTranslations = {
         description:
           "Hari pembayaran, hari pengembalian dana, akhir masa tenggang atau akhir akses",
       },
+      processorName: {
+        label: "Pemroses pembayaran",
+        description: "Nama di tagihan kartu",
+      },
+      documentUrl: {
+        label: "Tautan dokumen",
+        description: "Tautan ke faktur atau nota kredit",
+      },
+      accountUrl: {
+        label: "Tautan akun",
+        description: "Tautan ke halaman langganan pelanggan",
+      },
     },
   },
 

@@ -35,6 +35,18 @@ export const translations: typeof enTranslations = {
         label: "तारीख़",
         description: "भुगतान का दिन, रिफ़ंड का दिन, ग्रेस अवधि का अंत या एक्सेस का अंत",
       },
+      processorName: {
+        label: "पेमेंट प्रोसेसर",
+        description: "कार्ड स्टेटमेंट पर दिखने वाला नाम",
+      },
+      documentUrl: {
+        label: "दस्तावेज़ लिंक",
+        description: "इनवॉइस या क्रेडिट नोट का लिंक",
+      },
+      accountUrl: {
+        label: "अकाउंट लिंक",
+        description: "ग्राहक के सदस्यता पेज का लिंक",
+      },
     },
   },
 

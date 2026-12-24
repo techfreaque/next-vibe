@@ -8,16 +8,17 @@ export const translations: typeof enTranslations = {
   tag: "Passwort-Reset",
   email: {
     title: "Passwort erfolgreich zurückgesetzt",
-    subject: "Dein {{appName}} Passwort ist zurückgesetzt",
+    subject: "Dein {{appName}}-Passwort wurde zurückgesetzt",
     previewText:
-      "Dein {{appName}} Passwort ist zurückgesetzt. Melde dich an und chatte mit {{modelCount}} KI-Modellen.",
-    greeting: "Hey {{name}},",
+      "Dein {{appName}}-Passwort wurde zurückgesetzt. Du kannst dich jetzt anmelden.",
+    greeting: "Hallo {{name}},",
     successMessage:
-      "Dein Passwort ist zurückgesetzt. Melde dich an und mach da weiter, wo du aufgehört hast.",
+      "Dein Passwort wurde erfolgreich zurückgesetzt. Du kannst dich ab sofort mit deinem neuen Passwort anmelden.",
+    securityTitle: "Du hast dein Passwort nicht selbst zurückgesetzt?",
     loginButton: "Bei {{appName}} anmelden",
-    promoText: "{{modelCount}} KI-Modelle. Unzensiert. Keine Belehrungen.",
     securityWarning:
-      "Das warst nicht du? Schreib sofort dem Support. Dein Konto könnte gefährdet sein.",
+      "Kontaktiere bitte umgehend unseren Support, um dein Konto zu schützen.",
+    supportButton: "Support kontaktieren",
   },
   groups: {
     verification: {

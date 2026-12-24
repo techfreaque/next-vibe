@@ -132,37 +132,40 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
-    subject: "Migre seu plano da {{appName}} até {{deadline}}",
-    subjectPastDue: "A renovação da {{appName}} falhou. Migre seu plano agora",
-    subjectNoDate: "Migre seu plano da {{appName}} para mantê-lo ativo",
+    subject:
+      "Importante sobre seu plano {{planName}}: troque a processadora de pagamentos",
+    subjectPastDue:
+      "Importante sobre seu plano {{planName}}: a renovação falhou, troque a processadora de pagamentos",
+    subjectNoDate:
+      "Importante sobre seu plano {{planName}}: troque a processadora de pagamentos",
     previewText:
-      "Os pagamentos por cartão pararam. Migre seu plano {{planName}} em um clique e mantenha seus créditos.",
-    headline: "Migre seu plano para continuar usando.",
+      "Seu plano {{planName}} continua se você trocar a processadora de pagamentos. Seus créditos ficam na conta.",
+    headline: "Troque a processadora de pagamentos e mantenha seu plano",
     greeting: "Oi, {{privateName}},",
     intro:
-      "A processadora parou de aceitar nossos pagamentos por cartão. Migre seu plano {{planName}} em um clique até {{deadline}}. Se preferir encerrar o plano, seus créditos ficam na conta.",
+      "Nossa processadora de pagamentos por cartão não processa mais pagamentos do {{appName}}. Para manter seu plano {{planName}}, passe para a nova processadora até {{deadline}}. Até lá, o período já pago segue normalmente. Sem a troca, o plano termina em {{deadline}}. Seus créditos ficam na conta.",
     introPastDue:
-      "A processadora parou de aceitar nossos pagamentos por cartão e a última renovação falhou. Migre seu plano {{planName}} agora para reativá-lo. Seus créditos ficam na conta.",
+      "Nossa processadora de pagamentos por cartão não processa mais pagamentos do {{appName}}, por isso sua última renovação falhou. Troque a processadora agora para manter seu plano {{planName}}. Caso contrário, ele termina. Seus créditos ficam na conta.",
     introNoDate:
-      "A processadora parou de aceitar nossos pagamentos por cartão. Migre seu plano {{planName}} antes do fim do período pago para mantê-lo ativo. Seus créditos ficam na conta.",
+      "Nossa processadora de pagamentos por cartão não processa mais pagamentos do {{appName}}. Passe para a nova processadora para manter seu plano {{planName}}. Sem a troca, ele termina com o período pago. Seus créditos ficam na conta.",
     carry:
-      "A migração cobra um mês inteiro agora, mesmo se você acabou de pagar. Você não perde nada: esse mês é somado depois que o período atual terminar, então seu plano segue até {{newEnd}}.",
+      "Na troca, entra mais um mês do seu plano por {{amount}}, cobrado quando você confirma o pagamento. Ele é somado depois do período já pago, então seu plano segue até {{newEnd}}. Você nunca paga duas vezes pelo mesmo período.",
     carryYear:
-      "A migração cobra um ano inteiro agora, mesmo se você acabou de pagar. Você não perde nada: esse ano é somado depois que o período atual terminar, então seu plano segue até {{newEnd}}.",
+      "Na troca, entra mais um ano do seu plano por {{amount}}, cobrado quando você confirma o pagamento. Ele é somado depois do período já pago, então seu plano segue até {{newEnd}}. Você nunca paga duas vezes pelo mesmo período.",
     carryNoDate:
-      "A migração cobra um mês inteiro agora, mesmo se você acabou de pagar. Você não perde nada: esse mês é somado depois que o período atual terminar.",
+      "Na troca, entra mais um mês do seu plano por {{amount}}, cobrado quando você confirma o pagamento. Ele é somado depois do período já pago. Você nunca paga duas vezes pelo mesmo período.",
     carryNoDateYear:
-      "A migração cobra um ano inteiro agora, mesmo se você acabou de pagar. Você não perde nada: esse ano é somado depois que o período atual terminar.",
+      "Na troca, entra mais um ano do seu plano por {{amount}}, cobrado quando você confirma o pagamento. Ele é somado depois do período já pago. Você nunca paga duas vezes pelo mesmo período.",
     carryPastDue:
-      "A migração cobra um mês agora, e seu plano fica ativo por um mês inteiro a partir dessa data.",
+      "Na troca, {{amount}} são cobrados por um mês, e seu plano vale um mês inteiro a partir desse dia.",
     carryPastDueYear:
-      "A migração cobra um ano agora, e seu plano fica ativo por um ano inteiro a partir dessa data.",
-    cta: "Migrar meu plano",
-    methods: "Cartão ou cripto: você escolhe na próxima etapa.",
+      "Na troca, {{amount}} são cobrados por um ano, e seu plano vale um ano inteiro a partir desse dia.",
+    cta: "Trocar a processadora e manter meu plano",
+    methods: "Você pode escolher entre cartão e cripto.",
     reassurance:
-      "O plano e o preço continuam os mesmos. Os dias já pagos são mantidos, sem cobrança em duplicidade, e seus créditos ficam na conta.",
-    stance: "Vamos continuar oferecendo uma IA que responde livremente.",
-    help: "Dúvidas? Responda a este e-mail. Uma pessoa lê todas as mensagens.",
-    signoff: "Obrigado por estar com a gente,\nEquipe {{appName}}",
+      "Mesmo plano, mesmo preço. Os dias já pagos são aproveitados por completo. Seus créditos ficam na conta.",
+    help: "Dúvidas? É só responder a este e-mail. Nossa equipe de suporte ajuda você pessoalmente.",
+    signoff:
+      "Pedimos desculpas pelo trabalho extra e agradecemos a compreensão.\nEquipe {{appName}}",
   },
 };

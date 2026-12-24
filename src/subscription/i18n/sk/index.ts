@@ -594,29 +594,31 @@ export const translations: typeof enTranslations = {
       activeBadge: "Aktívne",
       greeting: "Ahoj, {{privateName}},",
       intro:
-        "Tvoje predplatné {{appName}} je potvrdené a pripravené. Každý mesiac máš {{subscriptionCredits}} kreditov na všetky modely. Bez denných limitov, modely bez cenzúry v cene, bez vysvetľovania.",
+        "Tvoje predplatné {{appName}} je aktívne. Odteraz máš k dispozícii všetkých {{modelCount}} AI modelov.",
       models: {
-        title: "Modely: {{modelCount}} v troch kategóriách",
+        title: "{{modelCount}} AI modelov v troch kategóriách",
+        sample: "Výber z dostupných modelov:",
         mainstream: "Bežné",
+        mainstreamHint: "AI modely známych poskytovateľov.",
         open: "S otvoreným zdrojovým kódom",
+        openHint: "AI modely s verejne dostupnými váhami.",
         uncensored: "Bez cenzúry",
+        uncensoredHint: "AI modely s menej obmedzeniami obsahu.",
       },
       included: {
-        title: "Čo dostaneš každý mesiac",
+        title: "Tvoje predplatné obsahuje:",
         credits:
           "Mesačné kredity: {{subscriptionCredits}} (obnovujú sa automaticky)",
-        models: "Prístup ku všetkým modelom AI ({{modelCount}})",
         nolimits: "Žiadne denné limity. Kredity používaj, kedy chceš",
-        uncensored: "Modely bez cenzúry a bez odmietania",
-        packs: "Možnosť dokúpiť balíky kreditov bez obmedzenia platnosti",
-        cancel: "Predplatné môžeš zrušiť kedykoľvek",
+        uncensored:
+          "Prístup k necenzurovaným AI modelom pre kontroverzné otázky, kritické diskusie a tabuizované témy",
+        cancel: "Zrušiť môžeš kedykoľvek v nastaveniach účtu",
       },
       cta: "Začať chat",
       packs: {
-        title: "Potrebuješ viac kreditov?",
+        title: "Ďalšie kredity, kedykoľvek k dispozícii",
         description:
-          "Dochádzajú ti kredity pred obnovením plánu? Kedykoľvek si môžeš dokúpiť balík za {{packPrice}}. Počet kreditov v balíku: {{packCredits}}. Platnosť balíkov sa nekončí a kredity z nich sa pripočítajú k mesačným.",
-        cta: "Kúpiť balík kreditov",
+          "Ak potrebuješ ďalšie kredity, môžeš kedykoľvek kúpiť {{packCredits}} kreditov za {{packPrice}}. Pripočítajú sa k mesačnému zostatku a nevypršia.",
       },
       manage: "Predplatné môžeš kedykoľvek spravovať alebo zrušiť v",
       manageLink: "nastaveniach účtu",

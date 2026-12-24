@@ -134,41 +134,39 @@ export const translations: typeof enTranslations = {
 
   email: {
     subject:
-      "Action requise : transférez votre forfait {{appName}} avant le {{deadline}}",
+      "Important pour votre forfait {{planName}} : changer de prestataire de paiement",
     subjectPastDue:
-      "Action requise : votre renouvellement {{appName}} a échoué. Transférez votre forfait maintenant",
+      "Important pour votre forfait {{planName}} : renouvellement échoué, changez de prestataire de paiement",
     subjectNoDate:
-      "Action requise : transférez votre forfait {{appName}} pour le garder",
+      "Important pour votre forfait {{planName}} : changer de prestataire de paiement",
     previewText:
-      "Paiements par carte arrêtés. Un clic transfère votre forfait {{planName}}. Vos crédits restent.",
-    headline:
-      "Paiements par carte arrêtés. Transférez votre forfait pour le garder.",
+      "Votre forfait {{planName}} continue si vous changez de prestataire de paiement. Vos crédits restent sur votre compte.",
+    headline: "Changez de prestataire de paiement et gardez votre forfait",
     greeting: "Bonjour {{privateName}},",
     intro:
-      "Notre prestataire de paiement par carte n'encaisse plus pour nous, alors transférez votre forfait {{planName}} en un clic avant le {{deadline}}. Sinon, le forfait prend fin le {{deadline}} et vos crédits restent sur votre compte.",
+      "Notre prestataire de paiement par carte ne traite plus les paiements pour {{appName}}. Pour garder votre forfait {{planName}}, passez au nouveau prestataire avant le {{deadline}}. Jusque-là, la période déjà payée continue normalement. Sans changement, le forfait prend fin le {{deadline}}. Vos crédits restent sur votre compte.",
     introPastDue:
-      "Notre prestataire de paiement par carte n'encaisse plus pour nous, c'est pourquoi votre dernier renouvellement a échoué. Transférez votre forfait {{planName}} en un clic maintenant, sinon il prend fin et seuls vos crédits restent sur votre compte.",
+      "Notre prestataire de paiement par carte ne traite plus les paiements pour {{appName}}, c'est pourquoi votre dernier renouvellement a échoué. Changez de prestataire maintenant pour garder votre forfait {{planName}}. Sinon, il prend fin. Vos crédits restent sur votre compte.",
     introNoDate:
-      "Notre prestataire de paiement par carte n'encaisse plus pour nous, alors transférez votre forfait {{planName}} en un clic pour le garder. Sinon, il prend fin avec la période déjà payée et vos crédits restent sur votre compte.",
+      "Notre prestataire de paiement par carte ne traite plus les paiements pour {{appName}}. Passez au nouveau prestataire pour garder votre forfait {{planName}}. Sans changement, il prend fin avec la période payée. Vos crédits restent sur votre compte.",
     carry:
-      "Le transfert facture maintenant un mois complet, même si vous venez de payer. Vous ne perdez rien : ce mois s'ajoute à la fin du mois en cours, votre forfait est donc actif jusqu'au {{newEnd}}.",
+      "Le changement ajoute un mois de forfait supplémentaire pour {{amount}}, débité quand vous confirmez le paiement. Il s'ajoute après la période déjà payée, votre forfait est donc actif jusqu'au {{newEnd}}. Vous ne payez jamais deux fois la même période.",
     carryYear:
-      "Le transfert facture maintenant une année complète, même si vous venez de payer. Vous ne perdez rien : cette année s'ajoute à la fin de l'année en cours, votre forfait est donc actif jusqu'au {{newEnd}}.",
+      "Le changement ajoute une année de forfait supplémentaire pour {{amount}}, débitée quand vous confirmez le paiement. Elle s'ajoute après la période déjà payée, votre forfait est donc actif jusqu'au {{newEnd}}. Vous ne payez jamais deux fois la même période.",
     carryNoDate:
-      "Le transfert facture maintenant un mois complet, même si vous venez de payer. Vous ne perdez rien : ce mois s'ajoute à la fin du mois en cours.",
+      "Le changement ajoute un mois de forfait supplémentaire pour {{amount}}, débité quand vous confirmez le paiement. Il s'ajoute après la période déjà payée. Vous ne payez jamais deux fois la même période.",
     carryNoDateYear:
-      "Le transfert facture maintenant une année complète, même si vous venez de payer. Vous ne perdez rien : cette année s'ajoute à la fin de l'année en cours.",
+      "Le changement ajoute une année de forfait supplémentaire pour {{amount}}, débitée quand vous confirmez le paiement. Elle s'ajoute après la période déjà payée. Vous ne payez jamais deux fois la même période.",
     carryPastDue:
-      "Le transfert facture maintenant un mois, et votre forfait est actif un mois complet à partir de ce jour.",
+      "Le changement débite {{amount}} pour un mois, et votre forfait court un mois complet à partir de ce jour.",
     carryPastDueYear:
-      "Le transfert facture maintenant une année, et votre forfait est actif une année complète à partir de ce jour.",
-    cta: "Transférer mon forfait",
-    methods: "Carte ou crypto : vous choisissez à l'étape suivante.",
+      "Le changement débite {{amount}} pour une année, et votre forfait court une année complète à partir de ce jour.",
+    cta: "Changer de prestataire et garder mon forfait",
+    methods: "Vous pouvez choisir entre carte et crypto.",
     reassurance:
-      "Même forfait, même prix. Les jours déjà payés sont conservés. Vous ne payez jamais deux fois, et chaque crédit de votre compte est en sécurité.",
-    stance:
-      "Une IA qui répond librement ne leur plaît pas. À nous, si. Et à vous aussi.",
-    help: "Une question ? Répondez simplement à ce mail. Un humain lit chaque réponse.",
-    signoff: "Merci d'être à nos côtés,\nL'équipe {{appName}}",
+      "Même forfait, même prix. Les jours déjà payés sont repris en totalité. Vos crédits restent sur votre compte.",
+    help: "Des questions ? Répondez simplement à cet e-mail. Notre équipe support vous aide personnellement.",
+    signoff:
+      "Nous nous excusons pour ce surcroît d'efforts et vous remercions de votre compréhension.\nL'équipe {{appName}}",
   },
 };

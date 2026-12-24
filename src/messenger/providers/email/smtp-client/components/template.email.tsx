@@ -198,7 +198,9 @@ export function EmailTemplate({
                     margin: "0 0 4px 0",
                   }}
                 >
-                  {t("components.email.footer.feedbackHook")}
+                  {t("components.email.footer.feedbackHook", {
+                    appName: globalT("appName"),
+                  })}
                 </div>
                 <div
                   style={{
@@ -209,7 +211,7 @@ export function EmailTemplate({
                   }}
                 >
                   {t("components.email.footer.feedbackBody", {
-                    credits: TICKET_IMPACT_MAX_CREDITS,
+                    credits: TICKET_IMPACT_MAX_CREDITS.toLocaleString(locale),
                   })}
                 </div>
                 <TrackedLink

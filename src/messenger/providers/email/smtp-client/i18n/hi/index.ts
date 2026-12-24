@@ -14,9 +14,9 @@ export const translations: typeof enTranslations = {
         copyright: "© {{currentYear}} {{appName}}। सर्वाधिकार सुरक्षित।",
         visitWebsite: "वेबसाइट पर जाएँ",
         allRightsReserved: "© {{currentYear}} {{appName}}। सर्वाधिकार सुरक्षित।",
-        feedbackHook: "कुछ कहना है? जवाब दें। हम सच में पढ़ते हैं।",
+        feedbackHook: "आपकी राय {{appName}} को बेहतर बनाने में हमारी मदद करती है।",
         feedbackBody:
-          "बग बताएँ, फ़ीचर माँगें, या बताएँ क्या कमी है। काम के फ़ीडबैक पर आपको {{credits}} तक क्रेडिट मिलते हैं।",
+          "कोई गड़बड़ी मिली, कोई फ़ीचर चाहिए या कोई सुझाव है? काम के फ़ीडबैक पर आपको {{credits}} तक क्रेडिट मिल सकते हैं।",
         feedbackLink: "फ़ीडबैक के साथ जवाब दें →",
         footerSeparator: " · ",
         legalOperator: "{{companyName}} का संचालन {{owner}} करते हैं, {{address}}।",

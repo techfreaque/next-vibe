@@ -94,8 +94,8 @@ describe("plan move notice email", () => {
       "ada@example.com",
     );
     const html = await render(jsx);
-    expect(subject).toContain(props.deadline);
-    expect(html).toContain("one full year now");
+    expect(subject).toContain(props.planName);
+    expect(html).toContain("one more year of your plan");
     expect(html).toContain(props.newEnd);
   });
 });

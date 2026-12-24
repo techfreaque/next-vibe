@@ -131,38 +131,39 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
-    subject: "Pindahkan paket {{appName}} Anda sebelum {{deadline}}",
+    subject: "Penting untuk paket {{planName}} Anda: ganti penyedia pembayaran",
     subjectPastDue:
-      "Perpanjangan {{appName}} gagal. Pindahkan paket Anda sekarang",
-    subjectNoDate: "Pindahkan paket {{appName}} agar tetap aktif",
+      "Penting untuk paket {{planName}} Anda: perpanjangan gagal, ganti penyedia pembayaran",
+    subjectNoDate:
+      "Penting untuk paket {{planName}} Anda: ganti penyedia pembayaran",
     previewText:
-      "Pembayaran kartu berhenti. Pindahkan paket {{planName}} dalam satu klik. Kredit Anda tetap utuh.",
-    headline: "Pindahkan paket agar tetap aktif.",
+      "Paket {{planName}} Anda tetap berjalan jika Anda mengganti penyedia pembayaran. Kredit Anda tetap ada di akun.",
+    headline: "Ganti penyedia pembayaran dan pertahankan paket Anda",
     greeting: "Hai {{privateName}},",
     intro:
-      "Pemroses kami berhenti menerima pembayaran kartu. Pindahkan paket {{planName}} dalam satu klik sebelum {{deadline}}. Jika paket berakhir, sisa kredit tetap ada di akun Anda.",
+      "Penyedia pembayaran kartu kami tidak lagi memproses pembayaran untuk {{appName}}. Agar paket {{planName}} tetap berjalan, pindah ke penyedia pembayaran baru sebelum {{deadline}}. Sampai saat itu, periode yang sudah Anda bayar berjalan seperti biasa. Tanpa pergantian, paket berakhir pada {{deadline}}. Kredit Anda tetap ada di akun.",
     introPastDue:
-      "Pemroses kami berhenti menerima pembayaran kartu sehingga perpanjangan terakhir gagal. Pindahkan paket {{planName}} sekarang untuk mengaktifkannya kembali. Kredit Anda tetap ada di akun.",
+      "Penyedia pembayaran kartu kami tidak lagi memproses pembayaran untuk {{appName}}, sehingga perpanjangan terakhir Anda gagal. Ganti penyedia pembayaran sekarang agar paket {{planName}} tetap berjalan. Jika tidak, paket berakhir. Kredit Anda tetap ada di akun.",
     introNoDate:
-      "Pemroses kami berhenti menerima pembayaran kartu. Pindahkan paket {{planName}} sebelum masa berbayar berakhir agar tetap aktif. Kredit Anda tetap ada di akun.",
+      "Penyedia pembayaran kartu kami tidak lagi memproses pembayaran untuk {{appName}}. Pindah ke penyedia pembayaran baru agar paket {{planName}} tetap berjalan. Tanpa pergantian, paket berakhir bersama periode yang sudah dibayar. Kredit Anda tetap ada di akun.",
     carry:
-      "Pemindahan akan menagih satu bulan penuh sekarang, meski Anda baru saja membayar. Tidak ada yang hangus: bulan tambahan itu disambungkan setelah periode aktif Anda berakhir, sehingga paket Anda berlaku hingga {{newEnd}}.",
+      "Saat berpindah, satu bulan tambahan paket Anda ditagih {{amount}} begitu Anda mengonfirmasi pembayaran. Bulan itu disambung setelah periode yang sudah dibayar, sehingga paket Anda berlaku hingga {{newEnd}}. Anda tidak pernah membayar dua kali untuk periode yang sama.",
     carryYear:
-      "Pemindahan akan menagih satu tahun penuh sekarang, meski Anda baru saja membayar. Tidak ada yang hangus: tahun tambahan itu disambungkan setelah periode aktif Anda berakhir, sehingga paket Anda berlaku hingga {{newEnd}}.",
+      "Saat berpindah, satu tahun tambahan paket Anda ditagih {{amount}} begitu Anda mengonfirmasi pembayaran. Tahun itu disambung setelah periode yang sudah dibayar, sehingga paket Anda berlaku hingga {{newEnd}}. Anda tidak pernah membayar dua kali untuk periode yang sama.",
     carryNoDate:
-      "Pemindahan akan menagih satu bulan penuh sekarang, meski Anda baru saja membayar. Tidak ada yang hangus: bulan tambahan itu disambungkan setelah periode aktif Anda berakhir.",
+      "Saat berpindah, satu bulan tambahan paket Anda ditagih {{amount}} begitu Anda mengonfirmasi pembayaran. Bulan itu disambung setelah periode yang sudah dibayar. Anda tidak pernah membayar dua kali untuk periode yang sama.",
     carryNoDateYear:
-      "Pemindahan akan menagih satu tahun penuh sekarang, meski Anda baru saja membayar. Tidak ada yang hangus: tahun tambahan itu disambungkan setelah periode aktif Anda berakhir.",
+      "Saat berpindah, satu tahun tambahan paket Anda ditagih {{amount}} begitu Anda mengonfirmasi pembayaran. Tahun itu disambung setelah periode yang sudah dibayar. Anda tidak pernah membayar dua kali untuk periode yang sama.",
     carryPastDue:
-      "Pemindahan menagih satu bulan sekarang, dan paket Anda langsung aktif selama satu bulan penuh sejak hari itu.",
+      "Saat berpindah, {{amount}} ditagih untuk satu bulan, dan paket Anda berlaku satu bulan penuh sejak hari itu.",
     carryPastDueYear:
-      "Pemindahan menagih satu tahun sekarang, dan paket Anda langsung aktif selama satu tahun penuh sejak hari itu.",
-    cta: "Pindahkan paket saya",
-    methods: "Kartu atau kripto: Anda pilih di langkah berikutnya.",
+      "Saat berpindah, {{amount}} ditagih untuk satu tahun, dan paket Anda berlaku satu tahun penuh sejak hari itu.",
+    cta: "Ganti penyedia pembayaran dan pertahankan paket",
+    methods: "Anda bisa memilih antara kartu dan kripto.",
     reassurance:
-      "Paket dan harganya tetap sama. Masa yang sudah dibayar tetap berlaku tanpa tagihan ganda, dan kredit Anda tetap utuh.",
-    stance: "Kami tetap menyediakan AI yang menjawab dengan bebas.",
-    help: "Ada pertanyaan? Balas email ini. Setiap pesan dibaca langsung oleh tim kami.",
-    signoff: "Terima kasih sudah berdiri bersama kami,\nTim {{appName}}",
+      "Paket sama, harga sama. Hari yang sudah Anda bayar dihitung penuh. Kredit Anda tetap ada di akun.",
+    help: "Ada pertanyaan? Balas saja email ini. Tim dukungan kami membantu Anda secara pribadi.",
+    signoff:
+      "Kami mohon maaf atas tambahan usaha ini dan berterima kasih atas pengertian Anda.\nTim {{appName}}",
   },
 };

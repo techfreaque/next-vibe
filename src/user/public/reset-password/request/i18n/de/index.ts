@@ -16,18 +16,19 @@ export const translations: typeof enTranslations = {
     submitting: "Senden...",
   },
   email: {
-    title: "Dein {{appName}} Passwort zurücksetzen",
-    subject: "Setz dein {{appName}} Passwort zurück",
+    title: "Setze dein {{appName}}-Passwort zurück",
+    subject: "Setze dein {{appName}}-Passwort zurück",
     previewText:
-      "Setz dein {{appName}} Passwort zurück. Der Link gilt {{hours}} Stunden.",
-    greeting: "Hey {{name}},",
+      "Setze dein {{appName}}-Passwort zurück. Der Link ist {{hours}} Stunden gültig.",
+    greeting: "Hallo {{name}},",
     requestInfo:
-      "Jemand will das Passwort für dein {{appName}} Konto zurücksetzen. Warst du das, klick auf den Button unten.",
+      "Für dein {{appName}}-Konto wurde eine Passwortzurücksetzung angefordert. Wenn du diese selbst veranlasst hast, kannst du über den folgenden Button ein neues Passwort festlegen.",
     buttonText: "Mein Passwort zurücksetzen",
-    expirationInfo:
-      "Der Link läuft in {{hours}} Stunden ab. Warst du das nicht, ignorier diese E-Mail. Dein Passwort bleibt, wie es ist.",
-    signoff: "Das {{appName}} Team",
-    promoText: "{{modelCount}} KI-Modelle. Unzensiert. Keine Belehrungen.",
+    expirationInfo: "Dieser Link ist {{hours}} Stunden gültig.",
+    ignoreTitle: "Du hast keine Passwortzurücksetzung angefordert?",
+    ignoreInfo:
+      "Dann kannst du diese E-Mail ignorieren. Dein bisheriges Passwort bleibt unverändert.",
+    signoff: "Dein {{appName}}-Team",
   },
   groups: {
     emailInput: {

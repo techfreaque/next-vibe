@@ -133,40 +133,39 @@ export const translations: typeof enTranslations = {
 
   email: {
     subject:
-      "Azione richiesta: sposta il tuo piano {{appName}} entro il {{deadline}}",
+      "Importante sul tuo piano {{planName}}: cambia gestore dei pagamenti",
     subjectPastDue:
-      "Azione richiesta: il rinnovo {{appName}} non è andato a buon fine. Sposta il piano ora",
+      "Importante sul tuo piano {{planName}}: rinnovo non riuscito, cambia gestore dei pagamenti",
     subjectNoDate:
-      "Azione richiesta: sposta il tuo piano {{appName}} per tenerlo",
+      "Importante sul tuo piano {{planName}}: cambia gestore dei pagamenti",
     previewText:
-      "Pagamenti con carta fermi. Un clic sposta il tuo piano {{planName}}. I crediti restano.",
-    headline: "Pagamenti con carta fermi. Sposta il piano per tenerlo.",
+      "Il tuo piano {{planName}} resta attivo se cambi gestore dei pagamenti. I tuoi crediti restano sul tuo account.",
+    headline: "Cambia gestore dei pagamenti e tieni il tuo piano",
     greeting: "Ciao {{privateName}},",
     intro:
-      "Il nostro gestore dei pagamenti con carta ha smesso di incassare per noi, quindi sposta il tuo piano {{planName}} con un clic entro il {{deadline}}. Altrimenti il piano termina il {{deadline}} e i tuoi crediti restano sul tuo account.",
+      "Il nostro gestore dei pagamenti con carta non elabora più pagamenti per {{appName}}. Per tenere il tuo piano {{planName}}, passa al nuovo gestore entro il {{deadline}}. Fino ad allora il periodo già pagato prosegue normalmente. Senza il cambio il piano termina il {{deadline}}. I tuoi crediti restano sul tuo account.",
     introPastDue:
-      "Il nostro gestore dei pagamenti con carta ha smesso di incassare per noi, per questo il tuo ultimo rinnovo non è andato a buon fine. Sposta il tuo piano {{planName}} con un clic adesso, altrimenti termina e sul tuo account restano solo i crediti.",
+      "Il nostro gestore dei pagamenti con carta non elabora più pagamenti per {{appName}}, per questo il tuo ultimo rinnovo non è riuscito. Cambia gestore ora per tenere il tuo piano {{planName}}. Altrimenti termina. I tuoi crediti restano sul tuo account.",
     introNoDate:
-      "Il nostro gestore dei pagamenti con carta ha smesso di incassare per noi, quindi sposta il tuo piano {{planName}} con un clic per tenerlo. Altrimenti il piano termina con il periodo già pagato e i tuoi crediti restano sul tuo account.",
+      "Il nostro gestore dei pagamenti con carta non elabora più pagamenti per {{appName}}. Passa al nuovo gestore per tenere il tuo piano {{planName}}. Senza il cambio termina con il periodo pagato. I tuoi crediti restano sul tuo account.",
     carry:
-      "Spostare addebita subito un mese intero, anche se hai appena pagato. Non perdi nulla: quel mese si aggiunge dopo la fine di quello attuale, quindi il tuo piano dura fino al {{newEnd}}.",
+      "Con il cambio si aggiunge un altro mese del tuo piano per {{amount}}, addebitato quando confermi il pagamento. Si aggiunge dopo il periodo già pagato, quindi il tuo piano dura fino al {{newEnd}}. Non paghi mai due volte lo stesso periodo.",
     carryYear:
-      "Spostare addebita subito un anno intero, anche se hai appena pagato. Non perdi nulla: quell'anno si aggiunge dopo la fine di quello attuale, quindi il tuo piano dura fino al {{newEnd}}.",
+      "Con il cambio si aggiunge un altro anno del tuo piano per {{amount}}, addebitato quando confermi il pagamento. Si aggiunge dopo il periodo già pagato, quindi il tuo piano dura fino al {{newEnd}}. Non paghi mai due volte lo stesso periodo.",
     carryNoDate:
-      "Spostare addebita subito un mese intero, anche se hai appena pagato. Non perdi nulla: quel mese si aggiunge dopo la fine di quello attuale.",
+      "Con il cambio si aggiunge un altro mese del tuo piano per {{amount}}, addebitato quando confermi il pagamento. Si aggiunge dopo il periodo già pagato. Non paghi mai due volte lo stesso periodo.",
     carryNoDateYear:
-      "Spostare addebita subito un anno intero, anche se hai appena pagato. Non perdi nulla: quell'anno si aggiunge dopo la fine di quello attuale.",
+      "Con il cambio si aggiunge un altro anno del tuo piano per {{amount}}, addebitato quando confermi il pagamento. Si aggiunge dopo il periodo già pagato. Non paghi mai due volte lo stesso periodo.",
     carryPastDue:
-      "Spostare addebita subito un mese, e il tuo piano dura un mese intero da quel giorno.",
+      "Con il cambio vengono addebitati {{amount}} per un mese, e il tuo piano dura un mese intero da quel giorno.",
     carryPastDueYear:
-      "Spostare addebita subito un anno, e il tuo piano dura un anno intero da quel giorno.",
-    cta: "Sposta il mio piano",
-    methods: "Carta o crypto: scegli al passo successivo.",
+      "Con il cambio vengono addebitati {{amount}} per un anno, e il tuo piano dura un anno intero da quel giorno.",
+    cta: "Cambia gestore e tieni il mio piano",
+    methods: "Puoi scegliere tra carta e crypto.",
     reassurance:
-      "Stesso piano, stesso prezzo. I giorni già pagati restano tuoi. Non paghi mai due volte, e ogni credito sul tuo account è al sicuro.",
-    stance:
-      "A loro un'AI che risponde liberamente non piace. A noi sì. E anche a te.",
-    help: "Domande? Rispondi a questa mail. Ogni risposta la legge una persona.",
-    signoff: "Grazie di essere dalla nostra parte,\nIl team di {{appName}}",
+      "Stesso piano, stesso prezzo. I giorni già pagati vengono riportati per intero. I tuoi crediti restano sul tuo account.",
+    help: "Domande? Rispondi semplicemente a questa e-mail. Il nostro supporto ti aiuta di persona.",
+    signoff:
+      "Ci scusiamo per il lavoro in più e ti ringraziamo per la comprensione.\nIl team di {{appName}}",
   },
 };

@@ -15,10 +15,9 @@ export const translations: typeof enTranslations = {
         visitWebsite: "Website besuchen",
         allRightsReserved:
           "© {{currentYear}} {{appName}}. Alle Rechte vorbehalten.",
-        feedbackHook:
-          "Etwas zu sagen? Einfach antworten. Wir lesen es wirklich.",
+        feedbackHook: "Deine Meinung hilft uns, {{appName}} zu verbessern.",
         feedbackBody:
-          "Fehler melden, Funktion wünschen oder sagen, was fehlt. Nützliches Feedback bringt dir bis zu {{credits}} Credits.",
+          "Du hast einen Fehler entdeckt, vermisst eine Funktion oder hast einen Verbesserungsvorschlag? Für hilfreiches Feedback kannst du bis zu {{credits}} Credits erhalten.",
         feedbackLink: "Feedback senden →",
         footerSeparator: " · ",
         legalOperator:

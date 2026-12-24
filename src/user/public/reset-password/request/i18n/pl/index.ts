@@ -22,12 +22,13 @@ export const translations: typeof enTranslations = {
       "Zresetuj hasło {{appName}} - link ważny przez {{hours}} godziny.",
     greeting: "Hej {{name}},",
     requestInfo:
-      "Ktoś poprosił o zresetowanie hasła do Twojego konta {{appName}}. Jeśli to byłeś Ty, kliknij przycisk poniżej.",
+      "Dla Twojego konta {{appName}} poproszono o reset hasła. Jeśli zrobiłeś to Ty, użyj przycisku poniżej, aby ustawić nowe hasło.",
     buttonText: "Zresetuj moje hasło",
-    expirationInfo:
-      "Link wygasa za {{hours}} godziny. Jeśli nie prosiłeś o reset, zignoruj tę wiadomość - hasło pozostaje bez zmian.",
+    expirationInfo: "Ten link jest ważny przez {{hours}} godz.",
+    ignoreTitle: "Nie prosiłeś o reset hasła?",
+    ignoreInfo:
+      "Wtedy zignoruj tę wiadomość. Twoje obecne hasło się nie zmieni.",
     signoff: "Zespół {{appName}}",
-    promoText: "{{modelCount}} modeli AI. Bez cenzury. Bez kazań.",
   },
   groups: {
     emailInput: {

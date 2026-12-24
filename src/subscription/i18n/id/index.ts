@@ -593,29 +593,31 @@ export const translations: typeof enTranslations = {
       activeBadge: "Aktif",
       greeting: "Halo, {{privateName}}!",
       intro:
-        "Langganan {{appName}} Anda sudah aktif. Pakai {{subscriptionCredits}} kredit tiap bulan untuk semua model, termasuk model tanpa sensor. Tak ada batas harian dan Anda tak perlu menjelaskan pilihan.",
+        "Langganan {{appName}} Anda sudah aktif. Mulai sekarang semua {{modelCount}} model AI bisa Anda pakai.",
       models: {
-        title: "{{modelCount}} model dalam 3 kategori",
+        title: "{{modelCount}} model AI dalam tiga kategori",
+        sample: "Sebagian model yang tersedia:",
         mainstream: "Arus utama",
+        mainstreamHint: "Model AI dari penyedia ternama.",
         open: "Sumber terbuka",
+        openHint: "Model AI dengan bobot yang tersedia untuk umum.",
         uncensored: "Tanpa sensor",
+        uncensoredHint: "Model AI dengan batasan konten yang lebih sedikit.",
       },
       included: {
-        title: "Yang Anda dapat tiap bulan",
+        title: "Langganan Anda mencakup:",
         credits:
           "{{subscriptionCredits}} kredit per bulan (otomatis diperbarui)",
-        models: "Akses ke semua {{modelCount}} model AI",
         nolimits: "Tanpa batas harian. Pakai kredit kapan saja.",
-        uncensored: "Model tanpa sensor yang tidak menolak permintaan",
-        packs: "Bisa beli paket kredit tambahan yang berlaku selamanya",
-        cancel: "Batalkan kapan saja tanpa perlu memberi alasan",
+        uncensored:
+          "Akses ke model AI tanpa sensor untuk pertanyaan kontroversial, diskusi kritis, dan topik tabu",
+        cancel: "Berhenti kapan saja lewat pengaturan akun",
       },
       cta: "Mulai mengobrol",
       packs: {
-        title: "Butuh tambahan kredit?",
+        title: "Kredit tambahan, kapan saja tersedia",
         description:
-          "Kredit hampir habis sebelum paket diperpanjang? Isi ulang kapan saja dengan {{packCredits}} kredit seharga {{packPrice}}. Kredit tambahan tidak kedaluwarsa dan berlaku di luar jatah bulanan Anda.",
-        cta: "Beli paket kredit",
+          "Jika butuh kredit tambahan, Anda bisa membeli {{packCredits}} kredit seharga {{packPrice}} kapan saja. Kredit ini menambah saldo bulanan dan tidak kedaluwarsa.",
       },
       manage: "Kelola atau batalkan langganan kapan saja lewat",
       manageLink: "pengaturan akun Anda",

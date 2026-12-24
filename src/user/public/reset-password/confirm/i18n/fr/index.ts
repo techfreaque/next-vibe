@@ -11,14 +11,16 @@ export const translations: typeof enTranslations = {
     title: "Mot de passe réinitialisé",
     subject: "Votre mot de passe a été réinitialisé - {{appName}}",
     previewText:
-      "Votre mot de passe {{appName}} a été réinitialisé. Connectez-vous et discutez avec {{modelCount}} modèles d'IA.",
+      "Votre mot de passe {{appName}} a été réinitialisé. Vous pouvez vous connecter.",
     greeting: "Bonjour {{name}},",
     successMessage:
-      "Votre mot de passe a été réinitialisé. Tout est prêt : connectez-vous et reprenez là où vous vous étiez arrêté.",
+      "Votre mot de passe a bien été réinitialisé. Vous pouvez vous connecter dès maintenant avec le nouveau.",
+    securityTitle:
+      "Vous n'avez pas réinitialisé votre mot de passe vous-même ?",
     loginButton: "Se connecter à {{appName}}",
-    promoText: "{{modelCount}} modèles d'IA. Sans censure. Sans sermons.",
     securityWarning:
-      "Vous n'avez pas réinitialisé votre mot de passe ? Contactez immédiatement le support : votre compte est peut-être menacé.",
+      "Contactez sans attendre notre support pour protéger votre compte.",
+    supportButton: "Contacter le support",
   },
   groups: {
     verification: {

@@ -593,29 +593,31 @@ export const translations: typeof enTranslations = {
       activeBadge: "Aktywna",
       greeting: "Hej {{privateName}},",
       intro:
-        "Twoja subskrypcja {{appName}} jest potwierdzona i gotowa. Masz {{subscriptionCredits}} kredytów co miesiąc na wszystkie modele. Bez dziennych limitów, modele bez cenzury w cenie, bez tłumaczenia się.",
+        "Twoja subskrypcja {{appName}} jest aktywna. Od teraz masz do dyspozycji wszystkie {{modelCount}} modeli AI.",
       models: {
-        title: "{{modelCount}} modeli, 3 kategorie",
+        title: "{{modelCount}} modeli AI w trzech kategoriach",
+        sample: "Wybrane z dostępnych modeli:",
         mainstream: "Główny nurt",
+        mainstreamHint: "Modele AI znanych dostawców.",
         open: "Open Source",
+        openHint: "Modele AI z publicznie dostępnymi wagami.",
         uncensored: "Niecenzurowane",
+        uncensoredHint: "Modele AI z mniejszymi ograniczeniami treści.",
       },
       included: {
-        title: "Co dostajesz każdego miesiąca:",
+        title: "Twoja subskrypcja obejmuje:",
         credits:
           "{{subscriptionCredits}} kredytów miesięcznie (automatyczne odnowienie)",
-        models: "Dostęp do wszystkich {{modelCount}} modeli AI",
         nolimits: "Bez dziennych limitów. Używasz kredytów, kiedy chcesz",
-        uncensored: "Modele bez cenzury i bez odmów",
-        packs: "Kupuj dodatkowe pakiety creditów, które nigdy nie wygasają",
-        cancel: "Anuluj w dowolnym momencie, bez pytań",
+        uncensored:
+          "Dostęp do niecenzurowanych modeli AI do kontrowersyjnych pytań, krytycznych dyskusji i tematów tabu",
+        cancel: "Możesz anulować w każdej chwili w ustawieniach konta",
       },
       cta: "Zacznij rozmawiać",
       packs: {
-        title: "Potrzebujesz więcej kredytów?",
+        title: "Dodatkowe kredyty, dostępne w każdej chwili",
         description:
-          "Kredyty kończą się przed odnowieniem? Doładuj kiedy chcesz: {{packPrice}} za {{packCredits}} kredytów. Pakiety nigdy nie wygasają i dochodzą do miesięcznych kredytów.",
-        cta: "Kup pakiet kredytów",
+          "Jeśli potrzebujesz dodatkowych kredytów, możesz w każdej chwili kupić {{packCredits}} kredytów za {{packPrice}}. Dodają się do miesięcznego salda i nie wygasają.",
       },
       manage: "Zarządzaj lub anuluj subskrypcję w dowolnym momencie w",
       manageLink: "ustawieniach konta",

@@ -40,7 +40,10 @@ import { createTrackingContext } from "../../../messenger/providers/email/smtp-c
 import { EmailSendingRepository } from "../../../messenger/providers/email/smtp-client/email-sending/repository";
 import type { SmtpAccountOverride } from "../../../messenger/providers/email/smtp-client/repository";
 import { PaymentProvider } from "../../../payment/enum";
-import { getTierProductForPlan } from "../../../products/repository-client";
+import {
+  getSubscriptionTiers,
+  getTierProductForPlan,
+} from "../../../products/repository-client";
 import { subscriptions } from "../../db";
 import {
   BillingInterval,
@@ -89,6 +92,21 @@ interface NoticeRecipient {
   reminderDue: boolean;
 }
 
+/** What one new period costs: the checkout's list price in the recipient's locale. */
+function noticeAmountLabel(
+  recipient: Pick<NoticeRecipient, "locale" | "planId" | "billingInterval">,
+): string {
+  const tier = getSubscriptionTiers(recipient.locale).find(
+    (entry) => entry.planId === recipient.planId,
+  );
+  if (!tier) {
+    return "";
+  }
+  return recipient.billingInterval === BillingInterval.YEARLY
+    ? (tier.yearlyPriceLabel ?? "")
+    : tier.priceLabel;
+}
+
 /** Links and labels of one recipient's mail, in their own locale. */
 export function buildNoticeProps(
   recipient: Pick<
@@ -119,6 +137,7 @@ export function buildNoticeProps(
       ? formatSimpleDate(recipient.deadline, recipient.locale)
       : "",
     newEnd: newEnd ? formatSimpleDate(newEnd, recipient.locale) : "",
+    amount: noticeAmountLabel(recipient),
     yearly: recipient.billingInterval === BillingInterval.YEARLY,
     pastDue,
     switchUrl: `${appUrl}/${recipient.locale}/subscription/overview#${PROVIDER_SWITCH_ANCHOR}`,
@@ -396,6 +415,7 @@ export class PlanMoveNoticeRepository {
       subject: t(planMoveNoticeSubjectKey(props), {
         appName,
         deadline: props.deadline,
+        planName: props.planName,
       }),
       jsx: planMoveNoticeEmailTemplate.component({
         props,

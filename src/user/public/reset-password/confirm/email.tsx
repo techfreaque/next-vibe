@@ -5,8 +5,6 @@
 import { Button } from "@react-email/button";
 import { Section } from "@react-email/section";
 import { Text } from "@react-email/text";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -19,6 +17,7 @@ import { UserRepository } from "next-vibe/identity/user/repository";
 import type { ReactElement } from "react";
 import { z } from "zod";
 
+import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import {
@@ -41,7 +40,6 @@ import { scopedTranslation as confirmScopedTranslation } from "./i18n";
 const passwordResetConfirmPropsSchema = z.object({
   publicName: z.string(),
   userId: z.string(),
-  totalModelCount: z.number(),
 });
 
 type PasswordResetConfirmProps = z.infer<
@@ -75,12 +73,10 @@ function PasswordResetConfirmEmail({
     <EmailTemplate
       locale={locale}
       title={t("email.title")}
-      previewText={t("email.previewText", {
-        appName,
-        modelCount: props.totalModelCount,
-      })}
+      previewText={t("email.previewText", { appName })}
       recipientEmail={recipientEmail}
       tracking={tracking}
+      showFeedback={false}
     >
       <Text
         style={{
@@ -123,27 +119,47 @@ function PasswordResetConfirmEmail({
 
       <Text
         style={{
-          fontSize: "14px",
+          fontSize: "15px",
+          fontWeight: "700",
           lineHeight: "1.5",
-          color: "#6b7280",
+          color: "#111827",
           borderTop: "1px solid #e5e7eb",
           paddingTop: "20px",
-          marginBottom: "8px",
+          marginBottom: "4px",
         }}
       >
-        {t("email.promoText", { modelCount: props.totalModelCount })}
+        {t("email.securityTitle")}
       </Text>
 
       <Text
         style={{
-          fontSize: "13px",
+          fontSize: "14px",
           lineHeight: "1.5",
-          color: "#9ca3af",
-          fontStyle: "italic",
+          color: "#6b7280",
+          marginTop: "0",
+          marginBottom: "16px",
         }}
       >
         {t("email.securityWarning")}
       </Text>
+
+      <Section style={{ textAlign: "center", marginBottom: "8px" }}>
+        <Button
+          href={`mailto:${contactClientRepository.getSupportEmail(locale)}`}
+          style={{
+            backgroundColor: "#ffffff",
+            border: "1.5px solid #4f46e5",
+            borderRadius: "6px",
+            color: "#4f46e5",
+            fontSize: "14px",
+            fontWeight: "600",
+            padding: "10px 24px",
+            textDecoration: "none",
+          }}
+        >
+          {t("email.supportButton")}
+        </Button>
+      </Section>
     </EmailTemplate>
   );
 }
@@ -191,7 +207,6 @@ export const passwordResetConfirmEmailTemplate: EmailTemplateDefinition<
   exampleProps: {
     publicName: "Max Mustermann",
     userId: "example-user-id-123",
-    totalModelCount: 42,
   },
   render: async ({ requestData, locale, logger }) => {
     logger.debug("Rendering password reset confirmation email", {
@@ -221,10 +236,6 @@ export const passwordResetConfirmEmailTemplate: EmailTemplateDefinition<
     const templateProps: PasswordResetConfirmProps = {
       publicName: user.publicName,
       userId: user.id,
-      totalModelCount: getAvailableChatModelCount(
-        false,
-        await getEnvAvailability(),
-      ),
     };
 
     return success({

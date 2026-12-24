@@ -22,12 +22,13 @@ export const translations: typeof enTranslations = {
       "Restablece tu contraseña de {{appName}}. El enlace es válido por {{hours}} horas.",
     greeting: "Hola, {{name}}:",
     requestInfo:
-      "Recibimos una solicitud para restablecer la contraseña de tu cuenta de {{appName}}. Si la enviaste tú, usa el botón de abajo.",
+      "Se ha solicitado restablecer la contraseña de tu cuenta de {{appName}}. Si lo pediste tú, usa el botón de abajo para elegir una contraseña nueva.",
     buttonText: "Restablecer mi contraseña",
-    expirationInfo:
-      "El enlace vence en {{hours}} horas. Si no hiciste la solicitud, ignora este correo. Tu contraseña sigue siendo la misma.",
+    expirationInfo: "Este enlace es válido durante {{hours}} horas.",
+    ignoreTitle: "¿No pediste restablecer la contraseña?",
+    ignoreInfo:
+      "Entonces puedes ignorar este correo. Tu contraseña actual no cambia.",
     signoff: "El equipo de {{appName}}",
-    promoText: "{{modelCount}} modelos de IA. Sin censura. Sin sermones.",
   },
   groups: {
     emailInput: {

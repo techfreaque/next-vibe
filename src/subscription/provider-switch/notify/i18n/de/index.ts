@@ -134,40 +134,39 @@ export const translations: typeof enTranslations = {
 
   email: {
     subject:
-      "Handlungsbedarf: Zieh dein {{appName}}-Abo bis zum {{deadline}} um",
+      "Wichtige Information zu deinem {{planName}}-Abo: Zahlungsanbieter wechseln",
     subjectPastDue:
-      "Handlungsbedarf: Deine {{appName}}-Verlängerung ist fehlgeschlagen. Zieh dein Abo jetzt um",
+      "Wichtige Information zu deinem {{planName}}-Abo: Verlängerung fehlgeschlagen, Zahlungsanbieter wechseln",
     subjectNoDate:
-      "Handlungsbedarf: Zieh dein {{appName}}-Abo um, damit es bleibt",
+      "Wichtige Information zu deinem {{planName}}-Abo: Zahlungsanbieter wechseln",
     previewText:
-      "Kartenzahlungen gestoppt. Ein Klick zieht dein {{planName}}-Abo um. Deine Credits bleiben.",
-    headline: "Kartenzahlungen gestoppt. Zieh dein Abo um, damit es bleibt.",
+      "Dein {{planName}}-Abo bleibt, wenn du den Zahlungsanbieter wechselst. Deine Credits bleiben auf deinem Konto.",
+    headline: "Zahlungsanbieter wechseln und Abo behalten",
     greeting: "Hallo {{privateName}},",
     intro:
-      "Unser Kartenzahlungsanbieter nimmt für uns keine Zahlungen mehr an, also zieh dein {{planName}}-Abo bis zum {{deadline}} mit einem Klick um. Sonst endet das Abo am {{deadline}}, deine Credits bleiben aber auf deinem Konto.",
+      "Unser bisheriger Kartenzahlungsanbieter verarbeitet keine weiteren Zahlungen für {{appName}}. Damit du dein {{planName}}-Abo weiter nutzen kannst, wechsle bitte bis zum {{deadline}} zum neuen Zahlungsanbieter. Bis dahin läuft dein bezahlter Zeitraum normal weiter. Ohne Wechsel endet dein Abo am {{deadline}}. Deine Credits bleiben auf deinem Konto.",
     introPastDue:
-      "Unser Kartenzahlungsanbieter nimmt für uns keine Zahlungen mehr an, deshalb ist deine letzte Verlängerung fehlgeschlagen. Zieh dein {{planName}}-Abo jetzt mit einem Klick um, sonst endet es und nur deine Credits bleiben auf deinem Konto.",
+      "Unser bisheriger Kartenzahlungsanbieter verarbeitet keine weiteren Zahlungen für {{appName}}, deshalb ist deine letzte Verlängerung fehlgeschlagen. Wechsle bitte jetzt den Zahlungsanbieter, damit du dein {{planName}}-Abo behältst. Sonst endet es. Deine Credits bleiben auf deinem Konto.",
     introNoDate:
-      "Unser Kartenzahlungsanbieter nimmt für uns keine Zahlungen mehr an, also zieh dein {{planName}}-Abo mit einem Klick um, damit es bleibt. Sonst endet das Abo mit der bezahlten Laufzeit, deine Credits bleiben aber auf deinem Konto.",
+      "Unser bisheriger Kartenzahlungsanbieter verarbeitet keine weiteren Zahlungen für {{appName}}. Wechsle bitte zum neuen Zahlungsanbieter, damit du dein {{planName}}-Abo behältst. Ohne Wechsel endet es mit dem bezahlten Zeitraum. Deine Credits bleiben auf deinem Konto.",
     carry:
-      "Beim Umziehen wird jetzt ein voller Monat berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Der Monat kommt nach deinem aktuellen dazu, dein Abo läuft bis zum {{newEnd}}.",
+      "Beim Wechsel wird ein zusätzlicher Abo-Monat für {{amount}} berechnet, sobald du die Zahlung bestätigst. Er wird an deinen bereits bezahlten Zeitraum angehängt, dein Abo läuft dadurch bis zum {{newEnd}}. Für denselben Zeitraum zahlst du nie doppelt.",
     carryYear:
-      "Beim Umziehen wird jetzt ein volles Jahr berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Das Jahr kommt nach deinem aktuellen dazu, dein Abo läuft bis zum {{newEnd}}.",
+      "Beim Wechsel wird ein zusätzliches Abo-Jahr für {{amount}} berechnet, sobald du die Zahlung bestätigst. Es wird an deinen bereits bezahlten Zeitraum angehängt, dein Abo läuft dadurch bis zum {{newEnd}}. Für denselben Zeitraum zahlst du nie doppelt.",
     carryNoDate:
-      "Beim Umziehen wird jetzt ein voller Monat berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Der Monat kommt nach deinem aktuellen dazu.",
+      "Beim Wechsel wird ein zusätzlicher Abo-Monat für {{amount}} berechnet, sobald du die Zahlung bestätigst. Er wird an deinen bereits bezahlten Zeitraum angehängt. Für denselben Zeitraum zahlst du nie doppelt.",
     carryNoDateYear:
-      "Beim Umziehen wird jetzt ein volles Jahr berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Das Jahr kommt nach deinem aktuellen dazu.",
+      "Beim Wechsel wird ein zusätzliches Abo-Jahr für {{amount}} berechnet, sobald du die Zahlung bestätigst. Es wird an deinen bereits bezahlten Zeitraum angehängt. Für denselben Zeitraum zahlst du nie doppelt.",
     carryPastDue:
-      "Beim Umziehen wird jetzt ein Monat berechnet, und ab diesem Tag läuft dein Abo einen vollen Monat.",
+      "Beim Wechsel werden {{amount}} für einen Abo-Monat berechnet. Ab diesem Tag läuft dein Abo einen vollen Monat.",
     carryPastDueYear:
-      "Beim Umziehen wird jetzt ein Jahr berechnet, und ab diesem Tag läuft dein Abo ein volles Jahr.",
-    cta: "Mein Abo umziehen",
-    methods: "Karte oder Krypto: Du wählst im nächsten Schritt.",
+      "Beim Wechsel werden {{amount}} für ein Abo-Jahr berechnet. Ab diesem Tag läuft dein Abo ein volles Jahr.",
+    cta: "Zahlungsanbieter wechseln und Abo behalten",
+    methods: "Du kannst zwischen Kartenzahlung und Kryptowährung wählen.",
     reassurance:
-      "Gleiches Abo, gleicher Preis. Bereits bezahlte Tage werden übernommen. Doppelt zahlst du nie, und jedes Credit auf deinem Konto ist sicher.",
-    stance:
-      "Eine KI, die frei antwortet, passt ihnen nicht. Uns schon. Dir auch.",
-    help: "Fragen? Antworte einfach auf diese Mail. Ein Mensch liest jede einzelne.",
-    signoff: "Danke, dass du hinter uns stehst,\nDein {{appName}}-Team",
+      "Dein Abo und der Preis bleiben gleich. Bereits bezahlte Tage werden vollständig übernommen. Deine Credits bleiben auf deinem Konto.",
+    help: "Fragen? Antworte einfach auf diese Mail. Unser Support-Team hilft dir persönlich weiter.",
+    signoff:
+      "Wir entschuldigen uns für den zusätzlichen Aufwand und danken dir für dein Verständnis.\nDein {{appName}}-Team",
   },
 };

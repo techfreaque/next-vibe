@@ -22,12 +22,12 @@ export const translations: typeof enTranslations = {
       "Redefina sua senha da {{appName}}. O link vale por {{hours}} horas.",
     greeting: "Oi, {{name}}!",
     requestInfo:
-      "Alguém pediu para redefinir a senha da sua conta na {{appName}}. Se foi você, clique no botão abaixo.",
+      "Foi solicitada a redefinição da senha da sua conta {{appName}}. Se foi você, use o botão abaixo para definir uma nova senha.",
     buttonText: "Redefinir minha senha",
-    expirationInfo:
-      "O link expira em {{hours}} horas. Se você não fez esse pedido, ignore o e-mail. Sua senha continua a mesma.",
+    expirationInfo: "Este link é válido por {{hours}} horas.",
+    ignoreTitle: "Você não pediu a redefinição da senha?",
+    ignoreInfo: "Então ignore este e-mail. Sua senha atual continua a mesma.",
     signoff: "Equipe da {{appName}}",
-    promoText: "{{modelCount}} modelos de IA. Sem censura. Sem sermão.",
   },
   groups: {
     emailInput: {
