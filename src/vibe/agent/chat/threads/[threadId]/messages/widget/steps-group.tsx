@@ -149,7 +149,7 @@ function TimelineItem({
   children: ReactNode;
 }): JSX.Element {
   return (
-    <Div className="relative">
+    <Div className="relative min-w-0">
       <Div className="absolute -left-[27px] top-0.5 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground">
         {icon}
       </Div>
@@ -186,7 +186,7 @@ function Timeline({
         if (step.kind === "thinking") {
           return (
             <TimelineItem key={step.key} icon={<Brain className="h-3 w-3" />}>
-              <Div className="whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">
+              <Div className="min-w-0 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">
                 {step.text || t("widget.steps.thinking")}
               </Div>
             </TimelineItem>

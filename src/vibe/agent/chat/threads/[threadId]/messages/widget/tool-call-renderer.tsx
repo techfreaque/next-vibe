@@ -1028,7 +1028,7 @@ export function ToolCallRenderer({
         <CollapsibleTrigger asChild>
           <Div
             className={cn(
-              "flex items-center justify-between p-3 cursor-pointer",
+              "flex flex-wrap items-center justify-between gap-x-2 gap-y-1 p-3 cursor-pointer",
               "hover:bg-accent transition-colors",
             )}
           >
@@ -1070,8 +1070,8 @@ export function ToolCallRenderer({
               )}
             </Div>
 
-            {/* Status Badge */}
-            <Div className="flex items-center gap-2">
+            {/* Status Badge: wraps below the title at narrow widths */}
+            <Div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
               {/* Copy JSON button - when expanded and any data is available */}
               {isOpen && (hasResult || hasError || toolCall.args) && (
                 <Div
