@@ -59,16 +59,16 @@ export const translations: typeof enTranslations = {
       "Die E-Mail-Adresse, die vom Newsletter abgemeldet werden soll",
     placeholder: "benutzer@beispiel.de",
     unsubscribe: {
-      title: "Vom Newsletter abmelden",
+      title: "Deine Abmeldung vom Newsletter wurde bestätigt",
       preview: "Du wurdest erfolgreich von unserem Newsletter abgemeldet",
       greeting: "Hallo,",
       confirmation:
-        "Wir haben {{email}} erfolgreich von unserem Newsletter abgemeldet.",
+        "Deine E-Mail-Adresse {{email}} wurde erfolgreich von unserem Newsletter abgemeldet. Du erhältst künftig keine Newsletter mehr von uns.",
       resubscribe_info:
-        "Falls du deine Meinung änderst, kannst du dich jederzeit auf unserer Website wieder anmelden.",
-      resubscribe_button: "Wieder anmelden",
+        "Du möchtest zu einem späteren Zeitpunkt wieder Neuigkeiten von unbottled.ai erhalten? Du kannst dich jederzeit erneut für unseren Newsletter anmelden.",
+      resubscribe_button: "Erneut zum Newsletter anmelden",
       support_message: "Bei Fragen schreib uns einfach.",
-      subject: "Newsletter-Abmeldung bestätigt",
+      subject: "Deine Abmeldung vom unbottled.ai-Newsletter wurde bestätigt",
       admin_unsubscribe_notification: {
         title: "Newsletter Abmelde-Benachrichtigung",
         preview: "Ein Nutzer hat sich vom Newsletter abgemeldet",

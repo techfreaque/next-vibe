@@ -176,28 +176,31 @@ export const translations: typeof enTranslations = {
     welcome: {
       title: "IA sem censura, zero sermão. Você está na lista.",
       subject: "Você entrou: novos modelos de IA sem censura primeiro",
-      preview:
-        "Novos modelos sem censura e novidades reais. Sem spam nem enrolação.",
+      confirm_subject:
+        "Confirme sua inscrição na newsletter e garanta {{bonusCredits}} créditos extras por mês",
+      preview: "Modelos novos, comparações e novidades sobre recursos.",
       greeting_with_name: "Olá {{name}},",
       greeting: "Olá,",
       message:
-        "As IAs mainstream apertam os filtros cada vez mais. Na newsletter do {{appName}}, você fica sabendo primeiro quando chegam novos modelos sem censura e o que realmente lançamos.",
+        "Quais modelos de IA novos estão disponíveis? Em que eles diferem? Quais respondem também a perguntas polêmicas? A newsletter do {{appName}} conta o que muda na plataforma e o que isso significa para você.",
       what_to_expect: "O que você recebe:",
       benefit_1:
         "Novos modelos sem censura e de código aberto assim que entram no ar",
       benefit_2:
         "Testes diretos: onde as IAs mainstream bloqueiam e as nossas respondem",
-      benefit_3: "Mudanças reais no produto, sem papo de marketing",
-      benefit_4: "Acesso antecipado a novos recursos do chat",
+      benefit_3: "Novidades sobre modelos e recursos",
+      benefit_4: "Avisos sobre novos recursos do chat",
       frequency:
-        "Só escrevemos quando há algo que realmente vale a leitura. Sem spam, cancele em um clique.",
+        "Você recebe a newsletter quando há novidades relevantes. Pode cancelar a inscrição a qualquer momento com um clique.",
       unsubscribe_text: "Não quer mais receber estes e-mails?",
       unsubscribe_link: "Cancelar inscrição",
       confirm_title:
-        "Falta um clique: +{{bonusCredits}} créditos grátis todo mês",
+        "Sua vantagem: {{bonusCredits}} créditos grátis a mais todo mês",
       confirm_text:
-        "Confirme este endereço. Com uma conta grátis, você recebe {{bonusCredits}} créditos extras todo mês enquanto continuar inscrito.",
-      confirm_button: "Confirmar e pegar +{{bonusCredits}} créditos",
+        "Com uma conta grátis e a newsletter ativa, você recebe {{bonusCredits}} créditos grátis extras todo mês, {{totalCredits}} no total. Confirme agora sua inscrição na newsletter.",
+      confirm_button: "Confirmar newsletter e garantir créditos extras",
+      confirm_ignore:
+        "Não se inscreveu na nossa newsletter? Pode ignorar este e-mail.",
     },
     admin_notification: {
       title: "Nova assinatura da newsletter",

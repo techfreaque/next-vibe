@@ -1109,14 +1109,14 @@ export const translations: typeof enTranslations = {
     },
   },
   emailChange: {
-    subject: "Potwierdź nowy e-mail w {{appName}}",
-    title: "Potwierdź nowy e-mail",
+    subject: "Potwierdź nowy adres e-mail w {{appName}}",
+    title: "Potwierdź nowy adres e-mail",
     previewText: "Jedno kliknięcie i {{appName}} używa tego adresu.",
     greeting: "Cześć {{name}},",
-    body: "Chcesz przenieść logowanie do {{appName}} na ten adres. Potwierdź poniżej. Do tego czasu Twoje konto zostaje przy {{current}}.",
-    button: "Potwierdź nowy e-mail",
+    body: "Poprosiłeś o zmianę adresu e-mail konta {{appName}}. Potwierdź nowy adres, aby zakończyć zmianę. Do tego czasu z kontem pozostaje powiązany dotychczasowy adres.",
+    button: "Potwierdź nowy adres e-mail",
     expiry:
-      "Link działa przez {{days}} dni. To nie Ty? Zignoruj tę wiadomość, nic się nie zmieni.",
+      "Ten link jest ważny przez {{days}} dni. Nie prosiłeś o tę zmianę? Możesz zignorować tę wiadomość. Dotychczasowy adres e-mail pozostanie bez zmian.",
     signoff: "Zespół {{appName}}",
     errors: {
       failed: "Nie udało się przygotować e-maila z potwierdzeniem.",

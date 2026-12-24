@@ -59,16 +59,17 @@ export const translations: typeof enTranslations = {
     description: "Adres e-mail do wypisania z newslettera",
     placeholder: "użytkownik@przykład.pl",
     unsubscribe: {
-      title: "Wypisz się z newslettera",
+      title: "Wypisanie z newslettera zostało potwierdzone",
       preview: "Pomyślnie wypisałeś się z naszego newslettera",
       greeting: "Cześć",
-      confirmation: "Pomyślnie wypisaliśmy {{email}} z naszego newslettera",
+      confirmation:
+        "Twój adres e-mail {{email}} został wypisany z naszego newslettera. Nie dostaniesz od nas więcej newsletterów.",
       resubscribe_info:
-        "Jeśli zmienisz zdanie, zawsze możesz ponownie zapisać się odwiedzając naszą stronę",
-      resubscribe_button: "Zapisz ponownie",
+        "Chcesz później znów dostawać nowości od unbottled.ai? Na newsletter możesz zapisać się ponownie w każdej chwili.",
+      resubscribe_button: "Zapisz się ponownie na newsletter",
       support_message:
         "Jeśli masz jakieś pytania, skontaktuj się z naszym zespołem wsparcia",
-      subject: "Potwierdzenie wypisania z newslettera",
+      subject: "Wypisanie z newslettera unbottled.ai zostało potwierdzone",
       admin_unsubscribe_notification: {
         title: "Powiadomienie o wypisaniu z newslettera",
         preview: "Użytkownik wypisał się z newslettera",

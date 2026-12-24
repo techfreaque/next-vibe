@@ -60,15 +60,17 @@ export const translations: typeof enTranslations = {
     description: "L'adresse e-mail à désabonner de la newsletter",
     placeholder: "utilisateur@exemple.fr",
     unsubscribe: {
-      title: "Désabonnement de la newsletter",
+      title: "Votre désinscription de la newsletter est confirmée",
       preview: "Vous êtes désabonné de notre newsletter",
       greeting: "Bonjour",
-      confirmation: "{{email}} est désabonné de notre newsletter",
+      confirmation:
+        "Votre adresse e-mail {{email}} a bien été désinscrite de notre newsletter. Vous ne recevrez plus de newsletters de notre part.",
       resubscribe_info:
-        "Si vous changez d'avis, vous pouvez vous réabonner à tout moment depuis notre site",
-      resubscribe_button: "Se réabonner",
+        "Envie de recevoir à nouveau des nouvelles d’unbottled.ai plus tard ? Vous pouvez vous réinscrire à la newsletter à tout moment.",
+      resubscribe_button: "Se réinscrire à la newsletter",
       support_message: "Pour toute question, contactez notre équipe support",
-      subject: "Confirmation de désabonnement de la newsletter",
+      subject:
+        "Votre désinscription de la newsletter unbottled.ai est confirmée",
       admin_unsubscribe_notification: {
         title: "Notification de désabonnement newsletter",
         preview: "Un utilisateur s'est désabonné de la newsletter",

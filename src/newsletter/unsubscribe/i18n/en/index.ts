@@ -57,17 +57,17 @@ export const translations = {
     description: "The email address to unsubscribe from newsletter",
     placeholder: "user@example.com",
     unsubscribe: {
-      title: "Unsubscribe from Newsletter",
+      title: "Your newsletter unsubscribe is confirmed",
       preview: "You have successfully unsubscribed from our newsletter",
       greeting: "Hello",
       confirmation:
-        "We have successfully unsubscribed {{email}} from our newsletter",
+        "Your email address {{email}} has been unsubscribed from our newsletter. You will not receive any more newsletters from us.",
       resubscribe_info:
-        "If you change your mind, you can always resubscribe by visiting our website",
-      resubscribe_button: "Resubscribe",
+        "Want news from unbottled.ai again later? You can subscribe to the newsletter again at any time.",
+      resubscribe_button: "Subscribe to the newsletter again",
       support_message:
         "If you have any questions, please contact our support team",
-      subject: "Newsletter Unsubscribe Confirmation",
+      subject: "Your unsubscribe from the unbottled.ai newsletter is confirmed",
       admin_unsubscribe_notification: {
         title: "Newsletter Unsubscribe Notification",
         preview: "A user has unsubscribed from the newsletter",

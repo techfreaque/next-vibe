@@ -28,11 +28,13 @@ export const translations: typeof enTranslations = {
     reminderSent: "Recordatorio enviado",
   },
   reminder: {
-    subject: "Tu cuenta de {{appName}} está a un clic",
-    hint: "Empezaste a registrarte pero nunca confirmaste tu correo. Confirma ahora y recibe {{credits}} créditos gratis cada mes. El código y el botón de abajo valen 24 horas y sustituyen a los del primer correo.",
-    button: "Confirmar e iniciar sesión",
+    subject: "Confirma tu cuenta y asegura tus créditos gratis mensuales",
+    hint: "Ya te registraste en {{appName}}. Solo falta confirmar tu correo electrónico. Tu cuenta gratuita incluye {{credits}} créditos gratis cada mes, sin tarjeta y sin suscripción.",
+    button: "Activar cuenta gratuita",
     ignore:
-      "¿No fuiste tú? Ignora este correo. Sin un clic no se crea ninguna cuenta.",
+      "¿No has pedido registrarte? Entonces puedes ignorar este correo. Sin tu confirmación no se activa ninguna cuenta.",
+    validity:
+      "El código y el enlace son válidos durante {{hours}} horas. Los datos de nuestro primer correo ya no sirven.",
   },
   confirmation: {
     linkSent:
@@ -53,7 +55,12 @@ export const translations: typeof enTranslations = {
     save: "Enviar a esta dirección",
     cancel: "Cancelar",
     email: "Dirección de correo electrónico",
-    hint: "Para terminar de crear tu cuenta, ingresa este código o usa el enlace de abajo en los próximos 30 minutos.",
+    hint: "Para terminar tu registro, confirma tu correo electrónico. Introduce el código de abajo en la página de registro o usa el botón.",
+    codeLabel: "Tu código de confirmación:",
+    validity: "El código y el enlace son válidos durante {{minutes}} minutos.",
+    ignore: "¿No has pedido registrarte? Entonces puedes ignorar este correo.",
+    greeting: "Hola {{name}}:",
+    greetingPlain: "Hola:",
     bounce:
       "No pudimos entregar el correo de confirmación a {{email}}. Revisa la dirección o usa otra.",
     bouncePolicy:
@@ -502,27 +509,34 @@ export const translations: typeof enTranslations = {
   },
   email: {
     subject:
-      "Tu cuenta de {{appName}} está lista. Pregunta a la IA que no te bloquea.",
+      "Tu cuenta gratuita de {{appName}} está activa. Pregunta a la IA que no se echa atrás.",
     previewText:
       "Hola {{privateName}}, tu cuenta está lista. Modelos sin censura, código abierto y además Claude, GPT, Gemini y DeepSeek ({{modelCount}} en total). Gratis, sin tarjeta.",
-    headline: "Tu cuenta está lista. Cero sermones.",
+    headline: "Tu cuenta gratuita está activa. Sin sermones.",
     greeting: "Hola {{privateName}},",
     intro:
-      "Las IA de siempre responden a las preguntas incómodas con un sermón. En {{appName}} el filtro lo pones tú: modelos sin censura, código abierto y también Claude, GPT, Gemini y DeepSeek en una sola cuenta.",
+      "Preguntas incómodas, opiniones polémicas, temas tabú que nadie dice en voz alta: en {{appName}} decides tú de qué hablas. Elige entre modelos sin censura, código abierto, además de Claude, GPT, Gemini y DeepSeek en una sola cuenta.",
     models: {
-      title: "{{modelCount}} modelos en 3 categorías",
+      title: "{{modelCount}} modelos de IA en tres categorías",
+      selection: "Una selección de los modelos disponibles:",
+      uncensoredDesc:
+        "Modelos que responden a las preguntas delicadas en lugar de esquivarlas.",
+      openDesc: "Modelos con pesos de acceso público.",
+      mainstreamDesc: "Modelos de proveedores conocidos.",
       mainstream: "Convencional",
       open: "Código abierto",
       uncensored: "Sin censura",
     },
     free: {
-      title: "Lo que recibes gratis, para siempre:",
+      title: "Esto te da tu cuenta gratuita:",
       credits:
-        "{{freeCreditsSignedIn}} créditos gratis al mes, más {{freeCreditsNewsletterBonus}} con el boletín. No necesitas tarjeta.",
+        "{{freeCreditsSignedIn}} créditos gratis al mes. Con la suscripción al boletín confirmada, hasta {{freeCreditsMax}}",
       allModels: "Acceso a los {{modelCount}} modelos de IA",
-      uncensored: "Modelos sin censura que sí responden a tus preguntas",
-      chatModes: "Chats privados, de incógnito, compartidos y públicos",
-      noCard: "Sin tarjeta de crédito. Nunca.",
+      uncensored:
+        "Modelos de IA sin censura para debates críticos, preguntas polémicas y temas tabú",
+      chatModes:
+        "Cuatro modos de chat: Privado, Incógnito, Compartido y Público",
+      noCard: "Sin tarjeta de crédito para el uso gratuito",
     },
     verify: {
       note: "Tus créditos gratis se activan al confirmar esta dirección.",
@@ -530,12 +544,13 @@ export const translations: typeof enTranslations = {
     },
     ctaButton: "Empieza a chatear",
     upgrade: {
-      title: "¿Quieres más?",
-      desc: "Los planes van desde {{subscriptionPrice}} al mes por {{subscriptionCredits}} créditos hasta {{ultraCredits}} créditos por {{ultraPrice}}. Con una suscripción, puedes recargar con paquetes de créditos que nunca vencen.",
-      cta: "Ver los planes",
+      title: "Más créditos para usar la IA",
+      desc: "Las suscripciones empiezan en {{subscriptionPrice}} al mes por {{subscriptionCredits}} créditos. Como suscriptor puedes añadir paquetes de créditos que nunca caducan.",
+      cta: "Ver suscripciones",
     },
     signoff: "Que disfrutes tus chats,\nEl equipo de {{appName}}",
-    ps: "P. D. Usa el modo incógnito para guardar tus conversaciones solo en tu dispositivo. Nunca las guardamos en nuestros servidores. Los archivos multimedia generados se almacenan temporalmente por motivos técnicos.",
+    psTitle: "Tus conversaciones en modo incógnito",
+    ps: "En modo incógnito tus conversaciones se quedan solo en tu dispositivo. No las guardamos en nuestros servidores (los medios generados se guardan temporalmente por motivos técnicos). Para responder, tus mensajes siguen llegando al modelo de IA elegido y a su proveedor.",
   },
   emailTemplates: {
     welcome: {

@@ -28,11 +28,13 @@ export const translations: typeof enTranslations = {
     reminderSent: "Pripomienka odoslaná",
   },
   reminder: {
-    subject: "Od účtu {{appName}} ťa delí jedno kliknutie",
-    hint: "E-mail k registrácii ešte čaká na potvrdenie. Potvrď ho a každý mesiac dostaneš bezplatné kredity ({{credits}} kred.). Tento kód aj odkaz v tlačidle platia 24 hodín a nahrádzajú tie z prvého e-mailu.",
-    button: "Potvrdiť a prihlásiť sa",
+    subject: "Potvrď svoj účet a získaj svoje mesačné bezplatné kredity",
+    hint: "Už si sa zaregistroval na {{appName}}. Chýba len potvrdenie e-mailovej adresy. Bezplatný účet ti dáva {{credits}} kreditov zadarmo každý mesiac, bez karty a bez predplatného.",
+    button: "Aktivovať bezplatný účet",
     ignore:
-      "Ak si sa neregistroval, ignoruj tento e-mail. Bez potvrdenia účet nevznikne.",
+      "Nežiadal si o registráciu? Tento e-mail môžeš ignorovať. Bez tvojho potvrdenia sa žiadny účet neaktivuje.",
+    validity:
+      "Kód aj odkaz platia {{hours}} hodín. Údaje z prvého e-mailu už nefungujú.",
   },
   confirmation: {
     linkSent:
@@ -52,7 +54,12 @@ export const translations: typeof enTranslations = {
     save: "Poslať na túto adresu",
     cancel: "Zrušiť",
     email: "E-mailová adresa",
-    hint: "Dokonči registráciu týmto kódom alebo použi odkaz nižšie. Oba platia 30 minút.",
+    hint: "Na dokončenie registrácie potvrď svoju e-mailovú adresu. Zadaj kód nižšie na stránke registrácie alebo použi tlačidlo.",
+    codeLabel: "Tvoj potvrdzovací kód:",
+    validity: "Kód aj odkaz platia {{minutes}} minút.",
+    ignore: "Nežiadal si o registráciu? Tento e-mail môžeš ignorovať.",
+    greeting: "Ahoj {{name}},",
+    greetingPlain: "Ahoj,",
     bounce:
       "Potvrdzovací e-mail sa nepodarilo doručiť na {{email}}. Skontroluj adresu alebo použi inú.",
     bouncePolicy:
@@ -493,27 +500,33 @@ export const translations: typeof enTranslations = {
   },
   email: {
     subject:
-      "Tvoj účet {{appName}} je pripravený. Spýtaj sa AI, ktorá neblokuje.",
+      "Tvoj bezplatný účet na {{appName}} je aktívny. Pýtaj sa AI, ktorá nevyhýba témam.",
     previewText:
       "Ahoj {{privateName}}, tvoj účet je pripravený. Modely bez cenzúry, open source aj Claude, GPT, Gemini a DeepSeek ({{modelCount}} spolu). Zadarmo, bez karty.",
-    headline: "Tvoj účet je pripravený. Bez poučovania.",
+    headline: "Tvoj bezplatný účet je aktívny. Bez kázní.",
     greeting: "Ahoj {{privateName}},",
     intro:
-      "Bežné AI odpovedajú na citlivé otázky kázaním. Na {{appName}} si filter nastavíš sám: modely bez cenzúry, open source aj Claude, GPT, Gemini a DeepSeek v jednom účte.",
+      "Nepríjemné otázky, kontroverzné názory, tabuizované témy, o ktorých sa verejne nehovorí: na {{appName}} rozhoduješ ty, o čom sa bude rozprávať. Vyber si medzi modelmi bez cenzúry, open source a Claude, GPT, Gemini a DeepSeek v jednom účte.",
     models: {
-      title: "Počet modelov v troch kategóriách: {{modelCount}}",
+      title: "{{modelCount}} AI modelov v troch kategóriách",
+      selection: "Výber z dostupných modelov:",
+      uncensoredDesc:
+        "Modely, ktoré odpovedajú na citlivé otázky a nevyhýbajú sa im.",
+      openDesc: "Modely s verejne dostupnými váhami.",
+      mainstreamDesc: "Modely známych poskytovateľov.",
       mainstream: "Známe modely",
       open: "Otvorený kód",
       uncensored: "Bez cenzúry",
     },
     free: {
-      title: "Čo máš navždy zadarmo",
+      title: "Čo ti dáva bezplatný účet:",
       credits:
-        "Každý mesiac dostaneš {{freeCreditsSignedIn}} kred. zdarma a za odber noviniek ďalších {{freeCreditsNewsletterBonus}} kred. Platobnú kartu nepotrebuješ.",
+        "{{freeCreditsSignedIn}} bezplatných kreditov mesačne. S potvrdeným odberom newslettra až {{freeCreditsMax}}",
       allModels: "Prístup ku všetkým modelom AI ({{modelCount}})",
-      uncensored: "Modely bez cenzúry, ktoré na tvoje otázky odpovedajú",
-      chatModes: "Súkromný, zdieľaný a verejný čet aj režim inkognito",
-      noCard: "Platobnú kartu nepotrebuješ. Ani neskôr.",
+      uncensored:
+        "AI modely bez cenzúry pre kritické diskusie, kontroverzné otázky a tabuizované témy",
+      chatModes: "Štyri režimy chatu: súkromný, inkognito, zdieľaný a verejný",
+      noCard: "Na bezplatné používanie netreba kreditnú kartu",
     },
     verify: {
       note: "Bezplatné kredity sa aktivujú po potvrdení tejto adresy.",
@@ -521,12 +534,13 @@ export const translations: typeof enTranslations = {
     },
     ctaButton: "Začať četovať",
     upgrade: {
-      title: "Chceš viac?",
-      desc: "Predplatné začína na {{subscriptionPrice}} mesačne za {{subscriptionCredits}} kred. Najvyšší plán zahŕňa {{ultraCredits}} kred. za {{ultraPrice}}. Predplatitelia si môžu dokúpiť balíky kreditov, ktorým nevyprší platnosť.",
-      cta: "Pozrieť si plány",
+      title: "Viac kreditov na tvoje používanie AI",
+      desc: "Predplatné začína na {{subscriptionPrice}} mesačne za {{subscriptionCredits}} kreditov. Ako predplatiteľ si môžeš dokúpiť balíky kreditov, ktoré nikdy nevypršia.",
+      cta: "Zobraziť predplatné",
     },
     signoff: "Príjemné rozhovory,\nTím {{appName}}",
-    ps: "P. S. V režime inkognito ostanú konverzácie len v tvojom zariadení. Na serveroch ich neukladáme. Vygenerované médiá ukladáme z technických dôvodov dočasne.",
+    psTitle: "Tvoje rozhovory v režime inkognito",
+    ps: "V režime inkognito zostávajú tvoje rozhovory iba na tvojom zariadení. Neukladáme ich na našich serveroch (vygenerované médiá z technických dôvodov ukladáme dočasne). Na odpoveď sa tvoje správy aj tak dostanú k vybranému AI modelu a jeho poskytovateľovi.",
   },
   emailTemplates: {
     welcome: {

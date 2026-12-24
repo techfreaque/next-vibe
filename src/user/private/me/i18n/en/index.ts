@@ -1095,14 +1095,14 @@ export const translations = {
     },
   },
   emailChange: {
-    subject: "Confirm your new email for {{appName}}",
-    title: "Confirm your new email",
+    subject: "Confirm your new email address for {{appName}}",
+    title: "Confirm your new email address",
     previewText: "One click and {{appName}} uses this address.",
     greeting: "Hi {{name}},",
-    body: "You asked to change your {{appName}} login to this address. Click below to confirm. Until you do, your account keeps using {{current}}.",
-    button: "Confirm new email",
+    body: "You asked to change the email address of your {{appName}} account. Please confirm your new email address to finish the change. Until you confirm, your current email address stays linked to your account.",
+    button: "Confirm new email address",
     expiry:
-      "This link works for {{days}} days. Didn't ask for this? Ignore this email and nothing changes.",
+      "This link is valid for {{days}} days. Didn’t ask for this change? You can ignore this email. Your current email address stays unchanged.",
     signoff: "The {{appName}} team",
     errors: {
       failed: "Could not build the confirmation email.",

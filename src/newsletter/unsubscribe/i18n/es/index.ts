@@ -59,15 +59,16 @@ export const translations: typeof enTranslations = {
       "La dirección de correo electrónico para darse de baja del boletín informativo",
     placeholder: "user@example.com",
     unsubscribe: {
-      title: "Suscríbete del boletín informativo",
+      title: "Tu baja del boletín está confirmada",
       preview: "Cancelaste tu suscripción a nuestro boletín",
       greeting: "Hola.",
-      confirmation: "La dirección {{email}} ya no recibirá nuestro boletín.",
+      confirmation:
+        "Tu dirección de correo {{email}} se ha dado de baja de nuestro boletín. No recibirás más boletines de nuestra parte.",
       resubscribe_info:
-        "Si cambias de opinión, puedes volver a suscribirte en nuestro sitio.",
-      resubscribe_button: "Volver a suscribirme",
+        "¿Quieres volver a recibir novedades de unbottled.ai más adelante? Puedes suscribirte de nuevo al boletín cuando quieras.",
+      resubscribe_button: "Volver a suscribirse al boletín",
       support_message: "Si tienes dudas, escribe a nuestro equipo de soporte.",
-      subject: "Confirmación de cancelación del boletín",
+      subject: "Tu baja del boletín de unbottled.ai está confirmada",
       admin_unsubscribe_notification: {
         title: "Notificación de baja del boletín",
         preview: "Un usuario canceló su suscripción al boletín",

@@ -23,7 +23,10 @@ import type {
   EmailRenderSkip,
   EmailTemplateDefinition,
 } from "@/messenger/registry/template";
-import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
+import {
+  FREE_CREDIT_ALLOWANCE,
+  FREE_CREDIT_MAX_TOTAL,
+} from "@/products/constants";
 
 import { EmailTemplate } from "../../messenger/providers/email/smtp-client/components/template.email";
 import {
@@ -73,10 +76,17 @@ function NewsletterWelcomeEmail({
   return (
     <EmailTemplate
       locale={locale}
-      title={t("emailTemplate.welcome.title", { appName })}
+      title={
+        props.confirmationToken
+          ? t("emailTemplate.welcome.confirm_subject", {
+              bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
+            })
+          : t("emailTemplate.welcome.title", { appName })
+      }
       previewText={t("emailTemplate.welcome.preview")}
       recipientEmail={recipientEmail}
       tracking={tracking}
+      showFeedback={!props.confirmationToken}
     >
       {/* Greeting */}
       <div
@@ -171,6 +181,7 @@ function NewsletterWelcomeEmail({
           >
             {t("emailTemplate.welcome.confirm_text", {
               bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
+              totalCredits: FREE_CREDIT_MAX_TOTAL,
             })}
           </div>
           <Button
@@ -186,9 +197,7 @@ function NewsletterWelcomeEmail({
               textDecoration: "none",
             }}
           >
-            {t("emailTemplate.welcome.confirm_button", {
-              bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
-            })}
+            {t("emailTemplate.welcome.confirm_button")}
           </Button>
         </Section>
       )}
@@ -205,7 +214,7 @@ function NewsletterWelcomeEmail({
         {t("emailTemplate.welcome.frequency")}
       </div>
 
-      {/* Unsubscribe link */}
+      {/* Unsubscribe link, or: nothing to undo while the signup is unconfirmed */}
       <div
         style={{
           fontSize: "12px",
@@ -214,15 +223,21 @@ function NewsletterWelcomeEmail({
           marginTop: "32px",
         }}
       >
-        {t("emailTemplate.welcome.unsubscribe_text")}{" "}
-        <Link
-          href={`${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/story/newsletter/unsubscribe/${encodeURIComponent(
-            props.email,
-          )}`}
-          style={{ color: "#4f46e5" }}
-        >
-          {t("emailTemplate.welcome.unsubscribe_link")}
-        </Link>
+        {props.confirmationToken ? (
+          t("emailTemplate.welcome.confirm_ignore")
+        ) : (
+          <>
+            {t("emailTemplate.welcome.unsubscribe_text")}{" "}
+            <Link
+              href={`${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/story/newsletter/unsubscribe/${encodeURIComponent(
+                props.email,
+              )}`}
+              style={{ color: "#4f46e5" }}
+            >
+              {t("emailTemplate.welcome.unsubscribe_link")}
+            </Link>
+          </>
+        )}
       </div>
     </EmailTemplate>
   );
@@ -318,9 +333,13 @@ export const newsletterWelcomeEmailTemplate: EmailTemplateDefinition<
       return success({
         toEmail: requestData.email,
         toName: requestData.name || requestData.email,
-        subject: t("emailTemplate.welcome.subject", {
-          appName: configT("appName"),
-        }),
+        subject: confirmationToken
+          ? t("emailTemplate.welcome.confirm_subject", {
+              bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
+            })
+          : t("emailTemplate.welcome.subject", {
+              appName: configT("appName"),
+            }),
         leadId: responseData.leadId,
         jsx: newsletterWelcomeEmailTemplate.component({
           props: templateProps,

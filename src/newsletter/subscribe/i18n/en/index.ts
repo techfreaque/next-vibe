@@ -175,28 +175,31 @@ export const translations = {
     welcome: {
       title: "Uncensored AI updates. Zero lectures.",
       subject: "You're on the list. New uncensored AI models first.",
-      preview:
-        "New uncensored models and real product updates. No fluff, no spam.",
+      confirm_subject:
+        "Confirm your newsletter signup and claim {{bonusCredits}} extra credits every month",
+      preview: "New models, comparisons and news on features.",
       greeting_with_name: "Hi {{name}},",
       greeting: "Hi,",
       message:
-        "Mainstream AIs keep tightening their filters. In the {{appName}} newsletter, you hear first when new uncensored models drop and what we actually ship.",
+        "Which new AI models are out? How do they differ? Which ones also answer controversial questions? The {{appName}} newsletter tells you what changes on the platform and what it means for you.",
       what_to_expect: "What you get:",
       benefit_1:
         "New uncensored and open-source models as soon as they go live",
       benefit_2:
         "Direct tests showing where mainstream AIs refuse and ours answer",
-      benefit_3: "Real product changes, no marketing fluff",
-      benefit_4: "Early access to new chat features and tools",
+      benefit_3: "News on models and features",
+      benefit_4: "A heads-up on new chat features",
       frequency:
-        "We write only when there is something worth reading. No spam, unsubscribe in one click.",
+        "You get the newsletter when there is relevant news. You can unsubscribe at any time with one click.",
       unsubscribe_text: "Don't want to receive these emails?",
       unsubscribe_link: "Unsubscribe",
       confirm_title:
-        "One click left: +{{bonusCredits}} free credits every month",
+        "Your benefit: {{bonusCredits}} more free credits every month",
       confirm_text:
-        "Confirm this address. With a free account, you get {{bonusCredits}} extra free credits every month for as long as you stay subscribed.",
-      confirm_button: "Confirm email and claim +{{bonusCredits}} credits",
+        "With a free account and an active newsletter subscription you get {{bonusCredits}} extra free credits every month, {{totalCredits}} in total. Confirm your newsletter signup now.",
+      confirm_button: "Confirm newsletter and claim extra credits",
+      confirm_ignore:
+        "Didn’t sign up for our newsletter? You can ignore this email.",
     },
     admin_notification: {
       title: "New Newsletter Subscription",

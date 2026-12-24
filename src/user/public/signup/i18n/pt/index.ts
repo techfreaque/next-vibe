@@ -28,11 +28,13 @@ export const translations: typeof enTranslations = {
     reminderSent: "Lembrete enviado",
   },
   reminder: {
-    subject: "Sua conta no {{appName}} está a um clique",
-    hint: "Você começou a criar sua conta, mas ainda não confirmou seu e-mail. Confirme agora e ganhe {{credits}} créditos grátis todo mês. Este código e o botão abaixo valem por 24 horas e substituem os do primeiro e-mail.",
-    button: "Confirmar e entrar",
+    subject: "Confirme sua conta e garanta seus créditos grátis mensais",
+    hint: "Você já se cadastrou no {{appName}}. Falta só confirmar seu e-mail. Sua conta grátis traz {{credits}} créditos grátis todo mês, sem cartão e sem assinatura.",
+    button: "Ativar conta grátis",
     ignore:
-      "Não tentou criar conta? Ignore este e-mail. Sem o clique, nenhuma conta é criada.",
+      "Não pediu o cadastro? Pode ignorar este e-mail. Sem a sua confirmação, nenhuma conta é ativada.",
+    validity:
+      "O código e o link são válidos por {{hours}} horas. Os do nosso primeiro e-mail não funcionam mais.",
   },
   confirmation: {
     linkSent:
@@ -53,7 +55,12 @@ export const translations: typeof enTranslations = {
     save: "Enviar para este endereço",
     cancel: "Cancelar",
     email: "Endereço de e-mail",
-    hint: "Digite este código para concluir a criação da sua conta ou use o link abaixo em até 30 minutos.",
+    hint: "Para concluir seu cadastro, confirme seu endereço de e-mail. Digite o código abaixo na página de cadastro ou use o botão.",
+    codeLabel: "Seu código de confirmação:",
+    validity: "O código e o link são válidos por {{minutes}} minutos.",
+    ignore: "Não pediu o cadastro? Pode ignorar este e-mail.",
+    greeting: "Olá, {{name}},",
+    greetingPlain: "Olá,",
     bounce:
       "Não conseguimos entregar o e-mail de confirmação em {{email}}. Confira o endereço ou use outro.",
     bouncePolicy:
@@ -495,28 +502,34 @@ export const translations: typeof enTranslations = {
   },
   email: {
     subject:
-      "Sua conta {{appName}} está pronta. Pergunte à IA que não te bloqueia.",
+      "Sua conta grátis do {{appName}} está ativa. Pergunte à IA que não foge do assunto.",
     previewText:
       "Olá {{privateName}}, sua conta está pronta. Modelos sem censura, código aberto, além de Claude, GPT, Gemini e DeepSeek ({{modelCount}} no total). Grátis, sem cartão.",
-    headline: "Sua conta está pronta. Zero sermão.",
+    headline: "Sua conta grátis está ativa. Sem sermão.",
     greeting: "Olá {{privateName}},",
     intro:
-      "As IAs mainstream respondem a perguntas sensíveis com sermão. No {{appName}}, você mesmo ajusta o filtro: modelos sem censura, código aberto, além de Claude, GPT, Gemini e DeepSeek em uma só conta.",
+      "Perguntas desconfortáveis, opiniões polêmicas, temas tabu que ninguém diz em público: no {{appName}} você decide sobre o que falar. Escolha entre modelos sem censura, código aberto, além de Claude, GPT, Gemini e DeepSeek em uma só conta.",
     models: {
-      title: "{{modelCount}} modelos em 3 categorias",
+      title: "{{modelCount}} modelos de IA em três categorias",
+      selection: "Uma seleção dos modelos disponíveis:",
+      uncensoredDesc:
+        "Modelos que respondem a perguntas delicadas em vez de desviar.",
+      openDesc: "Modelos com pesos disponíveis publicamente.",
+      mainstreamDesc: "Modelos de fornecedores conhecidos.",
       mainstream: "Mainstream",
       open: "Open Source",
       uncensored: "Sem censura",
     },
     free: {
-      title: "O que você ganha grátis, para sempre:",
+      title: "O que sua conta grátis oferece:",
       credits:
-        "{{freeCreditsSignedIn}} créditos grátis todo mês, +{{freeCreditsNewsletterBonus}} com a newsletter. Sem cartão",
+        "{{freeCreditsSignedIn}} créditos grátis por mês. Com a assinatura da newsletter confirmada, até {{freeCreditsMax}}",
       allModels: "Acesso a todos os {{modelCount}} modelos de IA",
       uncensored:
-        "Modelos sem censura que realmente respondem às suas perguntas",
-      chatModes: "Modos de chat Privado, Anônimo, Compartilhado e Público",
-      noCard: "Sem cartão de crédito. Nunca.",
+        "Modelos de IA sem censura para discussões críticas, perguntas polêmicas e temas tabu",
+      chatModes:
+        "Quatro modos de chat: Privado, Anônimo, Compartilhado e Público",
+      noCard: "Sem cartão de crédito para o uso gratuito",
     },
     verify: {
       note: "Seus créditos grátis são ativados assim que você confirmar este endereço.",
@@ -524,12 +537,13 @@ export const translations: typeof enTranslations = {
     },
     ctaButton: "Começar a conversar",
     upgrade: {
-      title: "Quer mais?",
-      desc: "Planos a partir de {{subscriptionPrice}}/mês com {{subscriptionCredits}} créditos, chegando a {{ultraCredits}} créditos por {{ultraPrice}}. Assinantes podem recarregar com pacotes que nunca expiram.",
-      cta: "Ver planos",
+      title: "Mais créditos para usar a IA",
+      desc: "As assinaturas começam em {{subscriptionPrice}} por mês, com {{subscriptionCredits}} créditos. Como assinante, você pode adicionar pacotes de créditos que nunca expiram.",
+      cta: "Ver assinaturas",
     },
     signoff: "Boas conversas,\nEquipe {{appName}}",
-    ps: "P.S.: Use o modo Anônimo para manter conversas só no seu dispositivo. Nunca guardamos essas conversas nos nossos servidores (mídias geradas ficam salvas temporariamente por motivos técnicos).",
+    psTitle: "Suas conversas no modo anônimo",
+    ps: "No modo anônimo, suas conversas ficam só no seu dispositivo. Não as guardamos em nossos servidores (mídias geradas são guardadas temporariamente por motivos técnicos). Para responder, suas mensagens ainda chegam ao modelo de IA escolhido e ao provedor dele.",
   },
   emailTemplates: {
     welcome: {

@@ -1135,14 +1135,14 @@ export const translations: typeof enTranslations = {
     },
   },
   emailChange: {
-    subject: "Confirma tu nuevo correo para {{appName}}",
-    title: "Confirma tu nuevo correo",
+    subject: "Confirma tu nueva dirección de correo para {{appName}}",
+    title: "Confirma tu nueva dirección de correo",
     previewText: "Con un clic, {{appName}} empieza a usar esta dirección.",
     greeting: "Hola, {{name}}:",
-    body: "Pediste usar esta dirección para iniciar sesión en {{appName}}. Usa el botón de abajo para confirmar. Hasta entonces, tu cuenta seguirá usando {{current}}.",
-    button: "Confirmar nuevo correo",
+    body: "Has pedido cambiar la dirección de correo de tu cuenta de {{appName}}. Confirma tu nueva dirección para completar el cambio. Hasta que lo hagas, tu dirección actual sigue vinculada a tu cuenta.",
+    button: "Confirmar nueva dirección",
     expiry:
-      "El enlace es válido por {{days}} días. Si no pediste el cambio, ignora este correo y tu dirección seguirá siendo la misma.",
+      "Este enlace es válido durante {{days}} días. ¿No has pedido este cambio? Puedes ignorar este correo. Tu dirección actual no cambia.",
     signoff: "El equipo de {{appName}}",
     errors: {
       failed: "No podía construir el correo electrónico de confirmación.",

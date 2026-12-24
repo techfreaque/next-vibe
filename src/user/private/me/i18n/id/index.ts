@@ -1126,14 +1126,14 @@ export const translations: typeof enTranslations = {
     },
   },
   emailChange: {
-    subject: "Konfirmasi email baru Anda untuk {{appName}}",
-    title: "Konfirmasi email baru Anda",
+    subject: "Konfirmasi alamat email baru Anda untuk {{appName}}",
+    title: "Konfirmasi alamat email baru",
     previewText: "Satu klik dan {{appName}} akan memakai alamat ini.",
     greeting: "Halo {{name}},",
-    body: "Anda meminta agar alamat ini dipakai untuk masuk ke {{appName}}. Klik tombol di bawah untuk mengonfirmasi. Sementara itu, akun Anda tetap memakai {{current}}.",
-    button: "Konfirmasi email baru",
+    body: "Anda meminta penggantian alamat email akun {{appName}} Anda. Konfirmasi alamat email baru Anda untuk menyelesaikan perubahan. Sampai Anda mengonfirmasi, alamat email lama Anda tetap terhubung dengan akun.",
+    button: "Konfirmasi alamat email baru",
     expiry:
-      "Tautan berlaku selama {{days}} hari. Jika Anda tidak meminta perubahan ini, abaikan email ini. Alamat email Anda akan tetap sama.",
+      "Tautan ini berlaku selama {{days}} hari. Tidak meminta perubahan ini? Abaikan saja email ini. Alamat email Anda saat ini tidak berubah.",
     signoff: "Tim {{appName}}",
     errors: {
       failed: "Gagal menyiapkan email konfirmasi.",

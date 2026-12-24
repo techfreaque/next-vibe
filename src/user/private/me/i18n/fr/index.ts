@@ -1138,14 +1138,14 @@ export const translations: typeof enTranslations = {
     },
   },
   emailChange: {
-    subject: "Confirmez votre nouvel e-mail pour {{appName}}",
-    title: "Confirmez votre nouvel e-mail",
+    subject: "Confirmez votre nouvelle adresse e-mail pour {{appName}}",
+    title: "Confirmez votre nouvelle adresse e-mail",
     previewText: "Un clic et {{appName}} utilise cette adresse.",
     greeting: "Bonjour {{name}},",
-    body: "Vous avez demandé à passer votre connexion {{appName}} sur cette adresse. Confirmez ci-dessous. D'ici là, votre compte reste sur {{current}}.",
-    button: "Confirmer le nouvel e-mail",
+    body: "Vous avez demandé à changer l’adresse e-mail de votre compte {{appName}}. Confirmez votre nouvelle adresse pour terminer le changement. D’ici là, votre adresse actuelle reste liée à votre compte.",
+    button: "Confirmer la nouvelle adresse",
     expiry:
-      "Ce lien est valable {{days}} jours. Vous n'avez rien demandé ? Ignorez cet e-mail, rien ne change.",
+      "Ce lien est valable {{days}} jours. Vous n’avez pas demandé ce changement ? Vous pouvez ignorer cet e-mail. Votre adresse actuelle reste inchangée.",
     signoff: "L'équipe {{appName}}",
     errors: {
       failed: "Impossible de préparer l'e-mail de confirmation.",

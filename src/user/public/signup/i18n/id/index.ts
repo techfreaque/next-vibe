@@ -28,11 +28,13 @@ export const translations: typeof enTranslations = {
     reminderSent: "Pengingat terkirim",
   },
   reminder: {
-    subject: "Akun {{appName}} Anda tinggal satu klik lagi",
-    hint: "Anda sempat memulai pendaftaran, tetapi belum mengonfirmasi email. Konfirmasi sekarang dan dapatkan {{credits}} kredit gratis setiap bulan. Kode dan tombol di bawah ini berlaku 24 jam dan menggantikan email sebelumnya.",
-    button: "Konfirmasi dan masuk",
+    subject: "Konfirmasi akun Anda dan klaim kredit gratis bulanan Anda",
+    hint: "Anda sudah mendaftar di {{appName}}. Tinggal konfirmasi alamat email Anda. Akun gratis Anda mendapat {{credits}} kredit gratis setiap bulan, tanpa kartu kredit dan tanpa langganan.",
+    button: "Aktifkan akun gratis",
     ignore:
-      "Merasa tidak mendaftar? Abaikan email ini. Tanpa diklik, akun tidak akan dibuat.",
+      "Tidak merasa mendaftar? Abaikan saja email ini. Tanpa konfirmasi Anda, tidak ada akun yang diaktifkan.",
+    validity:
+      "Kode dan tautan berlaku selama {{hours}} jam. Kode dan tautan dari email pertama sudah tidak berlaku.",
   },
   confirmation: {
     linkSent:
@@ -53,7 +55,12 @@ export const translations: typeof enTranslations = {
     save: "Kirim ke alamat ini",
     cancel: "Batal",
     email: "Alamat email",
-    hint: "Masukkan kode ini untuk menyelesaikan pembuatan akun, atau pakai tautan di bawah dalam 30 menit.",
+    hint: "Untuk menyelesaikan pendaftaran, konfirmasi alamat email Anda. Masukkan kode di bawah ini di halaman pendaftaran atau gunakan tombolnya.",
+    codeLabel: "Kode konfirmasi Anda:",
+    validity: "Kode dan tautan berlaku selama {{minutes}} menit.",
+    ignore: "Tidak merasa mendaftar? Abaikan saja email ini.",
+    greeting: "Halo {{name}},",
+    greetingPlain: "Halo,",
     bounce:
       "Email konfirmasi ke {{email}} tidak bisa dikirim. Periksa lagi alamatnya atau pakai alamat lain.",
     bouncePolicy:
@@ -496,27 +503,34 @@ export const translations: typeof enTranslations = {
     description: "Masukkan kode dari email Anda.",
   },
   email: {
-    subject: "Akun {{appName}}-mu siap. Tanya AI yang tidak memblokirmu.",
+    subject:
+      "Akun gratis {{appName}} Anda sudah aktif. Tanya AI yang tidak mengelak.",
     previewText:
       "Halo {{privateName}}, akunmu siap. Model tanpa sensor, open source, plus Claude, GPT, Gemini, dan DeepSeek (total {{modelCount}}). Gratis, tanpa kartu.",
-    headline: "Akunmu siap. Tanpa ceramah.",
+    headline: "Akun gratis Anda sudah aktif. Tanpa ceramah.",
     greeting: "Halo {{privateName}},",
     intro:
-      "AI mainstream menjawab pertanyaan sensitif dengan ceramah. Di {{appName}}, kamu atur filternya sendiri: model tanpa sensor, open source, plus Claude, GPT, Gemini, dan DeepSeek dalam satu akun.",
+      "Pertanyaan yang canggung, opini kontroversial, topik tabu yang tak diucapkan di depan umum: di {{appName}} Anda sendiri yang menentukan apa yang dibicarakan. Pilih antara model tanpa sensor, open source, plus Claude, GPT, Gemini, dan DeepSeek dalam satu akun.",
     models: {
-      title: "{{modelCount}} model dalam 3 kategori",
+      title: "{{modelCount}} model AI dalam tiga kategori",
+      selection: "Sebagian model yang tersedia:",
+      uncensoredDesc:
+        "Model yang menjawab pertanyaan sensitif, bukan mengelak.",
+      openDesc: "Model dengan bobot yang tersedia untuk umum.",
+      mainstreamDesc: "Model dari penyedia ternama.",
       mainstream: "Utama",
       open: "Open source",
       uncensored: "Tanpa sensor",
     },
     free: {
-      title: "Yang Anda dapat gratis, selamanya:",
+      title: "Yang Anda dapat dari akun gratis:",
       credits:
-        "{{freeCreditsSignedIn}} kredit gratis setiap bulan, +{{freeCreditsNewsletterBonus}} lewat buletin. Tanpa kartu",
+        "{{freeCreditsSignedIn}} kredit gratis per bulan. Dengan langganan newsletter yang terkonfirmasi, bahkan {{freeCreditsMax}}",
       allModels: "Akses ke semua {{modelCount}} model AI",
-      uncensored: "Model tanpa sensor yang langsung menjawab pertanyaan Anda",
-      chatModes: "Mode obrolan Pribadi, Penyamaran, Bersama, dan Publik",
-      noCard: "Tanpa kartu kredit. Selamanya.",
+      uncensored:
+        "Model AI tanpa sensor untuk diskusi kritis, pertanyaan kontroversial, dan topik tabu",
+      chatModes: "Empat mode obrolan: Privat, Inkognito, Dibagikan, dan Publik",
+      noCard: "Tanpa kartu kredit untuk pemakaian gratis",
     },
     verify: {
       note: "Kredit gratis Anda aktif begitu alamat email ini dikonfirmasi.",
@@ -524,12 +538,13 @@ export const translations: typeof enTranslations = {
     },
     ctaButton: "Mulai ngobrol sekarang",
     upgrade: {
-      title: "Butuh lebih banyak?",
-      desc: "Langganan mulai {{subscriptionPrice}}/bulan untuk {{subscriptionCredits}} kredit, hingga {{ultraCredits}} kredit seharga {{ultraPrice}}. Pelanggan juga bisa menambah paket kredit yang tidak pernah kedaluwarsa.",
-      cta: "Lihat paket langganan",
+      title: "Lebih banyak kredit untuk pemakaian AI Anda",
+      desc: "Langganan mulai dari {{subscriptionPrice}} per bulan untuk {{subscriptionCredits}} kredit. Sebagai pelanggan, Anda bisa menambah paket kredit yang tidak pernah kedaluwarsa.",
+      cta: "Lihat langganan",
     },
     signoff: "Selamat mencoba,\nTim {{appName}}",
-    ps: "Catatan: Gunakan mode Penyamaran agar percakapan hanya tersimpan di perangkat Anda. Kami tidak pernah menyimpannya di server kami (media yang dibuat disimpan sementara karena alasan teknis).",
+    psTitle: "Percakapan Anda dalam mode inkognito",
+    ps: "Dalam mode inkognito, percakapan Anda hanya tersimpan di perangkat Anda. Kami tidak menyimpannya di server kami (media yang dihasilkan disimpan sementara karena alasan teknis). Untuk dijawab, pesan Anda tetap dikirim ke model AI pilihan Anda dan penyedianya.",
   },
   emailTemplates: {
     welcome: {

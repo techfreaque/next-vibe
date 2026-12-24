@@ -59,16 +59,18 @@ export const translations: typeof enTranslations = {
     description: "Endereço de e-mail a retirar da lista da newsletter",
     placeholder: "user@example.com",
     unsubscribe: {
-      title: "Cancelar assinatura da newsletter",
+      title: "O cancelamento da sua inscrição na newsletter foi confirmado",
       preview: "Sua assinatura da nossa newsletter foi cancelada",
       greeting: "Olá",
-      confirmation: "Retiramos {{email}} da lista da nossa newsletter.",
+      confirmation:
+        "Seu endereço de e-mail {{email}} foi removido da nossa newsletter. Você não receberá mais newsletters nossas.",
       resubscribe_info:
-        "Se mudar de ideia, você pode voltar à lista pelo nosso site quando quiser.",
-      resubscribe_button: "Assinar de novo",
+        "Quer receber novidades do unbottled.ai de novo mais tarde? Você pode se inscrever na newsletter novamente a qualquer momento.",
+      resubscribe_button: "Inscrever-se na newsletter novamente",
       support_message:
         "Se tiver alguma dúvida, fale com nossa equipe de suporte.",
-      subject: "Confirmação de cancelamento da newsletter",
+      subject:
+        "O cancelamento da sua inscrição na newsletter do unbottled.ai foi confirmado",
       admin_unsubscribe_notification: {
         title: "Aviso de cancelamento da newsletter",
         preview: "Uma pessoa saiu da lista da newsletter",

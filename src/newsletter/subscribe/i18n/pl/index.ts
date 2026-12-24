@@ -179,27 +179,30 @@ export const translations: typeof enTranslations = {
     welcome: {
       title: "AI bez cenzury, zero kazań. Jesteś na liście.",
       subject: "Jesteś na liście: nowe modele AI bez cenzury jako pierwszy",
-      preview:
-        "Nowe modele bez cenzury i konkretne aktualizacje. Bez spamu i lania wody.",
+      confirm_subject:
+        "Potwierdź zapis na newsletter i odbieraj {{bonusCredits}} dodatkowych kredytów miesięcznie",
+      preview: "Nowe modele, porównania i nowości o funkcjach.",
       greeting_with_name: "Cześć {{name}},",
       greeting: "Cześć,",
       message:
-        "Popularne AI coraz mocniej dokręcają filtry. W newsletterze {{appName}} dowiadujesz się jako pierwszy o nowych modelach bez cenzury i realnych zmianach w produkcie.",
+        "Jakie nowe modele AI są dostępne? Czym się różnią? Które odpowiadają także na kontrowersyjne pytania? Newsletter {{appName}} mówi, co zmienia się na platformie i co z tego masz.",
       what_to_expect: "Co od nas dostajesz:",
       benefit_1: "Nowe modele bez cenzury i open source zaraz po premierze",
       benefit_2:
         "Konkretne porównania: gdzie mainstreamowe AI odmawiają, a nasze odpowiadają",
-      benefit_3: "Rzeczowe zmiany w produkcie zamiast marketingowej waty",
-      benefit_4: "Wcześniejszy dostęp do nowych funkcji czatu",
+      benefit_3: "Nowości o modelach i funkcjach",
+      benefit_4: "Informacje o nowych funkcjach czatu",
       frequency:
-        "Piszemy tylko wtedy, gdy naprawdę jest o czym. Bez spamu, wypis jednym kliknięciem.",
+        "Newsletter dostajesz, gdy pojawią się istotne nowości. Wypisać się możesz w każdej chwili jednym kliknięciem.",
       unsubscribe_text: "Nie chcesz już dostawać tych maili?",
       unsubscribe_link: "Wypisz się",
       confirm_title:
-        "Jeszcze jeden klik: +{{bonusCredits}} darmowych kredytów co miesiąc",
+        "Twoja korzyść: {{bonusCredits}} darmowych kredytów więcej co miesiąc",
       confirm_text:
-        "Potwierdź ten adres. Z darmowym kontem dostajesz co miesiąc {{bonusCredits}} dodatkowych kredytów, dopóki jesteś zapisany.",
-      confirm_button: "Potwierdź i odbierz +{{bonusCredits}} kredytów",
+        "Z darmowym kontem i aktywnym newsletterem dostajesz co miesiąc {{bonusCredits}} dodatkowych darmowych kredytów, łącznie {{totalCredits}}. Potwierdź teraz zapis na newsletter.",
+      confirm_button: "Potwierdź newsletter i odbierz dodatkowe kredyty",
+      confirm_ignore:
+        "Nie zapisywałeś się na nasz newsletter? Możesz zignorować tę wiadomość.",
     },
     admin_notification: {
       title: "Nowa subskrypcja newslettera",

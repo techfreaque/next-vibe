@@ -96,18 +96,21 @@ function SignupWelcomeEmail({
   const modelCategories = [
     {
       label: t("email.models.uncensored"),
+      description: t("email.models.uncensoredDesc"),
       models: FEATURED_MODELS.uncensored,
       color: "#7c2d12",
       bg: "#fed7aa",
     },
     {
       label: t("email.models.open"),
+      description: t("email.models.openDesc"),
       models: FEATURED_MODELS.open,
       color: "#166534",
       bg: "#dcfce7",
     },
     {
       label: t("email.models.mainstream"),
+      description: t("email.models.mainstreamDesc"),
       models: FEATURED_MODELS.mainstream,
       color: "#1e40af",
       bg: "#dbeafe",
@@ -173,6 +176,16 @@ function SignupWelcomeEmail({
             modelCount: props.totalModelCount,
           })}
         </Text>
+        <Text
+          style={{
+            fontSize: "13px",
+            color: "#6b7280",
+            marginBottom: "16px",
+            textAlign: "center",
+          }}
+        >
+          {t("email.models.selection")}
+        </Text>
 
         {modelCategories.map((cat, ci) => (
           <div key={ci} style={{ marginBottom: ci < 2 ? "16px" : "0" }}>
@@ -187,6 +200,16 @@ function SignupWelcomeEmail({
               }}
             >
               {cat.label}
+            </Text>
+            <Text
+              style={{
+                fontSize: "13px",
+                color: "#6b7280",
+                marginTop: "0",
+                marginBottom: "8px",
+              }}
+            >
+              {cat.description}
             </Text>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
               {cat.models.map((m, i) => (
@@ -383,6 +406,8 @@ function SignupWelcomeEmail({
           paddingTop: "16px",
         }}
       >
+        <strong>{t("email.psTitle")}</strong>
+        <br />
         {t("email.ps")}
       </Text>
     </EmailTemplate>

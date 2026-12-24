@@ -26,11 +26,13 @@ export const translations: typeof enTranslations = {
     reminderSent: "Wysłano przypomnienie",
   },
   reminder: {
-    subject: "Twoje konto {{appName}} czeka na jedno kliknięcie",
-    hint: "Rejestracja jest prawie gotowa, brakuje tylko potwierdzenia adresu e-mail. Potwierdź teraz i odbieraj {{credits}} darmowych kredytów co miesiąc. Kod i przycisk poniżej działają przez 24 godziny i zastępują te z pierwszej wiadomości.",
-    button: "Potwierdź i zaloguj się",
+    subject: "Potwierdź konto i odbierz swoje miesięczne darmowe kredyty",
+    hint: "Masz już konto w {{appName}}. Brakuje tylko potwierdzenia adresu e-mail. Darmowe konto daje {{credits}} darmowych kredytów co miesiąc, bez karty i bez subskrypcji.",
+    button: "Aktywuj darmowe konto",
     ignore:
-      "To nie Ty? Zignoruj tę wiadomość. Bez kliknięcia konto nie powstanie.",
+      "Nie prosiłeś o rejestrację? Możesz zignorować tę wiadomość. Bez Twojego potwierdzenia żadne konto nie zostanie aktywowane.",
+    validity:
+      "Kod i link są ważne przez {{hours}} godziny. Dane z pierwszej wiadomości już nie działają.",
   },
   confirmation: {
     linkSent:
@@ -50,7 +52,12 @@ export const translations: typeof enTranslations = {
     save: "Wyślij na ten adres",
     cancel: "Anuluj",
     email: "Adres e-mail",
-    hint: "Aby założyć konto, wpisz ten kod lub otwórz poniższy link. Oba są ważne przez 30 minut.",
+    hint: "Aby dokończyć rejestrację, potwierdź swój adres e-mail. Wpisz poniższy kod na stronie rejestracji albo użyj przycisku.",
+    codeLabel: "Twój kod potwierdzający:",
+    validity: "Kod i link są ważne przez {{minutes}} minut.",
+    ignore: "Nie prosiłeś o rejestrację? Możesz zignorować tę wiadomość.",
+    greeting: "Cześć {{name}},",
+    greetingPlain: "Cześć,",
     bounce:
       "Wiadomość wysłana na {{email}} wróciła do nas. Popraw adres, a wyślemy nowy kod.",
     invalid:
@@ -491,28 +498,35 @@ export const translations: typeof enTranslations = {
     description: "Wpisz kod z wiadomości e-mail.",
   },
   email: {
-    subject: "Twoje konto {{appName}} działa. Zapytaj AI, które nie blokuje.",
+    subject:
+      "Twoje darmowe konto w {{appName}} jest aktywne. Pytaj AI, które nie unika tematów.",
     previewText:
       "Cześć {{privateName}}, Twoje konto jest gotowe. Modele bez cenzury, open source oraz Claude, GPT, Gemini i DeepSeek ({{modelCount}} łącznie). Za darmo, bez karty.",
-    headline: "Twoje konto działa. Zero kazań.",
+    headline: "Twoje darmowe konto jest aktywne. Bez kazań.",
     greeting: "Cześć {{privateName}},",
     intro:
-      "Popularne AI odpowiadają na drażliwe pytania kazaniem. W {{appName}} sam ustawiasz filtr: modele bez cenzury, open source oraz Claude, GPT, Gemini i DeepSeek na jednym koncie.",
+      "Niewygodne pytania, kontrowersyjne opinie, tematy tabu, o których publicznie się nie mówi: w {{appName}} sam decydujesz, o czym rozmawiasz. Wybieraj między modelami bez cenzury, open source oraz Claude, GPT, Gemini i DeepSeek na jednym koncie.",
     models: {
-      title: "{{modelCount}} modeli w 3 kategoriach",
+      title: "{{modelCount}} modeli AI w trzech kategoriach",
+      selection: "Wybór dostępnych modeli:",
+      uncensoredDesc:
+        "Modele, które odpowiadają na trudne pytania zamiast unikać odpowiedzi.",
+      openDesc: "Modele z publicznie dostępnymi wagami.",
+      mainstreamDesc: "Modele znanych dostawców.",
       mainstream: "Główny nurt",
       open: "Open Source",
       uncensored: "Niecenzurowane",
     },
     free: {
-      title: "Co dostajesz za darmo, na zawsze:",
+      title: "Co daje Ci darmowe konto:",
       credits:
-        "{{freeCreditsSignedIn}} darmowych kredytów co miesiąc, +{{freeCreditsNewsletterBonus}} z newsletterem. Bez karty.",
+        "{{freeCreditsSignedIn}} darmowych kredytów miesięcznie. Z potwierdzonym newsletterem nawet {{freeCreditsMax}}",
       allModels: "Dostęp do wszystkich {{modelCount}} modeli AI",
       uncensored:
-        "Niecenzurowane modele, które naprawdę odpowiadają na pytania",
-      chatModes: "Czaty prywatne, incognito, współdzielone i publiczne",
-      noCard: "Karta kredytowa nie jest wymagana. Nigdy.",
+        "Modele AI bez cenzury do krytycznych dyskusji, kontrowersyjnych pytań i tematów tabu",
+      chatModes:
+        "Cztery tryby czatu: prywatny, incognito, udostępniony i publiczny",
+      noCard: "Do darmowego korzystania nie potrzebujesz karty",
     },
     verify: {
       note: "Darmowe kredyty włączą się, gdy potwierdzisz ten adres.",
@@ -520,12 +534,13 @@ export const translations: typeof enTranslations = {
     },
     ctaButton: "Zacznij rozmawiać",
     upgrade: {
-      title: "Chcesz więcej?",
-      desc: "Plany od {{subscriptionPrice}}/miesiąc za {{subscriptionCredits}} kredytów, aż do {{ultraCredits}} kredytów za {{ultraPrice}}. Subskrybenci dokupują pakiety, które nigdy nie wygasają.",
-      cta: "Zobacz plany",
+      title: "Więcej kredytów na Twoje AI",
+      desc: "Subskrypcje zaczynają się od {{subscriptionPrice}} miesięcznie za {{subscriptionCredits}} kredytów. Jako subskrybent możesz dokupić pakiety kredytów, które nigdy nie wygasają.",
+      cta: "Zobacz subskrypcje",
     },
     signoff: "Miłych rozmów,\nZespół {{appName}}",
-    ps: "P.S. Użyj trybu Incognito, aby zachować rozmowy tylko na swoim urządzeniu. Nigdy nie przechowujemy ich na naszych serwerach (wygenerowane media przechowujemy tymczasowo ze względów technicznych).",
+    psTitle: "Twoje rozmowy w trybie incognito",
+    ps: "W trybie incognito Twoje rozmowy zostają tylko na Twoim urządzeniu. Nie zapisujemy ich na naszych serwerach (wygenerowane media przechowujemy tymczasowo z przyczyn technicznych). Aby odpowiedzieć, Twoje wiadomości i tak trafiają do wybranego modelu AI i jego dostawcy.",
   },
   emailTemplates: {
     welcome: {

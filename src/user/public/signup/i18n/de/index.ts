@@ -27,11 +27,14 @@ export const translations: typeof enTranslations = {
     reminderSent: "Erinnerung gesendet",
   },
   reminder: {
-    subject: "Dein {{appName}}-Konto ist einen Klick entfernt",
-    hint: "Du hast die Registrierung begonnen, deine E-Mail aber nie bestätigt. Bestätige jetzt und erhalte jeden Monat {{credits}} Gratis-Credits. Code und Button gelten 24 Stunden und ersetzen die aus der ersten Mail.",
-    button: "Bestätigen und anmelden",
+    subject:
+      "Bestätige dein Konto und sichere dir deine monatlichen Gratis-Credits",
+    hint: "Du hast dich bereits bei {{appName}} registriert. Jetzt fehlt nur noch die Bestätigung deiner E-Mail-Adresse. Dein kostenloses Konto bringt dir jeden Monat {{credits}} Gratis-Credits, ohne Kreditkarte und ohne Abo.",
+    button: "Kostenloses Konto aktivieren",
     ignore:
-      "Du hast dich nicht registriert? Dann ignoriere diese Mail. Ohne Klick wird kein Konto angelegt.",
+      "Du hast keine Registrierung angefordert? Dann kannst du diese E-Mail ignorieren. Ohne deine Bestätigung wird kein Konto aktiviert.",
+    validity:
+      "Der Code und der Link sind {{hours}} Stunden gültig. Die Daten aus unserer ersten E-Mail gelten nicht mehr.",
   },
   confirmation: {
     linkSent:
@@ -52,7 +55,13 @@ export const translations: typeof enTranslations = {
     save: "An diese Adresse senden",
     cancel: "Abbrechen",
     email: "E-Mail-Adresse",
-    hint: "Gib diesen Code ein oder öffne den Link unten, um dein Konto zu erstellen. Beides gilt 30 Minuten.",
+    hint: "Um deine Registrierung abzuschließen, bestätige bitte deine E-Mail-Adresse. Gib den Code unten auf der Registrierungsseite ein oder nutze den Button.",
+    codeLabel: "Dein Bestätigungscode:",
+    validity: "Der Code und der Link sind {{minutes}} Minuten gültig.",
+    ignore:
+      "Du hast keine Registrierung angefordert? Dann kannst du diese E-Mail ignorieren.",
+    greeting: "Hallo {{name}},",
+    greetingPlain: "Hallo,",
     bounce:
       "Die Bestätigungsmail an {{email}} kam zurück. Korrigiere deine Adresse, um einen neuen Code zu erhalten.",
     invalid:
@@ -498,27 +507,34 @@ export const translations: typeof enTranslations = {
     description: "Gib den Code aus deiner Bestätigungsmail ein.",
   },
   email: {
-    subject: "Dein {{appName}}-Konto steht. Frag die KI, die nicht abblockt.",
+    subject:
+      "Dein kostenloses {{appName}}-Konto ist aktiv. Frag die KI, die nicht abblockt.",
     previewText:
       "Hallo {{privateName}}, dein Konto ist startklar. Unzensierte Modelle, Open Source sowie Claude, GPT, Gemini und DeepSeek ({{modelCount}} insgesamt). Gratis, ohne Karte.",
-    headline: "Dein Konto steht. Keine Moralpredigten.",
+    headline: "Dein kostenloses Konto ist aktiv. Keine Moralpredigten.",
     greeting: "Hallo {{privateName}},",
     intro:
-      "Bei Mainstream-KIs enden heikle Fragen mit einer Belehrung. Auf {{appName}} stellst du den Filter selbst ein: unzensierte Modelle, Open Source sowie Claude, GPT, Gemini und DeepSeek in einem Konto.",
+      "Unbequeme Fragen, kontroverse Meinungen, Tabuthemen, die man öffentlich nicht ausspricht: Bei {{appName}} entscheidest du, worüber du sprichst. Wähle zwischen unzensierten Modellen, Open Source sowie Claude, GPT, Gemini und DeepSeek in einem Konto.",
     models: {
-      title: "{{modelCount}} Modelle in 3 Kategorien",
+      title: "{{modelCount}} KI-Modelle aus drei Kategorien",
+      selection: "Eine Auswahl der verfügbaren Modelle:",
+      uncensoredDesc:
+        "Modelle, die heikle Fragen beantworten, statt auszuweichen.",
+      openDesc: "Modelle mit öffentlich verfügbaren Modellgewichten.",
+      mainstreamDesc: "Modelle bekannter Anbieter.",
       mainstream: "Mainstream",
       open: "Open Source",
       uncensored: "Unzensiert",
     },
     free: {
-      title: "Was du kostenlos bekommst, für immer:",
+      title: "Das bietet dir dein kostenloses Konto:",
       credits:
-        "{{freeCreditsSignedIn}} Gratis-Credits jeden Monat, +{{freeCreditsNewsletterBonus}} mit dem Newsletter. Keine Karte nötig",
+        "{{freeCreditsSignedIn}} Gratis-Credits pro Monat. Mit bestätigtem Newsletter-Abo sogar {{freeCreditsMax}}",
       allModels: "Zugriff auf alle {{modelCount}} KI-Modelle",
-      uncensored: "Unzensierte Modelle, die deine Fragen wirklich beantworten",
-      chatModes: "Private, Inkognito-, Geteilte und Öffentliche Chat-Modi",
-      noCard: "Keine Kreditkarte nötig. Niemals.",
+      uncensored:
+        "Unzensierte KI-Modelle für kritische Diskussionen, kontroverse Fragen und Tabuthemen",
+      chatModes: "Vier Chat-Modi: Privat, Inkognito, Geteilt und Öffentlich",
+      noCard: "Keine Kreditkarte für die kostenlose Nutzung nötig",
     },
     verify: {
       note: "Deine Gratis-Credits starten, sobald du diese Adresse bestätigst.",
@@ -526,12 +542,13 @@ export const translations: typeof enTranslations = {
     },
     ctaButton: "Jetzt chatten",
     upgrade: {
-      title: "Mehr haben?",
-      desc: "Tarife ab {{subscriptionPrice}}/Monat für {{subscriptionCredits}} Credits, bis hoch zu {{ultraCredits}} Credits für {{ultraPrice}}. Abonnenten stocken mit Paketen auf, die nie verfallen.",
-      cta: "Tarife ansehen",
+      title: "Mehr Credits für deine KI-Nutzung",
+      desc: "Abos starten bei {{subscriptionPrice}} im Monat für {{subscriptionCredits}} Credits. Als Abonnent kannst du Credit-Pakete dazukaufen, die nie verfallen.",
+      cta: "Abos ansehen",
     },
     signoff: "Viel Spaß beim Chatten,\nDas {{appName}} Team",
-    ps: "P.S. Nutze den Inkognito-Modus, um Gespräche nur auf deinem Gerät zu behalten. Wir speichern sie niemals auf unseren Servern (generierte Medien speichern wir aus technischen Gründen vorübergehend).",
+    psTitle: "Deine Gespräche im Inkognito-Modus",
+    ps: "Im Inkognito-Modus bleiben deine Gespräche nur auf deinem Gerät. Wir speichern sie nicht auf unseren Servern (generierte Medien speichern wir aus technischen Gründen vorübergehend). Zum Beantworten gehen deine Nachrichten trotzdem an das gewählte KI-Modell und dessen Anbieter.",
   },
   emailTemplates: {
     welcome: {

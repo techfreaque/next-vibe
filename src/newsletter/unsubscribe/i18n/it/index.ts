@@ -60,17 +60,18 @@ export const translations: typeof enTranslations = {
       "L'indirizzo e-mail per annullare l'iscrizione alla newsletter",
     placeholder: "user@example.com",
     unsubscribe: {
-      title: "Disiscrizione alla newsletter",
+      title: "La tua disiscrizione dalla newsletter è confermata",
       preview: "Hai annullato l’iscrizione alla nostra newsletter",
       greeting: "Ciao.",
       confirmation:
-        "L’indirizzo {{email}} non riceverà più la nostra newsletter.",
+        "Il tuo indirizzo email {{email}} è stato disiscritto dalla nostra newsletter. Non riceverai più newsletter da parte nostra.",
       resubscribe_info:
-        "Se cambi idea, puoi iscriverti di nuovo sul nostro sito.",
-      resubscribe_button: "Iscriviti di nuovo",
+        "Vuoi ricevere di nuovo novità da unbottled.ai più avanti? Puoi iscriverti di nuovo alla newsletter in qualsiasi momento.",
+      resubscribe_button: "Iscriviti di nuovo alla newsletter",
       support_message:
         "Per qualsiasi domanda, scrivi al nostro team di assistenza.",
-      subject: "Conferma di disiscrizione dalla newsletter",
+      subject:
+        "La tua disiscrizione dalla newsletter di unbottled.ai è confermata",
       admin_unsubscribe_notification: {
         title: "Notifica di disiscrizione dalla newsletter",
         preview: "Un utente si è disiscritto dalla newsletter",

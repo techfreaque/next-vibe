@@ -16,6 +16,7 @@ import { FREE_CREDIT_SIGNED_IN_TOTAL } from "@/products/constants";
 import { scopedTranslation as verifyTranslation } from "../verify-email/i18n";
 import type { PendingSignup } from "./db";
 import { scopedTranslation } from "./i18n";
+import { CONFIRMATION_TTL, REMINDER_CONFIRMATION_TTL } from "./pending";
 
 type ChallengeRecipient = Pick<
   PendingSignup,
@@ -47,8 +48,10 @@ export async function sendSignupChallenge(
       appName: globalT("appName"),
     }),
     t("confirmation.hint"),
-    null,
+    t("confirmation.ignore"),
     t("confirmation.link"),
+    undefined,
+    t("confirmation.validity", { minutes: CONFIRMATION_TTL / 60_000 }),
   );
   return delivery.messageId;
 }
@@ -72,9 +75,16 @@ export async function sendSignupReminder(
     locale,
     logger,
     t("reminder.subject", { appName: globalT("appName") }),
-    t("reminder.hint", { credits: FREE_CREDIT_SIGNED_IN_TOTAL }),
+    t("reminder.hint", {
+      appName: globalT("appName"),
+      credits: FREE_CREDIT_SIGNED_IN_TOTAL,
+    }),
     t("reminder.ignore"),
     t("reminder.button"),
+    undefined,
+    t("reminder.validity", {
+      hours: REMINDER_CONFIRMATION_TTL / (60 * 60_000),
+    }),
   );
 }
 
@@ -115,16 +125,23 @@ async function deliverChallenge(
   footer: string | null = null,
   buttonText: string = subject,
   url = `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/user/signup?confirm=1#${challenge.token}`,
+  validity: string | null = null,
 ): Promise<ChallengeDelivery> {
   const { t } = scopedTranslation.scopedT(locale);
   const newsletterNotice = pending.subscribeToNewsletter
     ? t("confirmation.newsletter")
     : null;
+  const greeting = pending.privateName
+    ? t("confirmation.greeting", { name: pending.privateName })
+    : t("confirmation.greetingPlain");
+  const codeLabel = t("confirmation.codeLabel");
   const text = [
+    greeting,
     hint,
-    challenge.code,
+    `${codeLabel}\n${challenge.code}`,
     newsletterNotice,
     `${buttonText}\n${url}`,
+    validity,
     footer,
   ]
     .filter(Boolean)
@@ -136,9 +153,19 @@ async function deliverChallenge(
       previewText={subject}
       tracking={createTrackingContext(locale)}
       recipientEmail={pending.email}
+      showFeedback={false}
     >
+      <Text>{greeting}</Text>
       <Text>{hint}</Text>
-      <Text style={{ fontSize: "22px", fontWeight: 700, letterSpacing: "5px" }}>
+      <Text style={{ fontWeight: 700, marginBottom: "0" }}>{codeLabel}</Text>
+      <Text
+        style={{
+          fontSize: "28px",
+          fontWeight: 700,
+          letterSpacing: "5px",
+          marginTop: "4px",
+        }}
+      >
         {challenge.code}
       </Text>
       {newsletterNotice && <Text>{newsletterNotice}</Text>}
@@ -153,6 +180,7 @@ async function deliverChallenge(
       >
         {buttonText}
       </Button>
+      {validity && <Text style={{ color: "#6b7280" }}>{validity}</Text>}
       {footer && <Text style={{ color: "#6b7280" }}>{footer}</Text>}
     </EmailTemplate>
   );

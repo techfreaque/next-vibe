@@ -178,25 +178,29 @@ export const translations: typeof enTranslations = {
     welcome: {
       title: "AI bez cenzúry, bez poučovania. Si prihlásený.",
       subject: "Si na zozname: nové modely AI bez cenzúry ako prvý",
-      preview: "Nové modely bez cenzúry a reálne novinky. Bez spamu a omáčok.",
+      confirm_subject:
+        "Potvrď odber newslettra a získaj {{bonusCredits}} kreditov navyše každý mesiac",
+      preview: "Nové modely, porovnania a novinky o funkciách.",
       greeting_with_name: "Ahoj {{name}},",
       greeting: "Ahoj,",
       message:
-        "Bežné AI stále pritvrdzujú filtre. V newsletteri {{appName}} sa ako prvý dozvieš, keď pridáme nové modely bez cenzúry a čo sa reálne zmenilo.",
+        "Aké nové AI modely sú dostupné? Čím sa líšia? Ktoré odpovedajú aj na kontroverzné otázky? Newsletter {{appName}} ti povie, čo sa na platforme mení a čo ti to prináša.",
       what_to_expect: "Čo dostaneš:",
       benefit_1: "Nové modely bez cenzúry a open source hneď po spustení",
       benefit_2: "Priame porovnania: kde bežné AI odmietajú a naše odpovedajú",
-      benefit_3: "Konkrétne produktové novinky namiesto prázdnych fráz",
-      benefit_4: "Skorší prístup k novým funkciám chatu",
+      benefit_3: "Novinky o modeloch a funkciách",
+      benefit_4: "Informácie o nových funkciách chatu",
       frequency:
-        "Píšeme len vtedy, keď je naozaj o čom. Žiadny spam, odhlásenie jedným klikom.",
+        "Newsletter dostaneš, keď sú k dispozícii relevantné novinky. Odhlásiť sa môžeš kedykoľvek jedným kliknutím.",
       unsubscribe_text: "Nechceš už dostávať tieto e-maily?",
       unsubscribe_link: "Odhlásiť sa",
       confirm_title:
-        "Ešte jeden klik: +{{bonusCredits}} kreditov zadarmo každý mesiac",
+        "Tvoja výhoda: každý mesiac o {{bonusCredits}} bezplatných kreditov viac",
       confirm_text:
-        "Potvrď svoju adresu. S bezplatným účtom získaš každý mesiac {{bonusCredits}} kreditov navyše, kým zostaneš prihlásený.",
-      confirm_button: "Potvrdiť a získať +{{bonusCredits}} kreditov",
+        "S bezplatným účtom a aktívnym odberom newslettra dostaneš každý mesiac {{bonusCredits}} bezplatných kreditov navyše, spolu {{totalCredits}}. Potvrď odber newslettra teraz.",
+      confirm_button: "Potvrdiť newsletter a získať kredity navyše",
+      confirm_ignore:
+        "Neprihlásil si sa na náš newsletter? Tento e-mail môžeš ignorovať.",
     },
     admin_notification: {
       title: "Nový odber newslettera",

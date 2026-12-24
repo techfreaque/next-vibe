@@ -57,15 +57,16 @@ export const translations: typeof enTranslations = {
     description: "E-mailová adresa, pre ktorú sa má zrušiť odber newslettera",
     placeholder: "user@example.com",
     unsubscribe: {
-      title: "Zrušiť odber newslettera",
+      title: "Tvoje odhlásenie z newslettra je potvrdené",
       preview: "Odber nášho newslettera je zrušený",
       greeting: "Ahoj",
-      confirmation: "Zrušili sme odber newslettera pre {{email}}",
+      confirmation:
+        "Tvoja e-mailová adresa {{email}} bola odhlásená z nášho newslettra. Odteraz od nás nedostaneš žiadne newslettre.",
       resubscribe_info:
-        "Ak zmeníš názor, na našom webe sa môžeš znova prihlásiť na odber",
-      resubscribe_button: "Obnoviť odber",
+        "Chceš neskôr opäť dostávať novinky z unbottled.ai? Na newsletter sa môžeš znova prihlásiť kedykoľvek.",
+      resubscribe_button: "Znova sa prihlásiť na newsletter",
       support_message: "Ak máš otázky, napíš nášmu tímu podpory",
-      subject: "Potvrdenie zrušenia odberu newslettera",
+      subject: "Tvoje odhlásenie z newslettra unbottled.ai je potvrdené",
       admin_unsubscribe_notification: {
         title: "Oznámenie o zrušení odberu newslettera",
         preview: "Používateľ zrušil odber newslettera",

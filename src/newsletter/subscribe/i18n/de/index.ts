@@ -184,27 +184,30 @@ export const translations: typeof enTranslations = {
     welcome: {
       title: "Unzensierte KI ohne Belehrung. Du bist dabei.",
       subject: "Du bist dabei: Neue unzensierte KI-Modelle zuerst",
-      preview:
-        "Neue unzensierte Modelle und echte Updates. Kein Spam, kein Blabla.",
+      confirm_subject:
+        "Bestätige deine Newsletter-Anmeldung und sichere dir monatlich {{bonusCredits}} Extra-Credits",
+      preview: "Neue Modelle, Vergleiche und Neuigkeiten zu Funktionen.",
       greeting_with_name: "Hallo {{name}},",
       greeting: "Hallo,",
       message:
-        "Mainstream-KIs drehen ihre Filter immer enger. Im {{appName}}-Newsletter erfährst du zuerst, wenn neue unzensierte Modelle starten und was sich wirklich ändert.",
+        "Welche neuen KI-Modelle sind verfügbar? Wo liegen ihre Unterschiede? Welche beantworten auch kontroverse Fragen? Im {{appName}}-Newsletter erfährst du, was sich auf der Plattform ändert und welchen Vorteil du davon hast.",
       what_to_expect: "Das bekommst du von uns:",
       benefit_1: "Neue unzensierte und Open-Source-Modelle sofort zum Start",
       benefit_2:
         "Echte Vergleiche: wo Mainstream-KIs abblocken und unsere antworten",
-      benefit_3: "Konkrete Produkt-Updates statt Marketing-Floskeln",
-      benefit_4: "Früher Zugang zu neuen Chat-Funktionen",
+      benefit_3: "Neuigkeiten zu Modellen und Funktionen",
+      benefit_4: "Hinweise auf neue Chat-Funktionen",
       frequency:
-        "Wir schreiben nur, wenn es wirklich etwas Neues gibt. Kein Spam, ein Klick zum Abmelden.",
+        "Du erhältst den Newsletter, wenn es relevante Neuigkeiten gibt. Abmelden kannst du dich jederzeit mit einem Klick.",
       unsubscribe_text: "Du willst diese E-Mails nicht mehr bekommen?",
       unsubscribe_link: "Abmelden",
       confirm_title:
-        "Noch ein Klick: +{{bonusCredits}} Gratis-Credits jeden Monat",
+        "Dein Vorteil: {{bonusCredits}} Gratis-Credits mehr jeden Monat",
       confirm_text:
-        "Bestätige deine Adresse. Mit einem kostenlosen Konto bekommst du jeden Monat {{bonusCredits}} zusätzliche Gratis-Credits, solange du angemeldet bleibst.",
-      confirm_button: "Bestätigen und +{{bonusCredits}} Credits sichern",
+        "Mit einem kostenlosen Konto und einem aktiven Newsletter-Abo erhältst du jeden Monat {{bonusCredits}} zusätzliche Gratis-Credits, insgesamt {{totalCredits}}. Bestätige jetzt deine Newsletter-Anmeldung.",
+      confirm_button: "Newsletter bestätigen und Extra-Credits sichern",
+      confirm_ignore:
+        "Du hast dich nicht für unseren Newsletter angemeldet? Dann kannst du diese E-Mail ignorieren.",
     },
     admin_notification: {
       title: "Neues Newsletter-Abonnement",

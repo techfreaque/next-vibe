@@ -59,15 +59,17 @@ export const translations: typeof enTranslations = {
     description: "Alamat email yang akan berhenti menerima buletin",
     placeholder: "user@example.com",
     unsubscribe: {
-      title: "Berhenti berlangganan buletin",
+      title: "Berhenti berlangganan newsletter Anda sudah dikonfirmasi",
       preview: "Anda sudah berhenti berlangganan buletin kami",
       greeting: "Halo",
-      confirmation: "Buletin kami sudah berhenti dikirim ke {{email}}",
+      confirmation:
+        "Alamat email Anda {{email}} sudah dihapus dari newsletter kami. Anda tidak akan menerima newsletter dari kami lagi.",
       resubscribe_info:
-        "Jika berubah pikiran, kunjungi situs kami untuk berlangganan lagi kapan saja",
-      resubscribe_button: "Berlangganan lagi",
+        "Ingin menerima kabar dari unbottled.ai lagi nanti? Anda bisa mendaftar newsletter lagi kapan saja.",
+      resubscribe_button: "Daftar newsletter lagi",
       support_message: "Jika ada pertanyaan, hubungi tim dukungan kami",
-      subject: "Konfirmasi berhenti berlangganan buletin",
+      subject:
+        "Berhenti berlangganan newsletter unbottled.ai Anda sudah dikonfirmasi",
       admin_unsubscribe_notification: {
         title: "Pemberitahuan penghentian langganan buletin",
         preview: "Seorang pengguna telah berhenti berlangganan buletin",

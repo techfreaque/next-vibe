@@ -27,11 +27,13 @@ export const translations: typeof enTranslations = {
     reminderSent: "Promemoria inviato",
   },
   reminder: {
-    subject: "Il tuo account {{appName}} è a un clic",
-    hint: "Hai iniziato la registrazione ma non hai mai confermato la tua email. Conferma ora e ricevi {{credits}} crediti gratuiti ogni mese. Il codice e il pulsante qui sotto valgono 24 ore e sostituiscono quelli della prima email.",
-    button: "Conferma e accedi",
+    subject: "Conferma il tuo account e assicurati i crediti gratuiti mensili",
+    hint: "Ti sei già registrato su {{appName}}. Manca solo la conferma del tuo indirizzo email. Il tuo account gratuito ti dà {{credits}} crediti gratuiti ogni mese, senza carta di credito e senza abbonamento.",
+    button: "Attiva l’account gratuito",
     ignore:
-      "Non ti sei registrato tu? Ignora questa email. Senza un clic non viene creato nessun account.",
+      "Non hai richiesto la registrazione? Puoi ignorare questa email. Senza la tua conferma nessun account viene attivato.",
+    validity:
+      "Il codice e il link sono validi per {{hours}} ore. Quelli della nostra prima email non funzionano più.",
   },
   confirmation: {
     linkSent:
@@ -52,7 +54,12 @@ export const translations: typeof enTranslations = {
     save: "Invia a questo indirizzo",
     cancel: "Annulla",
     email: "Indirizzo email",
-    hint: "Per completare la registrazione, inserisci questo codice oppure usa il link qui sotto entro 30 minuti.",
+    hint: "Per completare la registrazione, conferma il tuo indirizzo email. Inserisci il codice qui sotto nella pagina di registrazione oppure usa il pulsante.",
+    codeLabel: "Il tuo codice di conferma:",
+    validity: "Il codice e il link sono validi per {{minutes}} minuti.",
+    ignore: "Non hai richiesto la registrazione? Puoi ignorare questa email.",
+    greeting: "Ciao {{name}},",
+    greetingPlain: "Ciao,",
     bounce:
       "Non siamo riusciti a consegnare l’email di conferma a {{email}}. Controlla l’indirizzo o usane un altro.",
     bouncePolicy:
@@ -496,27 +503,34 @@ export const translations: typeof enTranslations = {
   },
   email: {
     subject:
-      "Il tuo account {{appName}} è pronto. Chiedi all'IA che non si blocca.",
+      "Il tuo account gratuito {{appName}} è attivo. Chiedi all’IA che non si tira indietro.",
     previewText:
       "Ciao {{privateName}}, il tuo account è pronto. Modelli senza censura, open source, più Claude, GPT, Gemini e DeepSeek ({{modelCount}} in totale). Gratis, senza carta.",
-    headline: "Il tuo account è pronto. Zero prediche.",
+    headline: "Il tuo account gratuito è attivo. Niente prediche.",
     greeting: "Ciao {{privateName}},",
     intro:
-      "Le IA mainstream rispondono alle domande scomode con una predica. Su {{appName}} il filtro lo imposti tu: modelli senza censura, open source, più Claude, GPT, Gemini e DeepSeek in un solo account.",
+      "Domande scomode, opinioni controverse, temi tabù che in pubblico nessuno nomina: su {{appName}} decidi tu di cosa parlare. Scegli tra modelli senza censura, open source, più Claude, GPT, Gemini e DeepSeek in un solo account.",
     models: {
-      title: "{{modelCount}} modelli in 3 categorie",
+      title: "{{modelCount}} modelli di IA in tre categorie",
+      selection: "Una selezione dei modelli disponibili:",
+      uncensoredDesc:
+        "Modelli che rispondono alle domande delicate invece di eluderle.",
+      openDesc: "Modelli con pesi pubblicamente disponibili.",
+      mainstreamDesc: "Modelli di fornitori noti.",
       mainstream: "Mainstream",
       open: "Open source",
       uncensored: "Senza censura",
     },
     free: {
-      title: "Cosa hai gratis, per sempre:",
+      title: "Cosa ti offre l’account gratuito:",
       credits:
-        "{{freeCreditsSignedIn}} crediti gratis ogni mese, più {{freeCreditsNewsletterBonus}} con la newsletter. Non serve una carta.",
+        "{{freeCreditsSignedIn}} crediti gratuiti al mese. Con l’iscrizione alla newsletter confermata, fino a {{freeCreditsMax}}",
       allModels: "Accesso a tutti i {{modelCount}} modelli di IA",
-      uncensored: "Modelli senza censura che rispondono alle tue domande",
-      chatModes: "Chat private, in incognito, condivise e pubbliche",
-      noCard: "Nessuna carta di credito. Mai.",
+      uncensored:
+        "Modelli di IA senza censura per discussioni critiche, domande controverse e temi tabù",
+      chatModes:
+        "Quattro modalità di chat: Privata, Incognito, Condivisa e Pubblica",
+      noCard: "Nessuna carta di credito per l’uso gratuito",
     },
     verify: {
       note: "I crediti gratuiti si attivano quando confermi questo indirizzo.",
@@ -524,12 +538,13 @@ export const translations: typeof enTranslations = {
     },
     ctaButton: "Inizia a chattare",
     upgrade: {
-      title: "Vuoi di più?",
-      desc: "I piani partono da {{subscriptionPrice}} al mese per {{subscriptionCredits}} crediti e arrivano a {{ultraCredits}} crediti per {{ultraPrice}}. Con un abbonamento puoi acquistare pacchetti di crediti senza scadenza.",
-      cta: "Scopri i piani",
+      title: "Più crediti per usare l’IA",
+      desc: "Gli abbonamenti partono da {{subscriptionPrice}} al mese per {{subscriptionCredits}} crediti. Da abbonato puoi aggiungere pacchetti di crediti che non scadono mai.",
+      cta: "Vedi gli abbonamenti",
     },
     signoff: "Buone chat,\nIl team di {{appName}}",
-    ps: "P.S. Con la modalità in incognito, le conversazioni restano solo sul tuo dispositivo. Non le salviamo mai sui nostri server. Per motivi tecnici, i contenuti multimediali generati vengono salvati temporaneamente.",
+    psTitle: "Le tue conversazioni in modalità incognito",
+    ps: "In modalità incognito le tue conversazioni restano solo sul tuo dispositivo. Non le salviamo sui nostri server (i media generati vengono conservati temporaneamente per motivi tecnici). Per rispondere, i tuoi messaggi arrivano comunque al modello di IA scelto e al suo fornitore.",
   },
   emailTemplates: {
     welcome: {

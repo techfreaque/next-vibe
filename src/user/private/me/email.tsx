@@ -69,12 +69,13 @@ function EmailChangeConfirm({
       previewText={t("emailChange.previewText", { appName })}
       recipientEmail={recipientEmail}
       tracking={tracking}
+      showFeedback={false}
     >
       <Text style={textStyle}>
         {t("emailChange.greeting", { name: props.name })}
       </Text>
       <Text style={{ ...textStyle, marginBottom: "28px" }}>
-        {t("emailChange.body", { appName, current: props.currentEmail })}
+        {t("emailChange.body", { appName })}
       </Text>
       <Section style={{ textAlign: "center", marginBottom: "28px" }}>
         <Button

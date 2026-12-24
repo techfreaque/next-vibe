@@ -1128,14 +1128,14 @@ export const translations: typeof enTranslations = {
     },
   },
   emailChange: {
-    subject: "Potvrď novú e-mailovú adresu pre {{appName}}",
-    title: "Potvrď nový e-mail",
+    subject: "Potvrď svoju novú e-mailovú adresu pre {{appName}}",
+    title: "Potvrď novú e-mailovú adresu",
     previewText: "Jediným kliknutím začneš v {{appName}} používať túto adresu.",
     greeting: "Ahoj, {{name}},",
-    body: "Požiadal si o zmenu prihlasovacej adresy v {{appName}} na túto adresu. Potvrď zmenu tlačidlom nižšie. Dovtedy sa do účtu prihlasuješ s adresou {{current}}.",
-    button: "Potvrdiť nový e-mail",
+    body: "Požiadal si o zmenu e-mailovej adresy svojho účtu {{appName}}. Potvrď novú adresu, aby sa zmena dokončila. Dovtedy zostáva s účtom prepojená tvoja doterajšia adresa.",
+    button: "Potvrdiť novú adresu",
     expiry:
-      "Počet dní platnosti odkazu: {{days}}. Ak si o zmenu nežiadal, tento e-mail ignoruj. Nič sa nezmení.",
+      "Tento odkaz platí {{days}} dní. Nežiadal si o túto zmenu? Tento e-mail môžeš ignorovať. Tvoja doterajšia adresa zostane nezmenená.",
     signoff: "Tím {{appName}}",
     errors: {
       failed: "Potvrdzovací e-mail sa nepodarilo vytvoriť.",

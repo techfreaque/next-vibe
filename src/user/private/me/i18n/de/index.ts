@@ -1127,14 +1127,14 @@ export const translations: typeof enTranslations = {
     },
   },
   emailChange: {
-    subject: "Bestätige deine neue E-Mail für {{appName}}",
-    title: "Neue E-Mail bestätigen",
+    subject: "Bestätige deine neue E-Mail-Adresse für {{appName}}",
+    title: "Neue E-Mail-Adresse bestätigen",
     previewText: "Ein Klick und {{appName}} nutzt diese Adresse.",
     greeting: "Hallo {{name}},",
-    body: "Du willst deinen {{appName}}-Login auf diese Adresse umstellen. Bestätige unten. Bis dahin bleibt dein Konto bei {{current}}.",
-    button: "Neue E-Mail bestätigen",
+    body: "Du hast eine Änderung der E-Mail-Adresse für dein {{appName}}-Konto angefordert. Bitte bestätige deine neue E-Mail-Adresse, um die Änderung abzuschließen. Bis zur Bestätigung bleibt deine bisherige E-Mail-Adresse mit deinem Konto verknüpft.",
+    button: "Neue E-Mail-Adresse bestätigen",
     expiry:
-      "Der Link gilt {{days}} Tage. Du hast das nicht angefordert? Ignoriere diese E-Mail, dann ändert sich nichts.",
+      "Dieser Link ist {{days}} Tage gültig. Du hast diese Änderung nicht angefordert? Dann kannst du diese E-Mail ignorieren. Deine bisherige E-Mail-Adresse bleibt unverändert.",
     signoff: "Dein {{appName}}-Team",
     errors: {
       failed: "Die Bestätigungs-E-Mail konnte nicht erstellt werden.",

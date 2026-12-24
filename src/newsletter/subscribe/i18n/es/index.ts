@@ -184,27 +184,31 @@ export const translations: typeof enTranslations = {
     welcome: {
       title: "IA sin censura, cero sermones. Ya estás dentro.",
       subject: "Ya estás dentro: nuevos modelos de IA sin censura primero",
-      preview:
-        "Nuevos modelos sin censura y cambios reales. Sin spam ni relleno.",
+      confirm_subject:
+        "Confirma tu suscripción al boletín y asegura {{bonusCredits}} créditos extra al mes",
+      preview: "Modelos nuevos, comparativas y novedades sobre funciones.",
       greeting_with_name: "Hola {{name}},",
       greeting: "Hola,",
       message:
-        "Las IA de siempre aprietan cada vez más sus filtros. En el boletín de {{appName}} te enteras primero cuando llegan nuevos modelos sin censura y qué lanzamos de verdad.",
+        "¿Qué modelos de IA nuevos hay? ¿En qué se diferencian? ¿Cuáles responden también a preguntas polémicas? En el boletín de {{appName}} te contamos qué cambia en la plataforma y qué ventaja te da.",
       what_to_expect: "Esto es lo que recibirás:",
       benefit_1:
         "Nuevos modelos sin censura y de código abierto nada más salir",
       benefit_2:
         "Pruebas directas: dónde rechazan las IA mainstream y responden las nuestras",
-      benefit_3: "Cambios reales en el producto, sin humo de marketing",
-      benefit_4: "Acceso anticipado a nuevas funciones del chat",
+      benefit_3: "Novedades sobre modelos y funciones",
+      benefit_4: "Avisos sobre nuevas funciones del chat",
       frequency:
-        "Escribimos solo cuando hay algo que merece la pena leer. Sin spam, baja en un clic.",
+        "Recibes el boletín cuando hay novedades relevantes. Puedes darte de baja en cualquier momento con un clic.",
       unsubscribe_text: "¿No quieres recibir estos correos?",
       unsubscribe_link: "Darse de baja",
-      confirm_title: "Un clic más: +{{bonusCredits}} créditos gratis cada mes",
+      confirm_title:
+        "Tu ventaja: {{bonusCredits}} créditos gratis más cada mes",
       confirm_text:
-        "Confirma esta dirección. Con una cuenta gratis recibes {{bonusCredits}} créditos extra al mes mientras sigas suscrito.",
-      confirm_button: "Confirmar y recibir +{{bonusCredits}} créditos",
+        "Con una cuenta gratuita y una suscripción activa al boletín recibes {{bonusCredits}} créditos gratis extra cada mes, {{totalCredits}} en total. Confirma ahora tu suscripción al boletín.",
+      confirm_button: "Confirmar boletín y asegurar créditos extra",
+      confirm_ignore:
+        "¿No te has suscrito a nuestro boletín? Entonces puedes ignorar este correo.",
     },
     admin_notification: {
       title: "Nueva suscripción al boletín informativo",

@@ -5,6 +5,7 @@
 
 import { Button } from "@react-email/button";
 import { Hr } from "@react-email/hr";
+import { Link } from "@react-email/link";
 import { Section } from "@react-email/section";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -67,6 +68,7 @@ function NewsletterUnsubscribeEmail({
       previewText={t("email.unsubscribe.preview")}
       recipientEmail={recipientEmail}
       tracking={tracking}
+      showFeedback={false}
     >
       <div
         style={{
@@ -103,33 +105,13 @@ function NewsletterUnsubscribeEmail({
         {t("email.unsubscribe.resubscribe_info")}
       </div>
 
-      <Section style={{ textAlign: "center", marginTop: "32px" }}>
-        <Button
+      <div style={{ textAlign: "center", marginTop: "8px" }}>
+        <Link
           href={`${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/story/newsletter`}
-          style={{
-            backgroundColor: "#4f46e5",
-            borderRadius: "6px",
-            color: "#ffffff",
-            fontSize: "14px",
-            padding: "12px 24px",
-            textDecoration: "none",
-            display: "inline-block",
-          }}
+          style={{ color: "#4f46e5", fontSize: "14px" }}
         >
           {t("email.unsubscribe.resubscribe_button")}
-        </Button>
-      </Section>
-
-      <Hr style={{ borderColor: "#e5e7eb", margin: "32px 0" }} />
-
-      <div
-        style={{
-          fontSize: "12px",
-          color: "#6b7280",
-          textAlign: "center",
-        }}
-      >
-        {t("email.unsubscribe.support_message")}
+        </Link>
       </div>
     </EmailTemplate>
   );

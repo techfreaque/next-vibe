@@ -27,11 +27,14 @@ export const translations: typeof enTranslations = {
     reminderSent: "Rappel envoyé",
   },
   reminder: {
-    subject: "Votre compte {{appName}} est à un clic",
-    hint: "Vous avez commencé votre inscription sans confirmer votre adresse. Confirmez maintenant et recevez {{credits}} crédits gratuits chaque mois. Ce code et le bouton ci-dessous restent valables 24 heures et remplacent ceux du premier e-mail.",
-    button: "Confirmer et se connecter",
+    subject:
+      "Confirmez votre compte et profitez de vos crédits gratuits mensuels",
+    hint: "Vous êtes déjà inscrit sur {{appName}}. Il ne manque que la confirmation de votre adresse e-mail. Votre compte gratuit vous donne {{credits}} crédits gratuits chaque mois, sans carte bancaire et sans abonnement.",
+    button: "Activer le compte gratuit",
     ignore:
-      "Vous ne vous êtes pas inscrit ? Ignorez cet e-mail. Sans clic, aucun compte n’est créé.",
+      "Vous n’avez pas demandé d’inscription ? Vous pouvez ignorer cet e-mail. Sans votre confirmation, aucun compte n’est activé.",
+    validity:
+      "Le code et le lien sont valables {{hours}} heures. Ceux de notre premier e-mail ne fonctionnent plus.",
   },
   confirmation: {
     linkSent:
@@ -52,7 +55,13 @@ export const translations: typeof enTranslations = {
     save: "Envoyer à cette adresse",
     cancel: "Annuler",
     email: "Adresse e-mail",
-    hint: "Pour créer votre compte, saisissez ce code ou ouvrez le lien ci-dessous dans les 30 minutes.",
+    hint: "Pour terminer votre inscription, confirmez votre adresse e-mail. Saisissez le code ci-dessous sur la page d’inscription ou utilisez le bouton.",
+    codeLabel: "Votre code de confirmation :",
+    validity: "Le code et le lien sont valables {{minutes}} minutes.",
+    ignore:
+      "Vous n’avez pas demandé d’inscription ? Vous pouvez ignorer cet e-mail.",
+    greeting: "Bonjour {{name}},",
+    greetingPlain: "Bonjour,",
     bounce:
       "Le message envoyé à {{email}} nous est revenu. Corrigez votre adresse pour recevoir un nouveau code.",
     invalid:
@@ -505,28 +514,33 @@ export const translations: typeof enTranslations = {
   },
   email: {
     subject:
-      "Ton compte {{appName}} est prêt. Demande à l'IA qui ne bloque pas.",
+      "Votre compte gratuit {{appName}} est actif. Posez vos questions à l’IA qui ne se dérobe pas.",
     previewText:
       "Salut {{privateName}}, ton compte est prêt. Modèles non censurés, open source, plus Claude, GPT, Gemini et DeepSeek ({{modelCount}} au total). Gratuit, sans carte.",
-    headline: "Ton compte est prêt. Zéro morale.",
+    headline: "Votre compte gratuit est actif. Sans sermon.",
     greeting: "Salut {{privateName}},",
     intro:
-      "Les IA grand public répondent aux questions sensibles par une leçon de morale. Sur {{appName}}, tu règles le filtre toi-même : modèles non censurés, open source, plus Claude, GPT, Gemini et DeepSeek dans un seul compte.",
+      "Questions gênantes, opinions controversées, sujets tabous qu’on n’ose pas aborder en public : sur {{appName}}, c’est vous qui décidez de quoi parler. Choisissez entre modèles sans censure, open source, plus Claude, GPT, Gemini et DeepSeek dans un seul compte.",
     models: {
-      title: "{{modelCount}} modèles dans 3 catégories",
+      title: "{{modelCount}} modèles d’IA en trois catégories",
+      selection: "Une sélection des modèles disponibles :",
+      uncensoredDesc:
+        "Des modèles qui répondent aux questions sensibles au lieu de les esquiver.",
+      openDesc: "Des modèles dont les poids sont publics.",
+      mainstreamDesc: "Des modèles de fournisseurs connus.",
       mainstream: "Grand public",
       open: "Open source",
       uncensored: "Non censurés",
     },
     free: {
-      title: "Ce que vous obtenez gratuitement, pour toujours :",
+      title: "Ce que votre compte gratuit vous offre :",
       credits:
-        "{{freeCreditsSignedIn}} crédits gratuits chaque mois, +{{freeCreditsNewsletterBonus}} avec la newsletter. Sans carte bancaire.",
+        "{{freeCreditsSignedIn}} crédits gratuits par mois. Avec l’abonnement confirmé à la newsletter, jusqu’à {{freeCreditsMax}}",
       allModels: "Accès aux {{modelCount}} modèles d'IA",
       uncensored:
-        "Des modèles non censurés qui répondent vraiment à vos questions",
-      chatModes: "Modes de chat Privé, Incognito, Partagé et Public",
-      noCard: "Aucune carte bancaire requise. Jamais.",
+        "Des modèles d’IA sans censure pour les débats critiques, les questions controversées et les sujets tabous",
+      chatModes: "Quatre modes de chat : Privé, Incognito, Partagé et Public",
+      noCard: "Aucune carte bancaire pour l’usage gratuit",
     },
     verify: {
       note: "Vos crédits gratuits s'activent dès que vous confirmez cette adresse.",
@@ -534,12 +548,13 @@ export const translations: typeof enTranslations = {
     },
     ctaButton: "Commencer à discuter",
     upgrade: {
-      title: "Envie de plus ?",
-      desc: "Formules dès {{subscriptionPrice}}/mois pour {{subscriptionCredits}} crédits, jusqu'à {{ultraCredits}} crédits pour {{ultraPrice}}. Les abonnés rechargent avec des packs qui n'expirent jamais.",
-      cta: "Voir les formules",
+      title: "Plus de crédits pour votre usage de l’IA",
+      desc: "Les abonnements démarrent à {{subscriptionPrice}} par mois pour {{subscriptionCredits}} crédits. En tant qu’abonné, vous pouvez ajouter des packs de crédits qui n’expirent jamais.",
+      cta: "Voir les abonnements",
     },
     signoff: "Bonnes discussions,\nL'équipe {{appName}}",
-    ps: "P.-S. Utilisez le mode Incognito pour garder vos conversations uniquement sur votre appareil. Nous ne les stockons jamais sur nos serveurs (les médias générés sont stockés temporairement pour des raisons techniques).",
+    psTitle: "Vos conversations en mode incognito",
+    ps: "En mode incognito, vos conversations restent uniquement sur votre appareil. Nous ne les stockons pas sur nos serveurs (les médias générés sont conservés temporairement pour des raisons techniques). Pour répondre, vos messages sont tout de même transmis au modèle d’IA choisi et à son fournisseur.",
   },
   emailTemplates: {
     welcome: {

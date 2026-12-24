@@ -24,11 +24,13 @@ export const translations = {
     reminderSent: "Reminder sent",
   },
   reminder: {
-    subject: "Your {{appName}} account is one click away",
-    hint: "You started signing up but never confirmed your email. Confirm now and get {{credits}} free credits every month. This code and the button below work for 24 hours and replace the ones from the first email.",
-    button: "Confirm and sign in",
+    subject: "Confirm your account and claim your monthly free credits",
+    hint: "You already signed up for {{appName}}. Only the confirmation of your email address is missing. Your free account brings {{credits}} free credits every month, with no credit card and no subscription.",
+    button: "Activate free account",
     ignore:
-      "Didn’t sign up? Ignore this email. Without a click, no account is created.",
+      "Didn’t ask to sign up? You can ignore this email. Without your confirmation, no account is activated.",
+    validity:
+      "The code and the link are valid for {{hours}} hours. The details from our first email no longer work.",
   },
   confirmation: {
     linkSent:
@@ -48,7 +50,12 @@ export const translations = {
     save: "Send to this address",
     cancel: "Cancel",
     email: "Email address",
-    hint: "Enter this code to finish creating your account, or use the link below within 30 minutes.",
+    hint: "To finish signing up, confirm your email address. Enter the code below on the signup page or use the button.",
+    codeLabel: "Your confirmation code:",
+    validity: "The code and the link are valid for {{minutes}} minutes.",
+    ignore: "Didn’t ask to sign up? You can ignore this email.",
+    greeting: "Hello {{name}},",
+    greetingPlain: "Hello,",
     bounce:
       "We couldn’t deliver the confirmation email to {{email}}. Check the address or use a different one.",
     bouncePolicy:
@@ -486,27 +493,33 @@ export const translations = {
   },
   email: {
     subject:
-      "Your {{appName}} account is live. Ask the AI that won't block you.",
+      "Your free {{appName}} account is active. Ask the AI that doesn’t back off.",
     previewText:
       "Hey {{privateName}}, your account is ready. Uncensored models, open source, plus Claude, GPT, Gemini and DeepSeek ({{modelCount}} total). Free, no card.",
-    headline: "Your account is live. Zero lectures.",
+    headline: "Your free account is active. No lectures.",
     greeting: "Hey {{privateName}},",
     intro:
-      "Mainstream AIs answer touchy questions with a lecture. On {{appName}} you set the filter yourself: uncensored models, open source, plus Claude, GPT, Gemini and DeepSeek in one account.",
+      "Awkward questions, controversial opinions, taboo topics nobody says out loud: on {{appName}} you decide what you talk about. Choose between uncensored models, open source, plus Claude, GPT, Gemini and DeepSeek in one account.",
     models: {
-      title: "{{modelCount}} models across 3 categories",
+      title: "{{modelCount}} AI models in three categories",
+      selection: "A selection of the available models:",
+      uncensoredDesc:
+        "Models that answer sensitive questions instead of dodging them.",
+      openDesc: "Models with publicly available weights.",
+      mainstreamDesc: "Models from well-known providers.",
       mainstream: "Mainstream",
       open: "Open Source",
       uncensored: "Uncensored",
     },
     free: {
-      title: "What you get for free, forever:",
+      title: "What your free account gives you:",
       credits:
-        "{{freeCreditsSignedIn}} free credits every month, +{{freeCreditsNewsletterBonus}} with the newsletter. No card needed",
+        "{{freeCreditsSignedIn}} free credits per month. With a confirmed newsletter subscription, even {{freeCreditsMax}}",
       allModels: "Access to all {{modelCount}} AI models",
-      uncensored: "Uncensored models that actually answer your questions",
-      chatModes: "Private, Incognito, Shared, and Public chat modes",
-      noCard: "No credit card required. Ever.",
+      uncensored:
+        "Uncensored AI models for critical discussions, controversial questions and taboo topics",
+      chatModes: "Four chat modes: Private, Incognito, Shared and Public",
+      noCard: "No credit card needed for free use",
     },
     verify: {
       note: "Your free credits switch on when you confirm this address.",
@@ -514,12 +527,13 @@ export const translations = {
     },
     ctaButton: "Start Chatting Now",
     upgrade: {
-      title: "Want more?",
-      desc: "Plans start at {{subscriptionPrice}}/month for {{subscriptionCredits}} credits and go up to {{ultraCredits}} credits for {{ultraPrice}}. Subscribers can top up with packs that never expire.",
-      cta: "See the plans",
+      title: "More credits for your AI use",
+      desc: "Subscriptions start at {{subscriptionPrice}} a month for {{subscriptionCredits}} credits. As a subscriber you can add credit packs that never expire.",
+      cta: "View subscriptions",
     },
     signoff: "Happy chatting,\nThe {{appName}} Team",
-    ps: "P.S. Use Incognito mode to keep conversations on your device only. We never store them on our servers (generated media is stored temporarily for technical reasons).",
+    psTitle: "Your conversations in incognito mode",
+    ps: "In incognito mode your conversations stay on your device only. We do not store them on our servers (generated media is stored temporarily for technical reasons). To answer, your messages still go to the AI model you chose and its provider.",
   },
   emailTemplates: {
     welcome: {

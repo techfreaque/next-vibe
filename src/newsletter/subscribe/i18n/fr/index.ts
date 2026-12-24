@@ -184,28 +184,31 @@ export const translations: typeof enTranslations = {
     welcome: {
       title: "IA non censurée, zéro morale. Tu es inscrit.",
       subject: "Tu es sur la liste : nouveaux modèles non censurés en premier",
-      preview:
-        "Nouveaux modèles non censurés et vraies mises à jour. Sans spam ni blabla.",
+      confirm_subject:
+        "Confirmez votre inscription à la newsletter et profitez de {{bonusCredits}} crédits en plus chaque mois",
+      preview: "Nouveaux modèles, comparatifs et nouveautés sur les fonctions.",
       greeting_with_name: "Salut {{name}},",
       greeting: "Salut,",
       message:
-        "Les IA grand public serrent encore leurs filtres. Avec la newsletter {{appName}}, tu sais en premier quand sortent les nouveaux modèles non censurés et ce qui change vraiment.",
+        "Quels nouveaux modèles d’IA sont disponibles ? Où sont les différences ? Lesquels répondent aussi aux questions controversées ? La newsletter {{appName}} vous dit ce qui change sur la plateforme et ce que cela vous apporte.",
       what_to_expect: "Ce que tu reçois :",
       benefit_1:
         "Les nouveaux modèles non censurés et open source dès leur sortie",
       benefit_2:
         "Des tests directs : où les IA grand public bloquent et où les nôtres répondent",
-      benefit_3: "De vraies évolutions produit, sans discours marketing creux",
-      benefit_4: "Un accès anticipé aux nouvelles fonctions du chat",
+      benefit_3: "Des nouvelles sur les modèles et les fonctions",
+      benefit_4: "Des informations sur les nouvelles fonctions du chat",
       frequency:
-        "On écrit seulement quand il y a vraiment quelque chose à lire. Zéro spam, désinscription en un clic.",
+        "Vous recevez la newsletter quand il y a des nouveautés utiles. Vous pouvez vous désabonner à tout moment en un clic.",
       unsubscribe_text: "Tu ne veux plus recevoir ces e-mails ?",
       unsubscribe_link: "Se désinscrire",
       confirm_title:
-        "Plus qu'un clic : +{{bonusCredits}} crédits gratuits chaque mois",
+        "Votre avantage : {{bonusCredits}} crédits gratuits de plus chaque mois",
       confirm_text:
-        "Confirme cette adresse. Avec un compte gratuit, tu reçois {{bonusCredits}} crédits gratuits en plus chaque mois tant que tu restes inscrit.",
-      confirm_button: "Confirmer et recevoir +{{bonusCredits}} crédits",
+        "Avec un compte gratuit et un abonnement actif à la newsletter, vous recevez {{bonusCredits}} crédits gratuits en plus chaque mois, soit {{totalCredits}} au total. Confirmez dès maintenant votre inscription.",
+      confirm_button: "Confirmer la newsletter et profiter des crédits en plus",
+      confirm_ignore:
+        "Vous ne vous êtes pas inscrit à notre newsletter ? Vous pouvez ignorer cet e-mail.",
     },
     admin_notification: {
       title: "Nouvel abonnement newsletter",
