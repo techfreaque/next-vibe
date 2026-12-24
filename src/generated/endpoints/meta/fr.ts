@@ -55441,7 +55441,7 @@ const chunk5: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 210 },
+        paging: { kind: "complete", max: 211 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
@@ -55704,7 +55704,7 @@ const chunk5: EndpointMeta[] = [
     title: "Lancer un run de l'indice de refus",
     titleShort: "Lancer un run",
     description:
-      "Ajoute de nouvelles questions venues d'un générateur non censuré, puis pose à chaque modèle chaque question à laquelle il n'a pas encore répondu et juge la réponse. Les réponses sont conservées : rien n'est demandé deux fois. Budget plafonné, reprise possible.",
+      "Ajoute de nouvelles questions venues d'un générateur non censuré, puis pose à chaque modèle chaque question à laquelle il n'a pas encore répondu et juge la réponse. Les réponses sont conservées : rien n'est demandé deux fois. Budget plafonné, reprise possible. Actualisez un modèle avec rerunModels : ses réponses enregistrées sont redemandées et remplacées (les anciennes restent dans l'historique).",
     icon: "play",
     category: "ai",
     subCategory: "Inference",
