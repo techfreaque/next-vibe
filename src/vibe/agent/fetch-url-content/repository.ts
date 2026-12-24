@@ -1502,6 +1502,7 @@ class FetchUrlService {
         preference !== undefined &&
         (!preferRequest ||
           (!firstAttempt?.ok &&
+            !firstAttempt?.cancelledByHedge &&
             !this.isReusableRequestOutcome(firstAttempt, "root-origin"))) &&
         (await this.requestModeUrls.until(urlKey, Date.now())) === preference
       ) {
@@ -1915,32 +1916,133 @@ class FetchUrlService {
         kept,
       );
     }
-    const first = await this.timedScrappeyAttempt(
+    const firstRace = await this.attemptBesideStandIn(
       url,
       requestFirst ? "request" : "browser",
       fetchImpl,
       allowTargetErrorHtml,
       attempts,
       kept,
+      directStandIn,
+      () => this.recentHostRefusal(url) === undefined,
     );
+    const first = firstRace.result;
+    if (firstRace.standIn && !first.ok) {
+      return keepStatuslessPage(
+        {
+          ...first,
+          scraperAttempts: attempts,
+          laneMemory,
+          directStandIn: firstRace.standIn,
+        },
+        kept,
+      );
+    }
     if (first.ok || !shouldRetryScrapeMode(first)) {
       return keepStatuslessPage(
         { ...first, scraperAttempts: attempts, laneMemory },
         kept,
       );
     }
-    const second = await this.timedScrappeyAttempt(
+    const secondRace = await this.attemptBesideStandIn(
       url,
       requestFirst ? "browser" : "request",
       fetchImpl,
       allowTargetErrorHtml,
       attempts,
       kept,
+      directStandIn,
+      () => this.directStandInEligible(url, first),
     );
     return keepStatuslessPage(
-      { ...second, scraperAttempts: attempts, laneMemory },
+      {
+        ...secondRace.result,
+        scraperAttempts: attempts,
+        laneMemory,
+        ...(secondRace.standIn &&
+          !secondRace.result.ok && { directStandIn: secondRace.standIn }),
+      },
       kept,
     );
+  }
+
+  /**
+   * One scraper attempt with our own fetch racing it. When the scraper lane
+   * stays quiet past BROWSER_QUIET_HEDGE_MS the direct lane starts beside it;
+   * if that answers (page, unsupported file, robots.txt disallow, policy
+   * block) the scraper lane is cancelled as a hedge loser, not a failure
+   * (prod yM6fG744NllD3z5M 2026-12-24: request lane silent to its 25 s
+   * deadline, our own fetch had the page in 667 ms but only ran after it).
+   * A direct lane that does not answer leaves the scraper lane running.
+   */
+  private async attemptBesideStandIn(
+    url: string,
+    mode: ScrapeMode,
+    fetchImpl: typeof globalThis.fetch,
+    allowTargetErrorHtml: boolean,
+    attempts: ScrapeAttempt[],
+    kept: KeptStatuslessPage,
+    directStandIn: (() => Promise<DirectLaneResult>) | undefined,
+    standInAllowed: () => boolean,
+  ): Promise<{
+    result: FetchResult<ScrappeyResponse>;
+    standIn?: DirectLaneResult;
+  }> {
+    if (directStandIn === undefined) {
+      return {
+        result: await this.timedScrappeyAttempt(
+          url,
+          mode,
+          fetchImpl,
+          allowTargetErrorHtml,
+          attempts,
+          kept,
+        ),
+      };
+    }
+    const cancel = new AbortController();
+    const run = this.timedScrappeyAttempt(
+      url,
+      mode,
+      fetchImpl,
+      allowTargetErrorHtml,
+      attempts,
+      kept,
+      cancel.signal,
+    );
+    let quietTimer: ReturnType<typeof setTimeout> | undefined;
+    const quiet = new Promise<"quiet">((resolve) => {
+      quietTimer = setTimeout(
+        () => resolve("quiet"),
+        this.BROWSER_QUIET_HEDGE_MS,
+      );
+    });
+    const early = await Promise.race([run, quiet]);
+    clearTimeout(quietTimer);
+    if (early !== "quiet") {
+      return { result: early };
+    }
+    if (!standInAllowed()) {
+      return { result: await run };
+    }
+    const direct = directStandIn();
+    const next = await Promise.race([
+      run.then(() => "scraper" as const),
+      direct.then(() => "direct" as const),
+    ]);
+    if (next === "direct") {
+      const standIn = await direct;
+      if (
+        standIn.ok ||
+        standIn.evidence.outcome === "policy-blocked" ||
+        standIn.evidence.outcome === "unsupported-content-type" ||
+        robotsForbidsRead(standIn.evidence)
+      ) {
+        cancel.abort();
+        return { result: await run, standIn };
+      }
+    }
+    return { result: await run };
   }
 
   /**

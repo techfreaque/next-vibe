@@ -4263,6 +4263,75 @@ describe("Quiet browser hedge", () => {
     }
   });
 
+  it("takes our own fetch's page while the preferred request lane is silent and cancels the lane without an error (prod yM6fG744NllD3z5M 12-24)", async () => {
+    const restore = withShortHedge();
+    const storage = getStorageAdapter();
+    const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
+    const url = `https://silent-request-${crypto.randomUUID()}.test/page`;
+    const seen: ScrapeAttempt["mode"][] = [];
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const now = Date.now();
+    const clock = spyOn(Date, "now").mockReturnValue(now);
+    try {
+      const winner = laneFetch(
+        async () =>
+          Response.json({
+            data: "success",
+            solution: {
+              currentUrl: url,
+              response: "<main>Verified request page</main>",
+              statusCode: 200,
+              verified: true,
+            },
+          }),
+        hanging,
+        seen,
+      );
+      expect(await service.fetchUrl(url, winner)).toMatchObject({
+        ok: true,
+        requestModePreference: { saved: true },
+      });
+      clock.mockReturnValue(now + 6 * 60 * 1000);
+      seen.length = 0;
+      const requestCancelled: boolean[] = [];
+      const silent: typeof fetch = Object.assign(
+        (...[input, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
+          const target = new URL(String(input));
+          if (target.hostname === "publisher.scrappey.com") {
+            seen.push("request");
+            init?.signal?.addEventListener("abort", () =>
+              requestCancelled.push(true),
+            );
+            return hanging(init?.signal);
+          }
+          return Promise.resolve(
+            target.pathname === "/robots.txt"
+              ? new Response(null, { status: 404 })
+              : new Response(
+                  "<html><head><title>Page</title></head><body><p>Direct lane page text.</p></body></html>",
+                  { headers: { "content-type": "text/html" } },
+                ),
+          );
+        },
+        { preconnect: fetch.preconnect },
+      );
+      const second = await service.fetchUrl(url, silent);
+      expect(second).toMatchObject({ ok: true });
+      expect(seen).toEqual(["request"]);
+      expect(requestCancelled).toEqual([true]);
+      expect(second.scraperAttempts).toHaveLength(1);
+      expect(second.scraperAttempts?.[0]).toMatchObject({
+        mode: "request",
+        ok: false,
+        cancelledByHedge: true,
+      });
+    } finally {
+      clock.mockRestore();
+      list.mockRestore();
+      restore();
+    }
+  });
+
   it("sends other pages of a host whose challenge request mode cannot pass straight to the browser, and attributes the supplier time (prod kHcXkg 15:51)", async () => {
     const restore = withShortHedge();
     const storage = getStorageAdapter();
