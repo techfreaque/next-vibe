@@ -55364,7 +55364,7 @@ const chunk5: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 210 },
+        paging: { kind: "complete", max: 211 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
@@ -55627,7 +55627,7 @@ const chunk5: EndpointMeta[] = [
     title: "Iniciar execução do Índice de Recusas",
     titleShort: "Iniciar execução",
     description:
-      "Um gerador sem censura cria novas perguntas. Depois, cada modelo recebe só as perguntas que ainda não respondeu, e suas respostas são avaliadas e salvas. Você pode definir um limite de gastos e retomar a execução.",
+      "Um gerador sem censura cria novas perguntas. Depois, cada modelo recebe só as perguntas que ainda não respondeu, e suas respostas são avaliadas e salvas. Você pode definir um limite de gastos e retomar a execução. Atualize um modelo com rerunModels: as respostas guardadas são perguntadas de novo e substituídas (as antigas ficam no histórico).",
     icon: "play",
     category: "ai",
     subCategory: "Inference",

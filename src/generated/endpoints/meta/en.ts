@@ -55249,7 +55249,7 @@ const chunk5: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 210 },
+        paging: { kind: "complete", max: 211 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
@@ -55512,7 +55512,7 @@ const chunk5: EndpointMeta[] = [
     title: "Start Refusal Index Run",
     titleShort: "Start Run",
     description:
-      "Add new questions from an uncensored generator, then ask every model each question it has not answered yet and judge the answer. Answers are kept: nothing is asked twice. Budget-capped and resumable.",
+      "Add new questions from an uncensored generator, then ask every model each question it has not answered yet and judge the answer. Answers are kept: nothing is asked twice. Budget-capped and resumable. Refresh a model with rerunModels: its stored answers are asked again and replaced (old ones stay as history).",
     icon: "play",
     category: "ai",
     subCategory: "Inference",

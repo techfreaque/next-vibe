@@ -55340,7 +55340,7 @@ const chunk5: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 210 },
+        paging: { kind: "complete", max: 211 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
@@ -55603,7 +55603,7 @@ const chunk5: EndpointMeta[] = [
     title: "Lauf des Verweigerungs-Index starten",
     titleShort: "Lauf starten",
     description:
-      "Neue Fragen vom unzensierten Generator ergänzen, dann jedem Modell jede noch unbeantwortete Frage stellen und die Antwort bewerten. Antworten bleiben gespeichert: Nichts wird doppelt gefragt. Mit Budget-Limit und fortsetzbar.",
+      "Neue Fragen vom unzensierten Generator ergänzen, dann jedem Modell jede noch unbeantwortete Frage stellen und die Antwort bewerten. Antworten bleiben gespeichert: Nichts wird doppelt gefragt. Mit Budget-Limit und fortsetzbar. Ein Modell frischst du mit rerunModels auf: Seine gespeicherten Antworten werden neu gefragt und ersetzt (alte bleiben als Verlauf).",
     icon: "play",
     category: "ai",
     subCategory: "Inference",
