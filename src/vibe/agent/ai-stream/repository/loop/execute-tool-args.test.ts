@@ -2207,3 +2207,29 @@ describe("renameToolFieldAliases: skill-create / skill-update top-level modelSel
     expect(normalizeExecuteToolArgs(nonObject)).toEqual(nonObject);
   });
 });
+
+describe("normalizeExecuteToolArgs: targetless web-search (prod 2026-12-24 66Xrw0M_SZAFu7HW)", () => {
+  it("restores web-search when toolName is omitted and input has query plus a search-only field", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        input: { query: "ai news", freshness: "week", maxResults: 10 },
+      }),
+    ).toEqual({
+      toolName: "web-search",
+      input: { query: "ai news", freshness: "week", maxResults: 10 },
+    });
+  });
+
+  it("leaves a bare query or unknown fields ambiguous", () => {
+    expect(
+      normalizeExecuteToolArgs({ input: { query: "ai news" } }),
+    ).toEqual({ input: { query: "ai news" } });
+    expect(
+      normalizeExecuteToolArgs({
+        input: { query: "ai news", freshness: "week", url: "https://x.y" },
+      }),
+    ).toEqual({
+      input: { query: "ai news", freshness: "week", url: "https://x.y" },
+    });
+  });
+});

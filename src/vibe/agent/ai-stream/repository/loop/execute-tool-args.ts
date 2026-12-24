@@ -601,6 +601,28 @@ function inferUniqueLocalTarget(envelope: ArgsRecord): string | undefined {
     return CORTEX_READ_ALIAS;
   }
 
+  // web-search: non-empty query plus a field only web-search has
+  // (prod 2026-12-24 66Xrw0M_SZAFu7HW: { query, freshness, maxResults }).
+  if (
+    typeof input["query"] === "string" &&
+    input["query"].trim().length > 0 &&
+    ["freshness", "includeNews", "diverse"].some((key) =>
+      Object.hasOwn(input, key),
+    ) &&
+    keys.every((key) =>
+      [
+        "query",
+        "provider",
+        "diverse",
+        "maxResults",
+        "includeNews",
+        "freshness",
+      ].includes(key),
+    )
+  ) {
+    return WEB_SEARCH_ALIAS;
+  }
+
   // fetch-url: url + saveTo (+ optional query).
   if (
     typeof input["url"] === "string" &&
