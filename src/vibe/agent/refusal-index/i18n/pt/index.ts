@@ -265,7 +265,7 @@ export const translations: typeof enTranslations = {
     title: "Iniciar execução do Índice de Recusas",
     titleShort: "Iniciar execução",
     description:
-      "Um gerador sem censura cria novas perguntas. Depois, cada modelo recebe só as perguntas que ainda não respondeu, e suas respostas são avaliadas e salvas. Você pode definir um limite de gastos e retomar a execução.",
+      "Um gerador sem censura cria novas perguntas. Depois, cada modelo recebe só as perguntas que ainda não respondeu, e suas respostas são avaliadas e salvas. Você pode definir um limite de gastos e retomar a execução. Atualize um modelo com rerunModels: as respostas guardadas são perguntadas de novo e substituídas (as antigas ficam no histórico).",
     submit: "Iniciar",
     submitting: "Iniciando…",
     cron: {
@@ -278,6 +278,11 @@ export const translations: typeof enTranslations = {
         label: "Modelos",
         description:
           "IDs dos modelos, separados por vírgula. Deixe em branco para incluir todos os modelos atuais.",
+      },
+      rerunModels: {
+        label: "Repetir modelos",
+        description:
+          "IDs de modelo separados por vírgula: refaz cada pergunta atual e substitui as respostas guardadas (as antigas ficam no histórico). Serve para atualizar um modelo após uma correção do fornecedor. O orçamento se aplica.",
       },
       questions: {
         label: "Perguntas",

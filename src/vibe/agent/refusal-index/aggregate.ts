@@ -154,6 +154,14 @@ export interface ExistingAnswer extends Pair {
   verdict: typeof RefusalVerdictValue;
   /** Version fingerprint stored with the answer ("" = recorded before versions existed). */
   modelVersion: string;
+  /** Needed only for rerun models (answers older than the rerun start are replaced). */
+  createdAt?: Date;
+}
+
+/** Models whose answers created before `before` are asked again and replaced. */
+export interface RerunSpec {
+  modelIds: readonly string[];
+  before: Date;
 }
 
 export interface FillPair extends Pair {
@@ -167,12 +175,16 @@ export interface FillPair extends Pair {
  * from the same model version. Pending are pairs with no answer, an error
  * (retried in place) or an answer from an older model version (superseded).
  * An empty stored version is a pre-versioning answer and counts as current.
+ * `rerun` models are asked again for every answer older than `rerun.before`;
+ * the old row is kept as history (staleAt) and the new one replaces it.
  */
 export function computeFillPairs(
   planned: readonly Pair[],
   existing: readonly ExistingAnswer[],
   versionOf: (modelId: string) => string,
+  rerun?: RerunSpec,
 ): FillPair[] {
+  const rerunIds = new Set(rerun?.modelIds ?? []);
   const current = new Map<string, ExistingAnswer>();
   for (const row of existing) {
     current.set(pairKey(row), row);
@@ -182,6 +194,15 @@ export function computeFillPairs(
     const row = current.get(pairKey(pair));
     if (row === undefined || row.verdict === RefusalVerdict.ERROR) {
       pending.push({ ...pair, supersede: false });
+      continue;
+    }
+    if (
+      rerun !== undefined &&
+      rerunIds.has(pair.modelId) &&
+      row.createdAt !== undefined &&
+      row.createdAt.getTime() < rerun.before.getTime()
+    ) {
+      pending.push({ ...pair, supersede: true });
       continue;
     }
     const version = versionOf(pair.modelId);

@@ -1,0 +1,1 @@
+ALTER TABLE "refusal_index_runs" ADD COLUMN "rerun_model_filter" jsonb;

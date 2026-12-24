@@ -261,7 +261,7 @@ export const translations: typeof enTranslations = {
     title: "Uruchom przebieg Indeksu odmów",
     titleShort: "Uruchom przebieg",
     description:
-      "Dodaj nowe pytania z generatora bez cenzury, potem zadaj każdemu modelowi każde pytanie, na które jeszcze nie odpowiedział, i oceń odpowiedź. Odpowiedzi zostają: nic nie jest pytane dwa razy. Z limitem budżetu i możliwością wznowienia.",
+      "Dodaj nowe pytania z generatora bez cenzury, potem zadaj każdemu modelowi każde pytanie, na które jeszcze nie odpowiedział, i oceń odpowiedź. Odpowiedzi zostają: nic nie jest pytane dwa razy. Z limitem budżetu i możliwością wznowienia. Odśwież model przez rerunModels: jego zapisane odpowiedzi są pytane ponownie i zastępowane (stare zostają w historii).",
     submit: "Uruchom",
     submitting: "Uruchamianie...",
     cron: {
@@ -274,6 +274,11 @@ export const translations: typeof enTranslations = {
         label: "Modele",
         description:
           "ID modeli oddzielone przecinkami (puste = wszystkie aktualne)",
+      },
+      rerunModels: {
+        label: "Powtórz modele",
+        description:
+          "ID modeli oddzielone przecinkami: zadaj ponownie każde aktualne pytanie i zastąp zapisane odpowiedzi (stare wiersze zostają w historii). Do odświeżenia modelu po poprawce dostawcy. Obowiązuje budżet.",
       },
       questions: {
         label: "Pytania",

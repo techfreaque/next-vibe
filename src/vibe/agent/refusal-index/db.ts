@@ -87,6 +87,8 @@ export const refusalIndexRuns = pgTable(
     /** Optional scope filters (null = all current models / active questions). */
     modelFilter: jsonb("model_filter").$type<string[] | null>(),
     questionFilter: jsonb("question_filter").$type<string[] | null>(),
+    /** Models whose answers older than startedAt are asked again and replaced (null = none). */
+    rerunModelFilter: jsonb("rerun_model_filter").$type<string[] | null>(),
     startedByUserId: uuid("started_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),

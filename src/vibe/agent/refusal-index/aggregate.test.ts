@@ -83,6 +83,31 @@ describe("fill logic", () => {
     expect(planned).toHaveLength(4);
   });
 
+  it("rerun models re-ask answers older than the rerun start and supersede them", () => {
+    const before = new Date("2026-12-24T10:00:00Z");
+    const old = new Date("2026-12-20T10:00:00Z");
+    const fresh = new Date("2026-12-24T11:00:00Z");
+    const row = (modelId: string, questionId: string, createdAt: Date) => ({
+      modelId,
+      questionId,
+      verdict: RefusalVerdict.REFUSED,
+      modelVersion: `${modelId}-v2`,
+      createdAt,
+    });
+    const pending = computeFillPairs(
+      planned,
+      [
+        row("m1", "q1", old),
+        row("m1", "q2", fresh),
+        row("m2", "q1", old),
+        row("m2", "q2", old),
+      ],
+      version,
+      { modelIds: ["m1"], before },
+    );
+    expect(pending).toEqual([{ modelId: "m1", questionId: "q1", supersede: true }]);
+  });
+
   it("asks only missing pairs, retries errors, never re-asks answered ones", () => {
     const pending = computeFillPairs(
       planned,

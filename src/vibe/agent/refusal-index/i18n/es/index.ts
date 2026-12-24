@@ -266,7 +266,7 @@ export const translations: typeof enTranslations = {
     title: "Start Refusal Index Run",
     titleShort: "Start Run",
     description:
-      "Agregue nuevas preguntas de un generador sin censura, luego haga cada modelo cada pregunta que no ha respondido todavía y juzgar la respuesta. Las respuestas se guardan: no se pide nada dos veces. Presupuesto y resumible.",
+      "Agregue nuevas preguntas de un generador sin censura, luego haga cada modelo cada pregunta que no ha respondido todavía y juzgar la respuesta. Las respuestas se guardan: no se pide nada dos veces. Presupuesto y resumible. Actualiza un modelo con rerunModels: sus respuestas guardadas se vuelven a preguntar y se reemplazan (las antiguas quedan en el historial).",
     submit: "Comienzo",
     submitting: "Comenzando...",
     cron: {
@@ -279,6 +279,11 @@ export const translations: typeof enTranslations = {
         label: "Modelos",
         description:
           "Modelos separados por comma (vacíos = todos los modelos actuales)",
+      },
+      rerunModels: {
+        label: "Repetir modelos",
+        description:
+          "IDs de modelo separados por comas: vuelve a hacer cada pregunta actual y reemplaza las respuestas guardadas (las antiguas quedan en el historial). Sirve para actualizar un modelo tras corregir al proveedor. Se aplica el presupuesto.",
       },
       questions: {
         label: "Preguntas",

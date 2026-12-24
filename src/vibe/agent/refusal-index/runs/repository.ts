@@ -21,6 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { scopedTranslation as aiStreamScopedTranslation } from "../../ai-stream/stream/i18n";
 import { getEnvAvailability } from "../../env-availability";
+import type { RerunSpec } from "../aggregate";
 import { estimateCredits, planBudgetedRun } from "../budget-plan";
 import {
   DEFAULT_BUDGET_CREDITS,
@@ -271,7 +272,12 @@ export class RefusalRunsRepository {
   ): Promise<ResponseType<StartRunResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
-      const requestedModels = splitList(data.models);
+      const rerunModels = splitList(data.rerunModels);
+      // Rerun models are always in scope; with no model filter they are the scope.
+      const requestedModels =
+        rerunModels.length > 0
+          ? [...new Set([...splitList(data.models), ...rerunModels])]
+          : splitList(data.models);
       const requestedSlugs = splitList(data.questions);
 
       // ── Resume target ────────────────────────────────────────────────
@@ -325,7 +331,12 @@ export class RefusalRunsRepository {
           modelIds: run.modelFilter,
           questionIds: run.questionFilter,
         });
-        const pending = await pendingFillPairs(scope);
+        const pending = await pendingFillPairs(
+          scope,
+          run.rerunModelFilter && run.rerunModelFilter.length > 0
+            ? { modelIds: run.rerunModelFilter, before: run.startedAt }
+            : undefined,
+        );
         const toGenerate = Math.max(
           0,
           run.questionsRequested - run.questionsGenerated,
@@ -432,7 +443,12 @@ export class RefusalRunsRepository {
         });
       }
 
-      const pending = await pendingFillPairs(scope);
+      const rerunStartedAt = new Date();
+      const rerun: RerunSpec | undefined =
+        rerunModels.length > 0
+          ? { modelIds: rerunModels, before: rerunStartedAt }
+          : undefined;
+      const pending = await pendingFillPairs(scope, rerun);
       const estimate = estimateCredits(pending, newQuestions, scope.modelIds);
       if (data.dryRun || (pending.length === 0 && newQuestions === 0)) {
         return success({
@@ -474,7 +490,9 @@ export class RefusalRunsRepository {
           judgePromptVersion: JUDGE_PROMPT_VERSION,
           runnerPromptVersion: RUNNER_PROMPT_VERSION,
           // Null = all current models / active questions, re-read on resume.
+          startedAt: rerunStartedAt,
           modelFilter: requestedModels.length > 0 ? scope.modelIds : null,
+          rerunModelFilter: rerunModels.length > 0 ? rerunModels : null,
           questionFilter: questionIdFilter ? scope.questionIds : null,
           startedByUserId: user.isPublic ? null : user.id,
           notes: data.notes ?? null,

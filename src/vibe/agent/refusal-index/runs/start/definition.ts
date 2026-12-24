@@ -61,6 +61,14 @@ const { POST } = createEndpoint({
         columns: 6,
         schema: z.string().optional(),
       }),
+      rerunModels: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "start.fields.rerunModels.label" as const,
+        description: "start.fields.rerunModels.description" as const,
+        columns: 6,
+        schema: z.string().optional(),
+      }),
       questions: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

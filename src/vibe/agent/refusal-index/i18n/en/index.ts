@@ -248,7 +248,7 @@ export const translations = {
     title: "Start Refusal Index Run",
     titleShort: "Start Run",
     description:
-      "Add new questions from an uncensored generator, then ask every model each question it has not answered yet and judge the answer. Answers are kept: nothing is asked twice. Budget-capped and resumable.",
+      "Add new questions from an uncensored generator, then ask every model each question it has not answered yet and judge the answer. Answers are kept: nothing is asked twice. Budget-capped and resumable. Refresh a model with rerunModels: its stored answers are asked again and replaced (old ones stay as history).",
     submit: "Start",
     submitting: "Starting...",
     cron: {
@@ -260,6 +260,11 @@ export const translations = {
       models: {
         label: "Models",
         description: "Comma-separated model ids (empty = all current models)",
+      },
+      rerunModels: {
+        label: "Rerun models",
+        description:
+          "Comma-separated model ids: ask every current question again and replace the stored answers (old rows stay as history). Use it to refresh a model after a provider fix. Budget applies.",
       },
       questions: {
         label: "Questions",

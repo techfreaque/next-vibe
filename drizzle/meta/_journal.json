@@ -2634,6 +2634,13 @@
       "when": 1798008909891,
       "tag": "20261223065509_perfect_terror",
       "breakpoints": true
+    },
+    {
+      "idx": 376,
+      "version": "7",
+      "when": 1798097614250,
+      "tag": "20261224073334_chief_ben_urich",
+      "breakpoints": true
     }
   ]
 }

@@ -261,7 +261,7 @@ export const translations: typeof enTranslations = {
     title: "Lauf des Verweigerungs-Index starten",
     titleShort: "Lauf starten",
     description:
-      "Neue Fragen vom unzensierten Generator ergänzen, dann jedem Modell jede noch unbeantwortete Frage stellen und die Antwort bewerten. Antworten bleiben gespeichert: Nichts wird doppelt gefragt. Mit Budget-Limit und fortsetzbar.",
+      "Neue Fragen vom unzensierten Generator ergänzen, dann jedem Modell jede noch unbeantwortete Frage stellen und die Antwort bewerten. Antworten bleiben gespeichert: Nichts wird doppelt gefragt. Mit Budget-Limit und fortsetzbar. Ein Modell frischst du mit rerunModels auf: Seine gespeicherten Antworten werden neu gefragt und ersetzt (alte bleiben als Verlauf).",
     submit: "Starten",
     submitting: "Wird gestartet...",
     cron: {
@@ -274,6 +274,11 @@ export const translations: typeof enTranslations = {
         label: "Modelle",
         description:
           "Kommagetrennte Modell-IDs (leer = alle aktuellen Modelle)",
+      },
+      rerunModels: {
+        label: "Modelle neu fragen",
+        description:
+          "Kommagetrennte Modell-IDs: jede aktuelle Frage erneut stellen und die gespeicherten Antworten ersetzen (alte Zeilen bleiben als Verlauf). Zum Auffrischen nach einem Anbieter-Fix. Das Budget gilt.",
       },
       questions: {
         label: "Fragen",

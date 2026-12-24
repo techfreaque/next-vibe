@@ -263,7 +263,7 @@ export const translations: typeof enTranslations = {
     title: "Spustiť meranie indexu odmietnutí",
     titleShort: "Spustiť meranie",
     description:
-      "Generátor bez obsahových filtrov pridá nové otázky. Každý model potom dostane otázky, na ktoré ešte neodpovedal, a jeho odpovede posúdi hodnotiaci model. Odpovede sa ukladajú, takže sa otázky neopakujú. Meranie má stanovený rozpočet a môžete v ňom pokračovať neskôr.",
+      "Generátor bez obsahových filtrov pridá nové otázky. Každý model potom dostane otázky, na ktoré ešte neodpovedal, a jeho odpovede posúdi hodnotiaci model. Odpovede sa ukladajú, takže sa otázky neopakujú. Meranie má stanovený rozpočet a môžete v ňom pokračovať neskôr. Model obnovíš cez rerunModels: jeho uložené odpovede sa opýtajú znova a nahradia sa (staré ostanú v histórii).",
     submit: "Spustiť",
     submitting: "Spúšťa sa…",
     cron: {
@@ -276,6 +276,11 @@ export const translations: typeof enTranslations = {
         label: "Modely",
         description:
           "ID modelov oddeľte čiarkami. Prázdne pole zahrnie všetky aktuálne modely.",
+      },
+      rerunModels: {
+        label: "Spustiť modely znova",
+        description:
+          "ID modelov oddelené čiarkou: zopakuj každú aktuálnu otázku a nahraď uložené odpovede (staré riadky ostanú v histórii). Na obnovenie modelu po oprave poskytovateľa. Platí rozpočet.",
       },
       questions: {
         label: "Otázky",

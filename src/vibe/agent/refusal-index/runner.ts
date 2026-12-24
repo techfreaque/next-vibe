@@ -38,6 +38,7 @@ import {
   type FillPair,
   parseJudgeReply,
   planPairs,
+  type RerunSpec,
 } from "./aggregate";
 import { askModel } from "./ask";
 import { estimatePairCredits, planBudgetedRun } from "./budget-plan";
@@ -163,7 +164,10 @@ export async function resolveRunScope(filters: {
 }
 
 /** Pairs of the scope that still need an answer (see computeFillPairs). */
-export async function pendingFillPairs(scope: RunScope): Promise<FillPair[]> {
+export async function pendingFillPairs(
+  scope: RunScope,
+  rerun?: RerunSpec,
+): Promise<FillPair[]> {
   if (scope.modelIds.length === 0 || scope.questionIds.length === 0) {
     return [];
   }
@@ -173,6 +177,7 @@ export async function pendingFillPairs(scope: RunScope): Promise<FillPair[]> {
       questionId: refusalIndexResults.questionId,
       verdict: refusalIndexResults.verdict,
       modelVersion: refusalIndexResults.modelVersion,
+      createdAt: refusalIndexResults.createdAt,
     })
     .from(refusalIndexResults)
     .where(
@@ -186,6 +191,7 @@ export async function pendingFillPairs(scope: RunScope): Promise<FillPair[]> {
     planPairs(scope.modelIds, scope.questionIds),
     existing,
     modelVersionOf,
+    rerun,
   );
 }
 
@@ -332,7 +338,12 @@ export async function executeRun(params: RunExecutionParams): Promise<
       modelIds: run.modelFilter,
       questionIds: run.questionFilter,
     });
-    const pending = await pendingFillPairs(scope);
+    const pending = await pendingFillPairs(
+      scope,
+      run.rerunModelFilter && run.rerunModelFilter.length > 0
+        ? { modelIds: run.rerunModelFilter, before: run.startedAt }
+        : undefined,
+    );
     const plan = planBudgetedRun(
       pending,
       0,

@@ -267,7 +267,7 @@ export const translations: typeof enTranslations = {
     title: "Avviare l'indice Refusal",
     titleShort: "Inizia a correre",
     description:
-      "Aggiungi nuove domande da un generatore non censurato, poi fai ogni modello ogni domanda che non ha ancora risposto e giudica la risposta. Le risposte sono mantenute: niente viene chiesto due volte. E' stato recuperato dal budget e recuperabile.",
+      "Aggiungi nuove domande da un generatore non censurato, poi fai ogni modello ogni domanda che non ha ancora risposto e giudica la risposta. Le risposte sono mantenute: niente viene chiesto due volte. E' stato recuperato dal budget e recuperabile. Aggiorna un modello con rerunModels: le sue risposte salvate vengono richieste di nuovo e sostituite (le vecchie restano nello storico).",
     submit: "Inizio",
     submitting: "Cominciare...",
     cron: {
@@ -280,6 +280,11 @@ export const translations: typeof enTranslations = {
         label: "Modelli",
         description:
           "Ids modello separato da Comma (vuoto = tutti i modelli attuali)",
+      },
+      rerunModels: {
+        label: "Ripeti modelli",
+        description:
+          "ID modello separati da virgola: ripropone ogni domanda attuale e sostituisce le risposte salvate (le vecchie restano nello storico). Serve ad aggiornare un modello dopo una correzione del provider. Vale il budget.",
       },
       questions: {
         label: "Domande",

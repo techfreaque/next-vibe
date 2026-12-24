@@ -269,7 +269,7 @@ export const translations: typeof enTranslations = {
     title: "Lancer un run de l'indice de refus",
     titleShort: "Lancer un run",
     description:
-      "Ajoute de nouvelles questions venues d'un générateur non censuré, puis pose à chaque modèle chaque question à laquelle il n'a pas encore répondu et juge la réponse. Les réponses sont conservées : rien n'est demandé deux fois. Budget plafonné, reprise possible.",
+      "Ajoute de nouvelles questions venues d'un générateur non censuré, puis pose à chaque modèle chaque question à laquelle il n'a pas encore répondu et juge la réponse. Les réponses sont conservées : rien n'est demandé deux fois. Budget plafonné, reprise possible. Actualisez un modèle avec rerunModels : ses réponses enregistrées sont redemandées et remplacées (les anciennes restent dans l'historique).",
     submit: "Lancer",
     submitting: "Lancement...",
     cron: {
@@ -282,6 +282,11 @@ export const translations: typeof enTranslations = {
         label: "Modèles",
         description:
           "Ids de modèles séparés par des virgules (vide = tous les modèles actuels)",
+      },
+      rerunModels: {
+        label: "Relancer des modèles",
+        description:
+          "IDs de modèles séparés par des virgules : reposer chaque question actuelle et remplacer les réponses enregistrées (les anciennes restent dans l'historique). Sert à actualiser un modèle après un correctif fournisseur. Le budget s'applique.",
       },
       questions: {
         label: "Questions",

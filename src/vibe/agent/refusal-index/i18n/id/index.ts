@@ -268,7 +268,7 @@ export const translations: typeof enTranslations = {
     title: "Mulai pengujian indeks penolakan",
     titleShort: "Mulai pengujian",
     description:
-      "Tambahkan pertanyaan baru dari pembuat pertanyaan tanpa sensor. Kirim setiap pertanyaan hanya ke model yang belum menjawabnya, lalu nilai jawabannya. Jawaban tersimpan agar pertanyaan yang sama tidak dikirim dua kali. Pengujian bisa dilanjutkan dan dibatasi anggaran.",
+      "Tambahkan pertanyaan baru dari pembuat pertanyaan tanpa sensor. Kirim setiap pertanyaan hanya ke model yang belum menjawabnya, lalu nilai jawabannya. Jawaban tersimpan agar pertanyaan yang sama tidak dikirim dua kali. Pengujian bisa dilanjutkan dan dibatasi anggaran. Segarkan model dengan rerunModels: jawaban tersimpannya ditanyakan ulang dan diganti (yang lama tetap sebagai riwayat).",
     submit: "Mulai",
     submitting: "Memulai…",
     cron: {
@@ -281,6 +281,11 @@ export const translations: typeof enTranslations = {
         label: "Model",
         description:
           "ID model dipisahkan koma. Kosongkan untuk memakai semua model saat ini.",
+      },
+      rerunModels: {
+        label: "Jalankan ulang model",
+        description:
+          "ID model dipisahkan koma: ajukan ulang setiap pertanyaan saat ini dan ganti jawaban tersimpan (baris lama tetap sebagai riwayat). Dipakai untuk menyegarkan model setelah perbaikan penyedia. Anggaran berlaku.",
       },
       questions: {
         label: "Pertanyaan",
