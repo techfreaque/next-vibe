@@ -104,7 +104,7 @@ function PasswordResetConfirmEmail({
         <Button
           href={loginUrl}
           style={{
-            backgroundColor: "#4f46e5",
+            backgroundColor: "#2563eb",
             borderRadius: "6px",
             color: "#ffffff",
             fontSize: "16px",
@@ -148,9 +148,9 @@ function PasswordResetConfirmEmail({
           href={`mailto:${contactClientRepository.getSupportEmail(locale)}`}
           style={{
             backgroundColor: "#ffffff",
-            border: "1.5px solid #4f46e5",
+            border: "1.5px solid #2563eb",
             borderRadius: "6px",
-            color: "#4f46e5",
+            color: "#2563eb",
             fontSize: "14px",
             fontWeight: "600",
             padding: "10px 24px",

@@ -113,7 +113,7 @@ function PasswordResetRequestEmail({
         <Button
           href={props.passwordResetUrl}
           style={{
-            backgroundColor: "#4f46e5",
+            backgroundColor: "#2563eb",
             borderRadius: "6px",
             color: "#ffffff",
             fontSize: "16px",

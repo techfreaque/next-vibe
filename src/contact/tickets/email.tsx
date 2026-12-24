@@ -117,7 +117,7 @@ function TicketButton({
     <Button
       href={href}
       style={{
-        backgroundColor: "#4f46e5",
+        backgroundColor: "#2563eb",
         color: "#ffffff",
         padding: "10px 20px",
         borderRadius: "6px",

@@ -33,18 +33,6 @@ const BUTTON_STYLE = {
     display: "inline-block",
     margin: "8px 0",
   },
-  primary: {
-    color: "#3b82f6",
-    textDecoration: "none",
-    fontWeight: "600",
-    fontSize: "16px",
-    padding: "12px 20px",
-    border: `1px solid #3b82f6`,
-    borderRadius: "6px",
-    backgroundColor: "#f8fafc",
-    display: "inline-block",
-    margin: "8px 0",
-  },
   secondary: {
     color: "#6b7280",
     textDecoration: "underline",
@@ -55,7 +43,8 @@ const BUTTON_STYLE = {
     margin: "8px 0",
   },
 };
-export type ButtonStyle = keyof typeof BUTTON_STYLE;
+/** `primary` is the brand button: every CTA in every mail looks the same. */
+export type ButtonStyle = keyof typeof BUTTON_STYLE | "primary";
 /**
  * Human-style CTA Button Component
  * More subtle, text-based CTA that looks like a natural part of the email
@@ -66,7 +55,7 @@ export function HumanCTAButton({
   text,
   variant = "primary",
   tracking,
-  align = variant === "brand" ? "center" : "left",
+  align = variant === "brand" || variant === "primary" ? "center" : "left",
 }: HumanCTAButtonProps): React.JSX.Element {
   return (
     <div
@@ -77,7 +66,7 @@ export function HumanCTAButton({
     >
       <TrackedLink
         href={href}
-        style={BUTTON_STYLE[variant]}
+        style={BUTTON_STYLE[variant === "primary" ? "brand" : variant]}
         tracking={tracking}
       >
         {text}

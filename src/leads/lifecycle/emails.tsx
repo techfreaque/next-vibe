@@ -83,7 +83,7 @@ export interface LifecycleModelCounts {
 
 export async function loadModelCounts(): Promise<LifecycleModelCounts> {
   const availability = await getEnvAvailability();
-  const { chat } = getModelCatalogCounts(false, availability, "current");
+  const { chat } = getModelCatalogCounts(false, availability, "all");
   return {
     modelCount: chat.total,
     mainstreamCount: chat.tiers.mainstream,

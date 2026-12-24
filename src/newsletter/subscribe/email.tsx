@@ -189,7 +189,7 @@ function NewsletterWelcomeEmail({
               props.confirmationToken,
             )}`}
             style={{
-              backgroundColor: "#4f46e5",
+              backgroundColor: "#2563eb",
               color: "#ffffff",
               padding: "12px 20px",
               borderRadius: "6px",
@@ -232,7 +232,7 @@ function NewsletterWelcomeEmail({
               href={`${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/story/newsletter/unsubscribe/${encodeURIComponent(
                 props.email,
               )}`}
-              style={{ color: "#4f46e5" }}
+              style={{ color: "#2563eb" }}
             >
               {t("emailTemplate.welcome.unsubscribe_link")}
             </Link>
@@ -469,7 +469,7 @@ function AdminNotificationEmailContent({
         <Button
           href={`${coreEnv.NEXT_PUBLIC_APP_URL}/admin/newsletter`}
           style={{
-            backgroundColor: "#4f46e5",
+            backgroundColor: "#2563eb",
             borderRadius: "6px",
             color: "#ffffff",
             fontSize: "14px",
