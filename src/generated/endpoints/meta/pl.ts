@@ -55275,7 +55275,7 @@ const chunk5: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 210 },
+        paging: { kind: "complete", max: 211 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
@@ -55537,7 +55537,7 @@ const chunk5: EndpointMeta[] = [
     title: "Uruchom przebieg Indeksu odmów",
     titleShort: "Uruchom przebieg",
     description:
-      "Dodaj nowe pytania z generatora bez cenzury, potem zadaj każdemu modelowi każde pytanie, na które jeszcze nie odpowiedział, i oceń odpowiedź. Odpowiedzi zostają: nic nie jest pytane dwa razy. Z limitem budżetu i możliwością wznowienia.",
+      "Dodaj nowe pytania z generatora bez cenzury, potem zadaj każdemu modelowi każde pytanie, na które jeszcze nie odpowiedział, i oceń odpowiedź. Odpowiedzi zostają: nic nie jest pytane dwa razy. Z limitem budżetu i możliwością wznowienia. Odśwież model przez rerunModels: jego zapisane odpowiedzi są pytane ponownie i zastępowane (stare zostają w historii).",
     icon: "play",
     category: "ai",
     subCategory: "Inference",
