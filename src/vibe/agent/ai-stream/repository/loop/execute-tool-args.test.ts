@@ -2233,3 +2233,35 @@ describe("normalizeExecuteToolArgs: targetless web-search (prod 2026-12-24 66Xrw
     });
   });
 });
+
+describe("normalizeExecuteToolArgs: self-targeted ai-run (prod 2026-12-24 rNimmhmGSzMmRUAk)", () => {
+  it("routes execute-tool envelopes holding prompt and skill/taskTitle to ai-run", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "execute-tool",
+        input: { skill: "researcher", prompt: "Find it", taskTitle: "Find" },
+      }),
+    ).toEqual({
+      toolName: "ai-run",
+      input: { skill: "researcher", prompt: "Find it", taskTitle: "Find" },
+    });
+  });
+
+  it("leaves a bare prompt or foreign fields ambiguous", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "execute-tool",
+        input: { prompt: "Find it" },
+      }),
+    ).toEqual({ toolName: "execute-tool", input: { prompt: "Find it" } });
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "execute-tool",
+        input: { prompt: "x", skill: "y", path: "/a" },
+      }),
+    ).toEqual({
+      toolName: "execute-tool",
+      input: { prompt: "x", skill: "y", path: "/a" },
+    });
+  });
+});

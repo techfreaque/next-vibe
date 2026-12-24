@@ -623,6 +623,39 @@ function inferUniqueLocalTarget(envelope: ArgsRecord): string | undefined {
     return WEB_SEARCH_ALIAS;
   }
 
+  // ai-run: non-empty prompt plus a field only ai-run has, nothing else
+  // (prod 2026-12-24 rNimmhmGSzMmRUAk: { prompt, skill, taskTitle } sent to
+  // execute-tool itself).
+  const aiRunOnlyKeys = [
+    "favoriteId",
+    "skill",
+    "instructions",
+    "preCalls",
+    "availableTools",
+    "pinnedTools",
+    "maxTurns",
+    "name",
+    "fresh",
+    "taskTitle",
+    "appendThreadId",
+    "excludeMemories",
+  ];
+  if (
+    typeof input["prompt"] === "string" &&
+    input["prompt"].trim().length > 0 &&
+    keys.some((key) => aiRunOnlyKeys.includes(key)) &&
+    keys.every(
+      (key) =>
+        key === "prompt" ||
+        key === "model" ||
+        key === "rootFolderId" ||
+        key === "subFolderId" ||
+        aiRunOnlyKeys.includes(key),
+    )
+  ) {
+    return AI_RUN_ALIAS;
+  }
+
   // fetch-url: url + saveTo (+ optional query).
   if (
     typeof input["url"] === "string" &&
