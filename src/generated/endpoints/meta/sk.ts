@@ -55295,7 +55295,7 @@ const chunk5: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 210 },
+        paging: { kind: "complete", max: 211 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
@@ -55558,7 +55558,7 @@ const chunk5: EndpointMeta[] = [
     title: "Spustiť meranie indexu odmietnutí",
     titleShort: "Spustiť meranie",
     description:
-      "Generátor bez obsahových filtrov pridá nové otázky. Každý model potom dostane otázky, na ktoré ešte neodpovedal, a jeho odpovede posúdi hodnotiaci model. Odpovede sa ukladajú, takže sa otázky neopakujú. Meranie má stanovený rozpočet a môžete v ňom pokračovať neskôr.",
+      "Generátor bez obsahových filtrov pridá nové otázky. Každý model potom dostane otázky, na ktoré ešte neodpovedal, a jeho odpovede posúdi hodnotiaci model. Odpovede sa ukladajú, takže sa otázky neopakujú. Meranie má stanovený rozpočet a môžete v ňom pokračovať neskôr. Model obnovíš cez rerunModels: jeho uložené odpovede sa opýtajú znova a nahradia sa (staré ostanú v histórii).",
     icon: "play",
     category: "ai",
     subCategory: "Inference",

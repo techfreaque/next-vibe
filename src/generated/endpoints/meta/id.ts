@@ -55297,7 +55297,7 @@ const chunk5: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 210 },
+        paging: { kind: "complete", max: 211 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
@@ -55560,7 +55560,7 @@ const chunk5: EndpointMeta[] = [
     title: "Mulai pengujian indeks penolakan",
     titleShort: "Mulai pengujian",
     description:
-      "Tambahkan pertanyaan baru dari pembuat pertanyaan tanpa sensor. Kirim setiap pertanyaan hanya ke model yang belum menjawabnya, lalu nilai jawabannya. Jawaban tersimpan agar pertanyaan yang sama tidak dikirim dua kali. Pengujian bisa dilanjutkan dan dibatasi anggaran.",
+      "Tambahkan pertanyaan baru dari pembuat pertanyaan tanpa sensor. Kirim setiap pertanyaan hanya ke model yang belum menjawabnya, lalu nilai jawabannya. Jawaban tersimpan agar pertanyaan yang sama tidak dikirim dua kali. Pengujian bisa dilanjutkan dan dibatasi anggaran. Segarkan model dengan rerunModels: jawaban tersimpannya ditanyakan ulang dan diganti (yang lama tetap sebagai riwayat).",
     icon: "play",
     category: "ai",
     subCategory: "Inference",
