@@ -176,7 +176,37 @@ export interface TrailingRepetitionLoop {
   readonly unitLength: number;
   readonly repeats: number;
   /** "wordSalad": a drift into unpunctuated near-synonym words, no exact repeat. */
-  readonly kind?: "wordSalad";
+  readonly kind?: "wordSalad" | "charRun";
+}
+
+/**
+ * One punctuation or symbol character repeated without end ("!!!!!..."; prod
+ * 2026-12-24: GLM 5.3 Uncensored wrote 12,000 "!" into its reasoning until
+ * the output limit, ~100 credits, T-222). The phrase check needs letters and
+ * a space in the unit, so a single repeated character never counted. Digits
+ * and letters are excluded (hex and number dumps); real rules and ASCII art
+ * stay far below this length.
+ */
+const MIN_CHAR_RUN = 400;
+const CHAR_RUN_ANY_RE = /([^\p{L}\p{N}\s])\1{399,}/gu;
+const CHAR_RUN_RE = /([^\p{L}\p{N}\s])\1+$/u;
+
+function findTrailingCharRun(content: string): TrailingRepetitionLoop | null {
+  const match = CHAR_RUN_RE.exec(content.slice(-(MIN_CHAR_RUN * 4)));
+  if (!match || match[0].length < MIN_CHAR_RUN) {
+    return null;
+  }
+  const char = match[1] ?? "";
+  let start = content.length - match[0].length;
+  while (start > 0 && content[start - 1] === char) {
+    start--;
+  }
+  return {
+    keepLength: start + char.length,
+    unitLength: char.length,
+    repeats: content.length - start,
+    kind: "charRun",
+  };
 }
 
 /**
@@ -261,7 +291,9 @@ export function findTrailingRepetitionLoop(
   const unit = match?.[1];
   if (!match || unit === undefined || !isLoopUnit(unit)) {
     return (
-      findTrailingBlockLoop(content, userText) ?? findTrailingWordSalad(content)
+      findTrailingBlockLoop(content, userText) ??
+      findTrailingWordSalad(content) ??
+      findTrailingCharRun(content)
     );
   }
   // The loop can reach back before the window.
@@ -379,9 +411,13 @@ export function collapseRepetitionLoops(text: string): string {
       index % 2 === 1
         ? part
         : collapseBlockLoops(
-            part.replace(LOOP_RE, (run: string, unit: string) =>
-              run.length >= MIN_RUN_CHARS && isLoopUnit(unit) ? unit : run,
-            ),
+            part
+              .replace(CHAR_RUN_ANY_RE, (run: string, char: string) =>
+                run.length >= MIN_CHAR_RUN ? char : run,
+              )
+              .replace(LOOP_RE, (run: string, unit: string) =>
+                run.length >= MIN_RUN_CHARS && isLoopUnit(unit) ? unit : run,
+              ),
           ),
     )
     .join(FENCE);

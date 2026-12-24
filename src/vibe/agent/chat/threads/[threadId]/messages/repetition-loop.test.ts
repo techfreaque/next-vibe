@@ -156,3 +156,28 @@ describe("line-block loops", () => {
     expect(collapseRepetitionLoops(fourTimes)).toBe(fourTimes);
   });
 });
+
+describe("findTrailingRepetitionLoop character run", () => {
+  it("cuts a runaway single-character run in reasoning (T-222)", () => {
+    const think = "<think>Final layout is set. Writing the builder now. ";
+    const content = `${think}${"!".repeat(5000)}`;
+    const loop = findTrailingRepetitionLoop(content, "continue");
+    expect(loop?.kind).toBe("charRun");
+    expect(content.slice(0, loop?.keepLength)).toBe(`${think}!`);
+  });
+
+  it("keeps ordinary rules, digits and short runs", () => {
+    expect(
+      findTrailingRepetitionLoop(`Title\n${"-".repeat(80)}`, "go"),
+    ).toBeNull();
+    expect(
+      findTrailingRepetitionLoop(`dump ${"0".repeat(2000)}`, "go"),
+    ).toBeNull();
+  });
+
+  it("collapses a stored character run", () => {
+    expect(collapseRepetitionLoops(`ok ${"!".repeat(900)} end`)).toBe(
+      "ok ! end",
+    );
+  });
+});
