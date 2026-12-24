@@ -804,4 +804,16 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     width: 214,
     height: 48,
   },
+  {
+    kind: "image",
+    slug: "monerofriendly",
+    name: "unbottled.ai accepts Monero",
+    href: "https://monerofriendly.com/business/unbottled-ai",
+    rel: "noopener",
+    img: "https://monerofriendly.com/badge/unbottled-ai.svg",
+    fallbackImg: { light: "/images/badges/monerofriendly.svg" },
+    alt: "Monero Friendly: we accept Monero (XMR)",
+    width: 120,
+    height: 120,
+  },
 ];
