@@ -825,6 +825,13 @@ export class PaymentRepository {
           break;
         case "payment_intent.payment_failed":
           await this.handlePaymentFailed(eventData, logger, provider);
+          if (provider === PaymentProvider.WHOP) {
+            // A second failed card attempt puts the account on the hold
+            // watch before its next authorization (card testing).
+            const { syncSavedCardWatchRule } =
+              await import("./risk/hold-review/whop-rules");
+            await syncSavedCardWatchRule(logger);
+          }
           break;
         case "invoice.payment_succeeded":
         case "invoice.paid": {
