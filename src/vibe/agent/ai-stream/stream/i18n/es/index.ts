@@ -621,6 +621,8 @@ export const translations: typeof enTranslations = {
       "La IA hizo una pausa: repitió {{count}} llamadas a herramientas que ya había hecho, con los mismos datos, y volvió a obtener los mismos resultados. Escribe «Continúa» para que pruebe otro camino, o dile qué hacer.",
     truncatedToolCall:
       "La IA hizo una pausa: su llamada a «{{tool}}» chocó dos veces seguidas con el límite de salida del modelo y se cortó, así que no se guardó nada. Escribe «Continúa» y lo escribirá en partes más pequeñas.",
+    unavailableNextStep:
+      "La IA se detuvo antes de su siguiente paso: la comprobación de créditos no se completó. No se perdió nada. Escribe «continúa» para retomarlo donde lo dejó.",
   },
   errors: {
     toolExecutionError:

@@ -611,6 +611,8 @@ export const translations = {
       "The AI paused: it repeated {{count}} earlier tool calls with the same input and got the same results again. Type “continue” to let it try another way, or tell it what to do.",
     truncatedToolCall:
       "The AI paused: its “{{tool}}” call hit the model's output limit twice in a row and was cut off, so nothing was saved. Type “continue” to let it write in smaller parts.",
+    unavailableNextStep:
+      "The AI paused before its next step: the credit check for it did not complete. Nothing was lost. Type “continue” to pick up where it left off.",
   },
   errors: {
     toolExecutionError: "A tool failed to execute properly. Please try again.",

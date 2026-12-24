@@ -174,6 +174,7 @@ import { InitialEventsHandler } from "./handlers/initial-events-handler";
 import { StreamStartHandler } from "./handlers/stream-start-handler";
 import { isDuplicateIncognitoSend } from "./intake/incognito-send-claim";
 import { runAutoQueueBranch } from "./intake/queue";
+import { shouldDrainQueueAfterTurn } from "./intake/queue-action";
 import { type ActiveRunPhase, trackActiveRun } from "./loop/active-loops";
 import { StreamLoop } from "./loop/loop";
 import { runRelayBranch } from "./relay/caller";
@@ -1990,9 +1991,6 @@ export class AiStreamRepository {
     let capturedTotalCreditsDeducted = 0;
     let capturedBudgetCredits = 0;
     const capturedPinnedToolCount = tools ? Object.keys(tools).length : 0;
-    // Set to true when prepareStep injects a queued message mid-stream.
-    // Used by the interactive finally block to skip processNextQueuedMessage.
-    let capturedQueueInjected = false;
     let capturedDrainHandoff:
       | {
           leafMessageId: string;
@@ -3065,7 +3063,6 @@ export class AiStreamRepository {
           // After stream completes, capture the last assistant message ID from the writer.
           // In a tool loop there can be multiple assistant messages; lastAssistantMessageId
           // on the writer is updated on every write so it always holds the final one.
-          capturedQueueInjected = ctx.queueInjectedInStream;
           if (ctx.drainHandoffBudget && ctx.lastParentId) {
             capturedDrainHandoff = {
               leafMessageId: ctx.lastParentId,
@@ -3359,7 +3356,7 @@ export class AiStreamRepository {
             runId: toolExecutionContext.streamRunId ?? null,
             rootFolderId: data.rootFolderId,
             finalState: clearResult.state,
-            superseded: clearResult.superseded,
+            superseded: clearResult.superseded === true,
             messagesPublishScheduled: messagesDelivery?.delivered ?? null,
             messagesRelayed: messagesDelivery?.relayed ?? null,
           });
@@ -3422,15 +3419,18 @@ export class AiStreamRepository {
           });
         }
 
-        // Queue processing: if the stream completed naturally, check for
-        // queued messages. Skip if prepareStep already injected one
-        // mid-stream (a new stream would double-process it), or if a newer
-        // stream superseded this one's claim (the owner drains the queue).
+        // Queue processing: if the stream completed naturally, start the next
+        // queued message. An injection mid-stream never skips this: it clears
+        // the injected row's isQueued first, so the DB holds exactly the sends
+        // nobody read yet (T-224: a send queued after an injection stayed
+        // greyed out and unanswered). A newer stream that superseded this
+        // claim owns the queue.
         if (
-          !handoffAt &&
-          !wasAborted &&
-          !capturedQueueInjected &&
-          !clearResult.superseded
+          shouldDrainQueueAfterTurn({
+            handedOff: Boolean(handoffAt),
+            aborted: wasAborted,
+            superseded: clearResult.superseded === true,
+          })
         ) {
           setPhase("queued-message");
           const { processNextQueuedMessage } = await import("./intake/queue");

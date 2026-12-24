@@ -1190,6 +1190,8 @@ export class StreamLoop implements StreamLoopState {
           return null;
         }
         const errorType = held.error.errorType.errorKey;
+        // The turn must not end silently: finalize pauses it with Continue.
+        ctx.nextStepUnavailable = true;
         logger.warn("[AI Stream] Credit hold unavailable - ending loop", {
           model: modelConfig.id,
           steps: stepNumber,

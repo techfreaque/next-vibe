@@ -621,6 +621,8 @@ export const translations: typeof enTranslations = {
       "L’IA a fait une pause : elle a relancé {{count}} appels d’outils déjà faits, avec les mêmes données, et obtenu les mêmes résultats. Écrivez « Continue » pour qu’elle essaie autrement, ou dites-lui quoi faire.",
     truncatedToolCall:
       "L’IA a fait une pause : son appel à « {{tool}} » a buté deux fois de suite sur la limite de sortie du modèle et a été coupé, rien n’a été enregistré. Écrivez « Continue » et elle l’écrira en morceaux plus courts.",
+    unavailableNextStep:
+      "L'IA s'est arrêtée avant son étape suivante : la vérification des crédits n'a pas abouti. Rien n'est perdu. Écris « continue » pour reprendre où elle s'est arrêtée.",
   },
   errors: {
     toolExecutionError:

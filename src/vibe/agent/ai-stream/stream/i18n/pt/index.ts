@@ -621,6 +621,8 @@ export const translations: typeof enTranslations = {
       "A IA pausou: ela repetiu {{count}} chamadas de ferramentas que já tinha feito, com os mesmos dados, e recebeu de novo os mesmos resultados. Digite “continue” para ela tentar outro caminho, ou diga o que fazer.",
     truncatedToolCall:
       "A IA pausou: a chamada de “{{tool}}” bateu duas vezes seguidas no limite de saída do modelo e foi cortada, então nada foi salvo. Digite “continue” e ela vai escrever em partes menores.",
+    unavailableNextStep:
+      "A IA parou antes do passo seguinte: a verificação de créditos não terminou. Nada se perdeu. Escreve «continua» para retomar de onde parou.",
   },
   errors: {
     toolExecutionError:

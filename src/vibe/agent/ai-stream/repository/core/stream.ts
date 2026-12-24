@@ -213,6 +213,9 @@ export class ToolExecutionContextImpl {
   reachedTurnCreditLimit: { limit: number; used: number } | null = null;
   /** Credits this stream spent before a queued user message started a new turn. */
   turnCreditOffset = 0;
+  /** stopWhen ended the loop because the next step's credit hold could not be
+   *  taken (a failed hold, not a short balance). Finalize pauses the turn. */
+  nextStepUnavailable = false;
   /** Tool call signature (name + arguments + outcome) -> times seen this turn. */
   toolCallRepeats = new Map<string, number>();
   /** SDK steps already counted into toolCallRepeats. */

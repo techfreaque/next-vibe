@@ -197,7 +197,8 @@ function VisibleErrorMessageBubble({
     message.errorType === StreamErrorType.TURN_ENDED_AFTER_TOOLS ||
     message.errorType === StreamErrorType.TURN_CREDIT_LIMIT ||
     message.errorType === StreamErrorType.TURN_REPEATED_TOOL_CALL ||
-    message.errorType === StreamErrorType.TURN_TRUNCATED_TOOL_CALL;
+    message.errorType === StreamErrorType.TURN_TRUNCATED_TOOL_CALL ||
+    message.errorType === StreamErrorType.TURN_NEXT_STEP_UNAVAILABLE;
   // `errorType.errorKey` is keyed to the framework's own shared scope, not the
   // app's, so it has to be rendered by that scope's translator.
   const { t: vibeT } = vibeScopedTranslation.scopedT(locale);

@@ -11,6 +11,7 @@ import type { ToolExecutionContextImpl } from "../core/stream";
 export type TurnPause =
   | { kind: "steps"; steps: number }
   | { kind: "output" }
+  | { kind: "unavailable" }
   | { kind: "credits"; limit: number; used: number }
   | {
       kind: "repeat";
@@ -26,6 +27,7 @@ export type TurnPause =
 export function turnPause(
   ctx: Pick<
     ToolExecutionContextImpl,
+    | "nextStepUnavailable"
     | "reachedRepeatedToolCall"
     | "reachedTruncatedToolCall"
     | "reachedTurnCreditLimit"
@@ -34,6 +36,9 @@ export function turnPause(
 ): TurnPause | null {
   if (ctx.reachedTruncatedToolCall) {
     return { kind: "truncated", ...ctx.reachedTruncatedToolCall };
+  }
+  if (ctx.nextStepUnavailable) {
+    return { kind: "unavailable" };
   }
   if (ctx.reachedRepeatedToolCall) {
     return { kind: "repeat", ...ctx.reachedRepeatedToolCall };

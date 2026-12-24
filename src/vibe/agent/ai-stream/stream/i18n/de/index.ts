@@ -709,6 +709,8 @@ export const translations: typeof enTranslations = {
       "Die KI hat pausiert: Sie hat {{count}} frühere Werkzeugaufrufe mit derselben Eingabe wiederholt und dieselben Ergebnisse noch einmal bekommen. Schreib „Mach weiter“ für einen neuen Anlauf oder sag ihr, was sie tun soll.",
     truncatedToolCall:
       "Die KI hat pausiert: Ihr Aufruf von „{{tool}}“ ist zweimal hintereinander am Ausgabelimit des Modells abgebrochen, gespeichert wurde nichts. Schreib „Mach weiter“, dann schreibt sie in kleineren Teilen.",
+    unavailableNextStep:
+      "Die KI hat vor dem nächsten Schritt pausiert: Die Guthabenprüfung dafür ist nicht durchgelaufen. Nichts ist verloren gegangen. Schreib „Mach weiter“, dann geht es an derselben Stelle weiter.",
   },
   modelRetiredNotice:
     "{{model}} wurde eingestellt. {{successor}} ist der Nachfolger. Dein Chatverlauf bleibt erhalten.",

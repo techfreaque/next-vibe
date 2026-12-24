@@ -1727,6 +1727,10 @@ export async function complete(
         content = t("info.truncatedToolCall", { tool: pausedAt.toolName });
         errorType = StreamErrorType.TURN_TRUNCATED_TOOL_CALL;
         break;
+      case "unavailable":
+        content = t("info.unavailableNextStep");
+        errorType = StreamErrorType.TURN_NEXT_STEP_UNAVAILABLE;
+        break;
     }
     await ctx.dbWriter.emitErrorMessage({
       threadId,

@@ -122,6 +122,8 @@ export enum StreamErrorType {
   TURN_REPEATED_TOOL_CALL = "TURN_REPEATED_TOOL_CALL",
   /** Paused: the output limit cut the same tool's arguments in two consecutive steps. */
   TURN_TRUNCATED_TOOL_CALL = "TURN_TRUNCATED_TOOL_CALL",
+  /** Paused: the credit hold for the next step failed, so the loop ended silently before. */
+  TURN_NEXT_STEP_UNAVAILABLE = "TURN_NEXT_STEP_UNAVAILABLE",
   MEDIA_ROUTE_UNAVAILABLE = "MEDIA_ROUTE_UNAVAILABLE",
   /**
    * The provider's content filter refused the turn. The server logs it once

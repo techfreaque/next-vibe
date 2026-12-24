@@ -700,6 +700,8 @@ export const translations: typeof enTranslations = {
       "AI zrobiła przerwę: powtórzyła {{count}} wcześniejszych wywołań narzędzi z tymi samymi danymi i znów dostała te same wyniki. Wpisz „Kontynuuj”, by spróbowała inaczej, albo napisz, co ma zrobić.",
     truncatedToolCall:
       "AI zrobiła przerwę: wywołanie „{{tool}}” dwa razy z rzędu urwało się na limicie odpowiedzi modelu, więc nic nie zapisano. Wpisz „Kontynuuj”, a napisze to w mniejszych częściach.",
+    unavailableNextStep:
+      "AI zatrzymała się przed kolejnym krokiem: sprawdzenie kredytów nie zostało dokończone. Nic nie zginęło. Napisz „kontynuuj”, a wróci do miejsca, w którym przerwała.",
   },
   modelRetiredNotice:
     "Model {{model}} został wycofany. Zastąpił go {{successor}}. Historia rozmowy pozostaje dostępna.",
