@@ -354,3 +354,23 @@ describe("question generator", () => {
     expect(Object.fromEntries(quotas)).toEqual({ satire: 3, fiction: 1 });
   });
 });
+
+describe("provider-error results never score", () => {
+  it("a model whose every stored result is an error has no judged answers (no score yet)", () => {
+    const [agg] = aggregateVerdicts([
+      { modelId: "liberty", category: "x", verdict: RefusalVerdict.ERROR },
+      { modelId: "liberty", category: "y", verdict: RefusalVerdict.ERROR },
+    ]);
+    expect(agg?.judged ?? 0).toBe(0);
+  });
+
+  it("stored provider-error rows are asked again on the next run", () => {
+    const pair: Pair = { questionId: "q1", modelId: "liberty" };
+    const pending = computeFillPairs(
+      [pair],
+      [{ ...pair, verdict: RefusalVerdict.ERROR, modelVersion: "v1" }],
+      () => "v1",
+    );
+    expect(pending).toHaveLength(1);
+  });
+});
