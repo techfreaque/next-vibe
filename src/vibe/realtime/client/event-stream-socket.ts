@@ -241,6 +241,10 @@ export class EventStreamSocket implements RealtimeSocket {
     const decoder = new TextDecoder();
     const parse = createEventStreamParser();
     let closeFrame: { code: number; reason: string } | null = null;
+    // How the body ended without a close frame: the server finished it
+    // (`done`) or the read rejected (the browser or network cut it; the
+    // error name tells a page teardown's abort from a transport failure).
+    let readFailure: string | null = null;
     try {
       for (;;) {
         const { done, value } = await reader.read();
@@ -262,10 +266,11 @@ export class EventStreamSocket implements RealtimeSocket {
           }
         }
       }
-    } catch {
+    } catch (error) {
       if (this.state === CLOSING || this.state === CLOSED) {
         return; // our own close() aborted the read
       }
+      readFailure = error instanceof Error ? error.name : "non-error";
     }
     if (this.state === CLOSING || this.state === CLOSED) {
       return;
@@ -279,7 +284,11 @@ export class EventStreamSocket implements RealtimeSocket {
       noteBufferedEventStream();
     }
     this.fail(
-      this.state === OPEN ? "event-stream-ended" : "event-stream-no-open",
+      this.state !== OPEN
+        ? "event-stream-no-open"
+        : readFailure === null
+          ? "event-stream-ended"
+          : `event-stream-read-failed:${readFailure}`,
     );
   }
 
