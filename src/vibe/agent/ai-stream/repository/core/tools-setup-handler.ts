@@ -10,7 +10,6 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { getDefaultToolIdsForFolder } from "../../../chat/constants";
 import type { ToolCall } from "../../../chat/db";
 import { THREAD_MESSAGES_ALIAS } from "../../../chat/threads/[threadId]/messages/constants";
-import { THREAD_MEDIA_LIST_ALIAS } from "../../../chat/threads/media/constants";
 import { THREAD_RENAME_ALIAS } from "../../../chat/threads/rename/constants";
 import {
   CORTEX_EDIT_ALIAS,
@@ -229,15 +228,10 @@ export class ToolsSetupHandler {
       (alias) => activeToolNames === null || activeToolNames.has(alias),
     );
 
-    const incognitoFolderId: string = DefaultFolderId.INCOGNITO;
     const toolsResult = await loadTools({
       requestedTools: visibleToolIds.filter((id) => {
         const name = resolveToolIdToPreferredName(id);
-        return (
-          !params.deniedToolIds?.has(name) &&
-          (name !== THREAD_MEDIA_LIST_ALIAS ||
-            params.rootFolderId !== incognitoFolderId)
-        );
+        return !params.deniedToolIds?.has(name);
       }),
       user: params.user,
       locale: params.locale,

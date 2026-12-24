@@ -31,6 +31,7 @@ import {
   CORTEX_TREE_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../cortex/constants";
+import { THREAD_MEDIA_LIST_ALIAS } from "./threads/media/constants";
 
 /** Root folder options shared by the get/patch/delete rootFolderId SELECT fields. */
 export const rootFolderIdOptions = [
@@ -86,6 +87,11 @@ export const FOLDER_DENIED_TOOL_IDS: Partial<
     CORTEX_DELETE_ALIAS,
     CORTEX_TREE_ALIAS,
     CORTEX_SEARCH_ALIAS,
+    // Incognito history lives only on the user's device; the tool lists saved
+    // chats from the server. One deny keeps it out of the offered set, tool
+    // discovery (tool-help) and execute-tool alike (prod lx3yVHS6J9sOwvhq:
+    // models found it through discovery although the loader never offered it).
+    THREAD_MEDIA_LIST_ALIAS,
   ],
   [DefaultFolderId.PUBLIC]: [
     CODING_AGENT_ALIAS,

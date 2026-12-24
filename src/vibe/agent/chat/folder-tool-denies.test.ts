@@ -16,6 +16,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { cortexFragment } from "../cortex/system-prompt";
 import { CORTEX_READ_ALIAS } from "../cortex/constants";
+import { THREAD_MEDIA_LIST_ALIAS } from "./threads/media/constants";
 import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
 import {
   FOLDER_BLOCKED_CALLBACK_MODES,
@@ -64,6 +65,11 @@ describe("incognito tool permissions", () => {
     ).toBe("denied");
     expect(
       ExecuteToolGuards.checkToolPermission("execute-task", incognito),
+    ).toBe("denied");
+    // Incognito history is device-local: discovery and execute-tool must not
+    // reach the saved-chat media list (prod lx3yVHS6J9sOwvhq).
+    expect(
+      ExecuteToolGuards.checkToolPermission(THREAD_MEDIA_LIST_ALIAS, incognito),
     ).toBe("denied");
     expect(FOLDER_BLOCKED_CALLBACK_MODES[DefaultFolderId.INCOGNITO]).toEqual([
       "detach",
