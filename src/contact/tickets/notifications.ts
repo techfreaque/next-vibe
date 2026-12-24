@@ -9,6 +9,7 @@
 import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type {
   JwtPayloadType,
@@ -23,7 +24,7 @@ import { sendViaPlatformMailer } from "@/messenger/system-mailbox/platform-send"
 import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
 
 import { CONTACT_NOTIFICATION_RECIPIENTS } from "../constants";
-import { formatTicketSubjectTag } from "./constants";
+import { formatTicketRef, formatTicketSubjectTag } from "./constants";
 import {
   type TicketMailInput,
   ticketPageUrl,
@@ -32,6 +33,33 @@ import {
 } from "./email";
 import { bodyOpensWithGreeting } from "./greeting";
 import { scopedTranslation, type SupportTicketsT } from "./i18n";
+
+/**
+ * Every mail of a rewarded ticket states the booked credits and the ticket
+ * number, unless the message already carries that amount.
+ */
+function withCreditsLine(
+  input: TicketMailInput,
+  t: SupportTicketsT,
+): TicketMailInput {
+  const credits = input.creditsGranted ?? 0;
+  if (credits <= 0) {
+    return input;
+  }
+  const amount = new Intl.NumberFormat(
+    stableIntlLocale(input.linkLocale),
+  ).format(credits);
+  if (input.body.includes(`+${amount}`)) {
+    return input;
+  }
+  return {
+    ...input,
+    body: `${input.body}\n\n${t("email.reply.credited", {
+      ticketRef: formatTicketRef(input.ticketNumber),
+      amount,
+    })}`,
+  };
+}
 
 /** Markdown of a support reply sent from the mailbox, in the ticket's locale. */
 export function ticketReplyMailboxMarkdown(
@@ -94,13 +122,14 @@ async function sendReplyFromMailbox(
  * Returns null when the ticket has no address (nothing to deliver).
  */
 export async function sendTicketReplyMail(
-  input: TicketMailInput,
+  mailInput: TicketMailInput,
   admin: JwtPrivatePayloadType,
   logger: EndpointLogger,
   reply?: ComposeInput["reply"],
 ): Promise<boolean | null> {
-  const locale = input.linkLocale;
+  const locale = mailInput.linkLocale;
   const { t } = scopedTranslation.scopedT(locale);
+  const input = withCreditsLine(mailInput, t);
   try {
     if (!input.email) {
       return null;

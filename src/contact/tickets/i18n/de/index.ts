@@ -501,6 +501,8 @@ export const translations: typeof enTranslations = {
       previewText: "Neue Antwort zu: {{title}}",
       greeting: "Hallo {{name}},",
       cta: "Support-Antwort ansehen",
+      credited:
+        "Prämie für dein Feedback zu {{ticketRef}}: +{{amount}} Credits, auf dein Konto gebucht.",
       answerHint:
         "Noch Fragen? Antworte auf diese Mail oder auf der Ticketseite. Die Ticketnummer {{ticketRef}} steht im Betreff, so landet deine Antwort im richtigen Ticket.",
     },

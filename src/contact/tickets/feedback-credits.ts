@@ -414,6 +414,7 @@ export async function settleTicketFeedback(
         linkLocale: grant.locale,
         leadId: grant.ticket.leadId,
         accessToken: generateTicketAccessToken(grant.ticket.id),
+        creditsGranted: grant.amount,
       },
       call.user,
       logger,

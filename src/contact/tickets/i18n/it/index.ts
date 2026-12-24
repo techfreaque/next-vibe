@@ -502,6 +502,8 @@ export const translations: typeof enTranslations = {
       previewText: "Nuova risposta su: {{title}}",
       greeting: "Gentile {{name}},",
       cta: "Veda la risposta dell'assistenza",
+      credited:
+        "Premio per la tua segnalazione su {{ticketRef}}: +{{amount}} crediti, accreditati sul tuo account.",
       answerHint:
         "Ha altre domande? Risponda a questa email o dalla pagina del ticket. Il numero {{ticketRef}} resta nell'oggetto, così la sua risposta arriva al ticket giusto.",
     },

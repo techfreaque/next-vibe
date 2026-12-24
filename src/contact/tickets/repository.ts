@@ -1222,6 +1222,7 @@ export class SupportTicketRepository {
           parent?.id && !parent.id.endsWith("@mail-intake>")
             ? buildReplyHeaders(parent.id, [])
             : undefined;
+        const rewardDetail = (await feedbackDetails([contact]))(contact);
         emailDelivered = await sendTicketReplyMail(
           {
             ticketNumber: contact.ticketNumber,
@@ -1232,6 +1233,7 @@ export class SupportTicketRepository {
             linkLocale: contact.locale ?? defaultLocale,
             leadId: contact.leadId,
             accessToken: generateTicketAccessToken(contact.id),
+            creditsGranted: rewardDetail.feedbackGrantedCredits,
           },
           admin,
           logger,

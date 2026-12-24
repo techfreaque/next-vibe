@@ -488,6 +488,8 @@ export const translations: typeof enTranslations = {
       previewText: "नया जवाब: {{title}}",
       greeting: "नमस्ते {{name}},",
       cta: "सपोर्ट का जवाब देखें",
+      credited:
+        "{{ticketRef}} पर आपके फ़ीडबैक का इनाम: +{{amount}} क्रेडिट, आपके खाते में जमा।",
       answerHint:
         "कोई और सवाल है? इसी ईमेल का जवाब दें या टिकट पेज पर लिखें। टिकट नंबर {{ticketRef}} सब्जेक्ट में रहता है, इसलिए आपका जवाब सही टिकट में पहुँचता है।",
     },

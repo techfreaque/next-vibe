@@ -497,6 +497,8 @@ export const translations: typeof enTranslations = {
       previewText: "Nowa odpowiedź: {{title}}",
       greeting: "Cześć {{name}},",
       cta: "Zobacz odpowiedź supportu",
+      credited:
+        "Nagroda za zgłoszenie {{ticketRef}}: +{{amount}} kredytów, dodane do Twojego konta.",
       answerHint:
         "Masz jeszcze pytania? Odpisz na tego maila albo na stronie zgłoszenia. Numer {{ticketRef}} zostaje w temacie, dzięki temu Twoja odpowiedź trafi do właściwego zgłoszenia.",
     },

@@ -494,6 +494,8 @@ export const translations: typeof enTranslations = {
       previewText: "Nová odpoveď k: {{title}}",
       greeting: "Dobrý deň, {{name}},",
       cta: "Zobraziť odpoveď podpory",
+      credited:
+        "Odmena za spätnú väzbu k {{ticketRef}}: +{{amount}} kreditov, pripísané na váš účet.",
       answerHint:
         "Máte ďalšie otázky? Odpovedzte na tento e-mail alebo na stránke tiketu. Číslo {{ticketRef}} zostáva v predmete, vaša odpoveď tak príde do správneho tiketu.",
     },

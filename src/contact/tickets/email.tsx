@@ -49,6 +49,8 @@ export interface TicketMailInput {
    * the ticket in any browser (src/contact/tickets/access-token.ts).
    */
   accessToken?: string;
+  /** Credits the ticket's feedback reward booked; the mail states them. */
+  creditsGranted?: number;
 }
 
 /**

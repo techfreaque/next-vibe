@@ -500,6 +500,8 @@ export const translations: typeof enTranslations = {
       previewText: "Balasan baru untuk: {{title}}",
       greeting: "Halo {{name}},",
       cta: "Lihat jawaban dukungan",
+      credited:
+        "Hadiah masukan Anda untuk {{ticketRef}}: +{{amount}} kredit, sudah masuk ke akun Anda.",
       answerHint:
         "Masih ada pertanyaan? Balas email ini atau tulis di halaman tiket. Nomor tiket {{ticketRef}} tetap ada di subjek, sehingga balasan Anda masuk ke tiket yang benar.",
     },
