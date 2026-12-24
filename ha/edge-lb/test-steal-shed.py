@@ -140,5 +140,40 @@ class StealShed(unittest.TestCase):
             self.assertEqual(json.load(handle)["samples"][0]["containers"], {"prod-postgres": 1.2})
 
 
+class StealWindowTest(unittest.TestCase):
+    def run_policy(self, series, **kw):
+        # series: per-5 s instantaneous steal pct; total jiffies fixed at 100 per sample.
+        window = shed_mod.StealWindow(12)
+        shed = policy(**kw)
+        events = []
+        for i, pct in enumerate(series):
+            window.add(pct, 100)
+            event = shed.observe(i * 5, window.pct())
+            if event:
+                events.append((i * 5, event))
+        return events, shed
+
+    def test_minute_boundary_spikes_never_shed_and_never_hold_a_shed(self):
+        # Prod 2026-12-24: 10 s at 55 % at the start of every minute, 10 % otherwise
+        # (minute mean 17 %). The old per-sample rule kept resetting the quiet clock.
+        minute = [55] * 2 + [10] * 10
+        events, shed = self.run_policy(minute * 120)
+        self.assertEqual(events, [])
+        events, shed = self.run_policy([70] * 60 + minute * 120)
+        self.assertEqual([e for _, e in events], ["on", "off"])
+        self.assertFalse(shed.shedding)
+
+    def test_sustained_steal_still_sheds(self):
+        events, _ = self.run_policy([70] * 120 + [5] * 400)
+        self.assertEqual([e for _, e in events], ["on", "off"])
+        self.assertLess(events[0][0], 120)
+
+    def test_window_weighs_by_total_jiffies(self):
+        window = shed_mod.StealWindow(2)
+        window.add(50, 100)
+        window.add(0, 300)
+        self.assertEqual(window.pct(), 12)
+
+
 if __name__ == "__main__":
     unittest.main()

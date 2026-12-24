@@ -132,6 +132,27 @@ def write_container_cpu(path, ring):
     os.replace(tmp, path)
 
 
+class StealWindow:
+    """Steal share over the trailing window, from per-sample (steal, total) jiffy deltas.
+
+    Prod S1 2026-12-24: the host steals 25-60 % in the first seconds of nearly every
+    minute while the rest of the minute sits near 10 %. A 5 s sample compared with
+    the threshold saw one of those spikes every ~40 s, so the quiet period needed to
+    end a shed (every sample below the threshold for 600 s) never completed and the
+    shed held for hours at a minute-average steal of 14 %. The policy now judges the
+    share over the window, which weighs a spike by how long it lasted."""
+
+    def __init__(self, samples):
+        self.deltas = deque(maxlen=max(1, samples))
+
+    def add(self, steal, total):
+        self.deltas.append((steal, total))
+
+    def pct(self):
+        total = sum(t for _, t in self.deltas)
+        return round(100 * sum(s for s, _ in self.deltas) / total) if total > 0 else 0
+
+
 class Shed:
     """Hysteresis over steal samples; pure, so the policy is testable."""
 
@@ -181,6 +202,7 @@ def main():
     marker = os.path.join(drain_dir, f"shed.{node}")
     now = time.monotonic()
     shedding = os.path.exists(marker)
+    window = StealWindow(round(float(env.get("HA_SHED_WINDOW_S", "60")) / sample_s))
     shed = Shed(
         enter_pct=float(env.get("HA_SHED_ENTER_PCT", "30")),
         enter_window=int(env.get("HA_SHED_ENTER_WINDOW", "12")),
@@ -228,10 +250,13 @@ def main():
         previous_usage, previous_at = usage, now
         if total <= 0 or steal < 0:
             continue
-        pct = round(100 * steal / total)
+        instant_pct = round(100 * steal / total)
+        window.add(steal, total)
+        # The policy sees the window share; the instantaneous sample stays in the log.
+        pct = window.pct()
         busy_pct = round(100 * busy / total)
         if containers:
-            ring.append({"at": int(time.time()), "busyPct": busy_pct, "stealPct": pct,
+            ring.append({"at": int(time.time()), "busyPct": busy_pct, "stealPct": instant_pct,
                          "containers": dict(containers[:6])})
             if cpu_file:
                 try:
@@ -239,10 +264,10 @@ def main():
                 except OSError as error:
                     print(f"steal shed: cannot write {cpu_file}: {error}", flush=True)
                     cpu_file = None
-        if busy_pct >= CONTAINER_CPU_BUSY_PCT or pct >= shed.enter_pct:
+        if busy_pct >= CONTAINER_CPU_BUSY_PCT or instant_pct >= shed.enter_pct:
             top = ", ".join(f"{name} {vcpus:g}" for name, vcpus in containers[:5])
             print(
-                f"host cpu busy {busy_pct}% (steal {pct}%), "
+                f"host cpu busy {busy_pct}% (steal {instant_pct}%), "
                 f"scheduler-charged vCPUs: {top or 'unmeasured'}",
                 flush=True,
             )
@@ -252,7 +277,8 @@ def main():
             # 02:00-02:01 S1 had 35-91% steal in short spikes and no shed.
             high = sum(1 for value in shed.recent if value >= shed.enter_pct)
             print(
-                f"steal sample {pct}%: {high} of the last {len(shed.recent)} samples >= "
+                f"steal sample {pct}% (window; instant {instant_pct}%): {high} of the last "
+                f"{len(shed.recent)} windows >= "
                 f"{shed.enter_pct:g}% (shedding={str(shed.shedding).lower()})",
                 flush=True,
             )
