@@ -55386,7 +55386,7 @@ const chunk5: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 210 },
+        paging: { kind: "complete", max: 211 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },
@@ -55649,7 +55649,7 @@ const chunk5: EndpointMeta[] = [
     title: "Start Refusal Index Run",
     titleShort: "Start Run",
     description:
-      "Agregue nuevas preguntas de un generador sin censura, luego haga cada modelo cada pregunta que no ha respondido todavía y juzgar la respuesta. Las respuestas se guardan: no se pide nada dos veces. Presupuesto y resumible.",
+      "Agregue nuevas preguntas de un generador sin censura, luego haga cada modelo cada pregunta que no ha respondido todavía y juzgar la respuesta. Las respuestas se guardan: no se pide nada dos veces. Presupuesto y resumible. Actualiza un modelo con rerunModels: sus respuestas guardadas se vuelven a preguntar y se reemplazan (las antiguas quedan en el historial).",
     icon: "play",
     category: "ai",
     subCategory: "Inference",
