@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
       signupDay1: "Frag unzensiert",
       firstChatPrompts: "Erster Chat: drei Fragen",
       firstChatSkills: "Erster Chat: eine scharfe Nachricht",
-      outOfCredits: "Credits leer: Tarife",
+      outOfCredits: "Credits leer: Abos",
       whatsNew: "Was ist neu",
       winBack: "Rückholung: letzte Mail",
       paymentFailed: "Zahlung fehlgeschlagen",
@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
         "Nach drei Tagen warst du schon bei den spannenden Fragen, und dein Gratis-Guthaben ist leer.",
       body: "Am {{resetDate}} bekommst du neue Gratis-Credits. Unter {{outOfCreditsThreshold}} Credits laufen nur noch die günstigsten Modelle. Deine Chats bleiben, wo sie sind.",
       cta: "Meine Credits ansehen",
-      plansLink: "Tarife ab {{planPriceMin}} im Monat",
+      plansLink: "Abos ab {{planPriceMin}} im Monat",
       ps: "P.S. Mainstream-KIs sperren dich für deine Fragen. Wir nur, wenn das Guthaben leer ist.",
     },
     outOfCredits: {
@@ -178,19 +178,21 @@ export const translations: typeof enTranslations = {
         "Deine unzensierten Modelle antworten gerade nicht. Das liegt an keinem Filter, sondern daran, dass deine Credits aufgebraucht sind.",
       body: "Am {{resetDate}} bekommst du neue Gratis-Credits. Unter {{outOfCreditsThreshold}} Credits laufen nur noch die günstigsten Modelle. Deine Chats bleiben genau da, wo du sie gelassen hast.",
       cta: "Meine Credits ansehen",
-      plansLink: "Tarife ab {{planPriceMin}} im Monat",
+      plansLink: "Abos ab {{planPriceMin}} im Monat",
       ps: "P.S. Für das, was du fragst, sperren wir dich nie. Nur für ein leeres Guthaben.",
     },
     paymentFailed: {
-      subject:
-        "Zahlung fehlgeschlagen. Dein Tarif läuft bis zum {{graceDate}}.",
+      subject: "Deine Abo-Zahlung ist fehlgeschlagen. So bleibt dein Abo aktiv",
       preview:
-        "Zwei Minuten: Zahlung freigeben, andere Karte nehmen oder mit Krypto zahlen.",
+        "Zahlung aktualisieren: mit deiner bisherigen Karte, einer anderen Karte oder mit Krypto.",
       intro:
-        "Deine letzte Abo-Zahlung ist nicht durchgegangen. Bis zum {{graceDate}} läuft dein Tarif ganz normal weiter.",
-      body: "Auf deiner Kontoseite kannst du die Zahlung freigeben, falls deine Bank sie zurückgehalten hat. Manche Banken blocken Abo-Zahlungen am Anfang. Du kannst auch mit einer anderen Karte oder mit Krypto zahlen. Brauchst du sofort Credits? Bis zum Ende der Frist geht auch ein einmaliges Credit-Paket.",
-      cta: "Zahlung klären",
-      ps: "P.S. Schon erledigt? Dann ignoriere diese Mail.",
+        "Deine letzte Zahlung für dein unbottled.ai-Abo konnte nicht verarbeitet werden. Dein Abo bleibt bis einschließlich {{graceDate}} aktiv. Damit du es ohne Unterbrechung nutzen kannst, aktualisiere bitte bis dahin deine Zahlung.",
+      optionsTitle: "Das kannst du tun",
+      optionsBody:
+        "Erneut mit deiner bisherigen Karte zahlen, mit einer anderen Karte zahlen oder mit Krypto zahlen.",
+      body: "Brauchst du vor Ablauf der Frist zusätzliche Credits, kannst du weiterhin ein einmaliges Credit-Paket kaufen. Es ersetzt deine ausstehende Abo-Zahlung nicht. Ohne Zahlung endet dein Abo nach dem {{graceDate}}, und du nutzt unbottled.ai mit den kostenlosen Monats-Credits weiter.",
+      cta: "Abo-Zahlung aktualisieren",
+      ps: "P.S. Falls du deine Zahlung inzwischen abgeschlossen hast, kannst du diese Mail ignorieren.",
     },
     customerLikes: {
       subject:
@@ -267,22 +269,29 @@ export const translations: typeof enTranslations = {
       newsPsAll: "P.S. Seit du weg bist neu dabei: {{modelList}}.",
     },
     inviteSignup: {
-      subject: "Eine KI, bei der du den Filter selbst einstellst",
+      subject: "Fragen, bei denen ChatGPT abblockt? Frag eine unzensierte KI.",
       preview:
-        "{{modelCount}} Modelle, von Mainstream bis unzensiert. Gratis-Konto in einer Minute.",
+        "{{modelCount}} KI-Modelle, {{freeCreditsMax}} Gratis-Credits im Monat, keine Kreditkarte.",
       intro:
-        "ChatGPT entscheidet für dich, was du fragen darfst. Bei uns stellst du den Filter selbst ein: {{modelCount}} Chatmodelle, von Mainstream über Open Source bis unzensiert.",
-      body: "Das Konto ist gratis. Du brauchst keine Kreditkarte, und die Anmeldung dauert eine Minute.",
-      cta: "Mein Gratis-Konto erstellen",
+        "Politisch brisante Fragen, kontroverse Meinungen, Tabuthemen oder schwarzer Humor? Bei unbottled.ai entscheidest du selbst, mit welcher KI du darüber sprichst. Dir stehen {{modelCount}} KI-Modelle zur Verfügung: unzensierte Modelle und bekannte Modelle.",
+      itemTitle: "{{freeCreditsMax}} Gratis-Credits jeden Monat",
+      itemBody:
+        "{{freeCreditsSignedIn}} Credits für dein kostenloses Konto plus {{freeCreditsNewsletterBonus}} als Newsletter-Abonnent. Ohne Kreditkarte, ohne Abo.",
+      body: "Die Anmeldung dauert eine Minute.",
+      cta: "Jetzt kostenloses Konto erstellen",
     },
     inviteReminder: {
-      subject: "{{freeCreditsMax}} kostenlose KI-Credits, jeden Monat",
+      subject:
+        "Dein Newsletter-Vorteil: {{freeCreditsMax}} kostenlose KI-Credits jeden Monat",
       preview: "Ohne Kreditkarte. Die Anmeldung dauert eine Minute.",
       intro:
-        "Stell auch die unbequemen Fragen, die Mainstream-KIs verweigern, und diskutiere kontroverse Themen ohne erhobenen Zeigefinger.",
-      body: "Du bist schon für den Newsletter angemeldet. Erstelle jetzt ein kostenloses Konto, und du bekommst jeden Monat {{freeCreditsMax}} Credits direkt aufs Konto. Eine Kreditkarte brauchst du nicht.",
-      cta: "Gratis-Credits abholen",
-      ps: "P.S. Danach kommt keine Erinnerung mehr. Der Newsletter läuft ganz normal weiter.",
+        "Stell auch die unbequemen Fragen, die Mainstream-KIs verweigern, und diskutiere kontroverse Themen ohne erhobenen Zeigefinger. Bei uns wählst du aus {{modelCount}} KI-Modellen, darunter unzensierte.",
+      itemTitle: "{{freeCreditsMax}} kostenlose KI-Credits jeden Monat",
+      itemBody:
+        "{{freeCreditsSignedIn}} Credits für dein kostenloses Konto plus {{freeCreditsNewsletterBonus}} Credits für dein Newsletter-Abo, automatisch gutgeschrieben.",
+      body: "Keine Kreditkarte, kein kostenpflichtiges Abo. Die Anmeldung dauert eine Minute.",
+      cta: "Kostenloses Konto erstellen und {{freeCreditsMax}} Credits sichern",
+      ps: "P.S. Das ist unsere letzte Erinnerung zur Kontoerstellung. Deinen Newsletter bekommst du weiterhin.",
     },
   },
   emailTemplates: {
@@ -306,17 +315,17 @@ export const translations: typeof enTranslations = {
     outOfCredits: {
       name: "Lifecycle: Credits aufgebraucht",
       description:
-        "Service. Gratis-Credits des Monats verbraucht, nie bezahlt. Auffülldatum und Tarife.",
+        "Service. Gratis-Credits des Monats verbraucht, nie bezahlt. Auffülldatum und Abos.",
     },
     paymentFailed: {
       name: "Lifecycle: Zahlung fehlgeschlagen",
       description:
-        "Transaktional. Abo überfällig: eine Mail pro fehlgeschlagener Zahlung, Tarif aktiv bis zum Ende der Kulanzfrist.",
+        "Transaktional. Abo überfällig: eine Mail pro fehlgeschlagener Zahlung, Abo aktiv bis zum Ende der Kulanzfrist.",
     },
     customerLikes: {
       name: "Lifecycle: Kunden-Check-in",
       description:
-        "Service. Aktives Abo, 7 Tage im Tarif. Reine Feedback-Frage, Antwort per Reply, Feedback-Credits wie im Footer versprochen.",
+        "Service. Aktives Abo, 7 Tage im Abo. Reine Feedback-Frage, Antwort per Reply, Feedback-Credits wie im Footer versprochen.",
     },
     customerBuildNext: {
       name: "Lifecycle: was als Nächstes bauen",
@@ -326,7 +335,7 @@ export const translations: typeof enTranslations = {
     lapsedWinback: {
       name: "Lifecycle: ehemalige Kunden",
       description:
-        "Marketing. Früher bezahlt, kein aktiver Tarif, 14 Tage still. Fragt nach dem Grund, listet neue Modelle.",
+        "Marketing. Früher bezahlt, kein aktives Abo, 14 Tage still. Fragt nach dem Grund, listet neue Modelle.",
     },
     whatsNew: {
       name: "Lifecycle: Was ist neu",

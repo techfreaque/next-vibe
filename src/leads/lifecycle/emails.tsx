@@ -149,6 +149,16 @@ export function formatDayMonth(date: Date, locale: CountryLanguage): string {
   }).format(date);
 }
 
+/** "30. Dezember 2026" / "December 30, 2026": full date in the reader's language (UTC). */
+export function formatFullDate(date: Date, locale: CountryLanguage): string {
+  return new Intl.DateTimeFormat(getLanguageFromLocale(locale), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 /** First day of next month (UTC), the free-credit refill date, in the reader's language. */
 export function formatFreeCreditResetDate(
   now: Date,
@@ -212,6 +222,8 @@ interface CopyItem {
   body: string;
   /** Makes the body a link (e.g. a question that opens the chat prefilled). */
   link?: Pick<CopyCta, "path" | "query">;
+  /** Larger title for the one number the mail is about (free credits). */
+  highlight?: boolean;
 }
 
 interface CopyCta {
@@ -598,7 +610,12 @@ function buildCopy(
         subject: t("emails.paymentFailed.subject", p),
         preview: t("emails.paymentFailed.preview", p),
         intro: t("emails.paymentFailed.intro", p),
-        items: [],
+        items: [
+          {
+            title: t("emails.paymentFailed.optionsTitle", p),
+            body: t("emails.paymentFailed.optionsBody", p),
+          },
+        ],
         body: t("emails.paymentFailed.body", p),
         cta: { text: t("emails.paymentFailed.cta", p), path: PATH.account },
         secondaryCta: null,
@@ -726,7 +743,13 @@ function buildCopy(
         subject: t("emails.inviteSignup.subject", p),
         preview: t("emails.inviteSignup.preview", p),
         intro: t("emails.inviteSignup.intro", p),
-        items: [],
+        items: [
+          {
+            title: t("emails.inviteSignup.itemTitle", p),
+            body: t("emails.inviteSignup.itemBody", p),
+            highlight: true,
+          },
+        ],
         body: t("emails.inviteSignup.body", p),
         cta: { text: t("emails.inviteSignup.cta", p), path: PATH.signup },
         secondaryCta: null,
@@ -738,7 +761,13 @@ function buildCopy(
         subject: t("emails.inviteReminder.subject", p),
         preview: t("emails.inviteReminder.preview", p),
         intro: t("emails.inviteReminder.intro", p),
-        items: [],
+        items: [
+          {
+            title: t("emails.inviteReminder.itemTitle", p),
+            body: t("emails.inviteReminder.itemBody", p),
+            highlight: true,
+          },
+        ],
         body: t("emails.inviteReminder.body", p),
         cta: { text: t("emails.inviteReminder.cta", p), path: PATH.signup },
         secondaryCta: null,
@@ -782,7 +811,7 @@ export function buildCopyContext(opts: {
     resetDate: formatFreeCreditResetDate(opts.now, opts.locale),
     marketingOk: opts.marketingOk,
     graceDate: opts.graceEndsAt
-      ? formatDayMonth(opts.graceEndsAt, opts.locale)
+      ? formatFullDate(opts.graceEndsAt, opts.locale)
       : "",
     mostUsedModel: opts.mostUsedModel ?? null,
   };
@@ -804,6 +833,7 @@ const itemTitleStyle = {
   fontWeight: "bold" as const,
   margin: "0 0 4px 0",
 };
+const itemTitleHighlightStyle = { ...itemTitleStyle, fontSize: "22px" };
 const itemLinkStyle = { color: "#2563eb", textDecoration: "underline" };
 const itemBodyStyle = {
   fontSize: "16px",
@@ -909,7 +939,11 @@ export function LifecycleEmail({
       <HumanText variant="body">{copy.intro}</HumanText>
       {copy.items.map((item) => (
         <Section key={item.title} style={itemStyle}>
-          <Text style={itemTitleStyle}>{item.title}</Text>
+          <Text
+            style={item.highlight ? itemTitleHighlightStyle : itemTitleStyle}
+          >
+            {item.title}
+          </Text>
           <Text style={itemBodyStyle}>
             {item.link ? (
               <TrackedLink

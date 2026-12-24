@@ -321,6 +321,25 @@ describe("first-chat questions are clickable and plain German", () => {
       expect(text).not.toMatch(/roast|prompt|skill|claimen|killt/i);
     }
   });
+  // Language strategy (Sabine, 2026-12-24): the audience is not developers.
+  // Words a non-technical reader would have to look up, and "Tarif"/"Plan"
+  // where "Abo" is meant, never appear in German lifecycle mail copy.
+  const GERMAN_JARGON =
+    /\b(fix(es|en)?|feature|bug|update|plan|tarif\w*|hey|prompt\w*|skill\w*|roast|claimen|killt|workflow|onboarding|dashboard|trial)\b/i;
+  it("de lifecycle mails avoid developer jargon and say Abo, not Tarif or Plan", () => {
+    for (const template of USER_TEMPLATES) {
+      for (const marketingOk of [true, false]) {
+        const text = allText(
+          getLifecycleCopy(template, "de-DE", counts, {
+            ...never,
+            marketingOk,
+            graceDate: "30. Dezember 2026",
+          }),
+        );
+        expect(text).not.toMatch(GERMAN_JARGON);
+      }
+    }
+  });
 });
 
 describe("lapsed win-back personalization from usage metadata", () => {

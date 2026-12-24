@@ -178,14 +178,17 @@ export const translations = {
       ps: "P.S. We never lock you out for what you ask. Only for an empty balance.",
     },
     paymentFailed: {
-      subject: "Payment failed. Your plan runs until {{graceDate}}.",
-      preview:
-        "Two minutes: approve the charge, use another card or pay with crypto.",
+      subject:
+        "Your subscription payment failed. Here is how to keep it active",
+      preview: "Update your payment: same card, another card or crypto.",
       intro:
-        "Your last subscription payment didn't go through. Your plan keeps running as normal until {{graceDate}}.",
-      body: "On your account page you can approve the charge if your bank held it back. Some banks block subscription payments at first. You can also pay with another card or with crypto. Need credits right now? A one-time credit pack works until the end of the grace period.",
-      cta: "Fix my payment",
-      ps: "P.S. Already sorted? Ignore this mail.",
+        "Your last payment for your unbottled.ai subscription could not be processed. Your subscription stays active through {{graceDate}}. To keep using it without a break, please update your payment by then.",
+      optionsTitle: "What you can do",
+      optionsBody:
+        "Pay again with your current card, pay with another card or pay with crypto.",
+      body: "If you need extra credits before the deadline, you can still buy a one-time credit pack. It does not replace your outstanding subscription payment. Without a payment your subscription ends after {{graceDate}} and you keep using unbottled.ai with the free monthly credits.",
+      cta: "Update subscription payment",
+      ps: "P.S. If you have already completed your payment, you can ignore this email.",
     },
     customerLikes: {
       subject:
@@ -260,22 +263,29 @@ export const translations = {
       newsPsAll: "P.S. New since you left: {{modelList}}.",
     },
     inviteSignup: {
-      subject: "An AI where you set the filter yourself",
+      subject: "Questions ChatGPT refuses? Ask an uncensored AI.",
       preview:
-        "{{modelCount}} models, mainstream to uncensored. Free account in one minute.",
+        "{{modelCount}} AI models, {{freeCreditsMax}} free credits a month, no credit card.",
       intro:
-        "ChatGPT decides what you may ask. Here you set the filter yourself: {{modelCount}} chat models, from mainstream through open source to uncensored.",
-      body: "The account is free. No credit card, and signing up takes one minute.",
-      cta: "Create my free account",
+        "Politically charged questions, controversial opinions, taboo topics or dark humor? On unbottled.ai you choose which AI you talk to about them. {{modelCount}} AI models are waiting: uncensored ones and well-known ones.",
+      itemTitle: "{{freeCreditsMax}} free credits every month",
+      itemBody:
+        "{{freeCreditsSignedIn}} credits for your free account plus {{freeCreditsNewsletterBonus}} as a newsletter subscriber. No credit card, no subscription.",
+      body: "Signing up takes one minute.",
+      cta: "Create your free account now",
     },
     inviteReminder: {
-      subject: "{{freeCreditsMax}} free AI credits, every month",
+      subject:
+        "Your newsletter perk: {{freeCreditsMax}} free AI credits every month",
       preview: "No credit card. Signing up takes one minute.",
       intro:
-        "Ask the uncomfortable questions mainstream AIs refuse, and talk about controversial topics without a raised finger.",
-      body: "You're already on the newsletter. Create a free account now and {{freeCreditsMax}} credits land on it every month. No credit card needed.",
-      cta: "Claim my free credits",
-      ps: "P.S. No more reminders after this one. The newsletter keeps coming as usual.",
+        "Ask the uncomfortable questions mainstream AIs refuse, and discuss controversial topics without a wagging finger. Here you pick from {{modelCount}} AI models, uncensored ones included.",
+      itemTitle: "{{freeCreditsMax}} free AI credits every month",
+      itemBody:
+        "{{freeCreditsSignedIn}} credits for your free account plus {{freeCreditsNewsletterBonus}} credits for your newsletter subscription, added automatically.",
+      body: "No credit card, no paid subscription. Signing up takes one minute.",
+      cta: "Create a free account and claim {{freeCreditsMax}} credits",
+      ps: "P.S. This is our last reminder to create an account. You keep getting your newsletter.",
     },
   },
   emailTemplates: {

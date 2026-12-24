@@ -185,14 +185,17 @@ export const translations: typeof enTranslations = {
       ps: "P. D. Nunca te cortaremos por lo que preguntas. Solo por un saldo vacío.",
     },
     paymentFailed: {
-      subject:
-        "Tu pago ha fallado. Tu plan sigue activo hasta el {{graceDate}}.",
-      preview: "Dos minutos: aprobación del banco, otra tarjeta o cripto.",
+      subject: "El pago de tu suscripción ha fallado. Así sigue activa",
+      preview:
+        "Actualiza el pago: con la misma tarjeta, con otra o con cripto.",
       intro:
-        "Tu último pago de la suscripción no se ha completado. Hasta el {{graceDate}} todo sigue funcionando.",
-      body: "En tu página de cuenta puedes aprobar el cargo si tu banco lo retuvo (algunos bancos bloquean al principio los cargos de suscripción), pagar con otra tarjeta o pasarte a cripto. ¿Necesitas créditos ya? Durante el periodo de gracia funciona un paquete único.",
-      cta: "Arreglar mi pago",
-      ps: "P. D. ¿Ya está resuelto? Ignora este correo.",
+        "No se pudo procesar tu último pago de la suscripción a unbottled.ai. Tu suscripción sigue activa hasta el {{graceDate}} inclusive. Para usarla sin interrupciones, actualiza el pago antes de esa fecha.",
+      optionsTitle: "Qué puedes hacer",
+      optionsBody:
+        "Pagar de nuevo con tu tarjeta actual, pagar con otra tarjeta o pagar con cripto.",
+      body: "Si necesitas más créditos antes de que termine el plazo, aún puedes comprar un paquete de créditos único. No sustituye el pago pendiente de tu suscripción. Sin pago, tu suscripción termina tras el {{graceDate}} y sigues usando unbottled.ai con los créditos gratuitos del mes.",
+      cta: "Actualizar el pago",
+      ps: "P.D. Si ya has completado el pago, puedes ignorar este correo.",
     },
     customerLikes: {
       subject:
@@ -265,22 +268,29 @@ export const translations: typeof enTranslations = {
       newsPsAll: "P. D. Desde que te fuiste: {{modelList}}.",
     },
     inviteSignup: {
-      subject: "Una IA donde el filtro lo pones tú",
+      subject: "¿Preguntas que ChatGPT rechaza? Pregunta a una IA sin censura.",
       preview:
-        "{{modelCount}} modelos, de los más conocidos a los sin censura. Cuenta gratis en un minuto.",
+        "{{modelCount}} modelos de IA, {{freeCreditsMax}} créditos gratis al mes, sin tarjeta.",
       intro:
-        "ChatGPT decide por ti qué puedes preguntar. Aquí el filtro lo ajustas tú: {{modelCount}} modelos de chat, desde los principales y código abierto hasta modelos sin censura.",
-      body: "La cuenta es gratis. No necesitas tarjeta y crearla lleva un minuto.",
-      cta: "Crear mi cuenta gratis",
+        "¿Preguntas políticamente espinosas, opiniones polémicas, temas tabú o humor negro? En unbottled.ai eliges tú con qué IA hablar de ello. Tienes {{modelCount}} modelos de IA: sin censura y conocidos.",
+      itemTitle: "{{freeCreditsMax}} créditos gratis cada mes",
+      itemBody:
+        "{{freeCreditsSignedIn}} créditos por tu cuenta gratuita más {{freeCreditsNewsletterBonus}} por ser suscriptor del boletín. Sin tarjeta, sin suscripción.",
+      body: "Registrarte lleva un minuto.",
+      cta: "Crear mi cuenta gratuita ahora",
     },
     inviteReminder: {
-      subject: "{{freeCreditsMax}} créditos de IA gratis, cada mes",
-      preview: "Sin tarjeta. Crear la cuenta lleva un minuto.",
+      subject:
+        "Tu ventaja del boletín: {{freeCreditsMax}} créditos de IA gratis cada mes",
+      preview: "Sin tarjeta. Registrarte lleva un minuto.",
       intro:
-        "Haz las preguntas incómodas que las IA de siempre rechazan y habla de temas polémicos sin que nadie te sermonee.",
-      body: "Ya estás suscrito al boletín. Crea ahora una cuenta gratis y recibirás {{freeCreditsMax}} créditos al mes directos en tu cuenta. No hace falta tarjeta.",
-      cta: "Reclamar mis créditos gratis",
-      ps: "P. D. Después de este no habrá más recordatorios. El boletín sigue llegando como siempre.",
+        "Haz también las preguntas incómodas que las IA convencionales rechazan y debate temas polémicos sin sermones. Aquí eliges entre {{modelCount}} modelos de IA, también sin censura.",
+      itemTitle: "{{freeCreditsMax}} créditos de IA gratis cada mes",
+      itemBody:
+        "{{freeCreditsSignedIn}} créditos por tu cuenta gratuita más {{freeCreditsNewsletterBonus}} créditos por tu suscripción al boletín, abonados automáticamente.",
+      body: "Sin tarjeta y sin suscripción de pago. Registrarte lleva un minuto.",
+      cta: "Crear cuenta gratuita y asegurar {{freeCreditsMax}} créditos",
+      ps: "P.D. Este es nuestro último recordatorio para crear la cuenta. El boletín lo sigues recibiendo.",
     },
   },
   emailTemplates: {

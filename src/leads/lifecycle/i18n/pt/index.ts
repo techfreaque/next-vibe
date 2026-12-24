@@ -182,13 +182,16 @@ export const translations: typeof enTranslations = {
       ps: "P.S. Nunca vamos te cortar pelo que você pergunta. Só por saldo zerado.",
     },
     paymentFailed: {
-      subject: "Seu pagamento falhou. Seu plano continua até {{graceDate}}.",
-      preview: "Dois minutos: liberação do banco, outro cartão ou cripto.",
+      subject: "O pagamento da sua assinatura falhou. Veja como mantê-la ativa",
+      preview: "Atualize o pagamento: mesmo cartão, outro cartão ou cripto.",
       intro:
-        "Seu último pagamento da assinatura não foi aprovado. Até {{graceDate}} tudo continua funcionando.",
-      body: "Na página da sua conta você pode aprovar a cobrança se o banco bloqueou (alguns bancos bloqueiam cobranças de assinatura no começo), usar outro cartão ou mudar para cripto. Precisa de créditos agora? Um pacote avulso funciona durante o período de carência.",
-      cta: "Regularizar pagamento",
-      ps: "P.S. Já resolveu? Ignore este e-mail.",
+        "Não foi possível processar o último pagamento da sua assinatura do unbottled.ai. Sua assinatura continua ativa até {{graceDate}}, inclusive. Para usá-la sem interrupção, atualize o pagamento até lá.",
+      optionsTitle: "O que você pode fazer",
+      optionsBody:
+        "Pagar de novo com o cartão atual, pagar com outro cartão ou pagar com cripto.",
+      body: "Se precisar de mais créditos antes do prazo, ainda pode comprar um pacote avulso de créditos. Ele não substitui o pagamento pendente da assinatura. Sem pagamento, sua assinatura termina após {{graceDate}} e você continua no unbottled.ai com os créditos grátis do mês.",
+      cta: "Atualizar o pagamento",
+      ps: "P.S. Se você já concluiu o pagamento, pode ignorar este e-mail.",
     },
     customerLikes: {
       subject:
@@ -262,22 +265,29 @@ export const translations: typeof enTranslations = {
       newsPsAll: "P.S. Desde que você saiu: {{modelList}}.",
     },
     inviteSignup: {
-      subject: "Uma IA onde você mesmo ajusta o filtro",
+      subject: "Perguntas que o ChatGPT recusa? Pergunte a uma IA sem censura.",
       preview:
-        "{{modelCount}} modelos, do mainstream ao sem censura. Conta grátis em um minuto.",
+        "{{modelCount}} modelos de IA, {{freeCreditsMax}} créditos grátis por mês, sem cartão.",
       intro:
-        "O ChatGPT decide por você o que pode perguntar. Aqui quem ajusta o filtro é você: {{modelCount}} modelos de chat, do mainstream e código aberto até os sem censura.",
-      body: "A conta é grátis. Não precisa de cartão de crédito e o cadastro leva um minuto.",
-      cta: "Criar conta grátis",
+        "Perguntas políticas espinhosas, opiniões polêmicas, temas tabu ou humor negro? No unbottled.ai você escolhe com qual IA conversar sobre isso. Você tem {{modelCount}} modelos de IA: sem censura e conhecidos.",
+      itemTitle: "{{freeCreditsMax}} créditos grátis todo mês",
+      itemBody:
+        "{{freeCreditsSignedIn}} créditos pela conta gratuita mais {{freeCreditsNewsletterBonus}} como assinante da newsletter. Sem cartão, sem assinatura.",
+      body: "O cadastro leva um minuto.",
+      cta: "Criar minha conta grátis agora",
     },
     inviteReminder: {
-      subject: "{{freeCreditsMax}} créditos de IA grátis, todo mês",
-      preview: "Sem cartão de crédito. O cadastro leva um minuto.",
+      subject:
+        "Sua vantagem da newsletter: {{freeCreditsMax}} créditos de IA grátis todo mês",
+      preview: "Sem cartão. O cadastro leva um minuto.",
       intro:
-        "Faça as perguntas incômodas que as IAs mainstream recusam e discuta temas polêmicos sem levar sermão.",
-      body: "Você já assina a newsletter. Crie agora uma conta grátis e receba {{freeCreditsMax}} créditos todo mês direto na conta. Não precisa de cartão.",
-      cta: "Pegar meus créditos grátis",
-      ps: "P.S. Este é o último lembrete. A newsletter continua chegando normalmente.",
+        "Faça também as perguntas incômodas que as IAs comuns recusam e discuta temas polêmicos sem sermão. Aqui você escolhe entre {{modelCount}} modelos de IA, inclusive sem censura.",
+      itemTitle: "{{freeCreditsMax}} créditos de IA grátis todo mês",
+      itemBody:
+        "{{freeCreditsSignedIn}} créditos pela conta gratuita mais {{freeCreditsNewsletterBonus}} créditos pela assinatura da newsletter, adicionados automaticamente.",
+      body: "Sem cartão, sem assinatura paga. O cadastro leva um minuto.",
+      cta: "Criar conta grátis e garantir {{freeCreditsMax}} créditos",
+      ps: "P.S. Este é nosso último lembrete para criar a conta. Você continua recebendo a newsletter.",
     },
   },
   emailTemplates: {

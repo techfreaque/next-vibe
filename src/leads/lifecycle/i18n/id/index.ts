@@ -180,13 +180,16 @@ export const translations: typeof enTranslations = {
       ps: "P.S. Kami tidak akan pernah memblokirmu karena apa yang kamu tanyakan. Hanya karena saldo kosong.",
     },
     paymentFailed: {
-      subject: "Pembayaranmu gagal. Paketmu tetap aktif sampai {{graceDate}}.",
-      preview: "Dua menit: izin bank, kartu lain, atau kripto.",
+      subject: "Pembayaran langgananmu gagal. Begini cara agar tetap aktif",
+      preview: "Perbarui pembayaran: kartu yang sama, kartu lain, atau kripto.",
       intro:
-        "Pembayaran langganan terakhirmu tidak berhasil. Sampai {{graceDate}} semuanya tetap jalan.",
-      body: "Di halaman akunmu kamu bisa menyetujui tagihan kalau bank menahannya (beberapa bank memblokir tagihan langganan di awal), bayar dengan kartu lain, atau pindah ke kripto. Butuh kredit sekarang? Paket sekali beli berfungsi selama masa tenggang.",
-      cta: "Perbaiki pembayaran",
-      ps: "P.S. Sudah beres? Abaikan email ini.",
+        "Pembayaran terakhir untuk langganan unbottled.ai-mu tidak dapat diproses. Langgananmu tetap aktif sampai {{graceDate}}. Agar bisa dipakai tanpa terputus, perbarui pembayaranmu sebelum tanggal itu.",
+      optionsTitle: "Yang bisa kamu lakukan",
+      optionsBody:
+        "Bayar lagi dengan kartu yang sekarang, bayar dengan kartu lain, atau bayar dengan kripto.",
+      body: "Jika kamu butuh kredit tambahan sebelum batas waktu, kamu tetap bisa membeli paket kredit sekali bayar. Paket ini tidak menggantikan pembayaran langganan yang tertunda. Tanpa pembayaran, langgananmu berakhir setelah {{graceDate}} dan kamu tetap memakai unbottled.ai dengan kredit gratis bulanan.",
+      cta: "Perbarui pembayaran langganan",
+      ps: "P.S. Jika pembayaranmu sudah selesai, abaikan email ini.",
     },
     customerLikes: {
       subject:
@@ -260,22 +263,29 @@ export const translations: typeof enTranslations = {
       newsPsAll: "P.S. Sejak kamu pergi: {{modelList}}.",
     },
     inviteSignup: {
-      subject: "AI yang filternya kamu atur sendiri",
+      subject: "Pertanyaan yang ditolak ChatGPT? Tanyakan ke AI tanpa sensor.",
       preview:
-        "{{modelCount}} model, dari mainstream sampai tanpa sensor. Akun gratis dalam semenit.",
+        "{{modelCount}} model AI, {{freeCreditsMax}} kredit gratis per bulan, tanpa kartu.",
       intro:
-        "ChatGPT yang menentukan apa yang boleh kamu tanyakan. Di sini kamu atur filternya sendiri: {{modelCount}} model chat, dari mainstream dan open source sampai tanpa sensor.",
-      body: "Akunnya gratis. Tidak perlu kartu kredit, dan daftarnya cuma semenit.",
-      cta: "Buat akun gratis",
+        "Pertanyaan politik yang panas, opini kontroversial, topik tabu, atau humor gelap? Di unbottled.ai kamu sendiri yang memilih AI untuk membahasnya. Tersedia {{modelCount}} model AI: tanpa sensor dan yang sudah dikenal.",
+      itemTitle: "{{freeCreditsMax}} kredit gratis setiap bulan",
+      itemBody:
+        "{{freeCreditsSignedIn}} kredit untuk akun gratismu ditambah {{freeCreditsNewsletterBonus}} sebagai pelanggan newsletter. Tanpa kartu, tanpa langganan.",
+      body: "Pendaftaran hanya butuh satu menit.",
+      cta: "Buat akun gratismu sekarang",
     },
     inviteReminder: {
-      subject: "{{freeCreditsMax}} kredit AI gratis, setiap bulan",
-      preview: "Tanpa kartu kredit. Daftar cuma semenit.",
+      subject:
+        "Keuntungan newsletter-mu: {{freeCreditsMax}} kredit AI gratis setiap bulan",
+      preview: "Tanpa kartu. Pendaftaran hanya butuh satu menit.",
       intro:
-        "Ajukan pertanyaan tajam yang ditolak AI mainstream, dan bahas topik kontroversial tanpa diceramahi.",
-      body: "Kamu sudah terdaftar di newsletter. Buat akun gratis sekarang dan {{freeCreditsMax}} kredit langsung masuk setiap bulan. Tidak perlu kartu kredit.",
-      cta: "Ambil kredit gratisku",
-      ps: "NB: Tidak akan ada pengingat lagi setelah ini. Buletin tetap dikirim seperti biasa.",
+        "Ajukan juga pertanyaan tidak nyaman yang ditolak AI arus utama, dan bahas topik kontroversial tanpa ceramah. Di sini kamu memilih dari {{modelCount}} model AI, termasuk yang tanpa sensor.",
+      itemTitle: "{{freeCreditsMax}} kredit AI gratis setiap bulan",
+      itemBody:
+        "{{freeCreditsSignedIn}} kredit untuk akun gratismu ditambah {{freeCreditsNewsletterBonus}} kredit untuk langganan newsletter-mu, ditambahkan otomatis.",
+      body: "Tanpa kartu, tanpa langganan berbayar. Pendaftaran hanya butuh satu menit.",
+      cta: "Buat akun gratis dan amankan {{freeCreditsMax}} kredit",
+      ps: "P.S. Ini pengingat terakhir kami untuk membuat akun. Newsletter tetap kamu terima.",
     },
   },
   emailTemplates: {

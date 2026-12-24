@@ -180,13 +180,16 @@ export const translations: typeof enTranslations = {
       ps: "P.S. Nikdy ťa neodstavíme za to, na čo sa pýtaš. Len za prázdny zostatok.",
     },
     paymentFailed: {
-      subject: "Platba neprešla. Tvoj plán beží do {{graceDate}}.",
-      preview: "Dve minúty: súhlas v banke, iná karta alebo krypto.",
+      subject: "Platba za tvoje predplatné zlyhala. Takto ho udržíš aktívne",
+      preview: "Aktualizuj platbu: rovnakou kartou, inou kartou alebo kryptom.",
       intro:
-        "Tvoja posledná platba za predplatné neprešla. Do {{graceDate}} všetko funguje ďalej.",
-      body: "Na stránke účtu môžeš platbu schváliť, ak ju banka zadržala (niektoré banky spočiatku blokujú platby za predplatné), zaplatiť inou kartou alebo prejsť na krypto. Potrebuješ kredity hneď? Počas ochrannej lehoty funguje jednorazový balík.",
-      cta: "Opraviť platbu",
-      ps: "P.S. Už vybavené? Tento e-mail ignoruj.",
+        "Tvoju poslednú platbu za predplatné unbottled.ai sa nepodarilo spracovať. Predplatné zostáva aktívne do {{graceDate}} vrátane. Aby si ho mohol používať bez prerušenia, aktualizuj platbu do tohto dňa.",
+      optionsTitle: "Čo môžeš urobiť",
+      optionsBody:
+        "Zaplatiť znova súčasnou kartou, zaplatiť inou kartou alebo zaplatiť kryptom.",
+      body: "Ak pred koncom lehoty potrebuješ viac kreditov, stále môžeš kúpiť jednorazový balík kreditov. Nenahrádza nezaplatenú platbu za predplatné. Bez platby tvoje predplatné skončí po {{graceDate}} a unbottled.ai budeš ďalej používať s bezplatnými kreditmi na mesiac.",
+      cta: "Aktualizovať platbu",
+      ps: "P.S. Ak si platbu už dokončil, tento e-mail ignoruj.",
     },
     customerLikes: {
       subject:
@@ -260,22 +263,30 @@ export const translations: typeof enTranslations = {
       newsPsAll: "P.S. Odkedy si odišiel: {{modelList}}.",
     },
     inviteSignup: {
-      subject: "AI, pri ktorej si filter nastavíš sám",
+      subject:
+        "Otázky, na ktoré ChatGPT neodpovie? Opýtaj sa necenzurovanej AI.",
       preview:
-        "{{modelCount}} modelov, od bežných po bez cenzúry. Účet zadarmo za minútu.",
+        "{{modelCount}} modelov AI, {{freeCreditsMax}} kreditov zadarmo mesačne, bez karty.",
       intro:
-        "ChatGPT za teba rozhoduje, na čo sa smieš opýtať. U nás si filter nastavíš sám: {{modelCount}} chatových modelov, od bežných cez open source až po modely bez cenzúry.",
-      body: "Účet je zadarmo. Nepotrebuješ kartu a registrácia trvá minútu.",
-      cta: "Vytvoriť bezplatný účet",
+        "Politicky ostré otázky, kontroverzné názory, tabuizované témy alebo čierny humor? V unbottled.ai si sám vyberieš, s ktorou AI sa o nich porozprávaš. Máš k dispozícii {{modelCount}} modelov AI: necenzurované aj známe.",
+      itemTitle: "{{freeCreditsMax}} kreditov zadarmo každý mesiac",
+      itemBody:
+        "{{freeCreditsSignedIn}} kreditov za bezplatný účet plus {{freeCreditsNewsletterBonus}} za odber newslettera. Bez karty, bez predplatného.",
+      body: "Registrácia trvá minútu.",
+      cta: "Vytvoriť bezplatný účet hneď",
     },
     inviteReminder: {
-      subject: "{{freeCreditsMax}} bezplatných AI kreditov, každý mesiac",
+      subject:
+        "Tvoja výhoda z newslettera: {{freeCreditsMax}} kreditov AI zadarmo každý mesiac",
       preview: "Bez karty. Registrácia trvá minútu.",
       intro:
-        "Klaď aj nepríjemné otázky, ktoré bežné AI odmietajú, a rozprávaj sa o citlivých témach bez poučovania.",
-      body: "Na newsletter si už prihlásený. Vytvor si teraz bezplatný účet a každý mesiac dostaneš {{freeCreditsMax}} kreditov priamo na účet. Kartu nepotrebuješ.",
-      cta: "Získať kredity zadarmo",
-      ps: "P. S. Toto je posledná pripomienka. Newsletter ti bude chodiť ako doteraz.",
+        "Pýtaj sa aj nepríjemné otázky, ktoré bežné AI odmietajú, a diskutuj o kontroverzných témach bez moralizovania. Vyberáš si z {{modelCount}} modelov AI, aj necenzurovaných.",
+      itemTitle: "{{freeCreditsMax}} kreditov AI zadarmo každý mesiac",
+      itemBody:
+        "{{freeCreditsSignedIn}} kreditov za bezplatný účet plus {{freeCreditsNewsletterBonus}} kreditov za odber newslettera, pripísané automaticky.",
+      body: "Bez karty, bez platenej služby. Registrácia trvá minútu.",
+      cta: "Vytvoriť bezplatný účet a získať {{freeCreditsMax}} kreditov",
+      ps: "P.S. Toto je naša posledná pripomienka na vytvorenie účtu. Newsletter dostávaš naďalej.",
     },
   },
   emailTemplates: {

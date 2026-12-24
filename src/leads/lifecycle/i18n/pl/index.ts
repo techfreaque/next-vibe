@@ -180,13 +180,17 @@ export const translations: typeof enTranslations = {
       ps: "P.S. Nigdy nie odetniemy Cię za to, o co pytasz. Tylko za puste saldo.",
     },
     paymentFailed: {
-      subject: "Płatność nie przeszła. Twój plan działa do {{graceDate}}.",
-      preview: "Dwie minuty: zgoda w banku, inna karta albo krypto.",
+      subject:
+        "Płatność za subskrypcję nie przeszła. Tak zachowasz aktywną subskrypcję",
+      preview: "Zaktualizuj płatność: ta sama karta, inna karta lub krypto.",
       intro:
-        "Twoja ostatnia płatność za subskrypcję nie przeszła. Do {{graceDate}} wszystko działa dalej.",
-      body: "Na stronie konta możesz zatwierdzić obciążenie, jeśli bank je wstrzymał (niektóre banki na początku blokują płatności za subskrypcje), zapłacić inną kartą albo przejść na krypto. Potrzebujesz kredytów od razu? W okresie karencji działa jednorazowy pakiet.",
-      cta: "Naprawiam płatność",
-      ps: "P.S. Już załatwione? Zignoruj tę wiadomość.",
+        "Nie udało się zrealizować Twojej ostatniej płatności za subskrypcję unbottled.ai. Subskrypcja jest aktywna do {{graceDate}} włącznie. Aby korzystać z niej bez przerwy, zaktualizuj płatność do tego dnia.",
+      optionsTitle: "Co możesz zrobić",
+      optionsBody:
+        "Zapłacić ponownie obecną kartą, zapłacić inną kartą albo zapłacić kryptowalutą.",
+      body: "Jeśli przed terminem potrzebujesz więcej kredytów, nadal możesz kupić jednorazowy pakiet kredytów. Nie zastępuje on zaległej płatności za subskrypcję. Bez płatności subskrypcja wygaśnie po {{graceDate}}, a Ty będziesz korzystać z unbottled.ai z darmowymi kredytami miesiąca.",
+      cta: "Zaktualizuj płatność",
+      ps: "P.S. Jeśli płatność została już zrealizowana, zignoruj tę wiadomość.",
     },
     customerLikes: {
       subject:
@@ -260,22 +264,30 @@ export const translations: typeof enTranslations = {
       newsPsAll: "P.S. Odkąd Cię nie było: {{modelList}}.",
     },
     inviteSignup: {
-      subject: "AI, w którym sam ustawiasz filtr",
+      subject:
+        "Pytania, na które ChatGPT nie odpowie? Zapytaj niecenzurowaną AI.",
       preview:
-        "{{modelCount}} modeli, od popularnych po bez cenzury. Darmowe konto w minutę.",
+        "{{modelCount}} modeli AI, {{freeCreditsMax}} darmowych kredytów miesięcznie, bez karty.",
       intro:
-        "ChatGPT decyduje za Ciebie, o co wolno pytać. U nas sam ustawiasz filtr: {{modelCount}} modeli czatu, od popularnych przez open source po modele bez cenzury.",
-      body: "Konto jest darmowe. Nie potrzebujesz karty, a rejestracja trwa minutę.",
-      cta: "Zakładam darmowe konto",
+        "Pytania polityczne, kontrowersyjne opinie, tematy tabu albo czarny humor? W unbottled.ai sam wybierasz, z którą AI o tym rozmawiasz. Do dyspozycji masz {{modelCount}} modeli AI: niecenzurowane i znane.",
+      itemTitle: "{{freeCreditsMax}} darmowych kredytów co miesiąc",
+      itemBody:
+        "{{freeCreditsSignedIn}} kredytów za darmowe konto plus {{freeCreditsNewsletterBonus}} za zapis do newslettera. Bez karty, bez subskrypcji.",
+      body: "Rejestracja zajmuje minutę.",
+      cta: "Załóż darmowe konto teraz",
     },
     inviteReminder: {
-      subject: "{{freeCreditsMax}} darmowych kredytów AI co miesiąc",
-      preview: "Bez karty. Rejestracja trwa minutę.",
+      subject:
+        "Twoja korzyść z newslettera: {{freeCreditsMax}} darmowych kredytów AI co miesiąc",
+      preview: "Bez karty. Rejestracja zajmuje minutę.",
       intro:
-        "Zadawaj niewygodne pytania, których popularne AI odmawiają, i rozmawiaj na kontrowersyjne tematy bez kazań.",
-      body: "Jesteś już zapisany na newsletter. Załóż teraz darmowe konto, a co miesiąc dostaniesz {{freeCreditsMax}} kredytów prosto na saldo. Karta nie jest potrzebna.",
-      cta: "Odbierz darmowe kredyty",
-      ps: "P.S. To ostatnie przypomnienie. Newsletter przychodzi dalej jak zwykle.",
+        "Zadawaj też niewygodne pytania, na które popularne AI nie odpowiadają, i rozmawiaj o kontrowersyjnych tematach bez moralizowania. Wybierasz spośród {{modelCount}} modeli AI, także niecenzurowanych.",
+      itemTitle: "{{freeCreditsMax}} darmowych kredytów AI co miesiąc",
+      itemBody:
+        "{{freeCreditsSignedIn}} kredytów za darmowe konto plus {{freeCreditsNewsletterBonus}} kredytów za zapis do newslettera, dodawane automatycznie.",
+      body: "Bez karty, bez płatnej subskrypcji. Rejestracja zajmuje minutę.",
+      cta: "Załóż darmowe konto i odbierz {{freeCreditsMax}} kredytów",
+      ps: "P.S. To nasze ostatnie przypomnienie o założeniu konta. Newsletter nadal będziesz dostawać.",
     },
   },
   emailTemplates: {
