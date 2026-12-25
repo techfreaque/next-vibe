@@ -41,6 +41,7 @@ import {
 } from "@/env/constants";
 import trackingDefinition from "@/leads/tracking/definition";
 import notificationCountDefinition from "@/notifications/unread-count/definition";
+import logoutDefinition from "@/user/private/logout/definition";
 import signupDefinition from "@/user/public/signup/definition";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
@@ -1025,6 +1026,20 @@ describe("request id propagation", () => {
         undefined,
       );
       expect(sentKeepalive.slice(before)).toEqual([true, true, undefined]);
+      // Logout survives a page unload mid-request (prod 69e986b3).
+      queuedResponses.push(recordedResponse());
+      const beforeLogout = sentKeepalive.length;
+      await callApi<CreateApiEndpointAny>(
+        logoutDefinition.POST,
+        recordingLogger([]),
+        user,
+        "en-US",
+        {},
+        undefined,
+      );
+      expect(sentKeepalive.slice(beforeLogout)).toEqual([true]);
+      sentKeepalive.length = beforeLogout;
+      sentHeaders.length = beforeLogout;
       expect(
         sentHeaders
           .slice(before)

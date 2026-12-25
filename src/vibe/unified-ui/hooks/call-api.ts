@@ -3104,6 +3104,13 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     isWebVitalsPost ||
     (endpoint.method === Methods.POST &&
       isFunnelBeaconPath(endpoint.path.join("/")));
+  // Logout is a tiny write whose server-side cookie clear is authoritative.
+  // keepalive lets it finish when the page unloads while the first attempt
+  // or its resend is still pending (prod 69e986b3 / 42e5896c: pagehide
+  // 4 ms to 1.7 s after a "Load failed" logout).
+  const isSessionEndPost =
+    endpoint.method === Methods.POST &&
+    endpoint.path.join("/") === "user/private/logout";
   if (isTrackingPost) {
     diag.trackingEngagementType = extractTrackingEngagementType(requestData);
   }
@@ -3244,7 +3251,9 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         typeof postBody === "string" &&
         postBody.length < KEEPALIVE_MAX_BODY_CHARS &&
         !diag.retryTrackingWithoutKeepalive &&
-        (isTelemetryBeacon || currentVisibility() === "hidden")
+        (isTelemetryBeacon ||
+          isSessionEndPost ||
+          currentVisibility() === "hidden")
       ) {
         options.keepalive = true;
         diag.keepalive = true;
