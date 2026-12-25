@@ -1552,13 +1552,9 @@ describe("model tool arguments", () => {
         taskTitle: "Sample summary",
       },
     });
-    expect(delegation).toMatchObject({ success: false });
-    if (delegation?.success === false) {
-      expect(delegation.error.message).toContain(
-        "use ai-run as the outer toolName if it is in the tool catalog",
-      );
-      expect(delegation.error.message).not.toContain("fixture-favorite");
-    }
+    // 304bc1173e: prompt plus ai-run-only fields is unambiguous; dispatch
+    // normalizes the envelope to ai-run, so validation accepts it.
+    expect(delegation).toMatchObject({ success: true });
   });
 
   it("reports an unrecognized flag without silently changing it to wait", () => {
