@@ -66,6 +66,10 @@ export const translations: typeof enTranslations = {
   },
 
   inbox: {
+    folders: {
+      inbox: "Caixa de entrada",
+      sent: "Enviados",
+    },
     title: "Caixa de entrada da plataforma",
     titleShort: "Caixa de entrada da plataforma",
     description: "Liste as mensagens recentes da pasta INBOX da plataforma",
@@ -83,6 +87,10 @@ export const translations: typeof enTranslations = {
       unreadOnly: {
         label: "Apenas não lidas",
         description: "Retorne apenas as mensagens não lidas",
+      },
+      folder: {
+        label: "Pasta",
+        description: "Pasta de e-mail a listar (Caixa de entrada ou Enviados)",
       },
     },
     response: {

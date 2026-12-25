@@ -390,6 +390,38 @@ export class RouteDelegationHandler {
         };
       }
 
+      if (endpoint?.cli?.strictArgs) {
+        const unknownArgs = CliInputParser.findUnknownNamedArgs(
+          endpoint,
+          options.cliArgs?.namedArgs ?? {},
+        );
+        if (unknownArgs.length > 0) {
+          const { t } = cliScopedTranslation.scopedT(options.locale);
+          const result: RouteExecutionResult = {
+            success: false,
+            error: t("vibe.errors.unknownArgs", {
+              args: unknownArgs.map((arg) => `--${arg}`).join(", "),
+            }),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            metadata: {
+              executionTime: Date.now() - startTime,
+              endpointPath: resolvedCommand,
+              method: endpoint.method,
+              resolvedCommand,
+            },
+            endpointLoadMs,
+          };
+          return {
+            ...result,
+            formattedOutput: CliErrorFormatter.formatErrorResult(
+              result,
+              options.locale,
+              options.verbose ?? false,
+            ),
+          };
+        }
+      }
+
       // CLI-specific: Collect input data (parse CLI args, interactive forms)
       const inputData = await CliInputParser.collectCliRequestData(
         endpoint,

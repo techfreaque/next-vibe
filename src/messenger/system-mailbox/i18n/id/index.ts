@@ -66,6 +66,10 @@ export const translations: typeof enTranslations = {
   },
 
   inbox: {
+    folders: {
+      inbox: "Kotak masuk",
+      sent: "Terkirim",
+    },
     title: "Kotak masuk platform",
     titleShort: "Kotak masuk platform",
     description:
@@ -84,6 +88,11 @@ export const translations: typeof enTranslations = {
       unreadOnly: {
         label: "Hanya yang belum dibaca",
         description: "Tampilkan hanya pesan yang belum dibaca.",
+      },
+      folder: {
+        label: "Folder",
+        description:
+          "Folder surat yang ditampilkan (Kotak masuk atau Terkirim)",
       },
     },
     response: {

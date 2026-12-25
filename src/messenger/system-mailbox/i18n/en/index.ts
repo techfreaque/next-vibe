@@ -64,6 +64,10 @@ export const translations = {
   },
 
   inbox: {
+    folders: {
+      inbox: "Inbox",
+      sent: "Sent",
+    },
     title: "Platform Inbox",
     titleShort: "Platform inbox",
     description: "List recent INBOX messages of the platform mailbox",
@@ -80,6 +84,10 @@ export const translations = {
       unreadOnly: {
         label: "Unread only",
         description: "Only return unread messages",
+      },
+      folder: {
+        label: "Folder",
+        description: "Mail folder to list (Inbox or Sent)",
       },
     },
     response: {

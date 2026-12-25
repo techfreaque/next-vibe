@@ -67,6 +67,10 @@ export const translations: typeof enTranslations = {
   },
 
   inbox: {
+    folders: {
+      inbox: "Doručená pošta",
+      sent: "Odoslané",
+    },
     title: "Doručená pošta platformy",
     titleShort: "Schránka platformy",
     description:
@@ -85,6 +89,11 @@ export const translations: typeof enTranslations = {
       unreadOnly: {
         label: "Iba neprečítané",
         description: "Načítať iba neprečítané správy",
+      },
+      folder: {
+        label: "Priečinok",
+        description:
+          "Poštový priečinok na zobrazenie (Doručená pošta alebo Odoslané)",
       },
     },
     response: {

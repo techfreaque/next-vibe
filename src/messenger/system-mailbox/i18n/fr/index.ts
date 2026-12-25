@@ -66,6 +66,10 @@ export const translations: typeof enTranslations = {
   },
 
   inbox: {
+    folders: {
+      inbox: "Boîte de réception",
+      sent: "Envoyés",
+    },
     title: "Boîte de réception plateforme",
     titleShort: "Boîte de la plateforme",
     description:
@@ -84,6 +88,10 @@ export const translations: typeof enTranslations = {
       unreadOnly: {
         label: "Non lus uniquement",
         description: "Ne renvoyer que les messages non lus",
+      },
+      folder: {
+        label: "Dossier",
+        description: "Dossier de messagerie à lister (Réception ou Envoyés)",
       },
     },
     response: {

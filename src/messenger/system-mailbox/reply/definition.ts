@@ -30,6 +30,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["messenger", "system-mailbox", "reply"],
   aliases: ["mail-reply"] as const,
+  cli: { strictArgs: true },
   title: "ops.reply.title",
   titleShort: "ops.reply.title",
   description: "ops.reply.description",

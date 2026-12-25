@@ -270,6 +270,8 @@ export const translations: typeof enTranslations = {
       routeNotFound: "Alat tidak ditemukan: {{toolName}}",
       executionFailed: "Eksekusi gagal",
       executionFailedDetail: "Eksekusi gagal: {{error}}",
+      unknownArgs:
+        "Opsi tidak dikenal: {{args}}. Belum ada yang dikirim. Nama kolom ada di bantuan alat.",
       confirmationRequired:
         "{{toolName}} butuh konfirmasi Anda sebelum berjalan di {{instanceId}}. Belum ada yang dikirim. Jalankan ulang perintahnya dengan --yes untuk menyetujuinya.",
       unknownError: "Terjadi kesalahan yang tidak diketahui",

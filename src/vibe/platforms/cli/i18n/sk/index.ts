@@ -270,6 +270,8 @@ export const translations: typeof enTranslations = {
       routeNotFound: "Nástroj sa nenašiel: {{toolName}}",
       executionFailed: "Vykonanie zlyhalo",
       executionFailedDetail: "Vykonanie zlyhalo: {{error}}",
+      unknownArgs:
+        "Neznáme voľby: {{args}}. Nič sa neodoslalo. Názvy polí nájdete v pomocníkovi nástroja.",
       confirmationRequired:
         "{{toolName}} čaká na vaše potvrdenie, kým sa spustí na {{instanceId}}. Nič sa neodoslalo. Spustite príkaz znova s --yes a schváľte ho.",
       unknownError: "Nastala neznáma chyba",

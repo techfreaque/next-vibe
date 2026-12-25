@@ -66,6 +66,10 @@ export const translations: typeof enTranslations = {
   },
 
   inbox: {
+    folders: {
+      inbox: "Posta in arrivo",
+      sent: "Posta inviata",
+    },
     title: "Posta in arrivo della piattaforma",
     titleShort: "Posta in arrivo",
     description:
@@ -84,6 +88,11 @@ export const translations: typeof enTranslations = {
       unreadOnly: {
         label: "Solo non letti",
         description: "Restituisci solo i messaggi non letti",
+      },
+      folder: {
+        label: "Cartella",
+        description:
+          "Cartella di posta da elencare (Posta in arrivo o Inviata)",
       },
     },
     response: {

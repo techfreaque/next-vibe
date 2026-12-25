@@ -268,6 +268,8 @@ export const translations: typeof enTranslations = {
       routeNotFound: "टूल नहीं मिला: {{toolName}}",
       executionFailed: "एक्ज़ीक्यूशन फ़ेल हुआ",
       executionFailedDetail: "एक्ज़ीक्यूशन फ़ेल: {{error}}",
+      unknownArgs:
+        "अज्ञात विकल्प: {{args}}। कुछ भी नहीं भेजा गया। फ़ील्ड के नाम टूल की मदद में देखें।",
       confirmationRequired:
         "{{toolName}} आपकी मंज़ूरी के बिना {{instanceId}} पर नहीं चलेगा। कुछ भी नहीं भेजा गया। मंज़ूरी देने के लिए कमांड को --yes के साथ दोबारा चलाएँ।",
       unknownError: "अज्ञात एरर हुआ",

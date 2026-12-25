@@ -8,6 +8,7 @@ import { Command } from "commander";
 import creditsHistory from "@/credits/history/definition";
 import { pathToAliasMap } from "@/generated/endpoints/alias-map-dev";
 import messengerSend from "@/messenger/send/definition";
+import systemMailSend from "@/messenger/system-mailbox/send-markdown/definition";
 import createReferral from "@/referral/definition";
 import referrals from "@/subscription/admin/referrals/definition";
 
@@ -173,6 +174,25 @@ describe("CliInputParser.parseCliArgumentsSimple", () => {
       "--flag=true",
     ]);
     expect(parsed.namedArgs).toEqual({ count: 3, flag: true });
+  });
+});
+
+describe("CliInputParser.findUnknownNamedArgs", () => {
+  it("flags flags that match no request field and passes global options", () => {
+    const parsed = CliInputParser.parseCliArgumentsSimple([
+      "--to=a@example.com",
+      "--bodyFile=x.md",
+      "--tag-links",
+      "--hermes",
+      "-o",
+      "json",
+    ]);
+    expect(
+      CliInputParser.findUnknownNamedArgs(
+        systemMailSend.POST,
+        parsed.namedArgs,
+      ),
+    ).toEqual(["bodyFile"]);
   });
 });
 

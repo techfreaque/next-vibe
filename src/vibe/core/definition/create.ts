@@ -348,6 +348,11 @@ export interface ApiEndpoint<
     firstCliArgKey?: string;
     /** Forces interactive Ink UI for this endpoint regardless of whether -i was passed */
     alwaysInteractive?: boolean;
+    /**
+     * Reject --flags that match no request field (a typo or a made-up flag
+     * would otherwise be dropped silently). For writes with side effects.
+     */
+    strictArgs?: boolean;
     /** Base64 response fields the CLI saves privately before formatting. Inline calls only. */
     privateFileFields?: readonly string[];
   };

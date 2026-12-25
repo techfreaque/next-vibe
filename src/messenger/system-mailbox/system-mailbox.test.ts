@@ -16,7 +16,10 @@ import type { SystemMailboxEnvValues } from "./config";
 import { resolveSystemMailboxConfig } from "./config";
 import { scopedTranslation } from "./i18n";
 import { describeImapFailure, describeInboxFailure } from "./imap-ops";
+import { MailListFolder } from "./enum";
 import inboxDefinition from "./inbox/definition";
+import sendDefinition from "./send/definition";
+import sendMarkdownDefinition from "./send-markdown/definition";
 import { PLATFORM_SENDER } from "./platform-send";
 import type { ReportQueryRunner, ReportRow } from "./report/composer";
 import { collectReportData, composeReport } from "./report/composer";
@@ -507,6 +510,39 @@ describe("system-mailbox inbox request schema", () => {
         unreadOnly: true,
         limit: 201,
       }).success,
+    ).toBe(false);
+  });
+
+  it("defaults the folder to the inbox, accepts Sent and rejects other folders", () => {
+    const parsed = inboxDefinition.GET.requestSchema.safeParse({});
+    expect(parsed.success && parsed.data.folder).toBe(MailListFolder.INBOX);
+    expect(
+      inboxDefinition.GET.requestSchema.safeParse({
+        folder: MailListFolder.SENT,
+      }).success,
+    ).toBe(true);
+    expect(
+      inboxDefinition.GET.requestSchema.safeParse({ folder: "Trash" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("system-mailbox send body", () => {
+  it("rejects an empty or blank body before anything is sent", () => {
+    const base = { to: "a@example.com", subject: "s" };
+    expect(
+      sendMarkdownDefinition.POST.requestSchema.safeParse({ ...base, body: "" })
+        .success,
+    ).toBe(false);
+    expect(
+      sendMarkdownDefinition.POST.requestSchema.safeParse({
+        ...base,
+        body: "  \n ",
+      }).success,
+    ).toBe(false);
+    expect(
+      sendDefinition.POST.requestSchema.safeParse({ ...base, body: " \n" })
+        .success,
     ).toBe(false);
   });
 });

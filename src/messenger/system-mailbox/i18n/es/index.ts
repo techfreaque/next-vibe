@@ -66,6 +66,10 @@ export const translations: typeof enTranslations = {
   },
 
   inbox: {
+    folders: {
+      inbox: "Bandeja de entrada",
+      sent: "Enviados",
+    },
     title: "Bandeja de la plataforma",
     titleShort: "Bandeja",
     description:
@@ -84,6 +88,11 @@ export const translations: typeof enTranslations = {
       unreadOnly: {
         label: "Solo no leídos",
         description: "Devolver únicamente mensajes sin leer",
+      },
+      folder: {
+        label: "Carpeta",
+        description:
+          "Carpeta de correo a listar (Bandeja de entrada o Enviados)",
       },
     },
     response: {

@@ -704,6 +704,39 @@ export class CliInputParser {
     return names;
   }
 
+  /**
+   * Named CLI args that match no request field, URL path param or global
+   * CLI option. Top-level name only (`--a.b` checks `a`).
+   */
+  static findUnknownNamedArgs(
+    endpoint: CreateApiEndpointAny | null,
+    namedArgs: Record<string, WidgetData>,
+  ): string[] {
+    const known = this.buildEndpointFieldNames(endpoint);
+    const urlShape = endpoint?.requestUrlPathParamsSchema;
+    if (urlShape instanceof z.ZodObject) {
+      for (const name of Object.keys(urlShape.shape)) {
+        known.add(name);
+        known.add(this.kebabToCamelCase(name));
+      }
+    }
+    const shortcuts = this.buildSingleLetterShortcuts(endpoint);
+    const unknown: string[] = [];
+    for (const key of Object.keys(namedArgs)) {
+      const expanded = key.length === 1 ? (shortcuts.get(key) ?? key) : key;
+      const top = expanded.split(".")[0] ?? expanded;
+      if (
+        GLOBAL_CLI_OPTION_NAMES.has(top) ||
+        known.has(top) ||
+        known.has(this.kebabToCamelCase(top))
+      ) {
+        continue;
+      }
+      unknown.push(key);
+    }
+    return unknown;
+  }
+
   private static buildEndpointFieldNames(
     endpointDefinition: CreateApiEndpointAny | null,
   ): Set<string> {
@@ -1182,6 +1215,28 @@ export class CliInputParser {
     return result;
   }
 }
+
+/** Options of the vibe CLI itself (run-cli.ts), never request fields. */
+const GLOBAL_CLI_OPTION_NAMES = new Set([
+  "data",
+  "locale",
+  "output",
+  "verbose",
+  "debug",
+  "interactive",
+  "hermes",
+  "preview",
+  "thea",
+  "remote",
+  "yes",
+  "d",
+  "l",
+  "o",
+  "v",
+  "x",
+  "i",
+  "y",
+]);
 
 /**
  * Collected CLI request data with optional URL parameters

@@ -64,6 +64,10 @@ export const translations: typeof enTranslations = {
   },
 
   inbox: {
+    folders: {
+      inbox: "इनबॉक्स",
+      sent: "भेजे गए",
+    },
     title: "प्लेटफ़ॉर्म इनबॉक्स",
     titleShort: "प्लेटफ़ॉर्म इनबॉक्स",
     description: "प्लेटफ़ॉर्म मेलबॉक्स के हाल के INBOX मैसेज की लिस्ट",
@@ -80,6 +84,10 @@ export const translations: typeof enTranslations = {
       unreadOnly: {
         label: "सिर्फ़ बिना पढ़े",
         description: "सिर्फ़ बिना पढ़े मैसेज लौटाएँ",
+      },
+      folder: {
+        label: "फ़ोल्डर",
+        description: "सूची के लिए मेल फ़ोल्डर (इनबॉक्स या भेजे गए)",
       },
     },
     response: {

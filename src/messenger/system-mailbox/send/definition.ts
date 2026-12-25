@@ -31,6 +31,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["messenger", "system-mailbox", "send"],
   aliases: ["system-mail-send"] as const,
+  cli: { strictArgs: true },
   title: "send.title",
   titleShort: "send.titleShort",
   description: "send.description",
@@ -75,7 +76,7 @@ const { POST } = createEndpoint({
         description: "send.fields.body.description",
         placeholder: "send.fields.body.placeholder",
         columns: 12,
-        schema: z.string().min(1).max(100000),
+        schema: z.string().trim().min(1).max(100000),
       }),
       html: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

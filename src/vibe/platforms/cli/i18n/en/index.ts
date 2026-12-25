@@ -267,6 +267,8 @@ export const translations = {
       routeNotFound: "Tool not found: {{toolName}}",
       executionFailed: "Execution failed",
       executionFailedDetail: "Execution failed: {{error}}",
+      unknownArgs:
+        "Unknown option(s): {{args}}. Nothing was sent. Check the field names with the tool help.",
       confirmationRequired:
         "{{toolName}} needs your confirmation before it runs on {{instanceId}}. Nothing was sent. Run the command again with --yes to approve it.",
       unknownError: "Unknown error occurred",

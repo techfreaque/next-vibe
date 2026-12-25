@@ -66,6 +66,10 @@ export const translations: typeof enTranslations = {
   },
 
   inbox: {
+    folders: {
+      inbox: "Posteingang",
+      sent: "Gesendet",
+    },
     title: "Plattform-Posteingang",
     titleShort: "Plattform-Posteingang",
     description: "Neueste INBOX-Nachrichten des Plattform-Postfachs auflisten",
@@ -83,6 +87,11 @@ export const translations: typeof enTranslations = {
       unreadOnly: {
         label: "Nur ungelesene",
         description: "Nur ungelesene Nachrichten zurückgeben",
+      },
+      folder: {
+        label: "Ordner",
+        description:
+          "Postfach-Ordner, der aufgelistet wird (Posteingang oder Gesendet)",
       },
     },
     response: {

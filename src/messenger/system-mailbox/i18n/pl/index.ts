@@ -66,6 +66,10 @@ export const translations: typeof enTranslations = {
   },
 
   inbox: {
+    folders: {
+      inbox: "Odebrane",
+      sent: "Wysłane",
+    },
     title: "Skrzynka odbiorcza platformy",
     titleShort: "Skrzynka platformy",
     description: "Pokaż najnowsze wiadomości INBOX ze skrzynki platformy",
@@ -83,6 +87,10 @@ export const translations: typeof enTranslations = {
       unreadOnly: {
         label: "Tylko nieprzeczytane",
         description: "Zwróć tylko nieprzeczytane wiadomości",
+      },
+      folder: {
+        label: "Folder",
+        description: "Folder poczty do wyświetlenia (Odebrane lub Wysłane)",
       },
     },
     response: {

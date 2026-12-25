@@ -22,6 +22,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { MailListFolder, MailListFolderOptions } from "../enum";
 import { systemMailboxErrorTypes } from "../error-types";
 import { scopedTranslation } from "../i18n";
 
@@ -67,6 +68,16 @@ const { GET } = createEndpoint({
         description: "inbox.fields.unreadOnly.description",
         columns: 6,
         schema: z.boolean().default(false),
+      }),
+
+      folder: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "inbox.fields.folder.label",
+        description: "inbox.fields.folder.description",
+        options: MailListFolderOptions,
+        columns: 12,
+        schema: z.enum(MailListFolder).default(MailListFolder.INBOX),
       }),
 
       messageId: requestField(scopedTranslation, {
@@ -163,7 +174,9 @@ const { GET } = createEndpoint({
   },
 
   examples: {
-    requests: { default: { limit: 20, unreadOnly: false } },
+    requests: {
+      default: { limit: 20, unreadOnly: false, folder: MailListFolder.INBOX },
+    },
     responses: {
       default: {
         address: "ops@example.com",

@@ -29,6 +29,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["messenger", "system-mailbox", "send-markdown"],
   aliases: ["mail-send"] as const,
+  cli: { strictArgs: true },
   title: "ops.send.title",
   titleShort: "ops.send.title",
   description: "ops.send.description",

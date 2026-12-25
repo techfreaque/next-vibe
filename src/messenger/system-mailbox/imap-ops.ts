@@ -416,8 +416,19 @@ function openInbox(imap: Imap, readOnly = true): Promise<Imap.Box> {
   return openMailFolder(imap, "INBOX", readOnly);
 }
 
-async function openUidInbox(imap: Imap, readOnly = true): Promise<Imap.Box> {
-  const box = await openInbox(imap, readOnly);
+async function openUidInbox(
+  imap: Imap,
+  readOnly = true,
+  folder: DatedMailFolder = "inbox",
+): Promise<Imap.Box> {
+  const box =
+    folder === "sent"
+      ? await openMailFolder(
+          imap,
+          await getSpecialUseFolder(imap, "Sent"),
+          readOnly,
+        )
+      : await openInbox(imap, readOnly);
   if (
     !box.persistentUIDs ||
     !Number.isInteger(box.uidvalidity) ||
@@ -596,6 +607,7 @@ export function listInbox(
     unreadOnly: boolean;
     forwarder?: string;
     messageId?: string;
+    folder?: DatedMailFolder;
   },
 ): Promise<InboxListing> {
   let phase: InboxPhase = "connect";
@@ -603,7 +615,7 @@ export function listInbox(
     config,
     async (imap) => {
       phase = "open";
-      const box = await openUidInbox(imap);
+      const box = await openUidInbox(imap, true, options.folder ?? "inbox");
       phase = "search";
       const unseen = await searchUids(imap, ["UNSEEN"]);
       const uids = options.messageId

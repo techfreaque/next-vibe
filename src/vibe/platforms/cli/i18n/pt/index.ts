@@ -270,6 +270,8 @@ export const translations: typeof enTranslations = {
       routeNotFound: "Ferramenta não encontrada: {{toolName}}",
       executionFailed: "Falha na execução",
       executionFailedDetail: "Falha na execução: {{error}}",
+      unknownArgs:
+        "Opções desconhecidas: {{args}}. Nada foi enviado. Os nomes dos campos estão na ajuda da ferramenta.",
       confirmationRequired:
         "{{toolName}} precisa da sua confirmação antes de rodar em {{instanceId}}. Nada foi enviado. Rode o comando de novo com --yes para aprovar.",
       unknownError: "Ocorreu um erro desconhecido",

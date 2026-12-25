@@ -270,6 +270,8 @@ export const translations: typeof enTranslations = {
       routeNotFound: "Outil introuvable : {{toolName}}",
       executionFailed: "Échec de l'exécution",
       executionFailedDetail: "Échec de l'exécution : {{error}}",
+      unknownArgs:
+        "Option(s) inconnue(s) : {{args}}. Rien n'a été envoyé. Les noms des champs figurent dans l'aide de l'outil.",
       confirmationRequired:
         "{{toolName}} attend votre confirmation avant de s'exécuter sur {{instanceId}}. Rien n'a été envoyé. Relancez la commande avec --yes pour l'approuver.",
       unknownError: "Une erreur inconnue s'est produite",

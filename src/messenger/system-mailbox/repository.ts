@@ -66,9 +66,11 @@ import {
   SYSTEM_MAILBOX_IMAP_PORT,
   SYSTEM_MAILBOX_SMTP_PORT,
 } from "./config";
+import { MailListFolder, type MailListFolderValue } from "./enum";
 import { systemMailboxEnv } from "./env";
 import type { SystemMailboxT } from "./i18n";
 import type {
+  DatedMailFolder,
   InboxListing,
   InboxMessageAttachmentsResult,
   InboxMessageFull,
@@ -120,7 +122,12 @@ export interface SystemMailboxDeps {
   ) => Promise<void>;
   listInbox: (
     config: SystemMailboxConfig,
-    options: { limit: number; unreadOnly: boolean; messageId?: string },
+    options: {
+      limit: number;
+      unreadOnly: boolean;
+      messageId?: string;
+      folder?: DatedMailFolder;
+    },
   ) => Promise<InboxListing>;
   readMessage: (
     config: SystemMailboxConfig,
@@ -921,7 +928,12 @@ export class SystemMailboxRepository {
   }
 
   static async listInbox(
-    options: { limit: number; unreadOnly: boolean; messageId?: string },
+    options: {
+      limit: number;
+      unreadOnly: boolean;
+      messageId?: string;
+      folder?: typeof MailListFolderValue;
+    },
     logger: EndpointLogger,
     t: SystemMailboxT,
   ): Promise<ResponseType<InboxListing & { address: string }>> {
@@ -937,6 +949,7 @@ export class SystemMailboxRepository {
           limit,
           unreadOnly: options.unreadOnly,
           messageId: options.messageId,
+          folder: options.folder === MailListFolder.SENT ? "sent" : "inbox",
         },
       );
       return success({ address: configResult.data.address, ...inbox });
