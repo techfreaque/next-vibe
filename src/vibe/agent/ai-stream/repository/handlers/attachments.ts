@@ -307,9 +307,12 @@ async function extractPdfText(
       return result.text ? { text: result.text } : EMPTY_DOCUMENT;
     }
     const { evidence } = result;
+    // An encrypted file nobody gave a password for is not an extractor fault.
     // A file without a catalog (plain or in an object stream) never had a
     // document root to read. The model still receives the unreadable outcome.
-    if (
+    if (evidence.errorName === "PasswordException") {
+      logger.info(OperationalOutcome.PDF_PASSWORD_PROTECTED, evidence);
+    } else if (
       evidence.errorName === "InvalidPDFException" &&
       !evidence.hasCatalog &&
       !evidence.hasObjectStreams

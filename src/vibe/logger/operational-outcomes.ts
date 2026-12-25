@@ -374,6 +374,11 @@ export const OperationalOutcome = {
   // a broken upload, the model tells the user it could not be read.
   PDF_WITHOUT_DOCUMENT_ROOT:
     "[DocumentExtractor] PDF upload has no document root to read",
+  // The PDF is encrypted and the sender gave no password (pdf.js
+  // PasswordException): nobody can read it, the model tells the user to send
+  // an unprotected copy.
+  PDF_PASSWORD_PROTECTED:
+    "[DocumentExtractor] PDF upload is password protected",
   // DOCX is an OOXML ZIP archive. An upload without a ZIP End of Central
   // Directory record (renamed .doc/OLE, RTF/plain text, or truncated file)
   // cannot be parsed by mammoth; the model tells the user it could not be read.
