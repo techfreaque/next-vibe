@@ -81,15 +81,15 @@ export function CompactingMessage({
       {/* Header - Always visible, fixed height to prevent layout shift */}
       <Button
         variant="ghost"
-        className="w-full p-3 hover:bg-purple-500/10 transition-colors"
+        className="h-auto w-full whitespace-normal p-3 hover:bg-purple-500/10 transition-colors"
         onClick={() => setIsExpanded(!isExpanded)}
       >
-        <Div className="flex items-center justify-between w-full gap-3">
-          <Div className="flex items-center gap-2 flex-1 min-w-0">
+        <Div className="flex flex-wrap items-center justify-between w-full gap-x-3 gap-y-1">
+          <Div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
             <Sparkles
               className={`h-4 w-4 text-purple-500 flex-shrink-0 ${isStreaming ? "animate-pulse" : ""}`}
             />
-            <Span className="text-sm font-medium text-purple-700 dark:text-purple-300 truncate">
+            <Span className="text-sm font-medium text-purple-700 dark:text-purple-300 min-w-0 break-words text-left">
               {isStreaming ? t("compacting.loading") : t("compacting.title")}
             </Span>
             {messageCountLabel !== null && (
@@ -102,7 +102,7 @@ export function CompactingMessage({
             )}
           </Div>
 
-          <Div className="flex items-center gap-2 flex-shrink-0">
+          <Div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 max-w-full ml-auto">
             {isStreaming ? (
               <Div className="flex items-center gap-1.5 text-xs text-purple-600 dark:text-purple-400">
                 <Loader2 className="h-3 w-3 animate-spin" />
