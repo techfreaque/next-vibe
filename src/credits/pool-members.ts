@@ -246,24 +246,31 @@ function readGuestPoolLeadIdsSql(seeds: SQL, walletsOnly: boolean): SQL {
         WHERE ll.lead_id_2 = blocked.lead_id
         OFFSET 0
       ) neighbor
+    ), touched_pools AS MATERIALIZED (
+      SELECT change.deleted_from_pool_id AS pool_id
+      FROM ${guestPoolChanges} change
+      WHERE change.deleted_from_pool_id IS NOT NULL
+      UNION
+      SELECT changed.pool_id
+      FROM ${guestPoolChanges} change
+      JOIN ${guestPoolMembers} changed ON changed.lead_id = change.lead_id
     ), guest_entries AS MATERIALIZED (
       SELECT gl.lead_id, pool.pool_id,
         pool.pool_id IS NOT NULL AND pool.dirty_since IS NULL
           AND NOT EXISTS (
-            SELECT 1 FROM ${guestPoolChanges} change
-            WHERE change.deleted_from_pool_id = pool.pool_id
-          )
-          AND NOT EXISTS (
-            SELECT 1 FROM ${guestPoolChanges} change
-            CROSS JOIN LATERAL (
-              SELECT 1 FROM ${guestPoolMembers} changed
-              WHERE changed.lead_id = change.lead_id AND changed.pool_id = pool.pool_id
-              OFFSET 0
-            ) affected
+            SELECT 1 FROM touched_pools touched
+            WHERE touched.pool_id = pool.pool_id
           ) AS clean
       FROM entry_points gl
-      LEFT JOIN ${guestPoolMembers} member ON member.lead_id = gl.lead_id
-      LEFT JOIN ${guestPools} pool ON pool.pool_id = member.pool_id
+      -- Per-lead primary-key lookups. A free hash join over the whole
+      -- guest-pool tables made a 15k-member hosting pool cost seconds.
+      LEFT JOIN LATERAL (
+        SELECT p.pool_id, p.dirty_since
+        FROM ${guestPoolMembers} member
+        JOIN ${guestPools} p ON p.pool_id = member.pool_id
+        WHERE member.lead_id = gl.lead_id
+        OFFSET 0
+      ) pool ON true
       WHERE ${isGuest}
     ), clean_pools AS (
       SELECT DISTINCT pool_id FROM guest_entries
