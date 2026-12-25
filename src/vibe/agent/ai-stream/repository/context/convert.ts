@@ -878,21 +878,6 @@ export async function toAiSdkMessage(
       // Convert TOOL messages to proper AI SDK format
       if ("metadata" in message && message.metadata?.toolCall) {
         const toolCall = message.metadata.toolCall;
-        // Debug: log tool result hash for cache analysis
-        const resultHash = toolCall.result
-          ? Buffer.from(JSON.stringify(toolCall.result))
-              .toString("base64")
-              .slice(0, 20)
-          : "no-result";
-        logger.debug("[CACHE DEBUG] Tool message conversion", {
-          toolCallId: toolCall.toolCallId,
-          toolName: toolCall.toolName,
-          resultHash,
-          resultLength: toolCall.result
-            ? JSON.stringify(toolCall.result).length
-            : 0,
-        });
-
         // Always return BOTH: ASSISTANT with tool-call AND TOOL with tool-result.
         // See buildOutputForToolCall for the placeholder precedence ladder.
         const output: ToolResultOutput | null = await buildOutputForToolCall(
