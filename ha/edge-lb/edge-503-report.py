@@ -202,6 +202,14 @@ def request_dispatch_fields(event: dict) -> dict[str, str]:
     return fields
 
 
+def edge_failure_request_id(event: dict) -> str | None:
+    for key in ("edge_ingress_request_id", "edge_request_id", "uuid"):
+        value = event.get(key)
+        if isinstance(value, str) and REQUEST_ID.fullmatch(value):
+            return value.lower()
+    return None
+
+
 def is_app_counted(event: dict) -> bool:
     return event.get("upstream_readiness") in APP_COUNTED_READINESS
 
@@ -323,8 +331,7 @@ def collect(
             lead_failures.setdefault(key, set()).add(phase)
         if route_kind:
             handoff_routes.setdefault(key, set()).add(route_kind)
-        rid = event.get("edge_ingress_request_id") or event.get("edge_request_id")
-        request_id = rid if isinstance(rid, str) and REQUEST_ID.fullmatch(rid) else None
+        request_id = edge_failure_request_id(event)
         if ts >= last.get(key, ts):
             last[key] = ts
             latest_receipt = request_dispatch_fields(event)

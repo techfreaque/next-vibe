@@ -1333,11 +1333,7 @@ def runtime_diagnostic_receipt(role, line, domain):
             probe_detail = reporter.readiness_detail(event)
             if probe_detail:
                 details["upstreamReadinessDetail"] = probe_detail
-            request_id = (
-                request_uuid(event.get("edge_ingress_request_id"))
-                or request_uuid(event.get("edge_request_id"))
-                or request_uuid(event.get("uuid"))
-            )
+            request_id = reporter.edge_failure_request_id(event)
             if (
                 surface in ("admission", "health or drain check")
                 and event.get("upstream_readiness") == "v1-renderer-cpu-steal"

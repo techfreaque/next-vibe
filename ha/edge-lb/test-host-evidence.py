@@ -170,6 +170,7 @@ class Evidence(unittest.TestCase):
             {**response, "ts": 1765639800 + i, "edge_ingress_request_id": request_id}
             for i, request_id in enumerate(ids)
         ]
+        events[-1].update(edge_ingress_request_id="unavailable", uuid=ids[-1])
         proc = MagicMock(returncode=0, stdout="\n".join(map(json.dumps, events[::-1])), stderr="")
         with tempfile.TemporaryDirectory() as tmp, patch.object(edge.subprocess, "run", return_value=proc):
             reports, _, _, _ = edge.collect(
