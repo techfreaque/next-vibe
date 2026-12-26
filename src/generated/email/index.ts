@@ -863,7 +863,7 @@ export const templateMetadataMap: Record<
       planName: "Plus",
       deadline: "15.12.2026",
       newEnd: "14.01.2027",
-      amount: "€8",
+      amount: "$20",
       yearly: false,
       pastDue: false,
       switchUrl:
