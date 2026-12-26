@@ -63324,7 +63324,11 @@ const chunk6: EndpointMeta[] = [
     subCategory: "serverManagement",
     tags: ["Despliegue de producción"],
     examples: {
-      inputs: { verify: {}, check: { mode: "check", commit: "HEAD" } },
+      inputs: {
+        verify: {},
+        check: { mode: "check", commit: "HEAD" },
+        rollback: { mode: "rollback" },
+      },
       responses: {
         check: {
           report: {
