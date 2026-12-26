@@ -191,10 +191,10 @@ function observeTextReplacements(): TextReplacementObserver {
       }
       if (isTextReplacementNode(text) && mutation.removedNodes.length === 1) {
         const earlier = insertion?.addedNodes[0];
-        if (
-          mutation.addedNodes.length === 1 &&
-          isTextReplacementNode(inserted)
-        ) {
+        if (mutation.addedNodes.length === 1 && inserted) {
+          // One record that removes a text and adds one node is replaceChild
+          // on that text, which React never calls: whatever took its place
+          // stands for it, a wrapper element included (E20V887VR70HTec-).
           replacements.set(text, { parent: target, replacement: inserted });
         } else if (mutation.addedNodes.length === 0) {
           if (
@@ -543,7 +543,7 @@ function beforeRepair(
     resolution === "appended" ||
     resolution === "insertedBeforePossibleReplacement" ||
     resolution === "insertedBeforeRemovalSuccessor"
-      ? describeAppendAnchor(parent, target.parentNode !== null)
+      ? describeAppendAnchor(parent, target.isConnected)
       : null;
   const path = sanitizeTelemetryUrl(window.location.pathname) ?? "/";
   const parentNode = describeNode(parent);
@@ -567,7 +567,9 @@ function beforeRepair(
   // ownership unknown. A successor preserves order and retains the warning.
   const detachedReferenceAppend =
     operation === "insertBefore" &&
-    resolution === "appended" &&
+    (resolution === "appended" ||
+      resolution === "insertedBeforePossibleReplacement" ||
+      resolution === "insertedBeforeRemovalSuccessor") &&
     appendAnchorEvidence?.startsWith("detached-reference/") === true;
   const confirmed =
     resolution !== "appended" &&

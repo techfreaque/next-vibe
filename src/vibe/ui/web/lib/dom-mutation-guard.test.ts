@@ -557,6 +557,20 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
       secondFontV2,
     ]);
 
+    // Another tool swaps the text for its own element in one replaceChild
+    // (prod E20V887VR70HTec-): that element leaves with the text.
+    const swappedParent = document.createElement("span");
+    const swappedText = document.createTextNode("Thinking");
+    const swappedElement = document.createElement("span");
+    swappedParent.append(document.createElement("i"), swappedText);
+    document.body.append(swappedParent);
+    await Promise.resolve();
+    swappedParent.replaceChild(swappedElement, swappedText);
+    await Promise.resolve();
+    swappedParent.removeChild(swappedText);
+    expect(swappedElement.parentNode).toBeNull();
+    expect(swappedParent.childNodes).toHaveLength(1);
+
     const batch = document.createElement("li");
     const originalFirst = document.createTextNode("First");
     const originalSecond = document.createTextNode("Second");
@@ -599,6 +613,30 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
       domGuardStructure: expect.stringContaining(
         "observer-2removed-1added-1fonts",
       ),
+    });
+
+    const summary = events.at(-1);
+    expect(summary).toMatchObject({
+      summary: true,
+      uncertainDetachedReferenceCount: expect.any(Number),
+    });
+
+    // Detached-tree reference (e.g., MS Translator moved #text into a detached <font>)
+    // must count as detached-reference and not moved-reference.
+    const msLi = document.createElement("li");
+    const msText = document.createTextNode("Original");
+    const msDetachedFont = document.createElement("font");
+    msLi.append(msText);
+    document.body.append(msLi);
+    await Promise.resolve();
+    msLi.removeChild(msText);
+    msDetachedFont.append(msText);
+    const msInserted = document.createElement("span");
+    msLi.insertBefore(msInserted, msText);
+    jest.advanceTimersByTime(30_000);
+    expect(events.at(-1)).toMatchObject({
+      summary: true,
+      appendAnchorEvidence: expect.stringContaining("detached-reference/"),
     });
   } finally {
     stop();
