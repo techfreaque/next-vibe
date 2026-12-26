@@ -1271,6 +1271,36 @@ class Evidence(unittest.TestCase):
         other = {**entry, "MESSAGE": 'time="2026-12-19T16:07:04Z" level=error msg="Error running exec 86a5 in container: exec attach failed: OCI runtime exec failed"'}
         self.assertEqual(host.journal_diagnostic_receipt(other, "next-vibe-app")[1], "Docker daemon error")
 
+    def test_docker_refusals_name_their_reason_without_the_command(self):
+        """Prod 2026-12-26: three groups were hand-typed diagnostics (`docker top`
+        without a PID column, `exec` of a missing binary) and did not say so."""
+        cases = (
+            (
+                'level=error msg="Handler for GET /containers/{name:.*}/top returned error" '
+                'error-response="Couldn\'t find PID field in ps output" request-url="/v1.56/containers/x/top?ps_args=secret"',
+                "error", "Docker daemon error",
+                {"dockerCause": "daemon-error", "dockerReason": "top-format-without-pid",
+                 "dockerApi": "get /containers/{name:.*}/top"},
+            ),
+            (
+                'level=error msg="Error running exec 53ed in container: OCI runtime exec failed: exec failed: '
+                'unable to start container process: exec: \\"secret\\": executable file not found in $PATH"',
+                "error", "Docker daemon error",
+                {"dockerCause": "exec-failed", "dockerReason": "command-not-in-container"},
+            ),
+            (
+                'level=error msg="copy stream failed" error="reading from a closed fifo" stream=stdout',
+                "warn", "Docker log stream copy failed",
+                {"dockerCause": "copy-stream-failed", "dockerReason": "exec-never-started"},
+            ),
+        )
+        for text, level, message, expected in cases:
+            entry = {"_SYSTEMD_UNIT": "docker.service", "SYSLOG_IDENTIFIER": "dockerd", "MESSAGE": text}
+            receipt = host.journal_diagnostic_receipt(entry, "next-vibe-app")
+            self.assertEqual(receipt[:2], (level, message))
+            self.assertEqual({key: receipt[2].get(key) for key in expected}, expected)
+            self.assertNotIn("secret", json.dumps(receipt))
+
     def test_journal_exec_failures_match_only_exact_terminal_events(self):
         exec_refs = ("a" * 64, "b" * 64, "c" * 64)
         raw = "\n".join(

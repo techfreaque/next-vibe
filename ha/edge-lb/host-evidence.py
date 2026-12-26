@@ -379,6 +379,19 @@ ROLLOUT_HANDOFF_BLOCKED = re.compile(
     r"^handoff blocked: target=(s[12]) serving=(s[12]) reason=cpu-steal-shed$"
 )
 DOCKER_MSG = re.compile(r'\bmsg="([^"]{1,160})"')
+DOCKER_API_ROUTE = re.compile(r"\bhandler for ([a-z]{3,7} /[a-z0-9/_{}:.*-]{1,80}) returned error")
+# What the daemon refused, in fixed words. The raw text can carry command lines.
+DOCKER_REASONS = (
+    ("executable file not found in $path", "command-not-in-container"),
+    ("couldn't find pid field in ps output", "top-format-without-pid"),
+    ("is not running", "container-not-running"),
+    ("no such container", "no-such-container"),
+    ("process already finished", "process-already-finished"),
+    ("permission denied", "permission-denied"),
+    ("context canceled", "client-canceled"),
+    ("context deadline exceeded", "deadline-exceeded"),
+    ("reading from a closed fifo", "exec-never-started"),
+)
 DOCKER_EXEC_REF = re.compile(r"\berror running exec ([0-9a-f]{4,64}) in container:")
 DOCKER_EXEC_EXIT = re.compile(rb"([0-9a-f]{64}) ([0-9]{1,3})")
 STDOUT_DIAGNOSTIC_ROLES = frozenset({"redis", "minio", "dns-health", "pdns", "wg-forward"})
@@ -1501,6 +1514,18 @@ def runtime_diagnostic_receipt(role, line, domain):
     return None
 
 
+def docker_refusal(lower, dmsg):
+    """Why the daemon refused and on which API route, both from fixed vocabularies."""
+    found = {}
+    reason = next((name for text, name in DOCKER_REASONS if text in lower), None)
+    if reason:
+        found["dockerReason"] = reason
+    route = DOCKER_API_ROUTE.search(dmsg)
+    if route:
+        found["dockerApi"] = route.group(1)
+    return found
+
+
 def runtime_diagnostic(role, line, domain):
     """Return bounded reporting labels. Never forward SQL, request data, or TLS names."""
     receipt = runtime_diagnostic_receipt(role, line, domain)
@@ -2212,7 +2237,11 @@ def journal_diagnostic_receipt(entry, app_container):
             return (
                 "warn",
                 "Docker log stream copy failed",
-                {"haService": "docker", "dockerCause": "copy-stream-failed"},
+                {
+                    "haService": "docker",
+                    "dockerCause": "copy-stream-failed",
+                    **docker_refusal(lower, dmsg),
+                },
                 "docker.service",
             )
         if "oom" in lower or "out of memory" in lower:
@@ -2230,6 +2259,7 @@ def journal_diagnostic_receipt(entry, app_container):
                 {
                     "haService": "docker",
                     "dockerCause": "exec-failed",
+                    **docker_refusal(lower, dmsg),
                     "dockerExecRef": exec_ref.group(1),
                     "dockerExecTerminalState": "unknown",
                 },
@@ -2238,7 +2268,11 @@ def journal_diagnostic_receipt(entry, app_container):
         return (
             "error",
             "Docker daemon error",
-            {"haService": "docker", "dockerCause": "daemon-error"},
+            {
+                "haService": "docker",
+                "dockerCause": "daemon-error",
+                **docker_refusal(lower, dmsg),
+            },
             "docker.service",
         )
 

@@ -79,7 +79,7 @@ RECEIPT_OCCURRENCE_FIELDS = (
     "targetClass", "httpProtocol", "requestClass", "requestTrigger",
     "clientClass", "clientBuild", "durationBucket", "pageSection",
     "edgeHop", "edgeRequestId", "latestEdgeRequestId", "dockerCause", "causeAttribution",
-    "dockerExecRef", "dockerExecTerminalState", "dockerExecExitCode", "dockerExecEventLookup",
+    "dockerReason", "dockerApi", "dockerExecRef", "dockerExecTerminalState", "dockerExecExitCode", "dockerExecEventLookup",
     "postgresApplication", "postgresSqlstate", "postgresDiagnostic",
     "postgresColumnContext", "lastStealPct",
 )
