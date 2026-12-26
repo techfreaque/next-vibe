@@ -27,6 +27,7 @@ import {
 } from "../../agent/image-generation/constants";
 import { ImageGenModelId } from "../../agent/image-generation/models";
 import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../agent/music-generation/constants";
+import { RUN_CODE_ALIAS } from "../../agent/run-code/constants";
 import { ModelSelectionType, SkillCategory } from "../../agent/skills/enum";
 import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../agent/video-generation/constants";
 import { VideoGenModelId } from "../../agent/video-generation/models";
@@ -404,7 +405,7 @@ describe("model tool arguments", () => {
     // An empty input gets the full envelope (prod 2026-12-19: glm-5.3 sent
     // { input: { toolName: "fetch-url" } } 8 times in one chat).
     expect(await modelTargetIssues(FETCH_URL_ALIAS, {}, signed)).toEqual([
-      `input is empty. ${FETCH_URL_ALIAS} needs url. Copy the full HTTP or HTTPS address into input.url. Send {"toolName":"${FETCH_URL_ALIAS}","input":{"url":"<exact page URL>"}}`,
+      `input is empty. ${FETCH_URL_ALIAS} needs url. Copy the full HTTP or HTTPS address into input.url. Send {"toolName":"${FETCH_URL_ALIAS}","input":{"url":"<exact page URL>"}}. If the page address is unavailable, ask the user for it before calling ${FETCH_URL_ALIAS}.`,
     ]);
     // prod v-KOdkXn: qwen4 sent favorite-update with a skillId but no id.
     expect(
@@ -1366,18 +1367,46 @@ describe("model tool arguments", () => {
   });
 
   it("names the code field when a Python dispatch has a malformed encoded input", () => {
+    const example = {
+      toolName: RUN_CODE_ALIAS,
+      input: { code: 'name = "Ada"\nprint(name)' },
+    };
     const result = argumentsSchema.safeParse({
-      toolName: "run_code",
+      toolName: RUN_CODE_ALIAS,
       input: '{"code":"print(1)" unrelated',
     });
     expect(result.success).toBe(false);
     expect(result.error?.issues.map((issue) => issue.message).join("\n")).toContain(
-      'Put the complete Python script in input.code. Send input as an object, for example {"toolName":"run_code","input":{"code":"print(1)"}}.',
+      `Escape quotes and line breaks inside code. Example: ${JSON.stringify(example)}.`,
     );
-    expect(argumentsSchema.safeParse({
-      toolName: "run_code",
-      input: { code: "print(1)" },
-    }).success).toBe(true);
+    expect(argumentsSchema.safeParse(example).success).toBe(true);
+  });
+
+  it("shows a multiline Python example in the native and dispatcher catalogs", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const options = {
+      requestedTools: [RUN_CODE_ALIAS],
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      systemPrompt: "offline fixture",
+      toolExecutionContext: rootlessToolExecutionContext(),
+      user,
+    };
+    const [wrapped, native] = await Promise.all([
+      loadTools(options),
+      loadTools({ ...options, nativeToolAliases: [RUN_CODE_ALIAS] }),
+    ]);
+    const input = { code: 'name = "Ada"\nprint(name)' };
+
+    expect(wrapped.systemPrompt).toContain(
+      JSON.stringify({ toolName: RUN_CODE_ALIAS, input }),
+    );
+    expect(native.systemPrompt).toContain(`Example: ${JSON.stringify(input)}.`);
   });
 
   it("shows both complete Cortex edit strategies in the tool catalog", async () => {

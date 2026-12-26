@@ -71,6 +71,10 @@ import { getUnavailableModelIds } from "../../agent/models/all-models";
 import { isModelOptionImageBased } from "../../agent/models/models";
 import { MUSIC_GEN_ALIAS } from "../../agent/music-generation/constants";
 import {
+  RUN_CODE_ALIAS,
+  RUN_CODE_KEBAB_ALIAS,
+} from "../../agent/run-code/constants";
+import {
   SKILL_CREATE_ALIAS,
   SKILLS_LIST_ALIAS,
 } from "../../agent/skills/constants";
@@ -132,6 +136,7 @@ import {
   loggedToolName,
   matchEnumKeyValues,
   rawToolArgumentSchema,
+  runCodeInputExample,
   toolCallbackModes,
   toolFieldEvidence,
   toolSchemaSummary,
@@ -1053,7 +1058,7 @@ function emptyInputIssue(
     (name === FETCH_URL_ALIAS || name === FETCH_URL_SHORT_ALIAS) &&
     missingRequiredFields.includes("url")
   ) {
-    return `input is empty. ${name} needs url. Copy the full HTTP or HTTPS address into input.url. Send {"toolName":"${name}","input":{"url":"<exact page URL>"}}`;
+    return `input is empty. ${name} needs url. Copy the full HTTP or HTTPS address into input.url. Send {"toolName":"${name}","input":{"url":"<exact page URL>"}}. If the page address is unavailable, ask the user for it before calling ${name}.`;
   }
   return `input is empty. ${name} needs ${missingRequiredFields.join(", ")}. Send {"toolName":"${name}","input":{${missingRequiredFields.map((field) => `"${field}":...`).join(",")}}}`;
 }
@@ -1878,6 +1883,15 @@ function buildToolCatalog(
           "To find a stored media URL in a saved chat, call thread-media-list first and use the exact returned url.",
         );
       }
+    } else if (
+      e.preferredName === RUN_CODE_ALIAS ||
+      e.preferredName === RUN_CODE_KEBAB_ALIAS
+    ) {
+      lines.push(
+        e.native
+          ? `Send the script in the code string. Escape quotes and line breaks inside code. Example: ${runCodeInputExample()}.`
+          : `Send input as a JSON object and put the script in its code string. Escape quotes and line breaks inside code. Example: ${runCodeInputExample(e.preferredName)}.`,
+      );
     } else if (e.preferredName === CORTEX_WRITE_ALIAS) {
       lines.push(
         "Use cortex-edit for a line range and cortex-write for the entire file.",

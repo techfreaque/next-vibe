@@ -24,6 +24,11 @@ export const EXECUTE_TOOL_ENVELOPE_HINT =
   "Write the answer to the user in the assistant message. An execute-tool call requires both toolName (the exact target name from the catalog) and input (a JSON object filled with that target's arguments). Use an empty input object only for a target that takes no arguments. If you lack required information, ask for it in the assistant message.";
 export const INVALID_CALLBACK_MODE_HINT = "Choose a supported callback mode";
 
+export function runCodeInputExample(toolName?: string): string {
+  const input = { code: 'name = "Ada"\nprint(name)' };
+  return JSON.stringify(toolName ? { toolName, input } : input);
+}
+
 type FieldSchema = NonNullable<JSONSchema7["additionalProperties"]>;
 
 interface SchemaSummaryOptions {
@@ -937,7 +942,7 @@ export function rawToolArgumentSchema(
             hint =
               (target === RUN_CODE_ALIAS || target === RUN_CODE_KEBAB_ALIAS) &&
               typeof input === "string"
-                ? ` Put the complete Python script in input.code. Send input as an object, for example {"toolName":"${target}","input":{"code":"print(1)"}}.`
+                ? ` Send input as a JSON object and put the complete Python script in its code string. Escape quotes and line breaks inside code. Example: ${runCodeInputExample(target)}.`
                 : " Use a JSON object for input. Put text inside the named field from the target tool schema. Use {} for a tool with no arguments.";
           }
           // glm-5.3 sent cortex-edit { path: "", replace: "", newContent }
