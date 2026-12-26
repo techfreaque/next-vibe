@@ -7,19 +7,22 @@ import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 
 /**
  * Default token threshold for triggering history compacting.
- * When estimated input tokens exceed this, older messages are summarized before the next AI call.
+ * When estimated input tokens (the whole prompt: system prompt, tools, memories and conversation)
+ * exceed this, older messages are summarized before the next AI call.
+ * 90K since 2026-12-26 (T-243): at 32K, accounts with a large fixed prompt were over the trigger
+ * before their first message and compacted again after nearly every reply.
  * Overridable per skill or favorite (cascade: favorite → skill → this default).
  * The effective trigger is Math.min(COMPACT_TRIGGER, floor(contextWindow * COMPACT_TRIGGER_PERCENTAGE))
  * so the percentage cap always wins for small-context models.
  */
-export const COMPACT_TRIGGER = 32_000;
+export const COMPACT_TRIGGER = 90_000;
 
 /**
  * Compact trigger for coding skills. Code is only useful verbatim: a summary
  * of a 30 KB source file or of the model's own 30K-token answer cannot be
  * edited or patched. One uploaded firmware file (~10K tokens) plus one full
- * answer (up to ~32K tokens) already passes COMPACT_TRIGGER, so with the
- * default every follow-up turn of a coding thread replaced the code the model
+ * answer (up to ~32K tokens) already passed the 32K default of that time, so
+ * every follow-up turn of a coding thread replaced the code the model
  * had just written with a summary (support report 2026-12-19: 322 compactions
  * in 334 turns, prompts of 60-68K tokens on 1M-context models). Still capped
  * per model at floor(contextWindow * COMPACT_TRIGGER_PERCENTAGE).

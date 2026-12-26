@@ -112,13 +112,12 @@ export const translations = {
     contextMemory: {
       title: "Context Memory Budget",
       description:
-        "How far back the AI remembers your conversation before it starts summarising.",
-      costNote: "Lower = cheaper",
-      costExplain:
-        "(to a point) – you trade a little memory for lower per-message cost.",
-      tooltipTitle: "How much conversation history the AI keeps",
+        "When a message would send more tokens than this, older messages are summarised first. The whole prompt counts: conversation, attachments, memories, skill and tools.",
+      costNote: "A higher value remembers more and costs more per answer,",
+      costExplain: "a lower one remembers less and costs less.",
+      tooltipTitle: "What counts towards the limit",
       tooltipBody:
-        "When the conversation grows past this limit, older messages are automatically summarised. The AI stays coherent but uses fewer tokens – reducing cost.",
+        "Everything the AI reads for a reply, not only your messages. Saved memories, pinned files, the skill and the tool list use part of it. If a summary would free too little, it waits.",
       tooltipModelCap: "Current model supports up to {cap} tokens.",
       default: "default",
       tokens: "tokens",

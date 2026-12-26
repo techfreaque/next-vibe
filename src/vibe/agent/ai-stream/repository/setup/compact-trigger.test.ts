@@ -3,7 +3,7 @@
  *
  * Support report 2026-12-19: Uncensored Coder threads compacted before almost
  * every turn (322 compactions in 334 turns). After a 30K-token code answer the
- * next prompt was ~66K tokens, above the 32K global default, so the summary
+ * next prompt was ~66K tokens, above the 32K global default of that time, so the summary
  * replaced the code the model had just written and the model asked for it
  * again. Coding skills now carry CODING_COMPACT_TRIGGER, and the cascade finds
  * it for every variant id ("uncensored-coder__glm"). Pure, no network.
@@ -63,7 +63,6 @@ describe("coding skill compact trigger", () => {
   it("keeps a 30 KB upload plus a 32K-token answer below the trigger", () => {
     // Prompt sizes seen in the report right after a full code answer.
     const observedNextPrompt = 68_418;
-    expect(observedNextPrompt).toBeGreaterThan(COMPACT_TRIGGER);
     expect(observedNextPrompt).toBeLessThan(CODING_COMPACT_TRIGGER);
   });
 
@@ -174,6 +173,20 @@ describe("coding skill compact trigger", () => {
         }
       }
     }
+  });
+
+  it("the default is 90K and never more than a small window allows", () => {
+    const resolve = (contextWindow: number): number =>
+      resolveEffectiveCompactTrigger({
+        modelConfig: { contextWindow },
+        favorite: null,
+        customSkill: null,
+        skill: "hermes__hacker",
+      });
+    expect(resolve(1_000_000)).toBe(90_000);
+    expect(resolve(131_072)).toBe(90_000);
+    expect(resolve(128_000)).toBe(getCompactTriggerCap(128_000));
+    expect(resolve(32_768)).toBe(getCompactTriggerCap(32_768));
   });
 
   it("a slow route's cap applies whatever the skill asks for", () => {

@@ -113,13 +113,12 @@ export const translations: typeof enTranslations = {
     contextMemory: {
       title: "Límite de memoria de la conversación",
       description:
-        "Cuánto de la conversación conserva la IA antes de empezar a resumirla.",
-      costNote: "Menos memoria, menor costo",
-      costExplain:
-        "Hasta cierto punto, reducir la memoria baja el costo por mensaje.",
-      tooltipTitle: "Cuánto de la conversación conserva la IA",
+        "Cuando una respuesta necesita leer más tokens que este límite, primero se resumen los mensajes antiguos. Cuenta todo lo que lee la IA: conversación, archivos adjuntos, memorias, skill y herramientas.",
+      costNote: "Un valor más alto recuerda más y cuesta más por respuesta;",
+      costExplain: "uno más bajo recuerda menos y cuesta menos.",
+      tooltipTitle: "Qué cuenta para el límite",
       tooltipBody:
-        "Cuando la conversación supera el límite, resumimos los mensajes más antiguos. La IA mantiene el hilo con menos tokens y tú pagas menos.",
+        "Todo lo que la IA lee para responder, no solo tus mensajes. Las memorias guardadas, los archivos fijados, el skill y la lista de herramientas ocupan una parte. Si resumir ahorra muy poco, se deja para más adelante.",
       tooltipModelCap: "El modelo actual admite hasta {cap} tokens.",
       default: "predeterminado",
       tokens: "tokens",

@@ -113,13 +113,14 @@ export const translations: typeof enTranslations = {
     contextMemory: {
       title: "Batas memori percakapan",
       description:
-        "Seberapa jauh AI mengingat percakapan sebelum mulai meringkasnya.",
-      costNote: "Lebih kecil, lebih hemat",
+        "Kalau AI harus membaca lebih banyak token dari batas ini untuk menjawab, pesan lama diringkas dulu. Semua yang dibaca AI dihitung: percakapan, lampiran, memori, skill, dan alat.",
+      costNote:
+        "Nilai lebih tinggi membuat AI mengingat lebih banyak dan tiap jawaban lebih mahal,",
       costExplain:
-        "Sampai batas tertentu, mengurangi memori bisa menekan biaya per pesan.",
-      tooltipTitle: "Seberapa banyak riwayat percakapan yang diingat AI",
+        "nilai lebih rendah membuatnya mengingat lebih sedikit dan lebih murah.",
+      tooltipTitle: "Apa saja yang dihitung",
       tooltipBody:
-        "Jika percakapan melampaui batas ini, pesan lama diringkas otomatis. AI tetap memahami konteks sambil memakai lebih sedikit token, sehingga biaya turun.",
+        "Semua yang dibaca AI untuk menjawab, bukan cuma pesan Anda. Memori tersimpan, file yang disematkan, skill, dan daftar alat ikut memakai sebagian batas ini. Kalau ringkasan hanya menghemat sedikit, peringkasan ditunda.",
       tooltipModelCap: "Model saat ini mendukung hingga {cap} token.",
       default: "bawaan",
       tokens: "token",

@@ -114,13 +114,12 @@ export const translations: typeof enTranslations = {
     contextMemory: {
       title: "Kontextgedächtnis",
       description:
-        "Wie weit die KI sich im Gespräch zurückerinnert, bevor ältere Nachrichten zusammengefasst werden.",
-      costNote: "Weniger = günstiger",
-      costExplain:
-        "(bis zu einem gewissen Punkt) – du tauschst etwas Gedächtnis gegen niedrigere Kosten pro Nachricht.",
-      tooltipTitle: "Wie viel Gesprächsverlauf die KI behält",
+        "Sobald eine Anfrage mehr Token umfasst, werden ältere Nachrichten zusammengefasst. Gezählt wird alles, was die KI liest: Gespräch, Anhänge, Erinnerungen, Skill und Tools.",
+      costNote: "Ein höherer Wert merkt sich mehr und kostet mehr pro Antwort,",
+      costExplain: "ein niedrigerer merkt sich weniger und kostet weniger.",
+      tooltipTitle: "Was zum Limit zählt",
       tooltipBody:
-        "Wenn das Gespräch dieses Limit überschreitet, werden ältere Nachrichten automatisch zusammengefasst. Die KI bleibt kohärent, verbraucht aber weniger Token – und spart Kosten.",
+        "Alles, was die KI für eine Antwort liest, nicht nur deine Nachrichten. Gespeicherte Erinnerungen, angeheftete Dateien, der Skill und die Tool-Liste belegen einen Teil davon. Würde eine Zusammenfassung zu wenig einsparen, wartet sie.",
       tooltipModelCap: "Das aktuelle Modell unterstützt bis zu {cap} Token.",
       default: "Standard",
       tokens: "Token",

@@ -117,13 +117,12 @@ export const translations: typeof enTranslations = {
     contextMemory: {
       title: "Budget de mémoire du contexte",
       description:
-        "Jusqu'où l'IA se souvient de votre conversation avant de commencer à la résumer.",
-      costNote: "Plus bas = moins cher",
-      costExplain:
-        "(jusqu'à un certain point) : vous échangez un peu de mémoire contre un coût par message plus bas.",
-      tooltipTitle: "Quelle part de l'historique l'IA conserve",
+        "Dès qu'une réponse demande de lire plus de tokens que cette limite, les anciens messages sont d'abord résumés. Tout ce que lit l'IA compte : conversation, pièces jointes, mémoires, skill et outils.",
+      costNote: "Une valeur plus haute retient plus et coûte plus par réponse,",
+      costExplain: "une valeur plus basse retient moins et coûte moins.",
+      tooltipTitle: "Ce qui compte dans la limite",
       tooltipBody:
-        "Quand la conversation dépasse cette limite, les anciens messages sont résumés automatiquement. L'IA reste cohérente mais utilise moins de tokens, ce qui réduit le coût.",
+        "Tout ce que l'IA lit pour répondre, pas seulement vos messages. Les mémoires enregistrées, les fichiers épinglés, le skill et la liste des outils en occupent une partie. Si un résumé libère trop peu de place, il attend.",
       tooltipModelCap: "Le modèle actuel accepte jusqu'à {cap} tokens.",
       default: "par défaut",
       tokens: "tokens",

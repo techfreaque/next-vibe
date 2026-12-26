@@ -113,13 +113,13 @@ export const translations: typeof enTranslations = {
     contextMemory: {
       title: "Budżet pamięci kontekstu",
       description:
-        "Jak daleko wstecz AI pamięta rozmowę, zanim zacznie streszczać starsze wiadomości.",
-      costNote: "Mniej = taniej",
-      costExplain:
-        "(do pewnego stopnia) – zamieniasz trochę pamięci na niższy koszt wiadomości.",
-      tooltipTitle: "Ile historii rozmowy zachowuje AI",
+        "Gdy do odpowiedzi AI musi przeczytać więcej tokenów, niż wynosi ten limit, najpierw streszcza starsze wiadomości. Liczy się wszystko, co czyta: rozmowa, załączniki, wspomnienia, skill i narzędzia.",
+      costNote:
+        "Przy wyższej wartości AI pamięta więcej, a każda odpowiedź kosztuje więcej,",
+      costExplain: "przy niższej pamięta mniej i kosztuje to mniej.",
+      tooltipTitle: "Co wlicza się do limitu",
       tooltipBody:
-        "Gdy rozmowa przekroczy ten limit, starsze wiadomości są automatycznie streszczane. AI pozostaje spójne, ale zużywa mniej tokenów – obniżając koszty.",
+        "Wszystko, co AI czyta przed odpowiedzią, nie tylko Twoje wiadomości. Zapisane wspomnienia, przypięte pliki, skill i lista narzędzi też zajmują część limitu. Jeśli streszczenie zwolniłoby za mało miejsca, AI z nim czeka.",
       tooltipModelCap: "Aktualny model obsługuje do {cap} tokenów.",
       default: "domyślny",
       tokens: "tokeny",

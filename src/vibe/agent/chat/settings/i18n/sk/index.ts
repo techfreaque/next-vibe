@@ -113,12 +113,13 @@ export const translations: typeof enTranslations = {
     contextMemory: {
       title: "Rozsah pamäte konverzácie",
       description:
-        "Koľko z konverzácie si AI pamätá, kým začne staršie správy sumarizovať.",
-      costNote: "Menší rozsah stojí menej",
-      costExplain: "Do istej miery. Kratšia pamäť znižuje cenu za správu.",
-      tooltipTitle: "Koľko z histórie konverzácie si AI ponechá",
+        "Ak má AI na odpoveď prečítať viac tokenov, ako dovoľuje tento limit, najprv zhrnie staršie správy. Počíta sa všetko, čo číta: konverzácia, prílohy, uložená pamäť, skill aj nástroje.",
+      costNote:
+        "Pri vyššej hodnote si AI pamätá viac a každá odpoveď stojí viac,",
+      costExplain: "pri nižšej si pamätá menej a stojí to menej.",
+      tooltipTitle: "Čo sa počíta do limitu",
       tooltipBody:
-        "Keď konverzácia prekročí tento limit, staršie správy sa automaticky zhrnú. AI si zachová súvislosti a spotrebuje menej tokenov, takže klesne aj cena.",
+        "Všetko, čo AI číta pred odpoveďou, nielen vaše správy. Časť limitu zaberá aj uložená pamäť, pripnuté súbory, skill a zoznam nástrojov. Ak by zhrnutie ušetrilo primálo, AI s ním počká.",
       tooltipModelCap: "Aktuálny model podporuje až {cap} tokenov.",
       default: "predvolené",
       tokens: "tokeny",

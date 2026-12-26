@@ -91,7 +91,7 @@ import {
 import {
   COMPACT_TRIGGER,
   COMPACT_TRIGGER_MIN,
-  getCompactTriggerCap,
+  getModelCompactTriggerCap,
 } from "../../ai-stream/repository/core/constants";
 import { OutOfCreditsCard } from "../../ai-stream/stream/widget/out-of-credits-card";
 import type { AgentEnvAvailability } from "../../env-availability";
@@ -144,20 +144,20 @@ const PULSE_SESSION_CAP_CREDITS =
 const STEP = 1_000;
 
 /**
- * Highest compact trigger the runtime will use for the resolved model
- * (floor(contextWindow * COMPACT_TRIGGER_PERCENTAGE), same as stream setup).
+ * Highest compact trigger the runtime will use for the resolved model:
+ * 70% of its window, lower on slow routes (getModelCompactTriggerCap, the
+ * same rule as stream setup).
  * Falls back to characterModelSelection when favoriteModelSelection is null/undefined,
  * then to MAX_COMPACT_TRIGGER (largest model in the catalog) when no model is resolvable.
  */
-function getModelCompactTriggerCap(
+function selectedModelTriggerCap(
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
   modelSelection: ChatModelSelection | ChatModelId | null | undefined,
   characterModelSelection?: ChatModelSelection | null,
 ): number {
   if (typeof modelSelection === "string") {
-    const model = getChatModelById(modelSelection);
-    return getCompactTriggerCap(model.contextWindow);
+    return getModelCompactTriggerCap(getChatModelById(modelSelection));
   }
 
   // Use the same resolution logic as getBestModelForFavorite:
@@ -168,7 +168,7 @@ function getModelCompactTriggerCap(
     user,
     availability,
   );
-  return best ? getCompactTriggerCap(best.contextWindow) : MAX_COMPACT_TRIGGER;
+  return best ? getModelCompactTriggerCap(best) : MAX_COMPACT_TRIGGER;
 }
 
 // ---------------------------------------------------------------------------
@@ -318,7 +318,7 @@ export function CompactTriggerEdit({
   const availability = useProviderAvailability();
   const modelCap = useMemo(
     () =>
-      getModelCompactTriggerCap(
+      selectedModelTriggerCap(
         user,
         availability,
         modelSelection,
