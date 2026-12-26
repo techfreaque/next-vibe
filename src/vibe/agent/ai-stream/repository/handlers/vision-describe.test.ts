@@ -501,7 +501,7 @@ describe("describeWithVisionFallback", () => {
     );
   });
 
-  test.each([ApiProvider.NANO_GPT, ApiProvider.OPENROUTER])(
+  test.each([ApiProvider.NANO_GPT, ApiProvider.OPENROUTER, ApiProvider.VENICE_AI])(
     "counts a user Stop on the primary %s description without starting fallback",
     async (apiProvider) => {
     if (!primary) {
@@ -520,7 +520,7 @@ describe("describeWithVisionFallback", () => {
       run: (_model, signal) => {
         caller.abort(abort);
         expect(signal?.reason).toBe(abort);
-        return Promise.reject(abort);
+        return Promise.reject(new DOMException("Stopped", "AbortError"));
       },
       logger: { ...logger, info, warn },
       logTag: "[DescribeImage]",
@@ -535,6 +535,57 @@ describe("describeWithVisionFallback", () => {
     );
     },
   );
+
+  test("keeps the primary supplier failure when the user stops the fallback", async () => {
+    if (!primary || !fallback) {
+      expect.unreachable("expected two vision routes");
+    }
+    const caller = new AbortController();
+    const warn = mock<typeof logger.warn>();
+    const info = mock<typeof logger.info>();
+    const providerError = new APICallError({
+      message: "Bad gateway",
+      url: "https://provider.example.test/vision",
+      requestBodyValues: {},
+      statusCode: 502,
+      responseHeaders: { "x-request-id": "primary-vision-receipt" },
+    });
+    const outcome = await describeWithVisionFallback({
+      model: primary,
+      mediaSource: "storage-file",
+      resolveFallback: () => fallback,
+      callerSignal: caller.signal,
+      run: (model) => {
+        if (model.id === primary.id) {
+          return Promise.reject(providerError);
+        }
+        caller.abort(new StreamAbortError(
+          AbortReason.USER_CANCELLED, undefined, "local-request",
+        ));
+        return Promise.reject(new DOMException("Stopped", "AbortError"));
+      },
+      logger: { ...logger, info, warn },
+      logTag: "[DescribeImage]",
+    });
+
+    expect(outcome).toMatchObject({ ok: false, cancelledByUser: true });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "[DescribeImage] Vision model failed",
+      expect.objectContaining({ visionAttempt: expect.objectContaining({
+        isFallback: false,
+        upstreamStatus: 502,
+        requestId: "primary-vision-receipt",
+      }) }),
+    );
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.VISION_DESCRIPTION_USER_CANCELLED,
+      expect.objectContaining({ visionAttempt: expect.objectContaining({
+        isFallback: true,
+        endReason: "caller-cancelled",
+      }) }),
+    );
+  });
 
   for (const abort of [
     new StreamAbortError(AbortReason.SUPERSEDED, undefined, "replacement"),

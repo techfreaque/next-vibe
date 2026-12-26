@@ -29,10 +29,7 @@ import { isToolCallCancelled } from "next-vibe/execute-tool/tool-cancel";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
-import {
-  ApiProvider,
-  type ModelOptionTokenBased,
-} from "../../../models/models";
+import type { ModelOptionTokenBased } from "../../../models/models";
 import type { FixtureDownloadEvidence } from "../../../shared/fixture-download";
 import { mediaResponseReceipt } from "../../../shared/media-tool-timing";
 import {
@@ -413,18 +410,15 @@ export async function describeWithVisionFallback<
         cancelled && abort instanceof Error && isStreamAbort(abort)
           ? { abortReason: abort.reason, cancelSource: abort.cancelSource }
           : undefined;
-      // These routes charge on a delivered description. A typed user Stop
-      // before delivery is a caller outcome. A provider failure, a drain,
-      // or a separate failed attempt still retains its provider receipt.
+      // Description tools charge on delivery. A typed user Stop with an abort
+      // error is a caller outcome on any provider, including a fallback.
       if (
         cancelled &&
-        !isFallback &&
-        (current.apiProvider === ApiProvider.NANO_GPT ||
-          current.apiProvider === ApiProvider.OPENROUTER) &&
         isUserStop(abort, callerSignal) &&
         error instanceof Error &&
         (error.name === "AbortError" || error === abort)
       ) {
+        flushPrimary(current);
         logger.info(OperationalOutcome.VISION_DESCRIPTION_USER_CANCELLED, {
           modelId: current.id,
           mediaSource,
