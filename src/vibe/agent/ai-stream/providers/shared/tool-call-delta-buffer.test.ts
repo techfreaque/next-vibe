@@ -176,6 +176,12 @@ const executeTool = tool({
   }),
 });
 
+/** NanoGPT's terminal frame for a request it closed without settling. */
+const uncertainBilling = data({
+  choices: [{ index: 0, delta: {}, finish_reason: "error" }],
+  error: { message: "Billing status is uncertain. Please try again later." },
+});
+
 describe("OpenUncensored structured stream interruption", () => {
   it("keeps an error finish terminal without issuing its buffered tool call", async () => {
     const error = mock<typeof logger.error>(() => undefined);
@@ -1210,24 +1216,47 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
-  it("keeps NanoGPT's uncertain billing finish terminal before output", async () => {
+  it.each([
+    { name: "before output", prelude: [] },
+    { name: "after answer text", prelude: [text("Cut answer.")] },
+  ])("continues on the next route when NanoGPT leaves the billing uncertain ($name)", async ({ prelude }) => {
     const error = mock<typeof logger.error>(() => undefined);
     const resend = mock(async () => sse([text("Unexpected retry.")]));
-    const start = mock(async () => sse([text("Unexpected replacement.")]));
-    const original = sse([data({
-      choices: [{ index: 0, delta: {}, finish_reason: "error" }],
-      error: { message: "Billing status is uncertain. Please try again later." },
-    })]);
-    const body = await withBufferedToolCalls(original, {
+    const start = mock(async () => sse([text("Replacement."), finish("stop")]));
+    const onUpstreamStall = mock(() => undefined);
+    const body = await withBufferedToolCalls(sse([...prelude, uncertainBilling]), {
       provider: "NanoGPT",
       logger: { ...logger, error },
       retry: { resend, replaceVisible: true },
       failover: { route: "openuncensored:deepseek-flash", start },
+      onUpstreamStall,
+    }).text();
+
+    expect(body).toContain("Replacement.");
+    expect(body).not.toContain("Billing status is uncertain");
+    // The route may still bill the first request: never send it there twice.
+    expect(resend).not.toHaveBeenCalled();
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(onUpstreamStall).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "billing-uncertain" }),
+    );
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] Upstream ended the stream with an error finish",
+      expect.objectContaining({ upstreamReason: "errors.providerBillingUncertain", recovered: true }),
+    );
+  });
+
+  it("ends the turn on uncertain billing when the model has no other route", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const resend = mock(async () => sse([text("Unexpected retry.")]));
+    const body = await withBufferedToolCalls(sse([uncertainBilling]), {
+      provider: "NanoGPT",
+      logger: { ...logger, error },
+      retry: { resend, replaceVisible: true },
     }).text();
 
     expect(body).toContain("Billing status is uncertain");
     expect(resend).not.toHaveBeenCalled();
-    expect(start).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledWith(
       "[NanoGPT] Upstream ended the stream with an error finish",
       expect.objectContaining({ upstreamReason: "errors.providerBillingUncertain", recovered: false }),

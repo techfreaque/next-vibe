@@ -56,6 +56,10 @@ export interface RouteStallEvidence {
     // An in-band upstream timeout part ("Request timed out", 504) after the
     // stream opened (orchestrator 2026-12-06): the host stalled mid-turn.
     | "upstream-timeout"
+    // NanoGPT closed the open request without settling it ("Billing status is
+    // uncertain", mostly after 60 s without output): same stall, no charge
+    // receipt (prod 2026-12-21, eight turns in a row on one route).
+    | "billing-uncertain"
     // The busy retry of a busy attempt answered busy again (prod 2026-12-07
     // 22:34-22:49): the route served nothing for the whole request.
     | "busy-on-retry"

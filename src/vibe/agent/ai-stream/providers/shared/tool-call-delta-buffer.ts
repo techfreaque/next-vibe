@@ -1349,6 +1349,7 @@ async function* transformEvents(
       | "eof-before-finish"
       | "malformed-tool-call"
       | "upstream-timeout"
+      | "billing-uncertain"
       | "busy-before-output"
       | "busy-on-retry"
       | "empty-after-retries"
@@ -1382,7 +1383,9 @@ async function* transformEvents(
                 ? `[${opts.provider}] Upstream unavailable before the answer: failing over to the next route`
                 : kind === "upstream-timeout"
                   ? `[${opts.provider}] Upstream timed out: failing over to the next route`
-                  : `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
+                  : kind === "billing-uncertain"
+                    ? `[${opts.provider}] Upstream closed the request without settling it: failing over to the next route`
+                    : `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
       {
         model,
         stallKind: kind,
@@ -2258,6 +2261,14 @@ async function* transformEvents(
         const busy = errorKey === "errors.providerBusy";
         const nanoGptRetryableCause =
           opts.provider === "NanoGPT" && (codedMalformedToolCall || busy);
+        // NanoGPT closed the request without settling it, usually after 60 s
+        // without output (prod 2026-12-21 00:45-02:15: eight turns of one
+        // thread on its DealignAI DeepSeek route, 62-67 s each). The route is
+        // never asked again, it may still bill the request; the model's next
+        // route answers instead and an unsettled cost is absorbed there.
+        const billingUncertain =
+          opts.provider === "NanoGPT" &&
+          errorKey === "errors.providerBillingUncertain";
         // NanoGPT can attach the same assembly or availability failure to
         // an error finish or send it on its own. Both can take existing
         // recovery before any tool call or finish boundary reaches the caller
@@ -2265,7 +2276,7 @@ async function* transformEvents(
         const terminalErrorFinish =
           failedFinish &&
           !(
-            nanoGptRetryableCause &&
+            (nanoGptRetryableCause || billingUncertain) &&
             (!visibleForwarded || opts.retry?.replaceVisible === true) &&
             !toolCallsForwarded &&
             readProgress.finishBoundary === null
@@ -2350,6 +2361,7 @@ async function* transformEvents(
           !failedOver &&
           (interrupted ||
             upstreamTimedOut ||
+            billingUncertain ||
             busyOnRetry ||
             malformedOnRetry ||
             malformedBeforeOutput)
@@ -2359,11 +2371,13 @@ async function* transformEvents(
               ? "interrupted"
               : upstreamTimedOut
                 ? "upstream-timeout"
-                : malformedOnRetry
-                  ? "malformed-on-retry"
-                  : malformedBeforeOutput
-                    ? "malformed-before-output"
-                    : "busy-on-retry",
+                : billingUncertain
+                  ? "billing-uncertain"
+                  : malformedOnRetry
+                    ? "malformed-on-retry"
+                    : malformedBeforeOutput
+                      ? "malformed-before-output"
+                      : "busy-on-retry",
             providerRequestId: providerRequestId ?? null,
             attemptElapsedMs: Math.round(performance.now() - openedAt),
           });
@@ -2384,10 +2398,14 @@ async function* transformEvents(
           malformedFailover ||
           busyOnRetry ||
           busyBeforeOutput ||
-          timeoutFailover;
+          timeoutFailover ||
+          billingUncertain;
         const failoverBlocked = failoverEligible
           ? failoverBlockedBy(
-              malformedFailover || busyOnRetry || timeoutFailover,
+              malformedFailover ||
+                busyOnRetry ||
+                timeoutFailover ||
+                billingUncertain,
             )
           : null;
         const canFailOver =
@@ -2495,12 +2513,15 @@ async function* transformEvents(
                   ? "busy-before-output"
                   : timeoutFailover
                     ? "upstream-timeout"
-                    : "interrupted",
+                    : billingUncertain
+                      ? "billing-uncertain"
+                      : "interrupted",
             performance.now(),
             (malformedFailover ||
               busyOnRetry ||
               busyBeforeOutput ||
-              timeoutFailover) &&
+              timeoutFailover ||
+              billingUncertain) &&
               hasReceipt
               ? chunk
               : undefined,
