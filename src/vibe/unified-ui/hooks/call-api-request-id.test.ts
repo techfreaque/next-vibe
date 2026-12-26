@@ -7897,4 +7897,136 @@ describe("request id propagation", () => {
       }
     }
   });
+
+  it("classifies an immediate-retry GET whose 200 body read aborted right before pagehide as unloaded teardown", async () => {
+    // Prod 8GDfHekqYlE2xL3m / xDa2n4gAVhohJNMB: Safari aborted 200 GET
+    // response-body reads 5-7 ms before pagehide and entered the immediate retry.
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const windowDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
+    const navigatorDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine",
+    );
+    const pageEvents = new EventTarget();
+    let releaseRetry: (() => void) | undefined;
+    let attempt = 0;
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = Object.assign(
+      async (): Promise<Response> => {
+        attempt += 1;
+        if (attempt === 1) {
+          const body = new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.error(
+                new DOMException("The operation was aborted. ", "AbortError"),
+              );
+            },
+          });
+          return new Response(body, {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        await new Promise<void>((resolve) => {
+          releaseRetry = resolve;
+        });
+        return new Response(
+          JSON.stringify({ success: true, data: { balance: 1 } }),
+          {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          },
+        );
+      },
+      { preconnect: originalFetch.preconnect },
+    );
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        visibilityState: "visible",
+        addEventListener: pageEvents.addEventListener.bind(pageEvents),
+        removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
+      },
+    });
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        location: {
+          origin: "https://unbottled.ai",
+          pathname: "/en-GLOBAL/threads/private/new",
+        },
+        addEventListener: pageEvents.addEventListener.bind(pageEvents),
+        removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
+      },
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => true,
+    });
+    const { callApi } = await import("./call-api");
+    const { OperationalOutcome } =
+      await import("../../logger/operational-outcomes");
+    const { pageLifecycle } = await import("../../logger/page-lifecycle");
+    pageLifecycle();
+    resetBrowserTransportEvidenceForTests();
+    const user = {
+      isPublic: true as const,
+      leadId: "00000000-0000-4000-8000-000000000002",
+      roles: [],
+    };
+    const rows: LogRow[] = [];
+    try {
+      const pending = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(rows),
+        user,
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(attempt).toBe(2);
+      pageEvents.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: false }),
+      );
+      releaseRetry?.();
+      await pending;
+      expect(
+        rows.filter(
+          (row) =>
+            row.message.startsWith("Endpoint call rejected") ||
+            row.message.startsWith("Endpoint transport failed"),
+        ),
+      ).toHaveLength(0);
+      expect(
+        rows.filter(
+          (row) =>
+            row.level === "info" &&
+            row.message === OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+        ),
+      ).toHaveLength(1);
+    } finally {
+      globalThis.fetch = originalFetch;
+      resetBrowserTransportEvidenceForTests();
+      if (documentDescriptor) {
+        Object.defineProperty(globalThis, "document", documentDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+      if (windowDescriptor) {
+        Object.defineProperty(globalThis, "window", windowDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
+      }
+      if (navigatorDescriptor) {
+        Object.defineProperty(navigator, "onLine", navigatorDescriptor);
+      }
+    }
+  });
 });

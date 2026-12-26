@@ -2227,6 +2227,13 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         diag: CallDiagnostics;
         durationMs: number;
         waitedForVisibleMs?: number;
+        teardownCandidate?: {
+          isIdempotentRead: boolean;
+          isBrowserNetworkLoss: boolean;
+          abortedReadBody: boolean;
+          concurrentTransportDrop: boolean;
+          failedAt: number;
+        };
       }
     | undefined;
   for (;;) {
@@ -2324,6 +2331,29 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         // Reporting it now would replace a later success with a pending error.
         if (event.persisted === true) {
           return;
+        }
+        // The browser aborts in-flight reads right as a navigation commits,
+        // a few ms before pagehide reaches us (prod 8GDfHekqYlE2xL3m /
+        // xDa2n4gAVhohJNMB: Safari aborted 200 response-body reads 5-7 ms
+        // before pagehide and entered the immediate retry). Re-check the
+        // shared teardown policy now that pagehide has arrived.
+        const teardown = previous.teardownCandidate;
+        if (
+          teardown &&
+          !previous.diag.lostResponseAdmitted &&
+          !teardown.concurrentTransportDrop &&
+          isReadTornDownByPageUnload({
+            isIdempotentRead: teardown.isIdempotentRead,
+            isBrowserNetworkLoss: teardown.isBrowserNetworkLoss,
+            abortedReadBody: teardown.abortedReadBody,
+            cause: readFailureLifecycle({
+              diag: previous.diag,
+              failedAt: teardown.failedAt,
+              abortedReadBody: teardown.abortedReadBody,
+            }),
+          })
+        ) {
+          previous.diag.unloadedReadTeardown = true;
         }
         // The retry is still in flight. Leaving the document ends our
         // observation of it, but provides no cancellation receipt for the
@@ -2604,6 +2634,13 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
             diag,
             durationMs,
             waitedForVisibleMs,
+            teardownCandidate: {
+              isIdempotentRead: isIdempotentRead || retryablePreRequestLoss,
+              isBrowserNetworkLoss: interruptedResponse,
+              abortedReadBody,
+              concurrentTransportDrop: false,
+              failedAt,
+            },
           };
         }
         retryOf = previous ? previous.diag.requestId : requestId;
@@ -2849,6 +2886,16 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
           result,
           diag,
           durationMs,
+          teardownCandidate: {
+            isIdempotentRead:
+              isIdempotentRead ||
+              retryablePreRequestLoss ||
+              retryableTelemetryFailure,
+            isBrowserNetworkLoss: interruptedResponse,
+            abortedReadBody,
+            concurrentTransportDrop,
+            failedAt,
+          },
         };
         if (retryableTrackingReceipt) {
           // Both keepalive attempts can get a response with no app receipt.
