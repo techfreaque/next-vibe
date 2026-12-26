@@ -48,6 +48,7 @@ import { AbortReason, type StreamAbortError } from "./constants";
 import type {
   LedgerTurnTiming,
   ProviderFailureDetail,
+  StepRequestSettings,
   TurnTimingMetadata,
 } from "./turn-timing-schema";
 
@@ -898,6 +899,13 @@ export class TurnTiming {
     this.producerStep = step;
   }
 
+  /** The settings and sizes the step in flight sent (never its content). */
+  recordStepRequest(request: StepRequestSettings): void {
+    if (this.producerStep) {
+      this.producerStep.request = request;
+    }
+  }
+
   startAttempt(
     validationReceipts: readonly string[] = [],
     route?: {
@@ -1063,6 +1071,7 @@ export class TurnTiming {
           /^[a-z0-9 ._/-]{1,80}$/i.test(host)
         ) {
           this.providerServingHosts.set(attempt, host);
+          attempt.servingHost = host;
         }
       },
       observeRead: (bytes, startedAt, result) => {

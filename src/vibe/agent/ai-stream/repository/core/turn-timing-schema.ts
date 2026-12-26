@@ -48,6 +48,29 @@ export const turnPhasesSchema = z.object({
   attachmentBridge: optionalMs,
 });
 
+/**
+ * What a step asked the model for: settings and sizes, never content. Stored
+ * for healthy steps too, so a repeating or garbled answer can be compared
+ * with normal traffic (rates per setting, not only the bad rows).
+ */
+export const stepRequestSchema = z.object({
+  temperature: z.number().nullable(),
+  topP: z.number().nullable(),
+  topK: z.number().nullable(),
+  presencePenalty: z.number().nullable(),
+  frequencyPenalty: z.number().nullable(),
+  maxOutputTokens: z.number().nullable(),
+  reasoning: z.string().nullable(),
+  reasoningEffort: z.string().nullable(),
+  stopSequenceCount: z.number().int().nonnegative(),
+  messageCount: z.number().int().nonnegative(),
+  lastMessageRole: z.enum(["system", "user", "assistant", "tool"]).nullable(),
+  toolCount: z.number().int().nonnegative(),
+  /** Characters of earlier reasoning sent back to the model. */
+  replayedReasoningChars: z.number().int().nonnegative(),
+});
+export type StepRequestSettings = z.infer<typeof stepRequestSchema>;
+
 export const turnTimingSchema = z.object({
   version: z.literal(1),
   totalMs: ms,
@@ -81,6 +104,7 @@ export const turnTimingSchema = z.object({
     z.object({
       index: z.number().int().nonnegative(),
       startedAtMs: ms,
+      request: stepRequestSchema.optional().catch(undefined),
       betweenStepsMs: optionalMs,
       betweenStepsUnattributedMs: optionalMs,
       meaningfulPartAtMs: optionalMs,
@@ -265,6 +289,8 @@ export const turnTimingSchema = z.object({
            */
           apiProvider: tolerantId,
           providerModel: tolerantId,
+          /** The upstream host the route named for this request. */
+          servingHost: tolerantId,
           sentAtMs: ms,
           /** Wait in our provider concurrency gate before sentAtMs (ours). */
           providerGateWaitMs: optionalMs,

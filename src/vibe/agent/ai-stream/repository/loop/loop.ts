@@ -200,6 +200,7 @@ import {
   summarizePromptSize,
   summarizePromptToolHistory,
 } from "./prompt-size";
+import { ReplacedAttempts, stepRequestSettings } from "./replaced-attempts";
 import { searchProgressNote } from "./search-progress";
 import type {
   AssistantPrepResult,
@@ -485,7 +486,7 @@ export class StreamLoop implements StreamLoopState {
         ...(requestId ? { headers: { "x-generation-id": requestId } } : {}),
       },
       files: call.files,
-      text: call.text,
+      text: this.replacedAttempts.keptText(call.text),
       toolCallCount: call.toolCallCount,
       onlyRenameCalls: false,
       onlyHousekeepingCalls: false,
@@ -539,6 +540,9 @@ export class StreamLoop implements StreamLoopState {
 
   /** Outcomes of discovered tools the loop runs itself (./fallback-tool-outputs.ts). */
   readonly fallbackToolOutputs = new FallbackToolOutputs();
+
+  /** Attempts a wrapper replaced mid-step (./replaced-attempts.ts). */
+  private readonly replacedAttempts = new ReplacedAttempts();
 
   /** Tool calls cut off at the output limit (./truncated-tool-calls.ts). */
   readonly truncatedToolCalls = new TruncatedToolCalls();
@@ -951,7 +955,9 @@ export class StreamLoop implements StreamLoopState {
     const nextMessages = [
       ...this.lastPromptMessages,
       ...this.truncatedToolCalls.apply(
-        this.fallbackToolOutputs.apply(lastStep.response.messages),
+        this.fallbackToolOutputs.apply(
+          this.replacedAttempts.apply(lastStep.response.messages),
+        ),
       ),
     ];
     const budgetModel = this.wireBillingModel
@@ -1786,10 +1792,16 @@ export class StreamLoop implements StreamLoopState {
         this.p.timing?.startStep(stepNumber);
       },
       onChunk: ({ chunk }): void => {
+        this.replacedAttempts.observe(chunk);
         const isToolOutput = classifySdkOutputChunk(chunk);
         if (isToolOutput !== null) {
           this.p.timing?.recordSdkOutput(isToolOutput);
         }
+      },
+      onLanguageModelCallStart: (request): void => {
+        this.p.timing?.recordStepRequest(
+          stepRequestSettings(request, providerOptions),
+        );
       },
       onLanguageModelCallEnd: ({
         content,
@@ -1868,9 +1880,8 @@ export class StreamLoop implements StreamLoopState {
               outputTokens: stepResult.usage.outputTokens,
               reasoningTokens:
                 stepResult.usage.outputTokenDetails.reasoningTokens,
-              hasText: stepResult.content.some(
-                (part) => part.type === "text" && part.text.trim().length > 0,
-              ),
+              hasText:
+                this.replacedAttempts.keptText(stepResult.text).trim() !== "",
               firstOutputMs:
                 step.timeToFirstOutputMs === undefined
                   ? undefined
@@ -1888,13 +1899,15 @@ export class StreamLoop implements StreamLoopState {
           fileCount: stepResult.files.length,
           reasoningTokens:
             stepResult.usage.outputTokenDetails.reasoningTokens ?? 0,
-          reasoningText: stepResult.reasoningText,
+          reasoningText: this.replacedAttempts.keptReasoning(
+            stepResult.reasoningText,
+          ),
           stepCount: stepNumber + 1,
           usage: stepResult.usage,
           providerMetadata: stepResult.providerMetadata,
           response: stepResult.response,
           files: stepResult.files,
-          text: stepResult.text,
+          text: this.replacedAttempts.keptText(stepResult.text),
         };
         if (
           !tools &&
@@ -1961,7 +1974,7 @@ export class StreamLoop implements StreamLoopState {
           providerMetadata: stepResult.providerMetadata,
           response: stepResult.response,
           files: stepResult.files,
-          text: stepResult.text,
+          text: this.replacedAttempts.keptText(stepResult.text),
           toolCallCount: stepResult.toolCalls.length,
           toolNames,
           onlyRenameCalls,
@@ -2274,10 +2287,16 @@ export class StreamLoop implements StreamLoopState {
             this.p.timing?.startStep(recoveryStepOffset + stepNumber);
           },
           onChunk: ({ chunk }): void => {
+            this.replacedAttempts.observe(chunk);
             const isToolOutput = classifySdkOutputChunk(chunk);
             if (isToolOutput !== null) {
               this.p.timing?.recordSdkOutput(isToolOutput);
             }
+          },
+          onLanguageModelCallStart: (request): void => {
+            this.p.timing?.recordStepRequest(
+              stepRequestSettings(request, providerOptions),
+            );
           },
           onLanguageModelCallEnd: ({
             content,
@@ -2327,10 +2346,9 @@ export class StreamLoop implements StreamLoopState {
                   outputTokens: stepResult.usage.outputTokens,
                   reasoningTokens:
                     stepResult.usage.outputTokenDetails.reasoningTokens,
-                  hasText: stepResult.content.some(
-                    (part) =>
-                      part.type === "text" && part.text.trim().length > 0,
-                  ),
+                  hasText:
+                    this.replacedAttempts.keptText(stepResult.text).trim() !==
+                    "",
                   firstOutputMs:
                     step.timeToFirstOutputMs === undefined
                       ? undefined
@@ -2348,7 +2366,7 @@ export class StreamLoop implements StreamLoopState {
               providerMetadata: stepResult.providerMetadata,
               response: stepResult.response,
               files: stepResult.files,
-              text: stepResult.text,
+              text: this.replacedAttempts.keptText(stepResult.text),
               toolCallCount: 0,
               toolNames: [],
               onlyRenameCalls: false,
