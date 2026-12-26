@@ -25,7 +25,8 @@ const SCRIPT_PATH = resolve(import.meta.dir, "../../../../scripts/image-build.sh
 const LIMIT_GB = 46;
 const LIMIT_BYTES = Math.floor((LIMIT_GB * 1_000_000_000) / 1_048_576) * 1_048_576;
 const STEP_MEM = LIMIT_BYTES + 1_048_576;
-const STEP_SWAP = LIMIT_BYTES + 2_097_152;
+const SWAP_V2 = LIMIT_BYTES + 1;
+const STEP_SWAP_V2 = STEP_MEM + 1;
 
 const tempDirs: string[] = [];
 
@@ -48,6 +49,7 @@ interface MockBuildEnv {
   cgroupSwapOrMemsw?: string;
   updateIgnoresKernel?: boolean;
   lockBusy?: boolean;
+  buildFault?: "swap-drift" | "unreadable";
   /** Rewrite a copied script file mid-build to test snapshot isolation. */
   rewriteScriptMidBuild?: boolean;
 }
@@ -124,9 +126,13 @@ BUILDER_MISSING=${cfg.builderMissing ? "1" : "0"}
 INSPECT_FAILS=${cfg.inspectFails ? "1" : "0"}
 UPDATE_IGNORES_KERNEL=${cfg.updateIgnoresKernel ? "1" : "0"}
 LOCK_BUSY=${cfg.lockBusy ? "1" : "0"}
+BUILD_FAULT=${JSON.stringify(cfg.buildFault ?? "")}
 REWRITE_TARGET=${JSON.stringify(cfg.rewriteScriptMidBuild ? scriptCopyPath : "")}
 
 case "$1" in
+  info)
+    if [[ "$MODE" == "v1" ]]; then echo 1; else echo 2; fi
+    ;;
   buildx)
     case "$2" in
       inspect)
@@ -142,6 +148,15 @@ case "$1" in
         ;;
       build)
         echo "$*" >> "$STATE/builds"
+        case "$BUILD_FAULT" in
+          swap-drift)
+            printf 'max\\n' > "$CGROUP/memory.swap.max"
+            ;;
+          unreadable)
+            touch "$STATE/fail-next-read"
+            ;;
+        esac
+        if [[ -n "$BUILD_FAULT" ]]; then sleep 2; fi
         if [[ -n "$REWRITE_TARGET" ]]; then
           sleep 0.2
           printf '#!/usr/bin/env bash\\n# shifted offsets mid-build\\n((( syntax garbage\\n' > "$REWRITE_TARGET"
@@ -187,7 +202,7 @@ case "$1" in
           printf '%s\\n' "$new_mem" > "$CGROUP/memory.max"
         fi
         if [[ -n "$new_swap" && "$new_swap" != "$cur_swap" ]]; then
-          printf '%s\\n' "$((new_swap - new_mem))" > "$CGROUP/memory.swap.max"
+          printf '%s\\n' "$(((new_swap - new_mem) / 4096 * 4096))" > "$CGROUP/memory.swap.max"
         fi
       elif [[ "$MODE" == "v1" ]]; then
         if [[ -n "$new_mem" && "$new_mem" != "$cur_mem" ]]; then
@@ -217,6 +232,11 @@ case "$1" in
       exit 0
     fi
     if [[ "$1" == "sh" && "$2" == "-ec" ]]; then
+      if [[ -f "$STATE/fail-next-read" ]]; then
+        mv "$STATE/fail-next-read" "$STATE/failed-read"
+        echo 'Error: mock exec failed' >&2
+        exit 1
+      fi
       script_body="$3"
       shift 3
       rewritten="\${script_body//\\/sys\\/fs\\/cgroup/$CGROUP}"
@@ -291,8 +311,8 @@ describe("scripts/image-build.sh cgroup limit enforcement", () => {
     expect(res.status).toBe(0);
     expect(res.buildRan).toBe(true);
     expect(res.updates).toEqual([
-      `${String(STEP_MEM)} ${String(STEP_SWAP)}`,
-      `${String(LIMIT_BYTES)} ${String(LIMIT_BYTES)}`,
+      `${String(STEP_MEM)} ${String(STEP_SWAP_V2)}`,
+      `${String(LIMIT_BYTES)} ${String(SWAP_V2)}`,
     ]);
     expect(res.finalMemoryFile).toBe(String(LIMIT_BYTES));
     expect(res.finalSwapFile).toBe("0");
@@ -310,14 +330,28 @@ describe("scripts/image-build.sh cgroup limit enforcement", () => {
     expect(res.status).toBe(0);
     expect(res.buildRan).toBe(true);
     expect(res.updates).toEqual([
-      `${String(STEP_MEM)} ${String(STEP_SWAP)}`,
-      `${String(LIMIT_BYTES)} ${String(LIMIT_BYTES)}`,
+      `${String(STEP_MEM)} ${String(STEP_SWAP_V2)}`,
+      `${String(LIMIT_BYTES)} ${String(SWAP_V2)}`,
     ]);
     expect(res.finalMemoryFile).toBe(String(LIMIT_BYTES));
     expect(res.finalSwapFile).toBe("0");
   });
 
   it("skips docker update when both HostConfig and live cgroup v2 limits already match", () => {
+    const res = runMockedImageBuild({
+      cgroupMode: "v2",
+      hostConfigMemory: String(LIMIT_BYTES),
+      hostConfigSwap: String(SWAP_V2),
+      cgroupMemory: String(LIMIT_BYTES),
+      cgroupSwapOrMemsw: "0",
+    });
+
+    expect(res.status).toBe(0);
+    expect(res.buildRan).toBe(true);
+    expect(res.updates).toEqual([]);
+  });
+
+  it("migrates a healthy legacy v2 builder to the reload-safe HostConfig", () => {
     const res = runMockedImageBuild({
       cgroupMode: "v2",
       hostConfigMemory: String(LIMIT_BYTES),
@@ -328,22 +362,10 @@ describe("scripts/image-build.sh cgroup limit enforcement", () => {
 
     expect(res.status).toBe(0);
     expect(res.buildRan).toBe(true);
-    expect(res.updates).toEqual([]);
-  });
-
-  it("updates HostConfig when live cgroup matches but HostConfig is stale", () => {
-    const res = runMockedImageBuild({
-      cgroupMode: "v2",
-      hostConfigMemory: "0",
-      hostConfigSwap: "0",
-      cgroupMemory: String(LIMIT_BYTES),
-      cgroupSwapOrMemsw: "0",
-    });
-
-    expect(res.status).toBe(0);
-    expect(res.buildRan).toBe(true);
     expect(res.updates).toHaveLength(2);
-    expect(res.finalHostConfig).toBe(`${String(LIMIT_BYTES)} ${String(LIMIT_BYTES)}`);
+    expect(res.finalHostConfig).toBe(
+      `${String(LIMIT_BYTES)} ${String(SWAP_V2)}`,
+    );
     expect(res.finalSwapFile).toBe("0");
   });
 
@@ -377,7 +399,7 @@ describe("scripts/image-build.sh cgroup limit enforcement", () => {
     expect(res.buildRan).toBe(false);
     expect(res.updates).toHaveLength(2);
     expect(res.stderr).toContain(
-      `BuildKit cgroup limits read '${String(LIMIT_BYTES)} max' after docker update, expected '${String(LIMIT_BYTES)} 0'.`,
+      `BuildKit cgroup limits read '${String(LIMIT_BYTES)} max' after docker update, expected '${String(LIMIT_BYTES)} 0'`,
     );
   });
 
@@ -390,7 +412,59 @@ describe("scripts/image-build.sh cgroup limit enforcement", () => {
 
     expect(res.status).toBe(1);
     expect(res.buildRan).toBe(false);
-    expect(res.stderr).toContain("BuildKit cgroup limits read 'unreadable' after docker update");
+    expect(res.updates).toEqual([]);
+    expect(res.stderr).toContain("Cannot read initial BuildKit cgroup limits");
+  });
+
+  it("reasserts changed limits during a solve and lets it finish", () => {
+    const res = runMockedImageBuild({
+      cgroupMode: "v2",
+      hostConfigMemory: String(LIMIT_BYTES),
+      hostConfigSwap: String(SWAP_V2),
+      buildFault: "swap-drift",
+    });
+
+    expect(res.status).toBe(0);
+    expect(res.stderr).toContain(
+      `Error: BuildKit cgroup limits changed to '${String(LIMIT_BYTES)} max'`,
+    );
+    expect(res.stderr).toContain(
+      `HostConfig memory/memory-swap '${String(LIMIT_BYTES)} ${String(SWAP_V2)}'`,
+    );
+    expect(res.updates).toEqual([
+      `${String(STEP_MEM)} ${String(STEP_SWAP_V2)}`,
+      `${String(LIMIT_BYTES)} ${String(SWAP_V2)}`,
+    ]);
+    expect(res.finalSwapFile).toBe("0");
+  });
+
+  it("cancels the solve when the observed drift survives reassertion", () => {
+    const res = runMockedImageBuild({
+      cgroupMode: "v2",
+      hostConfigMemory: String(LIMIT_BYTES),
+      hostConfigSwap: String(SWAP_V2),
+      buildFault: "swap-drift",
+      updateIgnoresKernel: true,
+    });
+
+    expect(res.status).toBe(1);
+    expect(res.updates).toHaveLength(2);
+    expect(res.stderr).toContain("after docker update");
+    expect(res.stderr).toContain("Cancelling build.");
+  });
+
+  it("retries a failed read without updating the cgroup limits", () => {
+    const res = runMockedImageBuild({
+      cgroupMode: "v2",
+      hostConfigMemory: String(LIMIT_BYTES),
+      hostConfigSwap: String(SWAP_V2),
+      buildFault: "unreadable",
+    });
+
+    expect(res.status).toBe(0);
+    expect(res.updates).toEqual([]);
+    expect(res.stderr).toContain("Retrying the read.");
+    expect(res.stderr).not.toContain("limits changed");
   });
 
   it("handles cgroup v1 unlimited memsw even when HostConfig matches", () => {
@@ -436,6 +510,9 @@ describe("scripts/image-build.sh cgroup limit enforcement", () => {
     expect(res.status).toBe(0);
     expect(res.buildRan).toBe(true);
     expect(res.creates).toHaveLength(1);
+    expect(res.creates[0]).toContain(
+      `memory=${String(LIMIT_BYTES)},memory-swap=${String(SWAP_V2)}`,
+    );
     expect(res.creates[0]).toContain("--allow-insecure-entitlement=network.host");
     expect(res.creates[0]).toContain(
       "--oci-worker-gc-keepstorage=20000,15000,30000",
