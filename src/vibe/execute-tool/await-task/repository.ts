@@ -12,7 +12,7 @@
 
 import "server-only";
 
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 
 import { chatMessages } from "../../agent/chat/db";
@@ -539,7 +539,13 @@ export class AwaitTaskRepository {
       );
       const { result: fallbackResult, status: historyStatus } =
         await AwaitTaskRepository.readStoredResult(taskId);
-      await AwaitTaskRepository.cleanupTask(taskId, logger);
+      // Only clean up when a terminal history row already exists; if the task
+      // is still running, deleting its parent cron_tasks row causes the
+      // worker's final execution-history insert to fail on the FK constraint
+      // (prod fEJXJUSZqFTKu487).
+      if (historyStatus !== undefined) {
+        await AwaitTaskRepository.cleanupTask(taskId, logger);
+      }
       return success<AwaitTaskResponseOutput>({
         status: AwaitTaskRepository.resultStatus(undefined, historyStatus),
         result: fallbackResult,
@@ -557,14 +563,20 @@ export class AwaitTaskRepository {
     }
   }
 
+  private static readonly TERMINAL_STATUSES: ReadonlyArray<
+    typeof CronTaskStatusValue
+  > = [
+    CronTaskStatus.COMPLETED,
+    CronTaskStatus.FAILED,
+    CronTaskStatus.CANCELLED,
+  ];
+
   /** Whether a task status is terminal (completed/failed/cancelled). */
   private static isTerminal(
     status: typeof CronTaskStatusValue | null,
   ): status is typeof CronTaskStatusValue {
     return (
-      status === CronTaskStatus.COMPLETED ||
-      status === CronTaskStatus.FAILED ||
-      status === CronTaskStatus.CANCELLED
+      status !== null && AwaitTaskRepository.TERMINAL_STATUSES.includes(status)
     );
   }
 
@@ -633,6 +645,30 @@ export class AwaitTaskRepository {
    */
   private static readonly CLEANUP_GRACE_PERIOD_MS = 60_000;
 
+  /**
+   * Delete a completed task row and any pending resume-stream cron task.
+   * Never deletes a task whose row is still running/pending so an in-flight
+   * worker can still record its execution history.
+   */
+  static async deleteTerminalTaskRows(taskId: string): Promise<void> {
+    await db
+      .delete(cronTasks)
+      .where(
+        sql`${cronTasks.tags} @> ${JSON.stringify([taskId])}::jsonb AND ${cronTasks.routeId} = ${RESUME_STREAM_ALIAS}`,
+      );
+    await db
+      .delete(cronTasks)
+      .where(
+        and(
+          eq(cronTasks.id, taskId),
+          inArray(
+            cronTasks.lastExecutionStatus,
+            AwaitTaskRepository.TERMINAL_STATUSES,
+          ),
+        ),
+      );
+  }
+
   /** Delete the task row and any pending resume-stream cron task (non-fatal, deferred). */
   private static async cleanupTask(
     taskId: string,
@@ -641,12 +677,7 @@ export class AwaitTaskRepository {
     setTimeout(() => {
       void (async (): Promise<void> => {
         try {
-          await db
-            .delete(cronTasks)
-            .where(
-              sql`${cronTasks.tags} @> ${JSON.stringify([taskId])}::jsonb AND ${cronTasks.routeId} = ${RESUME_STREAM_ALIAS}`,
-            );
-          await db.delete(cronTasks).where(eq(cronTasks.id, taskId));
+          await AwaitTaskRepository.deleteTerminalTaskRows(taskId);
         } catch (cleanupErr) {
           logger.warn("[AwaitTask] Cleanup failed (non-fatal)", {
             taskId,

@@ -128,4 +128,32 @@ describe("await-task ownership", () => {
     );
     expect(await remainingIds()).toContain(ownerlessDispatchId);
   });
+
+  it("deleteTerminalTaskRows deletes terminal rows but leaves a running task intact", async () => {
+    const runningId = `local-wu-running-${suffix}`;
+    const completedId = `local-wu-completed-${suffix}`;
+    await db.insert(cronTasks).values([
+      {
+        ...taskRow(runningId),
+        lastExecutionStatus: CronTaskStatus.RUNNING,
+      },
+      {
+        ...taskRow(completedId),
+        lastExecutionStatus: CronTaskStatus.COMPLETED,
+      },
+    ]);
+    try {
+      await AwaitTaskRepository.deleteTerminalTaskRows(runningId);
+      await AwaitTaskRepository.deleteTerminalTaskRows(completedId);
+      const rows = await db
+        .select({ id: cronTasks.id })
+        .from(cronTasks)
+        .where(inArray(cronTasks.id, [runningId, completedId]));
+      expect(rows.map((r) => r.id)).toEqual([runningId]);
+    } finally {
+      await db
+        .delete(cronTasks)
+        .where(inArray(cronTasks.id, [runningId, completedId]));
+    }
+  });
 });
